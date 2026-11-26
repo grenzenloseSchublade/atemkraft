@@ -31,7 +31,7 @@ object BuiltInExercises {
         name = "Resonanz-Atmung",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.WELL_SUPPORTED,
-        shortDescription = "Gleichmäßig etwa 6\u00A0Atemzüge pro Minute: 4\u00A0s ein, 6\u00A0s aus, ohne Halten. " +
+        shortDescription = "Gleichmäßig etwa 6\u00A0Atemzüge pro Minute, etwas länger aus als ein, ohne Halten. " +
             "Bei dieser Rate geraten Herzschlag und Blutdruck in Resonanz – die HRV-Ausschläge " +
             "werden dabei besonders groß.",
         effect = "Tägliches Grundlagen-Werkzeug: 6\u00A0Atemzüge pro Minute hoben die HRV stärker als " +
@@ -142,7 +142,7 @@ object BuiltInExercises {
             patternId = "halten-voll",
             source = "Swami Kuvalayananda: Pranayama",
         ),
-        shortDescription = "Langer Ausatem mit Atempause: 4\u00A0s ein, 7\u00A0s halten, 8\u00A0s aus. " +
+        shortDescription = "Langer Ausatem mit Atempause: kurz ein, lang halten, noch länger aus. " +
             "Gedacht zum Herunterfahren am Abend.",
         effect = "Langer Ausatem zum Herunterfahren; Studien dazu sind wenige und klein.",
         effectDetail = "Der entscheidende Wirkstoff hinter der Beruhigung ist der lange Ausatem (8\u00A0s), nicht das " +
@@ -577,7 +577,7 @@ object BuiltInExercises {
             patternId = "sama-vritti",
             source = "B. K. S. Iyengar: Light on Pranayama",
         ),
-        shortDescription = "Gleich lange Phasen: 4\u00A0s ein, 4\u00A0s halten, 4\u00A0s aus, 4\u00A0s halten. " +
+        shortDescription = "Vier gleich lange Phasen: ein, halten, aus, halten. " +
             "Ein gleichmäßiges Muster für „ruhig, aber wach“ – das „taktische“ Atmen.",
         effect = "Für „ruhig, aber wach“ vor einer Aufgabe; speziell zu Box gibt es nur wenige Studien.",
         effectDetail = "„Ruhig, aber wach“ entsteht, weil gleich lange Phasen mit zwei Pausen den Atem auf einen " +
