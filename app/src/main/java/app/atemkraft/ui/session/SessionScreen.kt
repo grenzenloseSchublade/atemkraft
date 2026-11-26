@@ -126,7 +126,6 @@ fun SessionScreen(
                 title = stringResource(R.string.session_done_prompt),
                 onAgain = actions.onRestart,
                 onExit = actions.onStop,
-                mark = actions.mark,
                 feelingOptions = state.feelingOptions,
                 feeling = state.feeling,
                 feelingAsk = actions.feelingAsk,

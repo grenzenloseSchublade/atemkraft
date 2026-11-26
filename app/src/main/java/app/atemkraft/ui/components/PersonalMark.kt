@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import app.atemkraft.R
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.SECONDARY
@@ -52,14 +53,24 @@ fun PersonalMarkIndicator(modifier: Modifier = Modifier) {
     )
 }
 
-/** Schalter auf der Detailseite: Ring = nicht markiert, gefüllt = markiert. */
+/**
+ * Schalter „Tut mir gut“: Ring = nicht markiert, gefüllt = markiert. Auf der Detailseite und im
+ * Tab Meditation im Kopf, am Ende einer Sitzung im Overlay-Kopf ([OverlayChrome], [size] =
+ * `OverlayIconButton`).
+ */
 @Composable
-fun PersonalMarkToggle(marked: Boolean, onMarkedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun PersonalMarkToggle(
+    marked: Boolean,
+    onMarkedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = Sizes.IconButtonSize,
+) {
     AppIconToggle(
         checked = marked,
         onCheckedChange = onMarkedChange,
         stateDescription = stringResource(if (marked) R.string.state_marked else R.string.state_not_marked),
         modifier = modifier,
+        size = size,
     ) {
         BreathMarkIcon(filled = marked, contentDescription = stringResource(R.string.cd_personal_mark))
     }

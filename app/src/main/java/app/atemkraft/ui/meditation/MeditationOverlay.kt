@@ -108,6 +108,8 @@ fun MeditationOverlay(
             onMinimize = onMinimize,
             onToggleMute = onToggleMute,
             chromeVisible = controlsVisible,
+            // ◉ „Tut mir gut“ erst am Ende, im Kopf statt unter dem Befinden (S3).
+            mark = actions.mark.takeIf { state.status == MeditationStatus.FINISHED },
         ) {
             MeditationContent(state, display, controlsVisible, actions)
         }
@@ -126,7 +128,6 @@ private fun MeditationContent(
             title = stringResource(R.string.session_done_prompt),
             onAgain = actions.onRestart,
             onExit = actions.onEnd,
-            mark = actions.mark,
             feelingOptions = state.feelingOptions,
             feeling = state.feeling,
             feelingAsk = actions.feelingAsk,

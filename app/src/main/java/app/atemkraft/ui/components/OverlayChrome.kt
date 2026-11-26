@@ -40,7 +40,10 @@ import app.atemkraft.ui.theme.Dimens
  * Für TalkBack ist das Overlay ein eigener Bereich mit [title] als `paneTitle` (Übungsname bzw.
  * „Meditation“, A11Y-07); den Rest der App blendet MainActivity derweil aus ([inertWhen]).
  * Ton und Stille sind Schalter: fester Name („Ton“, „Danach in die Stille“), Rolle Switch, Zustand
- * „An“/„Aus“ (A11Y-01), beide im selben Größentoken (`OverlayIconButton`).
+ * „An“/„Aus“ (A11Y-01), beide im selben Größentoken (`OverlayIconButton`). Am Ende einer Sitzung
+ * steht mit [mark] dort ◉ „Tut mir gut“ (Eigentümer 2026-11-26, S3): eine Aktion gehört in die
+ * Titelzeile, nicht unter die Befinden-Reihe, wo sie bei großer Schrift wie eine vierte Antwort
+ * wirkte; gleiches Größentoken wie Ton.
  */
 @Composable
 fun OverlayChrome(
@@ -52,6 +55,7 @@ fun OverlayChrome(
     chromeVisible: Boolean = true,
     silenceAfter: Boolean? = null,
     onToggleSilenceAfter: () -> Unit = {},
+    mark: EndMark? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Surface(
@@ -72,6 +76,13 @@ fun OverlayChrome(
                         )
                     }
                     Row {
+                        if (mark != null) {
+                            PersonalMarkToggle(
+                                marked = mark.marked,
+                                onMarkedChange = mark.onChange,
+                                size = Dimens.OverlayIconButton,
+                            )
+                        }
                         // „Danach in die Stille“ nur für diese Übung (Startwert ist die Einstellung,
                         // Nutzer 2026-10-23): schnell umschaltbar, ohne in die Einstellungen zu gehen.
                         if (silenceAfter != null) {

@@ -238,13 +238,15 @@ data class EndMark(val marked: Boolean, val onChange: (Boolean) -> Unit)
  * Abschluss-Screen beider Sitzungsarten, nur das Nötigste (Eigentümer 2026-11-25): „✓ Geschafft“,
  * [title] (die Einladung „Spür kurz nach, wie es dir geht.“), mit [feelingAsk] die Antwortreihe zum
  * Befinden aus [feelingOptions] (gewählt: [feeling]; überspringbar, nur wenn ein Logbuch-Eintrag
- * entstand, SEC-LEGAL-04), mit [mark] darunter ◉ „Tut mir gut“, dann Nochmal/Ende. Keine Bilanz, kein
- * Weg ins Logbuch, kein „In die Stille ›“ – die Zahl steht im Logbuch, die Stille wählt man vorher.
+ * entstand, SEC-LEGAL-04), dann „Nochmal“ (Nebenknopf) und „Ende“ (Hauptknopf, Eigentümer
+ * 2026-11-26, S4: das Ende lädt nicht zum Wiederholen ein). ◉ „Tut mir gut“ steht im Overlay-Kopf
+ * ([OverlayChrome] `mark`), nicht hier. Keine Bilanz, kein Weg ins Logbuch, kein „In die Stille ›“ –
+ * die Zahl steht im Logbuch, die Stille wählt man vorher.
  *
  * Für TalkBack ein eigener Bereich („Geschafft“ als `paneTitle`, beim Erscheinen angesagt). Wer
- * per Tastatur oder D-Pad bedient, landet auf „Nochmal“ – der zuletzt fokussierte Pause-Knopf
+ * per Tastatur oder D-Pad bedient, landet auf „Ende“ – der zuletzt fokussierte Pause-Knopf
  * ist mit dem Ende verschwunden (A11Y-07). Bei Touch bleibt der Fokus unberührt, sonst zeigte
- * „Nochmal“ eine Fokusfläche.
+ * „Ende“ eine Fokusfläche.
  */
 @Composable
 fun FinishedPanel(
@@ -252,20 +254,19 @@ fun FinishedPanel(
     onAgain: () -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
-    mark: EndMark? = null,
     feelingOptions: List<Feeling> = emptyList(),
     feeling: Feeling? = null,
     feelingAsk: FeelingAsk? = null,
 ) {
     val pane = stringResource(R.string.session_done_title)
-    val againFocus = remember { FocusRequester() }
+    val endFocus = remember { FocusRequester() }
     val inputMode = LocalInputModeManager.current
-    LaunchedEffect(Unit) { if (inputMode.inputMode == InputMode.Keyboard) againFocus.requestFocus() }
+    LaunchedEffect(Unit) { if (inputMode.inputMode == InputMode.Keyboard) endFocus.requestFocus() }
     // Mittig, solange alles passt; mit Antwortreihe und großer Schrift scrollt der Ende-Screen, statt
     // „Nochmal“ und „Ende“ abzuschneiden (LAYOUT-05).
     BoxWithConstraints(modifier = modifier.fillMaxSize().semantics { paneTitle = pane }) {
         FinishedColumn(minHeight = maxHeight) {
-            FinishedContent(title, onAgain, onExit, againFocus, mark, feelingOptions, feeling, feelingAsk)
+            FinishedContent(title, onAgain, onExit, endFocus, feelingOptions, feeling, feelingAsk)
         }
     }
 }
@@ -290,8 +291,7 @@ private fun ColumnScope.FinishedContent(
     title: String,
     onAgain: () -> Unit,
     onExit: () -> Unit,
-    againFocus: FocusRequester,
-    mark: EndMark?,
+    endFocus: FocusRequester,
     feelingOptions: List<Feeling>,
     feeling: Feeling?,
     feelingAsk: FeelingAsk?,
@@ -309,22 +309,17 @@ private fun ColumnScope.FinishedContent(
         textAlign = TextAlign.Center,
     )
     if (feelingAsk != null && feelingOptions.isNotEmpty()) FeelingRow(feelingOptions, feeling, feelingAsk)
-    // ◉ direkt nach dem Nachspüren: der Moment, in dem man weiß, ob es gutgetan hat. Icon-only wie auf
-    // der Detailseite; TalkBack hört „Tut mir gut“ mit Zustand (ICON-02, A11Y-04).
-    if (mark != null) {
-        Spacer(Modifier.height(Dimens.GapSmall))
-        PersonalMarkToggle(marked = mark.marked, onMarkedChange = mark.onChange)
-    }
     Spacer(Modifier.height(Dimens.SessionPadding))
+    // Lesereihenfolge Nochmal, Ende; „Ende“ ist der Hauptknopf (S4), „Nochmal“ der Nebenknopf.
     AdaptiveButtonRow(modifier = Modifier.fillMaxWidth()) {
-        SessionPrimaryButton(
+        SessionSecondaryButton(
             text = stringResource(R.string.action_again),
             onClick = onAgain,
-            modifier = Modifier.focusRequester(againFocus),
         )
-        SessionSecondaryButton(
+        SessionPrimaryButton(
             text = stringResource(R.string.action_end),
             onClick = onExit,
+            modifier = Modifier.focusRequester(endFocus),
         )
     }
 }

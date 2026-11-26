@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import app.atemkraft.R
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.Dimens
@@ -109,6 +110,8 @@ fun AppIconButton(
  * zeigt der Aufrufer im Icon (gefüllt/leer); das Icon trägt die `contentDescription` (ICON-02).
  * [announce] = false nimmt die Live-Region weg, etwa solange ein anderer Knopf den Zustand als
  * Nebenwirkung ändert und schon selbst eine Ansage auslöst (eine Ansage je Tipp, A11Y-04).
+ * [size] ist der Kreis (Standard `IconButtonSize`; im Overlay-Kopf `OverlayIconButton` wie die
+ * Schalter daneben, LAYOUT-04); die Tippfläche bleibt mindestens 48 dp.
  */
 @Composable
 fun AppIconToggle(
@@ -117,6 +120,7 @@ fun AppIconToggle(
     stateDescription: String,
     modifier: Modifier = Modifier,
     announce: Boolean = true,
+    size: Dp = Sizes.IconButtonSize,
     content: @Composable () -> Unit,
 ) {
     // Zustand, den der eigene Tipp verlangt hat; solange er gilt, keine Live-Region. Ein Wechsel von
@@ -126,7 +130,7 @@ fun AppIconToggle(
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .size(Sizes.IconButtonSize)
+            .size(size)
             .clip(CircleShape)
             .toggleable(
                 value = checked,

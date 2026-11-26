@@ -51,6 +51,8 @@ fun SessionOverlay(
             // Nicht nach Atmen im Gehen und nicht mehr am Ende (der Ende-Screen bietet die Stille nicht an).
             silenceAfter = state.silenceAfter.takeIf { state.silenceAfterAllowed && state.status != SessionStatus.FINISHED },
             onToggleSilenceAfter = onToggleSilenceAfter,
+            // ◉ „Tut mir gut“ erst am Ende, im Kopf statt unter dem Befinden (S3).
+            mark = actions.mark.takeIf { state.status == SessionStatus.FINISHED },
         ) {
             SessionScreen(
                 state = state,

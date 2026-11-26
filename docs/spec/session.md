@@ -37,7 +37,7 @@ Beide Sitzungsarten laufen app-weit weiter (`MeditationController`, `BreathSessi
 
 **Nachklang** (nur Atemübung, Eigentümer 2026-11-25, `AfterglowContent`): Kommt eine Übung von selbst zu Ende, atmet der Kreis erst noch `Motion.Afterglow` (18 s) still aus und erlischt – ohne Zahl, Kopf und Steuerung ausgeblendet, ihr Platz bleibt (dasselbe Gerüst wie die Ruhe-Ansicht, der Kreis steht, wo er stand). Erst dann der Ende-Screen. Ein Tipp irgendwo überspringt ihn (TalkBack: „Nachklang“, Aktion „überspringen“, Live-Region). Die Zeit läuft ab dem Ende auf der Session-Uhr (`SessionUiState.finishedAtMs`, MOTION-01): Wer das Overlay später öffnet, sieht den Rest oder gleich den Ende-Screen. Nicht mit „Danach in die Stille“ (das Ende mündet dort in die Stille), nicht nach „Beenden“; Logbuch, Befinden und „Nochmal“ wie bisher. Bei Animator-Skala 0 steht der Kreis still, nur `Motion.AfterglowStill` (5 s). Abschaltbar: „Nachklang“ in „Anzeige der Atemübung“ (`SessionDisplay.afterglow`, Standard an).
 
-**Nur das Nötigste** (Eigentümer 2026-11-25), beide Sitzungsarten gleich (`FinishedPanel`): „✓ Geschafft“ (`paneTitle` „Geschafft“), die Einladung „Spür kurz nach, wie es dir geht.“, darunter die Antwortreihe zum Befinden (siehe unten), dann ◉ „Tut mir gut“ (`PersonalMarkToggle`, `EndMark`: dieselbe Markierung wie auf der Detailseite, nach derselben Regel – eingebaute Übungen, gespeicherte Muster und die Meditation, nicht das Muster des Tages; nach „Atmen → Stille“ für die geübte Übung, nach einer Meditation allein für die Meditation), dann „Nochmal“/„Ende“ (bei Tastatur Fokus auf „Nochmal“). Keine Bilanz (die Dauer steht im Logbuch; „Atem ist keine Zahl“), kein „Im Logbuch ansehen ›“, kein „In die Stille ›“ (die Stille wählt man vorher im Blatt „Anpassen“ oder mit dem Schalter in der Übung).
+**Nur das Nötigste** (Eigentümer 2026-11-25), beide Sitzungsarten gleich (`FinishedPanel`): „✓ Geschafft“ (`paneTitle` „Geschafft“), die Einladung „Spür kurz nach, wie es dir geht.“, darunter die Antwortreihe zum Befinden (siehe unten), dann „Nochmal“ (Nebenknopf, `SessionSecondaryButton`) und „Ende“ (Hauptknopf, `SessionPrimaryButton`; bei Tastatur Fokus auf „Ende“; Eigentümer 2026-11-26, S4: das Ende lädt nicht zum Wiederholen ein). ◉ „Tut mir gut“ steht im **Overlay-Kopf rechts** vor dem Ton (`OverlayChrome(mark = …)`, `PersonalMarkToggle` mit `OverlayIconButton` wie die Schalter daneben; Eigentümer 2026-11-26, S3: eine Aktion gehört in die Titelzeile – unter der Befinden-Reihe wirkte ◉ bei Schrift 2,0 wie eine vierte Antwort). `EndMark`: dieselbe Markierung wie auf der Detailseite, nach derselben Regel – eingebaute Übungen, gespeicherte Muster und die Meditation, nicht das Muster des Tages; nach „Atmen → Stille“ für die geübte Übung, nach einer Meditation allein für die Meditation; nur am Ende, nicht im laufenden Zustand. Keine Bilanz (die Dauer steht im Logbuch; „Atem ist keine Zahl“), kein „Im Logbuch ansehen ›“, kein „In die Stille ›“ (die Stille wählt man vorher im Blatt „Anpassen“ oder mit dem Schalter in der Übung).
 
 ```
  ✓ Geschafft                          labelMedium TERTIARY
@@ -45,13 +45,13 @@ Beide Sitzungsarten laufen app-weit weiter (`MeditationController`, `BreathSessi
  Spür kurz nach, wie es dir geht.     headlineSmall, zentriert
  ListGap
  [ ruhiger | wie vorher | unruhiger ] SegmentedChoiceRow (nur mit Logbuch-Eintrag und Einstellung)
- GapSmall
-              ◉                       PersonalMarkToggle 48 dp, „Tut mir gut“ + Zustand (nur markierbar)
  SessionPadding
- [ Nochmal ]  [ Ende ]                AdaptiveButtonRow
+ ( Nochmal )  [ Ende ]                AdaptiveButtonRow: Nochmal umrandet, Ende gefüllt
 ```
 
-TalkBack-Reihenfolge: Bereich „Geschafft“, Titel, Gruppe „Befinden“, „Tut mir gut, nicht markiert“, Nochmal, Ende.
+Overlay-Kopf am Ende: `˅` links, rechts ◉ (nur markierbar) und Ton – kein Stille-Schalter mehr.
+
+TalkBack-Reihenfolge: Bereich „Geschafft“: Minimieren, „Tut mir gut, nicht markiert“, Ton, Geschafft, Titel, Gruppe „Befinden“, Nochmal, Ende.
 
 ## Befinden am Ende
 
@@ -72,7 +72,7 @@ Regel [SEC-LEGAL-04](../SECURITY.md#recht): Selbstauskunft ohne Auswertung. Unte
  [ ruhiger | wie vorher | unruhiger ]  ← SegmentedChoiceRow: drei gleich breite Segmente, ButtonHeight 40, Tippfläche 48, ohne Häkchen
  GapSmall                              (nur beim ersten Mal:)
  Nur auf diesem Gerät gespeichert. …   ← bodySmall TERTIARY, zentriert
- GapSmall · ◉ · SessionPadding · [Nochmal][Ende]
+ SessionPadding · (Nochmal)[Ende]
 ```
 
 - Keine neue Optik: Die Reihe ist eine `SegmentedChoiceRow` (Einzelwahl aus drei, Fläche `SegmentSelected` + SemiBold, bei Platzmangel gemeinsam bis 85 % kleiner, dann Radioliste); keine vorgewählt, eine Wahl ersetzt die vorige, nie abwählen, nie Pflicht. Breite wie die Knopfreihe darunter (volle Breite im `SessionPadding`). Bei aktivierenden Übungen „wacher · wie vorher · müder“.
