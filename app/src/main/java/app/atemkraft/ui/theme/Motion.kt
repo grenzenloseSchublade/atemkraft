@@ -88,6 +88,9 @@ object Motion {
     /** vāyu-Bild: ein Pulsieren der gewählten Fläche, hin und zurück. */
     val VayuPulse = 2600
 
+    /** Figur „Ein Atemzug“ im Tab Lernen: ein ganzer Atemzug (5 s ein, 5 s aus, Resonanz-Atmung). */
+    val LearnBreath = 10_000
+
     /**
      * Auf- und Zuklappen: Höhe bzw. Breite von Expandern und Abschnitten
      * (`animateContentSize`) und von aufgedeckten Teilen (`expand…`/`shrink…`). Die Default-Spring

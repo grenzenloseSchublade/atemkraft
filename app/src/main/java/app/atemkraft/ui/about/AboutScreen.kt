@@ -62,8 +62,9 @@ private const val PRIVACY_URL = "https://github.com/grenzenloseSchublade/atemkra
 private const val LICENSES_URL = "https://github.com/grenzenloseSchublade/atemkraft/blob/main/THIRD_PARTY_LICENSES.md"
 
 /**
- * Über-Seite: App-Name, Version, Kurzbeschreibung, ehrlicher Haftungshinweis, Lizenzen der
- * Fremdbausteine und Stimmen sowie Links zu Quellcode und Datenschutzerklärung.
+ * Über-Seite (Seitentyp Lesen): App-Name und Version, Kurzbeschreibung, der volle Gesundheitshinweis
+ * (derselbe Text wie auf der Willkommenskarte) mit Haftungshinweis, Links zu Quellcode und
+ * Datenschutzerklärung, zuletzt die Lizenzen der Fremdbausteine und Stimmen zum Aufklappen.
  * [licensesExpanded] öffnet die Lizenzliste von Anfang an (Screenshot-Test). [lastError] ist die Art
  * eines abgefangenen Hintergrundfehlers ([app.atemkraft.domain.UncaughtErrors]); dann steht unter der
  * Version ein stiller Hinweis, damit der Fehler nicht unbemerkt bleibt.
@@ -91,8 +92,16 @@ fun AboutScreen(onBack: () -> Unit, licensesExpanded: Boolean = false, lastError
         val count = BuiltInExercises.all.size
         ScreenSubtitle(pluralStringResource(R.plurals.about_body, count, count))
         Spacer(Modifier.height(Dimens.SectionGap))
+        // Der volle Gesundheitshinweis, Wort für Wort wie auf der Willkommenskarte: Nach deren ✕
+        // bleibt er hier erreichbar (W8), über die Einstellungen und das Ende des Tabs Lernen.
         Card(modifier = Modifier.fillMaxWidth()) {
-            BodyText(stringResource(R.string.about_disclaimer), modifier = Modifier.padding(Dimens.CardPadding))
+            Column(
+                modifier = Modifier.padding(Dimens.CardPadding),
+                verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
+            ) {
+                BodyText(stringResource(R.string.welcome_health))
+                BodyText(stringResource(R.string.about_disclaimer))
+            }
         }
 
         // Ohne Browser wirft openUri; dann meldet das angetippte Element es selbst (MUSTER-04).
@@ -101,13 +110,6 @@ fun AboutScreen(onBack: () -> Unit, licensesExpanded: Boolean = false, lastError
         fun hintFor(url: String, hint: String) = if (failedUrl == url) "$hint\n$noBrowser" else hint
         val uriHandler = LocalUriHandler.current
         val open: (String) -> Unit = { url -> failedUrl = if (uriHandler.opens(url)) null else url }
-
-        Spacer(Modifier.height(Dimens.ListGap))
-        ExpanderSection(
-            title = stringResource(R.string.about_licenses_title),
-            appetizer = stringResource(R.string.about_licenses_teaser),
-            initiallyExpanded = licensesExpanded,
-        ) { LicenseList(linkLabel = hintFor(LICENSES_URL, stringResource(R.string.about_licenses_link)), onOpen = open) }
 
         Spacer(Modifier.height(Dimens.SectionGap))
         // Quellcode und Datenschutz als Verweis-Karten wie die Kapitel im Tab „Lernen“: Titel,
@@ -126,6 +128,14 @@ fun AboutScreen(onBack: () -> Unit, licensesExpanded: Boolean = false, lastError
             onClick = { open(PRIVACY_URL) },
             external = true,
         )
+
+        // Lizenzen zuletzt und zugeklappt: Nachschlagestoff (Seitenkonzept 2026-11-26).
+        Spacer(Modifier.height(Dimens.SectionGap))
+        ExpanderSection(
+            title = stringResource(R.string.about_licenses_title),
+            appetizer = stringResource(R.string.about_licenses_teaser),
+            initiallyExpanded = licensesExpanded,
+        ) { LicenseList(linkLabel = hintFor(LICENSES_URL, stringResource(R.string.about_licenses_link)), onOpen = open) }
     }
 }
 

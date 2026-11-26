@@ -346,7 +346,7 @@ private fun IntenseNote(text: String) {
 /**
  * „Aus der Yoga-Lehre“: Teaser immer ganz und ohne Live-Region – die eine Ansage je Änderung ist
  * der Stepper-Wert (A11Y-04), TalkBack liest die Einordnung beim Weiterwischen. Aufgeklappt das
- * Detail und je Karte ein Verweis „… in der Atemlehre ›“ in `secondary` – Links im Editor tragen
+ * Detail und je Karte ein Verweis „… in der Yoga-Lehre ›“ in `secondary` – Links im Editor tragen
  * keine Familienfarbe (MUSTER-10).
  */
 @Composable

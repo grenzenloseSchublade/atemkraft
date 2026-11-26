@@ -336,16 +336,12 @@
     <!-- Erweiterte Einstellungen -->
     <string name="settings_safety">Sicherheitshinweis immer zeigen</string>
     <string name="settings_safety_hint">Erscheint vor jedem Start einer intensiven Übung. Aus: je Übung nur, bis du ihn dort einmal bestätigt hast.</string>
-    <string name="settings_glossary">Begriffe erklärt</string>
-    <string name="glossary_title">Begriffe erklärt</string>
-    <string name="settings_atemlehre">Atemlehre</string>
+    <string name="glossary_title">Begriffe</string>
+    <string name="glossary_intro">Fachwörter aus den Übungen, kurz erklärt; ein Tipp öffnet die ganze Erklärung.</string>
     <!-- Tab „Lernen“: je Kapitel ein Satz, was drin steht. -->
-    <string name="learn_atemlehre_hint">Phasen, vāyus, Regeln und Muster</string>
-    <string name="learn_pranayama_hint">Grundlagen und Techniken, mit Übungen zum Ausprobieren</string>
     <string name="learn_glossary_hint">Studien, HRV und Yoga-Begriffe</string>
     <!-- Infoseiten ohne Startknopf (SKY, Buteyko, Nasenatmung): gelesen statt geübt; Kapitel und eigene Seite. -->
     <string name="learn_programs">Programme &amp; Gewohnheiten</string>
-    <string name="learn_programs_hint">SKY, Buteyko, Nasenatmung</string>
     <string name="pranayama_title">Pranayama</string>
     <string name="pranayama_basics">Grundlagen</string>
     <string name="pranayama_techniques">Techniken</string>
@@ -355,6 +351,20 @@
     <string name="pranayama_label_safety">Sicherheit</string>
     <string name="pranayama_label_practice">Üben</string>
     <string name="atemlehre_title">Atemlehre</string>
+    <string name="yoga_lehre_title">Yoga-Lehre</string>
+    <string name="learn_yoga_hint">Phasen, vāyus, Techniken und Muster, mit Übungen zum Ausprobieren</string>
+    <string name="learn_breath_title">Ein Atemzug</string>
+    <string name="learn_breath_view">Sicht</string>
+    <string name="learn_view_body">Körper</string>
+    <string name="learn_view_lore">Lehre</string>
+    <string name="learn_breath_hint">Tippe auf eine Stelle am Körper.</string>
+    <string name="learn_feel_with">Spüren mit: %1$s</string>
+    <string name="learn_more_lore">Mehr in der Yoga-Lehre</string>
+    <string name="learn_history_title">Woher das Atmen kommt</string>
+    <string name="learn_about_hint">Gesundheitshinweis, Datenschutz und Lizenzen</string>
+    <string name="settings_dev_hint">Nur im Debug-Build: die früheren Einzelseiten der Lehre, vollständig.</string>
+    <string name="settings_dev_atemlehre">Atemlehre (alt)</string>
+    <string name="settings_dev_pranayama">Pranayama (alt)</string>
     <string name="atemlehre_phases">Die vier Phasen</string>
     <!-- Sanskrit zwischen Sternchen wird kursiv gesetzt (TEXT-14, sanskritText). -->
     <string name="atemlehre_vayus">Die fünf *vāyus*</string>
@@ -393,7 +403,7 @@
     <string name="detail_evidence_sources">Quellen dieser Übung</string>
     <string name="cd_evidence_open">Studienlage erklären</string>
     <string name="cd_safety_open">Hinweise &amp; Sicherheit öffnen</string>
-    <string name="detail_lore_link">%1$s in der Atemlehre</string>
+    <string name="detail_lore_link">%1$s in der Yoga-Lehre</string>
     <string name="glossary_group_body">Körper &amp; Studien</string>
     <string name="glossary_group_yoga">Aus der Yoga-Lehre</string>
     <string name="settings_about_entry">Über Atemkraft</string>
@@ -406,7 +416,7 @@
         <item quantity="one">%1$d Atemtechnik mit Quellen und Einordnung der Studienlage, Logbuch und konfigurierbaren Tönen. Läuft offline – ohne Konto, ohne Werbung, ohne Tracking. Nur Stimmen lädst du auf Wunsch aus dem Netz.</item>
         <item quantity="other">%1$d Atemtechniken mit Quellen und Einordnung der Studienlage, Logbuch und konfigurierbaren Tönen. Läuft offline – ohne Konto, ohne Werbung, ohne Tracking. Nur Stimmen lädst du auf Wunsch aus dem Netz.</item>
     </plurals>
-    <string name="about_disclaimer">Mit Quellen, aber keine ärztliche Empfehlung. Quellen stehen je Übung im Detail, Fachbegriffe unter „Begriffe erklärt“. Bei Erkrankungen vorher ärztlich abklären.</string>
+    <string name="about_disclaimer">Mit Quellen, aber keine ärztliche Empfehlung: Quellen stehen je Übung im Detail, Fachbegriffe unter „Begriffe“.</string>
     <string name="settings_next_phase">Nächste Phase</string>
     <string name="settings_next_phase_hint">Nennt unter dem Kreis die kommende Phase, hilfreich, solange dir ein Muster neu ist.</string>
     <string name="settings_silence_after">Danach in die Stille</string>

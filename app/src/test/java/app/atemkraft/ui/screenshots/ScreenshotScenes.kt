@@ -25,6 +25,7 @@ import app.atemkraft.ui.components.FeelingAsk
 import app.atemkraft.ui.home.HomeActions
 import app.atemkraft.ui.home.HomeCatalog
 import app.atemkraft.ui.home.HomeScreen
+import app.atemkraft.ui.learn.LearnActions
 import app.atemkraft.ui.learn.LearnScreen
 import app.atemkraft.ui.meditation.MeditationActions
 import app.atemkraft.ui.meditation.MeditationOverlay
@@ -94,7 +95,7 @@ internal fun OwnTab() {
 
 /** Tab „Lernen“ mit seinen Kapiteln. */
 @Composable
-internal fun LearnTab() = LearnScreen(onOpenSettings = {}, onOpenAtemlehre = {}, onOpenPranayama = {}, onOpenPrograms = {}, onOpenGlossary = {})
+internal fun LearnTab() = LearnScreen(LearnActions({}, {}, {}, {}, {}))
 
 /**
  * Beispieleinträge für Logbuch und „Eigene“: relativ zum festen DAY, damit jede Gruppe vorkommt

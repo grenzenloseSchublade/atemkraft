@@ -94,6 +94,6 @@ fun NavCard(
 @Composable
 private fun NavCardPreview() {
     AtemkraftTheme {
-        NavCard(title = stringResource(R.string.settings_atemlehre), hint = stringResource(R.string.learn_atemlehre_hint), onClick = {})
+        NavCard(title = stringResource(R.string.yoga_lehre_title), hint = stringResource(R.string.learn_yoga_hint), onClick = {})
     }
 }

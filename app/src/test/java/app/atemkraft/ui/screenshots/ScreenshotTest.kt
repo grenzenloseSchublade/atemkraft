@@ -61,6 +61,8 @@ import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.TestMatrix.Device
 import app.atemkraft.ui.about.AboutScreen
 import app.atemkraft.ui.atemlehre.AtemlehreScreen
+import app.atemkraft.ui.atemlehre.PranayamaScreen
+import app.atemkraft.ui.atemlehre.YogaLehreScreen
 import app.atemkraft.ui.components.CHOICE_CHIPS_TAG
 import app.atemkraft.ui.components.FILTER_CHIPS_TAG
 import app.atemkraft.ui.components.FeelingAsk
@@ -72,8 +74,8 @@ import app.atemkraft.ui.detail.DetailPersonal
 import app.atemkraft.ui.detail.ExerciseDetailScreen
 import app.atemkraft.ui.detail.LastPractice
 import app.atemkraft.ui.glossary.GlossaryScreen
+import app.atemkraft.ui.learn.LearnActions
 import app.atemkraft.ui.learn.LearnScreen
-import app.atemkraft.ui.learn.PranayamaScreen
 import app.atemkraft.ui.learn.ProgramsScreen
 import app.atemkraft.ui.log.LogbookActions
 import app.atemkraft.ui.log.LogbookScreen
@@ -281,12 +283,14 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             }
         }) { AtemlehreScreen(onBack = {}, onOpenExercise = {}, focus = "feuer") }
         snap("15_lernen", tab = Tab.LERNEN) {
-            LearnScreen(onOpenSettings = {}, onOpenAtemlehre = {}, onOpenPranayama = {}, onOpenPrograms = {}, onOpenGlossary = {})
+            LearnScreen(LearnActions({}, {}, {}, {}, {}))
         }
         snap("17_programme") {
             ProgramsScreen(programs = BuiltInExercises.all.filter { !it.guided }, onBack = {}, onOpenExercise = {}, markedIds = setOf("buteyko"))
         }
         snap("16_pranayama_offen") { PranayamaScreen(onBack = {}, onOpenExercise = {}, expanded = true) }
+        snap("18_yogalehre_offen") { YogaLehreScreen(onBack = {}, onOpenExercise = {}, focus = "feuer", expanded = true) }
+        snap("06_glossar_offen") { GlossaryScreen(onBack = {}, expanded = true) }
         snap("11_mini_leiste", heightDp = 160) {
             val longestPhase = listOf(R.string.phase_inhale, R.string.phase_exhale, R.string.phase_hold_full, R.string.session_paused)
                 .map(app::getString)

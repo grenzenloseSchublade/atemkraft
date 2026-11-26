@@ -12,7 +12,7 @@ sealed interface TabRoute
 /**
  * Type-safe Navigation-Routen. Tabs: Atmen (mit Anlässen und Suche), Eigene, Meditation, Lernen.
  * Push-Seiten mit festem Kopf: Detail, Muster-Editor („Eigenes Muster“), Einstellungen, Logbuch,
- * Glossar, Über, Atemlehre, Pranayama, Programme.
+ * Glossar, Über, Yoga-Lehre, Programme; Atemlehre und Pranayama (alt) nur im Debug-Build.
  */
 @Serializable
 object AtmenRoute : TabRoute
@@ -24,11 +24,11 @@ object EigeneRoute : TabRoute
 @Serializable
 object MeditationRoute : TabRoute
 
-/** Tab „Lernen“: Kapitel Atemlehre, Pranayama, Programme & Gewohnheiten und Begriffe (Nutzer 2026-10-23). */
+/** Tab „Lernen“: Figur „Ein Atemzug“, Yoga-Lehre, Zeitstrahl, Begriffe und „Über Atemkraft“ (Seitenkonzept 2026-11-26). */
 @Serializable
 object LernenRoute : TabRoute
 
-/** Seite „Pranayama“ im Tab „Lernen“: Grundlagen und Techniken mit „Üben ›“. */
+/** Frühere Einzelseite „Pranayama“ – seit 2026-11-26 nur im Debug-Build über die Einstellungen (S8). */
 @Serializable
 object PranayamaRoute
 
@@ -62,9 +62,20 @@ object OwnFavoritesRoute
 @Serializable
 object AboutRoute
 
-/** [focus]: Kennung einer Muster-Karte (z. B. „langhana“) – Sprung aus der Detailseite, Karte aufgeklappt. */
+/**
+ * Frühere Einzelseite „Atemlehre“ – seit 2026-11-26 nur noch im Debug-Build über die Einstellungen
+ * (Entscheidung S8). [focus]: Kennung einer Muster-Karte, Karte aufgeklappt.
+ */
 @Serializable
 data class AtemlehreRoute(val focus: String? = null)
+
+/**
+ * Seite „Yoga-Lehre“ im Tab „Lernen“ (Atemlehre und Pranayama als eine Seite, Entscheidung S8).
+ * [focus]: Kennung einer Muster-Karte (z. B. „langhana“) – Sprung aus Detailseite oder Editor,
+ * „Die Muster“ offen und die Karte aufgeklappt oben im Bild.
+ */
+@Serializable
+data class YogaLehreRoute(val focus: String? = null)
 
 /**
  * Detailseite einer Übung. [minutes]: Dauer, mit der die Seite für diesen Einstieg öffnet, statt der

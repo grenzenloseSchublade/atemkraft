@@ -15,7 +15,7 @@ data class GlossaryTerm(val name: String, val definition: String) {
 data class GlossaryMatch(val start: Int, val end: Int, val term: GlossaryTerm)
 
 /**
- * Inhalte des Glossars „Begriffe erklärt“ in zwei Gruppen. Liegt in der Datenschicht wie die
+ * Inhalte der Seite „Begriffe“ in zwei Gruppen. Liegt in der Datenschicht wie die
  * Übungstexte, damit ContentRulesTest dieselben Regeln prüft (TEXT-04 … -10, -13).
  */
 object Glossary {
@@ -130,7 +130,7 @@ object Glossary {
     /**
      * Aus der Yoga-Lehre: Begriffe der Tradition, zuschreibend erklärt (keine Wirkbehauptung).
      * Sanskrit klein, kursiv und mit Längenzeichen (TEXT-14). Jede Angabe steht nur einmal: Was
-     * *prāṇa* ist, sagt sein eigener Eintrag; die fünf *vāyus* je kurz, das Bild dazu in der Atemlehre.
+     * *prāṇa* ist, sagt sein eigener Eintrag; die fünf *vāyus* je kurz, das Bild dazu in der Yoga-Lehre.
      */
     val yogaTerms = listOf(
         GlossaryTerm(

@@ -219,4 +219,10 @@ object Sizes {
 
     /** Höchstbreite des vāyu-Bilds der Atemlehre (280, ein Fünftel unter der Breite der Vorlage); schmaler skaliert es mit. */
     val VayuFigureMaxWidth = 280.dp
+
+    /**
+     * Breite der Figur „Ein Atemzug“ im Tab Lernen (200): ab hier liegen die 48-dp-Tippflächen der
+     * Körperpunkte (Zwerchfell, Herz) nebeneinander statt übereinander.
+     */
+    val LearnFigureWidth = 200.dp
 }

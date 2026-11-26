@@ -172,7 +172,7 @@ private fun RhythmFigure(rhythm: BreathRhythm?, running: Boolean, view: BreathFi
 
 /**
  * Blatt zu einem Begriff (L5): Name als Titel, die Erklärung aus dem Glossar, darunter „Alle
- * Begriffe ›“ zur Seite „Begriffe erklärt“ (schließt erst, dann geht es weiter).
+ * Begriffe ›“ zur Seite „Begriffe“ (schließt erst, dann geht es weiter).
  */
 @Composable
 internal fun TermSheet(term: GlossaryTerm, onDismiss: () -> Unit, onOpenGlossary: (() -> Unit)?) {

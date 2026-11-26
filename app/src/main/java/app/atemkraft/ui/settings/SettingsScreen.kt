@@ -105,6 +105,7 @@ fun SettingsScreen(
     transfer: PatternTransfer = PatternTransfer.Idle,
     focusMeditation: Boolean = false,
     showVoices: Boolean = false,
+    devPages: DevPages? = null,
 ) {
     val scrollState = rememberScrollState()
     val columns = rememberTrailingColumns()
@@ -171,8 +172,36 @@ fun SettingsScreen(
         Spacer(Modifier.height(Dimens.ListGap))
         NavCard(title = stringResource(R.string.settings_about_entry), onClick = onOpenAbout)
 
+        // Nur im Debug-Build (der Aufrufer reicht [devPages] nur dann herein): die früheren
+        // Einzelseiten der Lehre, damit der Eigentümer alle Lehre-Texte vollständig nachlesen kann
+        // (Entscheidung S8, 2026-11-26). Release zeigt den Bereich nie.
+        devPages?.let { DevCard(it) }
+
         Spacer(Modifier.height(Dimens.SectionGap))
         HintText(stringResource(R.string.settings_about))
+    }
+}
+
+/** Wege zu den früheren Einzelseiten der Lehre (Atemlehre, Pranayama) – nur im Debug-Build. */
+data class DevPages(val onOpenAtemlehre: () -> Unit, val onOpenPranayama: () -> Unit)
+
+/** Bereich „Entwicklung“: zwei Verweise auf die alten Seiten, wie die Kapitel im Tab Lernen. */
+@Composable
+private fun DevCard(pages: DevPages) {
+    Column(
+        modifier = Modifier.padding(top = Dimens.ListGap),
+        verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+    ) {
+        NavCard(
+            title = stringResource(R.string.settings_dev_atemlehre),
+            hint = stringResource(R.string.settings_dev_hint),
+            onClick = pages.onOpenAtemlehre,
+        )
+        NavCard(
+            title = stringResource(R.string.settings_dev_pranayama),
+            hint = stringResource(R.string.settings_dev_hint),
+            onClick = pages.onOpenPranayama,
+        )
     }
 }
 

@@ -51,6 +51,7 @@ import app.atemkraft.ui.detail.DetailActions
 import app.atemkraft.ui.detail.DetailAdjustInputs
 import app.atemkraft.ui.detail.DetailPersonal
 import app.atemkraft.ui.detail.ExerciseDetailScreen
+import app.atemkraft.ui.learn.LearnActions
 import app.atemkraft.ui.learn.LearnScreen
 import app.atemkraft.ui.patterns.PatternEditorState
 import app.atemkraft.ui.theme.DarkBackground
@@ -156,7 +157,7 @@ class StoreScreenshotTest : ScreenshotHarness(STORE, 1f) {
             Editor { PatternEditorState.forEdit(it, 5L, template("Viloma I"), 5, "Stufen am Abend").apply { select(1) } }
         }
         shot(6, Caption("Yoga-Lehre und Wissen, offline", "Yoga teachings and background, offline"), tab = Tab.LERNEN) {
-            LearnScreen(onOpenSettings = {}, onOpenAtemlehre = {}, onOpenPranayama = {}, onOpenPrograms = {}, onOpenGlossary = {})
+            LearnScreen(LearnActions({}, {}, {}, {}, {}))
         }
     }
 

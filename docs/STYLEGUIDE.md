@@ -188,7 +188,7 @@ Feature-Maße mit Wert und Zweck in der KDoc von `Dimens`: `SessionPadding`, `Se
 | `IconDefault` / `IconInButton` / `IconSmall` | 24 / 18 / 16 | Icon in Tippfläche 48 / Icon neben Beschriftung / Zeichen auf Karten neben `label*`-Text |
 | `TouchOverhang` / `CircleOverhang` | 12 / 4 | Überstand der Tippfläche 48 über ein `IconDefault`-Icon bzw. einen `IconButtonSize`-Kreis; um ihn melden `flushStart`/`flushEnd` bzw. der Stepper sich schmaler |
 
-Feature- und Zeichenmaße mit Wert und Zweck in der KDoc von `Sizes`: `TabBarGripWidth`/`TabBarGripHeight`, `TabBarSwipeDistance`/`TabBarSwipeVelocity`/`TabBarSwipeBand`/`TabBarSwipeBandMaxShare`/`TabBarOpenMinHeight`/`TabBarFallbackTravel`, `SegmentIconReserve`, `StepperValueMinWidth`, `ProgressInline`/`ProgressStroke`, `WeekDot`, `PageTabIndicator`, `FamilyDot`, `PauseFlashSize`, `Curve*`, `MiniCurve*`, `RhythmCurve*`, `VayuFigureMaxWidth`, `BreathFigureDetail`.
+Feature- und Zeichenmaße mit Wert und Zweck in der KDoc von `Sizes`: `TabBarGripWidth`/`TabBarGripHeight`, `TabBarSwipeDistance`/`TabBarSwipeVelocity`/`TabBarSwipeBand`/`TabBarSwipeBandMaxShare`/`TabBarOpenMinHeight`/`TabBarFallbackTravel`, `SegmentIconReserve`, `StepperValueMinWidth`, `ProgressInline`/`ProgressStroke`, `WeekDot`, `PageTabIndicator`, `FamilyDot`, `PauseFlashSize`, `Curve*`, `MiniCurve*`, `RhythmCurve*`, `VayuFigureMaxWidth`, `BreathFigureDetail`, `LearnFigureWidth`.
 
 Switch und RadioButton stehen in M3-Größe. `AppTextButton` trägt `shapes.large` (20 dp = halbe `ButtonHeight`): mehrzeilig schneidet keine große Rundung Glyphen an. Eigene Maße außerhalb von `Sizes`: `NavigationBar` (M3 1.4: Höhe mindestens 80, wächst mit der Beschriftung; Indikator 64 × 32), die Icons von `OverlayChrome` und die `SessionControlBar` (Bedienung mit halb geschlossenen Augen, `Dimens.Session*`). Kartenrand nur über `accentBorder(color)`; gestrichelter Rand über `dashedBorder(color, shape, width = BorderThin, dash = GapTiny)` (`CardBorder.kt`).
 
@@ -431,7 +431,7 @@ Auswahl für den Bau: welche Komponente wofür, was sie nicht ist (→ Alternati
 
 ## <a id="bewegung"></a>8 Bewegung
 
-**Tokens:** Dauern und Animations-Specs nur aus `Motion.*` ([Motion.kt](../app/src/main/java/app/atemkraft/ui/theme/Motion.kt), Wert und Zweck je Token in der KDoc); ruhige Ausklänge (`CalmFade`, Nachklang `Afterglow`/`AfterglowStill`) sind keine UI-Bewegung im Sinn von MOTION-04; Übergänge der Navigation: [spec/navigation.md](spec/navigation.md).
+**Tokens:** Dauern und Animations-Specs nur aus `Motion.*` ([Motion.kt](../app/src/main/java/app/atemkraft/ui/theme/Motion.kt), Wert und Zweck je Token in der KDoc); ruhige Ausklänge (`CalmFade`, Nachklang `Afterglow`/`AfterglowStill`) sind keine UI-Bewegung im Sinn von MOTION-04; die atmende Figur „Ein Atemzug“ im Tab Lernen (`LearnBreath`) gilt wie der Rhythmus-Punkt als Ausnahme von MOTION-02 und steht bei Animator-Skala 0 still; Übergänge der Navigation: [spec/navigation.md](spec/navigation.md).
 
 | ID | Stufe | Regel | Warum | Prüfung |
 |---|---|---|---|---|

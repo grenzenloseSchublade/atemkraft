@@ -67,7 +67,9 @@ import app.atemkraft.ui.theme.TERTIARY
 import kotlinx.coroutines.flow.first
 
 /**
- * Atemlehre: wie die Yoga-Tradition Einatmen, Ausatmen und Halten deutet (TEXT-13). Vier
+ * Frühere Einzelseite (seit 2026-11-26 nur im Debug-Build über die Einstellungen; im Release steht
+ * alles auf der Seite „Yoga-Lehre“, [YogaLehreScreen], die die Abschnitte
+ * hier wiederverwendet). Atemlehre: wie die Yoga-Tradition Einatmen, Ausatmen und Halten deutet (TEXT-13). Vier
  * Phasen, die fünf vāyus (Bild und Liste, [VayusContent]), Grundregeln, Muster-Karten mit
  * Rhythmusbild, weitere Einflüsse, Quellen. Sanskrit steht kursiv (TEXT-14, [sanskritText]). Lehre, keine
  * Studienlage – was Studien sagen, steht je Karte unter „Studien“.
@@ -163,8 +165,13 @@ fun AtemlehreScreen(onBack: () -> Unit, onOpenExercise: (String) -> Unit, focus:
  * darunter. Standard zu, Zustand per `rememberSaveable` (überlebt den Weg in eine Übung und zurück).
  */
 @Composable
-private fun ExpandableSection(title: String, teaser: String, content: @Composable () -> Unit) {
-    var expanded by rememberSaveable(title) { mutableStateOf(false) }
+internal fun ExpandableSection(
+    title: String,
+    teaser: String,
+    initiallyExpanded: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    var expanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
     CollapsibleSection(
         title = title,
         expanded = expanded,
@@ -179,7 +186,7 @@ private fun ExpandableSection(title: String, teaser: String, content: @Composabl
  * Sprung aus der Detailseite ([focused]) öffnet die Karte gleich.
  */
 @Composable
-private fun LorePatternCard(
+internal fun LorePatternCard(
     pattern: LorePattern,
     focused: Boolean,
     onOpenExercise: (String) -> Unit,
@@ -202,7 +209,7 @@ private fun LorePatternCard(
 
 /** Die vier Phasen in einer Karte: Farbmarke wie im Rhythmusbild, Name · Sanskrit (kursiv), Bedeutung. */
 @Composable
-private fun PhasesCard(phases: List<LorePhase>) {
+internal fun PhasesCard(phases: List<LorePhase>) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(Dimens.CardPadding),
@@ -239,7 +246,7 @@ private fun PhasesCard(phases: List<LorePhase>) {
 
 /** Die vier Regeln mit fettem Kern, dann Samana und der Prüfstein. */
 @Composable
-private fun RulesContent() {
+internal fun RulesContent() {
     // Fett über das Gewicht einer Titel-Rolle (TYPO-01: kein eigenes FontWeight).
     val bold = SpanStyle(fontWeight = MaterialTheme.typography.titleSmall.fontWeight)
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall)) {
@@ -290,7 +297,7 @@ private fun PatternContent(pattern: LorePattern, onOpenExercise: (String) -> Uni
 
 /** Atemweg, Tageszeit, Typ – je mit Beschriftung, Text und ggf. Übungen; dann das Zitat. */
 @Composable
-private fun InfluencesContent(onOpenExercise: (String) -> Unit) {
+internal fun InfluencesContent(onOpenExercise: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall)) {
         Atemlehre.influences.forEach { influence ->
             Labeled(influence.label) {

@@ -37,6 +37,8 @@ import app.atemkraft.domain.UncaughtErrors
 import app.atemkraft.domain.toFreePattern
 import app.atemkraft.ui.about.AboutScreen
 import app.atemkraft.ui.atemlehre.AtemlehreScreen
+import app.atemkraft.ui.atemlehre.PranayamaScreen
+import app.atemkraft.ui.atemlehre.YogaLehreScreen
 import app.atemkraft.ui.detail.DetailDestination
 import app.atemkraft.ui.detail.LastPractice
 import app.atemkraft.ui.glossary.GlossaryScreen
@@ -44,8 +46,8 @@ import app.atemkraft.ui.home.HomeActions
 import app.atemkraft.ui.home.HomeCatalog
 import app.atemkraft.ui.home.HomeScreen
 import app.atemkraft.ui.home.ResumeEntry
+import app.atemkraft.ui.learn.LearnActions
 import app.atemkraft.ui.learn.LearnScreen
-import app.atemkraft.ui.learn.PranayamaScreen
 import app.atemkraft.ui.learn.ProgramsScreen
 import app.atemkraft.ui.log.LogbookActions
 import app.atemkraft.ui.log.LogbookScreen
@@ -68,6 +70,7 @@ import app.atemkraft.ui.navigation.PatternEditorRoute
 import app.atemkraft.ui.navigation.PranayamaRoute
 import app.atemkraft.ui.navigation.ProgramsRoute
 import app.atemkraft.ui.navigation.SettingsRoute
+import app.atemkraft.ui.navigation.YogaLehreRoute
 import app.atemkraft.ui.navigation.switchTab
 import app.atemkraft.ui.own.MeditationFavorite
 import app.atemkraft.ui.own.OwnActions
@@ -77,6 +80,7 @@ import app.atemkraft.ui.own.OwnPatternsScreen
 import app.atemkraft.ui.own.OwnView
 import app.atemkraft.ui.patterns.PatternEditorDestination
 import app.atemkraft.ui.patterns.PatternEditorPreload
+import app.atemkraft.ui.settings.DevPages
 import app.atemkraft.ui.settings.SettingsScreen
 import app.atemkraft.ui.settings.SettingsViewModel
 import app.atemkraft.ui.settings.rememberPatternTransfer
@@ -152,7 +156,7 @@ internal fun NavGraphBuilder.appGraph(
     val settings = container.settingsRepository
     val back: () -> Unit = { navController.popBackStack() }
     val openDetail: (String) -> Unit = { id -> navController.navigate(DetailRoute(id)) }
-    val openLore: (String) -> Unit = { patternId -> navController.navigate(AtemlehreRoute(patternId)) }
+    val openLore: (String) -> Unit = { patternId -> navController.navigate(YogaLehreRoute(patternId)) }
     // Nur, was sich noch öffnen lässt: eingebaute Übungen und vorhandene gespeicherte Muster – nicht
     // die Meditation, nicht das Tagesmuster (heute ein anderes) oder der Entwurf (Logbuch-Einträge;
     // „Zuletzt geübt“ nach derselben Regel über lastPracticed).
@@ -195,7 +199,7 @@ internal fun NavGraphBuilder.appGraph(
                 // Die Karte verspricht „ein paar Minuten“: Die Resonanz-Atmung öffnet mit 3 statt 10 min.
                 onOpenWelcome = { id -> navController.navigate(DetailRoute(id, minutes = WELCOME_MINUTES)) },
                 onOpenPrograms = { navController.navigate(ProgramsRoute) },
-                onOpenPranayama = { navController.navigate(PranayamaRoute) },
+                onOpenPranayama = { navController.navigate(YogaLehreRoute()) },
             ),
             markedIds = state.markedExercises,
             // Erster Start: ruhiger Einstieg mit Gesundheitshinweis, bis der Nutzer ihn wegklickt.
@@ -266,11 +270,13 @@ internal fun NavGraphBuilder.appGraph(
     }
     composable<LernenRoute> {
         LearnScreen(
-            onOpenSettings = { navController.navigate(SettingsRoute()) },
-            onOpenAtemlehre = { navController.navigate(AtemlehreRoute()) },
-            onOpenPranayama = { navController.navigate(PranayamaRoute) },
-            onOpenPrograms = { navController.navigate(ProgramsRoute) },
-            onOpenGlossary = { navController.navigate(GlossaryRoute) },
+            LearnActions(
+                onOpenSettings = { navController.navigate(SettingsRoute()) },
+                onOpenYogaLehre = { navController.navigate(YogaLehreRoute()) },
+                onOpenGlossary = { navController.navigate(GlossaryRoute) },
+                onOpenAbout = { navController.navigate(AboutRoute) },
+                onOpenExercise = openDetail,
+            ),
         )
     }
     pushComposable<DetailRoute> { entry ->
@@ -343,6 +349,15 @@ internal fun NavGraphBuilder.appGraph(
             transfer = patternTransfer,
             focusMeditation = entry.toRoute<SettingsRoute>().focusMeditation,
             showVoices = entry.toRoute<SettingsRoute>().showVoices,
+            // Die alten Einzelseiten der Lehre nur im Debug-Build (Entscheidung S8).
+            devPages = if (BuildConfig.DEBUG) {
+                DevPages(
+                    onOpenAtemlehre = { navController.navigate(AtemlehreRoute()) },
+                    onOpenPranayama = { navController.navigate(PranayamaRoute) },
+                )
+            } else {
+                null
+            },
         )
     }
     pushComposable<LogbookRoute> {
@@ -389,6 +404,13 @@ internal fun NavGraphBuilder.appGraph(
             onBack = back,
             onOpenExercise = openDetail,
             focus = entry.toRoute<AtemlehreRoute>().focus,
+        )
+    }
+    pushComposable<YogaLehreRoute> { entry ->
+        YogaLehreScreen(
+            onBack = back,
+            onOpenExercise = openDetail,
+            focus = entry.toRoute<YogaLehreRoute>().focus,
         )
     }
     pushComposable<PranayamaRoute> {

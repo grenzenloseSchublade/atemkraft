@@ -1,4 +1,4 @@
-package app.atemkraft.ui.learn
+package app.atemkraft.ui.atemlehre
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,7 +34,9 @@ import app.atemkraft.ui.components.Sticky
 import app.atemkraft.ui.theme.Dimens
 
 /**
- * Seite „Pranayama“ im Tab „Lernen“ (Nutzer 2026-10-23): Yoga-Theorie mit Praxis verbunden. Oben
+ * Frühere Einzelseite „Pranayama“ (seit 2026-11-26 nur im Debug-Build über die Einstellungen; im
+ * Release stehen Grundlagen und Techniken auf der Seite „Yoga-Lehre“, [YogaLehreScreen]). Ursprünglich
+ * im Tab „Lernen“ (Nutzer 2026-10-23): Yoga-Theorie mit Praxis verbunden. Oben
  * die Grundlagen (was Pranayama ist, Haltung, Aufbau, Verhältnisse, langsam und schnell, Übergang
  * in die Stille, Sicherheit), je als Karte zum Aufklappen; dann die Techniken – Name, Sanskrit und
  * Aussprache, Teaser, aufgeklappt Tradition, Anleitung, Studien und Sicherheit, dazu „Üben ›“ zur
@@ -68,7 +70,7 @@ fun PranayamaScreen(onBack: () -> Unit, onOpenExercise: (String) -> Unit, expand
 
 /** Ein Grundlagen-Thema als Karte: Titel und Teaser, aufgeklappt die Absätze und die Lehrquelle. */
 @Composable
-private fun TopicCard(topic: PranayamaTopic, expanded: Boolean) {
+internal fun TopicCard(topic: PranayamaTopic, expanded: Boolean) {
     ExpanderCard(title = topic.title, appetizer = topic.teaser, initiallyExpanded = expanded) {
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall)) {
             topic.paragraphs.forEach { BodyText(it) }
@@ -83,7 +85,7 @@ private fun TopicCard(topic: PranayamaTopic, expanded: Boolean) {
  * und – wo es Übungen gibt – „Üben“ mit je einem Verweis-Chip zur Detailseite.
  */
 @Composable
-private fun TechniqueCard(technique: PranayamaTechnique, onOpenExercise: (String) -> Unit, expanded: Boolean) {
+internal fun TechniqueCard(technique: PranayamaTechnique, onOpenExercise: (String) -> Unit, expanded: Boolean) {
     ExpanderCard(title = technique.name, appetizer = technique.teaser, initiallyExpanded = expanded) {
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall)) {
             val spoken = technique.pronunciation?.let { stringResource(R.string.pranayama_pronunciation, it) }

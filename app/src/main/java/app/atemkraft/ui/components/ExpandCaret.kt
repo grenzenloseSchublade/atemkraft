@@ -48,7 +48,7 @@ internal fun ExpandCaret(
 
 /**
  * Chevron „führt weiter“ hinter einem Verweis auf eine andere Seite ([NavCard]: Kapitel im Tab
- * „Lernen“, „Über Atemkraft“ in den Einstellungen; Detailseite: „… in der Atemlehre“; Atmen-Tab:
+ * „Lernen“, „Über Atemkraft“ in den Einstellungen; Detailseite: „… in der Yoga-Lehre“; Atmen-Tab:
  * Willkommenskarte, „Mehr: <Bereich>“; Ende-Screen: Logbuch) – als Icon statt Textzeichen „›“ (ICON-01),
  * RTL gespiegelt. Rein dekorativ: Den Namen trägt die Zeile bzw. der Button.
  */
