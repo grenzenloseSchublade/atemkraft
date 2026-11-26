@@ -1,15 +1,19 @@
 package app.atemkraft.data
 
 import app.atemkraft.domain.EvidenceLevel
+import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.PranayamaTechnique
 import app.atemkraft.domain.PranayamaTopic
 import app.atemkraft.domain.Reference
+import app.atemkraft.domain.YogaLore
 
 /**
  * Inhalte der Seite „Pranayama“ im Tab „Lernen“: Grundlagen der Yoga-Lehre und die Techniken mit
  * Anleitung (Nutzer 2026-10-23: Theorie mit Praxis verbinden). Das ist Lehre, keine Studienlage;
- * was Studien sagen, steht je Technik unter [PranayamaTechnique.studies] mit Quelle in [studyRefs].
- * Die Detailseite einer Übung bleibt die ausführliche Quelle, diese Seite ordnet ein.
+ * was Studien sagen, steht je Technik unter „Studien“ mit Quelle in [studyRefs].
+ * Eine Stelle je Technik (L2): Die Lehre einer Technik steht nur hier, ihre Übung baut daraus den
+ * Abschnitt „Aus der Yoga-Lehre“ ([lore]); Studien und Sicherheit einer Technik mit Übung stehen nur
+ * an der Übung und werden hier gelesen ([studiesOf], [safetyOf]).
  *
  * Grundlage: Patanjalis Yoga-Sutra, Hatha Yoga Pradipika, Gheranda Samhita, Krishnamacharya/
  * Desikachar, Iyengar, Kuvalayananda; Verse deutsch zitiert („2,51“). Die Phasen selbst erklärt
@@ -171,14 +175,6 @@ object Pranayama {
                 "beim Ein- und Ausatmen ein leises, gleichmäßiges Rauschen, das nur du hörst. Gesicht und " +
                 "Kiefer bleiben weich. Atme langsam, etwa 4\u00A0s ein und 6\u00A0s aus. Ujjayi lässt sich mit jedem " +
                 "langsamen Muster der App verbinden. Fällt es schwer, übe das Rauschen zuerst nur beim Ausatmen.",
-            studies = "Zu Ujjayi gibt es wenige, kleine Studien. Bei 17 Yoga-Anfängern hob langsames Atmen " +
-                "die Empfindlichkeit des Baroreflexes, eines Regelkreises des Blutdrucks; mit Rauschen nur beim Ausatmen " +
-                "stieg sie etwas weniger, mit Rauschen beim Ein- und Ausatmen nicht deutlich (Mason 2013). Bei 12 Menschen " +
-                "mit Querschnittlähmung hob Ujjayi die Sauerstoffsättigung leicht (Mazur 2024, explorativ). " +
-                "Den Nutzen trägt vermutlich vor allem das langsame Tempo; das Rauschen hilft, den Atem " +
-                "gleichmäßig zu halten.",
-            safety = "Nicht pressen, kein Valsalva-Pressen: Die Kehle ist nur leicht verengt, der Atem " +
-                "fließt immer. Bei Schwindel, Druck im Kopf oder Atemnot aufhören und normal weiteratmen.",
             source = "Hatha Yoga Pradipika 2,51–2,53",
             exerciseId = "ujjayi",
         ),
@@ -196,12 +192,6 @@ object Pranayama {
                 "sich heben, dann die Flanken weiten, zuletzt die Brust. Die drei Teile fließen ohne Pausen " +
                 "ineinander. Beim Ausatmen umgekehrt: Brust, Flanken, Bauch. Bleib bequem, nicht bis zum " +
                 "Anschlag. In der App etwa 6\u00A0s ein und 6\u00A0s aus.",
-            studies = "Eigene Studien zur dreiteiligen Atmung gibt es nicht. Einordnen lässt sie sich nur " +
-                "indirekt: Sie ist langsames Atmen, und das hebt in vielen Studien die " +
-                "Herzratenvariabilität (Zaccaro 2018). Die drei Teile sind ein Bild für die Aufmerksamkeit; " +
-                "die Lunge füllt sich als Ganzes.",
-            safety = "Nicht zu tief atmen, sonst kommt leicht Schwindel. Bei schwerer COPD mit überblähter " +
-                "Lunge sanft dosieren.",
             source = "Moderne Lehre: Sivananda-Schule, Integral Yoga",
             exerciseId = "dirgha",
         ),
@@ -218,11 +208,6 @@ object Pranayama {
             howTo = "Mit der rechten Hand: Der Daumen schließt das rechte, der Ringfinger das linke " +
                 "Nasenloch. Links ein, rechts aus, rechts ein, links aus; das ist eine Runde. Langsam und " +
                 "ohne Halten, in der App 5\u00A0s ein und 6\u00A0s aus. Die App gibt Takt und Seitenwechsel vor.",
-            studies = "Eine Meta-Analyse fand einen niedrigeren Blutdruck, den oberen Wert um etwa 7\u00A0mmHg, " +
-                "bei großer Streuung und kaum verblindeten Studien (Nam 2024, 6 Studien, n\u00A0=\u00A0525). " +
-                "Wahrscheinlich trägt das langsame Atmen den Effekt, nicht der Seitenwechsel. Dass einzelne " +
-                "Nasenlöcher gezielt Nervensystem oder Hirnhälften steuern, ist nicht belegt.",
-            safety = "Bei verstopfter Nase auslassen. Nicht pressen und nichts erzwingen.",
             source = "Hatha Yoga Pradipika 2,7–2,10",
             exerciseId = "nadi-shodhana",
         ),
@@ -239,12 +224,6 @@ object Pranayama {
             howTo = "Anfangs im Liegen. Viloma I: 2\u00A0s ein, 2\u00A0s Pause, 2\u00A0s ein, 2\u00A0s Pause, 2\u00A0s ein bis " +
                 "ganz voll, dann 8\u00A0s in einem Zug aus. In den Pausen entweicht keine Luft, die Kehle bleibt " +
                 "weich. Viloma II geht umgekehrt; beide stehen als eigene Übungen in der App.",
-            studies = "Zu Viloma selbst gibt es keine Studien; die Studien zu „Anuloma Viloma“ betreffen " +
-                "die Wechselatmung. Viloma ist sehr langsames Atmen, gut drei Atemzüge pro Minute, und " +
-                "langsames Atmen ist allgemein gut untersucht (Zaccaro 2018). Ob die Pausen etwas " +
-                "beitragen, ist offen.",
-            safety = "Nie pressen. Bei Schwindel, Druck oder Atemnot normal weiteratmen. Bei Herz- oder " +
-                "Lungenerkrankung und in der Schwangerschaft vorher ärztlich abklären.",
             source = "B. K. S. Iyengar: Light on Pranayama, Kap. 20",
             exerciseId = "viloma-ein",
             moreExerciseIds = listOf("viloma-aus"),
@@ -262,11 +241,6 @@ object Pranayama {
             howTo = "Durch die Nase einatmen, dann mit geschlossenem Mund lang und summend ausatmen, wie " +
                 "ein leises „mmm“. Kiefer locker, die Zähne berühren sich nicht. Manche verschließen dabei " +
                 "die Ohren mit den Daumen. In der App 5\u00A0s ein und 10\u00A0s summend aus.",
-            studies = "In kleinen, unverblindeten Studien war der Blutdruck direkt danach niedriger " +
-                "(Pramanik 2010). Summen erhöht das Stickstoffmonoxid in der Nase etwa 15-fach (Weitzberg " +
-                "2002); das ist ein örtlicher Effekt, ein Nutzen für den ganzen Körper ist nicht belegt. " +
-                "Bei Geübten hob Bhramari in einer Studie die Stimmung (Chetry 2026).",
-            safety = "Leise summen, nicht pressen. Bei Schwindel aufhören und normal weiteratmen.",
             source = "Hatha Yoga Pradipika 2,68",
             exerciseId = "bhramari",
         ),
@@ -284,11 +258,6 @@ object Pranayama {
                 "schließen und durch die Nase ausatmen. Sitkari, wenn sich die Zunge nicht rollen lässt: " +
                 "durch die locker aufeinanderliegenden Zähne einatmen, die Lippen leicht geöffnet. In der " +
                 "App 4\u00A0s ein und 6\u00A0s aus, ohne Halten.",
-            studies = "Eine kleine, unverblindete Studie fand bei Bluthochdruck niedrigere Werte (Shetty 2017); " +
-                "verglichen wurde mit einer Warteliste, nicht mit einfachem langsamem Atmen. Wörtlich kühlt die Übung nicht: " +
-                "Körpertemperatur und Energieumsatz stiegen in einer Messung sogar leicht (Telles 2020). " +
-                "Kühl fühlt sich vor allem die einströmende Luft an.",
-            safety = "Eher nicht bei Kälte, Atemwegsinfekt, Asthma oder niedrigem Blutdruck.",
             source = "Hatha Yoga Pradipika 2,54–2,58",
             exerciseId = "sitali",
         ),
@@ -305,14 +274,6 @@ object Pranayama {
             howTo = "Im Sitzen, auf leeren Magen: etwa ein kräftiger Ausatemstoß pro Sekunde durch die " +
                 "Nase, der Bauch zieht dabei kurz nach innen; das Einatmen geschieht von selbst. In der App " +
                 "30 Stöße, dann 45\u00A0s locker atmen, drei Runden.",
-            studies = "Kaum untersucht. Die Studien sind klein, oft unkontrolliert und weichen in Tempo und " +
-                "Ausführung häufig vom Text ab (Chetry 2022). Dass schnelles Atmen aktiviert, ist " +
-                "plausibel; eine Reinigung oder Entgiftung im wörtlichen Sinn ist nicht belegt.",
-            safety = "Nie im oder am Wasser, nie beim Fahren, nur im Sitzen. Nicht bei Schwangerschaft, " +
-                "unkontrolliertem Bluthochdruck, Herzerkrankung, Epilepsie, Glaukom (grüner Star), " +
-                "Hernie (Eingeweidebruch) oder Panikstörung. Bei Schwindel sofort aufhören; nach " +
-                "kräftiger, langer Ausführung ist sehr selten ein Lungenkollaps (Pneumothorax) " +
-                "beschrieben (Johnson 2004).",
             source = "Hatha Yoga Pradipika 2,35",
             exerciseId = "feueratmung",
         ),
@@ -392,9 +353,47 @@ object Pranayama {
      * Studienlage einer Technik: bei einer Technik mit Übung die Stufe der Übung (eine Quelle für
      * Seite und Detailseite, TEXT-07), sonst [PranayamaTechnique.evidence].
      */
-    fun evidenceOf(technique: PranayamaTechnique): EvidenceLevel? = technique.exerciseId
-        ?.let { id -> BuiltInExercises.all.firstOrNull { it.id == id }?.evidence }
+    fun evidenceOf(technique: PranayamaTechnique): EvidenceLevel? = exerciseOf(technique)?.evidence
         ?: technique.evidence
+
+    /** Die Technik, die eine Übung übt ([PranayamaTechnique.exerciseId] oder eine der [PranayamaTechnique.moreExerciseIds]). */
+    fun techniqueOf(exerciseId: String): PranayamaTechnique? = techniques.firstOrNull { it.exerciseId == exerciseId || exerciseId in it.moreExerciseIds }
+
+    /**
+     * Abschnitt „Aus der Yoga-Lehre“ einer Übung, gebaut aus ihrer Technik (eine Stelle je Technik,
+     * L2): Teaser, Lehre und Quelle der Technik; dahinter [appNote] mit dem, was nur für die Übung in
+     * der App gilt („In der App ohne Halten.“) oder ihre Einordnung in die Atemlehre.
+     */
+    fun lore(
+        techniqueId: String,
+        patternId: String,
+        appNote: String? = null,
+        morePatternIds: List<String> = emptyList(),
+    ): YogaLore {
+        val technique = techniques.first { it.id == techniqueId }
+        return YogaLore(
+            teaser = technique.teaser,
+            detail = listOfNotNull(technique.tradition, appNote).joinToString(" "),
+            patternId = patternId,
+            source = technique.source,
+            morePatternIds = morePatternIds,
+        )
+    }
+
+    /**
+     * „Studien“ einer Technik: bei einer Technik mit Übung deren Wirkung, Teaser und Vertiefung, wie
+     * auf der Detailseite (eine Quelle, L2); sonst [PranayamaTechnique.studies].
+     */
+    fun studiesOf(technique: PranayamaTechnique): String = technique.studies
+        ?: exerciseOf(technique)?.let { listOfNotNull(it.effect, it.effectDetail).joinToString(" ") }
+        ?: error("Technik ${technique.id} ohne Studien und ohne Übung")
+
+    /** „Sicherheit“ einer Technik: bei einer Technik mit Übung deren Hinweise (L2), sonst [PranayamaTechnique.safety]. */
+    fun safetyOf(technique: PranayamaTechnique): String = technique.safety
+        ?: exerciseOf(technique)?.cautions?.takeIf { it.isNotEmpty() }?.joinToString(" ")
+        ?: error("Technik ${technique.id} ohne Sicherheit und ohne Übung")
+
+    private fun exerciseOf(technique: PranayamaTechnique): Exercise? = technique.exerciseId?.let { id -> BuiltInExercises.all.firstOrNull { it.id == id } }
 
     // ---- Quellen ----
 

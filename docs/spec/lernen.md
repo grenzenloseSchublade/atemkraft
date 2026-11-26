@@ -27,7 +27,7 @@ Zwei Gruppen (Körper & Studien, Yoga-Lehre) als `CollapsibleSection`s (erster K
 
 ## „Aus der Yoga-Lehre“ auf der Detailseite
 
-Eigener Abschnitt nur für Übungen yogischen Ursprungs und generierte Muster (`Exercise.lore`): Teaser ganz (ohne liveRegion), Detail, Quelle, Verweise „… in der Atemlehre ›“ in `secondary`, nie in der Familienfarbe. Generierte Muster werden nach den Summen eingeordnet (Aus > Ein *laṅghana*, < *bṛṃhaṇa*, = *samāna*).
+Eigener Abschnitt nur für Übungen yogischen Ursprungs und generierte Muster (`Exercise.lore`): Bei Übungen einer Technik der Seite „Pranayama“ ist es die Lehre dieser Technik (`Pranayama.lore`, eine Stelle je Technik); Studien und Sicherheit der Technik liest die Seite „Pranayama“ umgekehrt aus der Übung (`Pranayama.studiesOf`, `safetyOf`). Teaser ganz (ohne liveRegion), Detail, Quelle, Verweise „… in der Atemlehre ›“ in `secondary`, nie in der Familienfarbe. Generierte Muster werden nach den Summen eingeordnet (Aus > Ein *laṅghana*, < *bṛṃhaṇa*, = *samāna*).
 
 ## Schreibweisen (TEXT-14)
 

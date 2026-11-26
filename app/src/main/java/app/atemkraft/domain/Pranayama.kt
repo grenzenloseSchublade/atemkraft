@@ -24,6 +24,12 @@ data class PranayamaTopic(
  * Viloma I), je ein eigener Verweis. Die Studienlage kommt bei einer Technik mit Übung aus der
  * Übung (`Pranayama.evidenceOf`), damit Seite und Detailseite nie auseinanderlaufen; [evidence]
  * gilt nur für Techniken ohne Übung, null = nicht eingestuft.
+ *
+ * Eine Stelle je Technik (L2, 2026-11-26): Die Lehre ([tradition], [teaser], [source]) steht nur
+ * hier; der Abschnitt „Aus der Yoga-Lehre“ der Übung wird daraus gebaut (`Pranayama.lore`).
+ * Studien und Sicherheit stehen nur an der Übung; bei einer Technik mit Übung bleiben [studies]
+ * und [safety] null und die Seite liest sie dort (`Pranayama.studiesOf`, `Pranayama.safetyOf`).
+ * Nur Techniken ohne Übung (Bandhas, Bhastrika …) tragen sie selbst.
  */
 data class PranayamaTechnique(
     val id: String,
@@ -32,8 +38,8 @@ data class PranayamaTechnique(
     val teaser: String,
     val tradition: String,
     val howTo: String,
-    val studies: String,
-    val safety: String,
+    val studies: String? = null,
+    val safety: String? = null,
     val pronunciation: String? = null,
     val source: String? = null,
     val exerciseId: String? = null,

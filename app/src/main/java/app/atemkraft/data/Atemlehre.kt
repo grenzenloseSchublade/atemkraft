@@ -175,7 +175,7 @@ object Atemlehre {
                 "eines Schmieds: Ein- und Ausatmen sehr schnell. Heute wird meist nur das Ausatmen " +
                 "aktiv geübt, das Einatmen geschieht von selbst.",
             typical = "Bei Trägheit, morgens.",
-            studies = "Kaum untersucht. Dass schnelles Atmen aktiviert, ist plausibel.",
+            studies = studiesOfExercise("feueratmung"),
             exerciseIds = listOf("feueratmung"),
             caution = true,
             warning = "Nie im oder am Wasser, nicht beim Fahren; nur im Sitzen, auf leeren Magen.",
@@ -268,7 +268,7 @@ object Atemlehre {
                 "mit ebenso langen Pausen, bis die Lunge voll ist. Die Pausen sind kurzes Halten, " +
                 "aber mitten im Einatmen statt nach dem vollen Atemzug.",
             typical = "Zum Einstieg, im Liegen, wenn lange Phasen noch nicht gehen.",
-            studies = "Nicht untersucht; die Studien zu „Anuloma Viloma“ betreffen die Wechselatmung.",
+            studies = studiesOfExercise("viloma-ein"),
             exerciseIds = listOf("viloma-ein"),
             appNote = "In der App mit drei Stufen; der Atemkreis wächst stufenweise und bleibt in den Pausen stehen.",
         ),
@@ -288,13 +288,19 @@ object Atemlehre {
                 "im Liegen und nennt als Erfahrung „Leichtigkeit“. Die Pausen sind kurzes Halten, " +
                 "aber mitten im Ausatmen statt nach dem leeren Atemzug.",
             typical = "Zum Einstieg, im Liegen, zum Loslassen.",
-            studies = "Nicht untersucht; die Studien zu „Anuloma Viloma“ betreffen die Wechselatmung.",
+            studies = studiesOfExercise("viloma-aus"),
             exerciseIds = listOf("viloma-aus"),
             appNote = "In der App mit drei Stufen; der Atemkreis schrumpft stufenweise und bleibt in den Pausen stehen.",
         ),
     )
 
     fun pattern(id: String): LorePattern? = patterns.firstOrNull { it.id == id }
+
+    /**
+     * Studien einer Karte, die genau eine Übung beschreibt: der Wirkungs-Teaser der Übung (eine
+     * Stelle je Technik, L2) statt eines eigenen Satzes, der mit ihm auseinanderlaufen kann.
+     */
+    private fun studiesOfExercise(id: String): String = BuiltInExercises.all.first { it.id == id }.effect
 
     // ---- Weitere Einflüsse ----
 

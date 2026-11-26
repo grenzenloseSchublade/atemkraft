@@ -177,15 +177,7 @@ object BuiltInExercises {
         name = "Bhramari (Summen)",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
-        lore = YogaLore(
-            teaser = "Langes, summendes Ausatmen gilt in der Yoga-Lehre als beruhigend und nach innen lenkend.",
-            detail = "*bhrāmarī* heißt „Biene“. Die Hatha Yoga Pradipika beschreibt das Einatmen mit dem Brummen der " +
-                "männlichen und das langsame Ausatmen mit dem Summen der weiblichen Biene; die Übung soll den " +
-                "Geist nach innen führen. Nach der Atemlehre ist das Muster *laṅghana*: Das Ausatmen ist doppelt " +
-                "so lang wie das Einatmen.",
-            patternId = "langhana",
-            source = "Hatha Yoga Pradipika 2,68",
-        ),
+        lore = Pranayama.lore("bhramari", patternId = "langhana"),
         shortDescription = "Ein langer, summender Ausatem („Bienenatem“). Der lange Ausatem wirkt " +
             "beruhigend, das Summen steigert das Stickstoffmonoxid in der Nase.",
         effect = "In kleinen Studien sanken Blutdruck und Puls direkt nach dem summenden Ausatem.",
@@ -200,6 +192,10 @@ object BuiltInExercises {
             "locker und der Mund geschlossen.",
         instructionHint = "Durch die Nase einatmen → mit geschlossenem Mund lang summend " +
             "durch die Nase ausatmen\u00A0· 5–10 Runden, Mund geschlossen, Kiefer locker.",
+        cautions = listOf(
+            "Leise summen, nicht pressen.",
+            "Bei Schwindel aufhören und normal weiteratmen.",
+        ),
         references = listOf(Refs.pramanik2010, Refs.weitzberg2002),
         rounds = 6,
         segments = listOf(
@@ -252,14 +248,11 @@ object BuiltInExercises {
         name = "Sitali (Kühlatmung)",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
-        lore = YogaLore(
-            teaser = "In der Yoga-Lehre gilt Sitali als kühlend: Die Luft strömt über die feuchte Zunge.",
-            detail = "Die Hatha Yoga Pradipika beschreibt, wie der Atem über die Zunge eingesogen und dann " +
-                "angehalten wird; in der App ohne Halten. Nach der Atemlehre kommen zwei kühlende Züge " +
-                "zusammen: der Weg über die Zunge und das längere Ausatmen (*laṅghana*). Ayurveda rät dazu bei " +
-                "Hitze und Reizbarkeit (*pitta*).",
+        lore = Pranayama.lore(
+            "sitali",
             patternId = "langhana",
-            source = "Hatha Yoga Pradipika 2,57–2,58",
+            appNote = "In der App ohne Halten. Nach der Atemlehre kommen zwei kühlende Züge zusammen: der Weg " +
+                "über die Zunge und das längere Ausatmen (*laṅghana*).",
         ),
         shortDescription = "Einatmen über die gerollte Zunge, ausatmen durch die Nase – die " +
             "einströmende Luft fühlt sich kühl und frisch an. Eine angenehme Variante des " +
@@ -300,17 +293,7 @@ object BuiltInExercises {
         name = "Ujjayi (Siegesatem)",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
-        lore = YogaLore(
-            teaser = "Das leise Rauschen der Kehle gilt in der Yoga-Lehre als wärmend und sammelnd.",
-            detail = "*ujjāyī* heißt „die Siegreiche“. Die Hatha Yoga Pradipika beschreibt, wie der Atem mit " +
-                "geschlossenem Mund langsam eingezogen wird, hörbar von der Kehle bis zum Herzen; danach folgen " +
-                "Halten und Ausatmen durch das linke Nasenloch, und die Übung fache das Körperfeuer an. In der " +
-                "App ohne Halten und durch beide Nasenlöcher. Bei Krishnamacharya, Desikachar und Iyengar ist " +
-                "Ujjayi die Grundtechnik, auf der viele andere aufbauen. Nach der Atemlehre gilt das Rauschen " +
-                "der Kehle als wärmend und sammelnd, das längere Ausatmen als *laṅghana*.",
-            patternId = "langhana",
-            source = "Hatha Yoga Pradipika 2,51–2,53",
-        ),
+        lore = Pranayama.lore("ujjayi", patternId = "langhana", appNote = "In der App ohne Halten und durch beide Nasenlöcher."),
         shortDescription = "Langsam durch die Nase atmen, die Kehle leicht verengt: Beim Ein- und Ausatmen " +
             "entsteht ein leises, gleichmäßiges Rauschen. Etwa 4\u00A0s ein, 6\u00A0s aus, ohne Halten.",
         effect = "Langsames Atmen mit leisem Rauschen; das Rauschen brachte in einer Studie keinen Vorteil.",
@@ -325,7 +308,7 @@ object BuiltInExercises {
         instructionHint = "Mund zu, durch die Nase atmen\u00A0· Kehle leicht verengen wie beim geflüsterten „haaa“" +
             "\u00A0· ca. 4\u00A0s ein, 6\u00A0s aus, leise rauschend. Gesicht und Kiefer weich, nie pressen.",
         cautions = listOf(
-            "Nie pressen: Die Kehle ist nur leicht verengt, der Atem fließt immer weiter.",
+            "Nie pressen (kein Valsalva): Die Kehle ist nur leicht verengt, der Atem fließt immer weiter.",
             "Das Rauschen bleibt leise, nur für dich hörbar; laut heißt zu viel Kraft.",
             "Bei Schwindel, Druck im Kopf oder Atemnot aufhören und normal weiteratmen.",
         ),
@@ -410,15 +393,7 @@ object BuiltInExercises {
         family = BreathingFamily.UPREGULATE,
         evidence = EvidenceLevel.LITTLE_STUDIED,
         caution = true,
-        lore = YogaLore(
-            teaser = "In der Hatha-Lehre zählt Kapalabhati zu den Reinigungen; es gilt als wärmend und klärend.",
-            detail = "*kapālabhāti* heißt „leuchtender Schädel“. Die Hatha Yoga Pradipika zählt es zu den sechs " +
-                "Reinigungen und vergleicht es mit dem Blasebalg eines Schmieds. Nach der Atemlehre ist " +
-                "schnelles Atmen Feuer: Es soll *agni* anfachen, das innere Feuer am Nabel, und gilt als stark " +
-                "belebend (*bṛṃhaṇa*).",
-            patternId = "kapalabhati",
-            source = "Hatha Yoga Pradipika 2,35",
-        ),
+        lore = Pranayama.lore("kapalabhati", patternId = "kapalabhati"),
         shortDescription = "Schnelle, kräftige Ausatemstöße aus dem Bauch, der Einatem geschieht " +
             "passiv (yogischer „Blasebalg“). Energetisierend – für Wachheit am Morgen, nicht zur " +
             "Beruhigung.",
@@ -434,7 +409,7 @@ object BuiltInExercises {
         instructionHint = "Etwa 1 kräftiger Ausatemstoß pro Sekunde durch die Nase, passiver " +
             "Einatem\u00A0· 30 Stöße, dann ca. 45\u00A0s locker atmen\u00A0· 3 Runden.",
         cautions = listOf(
-            "Nur im Sitzen, auf leeren Magen – nie im Wasser oder beim Fahren.",
+            "Nur im Sitzen, auf leeren Magen – nie im oder am Wasser, nie beim Fahren.",
             "Nicht bei Schwangerschaft, unkontrolliertem Bluthochdruck, Herzerkrankung, " +
                 "Epilepsie, Glaukom (grüner Star), Hernie (Eingeweidebruch) oder Panikstörung.",
             "Bei Schwindel sofort aufhören; selten ist nach kräftiger, langer Ausführung ein " +
@@ -484,14 +459,10 @@ object BuiltInExercises {
         name = "Viloma I (Einatmen in Stufen)",
         family = BreathingFamily.BALANCE,
         evidence = EvidenceLevel.LITTLE_STUDIED,
-        lore = YogaLore(
-            teaser = "In Stufen einatmen gilt in der Atemlehre als sanftes *bṛṃhaṇa*: aufbauend, ohne zu drängen.",
-            detail = "*viloma* heißt „gegen den Strich“: Der Atem fließt nicht in einem Zug, sondern mit Pausen. " +
-                "Iyengar beschreibt als erste Stufe das Einatmen in Abschnitten von 2–3\u00A0s mit ebenso langen " +
-                "Pausen, danach langsam und tief aus; für Anfänger und im Liegen. Nach der Atemlehre betont " +
-                "das schrittweise Einatmen das Aufnehmende (*bṛṃhaṇa*). Die Hatha Yoga Pradipika kennt Viloma nicht.",
+        lore = Pranayama.lore(
+            "viloma",
             patternId = "viloma-ein",
-            source = "B. K. S. Iyengar: Light on Pranayama, Kap. 20",
+            appNote = "Diese Übung ist Viloma I, in der App mit drei Stufen.",
             morePatternIds = listOf("brmhana"),
         ),
         shortDescription = "Einatmen in drei Stufen mit kurzen Pausen, dann lang und ruhig aus. Der " +
@@ -524,14 +495,10 @@ object BuiltInExercises {
         name = "Dirgha (dreiteilige Atmung)",
         family = BreathingFamily.BALANCE,
         evidence = EvidenceLevel.LITTLE_STUDIED,
-        lore = YogaLore(
-            teaser = "Dirgha gilt in der modernen Yoga-Lehre als Grundübung: Der Atem füllt Bauch, Flanken, Brust.",
-            detail = "*dīrgha* heißt „lang“. Die dreiteilige Atmung stammt aus der modernen Lehre, verbreitet " +
-                "etwa durch die Sivananda-Schule und das Integral Yoga; in den klassischen Texten steht sie " +
-                "nicht. Dort gilt sie als Einstieg, mit dem du den ganzen Atemraum kennenlernst. Nach der " +
-                "Atemlehre ist das Muster *samāna*: Ein- und Ausatmen sind gleich lang.",
+        lore = Pranayama.lore(
+            "dirgha",
             patternId = "samana",
-            source = "Moderne Lehre: Sivananda-Schule, Integral Yoga",
+            appNote = "Nach der Atemlehre ist das Muster *samāna*: Ein- und Ausatmen sind gleich lang.",
         ),
         shortDescription = "Einatmen in drei fließenden Teilen: erst Bauch, dann Flanken, dann Brust; " +
             "ausatmen in umgekehrter Folge. Ohne Pausen, 6\u00A0s ein und 6\u00A0s aus.",
@@ -568,13 +535,10 @@ object BuiltInExercises {
         name = "Viloma II (Ausatmen in Stufen)",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.LITTLE_STUDIED,
-        lore = YogaLore(
-            teaser = "In Stufen ausatmen gilt in der Atemlehre als sanftes *laṅghana*: lösend und leicht.",
-            detail = "Bei der zweiten Stufe des Viloma atmet man in einem Zug ein und in Abschnitten mit kurzen " +
-                "Pausen aus. Iyengar beschreibt sie für Anfänger im Liegen und nennt als Erfahrung „Leichtigkeit“. " +
-                "Nach der Atemlehre betont das schrittweise Ausatmen das Loslassen (*laṅghana*).",
+        lore = Pranayama.lore(
+            "viloma",
             patternId = "viloma-aus",
-            source = "B. K. S. Iyengar: Light on Pranayama, Kap. 20",
+            appNote = "Diese Übung ist Viloma II, in der App mit drei Stufen.",
             morePatternIds = listOf("langhana"),
         ),
         shortDescription = "In einem Zug ein, dann in drei Stufen mit kurzen Pausen aus. Der Atemkreis " +
@@ -648,14 +612,10 @@ object BuiltInExercises {
         name = "Nadi Shodhana (Wechselatmung)",
         family = BreathingFamily.BALANCE,
         evidence = EvidenceLevel.STUDIED,
-        lore = YogaLore(
-            teaser = "Die Yoga-Lehre sieht in der Wechselatmung den Ausgleich von Sonne (rechts) und Mond (links).",
-            detail = "*nāḍī śodhana* heißt „Reinigung der Kanäle“. Nach der Lehre fließt *prāṇa* durch zwei " +
-                "Hauptkanäle: *iḍā* links, Mond, kühlend; *piṅgalā* rechts, Sonne, wärmend. Der Wechsel soll " +
-                "beide ausgleichen. Die Hatha Yoga Pradipika übt ihn mit langem Halten, spätere Lehrer oft " +
-                "im Maß 1 : 4 : 2; in der App ohne Halten.",
+        lore = Pranayama.lore(
+            "nadi-shodhana",
             patternId = "samana",
-            source = "Hatha Yoga Pradipika 2,7–2,10",
+            appNote = "In der App ohne Halten; nach der Atemlehre ist das Muster *samāna*.",
         ),
         shortDescription = "Abwechselndes Atmen durch je ein Nasenloch, gesteuert mit dem Finger. " +
             "Der Wechsel bindet die Aufmerksamkeit, der Rhythmus bleibt langsam.",

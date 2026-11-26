@@ -204,8 +204,8 @@ class ContentRulesTest {
                 add(Text("$k.teaser", t.teaser))
                 add(Text("$k.tradition", t.tradition))
                 add(Text("$k.howTo", t.howTo))
-                add(Text("$k.studies", t.studies))
-                add(Text("$k.safety", t.safety))
+                t.studies?.let { add(Text("$k.studies", it)) }
+                t.safety?.let { add(Text("$k.safety", it)) }
                 t.source?.let { add(Text("$k.source", it)) }
             }
             add(Text("pranayama.sourcesTeaser", Pranayama.sourcesTeaser))

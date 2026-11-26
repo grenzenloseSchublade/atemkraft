@@ -96,8 +96,8 @@ private fun TechniqueCard(technique: PranayamaTechnique, onOpenExercise: (String
                 }
             }
             Labeled(stringResource(R.string.pranayama_label_how)) { BodyText(technique.howTo) }
-            Labeled(stringResource(R.string.atemlehre_label_studies)) { BodyText(technique.studies) }
-            Labeled(stringResource(R.string.pranayama_label_safety)) { BodyText(technique.safety) }
+            Labeled(stringResource(R.string.atemlehre_label_studies)) { BodyText(Pranayama.studiesOf(technique)) }
+            Labeled(stringResource(R.string.pranayama_label_safety)) { BodyText(Pranayama.safetyOf(technique)) }
             technique.exerciseId?.let { id ->
                 Labeled(stringResource(R.string.pranayama_label_practice)) {
                     ExerciseChips(listOf(id) + technique.moreExerciseIds, BuiltInExercises.all, onOpenExercise)
