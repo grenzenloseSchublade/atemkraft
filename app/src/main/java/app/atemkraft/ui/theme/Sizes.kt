@@ -208,6 +208,9 @@ object Sizes {
      */
     val RhythmCurveHeight = 56.dp
 
+    /** Höhe der Figur „Ein Atemzug“ in „Was passiert“ auf der Detailseite (BreathFigure). */
+    val BreathFigureDetail = 176.dp
+
     /** Strich der Rhythmuskurve und der Mini-Kurven (2), halb so stark wie die Kurve des Editors ([CurveStroke]). */
     val RhythmCurveStroke = 2.dp
 

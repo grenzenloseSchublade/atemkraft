@@ -43,6 +43,8 @@ import app.atemkraft.ui.theme.SECONDARY
  * (FARBE-07), Caret gedimmt; er dreht sich, sanftes Größen-Animieren, TalkBack bekommt Überschrift,
  * Rolle Button und Ausgeklappt/Eingeklappt.
  * [divider] = false lässt die Trennlinie weg, wo der Abschnitt allein steht. Als Karte: [ExpanderCard].
+ * Mit [expanded] und [onExpandedChange] hält der Aufrufer den Zustand selbst (Detailseite: die
+ * ⚠-Zeile klappt „Hinweise & Sicherheit“ auf); ohne sie merkt sich der Abschnitt ihn selbst.
  */
 @Composable
 fun ExpanderSection(
@@ -51,6 +53,8 @@ fun ExpanderSection(
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
     divider: Boolean = true,
+    expanded: Boolean? = null,
+    onExpandedChange: ((Boolean) -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -58,6 +62,8 @@ fun ExpanderSection(
             title = title,
             appetizer = appetizer,
             initiallyExpanded = initiallyExpanded,
+            expandedOverride = expanded,
+            onExpandedChange = onExpandedChange,
             rowTop = Dimens.ListGap,
             rowBottom = Dimens.ListGap,
             contentBottom = Dimens.GapSmall,
@@ -116,10 +122,16 @@ private fun Expander(
     contentBottom: Dp,
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
+    expandedOverride: Boolean? = null,
+    onExpandedChange: ((Boolean) -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
     val expandable = content != null
-    var expanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
+    var ownExpanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
+    val expanded = expandedOverride ?: ownExpanded
+    val toggle = {
+        if (onExpandedChange != null) onExpandedChange(!expanded) else ownExpanded = !ownExpanded
+    }
     val state = expandedStateText(expanded)
 
     Column(modifier = modifier.fillMaxWidth().animateContentSize(Motion.Disclosure)) {
@@ -129,7 +141,7 @@ private fun Expander(
                 // Eigene Klickfläche: Mindesthöhe unabhängig vom (kompakten) Padding.
                 .then(
                     if (expandable) {
-                        Modifier.heightIn(min = Dimens.MinTouchTarget).clickable(role = Role.Button) { expanded = !expanded }
+                        Modifier.heightIn(min = Dimens.MinTouchTarget).clickable(role = Role.Button, onClick = toggle)
                     } else {
                         Modifier
                     },

@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -409,8 +410,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
     /**
      * Jede eingebaute Übung, das Muster des Tages und zwei eigene Muster (langer Name; intensiv mit
-     * Stufen): „Aus der Yoga-Lehre“ aufgeklappt, wo es ihn gibt; 4-7-8 mit gespeicherter Anpassung
-     * („Anpassen ›“ mit „· angepasst“, Reset am Start).
+     * Stufen): „Was passiert“ aufgeklappt (Figur, Begriffe als Links), bei Übungen mit Yoga-Lehre in
+     * der Sicht „Lehre“, sonst „Körper“; 4-7-8 mit gespeicherter Anpassung (Reset am Start).
      */
     @Test
     fun details() {
@@ -422,7 +423,18 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         )
         pages.forEach { (name, exercise) ->
             snap("08_detail_$name", prepare = {
-                if (exercise.lore != null) compose.onNodeWithText(app.getString(R.string.detail_lore)).performClick()
+                // Per Aktion, nicht per Tipp (weiter unten läge der Tipp auf der festen Startleiste); nur
+                // zugeklappt: Der Zustand des Abschnitts bleibt beim Wechsel der Seite im Test stehen.
+                val head = compose.onNodeWithText(app.getString(R.string.detail_what_happens))
+                if (head.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription) == app.getString(R.string.state_collapsed)) {
+                    head.performSemanticsAction(SemanticsActions.OnClick)
+                }
+                compose.waitForIdle()
+                if (exercise.lore != null) {
+                    // Das Segment „Lehre“; SegmentedChoiceRow misst ihre Beschriftungen in ungeplatzten Proben.
+                    val lore = compose.onAllNodes(hasText(app.getString(R.string.detail_view_lore)) and hasClickAction())
+                    lore[lore.fetchSemanticsNodes().indexOfFirst { it.layoutInfo.isPlaced }].performSemanticsAction(SemanticsActions.OnClick)
+                }
             }) { DetailPage(exercise) }
         }
     }

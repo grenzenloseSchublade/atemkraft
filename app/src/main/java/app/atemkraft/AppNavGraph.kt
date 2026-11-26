@@ -297,6 +297,7 @@ internal fun NavGraphBuilder.appGraph(
             onOpenEditor = { route -> navController.navigate(route) },
             // Duplizieren öffnet die Kopie, nur solange diese Seite oben liegt.
             onOpenDetail = { id -> if (navController.currentBackStackEntry == entry) openDetail(id) },
+            onOpenGlossary = { navController.navigate(GlossaryRoute) },
             onBack = back,
             // Unauflösbare Route (z. B. gelöschtes Muster): zurück, nur solange diese Seite oben liegt.
             onMissing = { navController.popIfTop(entry) },

@@ -16,6 +16,7 @@ import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.GeneratedExercises
 import app.atemkraft.domain.SessionConfig
+import app.atemkraft.ui.components.PushScaffold
 import app.atemkraft.ui.navigation.PatternEditorRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
@@ -70,6 +71,7 @@ internal fun DetailDestination(
     onOpenLore: (patternId: String) -> Unit,
     onOpenEditor: (PatternEditorRoute) -> Unit,
     onOpenDetail: (exerciseId: String) -> Unit,
+    onOpenGlossary: () -> Unit,
     onBack: () -> Unit,
     onMissing: () -> Unit,
     covered: Boolean = false,
@@ -83,7 +85,7 @@ internal fun DetailDestination(
     )
     val exercise = lookup.exercise
     if (exercise == null) {
-        if (lookup.missing) LaunchedEffect(id) { missing() }
+        if (lookup.missing) LaunchedEffect(id) { missing() } else LoadingDetail(onBack)
         return
     }
     val savedPatternId = ExerciseIds.savedIdOf(id)
@@ -121,6 +123,7 @@ internal fun DetailDestination(
             onStart = { config -> onStart(exercise, config) },
             onBack = onBack,
             onOpenLore = onOpenLore,
+            onOpenGlossary = onOpenGlossary,
             onMarkedChange = if (markable) {
                 { marked -> scope.launch { settings.setExerciseMarked(id, marked) } }
             } else {
@@ -158,4 +161,13 @@ internal fun DetailDestination(
         initialMinutes = initialMinutes,
         covered = covered,
     )
+}
+
+/**
+ * Solange ein gespeichertes Muster lädt (Bruchteile einer Sekunde): Kopf mit Zurück, Inhalt leer –
+ * wie im Muster-Editor, statt eines leeren Bildschirms ohne Ausweg (Seitenkonzept 2026-11-26 §5).
+ */
+@Composable
+private fun LoadingDetail(onBack: () -> Unit) {
+    PushScaffold(onBack = onBack, title = "") {}
 }

@@ -1,7 +1,18 @@
 package app.atemkraft.data
 
 /** Ein Glossar-Eintrag: Begriff und Erklärung. */
-data class GlossaryTerm(val name: String, val definition: String)
+data class GlossaryTerm(val name: String, val definition: String) {
+    /**
+     * Die Schreibweisen, unter denen der Begriff im Fließtext steht: der Name, getrennt an „ – “,
+     * „ / “ und „ · “ („HRV – Herzratenvariabilität“ → „HRV“, „Herzratenvariabilität“). Sanskrit
+     * behält seine Sternchen (`*apāna*`), weil der Fließtext es ebenso schreibt.
+     */
+    val spellings: List<String>
+        get() = name.split(" – ", " / ", "\u00A0· ", " · ").map(String::trim).filter { it.length >= MIN_SPELLING }
+}
+
+/** Eine Fundstelle eines Begriffs im Text: Zeichen [start] bis [end] (exklusiv). */
+data class GlossaryMatch(val start: Int, val end: Int, val term: GlossaryTerm)
 
 /**
  * Inhalte des Glossars „Begriffe erklärt“ in zwei Gruppen. Liegt in der Datenschicht wie die
@@ -182,4 +193,40 @@ object Glossary {
                 "(*jālandhara bandha*) oder der eingezogene Bauch (*uḍḍīyāna bandha*).",
         ),
     )
+
+    /** Alle Begriffe beider Gruppen. */
+    val all: List<GlossaryTerm> get() = bodyTerms + yogaTerms
+
+    /**
+     * Wo Begriffe des Glossars in [text] vorkommen (Detailseite, „Was passiert“: Fachwörter
+     * antippbar, L5): je Begriff nur die erste Stelle, nur als ganzes Wort (davor und danach kein
+     * Buchstabe), Groß- und Kleinschreibung wie im Glossar; längere Schreibweisen zuerst, Fundstellen
+     * überschneiden sich nie. Nach Position sortiert.
+     */
+    fun findIn(text: String, terms: List<GlossaryTerm> = all): List<GlossaryMatch> {
+        val candidates = terms.flatMap { term -> term.spellings.map { it to term } }.sortedByDescending { it.first.length }
+        val found = mutableListOf<GlossaryMatch>()
+        val linked = mutableSetOf<GlossaryTerm>()
+        candidates.forEach { (spelling, term) ->
+            if (term in linked) return@forEach
+            var from = 0
+            while (true) {
+                val at = text.indexOf(spelling, from)
+                if (at < 0) break
+                val end = at + spelling.length
+                val wholeWord = (at == 0 || !text[at - 1].isLetter()) && (end == text.length || !text[end].isLetter())
+                val free = found.none { at < it.end && end > it.start }
+                if (wholeWord && free) {
+                    found += GlossaryMatch(at, end, term)
+                    linked += term
+                    break
+                }
+                from = at + 1
+            }
+        }
+        return found.sortedBy { it.start }
+    }
 }
+
+/** Kürzere Schreibweisen („CO“) träfen zu viel. */
+private const val MIN_SPELLING = 3

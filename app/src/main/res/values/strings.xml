@@ -50,7 +50,6 @@
 
     <!-- Detailseite -->
     <string name="detail_instruction">Anleitung</string>
-    <string name="detail_effect">Wirkung</string>
     <string name="detail_cautions">Hinweise &amp; Sicherheit</string>
     <string name="detail_references">Quellen</string>
     <string name="detail_info_only">Diese Technik ist ein Programm bzw. eine Gewohnheit – kein getakteter Ablauf in der App.</string>
@@ -384,6 +383,16 @@
     <string name="atemlehre_sources_studies">Studien</string>
     <string name="atemlehre_daily_pattern">Muster des Tages</string>
     <string name="detail_lore">Aus der Yoga-Lehre</string>
+    <string name="detail_what_happens">Was passiert</string>
+    <string name="detail_view_group">Sicht</string>
+    <string name="detail_view_body">Körper</string>
+    <string name="detail_view_lore">Lehre</string>
+    <string name="detail_lore_tag">Lehre, keine Studienlage</string>
+    <string name="detail_term_all">Alle Begriffe</string>
+    <string name="detail_evidence_title">Studienlage: %1$s</string>
+    <string name="detail_evidence_sources">Quellen dieser Übung</string>
+    <string name="cd_evidence_open">Studienlage erklären</string>
+    <string name="cd_safety_open">Hinweise &amp; Sicherheit öffnen</string>
     <string name="detail_lore_link">%1$s in der Atemlehre</string>
     <string name="glossary_group_body">Körper &amp; Studien</string>
     <string name="glossary_group_yoga">Aus der Yoga-Lehre</string>
@@ -456,7 +465,6 @@
          Teile mit Komma (cd_adjust_status_modified). -->
     <string name="adjust_status">· %1$s</string>
     <string name="adjust_status_minutes">%1$d min</string>
-    <string name="adjust_status_modified">%1$s · %2$s</string>
     <string name="cd_adjust_status_modified">%1$s, %2$s</string>
     <!-- Status mit Stille danach: „4 min + 5 min Stille“ (%1$s = Minuten bzw. Runden, %2$d = Minuten
          Stille); TalkBack „4 Minuten, danach 5 Minuten Stille“ (%2$s = cd_duration_minutes). -->

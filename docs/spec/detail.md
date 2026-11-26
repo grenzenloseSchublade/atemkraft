@@ -6,9 +6,38 @@ Gerüst: `PushScaffold` – Kopf mit Name und Markierung ◉ bzw. Stift (beim Mu
 
 ## Kopf und Rhythmus (oben)
 
-Unter dem Kopf: Familie mit Chips, Kurzbeschreibung, die Rhythmuskurve, Dauer- und Charakter-Chip, darunter leise (`HintText`) „Zuletzt geübt: Di 27.10. · abends · danach ruhiger“, wenn das Logbuch die Übung kennt (die neueste Sitzung; das Befinden nur, wenn sie eins hat; nicht beim Muster des Tages; Eigentümer 2026-11-25, E2, SEC-LEGAL-04), bei intensiven Übungen die ⚠-Zeile; darunter die Expander (Anleitung, Wirkung, Aus der Yoga-Lehre, Hinweise, Quellen).
+Aufbau nach dem Seitenkonzept (Objekt-Detail, [recherche/2026-11-26-seitenkonzept.md](../recherche/2026-11-26-seitenkonzept.md) §5): **was es ist → wie es geht → warum**, Sicherheit direkt nach der Anleitung, Verwaltung zuletzt; jede Zahl steht genau einmal und folgt der Anpassung.
 
-**Rhythmuskurve** (`RhythmCurve`, Anatomie [unten](#rhythmuskurve)): ein Atemzug der Übung als dünne Linie über die volle Breite (x = Zeit, y = Lungenfüllung), Farben wie die Kurve des Muster-Editors – Einatmen und Nachatmen `secondary`, Ausatmen `BreathExhale`, Halten gestrichelt in der Farbe seiner Höhe. Darunter die Phasen als Zeile („Einatmen 4 s · Halten voll 7 s · Ausatmen 8 s“), beim Muster des Tages seine Musterzeile (`PatternTexts.cardLineFor`). Sie steht nach der Kurzbeschreibung und vor Dauer und Charakter, in derselben Reihenfolge wie die Metazeile der Karte (Takt · Dauer).
+```
+┌─────────────────────────────────────────────┐
+│ ‹  4-7-8-Atmung                        ◉    │  Kopf (PushHeader)
+├─────────────────────────────────────────────┤
+│ Beruhigen  [in Studien geprüft] [ruhig]     │  1 Familie · Studienlage (antippbar) · Charakter
+│ Langer Ausatem mit Atempause: kurz ein, …   │  2 Kurzbeschreibung, ohne Sekunden
+│ (Programm: „kein getakteter Ablauf …“)      │  3 nur bei Programmen, hier oben
+│ ╱‾‾‾‾‾╲___  ●                               │  4 Kurve + Phasenzeile: die einzigen Sekunden
+│ Einatmen 5 s · Halten voll 8 s · Ausatmen 9 s│
+│ Zuletzt geübt: Di 27.10. · abends · …       │  5 leise
+│ ⚠ Intensiv – bitte zuerst …                 │  6 Verweis: klappt „Hinweise & Sicherheit“ auf
+│ Anleitung ▾                                 │  7
+│ Hinweise & Sicherheit ▾                     │  8 feste Stelle
+│ Was passiert ▾  [Körper | Lehre] + Figur    │  9 ersetzt Wirkung und Aus der Yoga-Lehre
+│ Quellen ▾                                   │ 10
+│ [Duplizieren] [Vorherige Fassung]           │ 11 nur eigene Muster
+├─────────────────────────────────────────────┤
+│ Anpassen · 6 Runden + 10 min Stille     ›   │ 12 fest: Einstellzeile (ohne „angepasst“)
+│ [ Starten · ca. 18 min              | ↺ ]   │    und Start; der Reset zeigt „angepasst“
+└─────────────────────────────────────────────┘
+```
+
+- **Zeile 1:** Familie, Studienlage, Vorsicht und Charakter in einer Zeile; kein Dauer-Chip mehr (er las `exercise.rounds` und widersprach nach einer Anpassung der Leiste). Das Etikett der Studienlage ist eine Schaltfläche (48 dp, „Studienlage erklären“) und öffnet ein Blatt: was die drei Stufen heißen (Glossar „Studienlage“), die Quellen der Übung, „Alle Begriffe ›“.
+- **Kurzbeschreibung** ohne Sekunden (4-7-8, Box, Resonanz umformuliert); die Sekunden stehen nur in der Phasenzeile der Kurve, die der Anpassung folgt. Die Anleitung darf Sekunden nennen – sie sagt, wie es geht.
+- **⚠-Zeile** (intensive Übungen): eine Schaltfläche, die „Hinweise & Sicherheit“ aufklappt und ins Bild holt (`ExpanderSection` mit `expanded`/`onExpandedChange`, `bringIntoViewRequester`). „Hinweise & Sicherheit“ ist bei intensiven Übungen ab Werk offen.
+- **Was passiert** (`WhatHappensSection`, `ui/detail/WhatHappens.kt`): zugeklappt der Teaser der Studien; aufgeklappt bei Übungen mit Yoga-Lehre die Sichten **Körper | Lehre** (`SegmentedChoiceRow`, nie übereinander), darunter die Figur „Ein Atemzug“ (`BreathFigure`, `Sizes.BreathFigureDetail` 176) im Takt der Übung (Füllstand und Phase aus der Rhythmuskurve; still unter einem Vollbild-Overlay und bei Animator-Skala 0) und der Text der Sicht. Körper: Vertiefung der Studien (`TechniqueContent.studiesFor`). Lehre: dauerhaft „Lehre, keine Studienlage“ (`HintText`, ohne Phasenfarbe), Teaser, Text und Quelle der Technik (`TechniqueContent.loreFor`), Verweise in die Atemlehre. Ohne Lehre kein Umschalter. Die Lehre-Sicht gibt es nur hier und im Tab Lernen, nie in der laufenden Übung (Eigentümer 2026-11-26).
+- **Begriffe antippbar** (L5): Fachwörter des Glossars stehen in „Was passiert“ als Links (`Glossary.findIn`: ganze Wörter, je Begriff die erste Stelle, unterstrichen in `secondary`, TalkBack-Rolle Link; im Fließtext von der 48-dp-Regel ausgenommen). Ein Tipp öffnet ein Blatt mit der Erklärung und „Alle Begriffe ›“ (Seite „Begriffe erklärt“).
+- **Laden** eines gespeicherten Musters: Kopf mit Zurück, Inhalt leer – wie im Editor, kein leerer Bildschirm.
+
+**Rhythmuskurve** (`RhythmCurve`, Anatomie [unten](#rhythmuskurve)): ein Atemzug der Übung als dünne Linie über die volle Breite (x = Zeit, y = Lungenfüllung), Farben wie die Kurve des Muster-Editors – Einatmen und Nachatmen `secondary`, Ausatmen `BreathExhale`, Halten gestrichelt in der Farbe seiner Höhe. Darunter die Phasen als Zeile („Einatmen 4 s · Halten voll 7 s · Ausatmen 8 s“), beim Muster des Tages seine Musterzeile (`PatternTexts.cardLineFor`). Sie steht nach der Kurzbeschreibung (und bei Programmen nach deren Hinweis) und vor „Zuletzt geübt“.
 
 - **Daten:** `Exercise.breathRhythm()` aus der angepassten Übung (`exercise.adjusted(adjust.config())`): Ändert jemand die Phasen unter „Phasen anpassen“, folgt die Kurve. Füllstände stetig wie beim Atemkreis (`CircleFractions`): Doppel-Einatmen (Seufzer) steigt erst bis 0,8, dann bis voll; Stufen (Viloma, Dirgha) zeigen ihre Stufen aus `Phase.level`. Gleiche Phasen hintereinander stehen in der Zeile einmal mit Anzahl („3 × Einatmen 2 s“).
 - **Sonderfälle:** Nadi Shodhana zeigt eine Hälfte (ein, aus), die Seiten nennt die Anleitung. Wim Hof zeigt nur die Atemfolge, mit der jede Runde beginnt, und sagt das („Zu Beginn jeder Runde: …“), auch bei einer gewählten Runde; das Halten bis zum Atemreiz hat keine Dauer und erscheint nicht. Keine Kurve bei Programmen ohne Takt, bei offenen Phasen im ersten Teil, bei Phasen unter 1 s (Feueratmung) und bei freiem Atmen.
@@ -52,14 +81,14 @@ Gepinnt als `StartBar` (dasselbe Bauteil wie im Muster-Editor, dort „Dauer · 
 
 ```
  ┌ PinnedActionBar surface · Elevation 3 · Rand ScreenPadding × ListGap ─────────────────┐
- │ Anpassen · 4 Runden · angepasst   titleLarge, Status labelMedium  ›   ← Editor: Dauer · 5 min ›│
- │ knapp in der Höhe (360 × 640 bei Schrift 1,3, quer): 4 Runden · angepasst ›  [ Starten … ] │
+ │ Anpassen · 4 Runden               titleLarge, Status labelMedium  ›   ← Editor: Dauer · 5 min ›│
+ │ knapp in der Höhe (360 × 640 bei Schrift 1,3, quer): 4 Runden ›  [ Starten … | ↺ ]        │
  │ (Status passt nicht dahinter → darunter)   SectionHeader(onClick, top = 0), Zeile ≥ 48 dp │
  │ [ Starten · ca. 5 min ····· füllt den Rest ·····] ListGap [↻ 40]   (Reset nur bei Abweichung)│
  └──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Detailseite: Über dem Start steht genau eine Zeile „Anpassen ›“ – ein `SectionHeader` mit `onClick` und Status statt Teaser („· 10 min“, „· 4 Runden“, „· angepasst“; klein über `smallStatus`, gesprochen über `statusDescription` ausgeschrieben), möglichst einzeilig, damit quer und bei großer Schrift Inhalt bleibt – passt der Status nicht dahinter, steht er darunter; dieselbe Kopf-Art wie „Klang & Stimme“; sie öffnet das Blatt „Anpassen“ (MUSTER-11, [STYLEGUIDE §4.5](../STYLEGUIDE.md#anatomie) „Bottom Sheet“). Ihre Tippfläche beginnt direkt am Leistenrand (`top = 0`: oben wie unten am Start steht nur `ListGap`, kein zweiter `GapSmall`) und schließt ohne Lücke an die des Starts an, keine weitere Zeile in der Leiste.
+- Detailseite: Über dem Start steht genau eine Zeile „Anpassen ›“ – ein `SectionHeader` mit `onClick` und Status statt Teaser („· 10 min“, „· 4 Runden“, „· 4 min + 5 min Stille“; „angepasst“ seit 2026-11-26 nur über den Reset und in der Ansage; klein über `smallStatus`, gesprochen über `statusDescription` ausgeschrieben), möglichst einzeilig, damit quer und bei großer Schrift Inhalt bleibt – passt der Status nicht dahinter, steht er darunter; dieselbe Kopf-Art wie „Klang & Stimme“; sie öffnet das Blatt „Anpassen“ (MUSTER-11, [STYLEGUIDE §4.5](../STYLEGUIDE.md#anatomie) „Bottom Sheet“). Ihre Tippfläche beginnt direkt am Leistenrand (`top = 0`: oben wie unten am Start steht nur `ListGap`, kein zweiter `GapSmall`) und schließt ohne Lücke an die des Starts an, keine weitere Zeile in der Leiste.
 - In der Tiefe schwebt über der Leiste mittig der Griff der Tab-Leiste (Anatomie „Tab-Leiste“, [STYLEGUIDE §4.5](../STYLEGUIDE.md#anatomie); [navigation.md](navigation.md)): Seine Tippfläche endet auf der Oberkante, die von „Anpassen ›“ beginnt `ListGap` darunter – kein zweiter Pfeil, nichts überlappt. Wischen nach oben auf der Leiste öffnet die Tab-Leiste; Tipps bleiben Tipps.
 
 **Platz:** Der feste Rahmen wächst nur um die Zeile – einzeilig bei Schrift 1,0 um 48 dp (mit Teaser 76 dp, mit doppeltem Rand über der Tippfläche bis 2026-10-30 56 dp). Die Tabellen unten sind mit dem doppelten Rand gemessen; ohne ihn bleiben überall 8 dp mehr Inhalt. Quer bleibt dem scrollenden Inhalt zwischen Kopf und Leiste (`SICHT` der Szene `08_detail_quer`, gemessen im App-Rahmen: Statusleiste 24 dp, 3-Tasten-Navigation unten 48 dp, ungünstiger Fall):
@@ -85,4 +114,4 @@ Hoch (360 × 640 im App-Rahmen ohne Tab-Leiste, gleiche Messung, einmalig 2026-1
 
 Groß rutschte der lange Status hoch schon bei 1,0 unter den Titel und brach bei 2,0 an den Punkten in weitere Zeilen in Titelgröße – 50 dp weniger als mit Teaser. Klein steht er bei 1,0 dahinter und kostet bei 2,0 darunter weniger als der Teaser.
 
-**Prüfung:** `ScreenshotTest` – `08_detail_*` (jede Seite, 4-7-8 mit gespeicherter Anpassung; `08_detail_eigenes_muster_intensiv` mit Löschen, Duplizieren und Wiederherstellen), `08_detail_quer` (4-7-8 quer im App-Rahmen ohne Tab-Leiste, 360 dp hoch, Schrift 2,0; misst die sichtbare Höhe als `SICHT`) und `08_detail_anpassen_offen` (Blatt offen mit Phasen, ganzer Bildschirm, Schrift 1,0 und 2,0; die Zeile ist eine Schaltfläche „Anpassen, 6 Runden, angepasst“ mit „Anpassen öffnen“); Gates `WORTBRUCH`, `ABGESCHNITTEN`, `TIPPFLAECHE`, `BESCHNITTEN`, `ANATOMIE`. Manuell R-A11Y: Fokus beim Öffnen auf dem Titel, Zurück schließt.
+**Prüfung:** `ScreenshotTest` – `08_detail_*` (jede Seite mit aufgeklapptem „Was passiert“, mit Lehre in der Sicht „Lehre“; 4-7-8 mit gespeicherter Anpassung; `08_detail_eigenes_muster_intensiv` mit Löschen, Duplizieren und Wiederherstellen), `08_detail_quer` (4-7-8 quer im App-Rahmen ohne Tab-Leiste, 360 dp hoch, Schrift 2,0; misst die sichtbare Höhe als `SICHT`, 2026-11-26: 155 dp, vorher 94) und `08_detail_anpassen_offen` (Blatt offen mit Phasen, ganzer Bildschirm, Schrift 1,0 und 2,0; die Zeile ist eine Schaltfläche „Anpassen, 6 Runden, angepasst“ mit „Anpassen öffnen“); Gates `WORTBRUCH`, `ABGESCHNITTEN`, `TIPPFLAECHE`, `BESCHNITTEN`, `ANATOMIE`. Manuell R-A11Y: Fokus beim Öffnen auf dem Titel, Zurück schließt.

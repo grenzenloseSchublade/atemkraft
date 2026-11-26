@@ -43,7 +43,8 @@ import app.atemkraft.ui.theme.Sizes
  * [adjustStatusDescription] (ausgeschrieben, „10 Minuten“) mit [adjustOpenLabel]. Keine
  * Live-Region: Den Wert sagt der Stepper im Blatt an.
  *
- * **Knapp in der Höhe** steht alles in einer Zeile: links nur der Wert mit Chevron („10 min ›“,
+ * **Knapp in der Höhe** steht alles in einer Zeile: links nur der Wert mit Chevron ([compactStatus],
+ * ohne Zusätze wie die Stille danach; „10 min ›“,
  * dieselbe Schaltfläche mit derselben Ansage und demselben Blatt), rechts der Start in der
  * Restbreite – passt „Starten · ca. 5 min“ dort nicht in eine Zeile, nur „Starten“ (die Dauer steht
  * links daneben). Knapp heißt: Die Höhe, die die Seite der Leiste anbietet (in Detailseite und Editor
@@ -65,10 +66,11 @@ fun StartBar(
     onStart: () -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
+    compactStatus: String = adjustStatus,
     adjustOpenLabel: String = stringResource(R.string.cd_adjust_open),
 ) {
     val fontScale = LocalDensity.current.fontScale
-    val valueWidth = rememberWidestTextWidth(listOf(adjustStatus), MaterialTheme.typography.titleMedium)
+    val valueWidth = rememberWidestTextWidth(listOf(compactStatus), MaterialTheme.typography.titleMedium)
     val labelStyle = LocalTextStyle.current.merge(MaterialTheme.typography.labelLarge)
     val startParts = startLabel.splitAtDots()
     val startWidth = rememberWidestTextWidth(startParts, labelStyle)
@@ -88,7 +90,7 @@ fun StartBar(
         StartBarContent(
             compact = compact,
             adjustTitle = adjustTitle,
-            adjustStatus = adjustStatus,
+            adjustStatus = if (compact) compactStatus else adjustStatus,
             adjustStatusDescription = adjustStatusDescription,
             onOpenAdjust = onOpenAdjust,
             startLabel = if (compact && fullStartWidth > startRoom) startParts.first() else startLabel,

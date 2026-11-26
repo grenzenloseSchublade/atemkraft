@@ -44,6 +44,17 @@ data class BreathRhythm(val steps: List<BreathStep>, val firstPartOnly: Boolean 
         return steps.last().level.to
     }
 
+    /** Der Abschnitt nach [millis] ab Beginn des Atemzugs (läuft im Kreis); null ohne Abschnitte. */
+    fun stepAt(millis: Long): BreathStep? {
+        if (cycleMillis <= 0L) return steps.firstOrNull()
+        var rest = millis.mod(cycleMillis)
+        steps.forEach { step ->
+            if (rest < step.millis) return step
+            rest -= step.millis
+        }
+        return steps.lastOrNull()
+    }
+
     /**
      * Gleiche Abschnitte direkt hintereinander zusammengefasst, mit ihrer Anzahl – für die Zeile
      * unter der Kurve („3 × Einatmen 2 s“ bei Dirgha statt dreimal dasselbe).

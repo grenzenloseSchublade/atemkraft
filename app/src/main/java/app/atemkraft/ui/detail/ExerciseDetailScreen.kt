@@ -1,5 +1,6 @@
 package app.atemkraft.ui.detail
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,53 +8,50 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import app.atemkraft.R
-import app.atemkraft.data.Atemlehre
+import app.atemkraft.data.GlossaryTerm
 import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.domain.AdjustLimits
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.GeneratedExercises
 import app.atemkraft.domain.PatternTexts
-import app.atemkraft.domain.PhaseDuration
-import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SessionConfig
 import app.atemkraft.domain.adjusted
 import app.atemkraft.domain.breathRhythm
-import app.atemkraft.domain.defaultMinutes
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
 import app.atemkraft.domain.isRoundBased
@@ -61,7 +59,6 @@ import app.atemkraft.domain.minutesRounded
 import app.atemkraft.ui.components.AdaptiveButtonRow
 import app.atemkraft.ui.components.AppIconButton
 import app.atemkraft.ui.components.AppOutlinedButton
-import app.atemkraft.ui.components.AppTextButton
 import app.atemkraft.ui.components.BodyText
 import app.atemkraft.ui.components.Bullet
 import app.atemkraft.ui.components.CautionChip
@@ -70,7 +67,6 @@ import app.atemkraft.ui.components.Chip
 import app.atemkraft.ui.components.ConfirmIconButton
 import app.atemkraft.ui.components.EvidenceChip
 import app.atemkraft.ui.components.ExpanderSection
-import app.atemkraft.ui.components.ForwardLinkText
 import app.atemkraft.ui.components.HintText
 import app.atemkraft.ui.components.PersonalMarkToggle
 import app.atemkraft.ui.components.PhaseAdjust
@@ -82,19 +78,17 @@ import app.atemkraft.ui.components.StartBar
 import app.atemkraft.ui.components.WarnText
 import app.atemkraft.ui.components.WholeWordText
 import app.atemkraft.ui.components.color
-import app.atemkraft.ui.components.flushEnd
 import app.atemkraft.ui.components.rememberSafetyGate
 import app.atemkraft.ui.components.title
 import app.atemkraft.ui.theme.BODY
 import app.atemkraft.ui.theme.Dimens
 import app.atemkraft.ui.theme.SECONDARY
-import app.atemkraft.ui.theme.TERTIARY
-import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * Was die Detailseite auslöst (CODE-02). [onIntervalsChange]/[onIntervalsReset] merken bzw. löschen
  * die Anpassung (Dauer, Phasen, „Danach Stille“), [onConfirmedSafety] die Bestätigung des Sicherheitsdialogs.
- * - [onOpenLore]: Sprung zur Muster-Karte der Atemlehre aus „Aus der Yoga-Lehre“; ohne ihn kein Verweis.
+ * - [onOpenLore]: Sprung zur Muster-Karte der Atemlehre aus der Lehre-Sicht von „Was passiert“; ohne ihn kein Verweis.
  * - [onMarkedChange]: persönliche Markierung „tut mir gut“ (eingebaute Übungen, gespeicherte
  *   Muster); ohne ihn (Muster des Tages) kein Schalter.
  * - [onEditPattern]: Stift im Kopf generierter Muster, öffnet den Muster-Editor (Phasen ändert man
@@ -102,6 +96,7 @@ import kotlin.math.roundToInt
  * - [onDeletePattern]: Löschen gespeicherter Muster im Kopf rechts vom Stift, zweistufig (MUSTER-05).
  * - [onDuplicate], [onRestorePrevious]: „Duplizieren“ und „Vorherige Fassung wiederherstellen“ am
  *   Ende des Inhalts ([PatternVersionActions]); ohne sie fehlt der jeweilige Knopf.
+ * - [onOpenGlossary]: „Alle Begriffe ›“ in den Blättern zu Begriff und Studienlage; ohne ihn kein Verweis.
  */
 @Immutable
 data class DetailActions(
@@ -116,6 +111,7 @@ data class DetailActions(
     val onDeletePattern: (() -> Unit)? = null,
     val onDuplicate: (() -> Unit)? = null,
     val onRestorePrevious: (() -> Unit)? = null,
+    val onOpenGlossary: (() -> Unit)? = null,
 )
 
 /**
@@ -183,6 +179,13 @@ fun ExerciseDetailScreen(
     var intervalsExpanded by rememberSaveable(exercise.id) { mutableStateOf(false) }
     // Offen überlebt das Blatt „Anpassen“ Drehen; die Seite darunter bleibt, wie sie ist (MUSTER-11).
     var adjustOpen by rememberSaveable(exercise.id) { mutableStateOf(false) }
+    // „Hinweise & Sicherheit“: bei intensiven Übungen offen; die ⚠-Zeile klappt ihn auf und holt ihn ins Bild.
+    var safetyOpen by rememberSaveable(exercise.id) { mutableStateOf(exercise.caution) }
+    val safetyRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    // Blatt zu einem angetippten Begriff bzw. zum Etikett der Studienlage (L5).
+    var openTerm by remember { mutableStateOf<GlossaryTerm?>(null) }
+    var evidenceOpen by rememberSaveable(exercise.id) { mutableStateOf(false) }
 
     fun persistAdjustments() {
         val overrides = adjust.overrides
@@ -289,8 +292,10 @@ fun ExerciseDetailScreen(
             null
         },
     ) {
-        // Erste Inhaltszeile: Familie und Chips. Passen die Chips nicht neben die Familie,
-        // rutschen sie gemeinsam darunter und brechen nur zwischen den Chips um.
+        // Was es ist (spec/detail.md §Aufbau, Seitenkonzept 2026-11-26 §5): eine Zeile Familie ·
+        // Studienlage · Charakter. Keine Dauer – die steht in der Startleiste und folgt der Anpassung.
+        // Passen die Chips nicht neben die Familie, rutschen sie darunter und brechen nur zwischen
+        // den Chips um.
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
             verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
@@ -303,95 +308,78 @@ fun ExerciseDetailScreen(
                 color = accent,
                 modifier = Modifier.align(Alignment.CenterVertically),
             )
-            if (exercise.evidence != null || exercise.caution) {
-                FlowRow(
-                    modifier = Modifier.align(Alignment.CenterVertically),
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
-                ) {
-                    exercise.evidence?.let { EvidenceChip(it) }
-                    if (exercise.caution) CautionChip()
+            FlowRow(
+                modifier = Modifier.align(Alignment.CenterVertically),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
+                verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Das Etikett erklärt sich auf Tipp (L5): Blatt mit den drei Stufen und den Quellen.
+                exercise.evidence?.let { level ->
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = Dimens.MinTouchTarget)
+                            .widthIn(min = Dimens.MinTouchTarget)
+                            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cd_evidence_open)) { evidenceOpen = true },
+                        contentAlignment = Alignment.CenterStart,
+                    ) { EvidenceChip(level) }
                 }
+                if (exercise.caution) CautionChip()
+                CharacterChip(intense = isIntense, activating = exercise.activating)
             }
         }
         Spacer(Modifier.height(Dimens.GapSmall))
         BodyText(exercise.shortDescription, style = MaterialTheme.typography.bodyMedium)
 
-        // Der Rhythmus gleich unter dem, was die Übung ist, und vor Dauer und Charakter – wie auf
-        // der Karte (Takt · Dauer); eine weitere Zeile des Kopfblocks, daher GapSmall (spec/detail.md).
+        // Programme ohne Ablauf sagen es gleich oben, nicht erst am Ende (Seitenkonzept §5).
+        if (!exercise.guided) {
+            Spacer(Modifier.height(Dimens.GapSmall))
+            HintText(stringResource(R.string.detail_info_only))
+        }
+
+        // Die Form eines Atemzugs: die einzige Stelle mit Sekunden; sie folgt der Anpassung.
         rhythm?.let {
             Spacer(Modifier.height(Dimens.GapSmall))
             RhythmCurve(it, line = rhythmLine, running = !covered)
         }
 
-        Spacer(Modifier.height(Dimens.GapSmall))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
-            verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
-        ) {
-            Chip(
-                text = if (roundBased) {
-                    pluralStringResource(R.plurals.detail_meta_rounds, exercise.rounds, exercise.rounds)
-                } else {
-                    stringResource(R.string.duration_approx, exercise.defaultMinutes())
-                },
-                color = accent,
-            )
-            CharacterChip(intense = isIntense, activating = exercise.activating)
-        }
         personal.last?.let { last ->
             Spacer(Modifier.height(Dimens.GapSmall))
             LastPracticeLine(last)
         }
 
+        // ⚠-Zeile als Verweis: klappt „Hinweise & Sicherheit“ auf und holt ihn ins Bild.
         if (isIntense && exercise.cautions.isNotEmpty()) {
             Spacer(Modifier.height(Dimens.GapSmall))
-            WarnText(stringResource(R.string.detail_safety_appetizer))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cd_safety_open)) {
+                        safetyOpen = true
+                        scope.launch {
+                            // Erst aufklappen, dann den aufgeklappten Abschnitt ins Bild holen.
+                            withFrameNanos { }
+                            safetyRequester.bringIntoView()
+                        }
+                    },
+                contentAlignment = Alignment.CenterStart,
+            ) { WarnText(stringResource(R.string.detail_safety_appetizer)) }
         }
 
         Spacer(Modifier.height(Dimens.GapSmall))
+        // Wie es geht, dann was zu beachten ist – feste Reihenfolge, nichts wandert je nach Übung.
         exercise.instructionHint?.let { hint ->
             ExpanderSection(stringResource(R.string.detail_instruction), hint)
-        }
-        ExpanderSection(
-            title = stringResource(R.string.detail_effect),
-            appetizer = exercise.effect,
-            content = exercise.effectDetail?.let { detail -> { BodyText(detail) } },
-        )
-        // Deutung der Tradition, getrennt von „Wirkung“ (keine Studienlage, TEXT-13).
-        exercise.lore?.let { lore ->
-            // Hauptkarte zuerst, dann weitere (z. B. die Halten-Karte eines Tagesmusters).
-            val patterns = (listOf(lore.patternId) + lore.morePatternIds).mapNotNull(Atemlehre::pattern)
-            ExpanderSection(
-                title = stringResource(R.string.detail_lore),
-                appetizer = lore.teaser,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(Dimens.GapTiny)) {
-                    BodyText(lore.detail)
-                    // Lehrquelle wie in Atemlehre und Pranayama.
-                    lore.source?.let { HintText(it) }
-                    if (actions.onOpenLore != null) {
-                        patterns.forEach { pattern ->
-                            // Der Chevron zeigt „führt weiter“ (ICON-01). Nicht bündig (flushStart): Die
-                            // Höhenanimation des Expanders schneidet alles außerhalb ab.
-                            AppTextButton(onClick = { actions.onOpenLore(pattern.id) }) {
-                                ForwardLinkText(
-                                    text = stringResource(R.string.detail_lore_link, pattern.linkName),
-                                    // Verweise im Inhalt einheitlich in secondary (FARBE-04).
-                                    color = MaterialTheme.colorScheme.secondary,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
         if (exercise.cautions.isNotEmpty()) {
             val moreCautions = exercise.cautions.drop(1)
             ExpanderSection(
                 title = stringResource(R.string.detail_cautions),
                 appetizer = exercise.cautions.first(),
-                initiallyExpanded = isIntense,
+                modifier = Modifier.bringIntoViewRequester(safetyRequester),
+                expanded = safetyOpen,
+                onExpandedChange = { safetyOpen = it },
                 content = if (moreCautions.isEmpty()) {
                     null
                 } else {
@@ -403,6 +391,14 @@ fun ExerciseDetailScreen(
                 },
             )
         }
+        // Warum: Körper und Lehre in einem Abschnitt, Fachwörter antippbar (Phase 3, L1).
+        WhatHappensSection(
+            exercise = exercise,
+            rhythm = rhythm,
+            running = !covered,
+            onTerm = { openTerm = it },
+            onOpenLore = actions.onOpenLore,
+        )
         if (exercise.references.isNotEmpty()) {
             ExpanderSection(
                 title = stringResource(R.string.detail_references),
@@ -420,12 +416,14 @@ fun ExerciseDetailScreen(
             Spacer(Modifier.height(Dimens.SectionGap))
             PatternVersionActions(exercise, onDuplicate = actions.onDuplicate, onRestorePrevious = actions.onRestorePrevious)
         }
+    }
 
-        // Getaktete Übungen passt man im Blatt „Anpassen“ an (Zeile über dem Start); nur Programme
-        // ohne Ablauf sagen am Ende, warum es hier keinen Start gibt.
-        if (!exercise.guided) {
-            Spacer(Modifier.height(Dimens.SectionGap))
-            HintText(stringResource(R.string.detail_info_only))
+    openTerm?.let { term ->
+        TermSheet(term = term, onDismiss = { openTerm = null }, onOpenGlossary = actions.onOpenGlossary)
+    }
+    if (evidenceOpen) {
+        exercise.evidence?.let { level ->
+            EvidenceSheet(level, exercise.references, onDismiss = { evidenceOpen = false }, onOpenGlossary = actions.onOpenGlossary)
         }
     }
 
@@ -485,9 +483,10 @@ fun ExerciseDetailScreen(
 
 /**
  * Gepinnter Start unter dem Inhalt ([StartBar], dasselbe Bauteil wie im Muster-Editor): oben
- * „Anpassen · 10 min ›“ (öffnet das [AdjustSheet]; nach einer Anpassung „· 4 Runden · angepasst“,
- * mit Stille danach „· 4 min + 5 min Stille“),
- * darunter „Starten · ca. 10 min“; das Zurücksetzen erscheint nur nach einer Anpassung.
+ * „Anpassen · 10 min ›“ (öffnet das [AdjustSheet]; mit Stille danach „· 4 min + 5 min Stille“),
+ * darunter „Starten · ca. 10 min“. „Angepasst“ zeigt allein der Knopf zum Zurücksetzen, der nur nach
+ * einer Anpassung erscheint; gesprochen bleibt es in der Ansage (Seitenkonzept 2026-11-26 §5). Knapp
+ * in der Höhe nur der Wert ohne Stille („6 Runden ›“) – so passt die Leiste in eine Zeile (S-54).
  */
 @Composable
 private fun DetailStartBar(
@@ -511,7 +510,8 @@ private fun DetailStartBar(
     val modified = stringResource(R.string.adjust_modified)
     StartBar(
         adjustTitle = stringResource(R.string.adjust_title),
-        adjustStatus = if (adjust.modified) stringResource(R.string.adjust_status_modified, value, modified) else value,
+        adjustStatus = value,
+        compactStatus = duration,
         adjustStatusDescription = if (adjust.modified) stringResource(R.string.cd_adjust_status_modified, spokenValue, modified) else spokenValue,
         onOpenAdjust = onOpenAdjust,
         startLabel = startLabel(exercise, estimatedSeconds),
