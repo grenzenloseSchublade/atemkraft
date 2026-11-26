@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -32,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -39,7 +43,9 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import app.atemkraft.R
 import app.atemkraft.ui.theme.Dimens
+import app.atemkraft.ui.theme.SECONDARY
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -54,6 +60,10 @@ import kotlinx.coroutines.launch
  * und ohne Trenner, ihre Labels an derselben Textkante wie der Titel; gegliedert wird mit
  * [SubLabel] und Abstand. Karten nur für Dinge, die man öffnet oder startet (Muster, [NavCard]).
  * Jede Änderung gilt sofort, ein Bestätigen gibt es nicht.
+ *
+ * Rechts im Titel steht ein sichtbares ✕ („Schließen“, [SectionHeader.trailingAction]) – zusätzlich
+ * zu Wischen, Tipp daneben und Zurück, weil der Griff allein nicht als Schließen erkannt wird (NN/g
+ * „Bottom Sheets“, Seitenkonzept 2026-11-26); es schließt mit Animation wie [AppBottomSheetScope.closeThen].
  *
  * Der Griff ist der M3-Griff (`BottomSheetDefaults.DragHandle`: Strich 32 × 4 mittig in einer
  * 48 dp hohen Zone, M3-Maß, kein eigener Abstand); der Titel folgt ohne weiteren Abstand. Er ist
@@ -162,7 +172,22 @@ fun AppBottomSheet(
                     .padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, bottom = Dimens.ScreenBottom),
             ) {
                 val sheetScope = remember(this, closeThen) { SheetContentScope(this, closeThen) }
-                SectionHeader(title = title, teaser = intro, top = 0.dp)
+                // Sichtbares Schließen zusätzlich zu Griff, Tipp daneben und Zurück (NN/g „Bottom
+                // Sheets“, Seitenkonzept 2026-11-26): die Kopf-Aktion des Titels, bündig an der Kante.
+                SectionHeader(
+                    title = title,
+                    teaser = intro,
+                    top = 0.dp,
+                    trailingAction = {
+                        AppIconButton(onClick = { closeThen {} }) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.cd_sheet_close),
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY),
+                            )
+                        }
+                    },
+                )
                 Spacer(Modifier.height(Dimens.HeaderGap))
                 sheetScope.content()
             }
