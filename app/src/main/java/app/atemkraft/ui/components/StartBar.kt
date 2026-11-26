@@ -38,7 +38,7 @@ import app.atemkraft.ui.theme.Sizes
  *
  * Die Zeile ist ein Abschnittskopf mit `onClick` wie „Klang & Stimme“ (MUSTER-11, `titleLarge` auch
  * in der Leiste) und öffnet ein Blatt ([onOpenAdjust]); der aktuelle Wert steht als leiser Status
- * dahinter (`smallStatus`, „Anpassen · 10 min“, „Dauer · 5 min“), bei großer Schrift laut
+ * dahinter (`smallStatus`, „Anpassen · 10 min“, „Anpassen · 5 min + 3 min Stille“), bei großer Schrift laut
  * [SectionHeader] darunter. TalkBack hört eine Schaltfläche aus Titel und
  * [adjustStatusDescription] (ausgeschrieben, „10 Minuten“) mit [adjustOpenLabel]. Keine
  * Live-Region: Den Wert sagt der Stepper im Blatt an.

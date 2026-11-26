@@ -30,6 +30,7 @@ import app.atemkraft.domain.TransitionEmphasis
 import app.atemkraft.domain.VoiceCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
@@ -590,6 +591,27 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             put(silencePart, overrides.silence)
         }
     }
+
+    /**
+     * Vorgabe „Danach Stille“ in Minuten für Blatt „Anpassen“ (Detailseite und Editor): 0, wenn
+     * „Danach in die Stille“ aus ist, sonst die Dauer des Tabs Meditation.
+     */
+    val silenceAfterDefault: Flow<Int> get() = combine(sessionDisplay, meditationSettings) { display, meditation ->
+        if (display.silenceAfter) meditation.minutes else 0
+    }
+
+    /**
+     * Setzt nur „Danach Stille“ der Übung (Muster-Editor, W4); Dauer und Phasen bleiben. null
+     * löscht die eigene Wahl (dann gilt die Vorgabe aus den Einstellungen).
+     */
+    suspend fun setExerciseSilence(exerciseId: String, minutes: Int?) {
+        store.edit { prefs ->
+            if (minutes != null) prefs[ivKey(exerciseId, silencePart)] = minutes else prefs.remove(ivKey(exerciseId, silencePart))
+        }
+    }
+
+    /** Gespeicherte Wahl „Danach Stille“ der Übung in Minuten; null = Vorgabe. */
+    fun exerciseSilence(exerciseId: String): Flow<Int?> = data.map { prefs -> prefs[ivKey(exerciseId, silencePart)] }
 
     /** Löscht die ganze Anpassung der Übung (Reset auf der Detailseite, Muster gelöscht). */
     suspend fun clearExerciseIntervals(exerciseId: String) {

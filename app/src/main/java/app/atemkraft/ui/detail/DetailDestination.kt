@@ -19,7 +19,6 @@ import app.atemkraft.domain.SessionConfig
 import app.atemkraft.ui.components.PushScaffold
 import app.atemkraft.ui.navigation.PatternEditorRoute
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -96,11 +95,7 @@ internal fun DetailDestination(
     val persistIntervals = id != ExerciseIds.DAILY
     val markable = exercises.isMarkable(id)
     val savedIntervals by remember(id) { settings.exerciseIntervals(id) }.collectAsStateWithLifecycle(initialValue = null)
-    val silenceDefault by remember(settings) {
-        combine(settings.sessionDisplay, settings.meditationSettings) { display, meditation ->
-            if (display.silenceAfter) meditation.minutes else 0
-        }
-    }.collectAsStateWithLifecycle(initialValue = null)
+    val silenceDefault by remember(settings) { settings.silenceAfterDefault }.collectAsStateWithLifecycle(initialValue = null)
     ExerciseDetailScreen(
         exercise = exercise,
         requireSafetyConfirm = requireSafety,

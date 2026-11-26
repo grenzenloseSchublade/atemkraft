@@ -57,6 +57,7 @@ import app.atemkraft.domain.hasOpenPhases
 import app.atemkraft.domain.isRoundBased
 import app.atemkraft.domain.minutesRounded
 import app.atemkraft.ui.components.AdaptiveButtonRow
+import app.atemkraft.ui.components.AdjustSheet
 import app.atemkraft.ui.components.AppIconButton
 import app.atemkraft.ui.components.AppOutlinedButton
 import app.atemkraft.ui.components.BodyText

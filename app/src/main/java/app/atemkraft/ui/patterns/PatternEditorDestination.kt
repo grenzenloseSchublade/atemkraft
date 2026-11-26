@@ -5,10 +5,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -17,12 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.atemkraft.R
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.PatternVersion
 import app.atemkraft.data.SafetySettings
 import app.atemkraft.data.SavedPattern
 import app.atemkraft.data.SavedPatternsRepository
+import app.atemkraft.domain.AdjustLimits
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.PatternSpec
 import app.atemkraft.domain.SessionConfig
@@ -31,7 +35,9 @@ import app.atemkraft.ui.theme.Motion
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -83,6 +89,7 @@ internal fun PatternEditorDestination(
     otherAudioActive: Boolean = false,
     safety: SafetySettings = SafetySettings(),
     onConfirmedSafety: (key: String) -> Unit = {},
+    silence: EditorSilenceSource = EditorSilenceSource(),
 ) {
     val missing by rememberUpdatedState(onMissing)
     val start by rememberUpdatedState(onStart)
@@ -93,6 +100,7 @@ internal fun PatternEditorDestination(
         }
         AutoSave(state, flush)
         AdoptCreated(state)
+        val editorSilence = rememberEditorSilence(state, silence)
         PatternEditorScreen(
             state = state,
             actions = PatternEditorActions(
@@ -123,6 +131,7 @@ internal fun PatternEditorDestination(
             cueSettings = cueSettings,
             otherAudioActive = otherAudioActive,
             safety = safety,
+            silence = editorSilence,
         )
     }
 
@@ -276,4 +285,42 @@ private sealed interface EditLoad {
     data object Missing : EditLoad
 
     data class Found(val pattern: SavedPattern) : EditLoad
+}
+
+/**
+ * Woher der Editor „Danach Stille“ bekommt (W4): [default] die Vorgabe aus den Einstellungen
+ * (0 = aus; null solange nicht geladen), [stored] die gespeicherte Wahl eines bestehenden Musters
+ * (dieselbe wie auf seiner Detailseite, null = Vorgabe), [onStore] speichert sie (null = Vorgabe).
+ */
+@Immutable
+data class EditorSilenceSource(
+    val default: Flow<Int?> = flowOf(null),
+    val stored: (patternId: Long) -> Flow<Int?> = { flowOf(null) },
+    val onStore: (patternId: Long, minutes: Int?) -> Unit = { _, _ -> },
+)
+
+/**
+ * „Danach Stille“ für den Editor: Bei einem bestehenden Muster ([PatternEditorState.savedId]) die
+ * gespeicherte Wahl je Muster, im Entwurf eine Wahl für die Sitzung des Editors (übersteht Drehen).
+ * Wird der Entwurf gespeichert, nimmt das Muster die Wahl mit.
+ */
+@Composable
+private fun rememberEditorSilence(state: PatternEditorState, source: EditorSilenceSource): EditorSilence {
+    val default by remember(source) { source.default }.collectAsStateWithLifecycle(initialValue = null)
+    val savedId = state.savedId
+    val stored by remember(source, savedId) { savedId?.let(source.stored) ?: flowOf(null) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    var draftChoice by rememberSaveable(state.sessionKey) { mutableStateOf<Int?>(null) }
+    // Ein gespeicherter Entwurf nimmt die Wahl der Sitzung einmal mit.
+    LaunchedEffect(savedId) {
+        if (savedId != null && draftChoice != null) {
+            source.onStore(savedId, draftChoice)
+            draftChoice = null
+        }
+    }
+    return EditorSilence(
+        default = default,
+        choice = (if (savedId != null) stored ?: draftChoice else draftChoice)?.coerceIn(AdjustLimits.SILENCE_MINUTES),
+        onChoice = { choice -> if (savedId != null) source.onStore(savedId, choice) else draftChoice = choice },
+    )
 }

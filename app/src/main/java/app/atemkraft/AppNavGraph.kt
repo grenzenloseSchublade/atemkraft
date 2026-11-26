@@ -78,6 +78,7 @@ import app.atemkraft.ui.own.OwnCreationsScreen
 import app.atemkraft.ui.own.OwnFavoritesScreen
 import app.atemkraft.ui.own.OwnPatternsScreen
 import app.atemkraft.ui.own.OwnView
+import app.atemkraft.ui.patterns.EditorSilenceSource
 import app.atemkraft.ui.patterns.PatternEditorDestination
 import app.atemkraft.ui.patterns.PatternEditorPreload
 import app.atemkraft.ui.settings.DevPages
@@ -331,6 +332,12 @@ internal fun NavGraphBuilder.appGraph(
             otherAudioActive = playback.anyActive,
             // Intensive eigene Muster: derselbe Sicherheitsdialog wie auf der Detailseite.
             safety = state.safetySettings,
+            // „Danach Stille“ wie auf der Detailseite: Vorgabe aus den Einstellungen, Wahl je Muster.
+            silence = EditorSilenceSource(
+                default = settings.silenceAfterDefault,
+                stored = { id -> settings.exerciseSilence(ExerciseIds.saved(id)) },
+                onStore = { id, minutes -> scope.launch { settings.setExerciseSilence(ExerciseIds.saved(id), minutes) } },
+            ),
             onConfirmedSafety = { key ->
                 scope.launch { settings.acknowledgeSafety(key) }
             },

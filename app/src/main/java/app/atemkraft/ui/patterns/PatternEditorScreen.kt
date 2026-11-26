@@ -117,10 +117,11 @@ fun PatternEditorScreen(
     cueSettings: CueSettings = CueSettings(),
     otherAudioActive: Boolean = false,
     safety: SafetySettings = SafetySettings(),
+    silence: EditorSilence = EditorSilence(),
     soundOutput: (Context) -> PreviewSoundOutput = ::AppPreviewSoundOutput,
 ) {
     val exercise = state.exercise()
-    val config = state.config()
+    val config = state.config().copy(silenceMinutes = silence.minutes)
     val approxMinutes = remember(exercise, config) { exercise.approxMinutes(config) }
 
     // Vorschau der Kurve und ihr Ton: hält an, wenn die Seite verdeckt wird oder die App in den
@@ -139,7 +140,7 @@ fun PatternEditorScreen(
     // Offener Dialog überlebt Rotation und Prozess-Neustart (CODE-03).
     var showTemplates by rememberSaveable { mutableStateOf(false) }
     var showRename by rememberSaveable { mutableStateOf(false) }
-    var showDuration by rememberSaveable { mutableStateOf(false) }
+    var showAdjust by rememberSaveable { mutableStateOf(false) }
     var showLeave by rememberSaveable { mutableStateOf(false) }
     val toolbarFocus = remember { ToolbarFocus() }
     val startFocus = remember { StartFocus() }
@@ -219,9 +220,10 @@ fun PatternEditorScreen(
             }
             ActionBar(
                 state = state,
+                silence = silence,
                 approxMinutes = approxMinutes,
                 focus = startFocus,
-                onOpenDuration = { showDuration = true },
+                onOpenAdjust = { showAdjust = true },
                 onStart = start,
             )
         }
@@ -237,7 +239,7 @@ fun PatternEditorScreen(
 
     if (showRename) RenameDialog(state, onDismiss = { showRename = false })
 
-    if (showDuration) DurationSheet(state, onDismiss = { showDuration = false })
+    if (showAdjust) EditorAdjustSheet(state, silence, onDismiss = { showAdjust = false })
 
     if (showLeave) {
         LeaveDialog(

@@ -9,6 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
@@ -42,9 +43,10 @@ import app.atemkraft.domain.AdjustLimits
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.FreePattern
 import app.atemkraft.domain.FreePatternTemplates
-import app.atemkraft.ui.components.AppBottomSheet
+import app.atemkraft.ui.components.AdjustSheet
 import app.atemkraft.ui.components.AppIconButton
 import app.atemkraft.ui.components.CharacterChip
+import app.atemkraft.ui.components.PhaseAdjust
 import app.atemkraft.ui.components.SessionAdjustControls
 import app.atemkraft.ui.components.StartBar
 import app.atemkraft.ui.components.flushEnd
@@ -321,20 +323,44 @@ internal class StartFocus {
 }
 
 /**
+ * „Danach Stille“ im Muster-Editor – dieselbe Wahl wie im Blatt „Anpassen“ der Detailseite (W4,
+ * Seitenkonzept 2026-11-26): [default] ist die Vorgabe aus den Einstellungen (0 = aus; null = noch
+ * nicht geladen, dann keine Zeile und keine Wahl im Start), [choice] die eigene Wahl (null =
+ * Vorgabe). [onChoice] meldet eine neue Wahl; eine Wahl gleich der Vorgabe wird zu null, so wie
+ * die Detailseite nur abweichende Werte speichert. Bei einem bestehenden Muster speichert der
+ * Aufrufer sie je Muster (derselbe Wert wie auf seiner Detailseite), im Entwurf gilt sie für die
+ * Sitzung des Editors.
+ */
+@Immutable
+data class EditorSilence(
+    val default: Int? = null,
+    val choice: Int? = null,
+    val onChoice: (Int?) -> Unit = {},
+) {
+    /** Minuten Stille nach dem Start; null = noch nicht geladen. */
+    val minutes: Int? get() = default?.let { choice ?: it }
+
+    fun select(minutes: Int) = onChoice(minutes.takeIf { it != default })
+}
+
+/**
  * Feste Leiste unten: dieselbe Startleiste wie auf der Detailseite ([StartBar], Eigentümer
  * 2026-10-31 – vorher „− 5 min +“ und ein runder Play-Knopf, der wie ein FAB wirkte). Oben
- * „Dauer · 5 min ›“, öffnet das Blatt mit dem Stepper ([DurationSheet], 1–30 min, ändert nie die
- * Folge); darunter „Starten · ca. 5 min“ ([onStart]) und, nur wenn geändert, Zurücksetzen auf den
- * Stand beim Öffnen (der Split-Button gibt den Fokus dann an „Starten“, A11Y-07).
+ * „Anpassen · 5 min ›“ (mit Stille danach „· 5 min + 3 min Stille“), öffnet dasselbe Blatt
+ * „Anpassen“ wie die Detailseite ([EditorAdjustSheet]: Dauer 1–30 min und „Danach Stille“, ändert
+ * nie die Folge); darunter „Starten · ca. 5 min“ ([onStart]) und, nur wenn geändert, Zurücksetzen
+ * der Kurve auf den Stand beim Öffnen (der Split-Button gibt den Fokus dann an „Starten“, A11Y-07).
+ * Die Stille-Wahl setzt das Zurücksetzen nicht zurück: Es gilt der Folge, die Stille ändert man im Blatt.
  *
  * Fokus (A11Y-07): [StartFocus.pending] fokussiert den Startpunkt im Kopf nach der Wahl einer Vorlage.
  */
 @Composable
 internal fun ActionBar(
     state: PatternEditorState,
+    silence: EditorSilence,
     approxMinutes: Int,
     focus: StartFocus,
-    onOpenDuration: () -> Unit,
+    onOpenAdjust: () -> Unit,
     onStart: () -> Unit,
 ) {
     LaunchedEffect(focus.pending) {
@@ -343,16 +369,22 @@ internal fun ActionBar(
             focus.pending = null
         }
     }
+    val duration = stringResource(R.string.adjust_status_minutes, state.minutes)
+    val spokenDuration = pluralStringResource(R.plurals.cd_duration_minutes, state.minutes, state.minutes)
+    // Mit Stille danach wie auf der Detailseite: „5 min + 3 min Stille“, gesprochen „…, danach 3 Minuten Stille“.
+    val after = silence.minutes?.takeIf { it > 0 }
     StartBar(
-        adjustTitle = stringResource(R.string.pattern_editor_duration),
-        adjustStatus = stringResource(R.string.adjust_status_minutes, state.minutes),
-        adjustStatusDescription = pluralStringResource(R.plurals.cd_duration_minutes, state.minutes, state.minutes),
-        onOpenAdjust = onOpenDuration,
-        adjustOpenLabel = stringResource(R.string.cd_pattern_editor_duration_open),
+        adjustTitle = stringResource(R.string.adjust_title),
+        adjustStatus = after?.let { stringResource(R.string.adjust_status_with_silence, duration, it) } ?: duration,
+        compactStatus = duration,
+        adjustStatusDescription = after?.let {
+            stringResource(R.string.cd_adjust_status_with_silence, spokenDuration, pluralStringResource(R.plurals.cd_duration_minutes, it, it))
+        } ?: spokenDuration,
+        onOpenAdjust = onOpenAdjust,
         startLabel = stringResource(
             R.string.action_start_duration,
             stringResource(R.string.action_start),
-            stringResource(R.string.duration_approx, approxMinutes),
+            stringResource(R.string.duration_approx, approxMinutes + (after ?: 0)),
         ),
         resetVisible = state.modified,
         onStart = onStart,
@@ -361,15 +393,15 @@ internal fun ActionBar(
 }
 
 /**
- * Blatt „Dauer“ des Muster-Editors ([AppBottomSheet]): derselbe Dauer-Stepper wie im Blatt
- * „Anpassen“ der Detailseite ([SessionAdjustControls] ohne Phasen – die formt die Kurve), 1–30 min.
+ * Blatt „Anpassen“ des Muster-Editors: dasselbe [AdjustSheet] mit denselben
+ * [SessionAdjustControls] wie auf der Detailseite – Dauer (1–30 min) und „Danach Stille“, ohne
+ * „Phasen anpassen“ (die formt die Kurve). Ein Name, ein Verhalten an beiden Startorten.
  */
 @Composable
-internal fun DurationSheet(state: PatternEditorState, onDismiss: () -> Unit) {
-    val title = stringResource(R.string.pattern_editor_duration)
-    AppBottomSheet(title = title, onDismiss = onDismiss) {
+internal fun EditorAdjustSheet(state: PatternEditorState, silence: EditorSilence, onDismiss: () -> Unit) {
+    AdjustSheet(onDismiss = onDismiss) {
         SessionAdjustControls(
-            durationLabel = title,
+            durationLabel = stringResource(R.string.pattern_editor_duration),
             duration = state.minutes,
             durationDefault = state.minutes,
             durationRange = AdjustLimits.MINUTES,
@@ -379,6 +411,9 @@ internal fun DurationSheet(state: PatternEditorState, onDismiss: () -> Unit) {
             exhale = null,
             intervalsExpanded = false,
             onToggleIntervals = {},
+            silence = silence.minutes?.let { value ->
+                PhaseAdjust(value, silence.default ?: value, AdjustLimits.SILENCE_MINUTES) { silence.select(it) }
+            },
             durationSpokenLabel = stringResource(R.string.cd_adjust_duration),
             durationUnit = R.plurals.cd_duration_minutes,
             durationValue = R.string.adjust_value_minutes,
