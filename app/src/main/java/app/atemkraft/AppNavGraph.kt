@@ -177,6 +177,7 @@ internal fun NavGraphBuilder.appGraph(
                 situations = Situations.all,
                 areas = Areas.all,
                 yogaExerciseIds = Pranayama.exerciseIds,
+                habits = exercises.programs,
                 resolve = { id -> exercises.byId(id) },
             )
         }
@@ -198,7 +199,6 @@ internal fun NavGraphBuilder.appGraph(
                 onDesignFrom = { spec -> navController.navigate(PatternEditorRoute.of(spec)) },
                 // Die Karte verspricht „ein paar Minuten“: Die Resonanz-Atmung öffnet mit 3 statt 10 min.
                 onOpenWelcome = { id -> navController.navigate(DetailRoute(id, minutes = WELCOME_MINUTES)) },
-                onOpenPrograms = { navController.navigate(ProgramsRoute) },
                 onOpenPranayama = { navController.navigate(YogaLehreRoute()) },
             ),
             markedIds = state.markedExercises,

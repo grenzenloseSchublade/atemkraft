@@ -1,6 +1,8 @@
 package app.atemkraft.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -15,14 +18,10 @@ import app.atemkraft.R
 import app.atemkraft.domain.BreathingFamily
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.Exercise
-import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
-import app.atemkraft.domain.cardBreath
 import app.atemkraft.domain.defaultMinutes
 import app.atemkraft.domain.estimatedTotalSeconds
-import app.atemkraft.domain.formatDecimal
 import app.atemkraft.domain.hasOpenPhases
-import app.atemkraft.domain.inStages
 import app.atemkraft.domain.minutesRounded
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.Dimens
@@ -31,9 +30,11 @@ import app.atemkraft.ui.theme.Dimens
  * Übungskarte in Listen. Die Studienlage steht nur auf der Detailseite: Auf der Liste trüge fast
  * jede Karte dasselbe Etikett. Die Karte zeigt, was vor dem Antippen zählt – Vorsicht, „zum Nachlesen“
  * und die persönliche Markierung ([marked], Atemkreis rechts auf Höhe der ersten Titelzeile,
- * [CardHeader] mit `indicator`) –, unter dem Titel die Metazeile mit Takt und Dauer wie die
- * Musterzeile der [PatternCard] („Einatmen 4 s · Ausatmen 6 s · ca. 10 min“, [exerciseMetaLine],
- * Nutzer 2026-10-24), darunter die Kurzbeschreibung. Anatomie: STYLEGUIDE §4.5 „Karte mit Aktionen“.
+ * [CardHeader] mit `indicator`) –, unter dem Titel die Form eines Atemzugs ([ExerciseCurve]) mit
+ * der Dauer daneben ([exerciseDuration]) und darunter die Kurzbeschreibung (≤ 95 Zeichen, ein Satz).
+ * Keine Sekunden auf der Karte (Konzept 2026-11-25 A6, „Atem ist keine Zahl“): Die Form zeigt,
+ * wie sich die Übung anfühlt; die Sekunden stehen auf der Detailseite. Programme ohne Takt haben
+ * keine Zeile. Anatomie: STYLEGUIDE §4.5 „Karte mit Aktionen“.
  */
 @Composable
 fun ExerciseCard(exercise: Exercise, onClick: () -> Unit, modifier: Modifier = Modifier, marked: Boolean = false) {
@@ -58,10 +59,14 @@ fun ExerciseCard(exercise: Exercise, onClick: () -> Unit, modifier: Modifier = M
                 },
                 indicator = if (marked) ({ PersonalMarkIndicator() }) else null,
             )
-            exerciseMetaLine(exercise)?.let { meta ->
+            exerciseDuration(exercise)?.let { duration ->
                 Spacer(Modifier.height(Dimens.GapTiny))
-                // Eine Stufe heller als die Kurzbeschreibung: die Zeile, nach der man entscheidet.
-                BodyText(meta)
+                // Form und Dauer in einer Zeile: die Zeile, nach der man entscheidet – eine Stufe
+                // heller als die Kurzbeschreibung.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.GapSmall)) {
+                    ExerciseCurve(exercise)
+                    BodyText(duration)
+                }
             }
             Spacer(Modifier.height(Dimens.GapTiny))
             SecondaryText(exercise.shortDescription)
@@ -70,28 +75,22 @@ fun ExerciseCard(exercise: Exercise, onClick: () -> Unit, modifier: Modifier = M
 }
 
 /**
- * Metazeile einer angeleiteten Übung: ein Atemzug in Worten ([cardBreath], „Einatmen 4 s ·
- * Ausatmen 6 s“; bei Stufen „in Stufen“; bei mehreren Abschnitten nichts) und die Dauer wie am
- * Startknopf der Detailseite – ohne eigene Anpassungen, wie der Filter „Bis 3 min“: „ca. 10 min“,
- * bei offenen Phasen „ab ca. 3 min“, unter einer Minute „unter 1 min“. Programme ohne Takt: null.
+ * Dauer einer angeleiteten Übung wie am Startknopf der Detailseite – ohne eigene Anpassungen, wie
+ * der Filter „Bis 3 min“: „ca. 10 min“, bei offenen Phasen „ab ca. 3 min“, unter einer Minute
+ * „unter 1 min“. Programme ohne Takt: null.
  */
 @Composable
-private fun exerciseMetaLine(exercise: Exercise): String? {
+private fun exerciseDuration(exercise: Exercise): String? {
     if (!exercise.guided || exercise.segments.isEmpty()) return null
-    val rhythm = exercise.cardBreath()?.map { phase ->
-        val seconds = ((phase.duration as PhaseDuration.Fixed).millis / 1000.0).formatDecimal()
-        stringResource(R.string.card_phase_seconds, phaseName(phase.type), seconds)
-    } ?: listOfNotNull(stringResource(R.string.card_in_stages).takeIf { exercise.inStages })
     val seconds = exercise.estimatedTotalSeconds()
-    val duration = when {
+    return when {
         exercise.hasOpenPhases -> stringResource(R.string.duration_approx_from, (seconds / 60).coerceAtLeast(1))
         seconds < 60 -> stringResource(R.string.card_duration_under_minute)
         else -> stringResource(R.string.duration_approx, minutesRounded(seconds))
     }
-    return (rhythm + duration).joinToString(DOT_SEPARATOR)
 }
 
-/** Phasenname für die Metazeile; „Halten voll“/„Halten leer“ wie in der Sitzung (`phase_hold_*`, TEXT-02). */
+/** Phasenname für die Rhythmuskurve; „Halten voll“/„Halten leer“ wie in der Sitzung (`phase_hold_*`, TEXT-02). */
 @Composable
 internal fun phaseName(type: PhaseType): String = stringResource(
     when (type) {

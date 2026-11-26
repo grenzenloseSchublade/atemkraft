@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -91,6 +92,7 @@ import app.atemkraft.ui.settings.PatternTransfer
 import app.atemkraft.ui.settings.SettingsScreen
 import app.atemkraft.ui.settings.SettingsUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -121,6 +123,9 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
         /** Laufende Kurven-Vorschau: 4,5 s nach Play, mitten in „Halten voll“ von 4·1·6. */
         private const val PREVIEW_AT_MS = 4_500L
+
+        /** „Mehr: …“: So nah (dp) unter der Oberkante der Liste steht der Familienkopf nach dem Sprung. */
+        private const val JUMP_TOLERANCE_DP = 120
     }
 
     private val worstCase get() = fontScale == TestMatrix.MAX_FONT_SCALE
@@ -165,11 +170,24 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("01_atmen_suche_leer", prepare = {
             compose.onNode(hasSetTextAction()).performTextInput("Kopfschmerzen")
         }, measure = sameChips) { BreatheTab() }
-        // Bereich über „Mehr: … ›“ unter dem Anlass gewählt: Familienkopf mit ✕, kein Chip markiert.
-        snap("01_atmen_bereich", prepare = {
+        // „Mehr: … ›“ unter dem Anlass: wieder die ganze Liste, an die Familie gesprungen (kein Zustand
+        // „Bereich“ mehr, Konzept 2026-11-25 A5); ihr Kopf klebt oben. In Gerätehöhe, sonst gäbe es nichts zu springen.
+        snap("01_atmen_mehr", tab = Tab.ATMEN, screen = true, prepare = {
             compose.onNodeWithText(widest.shortLabel).performClick()
-            compose.onNodeWithText(app.getString(R.string.situations_area_link, ""), substring = true).performClick()
-        }, measure = sameChips) { BreatheTab() }
+            val more = hasText(app.getString(R.string.situations_area_link, ""), substring = true)
+            val list = compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            list.performScrollToNode(more)
+            val family = compose.onNode(more).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString().substringAfter(": ")
+            compose.onNode(more).performClick()
+            compose.waitForIdle()
+            // Wieder die ganze Liste, und ihr Kopf der Familie steht oben (Original oder klebende Kopie).
+            assertEquals(0, compose.onAllNodesWithText(app.getString(R.string.home_results)).fetchSemanticsNodes().size)
+            val top = list.fetchSemanticsNode().boundsInRoot.top
+            val heads = compose.onAllNodesWithText(family, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.top - top }
+            assertTrue("„Mehr: $family“ springt nicht zur Familie: $heads", heads.any { it >= -1f && it < JUMP_TOLERANCE_DP * compose.density.density })
+        }) { BreatheTab() }
+        // Wiederkommen in Gerätehöhe mit Tab-Leiste (SEITE-02): Steht die erste Übungskarte ganz im Bild?
+        snap("01_atmen_weiter", tab = Tab.ATMEN, screen = true, measure = { firstCard("01_atmen_weiter", "Resonanz-Atmung") }) { BreatheTab(resume = true) }
         // Reiner Bereichstreffer: „aktivieren“ trifft nur „Aktivieren“, samt ⚠-Zeile.
         snap("01_atmen_suche_bereich", prepare = {
             compose.onNode(hasSetTextAction()).performTextInput("aktivieren")
@@ -584,6 +602,24 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             frameHeightDp = device.widthDp,
             measure = { detailViewport("08_detail_quer") },
         ) { DetailPage(fourSevenEight) }
+    }
+
+    /**
+     * Erste Bildschirmhöhe einer Tab-Startseite (Seitenkonzept 2026-11-26, SEITE-02), nur gemessen
+     * (`ERSTE_KARTE`): Unterkante der Karte [card] gegen die Unterkante der Liste über der Tab-Leiste;
+     * liegt die Karte ganz darunter, ist sie nicht einmal komponiert („nicht im Bild“).
+     */
+    private fun firstCard(screen: String, card: String): List<String> {
+        val list = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode().boundsInRoot
+        val node = compose.onAllNodes(hasText(card) and hasClickAction()).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        val density = compose.density.density
+        fun dp(px: Float) = (px / density).roundToInt()
+        val verdict = when {
+            node == null || node.top >= list.bottom -> "nicht im Bild"
+            node.bottom <= list.bottom + 0.5f -> "ganz, Karte bis ${dp(node.bottom)} dp"
+            else -> "angeschnitten, Karte bis ${dp(node.bottom)} dp"
+        }
+        return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tERSTE_KARTE\t$screen\t$verdict\tListe bis ${dp(list.bottom)} dp")
     }
 
     /** Sichtbare Höhe des scrollenden Inhalts zwischen festem Kopf und fester Leiste, nur gemessen (`SICHT`). */

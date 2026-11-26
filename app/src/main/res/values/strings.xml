@@ -67,11 +67,8 @@
     <!-- Geschützte Leerzeichen: „ca. 4 min“ bricht nie zwischen Zahl und Einheit um (TEXT-10). -->
     <string name="duration_approx">ca.\u00A0%1$d\u00A0min</string>
     <string name="duration_approx_from">ab ca.\u00A0%1$d\u00A0min</string>
-    <!-- Metazeile der Übungskarte (Nutzer 2026-10-24): je Phase „Einatmen 4 s“ (%1$s = Phase, %2$s =
-         Sekunden mit Komma), bei Stufen-Übungen „in Stufen“, unter einer Minute Gesamtdauer
-         „unter 1 min“; Teile mit „ · “ verbunden. -->
-    <string name="card_phase_seconds">%1$s %2$s\u00A0s</string>
-    <string name="card_in_stages">in Stufen</string>
+    <!-- Dauer neben der Kurve auf der Übungskarte (Konzept 2026-11-25 A6: Form statt Sekunden),
+         unter einer Minute Gesamtdauer „unter 1 min“. -->
     <string name="card_duration_under_minute">unter 1\u00A0min</string>
     <!-- Rhythmuskurve oben auf der Detailseite (RhythmCurve): Zeile unter der Kurve, je Phase
          „Halten voll 7 s“ (geschützt vor der Zahl, im Namen ebenso: die Zeile bricht nur am
@@ -118,6 +115,12 @@
     <!-- Verweis unter einer Empfehlung auf ihren Bereich: „Mehr: Beruhigen“. -->
     <string name="situations_area_link">Mehr: %1$s</string>
     <string name="situations_all_link">Alle Übungen</string>
+    <!-- Gruppe am Ende der Übungsliste im Atmen-Tab und unter „Kurzatmig“ (Konzept 2026-11-26,
+         3.0-C): Programme ohne Start. Der Satz sagt, warum hier kein Start steht. -->
+    <string name="home_habits_title">Gewohnheiten</string>
+    <string name="home_habits_intro">Ohne Takt in der App – du übst sie im Alltag, die Seite erklärt wie.</string>
+    <!-- Verweis unter dem Filter „Aus dem Yoga“ (Konzept 2026-11-25 A5): die Theorie am Ort der Übungen. -->
+    <string name="home_yoga_what_link">Was ist Pranayama?</string>
     <string name="situations_search_none">Nichts gefunden</string>
     <!-- Titel der Übungen, deren Name die Suche trifft („Box“, „Ujjayi“), bei mehreren Ergebnisgruppen. -->
     <string name="situations_search_by_name">Nach Name</string>

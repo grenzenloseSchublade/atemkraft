@@ -244,6 +244,20 @@ class StickyHeaderState internal constructor(internal val source: StickySource) 
     }
 
     /**
+     * Springt zum Eintrag, in dem die Überschrift [key] steht (Liste: [LazyListState.scrollToItem]
+     * auf ihren Index; Spalte: an ihre Lage). `false`, solange die Überschrift noch nicht angemeldet
+     * ist – etwa im ersten Bild nach einem Wechsel des Inhalts.
+     */
+    internal suspend fun jumpTo(key: Any): Boolean {
+        val entry = entries[key] ?: return false
+        when (source) {
+            is StickySource.Scroll -> source.state.scrollTo(entry.offset)
+            is StickySource.Lazy -> source.state.scrollToItem(entry.index)
+        }
+        return true
+    }
+
+    /**
      * Spalte: wie hoch die klebenden Köpfe oben stünden, wenn die Stelle [contentY] des Scroll-Inhalts
      * an der Oberkante steht – für einen Sprung, dessen Ziel nicht unter einer Kopie liegen soll. Liste: 0.
      */

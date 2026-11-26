@@ -31,9 +31,7 @@ object BuiltInExercises {
         name = "Resonanz-Atmung",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.WELL_SUPPORTED,
-        shortDescription = "Gleichmäßig etwa 6\u00A0Atemzüge pro Minute, etwas länger aus als ein, ohne Halten. " +
-            "Bei dieser Rate geraten Herzschlag und Blutdruck in Resonanz – die HRV-Ausschläge " +
-            "werden dabei besonders groß.",
+        shortDescription = "Langsam und gleichmäßig atmen, etwa sechs Atemzüge pro Minute, ohne Halten.",
         effect = "Tägliches Grundlagen-Werkzeug: 6\u00A0Atemzüge pro Minute hoben die HRV stärker als " +
             "Box oder 4-7-8.",
         effectDetail = "Die hohe HRV-Wirkung entsteht, weil bei etwa 6 Atemzügen pro Minute (etwa 0,1\u00A0Hz) Atem, " +
@@ -67,9 +65,7 @@ object BuiltInExercises {
         name = "Cyclic Sighing",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
-        shortDescription = "Dieselbe Technik wie der Physiological Sigh, aber als etwa 5-minütige " +
-            "Dauerpraxis: ein voller Einatem durch die Nase, ein kurzer zweiter oben drauf " +
-            "(füllt die Lunge ganz), dann ein langer Ausatem durch den Mund – fortlaufend.",
+        shortDescription = "Der Doppel-Seufzer als ruhige Praxis: zweimal durch die Nase ein, lang durch den Mund aus.",
         effect = "Hebt in einer Stanford-Studie die Stimmung und senkt die Atemfrequenz am " +
             "deutlichsten.",
         effectDetail = "In der Stanford-Studie (Balban 2023, 108 Personen, 30 davon mit dieser Übung, 5\u00A0min/Tag über " +
@@ -100,9 +96,7 @@ object BuiltInExercises {
         name = "Physiological Sigh",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
-        shortDescription = "Der Doppel-Seufzer für den Stressmoment: ein voller Einatem durch die " +
-            "Nase, dann ein kurzer zweiter oben drauf (bläht kollabierte Lungenbläschen wieder " +
-            "auf), gefolgt von einem langen Ausatem durch den Mund.",
+        shortDescription = "Der Doppel-Seufzer für den Moment: zweimal durch die Nase ein, dann lang durch den Mund aus.",
         effect = "Hob als 5-Minuten-Praxis in einer Studie die Stimmung; als Einzelatemzug noch " +
             "kaum untersucht.",
         effectDetail = "Gemeint ist die Stanford-Studie (Balban 2023): Dort hob diese Atmung " +
@@ -142,8 +136,7 @@ object BuiltInExercises {
             patternId = "halten-voll",
             source = "Swami Kuvalayananda: Pranayama",
         ),
-        shortDescription = "Langer Ausatem mit Atempause: kurz ein, lang halten, noch länger aus. " +
-            "Gedacht zum Herunterfahren am Abend.",
+        shortDescription = "Ein, lange halten und noch länger aus – ein Muster zum Herunterfahren am Abend.",
         effect = "Langer Ausatem zum Herunterfahren; Studien dazu sind wenige und klein.",
         effectDetail = "Der entscheidende Wirkstoff hinter der Beruhigung ist der lange Ausatem (8\u00A0s), nicht das " +
             "Halten: Ausatem länger als Einatem verschiebt die Balance über den Vagus Richtung " +
@@ -178,8 +171,7 @@ object BuiltInExercises {
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
         lore = Pranayama.lore("bhramari", patternId = "langhana"),
-        shortDescription = "Ein langer, summender Ausatem („Bienenatem“). Der lange Ausatem wirkt " +
-            "beruhigend, das Summen steigert das Stickstoffmonoxid in der Nase.",
+        shortDescription = "Ein langer, summender Ausatem mit sanft verschlossenen Ohren, der „Bienenatem“.",
         effect = "In kleinen Studien sanken Blutdruck und Puls direkt nach dem summenden Ausatem.",
         effectDetail = "Hinter der unmittelbaren Beruhigung wirken zwei Dinge zusammen: der " +
             "lange, gegen Widerstand summende Ausatem " +
@@ -213,8 +205,7 @@ object BuiltInExercises {
         name = "Zwerchfellatmung",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
-        shortDescription = "Die Grundlagentechnik: langsam in den Bauch atmen (Zwerchfell) statt " +
-            "in die Brust. Basis, auf der alle anderen Techniken aufbauen.",
+        shortDescription = "Die Grundlage aller Übungen: langsam in den Bauch atmen statt in die Brust.",
         effect = "Die ruhige Basis aller Techniken: verlangsamt den Atem; Studien dazu sind wenige " +
             "und klein.",
         effectDetail = "Die Anspannung sinkt, weil Bauchatmung (Zwerchfell) mehr Luft mit weniger Aufwand bewegt: " +
@@ -254,9 +245,7 @@ object BuiltInExercises {
             appNote = "In der App ohne Halten. Nach der Atemlehre kommen zwei kühlende Züge zusammen: der Weg " +
                 "über die Zunge und das längere Ausatmen (*laṅghana*).",
         ),
-        shortDescription = "Einatmen über die gerollte Zunge, ausatmen durch die Nase – die " +
-            "einströmende Luft fühlt sich kühl und frisch an. Eine angenehme Variante des " +
-            "langsamen, ausatem-betonten Atmens.",
+        shortDescription = "Über die gerollte Zunge ein, durch die Nase aus – die Luft fühlt sich dabei kühl an.",
         effect = "Beruhigt wie langsames Atmen, mit kühlem Sinnesreiz; eigene Studien zu Sitali " +
             "sind dünn.",
         effectDetail = "Die Wirkung kommt – wie bei den anderen ruhigen Techniken – aus dem " +
@@ -294,8 +283,7 @@ object BuiltInExercises {
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
         lore = Pranayama.lore("ujjayi", patternId = "langhana", appNote = "In der App ohne Halten und durch beide Nasenlöcher."),
-        shortDescription = "Langsam durch die Nase atmen, die Kehle leicht verengt: Beim Ein- und Ausatmen " +
-            "entsteht ein leises, gleichmäßiges Rauschen. Etwa 4\u00A0s ein, 6\u00A0s aus, ohne Halten.",
+        shortDescription = "Langsam durch die Nase atmen, die Kehle leicht verengt, sodass ein leises Rauschen entsteht.",
         effect = "Langsames Atmen mit leisem Rauschen; das Rauschen brachte in einer Studie keinen Vorteil.",
         effectDetail = "Den Hauptteil trägt vermutlich das langsame Tempo: Unter etwa 10 Atemzügen pro Minute " +
             "verschiebt sich die Balance Richtung Parasympathikus, die HRV steigt (Zaccaro 2018). Ob die " +
@@ -333,9 +321,7 @@ object BuiltInExercises {
         family = BreathingFamily.UPREGULATE,
         evidence = EvidenceLevel.STUDIED,
         caution = true,
-        shortDescription = "Kontrollierte Hyperventilation plus Atempausen: 30 tiefe Atemzüge, " +
-            "dann Halten auf leerer Lunge bis zum Atemreiz, dann tief einatmen und 15\u00A0s halten. " +
-            "Ein bewusster Belastungsreiz – nur, wenn du dich gesund und ausgeruht fühlst.",
+        shortDescription = "Schnell und tief atmen, dann leer halten – nur, wenn du dich gesund und ausgeruht fühlst.",
         effect = "Dämpft im Experiment die akute Entzündungsreaktion; ein Heileffekt ist " +
             "nicht belegt.",
         effectDetail = "Schnelles tiefes Atmen senkt das CO₂ (Hypokapnie: Kribbeln, Schwindel), das Halten danach " +
@@ -394,9 +380,7 @@ object BuiltInExercises {
         evidence = EvidenceLevel.LITTLE_STUDIED,
         caution = true,
         lore = Pranayama.lore("kapalabhati", patternId = "kapalabhati"),
-        shortDescription = "Schnelle, kräftige Ausatemstöße aus dem Bauch, der Einatem geschieht " +
-            "passiv (yogischer „Blasebalg“). Energetisierend – für Wachheit am Morgen, nicht zur " +
-            "Beruhigung.",
+        shortDescription = "Kräftige, schnelle Ausatemstöße aus dem Bauch zum Wachwerden, nicht zur Beruhigung.",
         effect = "Die schnellen Ausatemstöße sollen wach machen; das ist plausibel, aber kaum untersucht.",
         effectDetail = "Die Idee hinter dem Wachheits-Schub: Die schnellen, aktiven Ausatemstöße " +
             "bei passivem Einatem treiben die Ventilation weit über den Bedarf – das senkt kurz " +
@@ -465,8 +449,7 @@ object BuiltInExercises {
             appNote = "Diese Übung ist Viloma I, in der App mit drei Stufen.",
             morePatternIds = listOf("brmhana"),
         ),
-        shortDescription = "Einatmen in drei Stufen mit kurzen Pausen, dann lang und ruhig aus. Der " +
-            "Atemkreis wächst stufenweise und bleibt in den Pausen stehen.",
+        shortDescription = "In drei Stufen mit kurzen Pausen ein, dann lang und ruhig aus.",
         effect = "Langsames Atmen in Stufen; zu Viloma selbst gibt es keine Studien.",
         effectDetail = vilomaEffectDetail,
         instructionHint = "2\u00A0s ein\u00A0· 2\u00A0s halten\u00A0· 2\u00A0s ein\u00A0· 2\u00A0s halten\u00A0· 2\u00A0s ein bis ganz voll\u00A0· " +
@@ -500,8 +483,7 @@ object BuiltInExercises {
             patternId = "samana",
             appNote = "Nach der Atemlehre ist das Muster *samāna*: Ein- und Ausatmen sind gleich lang.",
         ),
-        shortDescription = "Einatmen in drei fließenden Teilen: erst Bauch, dann Flanken, dann Brust; " +
-            "ausatmen in umgekehrter Folge. Ohne Pausen, 6\u00A0s ein und 6\u00A0s aus.",
+        shortDescription = "Fließend in drei Teilen ein, erst Bauch, dann Flanken, dann Brust, und umgekehrt aus.",
         effect = "Langsames, volles Atmen; zur dreiteiligen Atmung selbst gibt es keine eigenen Studien.",
         effectDetail = "Dirgha ist eine Form langsamen Atmens: Ein Atemzug dauert 12\u00A0s, also 5 Atemzüge pro " +
             "Minute. Für langsames Atmen allgemein zeigen Übersichten mehr Herzratenvariabilität und " +
@@ -541,8 +523,7 @@ object BuiltInExercises {
             appNote = "Diese Übung ist Viloma II, in der App mit drei Stufen.",
             morePatternIds = listOf("langhana"),
         ),
-        shortDescription = "In einem Zug ein, dann in drei Stufen mit kurzen Pausen aus. Der Atemkreis " +
-            "schrumpft stufenweise und bleibt in den Pausen stehen.",
+        shortDescription = "In einem Zug ein, dann in drei Stufen mit kurzen Pausen aus.",
         effect = "Langsames Ausatmen in Stufen; zu Viloma selbst gibt es keine Studien.",
         effectDetail = vilomaEffectDetail,
         instructionHint = "6\u00A0s ruhig ein\u00A0· 2\u00A0s aus\u00A0· 2\u00A0s halten\u00A0· 2\u00A0s aus\u00A0· 2\u00A0s halten\u00A0· 2\u00A0s aus bis " +
@@ -577,8 +558,7 @@ object BuiltInExercises {
             patternId = "sama-vritti",
             source = "B. K. S. Iyengar: Light on Pranayama",
         ),
-        shortDescription = "Vier gleich lange Phasen: ein, halten, aus, halten. " +
-            "Ein gleichmäßiges Muster für „ruhig, aber wach“ – das „taktische“ Atmen.",
+        shortDescription = "Vier gleich lange Phasen – ein, halten, aus, halten – für „ruhig, aber wach“.",
         effect = "Für „ruhig, aber wach“ vor einer Aufgabe; speziell zu Box gibt es nur wenige Studien.",
         effectDetail = "„Ruhig, aber wach“ entsteht, weil gleich lange Phasen mit zwei Pausen den Atem auf einen " +
             "langen, ruhigen Rhythmus takten und so HRV und Baroreflex stützen – die Belege stammen vor " +
@@ -617,8 +597,7 @@ object BuiltInExercises {
             patternId = "samana",
             appNote = "In der App ohne Halten; nach der Atemlehre ist das Muster *samāna*.",
         ),
-        shortDescription = "Abwechselndes Atmen durch je ein Nasenloch, gesteuert mit dem Finger. " +
-            "Der Wechsel bindet die Aufmerksamkeit, der Rhythmus bleibt langsam.",
+        shortDescription = "Abwechselnd durch je ein Nasenloch atmen, langsam und mit dem Finger gelenkt.",
         effect = "Langsamer Wechselrhythmus; eine Meta-Analyse fand niedrigeren Blutdruck, " +
             "Studien sind schwach.",
         effectDetail = "Wahrscheinlicher Wirkstoff ist das langsame, ausatem-betonte Atmen, nicht der " +
@@ -665,9 +644,7 @@ object BuiltInExercises {
             source = "Hatha Yoga Pradipika 2,51–2,53; 2,59–2,67",
         ),
         guided = false,
-        shortDescription = "Ein strukturiertes, angeleitetes Atemprogramm aus einer Abfolge " +
-            "getakteter Atemmuster. Der genaue Kriya-Rhythmus ist nicht öffentlich und wird per " +
-            "geführter Audio im Kurs vermittelt.",
+        shortDescription = "Ein Atemprogramm aus mehreren Mustern, das in Kursen mit geführter Audio gelehrt wird.",
         effect = "Wurde als Kursprogramm in Studien geprüft, meist von programmnahen Forschenden.",
         effectDetail = "SKY ist keine Einzeltechnik, sondern ein angeleitetes Programm aus " +
             "langsamen und schnellen Atemstufen, das die autonome Balance verschiebt (mehr " +
@@ -690,8 +667,7 @@ object BuiltInExercises {
         name = "Lippenbremse",
         family = BreathingFamily.FUNCTIONAL,
         evidence = EvidenceLevel.STUDIED,
-        shortDescription = "Ausatmen gegen leicht gespitzte Lippen verlangsamt den Ausatem und " +
-            "hält die Atemwege offen. Ein einfaches Werkzeug, wenn der Atem hektisch wird.",
+        shortDescription = "Gegen leicht gespitzte Lippen langsam ausatmen, wenn der Atem hektisch wird.",
         effect = "Verlangsamt den Ausatem; eine Meta-Analyse zeigt bei COPD ruhigeres, " +
             "langsameres Atmen.",
         effectDetail = "Wie sie wirkt: Der Gegendruck der gespitzten Lippen hält " +
@@ -727,8 +703,7 @@ object BuiltInExercises {
         name = "Atmen im Gehen",
         family = BreathingFamily.FUNCTIONAL,
         evidence = EvidenceLevel.LITTLE_STUDIED,
-        shortDescription = "Langsames, getaktetes Atmen im Schritt-Rhythmus: etwa 3 Schritte ein, " +
-            "etwa 6 Schritte aus. Ein alltagstaugliches Werkzeug, das du im Gehen anwenden kannst.",
+        shortDescription = "Im Takt der Schritte atmen: wenige Schritte ein, etwa doppelt so viele aus.",
         effect = "Langsames Atmen im Takt der Schritte; als eigene Technik ist es nicht untersucht.",
         effectDetail = "Das Prinzip ist dasselbe wie bei den anderen ruhigen Techniken: ein " +
             "Ausatem, der länger ist als der Einatem, wirkt über den Vagus beruhigend (Zaccaro " +
@@ -766,8 +741,7 @@ object BuiltInExercises {
         family = BreathingFamily.FUNCTIONAL,
         evidence = EvidenceLevel.STUDIED,
         guided = false,
-        shortDescription = "Ein Atemmuster-Training hin zu reduzierter, ruhiger, nasaler Atmung, " +
-            "mit dem Ziel, die CO₂-Toleranz zu erhöhen. Ein Wochen-Programm, kein Akut-Trick.",
+        shortDescription = "Leiser und weniger durch die Nase atmen – ein Training über Wochen, kein Akut-Trick.",
         effect = "In Asthma-Studien besserte sich vor allem die Lebensqualität; die Studienlage " +
             "ist schwach.",
         effectDetail = "Buteyko übt bewusst sparsames, ruhiges Nasenatmen samt kurzer Atempausen („Control Pause“), " +
@@ -793,9 +767,7 @@ object BuiltInExercises {
         family = BreathingFamily.FUNCTIONAL,
         evidence = EvidenceLevel.LITTLE_STUDIED,
         guided = false,
-        shortDescription = "Konsequentes Atmen durch die Nase – Tag und Nacht. Erzeugt " +
-            "Stickstoffmonoxid, befeuchtet und filtert die Luft. Das Fundament aller anderen " +
-            "Techniken, keine eigene Sitzung.",
+        shortDescription = "Tagsüber und nachts durch die Nase atmen – eine Gewohnheit, keine eigene Sitzung.",
         effect = "Das Fundament: Die Nase filtert und befeuchtet die Luft und liefert " +
             "Stickstoffmonoxid mit.",
         effectDetail = "In den Nasennebenhöhlen entsteht laufend Stickstoffmonoxid (NO), das mit " +

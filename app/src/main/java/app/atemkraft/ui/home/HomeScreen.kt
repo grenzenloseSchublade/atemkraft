@@ -50,8 +50,8 @@ import app.atemkraft.ui.theme.Dimens
 
 /**
  * Was der Atmen-Tab zeigt und gleich bleibt, solange die App läuft: die angeleiteten Übungen nach
- * Familie, Anlässe, Bereiche, die Übungen der Seite „Pranayama“ (Filter „Aus dem Yoga“) und das
- * Nachschlagen einer Übung per Id ([resolve]).
+ * Familie, Anlässe, Bereiche, die Übungen der Seite „Pranayama“ (Filter „Aus dem Yoga“, in ihrer
+ * Lernreihenfolge), die Gewohnheiten ([habits]) und das Nachschlagen einer Übung per Id ([resolve]).
  */
 @Immutable
 class HomeCatalog(
@@ -60,6 +60,8 @@ class HomeCatalog(
     val areas: List<BreathingArea>,
     val yogaExerciseIds: Set<String>,
     val resolve: (String) -> Exercise?,
+    /** Gewohnheiten: Programme ohne Start (Nasenatmung, Buteyko, SKY), als Gruppe am Ende der Liste. */
+    val habits: List<Exercise> = emptyList(),
 )
 
 /** Was der Atmen-Tab auslöst (CODE-02). */
@@ -74,54 +76,51 @@ data class HomeActions(
     val onOpenWelcome: (String) -> Unit = onSelect,
     /** „Selbst gestalten ›“ im Blatt „Muster des Tages“: öffnet den Muster-Editor mit [PatternSpec] als Ausgangspunkt. */
     val onDesignFrom: (PatternSpec) -> Unit = {},
-    /** Verweis „Programme & Gewohnheiten ›“ unter einer Empfehlung, die Programme nennt (Lernen › Programme). */
-    val onOpenPrograms: () -> Unit = {},
     /** Zeile „Weiter: … ›“ ([ResumeRow]): öffnet die zuletzt geübte Übung. */
     val onResume: (String) -> Unit = onSelect,
-    /** Verweis „Pranayama ›“ unter den Übungen aus dem Yoga, wenn die Suche danach fragte (Lernen › Pranayama). */
+    /** Verweis „Pranayama ›“ bzw. „Was ist Pranayama? ›“ unter den Übungen aus dem Yoga (Seite „Yoga-Lehre“). */
     val onOpenPranayama: () -> Unit = {},
 )
 
 /**
  * Atmen-Tab: alles, was man starten kann. Von oben: beim ersten Start die Willkommenskarte
  * ([WelcomeCard], abweisbar), sonst, sobald das Logbuch eine Übung kennt, die Zeile „Weiter: … ›“
- * ([ResumeRow], [resume]; Konzeptprüfung 2026-11-25), das Suchfeld „Wie fühlst du dich?“ mit den sechs Anlässen als Chips
- * ([FeelingBlock]), der Kopf „Übungen“ mit der Filterreihe und darunter die Übungen nach Familien
- * mit ihren kleinen farbigen Gruppenlabels ([GroupLabel]); zwischen Anlässen und „Übungen“ die
- * Kopfzeile „Muster des Tages ›“ ([DailyPatternEntry]).
- * Programme (Infoseiten ohne Start) stehen im Tab „Lernen“.
+ * ([ResumeRow], [resume]; Konzeptprüfung 2026-11-25), dann das Suchfeld „Wie fühlst du dich?“ mit
+ * den Anlässen als Chips ([FeelingBlock]). Was darunter steht, hängt vom Zustand ab (MUSTER-09):
  *
- * Muster des Tages (Nutzer 2026-10-30): Das Tagesmuster – bewusst spielerisch, ohne eigenes
- * Wirkversprechen – steht als Kopfzeile mit Chevron über „Übungen“, losgelöst von Familien und
- * Filterreihe, und bleibt in jedem Zustand stehen. Sie öffnet das [DailyPatternSheet] mit der
- * Karte des Tagesmusters (↻, ◉ „In Eigene speichern“) und „Selbst gestalten“ mit dem Weg in den
- * Muster-Editor ([HomeActions.onDesignFrom], mit dem Tagesmuster als Ausgangspunkt). So liegt das Gestalten eigener Muster einen Tipp
- * neben der Startseite, ohne Platz in der Liste zu kosten.
+ * - **Grundzustand:** die Kopfzeile „Muster des Tages ›“ ([DailyPatternEntry]), eine Linie, der
+ *   Kopf „Übungen“ mit der Filterreihe und die Übungen nach Familien mit ihren kleinen farbigen
+ *   Gruppenlabels ([GroupLabel]); am Ende die Gewohnheiten ([HabitsHeader], Programme ohne Start;
+ *   Konzept 2026-11-26, 3.0-C), solange kein Filter gewählt ist. Mit dem Filter „Aus dem Yoga“
+ *   stehen die Übungen in der Reihenfolge der Seite Pranayama (vom Einstieg zum Fortgeschrittenen)
+ *   statt nach Familien, darunter „Was ist Pranayama? ›“.
+ * - **Anlass oder Suche – Antwort vor Angebot (Seitenkonzept 2026-11-26, S1):** direkt unter der
+ *   Frage „Passende Übungen“ mit den Treffern; erst danach, durch eine Linie getrennt, „Muster des
+ *   Tages ›“ und bei einem gewählten Anlass „Alle Übungen ›“ (wie ein zweiter Chip-Tipp). Ersetzt
+ *   „Muster des Tages steht in jedem Zustand an derselben Stelle“ (Nutzer 2026-10-30): Bei großer
+ *   Schrift und offener Tastatur stand sonst kein Treffer im Bild.
+ *   - **Anlass:** sein Begründungssatz (bei intensiven mit ⚠-Zeile), seine Übungen (sanfte zuerst,
+ *     kräftige getrennt), Gewohnheiten, die er nennt ([SituationRecommendation.habitIds]), und
+ *     „Mehr: <Familie> ›“ ([AreaLink], nur wenn die Familie mehr zeigt als die Empfehlung). Ein
+ *     zweiter Tipp auf denselben Chip oder System-Zurück zeigt wieder alles.
+ *   - **Suche:** Sobald die Eingabe ein Suchwort enthält ([SituationSearch]), sind die Chips der
+ *     Treffer markiert, darunter erst die Übungen, deren Name trifft („Box“, „Ujjayi“; bei
+ *     „Yoga“/„Pranayama“ die Übungen aus dem Yoga mit „Pranayama ›“), dann die Empfehlungen der
+ *     Anlässe, beste zuerst, dann die direkt getroffenen Bereiche. Ein Chip leert die Eingabe, eine
+ *     Eingabe hebt die Wahl auf.
  *
- * Ein Zustand (MUSTER-09): Gewählt ist entweder ein Anlass, eine Suche oder ein Bereich – oder
- * nichts, dann steht alles da wie immer (Suchfeld und Chips, „Muster des Tages ›“, „Übungen“ mit
- * Filterreihe, vier Familien). Die Kopfzeile „Muster des Tages ›“ steht in allen Zuständen.
- * - **Anlass:** Ein Tipp auf einen Chip markiert ihn; unter dem Block stehen sein Begründungssatz
- *   (bei der intensiven Situation mit ⚠-Zeile), seine Übungen, bei Kurzatmig
- *   „Programme & Gewohnheiten ›“ ([ProgramsLink]), „Mehr: <Bereich> ›“ ([AreaLink], nur wenn der
- *   Bereich mehr zeigt als die Empfehlung) und „Alle Übungen ›“ ([AllExercisesLink], wie ein
- *   zweiter Chip-Tipp); die
- *   Familien treten zurück. Ein zweiter Tipp auf denselben Chip
- *   oder System-Zurück zeigt wieder alles.
- * - **Bereich:** „Mehr: …“ zeigt an derselben Stelle das Gruppenlabel der Familie und alle Übungen
- *   des Bereichs ([AreaHeader]); kein Chip ist markiert, die Eingabe leer. ✕ am Label oder Zurück
- *   führt zur Übersicht.
- * - **Suche:** Sobald die Eingabe ein Suchwort enthält ([SituationSearch]), sind die Chips der
- *   Treffer markiert, darunter stehen erst die Übungen, deren Name trifft („Box“, „Ujjayi“; bei
- *   „Yoga“/„Pranayama“ die Übungen aus dem Yoga mit „Pranayama ›“), dann die Empfehlungen der
- *   Anlässe, beste zuerst, dann die direkt getroffenen Bereiche. Ein Chip leert die Eingabe, eine
- *   Eingabe hebt die Wahl auf.
+ * Kein Zustand „Bereich“ mehr (Konzept 2026-11-25 A5): „Mehr: Beruhigen ›“ zeigt wieder die ganze
+ * Liste und springt zur Familie, deren Kopf dann oben klebt ([TabListScaffold] `jumpTo`).
  *
- * Im Grundzustand steht über den Familien der Kopf „Übungen“ mit der Filterreihe
- * ([ExerciseFilterRow], MUSTER-12, Nutzer 2026-10-23): Filter quer zu den Familien, UND-verknüpft;
- * die Liste bleibt nach Familien gruppiert, Familien ohne Treffer fallen samt Label weg. Die Wahl lebt nur
- * in `rememberSaveable` und bleibt, während ein Anlass, eine Suche oder ein Bereich gewählt ist –
- * die Reihe ist dann ausgeblendet.
+ * Muster des Tages (Nutzer 2026-10-30): bewusst spielerisch, ohne eigenes Wirkversprechen, eine
+ * Kopfzeile mit Chevron. Sie öffnet das [DailyPatternSheet] mit der Karte des Tagesmusters (↻, ◉
+ * „In Eigene speichern“) und „Selbst gestalten“ mit dem Weg in den Muster-Editor
+ * ([HomeActions.onDesignFrom], mit dem Tagesmuster als Ausgangspunkt).
+ *
+ * Die Filterreihe ([ExerciseFilterRow], MUSTER-12, Nutzer 2026-10-23): Filter quer zu den
+ * Familien, UND-verknüpft; Familien ohne Treffer fallen samt Label weg. Die Wahl lebt nur in
+ * `rememberSaveable` und bleibt, während ein Anlass oder eine Suche gewählt ist – die Reihe ist dann
+ * ausgeblendet.
  *
  * Der Bereich eines Anlasses ist die häufigste Familie seiner Übungen ([area]). Das Feld bekommt
  * beim Öffnen keinen Fokus; die Eingabe lebt nur in einem `TextFieldState` aus
@@ -151,7 +150,8 @@ fun HomeScreen(
     val queryText = query.text.toString()
     // Höchstens eins von beiden ist gesetzt, und nur bei leerer Eingabe (siehe KDoc).
     var chosen by rememberSaveable { mutableStateOf<Situation?>(null) }
-    var chosenArea by rememberSaveable { mutableStateOf<BreathingFamily?>(null) }
+    // „Mehr: <Familie> ›“: Sprung zur Familie in der ganzen Liste, bis die Liste dort steht.
+    var jumpTo by remember { mutableStateOf<Any?>(null) }
     var filters by rememberSaveable { mutableStateOf(emptySet<ExerciseFilter>()) }
     var dailySheetOpen by rememberSaveable { mutableStateOf(false) }
     // Namen treffen nur Übungen mit Start (die Liste der Familien), Programme bleiben bei ihrem Anlass.
@@ -165,42 +165,50 @@ fun HomeScreen(
     // Eine Eingabe hebt die Wahl auf – nur Eingaben des Nutzers: Leert ein Chip das Feld
     // (clearText), läuft die Transformation nicht.
     val onInput = InputTransformation {
-        if (length > 0) {
-            chosen = null
-            chosenArea = null
-        }
+        if (length > 0) chosen = null
     }
     val showAll = {
         query.clearText()
         chosen = null
-        chosenArea = null
         focusManager.clearFocus()
     }
     // Zurück mit Fokus im Feld schließt nur die Tastatur (Fokus weg), die Eingabe bleibt – erst
     // ohne Fokus leert Zurück Wahl und Suche (Nutzer 2026-10-24).
-    BackHandler(enabled = queryFocused || queryText.isNotEmpty() || chosen != null || chosenArea != null) {
+    BackHandler(enabled = queryFocused || queryText.isNotEmpty() || chosen != null) {
         if (queryFocused) focusManager.clearFocus() else showAll()
     }
-    // Was unter dem Block steht: der gewählte Anlass, der gewählte Bereich, die Suchtreffer oder
-    // nichts (dann die Familien).
-    val shownSituations: List<SituationRecommendation> = when {
-        chosen != null -> catalog.situations.filter { it.situation == chosen }
-        chosenArea != null -> emptyList()
-        else -> results?.situations.orEmpty()
+    // Was unter dem Block steht: der gewählte Anlass, die Suchtreffer oder nichts (dann die Familien).
+    val shownSituations: List<SituationRecommendation> = if (chosen != null) {
+        catalog.situations.filter { it.situation == chosen }
+    } else {
+        results?.situations.orEmpty()
     }
-    val shownAreas: List<BreathingArea> = when {
-        chosenArea != null -> catalog.areas.filter { it.family == chosenArea }
-        chosen != null -> emptyList()
-        else -> results?.areas.orEmpty()
-    }
-    val filtering = chosen != null || chosenArea != null || results != null
+    val shownAreas: List<BreathingArea> = if (chosen != null) emptyList() else results?.areas.orEmpty()
+    val filtering = chosen != null || results != null
     val highlighted = shownSituations.map { it.situation }.toSet()
     val familyExercises = catalog.exercisesByFamily.toMap()
     val filtered = remember(catalog.exercisesByFamily, filters, catalog.yogaExerciseIds) { ExerciseFilters.apply(catalog.exercisesByFamily, filters, catalog.yogaExerciseIds) }
+    // „Aus dem Yoga“: die Übungen in der Reihenfolge der Seite Pranayama statt nach Familien.
+    val yogaOrder = ExerciseFilter.YOGA in filters
+    val yogaList = remember(filtered, yogaOrder, catalog.yogaExerciseIds) {
+        if (!yogaOrder) {
+            emptyList()
+        } else {
+            val shown = filtered.flatMap { it.second }.associateBy { it.id }
+            catalog.yogaExerciseIds.mapNotNull { shown[it] }
+        }
+    }
     // Ohne Filter steht das erste Gruppenlabel im Eintrag des Kopfs (siehe unten).
-    val firstFamily = filtered.firstOrNull()?.first?.takeIf { filters.isEmpty() }
+    val firstFamily = filtered.firstOrNull()?.first?.takeIf { filters.isEmpty() && !yogaOrder }
+    val jumpToFamily: (BreathingFamily) -> Unit = { family ->
+        showAll()
+        filters = emptySet()
+        jumpTo = if (family == catalog.exercisesByFamily.firstOrNull()?.first) EXERCISES_KEY else "header-${family.name}"
+    }
     // Der Kopf steht fest über der Liste; liegt Inhalt darunter, zeigt er eine Haarlinie.
     TabListScaffold(
+        jumpTo = jumpTo,
+        onJump = { jumpTo = null },
         header = {
             ScreenHeader(
                 title = stringResource(R.string.tab_breathe),
@@ -231,38 +239,36 @@ fun HomeScreen(
                     onChipClick = { situation ->
                         // Zweiter Tipp auf denselben Chip zeigt wieder alles; ein Chip leert die Eingabe.
                         chosen = if (chosen == situation) null else situation
-                        chosenArea = null
                         query.clearText()
                         focusManager.clearFocus()
                     },
                 )
             }
         }
-        // „Muster des Tages ›“ steht in jedem Zustand an derselben Stelle und öffnet das Blatt mit
-        // Tagesmuster und „Selbst gestalten“ (Nutzer 2026-10-30). Darunter trennt eine Linie den
-        // Einstieg von der Liste; ihr Kopf heißt „Übungen“ oder, mit Anlass, Suche oder Bereich,
-        // „Passende Übungen“ – so liest sich nichts als Inhalt des Tagesmusters.
-        item(key = "daily") {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                DailyPatternEntry(daily = daily, onClick = { dailySheetOpen = true })
-                // Die tippbare Zeile polstert unten GapSmall selbst; sichtbar bleibt SectionGap.
-                Spacer(Modifier.height(Dimens.GapSmall))
-                AreaDivider()
+        if (!filtering) {
+            // Grundzustand: „Muster des Tages ›“ öffnet das Blatt mit Tagesmuster und „Selbst
+            // gestalten“ (Nutzer 2026-10-30). Darunter trennt eine Linie den Einstieg von der Liste.
+            item(key = "daily") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    DailyPatternEntry(daily = daily, onClick = { dailySheetOpen = true })
+                    // Die tippbare Zeile polstert unten GapSmall selbst; sichtbar bleibt SectionGap.
+                    Spacer(Modifier.height(Dimens.GapSmall))
+                    AreaDivider()
+                }
             }
         }
         if (filtering) {
+            // Antwort vor Angebot (S1): Die Treffer stehen direkt unter der Frage.
             stickyItem(Sticky("results-head", level = 1)) {
-                SectionHeader(title = stringResource(R.string.home_results), top = HEADER_BELOW_DIVIDER)
+                SectionHeader(title = stringResource(R.string.home_results))
             }
-        }
-        if (results != null && chosen == null && chosenArea == null) {
-            item(key = "search-status") {
-                SearchStatus(situations = results.situations.size, areas = results.areas.size, onShowAll = showAll, exercises = results.exercises.size)
+            if (results != null && chosen == null) {
+                item(key = "search-status") {
+                    SearchStatus(situations = results.situations.size, areas = results.areas.size, onShowAll = showAll, exercises = results.exercises.size)
+                }
             }
-        }
-        if (filtering) {
-            // Namens-Treffer nur bei einer Suche, nicht bei gewähltem Anlass oder Bereich.
-            val nameHits = if (chosen == null && chosenArea == null) results?.exercises.orEmpty() else emptyList()
+            // Namens-Treffer nur bei einer Suche, nicht bei gewähltem Anlass.
+            val nameHits = if (chosen == null) results?.exercises.orEmpty() else emptyList()
             val yogaHit = nameHits.isNotEmpty() && results?.yoga == true
             val withTitle = shownSituations.size + shownAreas.size + (if (nameHits.isEmpty()) 0 else 1) > 1
             val directAreas = shownAreas.map { it.family }.toSet()
@@ -293,46 +299,41 @@ fun HomeScreen(
                         ExerciseCard(exercise = exercise, onClick = { actions.onSelect(exercise.id) }, marked = exercise.id in markedIds)
                     }
                 }
-                // Steht der Bereich ohnehin als Treffer darunter oder zeigt er nur die Übungen der
-                // Empfehlung (Kurzatmig → Atem schulen), braucht es keinen Verweis darauf. Nennt der
-                // Satz Programme, führt „Programme & Gewohnheiten ›“ dorthin. Bei einem gewählten
-                // Anlass führt darunter „Alle Übungen ›“ zurück zur ganzen Liste; die Verweise
-                // stehen ohne Abstand untereinander (je 48 dp Tippfläche).
+                // Gewohnheiten, die der Satz nennt (Kurzatmig: Buteyko, Nasenatmung) – hier statt
+                // eines Wegs in einen anderen Tab (3.0-C).
+                val habits = rec.habitIds.mapNotNull(catalog.resolve)
+                if (habits.isNotEmpty()) {
+                    item(key = "rec-${rec.situation.name}-habits") { HabitsHeader() }
+                    items(habits, key = { "rec-${rec.situation.name}-habit-${it.id}" }) { exercise ->
+                        ExerciseCard(exercise = exercise, onClick = { actions.onSelect(exercise.id) }, marked = exercise.id in markedIds)
+                    }
+                }
+                // Steht die Familie ohnehin als Treffer darunter oder zeigt sie nur die Übungen der
+                // Empfehlung, braucht es keinen Verweis darauf.
                 val area = rec.area(catalog.resolve)
                     ?.takeIf { it !in directAreas }
                     ?.takeIf { family -> familyExercises[family].orEmpty().any { it.id !in rec.allExerciseIds } }
-                val showAllLink = chosen != null
-                if (area != null || rec.programsLink || showAllLink) {
-                    item(key = "rec-${rec.situation.name}-links") {
-                        Column {
-                            if (rec.programsLink) ProgramsLink(onClick = actions.onOpenPrograms)
-                            if (area != null) {
-                                AreaLink(family = area) {
-                                    chosen = null
-                                    chosenArea = area
-                                    query.clearText()
-                                    focusManager.clearFocus()
-                                }
-                            }
-                            if (showAllLink) AllExercisesLink(onClick = showAll)
-                        }
-                    }
+                if (area != null) {
+                    item(key = "rec-${rec.situation.name}-area") { AreaLink(family = area) { jumpToFamily(area) } }
                 }
             }
             shownAreas.forEach { area ->
                 val areaKey = "area-${area.family.name}"
-                // Mit ✕ (gewählter Bereich) klebt der Kopf nicht: Oben stünde ein Knopf, der nichts tut.
-                val onClose = if (chosenArea != null) showAll else null
-                if (onClose == null) declareSticky(Sticky(areaKey, level = 2)) { AreaLabel(area.family) }
-                item(key = areaKey) {
-                    AreaHeader(
-                        area = area,
-                        onClose = onClose,
-                        stickyKey = areaKey.takeIf { onClose == null },
-                    )
-                }
+                declareSticky(Sticky(areaKey, level = 2)) { AreaLabel(area.family) }
+                item(key = areaKey) { AreaHeader(area = area, stickyKey = areaKey) }
                 items(familyExercises[area.family].orEmpty(), key = { "area-${area.family.name}-${it.id}" }) { exercise ->
                     ExerciseCard(exercise = exercise, onClick = { actions.onSelect(exercise.id) }, marked = exercise.id in markedIds)
+                }
+            }
+            // Erst nach der Antwort das Angebot: Linie, „Muster des Tages ›“ und bei einem Anlass
+            // „Alle Übungen ›“ zurück zur ganzen Liste (die Suche hat ihr „Alle zeigen“ im Status).
+            item(key = "daily-after") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.height(HEADER_BELOW_DIVIDER))
+                    AreaDivider()
+                    Spacer(Modifier.height(HEADER_BELOW_DIVIDER))
+                    DailyPatternEntry(daily = daily, onClick = { dailySheetOpen = true })
+                    if (chosen != null) AllExercisesLink(onClick = showAll)
                 }
             }
         } else {
@@ -343,31 +344,46 @@ fun HomeScreen(
             // (SectionGap).
             // Beide Köpfe stehen im Eintrag "exercises"; die Liste kennt sie auch, wenn er nie zu sehen war.
             val exercisesHead: @Composable () -> Unit = { SectionHeader(title = stringResource(R.string.home_all_exercises), top = HEADER_BELOW_DIVIDER) }
-            declareSticky(Sticky("exercises", level = 1), exercisesHead)
+            declareSticky(Sticky(EXERCISES_KEY, level = 1), exercisesHead)
             val firstLabel: (@Composable () -> Unit)? = firstFamily?.let { family ->
                 { GroupLabel(title = family.title(), color = family.color(), top = GROUP_LABEL_BELOW_CHIPS) }
             }
-            if (firstFamily != null && firstLabel != null) declareSticky(Sticky("exercises-${firstFamily.name}", level = 2, itemKey = "exercises"), firstLabel)
-            item(key = "exercises") {
+            if (firstFamily != null && firstLabel != null) declareSticky(Sticky("exercises-${firstFamily.name}", level = 2, itemKey = EXERCISES_KEY), firstLabel)
+            item(key = EXERCISES_KEY) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    StickyHeader(Sticky("exercises", level = 1), content = exercisesHead)
+                    StickyHeader(Sticky(EXERCISES_KEY, level = 1), content = exercisesHead)
                     Spacer(Modifier.height(Dimens.GapTiny))
                     ExerciseFilterRow(active = filters, onToggle = { filters = if (it in filters) filters - it else filters + it })
                     if (filters.isNotEmpty()) {
                         Spacer(Modifier.height(Dimens.GapTiny))
                         FilterStatus(count = filtered.sumOf { it.second.size }, onReset = { filters = emptySet() })
                     } else if (firstFamily != null) {
-                        StickyHeader(Sticky("exercises-${firstFamily.name}", level = 2, itemKey = "exercises"), content = firstLabel ?: {})
+                        StickyHeader(Sticky("exercises-${firstFamily.name}", level = 2, itemKey = EXERCISES_KEY), content = firstLabel ?: {})
                     }
                 }
             }
-            filtered.forEachIndexed { index, (family, exercises) ->
-                if (index > 0 || firstFamily == null) {
-                    stickyItem(Sticky("header-${family.name}", level = 2)) {
-                        GroupLabel(title = family.title(), color = family.color(), top = GROUP_LABEL_LIST_TOP)
+            if (yogaOrder) {
+                // Lernreihenfolge statt Familien; darunter die Theorie am Ort der Übungen.
+                items(yogaList, key = { it.id }) { exercise ->
+                    ExerciseCard(exercise = exercise, onClick = { actions.onSelect(exercise.id) }, marked = exercise.id in markedIds)
+                }
+                if (yogaList.isNotEmpty()) item(key = "yoga-what") { PranayamaLink(onClick = actions.onOpenPranayama, question = true) }
+            } else {
+                filtered.forEachIndexed { index, (family, exercises) ->
+                    if (index > 0 || firstFamily == null) {
+                        stickyItem(Sticky("header-${family.name}", level = 2)) {
+                            GroupLabel(title = family.title(), color = family.color(), top = GROUP_LABEL_LIST_TOP)
+                        }
+                    }
+                    items(exercises, key = { it.id }) { exercise ->
+                        ExerciseCard(exercise = exercise, onClick = { actions.onSelect(exercise.id) }, marked = exercise.id in markedIds)
                     }
                 }
-                items(exercises, key = { it.id }) { exercise ->
+            }
+            // Am Ende die Gewohnheiten – Programme ohne Start, nicht mehr im Tab „Lernen“ versteckt.
+            if (filters.isEmpty() && catalog.habits.isNotEmpty()) {
+                stickyItem(Sticky("habits", level = 2)) { HabitsHeader() }
+                items(catalog.habits, key = { "habit-${it.id}" }) { exercise ->
                     ExerciseCard(exercise = exercise, onClick = { actions.onSelect(exercise.id) }, marked = exercise.id in markedIds)
                 }
             }
@@ -388,8 +404,12 @@ fun HomeScreen(
     }
 }
 
+/** Schlüssel des Eintrags mit dem Kopf „Übungen“ (und dem ersten Gruppenlabel). */
+private const val EXERCISES_KEY = "exercises"
+
 /**
- * Abstand über dem Kopf „Übungen“ bzw. „Passende Übungen“ unter der Linie: Mit dem ListGap der
+ * Abstand über dem Kopf „Übungen“ unter der Linie bzw. über und unter der Linie vor „Muster des
+ * Tages“ nach den Treffern: Mit dem ListGap der
  * Liste stehen sichtbar SectionGap zwischen Linie und Kopf, wie über der Linie.
  */
 private val HEADER_BELOW_DIVIDER = Dimens.SectionGap - Dimens.ListGap

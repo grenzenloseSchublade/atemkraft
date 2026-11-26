@@ -128,10 +128,10 @@ class StoreScreenshotTest : ScreenshotHarness(STORE, 1f) {
         val session = sessionAt(resonance, elapsedMs = 2_000) { it.type == PhaseType.INHALE && ++inhales == 12 }
         // Geschützte Leerzeichen vor dem Gedankenstrich: Keine Zeile beginnt mit „–“ (badBreakAt).
         shot(1, Caption("Ein Kreis atmet mit dir", "A circle breathes with you")) { SessionShot(session) }
-        // Anlass „Einschlafen“ gewählt, Liste bis zum Block „Wie fühlst du dich?“ gescrollt.
+        // Anlass „Schlafen“ (Vor dem Einschlafen) gewählt, Liste bis zum Block „Wie fühlst du dich?“ gescrollt.
         shot(2, Caption("Sag, wie es dir geht\u00A0– die App schlägt vor", "Say how you feel\u00A0– the app suggests an exercise"), tab = Tab.ATMEN, prepare = {
             compose.onNode(hasScrollToKeyAction()).performScrollToKey("feeling")
-            compose.onNodeWithText("Einschlafen").performClick()
+            compose.onNodeWithText("Schlafen").performClick()
         }) { BreatheTab() }
         shot(3, Caption("Zu jeder Übung die Studienlage", "The state of research for every exercise")) {
             WithStatusBar {

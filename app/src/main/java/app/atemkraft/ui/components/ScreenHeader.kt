@@ -19,6 +19,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -69,6 +73,10 @@ fun ScreenHeader(
  * Logbuch `SectionGap` wie jede Push-Seite), unten [bottom] (Tabs `ScreenBottom`, Logbuch
  * `TabBarGripClearance` wie jede Seite der Tiefe), beides als `contentPadding`. Überschriften in
  * [StickyHeader] kleben oben ([StickyHeaderOverlay]).
+ *
+ * [jumpTo]: Schlüssel einer angemeldeten Überschrift, zu der die Liste springen soll (etwa
+ * „Mehr: Beruhigen ›“ im Atmen-Tab zur Familie); sobald die Überschrift angemeldet ist, springt
+ * die Liste dorthin und meldet [onJump]. So braucht kein Aufrufer Indizes zu zählen.
  */
 @Composable
 fun TabListScaffold(
@@ -77,10 +85,23 @@ fun TabListScaffold(
     listState: LazyListState = rememberLazyListState(),
     top: Dp = 0.dp,
     bottom: Dp = Dimens.ScreenBottom,
+    jumpTo: Any? = null,
+    onJump: () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val sticky = rememberStickyHeaderState(listState)
     sticky.inset = with(LocalDensity.current) { Dimens.ScreenPadding.roundToPx() }
+    val jumped by rememberUpdatedState(onJump)
+    if (jumpTo != null) {
+        LaunchedEffect(jumpTo) {
+            // Der Inhalt meldet seine Überschriften erst beim Auslegen an: ein paar Bilder warten.
+            repeat(JUMP_FRAMES) {
+                if (sticky.jumpTo(jumpTo)) return@LaunchedEffect jumped()
+                withFrameNanos { }
+            }
+            jumped()
+        }
+    }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize()) {
             header()
@@ -146,3 +167,6 @@ private fun ScreenHeaderPreview() {
         )
     }
 }
+
+/** Wie viele Bilder [TabListScaffold] auf die Anmeldung einer Sprungüberschrift wartet. */
+private const val JUMP_FRAMES = 5

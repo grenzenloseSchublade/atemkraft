@@ -61,14 +61,14 @@ object Situations {
             situation = Situation.BREATHLESSNESS,
             title = "Kurzatmig oder aufgeregt",
             shortLabel = "Kurzatmig",
-            // Nur Übungen mit Start (UX-Review 2026-10-23): Buteyko und Nasenatmung sind Infoseiten
-            // ohne Takt und wären hier eine Sackgasse. Sie stehen unter Lernen › Programme; der
-            // Verweis darunter führt dorthin ([programsLink], Konzeptprüfung 2026-11-25 A1).
+            // Übungen mit Start zuerst (UX-Review 2026-10-23). Buteyko und Nasenatmung sind
+            // Gewohnheiten ohne Takt; sie stehen darunter als kleine Gruppe „Gewohnheiten“
+            // ([habitIds], Konzept 2026-11-26 3.0-C) statt als Verweis in den Tab „Lernen“.
             rationale = "Bringt hektisches, flaches Atmen wieder in einen ruhigen, " +
-                "gleichmäßigen Rhythmus. Buteyko und Nasenatmung sind Trainings über Wochen; du " +
-                "findest sie bei den Programmen.",
+                "gleichmäßigen Rhythmus. Buteyko und Nasenatmung sind Gewohnheiten über Wochen; " +
+                "sie stehen darunter.",
             exerciseIds = listOf("lippenbremse", "walking-breath"),
-            programsLink = true,
+            habitIds = listOf("buteyko", "nasenatmung"),
             warning = BREATHLESS_WARNING,
             keywords = listOf(
                 "nervös", "Nervosität", "Aufregung", "hektisch", "Hektik", "gehetzt", "abgehetzt", "unruhig",
@@ -83,7 +83,7 @@ object Situations {
         SituationRecommendation(
             situation = Situation.SLEEP,
             title = "Vor dem Einschlafen",
-            shortLabel = "Einschlafen",
+            shortLabel = "Schlafen",
             rationale = "Langer, ruhiger Ausatem zum Herunterfahren vor dem Schlafen.",
             exerciseIds = listOf("4-7-8", "resonanz", "sitali"),
             keywords = listOf(
@@ -99,8 +99,10 @@ object Situations {
             situation = Situation.FOCUS,
             title = "Konzentration & Fokus",
             shortLabel = "Fokus",
+            // Ujjayi dazu (Konzept 2026-11-25 A4): Das leise Rauschen gibt der Aufmerksamkeit einen
+            // Halt, ohne zu beruhigen wie ein langer Ausatem.
             rationale = "Ruhig und zugleich wach – ein gleichmäßiger Takt vor einer Aufgabe.",
-            exerciseIds = listOf("box-4-4-4-4"),
+            exerciseIds = listOf("box-4-4-4-4", "ujjayi"),
             keywords = listOf(
                 "Prüfung", "Prüfungsangst", "Klausur", "Test", "Examen", "Fahrprüfung", "Führerschein",
                 "lernen", "lesen", "Hausaufgaben", "Schule", "Uni", "Universität", "Studium", "Arbeit", "Aufgabe", "Abgabe",
@@ -113,7 +115,7 @@ object Situations {
         SituationRecommendation(
             situation = Situation.HIGH_PHASE,
             title = "Wach & energiegeladen werden",
-            shortLabel = "Wach werden",
+            shortLabel = "Wach",
             // E5 (Eigentümer 2026-11-25: „entscheide sinnvoll“): Zuerst sanft – ein gleichmäßiger Takt
             // aus „Ausgleichen“ ohne Hyperventilation; die Box nennt selbst „ruhig, aber wach“.
             // Danach getrennt die kräftigen mit dem Sicherheitssatz. „soll“: Dass Wim Hof oder die
@@ -141,6 +143,21 @@ object Situations {
                 "Nachtschicht", "Schichtdienst", "Schichtarbeit", "Jetlag", "Pause", "Auszeit", "erholen", "Erholung",
                 "auftanken", "Kraft tanken", "durchatmen", "geschafft", "Akku leer", "Durchhänger", "neben der Spur",
                 "Überstunden",
+            ),
+        ),
+        SituationRecommendation(
+            situation = Situation.ARRIVE,
+            title = "Ankommen",
+            // Konzept 2026-11-25 A4: der Übergang zwischen zwei Dingen, ohne Schlaf im Sinn – und
+            // der Platz der Yoga-Übungen, die sonst in keinem Anlass standen (Bhramari, Dirgha,
+            // Zwerchfell, Viloma). Begriffe ohne Überschneidung mit „Einschlafen“ („Ruhe“,
+            // „runterkommen“) und „Erschöpft“ („Pause“, „durchatmen“).
+            rationale = "Langsam und tief atmen, um bei dir anzukommen – nach dem Weg, vor dem Nächsten.",
+            exerciseIds = listOf("zwerchfell", "dirgha", "bhramari", "viloma-aus", "viloma-ein"),
+            keywords = listOf(
+                "ankommen", "angekommen", "Ankunft", "nach Hause", "heimkommen", "Heimweg", "zuhause",
+                "innehalten", "sammeln", "Übergang", "zwischendurch", "Ortswechsel",
+                "Mittagspause", "Morgenroutine",
             ),
         ),
     )

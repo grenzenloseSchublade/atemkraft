@@ -8,6 +8,9 @@ enum class Situation {
     HIGH_PHASE,
     CRASH,
     BREATHLESSNESS,
+
+    /** Ankommen: zwischen zwei Dingen ruhig werden, ohne an Schlaf zu denken (Konzept 2026-11-25 A4). */
+    ARRIVE,
 }
 
 /**
@@ -25,8 +28,9 @@ enum class Situation {
  * Begriff aus mehreren Wörtern trifft nur als ganze Wendung („wach liegen“), damit seine
  * Einzelwörter nicht woanders hinführen. Eine [warn]-Situation bekommt keine Begriffe.
  *
- * [programsLink]: Der Begründungssatz nennt Programme (Übungen ohne Start, Tab „Lernen“); unter
- * der Empfehlung steht dann der Verweis „Programme & Gewohnheiten ›“ dorthin.
+ * [habitIds]: Gewohnheiten (Programme ohne Start), die der Begründungssatz nennt; sie stehen unter
+ * der Empfehlung als eigene kleine Gruppe „Gewohnheiten“ – dieselben Karten wie die Gruppe am Ende
+ * der Übungsliste (Konzept 2026-11-26, 3.0-C), kein Weg in einen anderen Tab.
  *
  * [strongExerciseIds] (E5, 2026-11-25): Eine Empfehlung kann sanft beginnen und die kräftigen
  * Übungen getrennt danach zeigen – unter „Kräftig“ ([STRONG_LABEL]) mit dem Sicherheitssatz
@@ -43,7 +47,7 @@ data class SituationRecommendation(
     val keywords: List<String> = emptyList(),
     val shortLabel: String = title,
     val intense: Boolean = false,
-    val programsLink: Boolean = false,
+    val habitIds: List<String> = emptyList(),
     val strongExerciseIds: List<String> = emptyList(),
 ) {
     init {

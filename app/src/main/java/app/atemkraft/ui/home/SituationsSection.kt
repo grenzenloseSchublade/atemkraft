@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,13 +30,13 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import app.atemkraft.R
 import app.atemkraft.domain.BreathingArea
 import app.atemkraft.domain.BreathingFamily
 import app.atemkraft.domain.STRONG_LABEL
 import app.atemkraft.domain.Situation
 import app.atemkraft.domain.SituationRecommendation
-import app.atemkraft.ui.components.AppIconButton
 import app.atemkraft.ui.components.AppTextButton
 import app.atemkraft.ui.components.ChoiceChip
 import app.atemkraft.ui.components.ChoiceChipRow
@@ -168,9 +165,10 @@ internal fun StrongHeader(rec: SituationRecommendation) {
 }
 
 /**
- * Verweis „Mehr: Beruhigen ›“ unter einer Empfehlung (MUSTER-09): führt an derselben
- * Stelle zu allen Übungen ihres Bereichs. In der Farbe der Familie statt in Cyan – die Farbe sagt
- * hier, wohin es geht, wie der Familienkopf, zu dem der Verweis führt (Ausnahme in FARBE-04).
+ * Verweis „Mehr: Beruhigen ›“ unter einer Empfehlung (MUSTER-09): springt in der ganzen Liste zur
+ * Familie, deren Kopf dann oben klebt – kein eigener Zustand „Bereich“ mehr (Konzept 2026-11-25
+ * A5, Seitenkonzept 2026-11-26). In der Farbe der Familie statt in Cyan – die Farbe sagt hier,
+ * wohin es geht, wie der Familienkopf, zu dem der Verweis führt (Ausnahme in FARBE-04).
  * Bündig: Das Polster des Text-Buttons ragt in den Rand.
  */
 @Composable
@@ -193,46 +191,33 @@ internal fun AllExercisesLink(onClick: () -> Unit) {
 }
 
 /**
- * Verweis „Programme & Gewohnheiten ›“ unter einer Empfehlung, deren Satz Programme nennt
- * ([SituationRecommendation.programsLink]): öffnet Lernen › Programme. Dieselbe Bauart wie
- * [AllExercisesLink], als Verweis im Inhalt in `secondary` (FARBE-04).
+ * Kopf eines Bereichs unter dem Block, wenn die Suche ihn direkt trifft: das Gruppenlabel der
+ * Familie wie in der Liste ([GroupLabel], Familienfarbe), bei intensiven Übungen mit der ⚠-Zeile
+ * darunter. Mit [stickyKey] (Schlüssel des Listeneintrags) klebt das Label als Gruppe ([stickyGroup]).
  */
 @Composable
-internal fun ProgramsLink(onClick: () -> Unit) {
-    AppTextButton(onClick = onClick, modifier = Modifier.flushStart()) {
-        ForwardLinkText(text = stringResource(R.string.learn_programs), color = MaterialTheme.colorScheme.secondary)
-    }
-}
-
-/**
- * Kopf eines Bereichs unter dem Block: das Gruppenlabel der Familie wie in der Liste
- * ([GroupLabel], Familienfarbe), bei intensiven Übungen mit der ⚠-Zeile darunter. [onClose] (nur
- * wenn der Bereich über [AreaLink] gewählt ist): ✕ rechts (in `onSurface` wie jede Kopf-Aktion)
- * führt zurück zur Übersicht, wie System-Zurück – kein Chip ist dann markiert, über den man
- * zurückkäme. Mit [stickyKey] (Schlüssel des Listeneintrags) klebt das Label als Gruppe ([stickyGroup]).
- */
-@Composable
-internal fun AreaHeader(area: BreathingArea, onClose: (() -> Unit)?, stickyKey: String? = null) {
-    val family = area.family
+internal fun AreaHeader(area: BreathingArea, stickyKey: String? = null) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        if (onClose == null) {
-            StickyHeader(stickyGroup(stickyKey)) { AreaLabel(family) }
-        } else {
-            GroupLabel(
-                title = family.title(),
-                color = family.color(),
-                top = GROUP_LABEL_LIST_TOP,
-                trailingAction = {
-                    AppIconButton(onClick = onClose) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_show_all), tint = MaterialTheme.colorScheme.onSurface)
-                    }
-                },
-            )
-        }
+        StickyHeader(stickyGroup(stickyKey)) { AreaLabel(area.family) }
         area.warning?.let { warning ->
             Spacer(Modifier.height(Dimens.GapTiny))
             WarnText(warning)
         }
+    }
+}
+
+/**
+ * Kopf der Gewohnheiten (Programme ohne Start: Nasenatmung, Buteyko, SKY) – am Ende der
+ * Übungsliste und unter einem Anlass, der sie nennt ([SituationRecommendation.habitIds]). Ein
+ * Gruppenlabel ohne Familienfarbe (die Gruppe ist keine Familie, FARBE-04) und ein Satz, warum
+ * hier kein Start steht (Konzept 2026-11-26, 3.0-C).
+ */
+@Composable
+internal fun HabitsHeader(top: Dp = GROUP_LABEL_LIST_TOP) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        GroupLabel(title = stringResource(R.string.home_habits_title), color = MaterialTheme.colorScheme.onSurfaceVariant, top = top)
+        Spacer(Modifier.height(Dimens.GapTiny))
+        SecondaryText(stringResource(R.string.home_habits_intro))
     }
 }
 
@@ -307,13 +292,17 @@ internal fun NameHitsIntro(yoga: Boolean, stickyKey: String) {
 }
 
 /**
- * Verweis „Pranayama ›“ unter den Übungen aus dem Yoga, wenn die Suche nach Yoga oder Pranayama
- * fragte: öffnet Lernen › Pranayama – die Theorie am Ort der Frage. Bauart wie [ProgramsLink].
+ * Verweis unter den Übungen aus dem Yoga – „Pranayama ›“, wenn die Suche danach fragte, „Was ist
+ * Pranayama? ›“ unter dem Filter „Aus dem Yoga“ ([question]): öffnet die Seite „Yoga-Lehre“, die
+ * Theorie am Ort der Frage. Bauart wie [AllExercisesLink].
  */
 @Composable
-internal fun PranayamaLink(onClick: () -> Unit) {
+internal fun PranayamaLink(onClick: () -> Unit, question: Boolean = false) {
     AppTextButton(onClick = onClick, modifier = Modifier.flushStart()) {
-        ForwardLinkText(text = stringResource(R.string.pranayama_title), color = MaterialTheme.colorScheme.secondary)
+        ForwardLinkText(
+            text = stringResource(if (question) R.string.home_yoga_what_link else R.string.pranayama_title),
+            color = MaterialTheme.colorScheme.secondary,
+        )
     }
 }
 
@@ -321,7 +310,7 @@ internal fun PranayamaLink(onClick: () -> Unit) {
 @Composable
 internal fun RecommendationTitle(rec: SituationRecommendation) = SubLabel(rec.title, color = MaterialTheme.colorScheme.onBackground)
 
-/** Gruppenlabel eines Bereichs ohne ✕; so auch oben als klebende Kopie. */
+/** Gruppenlabel eines Bereichs; so auch oben als klebende Kopie. */
 @Composable
 internal fun AreaLabel(family: BreathingFamily) = GroupLabel(title = family.title(), color = family.color(), top = GROUP_LABEL_LIST_TOP)
 

@@ -473,9 +473,14 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
      * Seitentitel Inhalt, nie ein Abschnittskopf (`SectionHeader`/`GroupLabel`, Titel mit
      * [TITLE_ROW_TITLE_TAG] außerhalb einer Karte [CARD_HEADER_TAG]) – der Seitentitel benennt
      * schon. Erster Eintrag ist der oberste Text unter der Kopfzeile (Knoten mit `paneTitle`).
+     * Eine tippbare Einstiegszeile in Kopf-Bauart („Weiter: Box-Atmung ›“, `SectionHeader` mit
+     * `onClick`) ist Inhalt, kein Abschnittskopf (Seitenkonzept 2026-11-26, SEITE-06). Gilt für den
+     * Anfang der Seite: Ist die Liste gescrollt (etwa nach „Mehr: … ›“), steht oben zu Recht eine
+     * klebende Überschrift.
      */
     private fun firstHeadFindings(screen: String): List<String> {
         val nodes = compose.onAllNodes(SemanticsMatcher("alle") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+        if (nodes.any { (it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke() ?: 0f) > 0f }) return emptyList()
         val header = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.PaneTitle) != null } ?: return emptyList()
         val headerIds = generateSequence(listOf(header)) { level -> level.flatMap { it.children }.takeIf { it.isNotEmpty() } }.flatten().map { it.id }.toSet()
         val below = header.boundsInRoot.bottom - 1f
@@ -484,7 +489,8 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
             .minByOrNull { it.boundsInRoot.top } ?: return emptyList()
         val tags = generateSequence(first) { it.parent }.mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.toList()
         val sectionHead = TITLE_ROW_TITLE_TAG in tags && CARD_HEADER_TAG !in tags
-        if (!sectionHead) return emptyList()
+        val entry = generateSequence(first) { it.parent }.any { SemanticsActions.OnClick in it.config }
+        if (!sectionHead || entry) return emptyList()
         val text = first.config[SemanticsProperties.Text].joinToString(" ")
         return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tERSTER_KOPF\t$screen\t„$text“ steht als Abschnittskopf direkt unter dem Seitentitel")
     }

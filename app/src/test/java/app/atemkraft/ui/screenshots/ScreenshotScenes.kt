@@ -25,6 +25,7 @@ import app.atemkraft.ui.components.FeelingAsk
 import app.atemkraft.ui.home.HomeActions
 import app.atemkraft.ui.home.HomeCatalog
 import app.atemkraft.ui.home.HomeScreen
+import app.atemkraft.ui.home.ResumeEntry
 import app.atemkraft.ui.learn.LearnActions
 import app.atemkraft.ui.learn.LearnScreen
 import app.atemkraft.ui.meditation.MeditationActions
@@ -42,11 +43,12 @@ import java.time.ZoneId
  */
 
 /**
- * Tab „Atmen“ mit allen angeleiteten Übungen, Anlässen, Bereichen und dem festen Muster des Tages;
- * mit [welcome] die Willkommenskarte des ersten Starts (Resonanz-Atmung).
+ * Tab „Atmen“ mit allen angeleiteten Übungen, Anlässen, Bereichen, den Gewohnheiten und dem festen
+ * Muster des Tages; mit [welcome] die Willkommenskarte des ersten Starts (Resonanz-Atmung), mit
+ * [resume] die Zeile „Weiter: Box-Atmung · 5 min ›“ des Wiederkommens.
  */
 @Composable
-internal fun BreatheTab(welcome: Boolean = false) {
+internal fun BreatheTab(welcome: Boolean = false, resume: Boolean = false) {
     HomeScreen(
         catalog = HomeCatalog(
             exercisesByFamily = BreathingFamily.entries
@@ -56,11 +58,13 @@ internal fun BreatheTab(welcome: Boolean = false) {
             areas = Areas.all,
             yogaExerciseIds = Pranayama.exerciseIds,
             resolve = { id -> BuiltInExercises.all.firstOrNull { it.id == id } },
+            habits = BuiltInExercises.all.filter { !it.guided },
         ),
         daily = ScreenshotHarness.daily,
         dailySaved = false,
         actions = HomeActions(onRegenerateDaily = {}, onDailySavedChange = {}, onSelect = {}, onOpenSettings = {}),
         welcome = if (welcome) BuiltInExercises.all.first { it.id == "resonanz" } else null,
+        resume = if (resume) ResumeEntry(BuiltInExercises.all.first { it.id == "box-4-4-4-4" }, duration = 5, roundBased = false) else null,
     )
 }
 
