@@ -39,3 +39,16 @@ Eigener Abschnitt nur für Übungen yogischen Ursprungs und generierte Muster (`
 ## Prüfung
 
 `ScreenshotTest` (`15_lernen`, `12_atemlehre_offen` samt vāyus, `16_pranayama_offen`, `17_programme`, `06_glossar`), `ContentRulesTest` (`lore-teaser`, `cross-references`), manuell R-TEXT (Auszeichnung vollständig, zuschreibend, jeder Fachbegriff im Glossar), R-A11Y.
+
+## Ein Atemzug (Entwurf)
+
+Baustein `BreathFigure` (`ui/components/BreathFigure.kt`), Entwurf für Phase 3 (Eigentümer 2026-11-26: Grundlage Entwurf 1 vom 2026-10-25, Farbkonzept C, Lehre-Sicht nur auf Detailseite und im Tab Lernen, nie in der laufenden Übung). Noch nirgends eingebaut; der Eigentümer gibt den Entwurf frei, bevor er auf Detailseite („Was passiert“) und in Lernen kommt.
+
+Ein schemenhafter Oberkörper von vorn: Kopf mit Nase, Hals mit Luftröhre, zwei Lungenflügel, Herz, Zwerchfell als Kuppel, unten waagerecht abgeschnitten. Gleiche Eingänge wie der Atemkreis (Füllstand 0…1, Phase, Nasenseite). Zwei Sichten nie übereinander: **Körper** (Lunge in Phasenfarbe) und **Lehre** (dieselbe Silhouette, Lunge neutral, *vāyu*-Richtungen als gestrichelte Pfeile in Lila, Kennzeichen „Lehre“ oben links, keine Phasenfarbe). Körperpunkte Nase, Lunge, Zwerchfell, Herz sind antippbar (48 dp, sinnvoll ab etwa 200 dp Breite), ein weißer Ring hebt einen Punkt hervor. Bei abgeschalteten Animationen ein ruhiger Mittelstand. Halten-Farbe `BreathHold` (Gold, nicht das Warn-Gelb).
+
+Fünf Zeichenregeln (nur hier, nicht als STYLEGUIDE-Regeln):
+1. Proportionen nach Kopfmaß: Kopf 1, Hals ½, Schultern 3 Köpfe breit, Schnitt 4 Köpfe unter dem Kinn.
+2. Nur Fläche und ein Umriss in einer Strichstärke; keine Schatten, kein Gesicht außer der Nase (als flache Keilfläche – Striche lasen sich wie Zeiger).
+3. Organe als ruhige Flächen ohne Binnenlinien; die Luftröhre ist eine Linie, die sich einmal teilt.
+4. Farbe nur für den Atem: Lunge und Zwerchfell Cyan beim Einatmen, Gold beim Halten, Koralle beim Ausatmen; alles andere neutral.
+5. Bewegung nur über den Füllstand: Die Lunge füllt sich von unten, das Zwerchfell senkt sich mit, die Flügel werden einen Hauch breiter.

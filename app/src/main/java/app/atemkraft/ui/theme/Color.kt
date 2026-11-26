@@ -150,6 +150,13 @@ const val ALPHA_CURVE_FILL = 0.08f
 val BreathExhale = Color(0xFFFF9E7A)
 
 /**
+ * Halten in der Figur „Ein Atemzug“ (`BreathFigure`, Farbkonzept C „Der Atem trägt Farbe“,
+ * Eigentümer 2026-11-26): warmes Gold wie [TodayGold], nicht das Warn-Gelb [NeonYellow]. Entwurf;
+ * gilt bis zur Umsetzung des Farbkonzepts nur in der Figur.
+ */
+val BreathHold = FamilySympathetic
+
+/**
  * Warmes Gold für „heute“ und die Serie (Heute-Ring der Woche, „3 Tage in Folge“; Eigentümer
  * 2026-10-31: „das richtige Gelb“ wie in den Kapiteln von „Lernen“). Derselbe Ton wie
  * [FamilySympathetic] und im [HeadingRing]; hier trägt er keine Familie (Ausnahme FARBE-04 wie der

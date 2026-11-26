@@ -360,6 +360,17 @@
     <!-- Sanskrit zwischen Sternchen wird kursiv gesetzt (TEXT-14, sanskritText). -->
     <string name="atemlehre_vayus">Die fünf *vāyus*</string>
     <string name="atemlehre_vayus_hint">Tippe eine Strömung am Körper oder in der Liste an, um sie hervorzuheben.</string>
+    <!-- Figur „Ein Atemzug“ (BreathFigure, Entwurf Phase 3): Beschreibung je Zustand, Körperpunkte, Kennzeichen der Lehre. -->
+    <string name="cd_breath_figure_inhale">Skizze eines Oberkörpers beim Einatmen: Die Lunge füllt sich, das Zwerchfell senkt sich.</string>
+    <string name="cd_breath_figure_hold">Skizze eines Oberkörpers beim Halten: Die Lunge bleibt, wie sie ist.</string>
+    <string name="cd_breath_figure_exhale">Skizze eines Oberkörpers beim Ausatmen: Die Lunge leert sich, das Zwerchfell steigt.</string>
+    <string name="cd_breath_figure_rest">Skizze eines Oberkörpers mit Nase, Luftröhre, Lunge, Herz und Zwerchfell.</string>
+    <string name="cd_breath_figure_lore">Skizze eines Oberkörpers in der Sicht der Yoga-Lehre: prana strömt in den Brustraum, udana steigt im Hals auf, apana sinkt nach unten.</string>
+    <string name="breath_figure_lore_mark">Lehre</string>
+    <string name="breath_figure_point_nose">Nase</string>
+    <string name="breath_figure_point_lung">Lunge</string>
+    <string name="breath_figure_point_diaphragm">Zwerchfell</string>
+    <string name="breath_figure_point_heart">Herz</string>
     <string name="cd_vayu_figure">Piktogramm-Figur mit den fünf Vayus: prana im Brustraum nach innen, apana im Becken nach unten, samana in der Nabelmitte zur Mitte hin, udana in Hals und Kopf nach oben, vyana im ganzen Körper nach außen.</string>
     <string name="atemlehre_rules">Die Grundregeln</string>
     <string name="atemlehre_patterns">Die Muster</string>
