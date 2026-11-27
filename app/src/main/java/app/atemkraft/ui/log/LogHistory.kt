@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import app.atemkraft.R
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.SessionLogEntry
@@ -43,9 +44,12 @@ import app.atemkraft.ui.components.ForwardChevron
 import app.atemkraft.ui.components.ForwardLinkText
 import app.atemkraft.ui.components.HintText
 import app.atemkraft.ui.components.SecondaryText
+import app.atemkraft.ui.components.WholeWordText
+import app.atemkraft.ui.components.centeredOverflow
 import app.atemkraft.ui.components.expandedStateText
 import app.atemkraft.ui.components.feelingText
 import app.atemkraft.ui.components.flushEnd
+import app.atemkraft.ui.components.flushStart
 import app.atemkraft.ui.theme.ALPHA_BORDER
 import app.atemkraft.ui.theme.ALPHA_HEAT_LOW
 import app.atemkraft.ui.theme.ALPHA_HEAT_MID
@@ -62,6 +66,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
+import androidx.compose.ui.text.TextStyle as TypeStyle
 
 private val DAY_MONTH_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.", AppLocale)
 
@@ -76,9 +81,8 @@ internal const val HISTORY_WEEKS_OPEN = 4
 
 /**
  * Zuletzt geübte Übungen unter der Woche (Eigentümer 2026-10-31): zugeklappt eine – der schnelle
- * Weg „das von gestern nochmal“ –, aufgeklappt mit den vier Wochen [RECENT_OPEN] und darunter
- * „Logbuch ›“. Ein Schalter öffnet den ganzen Verlauf; zugeklappt stehen die Sammlungen ohne
- * Scrollen im Bild.
+ * Weg „das von gestern nochmal“ –, aufgeklappt mit den vier Wochen [RECENT_OPEN]. Darunter steht
+ * immer „Logbuch ›“ (Seitenkonzept 2026-11-26: das Logbuch war ab Werk unsichtbar).
  */
 internal const val RECENT_CLOSED = 1
 
@@ -89,15 +93,18 @@ internal const val RECENT_OPEN = 3
  * Verlauf im Tab „Meins“, der erste Eintrag des Tabs ohne eigenen Kopf (STYLEGUIDE §4.3, Tab: der
  * Seitentitel benennt schon): die Kalenderwoche als Punkte ([WeekCalendar], Mo–So, das Datum unter
  * jedem Punkt, darüber „27. Okt – 2. Nov · 45 min“ – die Minuten genau des gezeigten Zeitraums), ein
- * Tipp darauf klappt den ganzen Verlauf auf ([weeksOpen], dauerhaft gemerkt): vier Wochen, statt
- * [RECENT_CLOSED] dann [RECENT_OPEN] zuletzt geübte Übungen und „Logbuch ›“. Direkt unter der Woche
- * die zuletzt geübten Übungen ([recent], neueste zuerst, je einmal) als schlanke Zeilen mit
- * Datum, ohne eigenes Label – das Datum verknüpft sie mit den Punkten; ein Tipp öffnet die
- * Detailseite ([onOpenExercise]). Aufgeklappt am Ende rechtsbündig „Logbuch ›“ ([onOpenLogbook]), dasselbe
- * Verweis-Muster wie „Alle 5 ›“ unter den Karteikarten: Der Verweis steht, wo die Liste weitergeht
- * (Eigentümer 2026-10-31: „viel Text, der gleichzeitig abgrenzt“). Eine Zählung ohne Ziel, große
- * Zahl oder Urteil (TEXT-16); die Serie steht nur im Logbuch. Ohne Sitzungen steht nur der Satz
- * (MUSTER-04) – ohne Verweis, das Logbuch wäre leer.
+ * Tipp darauf klappt den Verlauf auf ([weeksOpen], dauerhaft gemerkt): vier Wochen und statt
+ * [RECENT_CLOSED] dann [RECENT_OPEN] zuletzt geübte Übungen. Direkt unter der Woche die zuletzt
+ * geübten Übungen ([recent], neueste zuerst, je einmal) als schlanke Zeilen mit Datum, ohne eigenes
+ * Label – das Datum verknüpft sie mit den Punkten; ein Tipp öffnet die Detailseite
+ * ([onOpenExercise]). **Immer** steht „Logbuch ›“ ([onOpenLogbook]) rechts in der Kopfzeile der
+ * Woche (Seitenkonzept 2026-11-26; vorher nur aufgeklappt und damit ab Werk unsichtbar), dasselbe
+ * Verweis-Muster wie „Alle 5 ›“ unter den Karteikarten. Eine Zählung ohne Ziel, große Zahl oder Urteil (TEXT-16); die
+ * Serie steht nur im Logbuch.
+ *
+ * Ohne Sitzungen (MUSTER-04, Seitenkonzept SEITE-05): der Satz und genau ein Weg weiter, „Erste
+ * Übung: Resonanz-Atmung ›“ ([firstExercise], [onOpenFirst]) – derselbe ruhige Einstieg wie die
+ * Willkommenskarte; kein Logbuch-Verweis, das Logbuch wäre leer.
  *
  * TalkBack hört den Aufklapper als eine Schaltfläche (Spanne, Minuten, Zustand) und je Zeile einen
  * Satz; die Punkte sind hier stumm, die je Tag stehen auf der Logbuch-Seite.
@@ -111,30 +118,37 @@ internal fun LogHistory(
     recent: List<Exercise> = emptyList(),
     onOpenExercise: (exerciseId: String) -> Unit = {},
     onOpenLogbook: () -> Unit = {},
+    firstExercise: Exercise? = null,
+    onOpenFirst: (exerciseId: String) -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         if (entries.isEmpty()) {
             HintText(stringResource(R.string.own_history_empty))
+            firstExercise?.let { first ->
+                AppTextButton(onClick = { onOpenFirst(first.id) }, modifier = Modifier.flushStart()) {
+                    ForwardLinkText(text = stringResource(R.string.own_first_exercise, first.name), color = MaterialTheme.colorScheme.secondary)
+                }
+            }
             return@Column
         }
-        WeekCalendar(entries = entries, today = today, expanded = weeksOpen, onExpandedChange = onWeeksOpenChange)
-        // Zeilen und Logbuch-Verweis klappen mit der Woche auf (ein Schalter, ein Gleiten).
+        // „Logbuch ›“ steht immer, rechts in der Kopfzeile der Woche: Dort kostet er keine eigene Zeile,
+        // und die erste Sammlungskarte steht bei 360 × 640 ganz im Bild (SEITE-02).
+        WeekCalendar(entries = entries, today = today, expanded = weeksOpen, onExpandedChange = onWeeksOpenChange) {
+            // Die 48-dp-Tippfläche ragt mittig über die schmale Kopfzeile (wie Kartenaktionen,
+            // centeredOverflow): Die Zeile wird nicht höher, die Woche rückt nicht nach unten.
+            Box(Modifier.centeredOverflow(0.dp, null).flushEnd()) {
+                AppTextButton(onClick = onOpenLogbook) {
+                    ForwardLinkText(text = stringResource(R.string.settings_log_title), color = MaterialTheme.colorScheme.secondary)
+                }
+            }
+        }
+        // Zeilen klappen mit der Woche auf (ein Schalter, ein Gleiten).
         Column(modifier = Modifier.fillMaxWidth().animateContentSize(Motion.Disclosure)) {
             val shown = recent.take(if (weeksOpen) RECENT_OPEN else RECENT_CLOSED)
             if (shown.isNotEmpty()) {
                 // Woche und Zeilen sind ein Block „Verlauf“: der Listenabstand, kein Abschnittsabstand.
                 Spacer(Modifier.height(Dimens.ListGap))
                 RecentPractice(recent = shown, entries = entries, onOpenExercise = onOpenExercise)
-            }
-            if (weeksOpen) {
-                Spacer(Modifier.height(Dimens.GapTiny))
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.weight(1f))
-                    // Bündig: Das Polster des Text-Buttons ragt in den Rand.
-                    AppTextButton(onClick = onOpenLogbook, modifier = Modifier.flushEnd()) {
-                        ForwardLinkText(text = stringResource(R.string.settings_log_title), color = MaterialTheme.colorScheme.secondary)
-                    }
-                }
             }
         }
     }
@@ -240,9 +254,9 @@ internal fun calendarWeeks(today: LocalDate, weeks: Int): List<LocalDate> {
  * die Spanne „27. Okt – 2. Nov · 45 min“ (Beginn und Ende der gezeigten Wochen, dahinter die
  * Minuten genau dieses Zeitraums, bei 0 keine; Eigentümer 2026-10-31), darunter einmal die
  * Wochentage, dann je Woche eine Reihe – die laufende oben. Pro Tag ein Punkt (`WeekDot`), dessen
- * Intensität mit den geübten Minuten wächst (EINE Farbe als Alpha-Rampe – Magnitude, keine
+ * Intensität mit den geübten Minuten wächst (EINE tonale Farbe als Alpha-Rampe – Magnitude, keine
  * Wertung), darunter der Tag des Monats. Ein Tag ohne Übung ist ein leerer Ring, heute trägt den
- * Ring in Cyan, Tage nach heute nur einen leisen Ring (`ALPHA_BORDER`). Die sieben Tage teilen sich
+ * Ring in Gold, Tage nach heute nur einen leisen Ring (`ALPHA_BORDER`). Die sieben Tage teilen sich
  * die volle Breite in gleiche Spalten.
  *
  * Der ganze Block ist ein Aufklapper (Role.Button, Zustand per `stateDescription`, Caret am Ende
@@ -258,6 +272,7 @@ internal fun WeekCalendar(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val weeks = if (expanded) HISTORY_WEEKS_OPEN else 1
     val labels = stringArrayResource(R.array.log_weekday_short)
@@ -284,17 +299,23 @@ internal fun WeekCalendar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .then(toggle)
-            .animateContentSize(Motion.Disclosure),
+            .then(toggle),
     ) {
         Row(modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.IconInButton), verticalAlignment = Alignment.CenterVertically) {
-            SecondaryText(range, modifier = Modifier.weight(1f).semantics { contentDescription = spoken })
-            ExpandCaret(expanded = expanded, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY), size = Sizes.IconInButton)
+            // Caret direkt hinter der Spanne: Er gehört zum Aufklapper, rechts steht ggf. ein Verweis ([trailing]).
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                // Die Spanne bricht zwischen Wörtern um, der Caret bleibt direkt dahinter (nicht neben Chips).
+                SecondaryText(range, modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = spoken }) // Abweichung LAYOUT-03: Caret
+                ExpandCaret(expanded = expanded, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY), size = Sizes.IconInButton)
+            }
+            trailing?.invoke()
         }
         Spacer(Modifier.height(Dimens.GapSmall))
         // Gitter stumm: Die Spanne sagt, was zu sehen ist; 28 Stopps wären Rauschen.
+        // Nur das Gitter gleitet (animateContentSize schneidet ab): Die Kopfzeile ändert ihre Höhe nicht,
+        // und ihr Verweis ragt bündig in den Rand.
         Column(
-            modifier = Modifier.semantics { hideFromAccessibility() },
+            modifier = Modifier.animateContentSize(Motion.Disclosure).semantics { hideFromAccessibility() },
             verticalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
         ) {
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -324,16 +345,19 @@ internal fun WeekCalendar(
 @Composable
 private fun DayCell(day: LocalDate, today: LocalDate, minutes: Long, modifier: Modifier = Modifier) {
     val future = day.isAfter(today)
-    // Sequenzielle Rampe (eine Hue): leise → präsent → voll, jede Stufe ≥ 3:1 zum Grund.
-    // Ohne Eintrag kein Punkt, sondern ein leerer Ring: Die Form trennt „nichts“ von „wenig“.
+    // Sequenzielle Rampe (eine Hue) in `outline`, tonal statt Pink (Farbkonzept C: Pink nur beim
+    // Start, Seitenkonzept 2026-11-26): leise → präsent → voll, schon die leiseste Stufe ≥ 3:1 auf
+    // Grund und Karte (3,65 / 3,14). Ohne Eintrag kein Punkt, sondern ein leerer Ring: Die Form
+    // trennt „nichts“ von „wenig“.
+    val heat = MaterialTheme.colorScheme.outline
     val fill = when {
         minutes <= 0L -> null
-        minutes < 10L -> MaterialTheme.colorScheme.primary.copy(alpha = ALPHA_HEAT_LOW)
-        minutes < 25L -> MaterialTheme.colorScheme.primary.copy(alpha = ALPHA_HEAT_MID)
-        else -> MaterialTheme.colorScheme.primary
+        minutes < 10L -> heat.copy(alpha = ALPHA_HEAT_LOW)
+        minutes < 25L -> heat.copy(alpha = ALPHA_HEAT_MID)
+        else -> heat
     }
     val isToday = day == today
-    // Heute trägt den Cyan-Ring (auch um einen leeren Tag); die Zukunft nur einen leisen Ring.
+    // Heute trägt den goldenen Ring (auch um einen leeren Tag); die Zukunft nur einen leisen Ring.
     val ring = when {
         isToday -> TodayGold
         future -> MaterialTheme.colorScheme.onSurface.copy(alpha = ALPHA_BORDER)
@@ -406,10 +430,10 @@ private fun currentStreak(activeDays: Set<Long>, today: LocalDate): Int {
  * Eine Stelle für Tab „Meins“ und Logbuch, damit sie überall gleich aussieht.
  */
 @Composable
-internal fun StreakText(streak: Int) {
-    Text(
+internal fun StreakText(streak: Int, style: TypeStyle = MaterialTheme.typography.bodySmall) {
+    WholeWordText(
         text = pluralStringResource(R.plurals.log_streak, streak, streak),
-        style = MaterialTheme.typography.bodySmall,
+        style = style,
         color = TodayGold,
     )
 }

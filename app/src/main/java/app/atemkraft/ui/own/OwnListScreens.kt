@@ -1,8 +1,9 @@
 package app.atemkraft.ui.own
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -14,22 +15,28 @@ import app.atemkraft.R
 import app.atemkraft.data.SavedPattern
 import app.atemkraft.domain.Exercise
 import app.atemkraft.ui.components.AppIconButton
+import app.atemkraft.ui.components.AppTextButton
 import app.atemkraft.ui.components.ConfirmIconButton
 import app.atemkraft.ui.components.ExerciseRow
 import app.atemkraft.ui.components.ExerciseRows
+import app.atemkraft.ui.components.ForwardLinkText
 import app.atemkraft.ui.components.HintText
 import app.atemkraft.ui.components.MeditationMark
 import app.atemkraft.ui.components.PersonalMarkIndicator
 import app.atemkraft.ui.components.PracticeRow
 import app.atemkraft.ui.components.PushScaffold
+import app.atemkraft.ui.components.flushStart
+import app.atemkraft.ui.theme.Dimens
 import app.atemkraft.ui.theme.SECONDARY
 
 /**
- * Alle eigenen Kreationen als Liste (Nutzer 2026-10-31; aus dem Tab „Eigene“ über „Alle 4 ›“ oder
- * die letzte Karteikarte): Push-Seite „Eigene Kreationen“ mit „+“ im Kopf (Neues Muster), darunter
- * eine Karte mit je einer [ExerciseRow] pro Muster, neueste zuerst – Mini-Kurve, Name, Dauer, am
- * Ende Stift und Löschen (zweistufig, MUSTER-05). Ein Tipp auf die Zeile öffnet die Detailseite.
- * Ist die Sammlung leer (alles gelöscht), steht nur der Satz des Leerzustands.
+ * Alle eigenen Kreationen als Liste (Nutzer 2026-10-31; aus dem Tab „Meins“ über „Alle 4 ›“ oder
+ * die letzte Karteikarte): Push-Seite „Eigene Kreationen“, oben der Verweis „Muster gestalten ›“
+ * (Neues Muster), darunter eine Karte mit je einer [ExerciseRow] pro Muster, neueste zuerst –
+ * Mini-Kurve, Name, Dauer, am Ende Stift und Löschen (zweistufig, MUSTER-05). Ein Tipp auf die
+ * Zeile öffnet die Detailseite. Der Verweis steht im Inhalt statt als „+“ im Kopf (Seitenkonzept
+ * 2026-11-26): Neben dem „+“ blieb dem Titel bei Schrift 2,0 zu wenig Platz. Leer: der Satz und
+ * genau dieser eine Weg weiter (SEITE-05).
  */
 @Composable
 fun OwnCreationsScreen(
@@ -41,20 +48,13 @@ fun OwnCreationsScreen(
     onNewPattern: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PushScaffold(
-        onBack = onBack,
-        modifier = modifier,
-        title = stringResource(R.string.own_creations),
-        action = {
-            AppIconButton(onClick = onNewPattern) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.own_new_pattern), tint = MaterialTheme.colorScheme.onSurface)
-            }
-        },
-    ) {
-        if (patterns.isEmpty()) {
-            HintText(stringResource(R.string.own_empty))
-            return@PushScaffold
+    PushScaffold(onBack = onBack, modifier = modifier, title = stringResource(R.string.own_creations)) {
+        if (patterns.isEmpty()) HintText(stringResource(R.string.own_empty))
+        AppTextButton(onClick = onNewPattern, modifier = Modifier.flushStart()) {
+            ForwardLinkText(text = stringResource(R.string.own_design_pattern), color = MaterialTheme.colorScheme.secondary)
         }
+        if (patterns.isEmpty()) return@PushScaffold
+        Spacer(Modifier.height(Dimens.GapSmall))
         ExerciseRows(
             rows = patterns.map { pattern ->
                 {

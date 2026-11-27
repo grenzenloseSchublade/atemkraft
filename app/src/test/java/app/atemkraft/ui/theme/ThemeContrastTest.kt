@@ -76,7 +76,7 @@ class ThemeContrastTest {
         textRow("Fließtext", listOf(DarkOnSurface.copy(alpha = BODY))),
         textRow("Sekundär", listOf(DarkOnSurface.copy(alpha = SECONDARY))),
         textRow("Tertiär", listOf(DarkOnSurface.copy(alpha = TERTIARY))),
-        Row("Flächen", listOf(graphic(NeonMagenta.copy(alpha = ALPHA_HEAT_LOW), background)), listOf(graphic(NeonMagenta.copy(alpha = ALPHA_HEAT_LOW), card))),
+        Row("Flächen", listOf(graphic(OutlineIndigo.copy(alpha = ALPHA_HEAT_LOW), background)), listOf(graphic(OutlineIndigo.copy(alpha = ALPHA_HEAT_LOW), card))),
     )
 
     @Test
@@ -90,7 +90,7 @@ class ThemeContrastTest {
                 compare("§2.1 ${row.cell} vs Card", row.vsCard, numbers(cells.last()))
         } + alphaRows.flatMap { row ->
             val cells = cellsOf(alphas, row.cell) ?: return@flatMap listOf("§2.2 ${row.cell}: Zeile fehlt")
-            // „BG / Card“ in einer Zelle; bei „Flächen“ steht davor, für welche Farbe („`primary` 0,70: …“).
+            // „BG / Card“ in einer Zelle; bei „Flächen“ steht davor, für welche Farbe („`outline` 0,70: …“).
             val values = numbers(cells[3].substringAfter(": "))
             val half = values.size / 2
             compare("§2.2 ${row.cell} BG", row.vsBg, values.take(half)) +

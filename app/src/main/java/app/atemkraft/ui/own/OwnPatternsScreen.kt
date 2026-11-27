@@ -33,7 +33,8 @@ import java.time.LocalDate
  * Logbuch; [onEditPattern] öffnet den Muster-Editor für ein gespeichertes Muster (DB-Id, Stift auf
  * seiner Karte); [onWeeksOpenChange] merkt, ob der Verlauf vier Wochen zeigt,
  * [onCollectionChange] die gewählte Sammlung; [onOpenAllCreations]/[onOpenAllFavorites] öffnen die
- * ganze Sammlung als Liste; [onOpenMeditation] den Tab „Meditation“ (Karte der Meditation in „Tut mir gut“).
+ * ganze Sammlung als Liste; [onOpenMeditation] den Tab „Meditation“ (Karte der Meditation in „Tut mir gut“);
+ * [onOpenFirst] die erste Übung im Leerzustand des Verlaufs (wie die Willkommenskarte, 3 min).
  */
 @Immutable
 data class OwnActions(
@@ -48,6 +49,7 @@ data class OwnActions(
     val onOpenAllCreations: () -> Unit = {},
     val onOpenAllFavorites: () -> Unit = {},
     val onOpenMeditation: () -> Unit = {},
+    val onOpenFirst: (exerciseId: String) -> Unit = {},
 )
 
 /**
@@ -60,6 +62,18 @@ data class MeditationFavorite(val minutes: Int?)
 /** Hinweis der Meditation in „Tut mir gut“: „Stille · 10 min“ bzw. „Stille · offen“. */
 @Composable
 internal fun meditationFavoriteHint(favorite: MeditationFavorite): String = favorite.minutes?.let { stringResource(R.string.own_meditation_hint, it) } ?: stringResource(R.string.own_meditation_hint_free)
+
+/**
+ * Verlauf des Tabs „Meins“ (CODE-02: gebündelt): die Sitzungen [entries] (neueste zuerst), die
+ * zuletzt geübten Übungen [recent] und die Übung für den leeren Verlauf [first] („Erste Übung:
+ * Resonanz-Atmung ›“, null = kein Verweis).
+ */
+@Immutable
+data class OwnHistory(
+    val entries: List<SessionLogEntry> = emptyList(),
+    val recent: List<Exercise> = emptyList(),
+    val first: Exercise? = null,
+)
 
 /**
  * Ansichtswahl des Tabs „Meins“: [weeksOpen] (Verlauf mit vier Wochen) und die gewählte Sammlung
@@ -78,13 +92,14 @@ data class OwnView(
  *
  * Oben ohne eigenen Kopf (STYLEGUIDE §4.3, Tab: der erste Eintrag ist Inhalt; Eigentümer
  * 2026-10-31) der Verlauf ([LogHistory]): die Kalenderwoche mit den Minuten des Zeitraums in der
- * Kopfzeile, darunter die zuletzt geübte Übung; aufgeklappt ([OwnView.weeksOpen], dauerhaft
- * gemerkt) vier Wochen, bis zu drei zuletzt geübte Übungen ([recentExercises]) und „Logbuch ›“
- * ([OwnActions.onOpenLogbook]). Darunter die Sammlungen ([OwnCollections]): Tabs in der Seite
+ * Kopfzeile, darunter die zuletzt geübte Übung und immer „Logbuch ›“ ([OwnActions.onOpenLogbook]);
+ * aufgeklappt ([OwnView.weeksOpen], dauerhaft gemerkt) vier Wochen und bis zu drei zuletzt geübte
+ * Übungen ([OwnHistory.recent]). Ohne Sitzungen der Satz und „Erste Übung: … ›“ ([OwnHistory.first]). Darunter die Sammlungen ([OwnCollections]): Tabs in der Seite
  * „Eigene Kreationen | Tut mir gut“ ohne Zahl ([OwnView.collection], dauerhaft gemerkt) und für die
  * gewählte Sammlung Karteikarten zum Wischen – Kreationen mit der Kachel „+ Neu“ links und Stift
  * und Löschen je Muster, „Tut mir gut“ mit ◉ (markierte Übungen und Muster, am Ende die Meditation,
- * wenn sie markiert ist: [meditationFavorite]). Verlauf bleibt zuerst (Nutzer 2026-10-30).
+ * wenn sie markiert ist: [meditationFavorite]); sind beide leer, steht „Tut mir gut“ vorn. Verlauf
+ * bleibt zuerst (Nutzer 2026-10-30).
  *
  * [today] nur für reproduzierbare Screenshots.
  */
@@ -94,8 +109,7 @@ fun OwnPatternsScreen(
     actions: OwnActions,
     favorites: List<Exercise> = emptyList(),
     meditationFavorite: MeditationFavorite? = null,
-    logEntries: List<SessionLogEntry> = emptyList(),
-    recentExercises: List<Exercise> = emptyList(),
+    history: OwnHistory = OwnHistory(),
     view: OwnView = OwnView(),
     today: LocalDate = LocalDate.now(),
 ) {
@@ -115,13 +129,15 @@ fun OwnPatternsScreen(
             // Erster Eintrag ohne Kopf: Er bringt seinen Abstand zum Seitentitel selbst mit (Tab, top = 0).
             Column(modifier = Modifier.fillMaxWidth().padding(top = Dimens.GapSmall)) {
                 LogHistory(
-                    entries = logEntries,
+                    entries = history.entries,
                     today = today,
                     weeksOpen = view.weeksOpen,
                     onWeeksOpenChange = actions.onWeeksOpenChange,
-                    recent = recentExercises,
+                    recent = history.recent,
                     onOpenExercise = actions.onSelect,
                     onOpenLogbook = actions.onOpenLogbook,
+                    firstExercise = history.first,
+                    onOpenFirst = actions.onOpenFirst,
                 )
             }
         }

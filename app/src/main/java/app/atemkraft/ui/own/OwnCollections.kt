@@ -22,7 +22,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,7 +35,6 @@ import app.atemkraft.data.SavedPattern
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.OwnCollection
-import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.defaultMinutes
 import app.atemkraft.ui.components.AppIconButton
 import app.atemkraft.ui.components.CardHeader
@@ -50,7 +48,6 @@ import app.atemkraft.ui.components.HintText
 import app.atemkraft.ui.components.MeditationMark
 import app.atemkraft.ui.components.PageTabs
 import app.atemkraft.ui.components.PersonalMarkIndicator
-import app.atemkraft.ui.components.RhythmCurve
 import app.atemkraft.ui.components.SecondaryText
 import app.atemkraft.ui.components.WholeWordText
 import app.atemkraft.ui.components.accentBorder
@@ -62,7 +59,7 @@ import app.atemkraft.ui.theme.Sizes
 
 /**
  * Sammlungen im Tab „Meins“ (Nutzer 2026-10-31): oben Tabs in der Seite „Eigene Kreationen |
- * Tut mir gut“ ([PageTabs]: feste Tabs nach M3, der gewählte pink mit Strich, ohne Zahl; die Wahl
+ * Tut mir gut“ ([PageTabs]: feste Tabs nach M3, der gewählte hell mit Strich, ohne Zahl; die Wahl
  * bleibt, [selected]), darunter für die gewählte Sammlung Karteikarten ([CardPager]): eine Karte je Eintrag,
  * seitlich wischen, jede rastet an der Textkante ein, die nächste ragt herein.
  *
@@ -90,25 +87,29 @@ internal fun OwnCollections(
     favoritesRow: LazyListState,
     actions: OwnActions,
 ) {
+    // Beide Sammlungen leer: „Tut mir gut“ vorn mit dem Satz zu ◉ (Seitenkonzept 2026-11-26) – der
+    // Weg in eine Sammlung führt über die Markierung; „+ Neu“ bleibt einen Tipp entfernt.
+    val favoriteTotal = favorites.size + if (meditation != null) 1 else 0
+    val shown = if (patterns.isEmpty() && favoriteTotal == 0) OwnCollection.FAVORITES else selected
     // Tabs und Karten sind zwei Blöcke verschiedenen Typs: SectionGap (§4.1), nicht HeaderGap.
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)) {
         val creationsName = stringResource(R.string.own_creations)
         val favoritesName = stringResource(R.string.own_favorites)
         PageTabs(
             items = OwnCollection.entries,
-            selected = selected,
+            selected = shown,
             onSelect = onSelect,
             label = { collection -> if (collection == OwnCollection.CREATIONS) creationsName else favoritesName },
         )
         // Beide Sammlungen stehen gleich hoch: Jede Reihe misst die Karten der anderen mit.
         val creationCards = CardSet(patterns.size) { index -> CreationCard(patterns[index], onClick = {}, onEdit = {}, onDelete = {}) }
         // Die Meditation steht als letzte Karte hinter den Übungen und Mustern.
-        val favoriteCount = favorites.size + if (meditation != null) 1 else 0
+        val favoriteCount = favoriteTotal
         val favoriteCard: @Composable (Int, () -> Unit) -> Unit = { index, onClick ->
             if (index < favorites.size) FavoriteCard(favorites[index], onClick = onClick) else meditation?.let { MeditationCard(it, onClick = onClick) }
         }
         val favoriteCards = CardSet(favoriteCount) { index -> favoriteCard(index) {} }
-        when (selected) {
+        when (shown) {
             OwnCollection.CREATIONS -> CardPager(
                 pageCount = patterns.size.coerceAtLeast(1),
                 state = creationsRow,
@@ -194,9 +195,8 @@ private fun NewPatternTile(onClick: () -> Unit) {
 
 /**
  * Karte eines gespeicherten Musters: Titelzeile ([CardHeader]) mit Stift (Editor für dieses
- * Muster) und Löschen (zweistufig, MUSTER-05, außen); darunter die Kurve eines Atemzugs mit ihrer
- * Phasenzeile ([RhythmCurve], ruhend – die Karte zeigt die Form, kein Takt), unten „ca. 5 min“ und
- * der Charakter-Chip. Ein Tipp auf die Karte öffnet die Detailseite. Rand `secondary` wie das Muster des
+ * Muster) und Löschen (zweistufig, MUSTER-05, außen); darunter die Form eines Atemzugs mit „ca. 5 min“
+ * ([CardBody]) und der Charakter-Chip. Ein Tipp auf die Karte öffnet die Detailseite. Rand `secondary` wie das Muster des
  * Tages.
  */
 @Composable
@@ -230,7 +230,7 @@ private fun CreationCard(pattern: SavedPattern, onClick: () -> Unit, onEdit: () 
 
 /**
  * Karte einer Übung aus „Tut mir gut“: Titelzeile mit ◉ als Zeichen ([PersonalMarkIndicator]),
- * darunter Kurve, Dauer und bei Vorsicht der ⚠-Chip wie bei den Kreationen; Rand in der
+ * darunter Form, Dauer und bei Vorsicht der ⚠-Chip wie bei den Kreationen; Rand in der
  * Familienfarbe wie jede Übungskarte. Ein Tipp öffnet die Detailseite.
  */
 @Composable
@@ -272,39 +272,34 @@ private fun MeditationCard(favorite: MeditationFavorite, onClick: () -> Unit) {
 }
 
 /**
- * Inhalt unter der Titelzeile: die Kurve eines Atemzugs samt Phasenzeile ([RhythmCurve] ohne
- * laufenden Punkt; ohne Takt die [ExerciseCurve] mit dem Familienpunkt), unten „ca. 10 min“.
- * Titelzeile, Grafik und Text sind drei Blöcke: zwischen ihnen `SectionGap` (Eigentümer
- * 2026-10-31: „die Abstände sind sehr gering“), Phasenzeile → Dauer `GapTiny` wie Titel → Metazeile.
+ * Inhalt unter der Titelzeile, wie auf der Übungskarte im Tab „Atmen“ ([app.atemkraft.ui.components.ExerciseCard]):
+ * die Form eines Atemzugs ([ExerciseCurve]; ohne Takt der Familienpunkt), daneben „ca. 10 min“ und
+ * die Chips. Keine Phasenzeile mit Sekunden (Seitenkonzept 2026-11-26, SEITE-04: keine
+ * Sekunden auf der ersten Ebene einer Liste; die Sekunden stehen auf der Detailseite) – so steht die
+ * erste Karte bei 360 × 640 ganz im Bild. Titelzeile und Form sind zwei Blöcke: `SectionGap` dazwischen.
  */
 @Composable
 private fun ColumnScope.CardBody(exercise: Exercise, chips: (@Composable () -> Unit)? = null) {
-    val rhythm = remember(exercise) { exercise.breathRhythm() }
     Spacer(Modifier.height(Dimens.SectionGap))
-    if (rhythm != null) {
-        RhythmCurve(rhythm = rhythm, running = false, lineGap = Dimens.SectionGap, lineReserve = RESERVED_LINES)
-        Spacer(Modifier.height(Dimens.GapTiny))
-    } else {
-        ExerciseCurve(exercise)
-        Spacer(Modifier.height(Dimens.SectionGap))
-    }
-    // Chips unten in voller Kartenbreite, nicht im Kopf: Neben Stift und Löschen blieb bei großer
-    // Schrift zu wenig Platz, „sanft aktivierend“ brach um (LAYOUT-03, 2026-10-31).
+    // Form, Dauer und Chips in einer fließenden Zeile, in voller Kartenbreite (nicht im Kopf: Neben
+    // Stift und Löschen blieb bei großer Schrift zu wenig Platz, „sanft aktivierend“ brach um,
+    // LAYOUT-03, 2026-10-31); passt ein Chip nicht mehr dahinter, rutscht er in die nächste Zeile.
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Dimens.GapSmall),
         verticalArrangement = Arrangement.spacedBy(Dimens.GapTiny),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
+        ExerciseCurve(exercise)
         SecondaryText(stringResource(R.string.duration_approx, exercise.defaultMinutes()))
         chips?.invoke()
     }
 }
 
 /**
- * Feste Plätze der Karteikarte (Eigentümer 2026-10-31): Titelzeile und Phasenzeile halten je
- * [RESERVED_LINES] Zeilen frei, so steht die Kurve in jeder Karte an derselben Stelle, kurzer oder
- * langer Name. Längeres wächst trotzdem (kein Wort bricht, LAYOUT-03); die gleiche Kartenhöhe über
- * beide Sammlungen setzt dann der [CardPager].
+ * Fester Platz der Titelzeile (Eigentümer 2026-10-31): Sie hält [RESERVED_LINES] Zeilen frei, so
+ * steht die Form in jeder Karte an derselben Stelle, kurzer oder langer Name. Längeres wächst
+ * trotzdem (kein Wort bricht, LAYOUT-03); die gleiche Kartenhöhe über beide Sammlungen setzt dann
+ * der [CardPager].
  */
 private const val RESERVED_LINES = 2
 

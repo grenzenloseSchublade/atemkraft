@@ -371,8 +371,8 @@ private fun BackupPreviewBlock(preview: BackupPreview, transfer: PatternTransfer
  * Zeile „Logbuch“: links Titel und Zahl der Sitzungen, rechts in derselben Icon-Spalte wie bei
  * den Stimmen der Papierkorb. Leeren zweistufig im selben Element (MUSTER-05,
  * [ConfirmIconButton]: „Logbuch wirklich leeren?“). Ohne Einträge gibt es nichts zu leeren – dann
- * fehlt der Papierkorb, die Zeile behält ihre Höhe. Geöffnet wird das Logbuch im Tab „Eigene“
- * (Abschnitt „Logbuch“, Nutzer 2026-10-23) und am Ende einer Übung, nicht hier.
+ * fehlt der Papierkorb, die Zeile behält ihre Höhe. Geöffnet wird das Logbuch im Tab „Meins“
+ * („Logbuch ›“ unter dem Verlauf), nicht hier.
  */
 @Composable
 private fun LogRow(count: Int, onClear: () -> Unit) {

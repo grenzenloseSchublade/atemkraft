@@ -83,6 +83,7 @@ import app.atemkraft.ui.log.LogbookScreen
 import app.atemkraft.ui.navigation.TAB_BAR_GRIP_TAG
 import app.atemkraft.ui.own.OwnActions
 import app.atemkraft.ui.own.OwnCreationsScreen
+import app.atemkraft.ui.own.OwnHistory
 import app.atemkraft.ui.own.OwnPatternsScreen
 import app.atemkraft.ui.own.OwnView
 import app.atemkraft.ui.patterns.PatternEditorState
@@ -193,6 +194,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             compose.onNode(hasSetTextAction()).performTextInput("aktivieren")
         }, measure = sameChips) { BreatheTab() }
         snap("13_eigene", tab = Tab.EIGENE) { OwnTab() }
+        // Gerätehöhe mit Tab-Leiste (SEITE-02): Steht die erste Sammlungskarte ganz im Bild?
+        snap("13_eigene_erste_karte", tab = Tab.EIGENE, screen = true, measure = { firstCard("13_eigene_erste_karte", saved.first().exercise.name) }) { OwnTab() }
         // Zu den Sammlungen gescrollt, „Tut mir gut“ gewählt: Umschalter, Karteikarten mit ◉, „1 / 2“ und
         // „Alle 2 ›“ (Gates TIPPFLAECHE, WORTBRUCH); in Gerätehöhe liegen sie sonst außerhalb.
         snap("13_eigene_tut_mir_gut", tab = Tab.EIGENE, prepare = {
@@ -204,18 +207,23 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
                 savedPatterns = saved,
                 actions = OwnActions(onNewPattern = {}, onSelect = {}, onDeletePattern = {}, onOpenSettings = {}),
                 favorites = BuiltInExercises.all.sortedByDescending { it.name.length }.take(2),
-                logEntries = logEntries(),
+                history = OwnHistory(entries = logEntries()),
                 view = OwnView(collection = OwnCollection.FAVORITES),
                 today = DAY,
             )
         }
-        // Alle Kreationen als Liste: Zeilen mit Mini-Kurve, Stift und Mülleimer, „+“ im Kopf.
+        // Alle Kreationen als Liste: „Muster gestalten ›“ oben, Zeilen mit Mini-Kurve, Stift und Mülleimer.
         snap("13_eigene_kreationen_alle") {
             OwnCreationsScreen(patterns = saved, onBack = {}, onSelect = {}, onEdit = {}, onDelete = {}, onNewPattern = {})
         }
-        // Leer: Verlauf mit dem Satz statt der Punkte; unter dem Umschalter nur die Karte „Neues Muster“ mit dem Satz.
+        // Leer: Verlauf mit dem Satz und „Erste Übung: … ›“; beide Sammlungen leer, also „Tut mir gut“ vorn mit dem Satz zu ◉.
         snap("13_eigene_leer", tab = Tab.EIGENE) {
-            OwnPatternsScreen(savedPatterns = emptyList(), actions = OwnActions(onNewPattern = {}, onSelect = {}, onDeletePattern = {}, onOpenSettings = {}), today = DAY)
+            OwnPatternsScreen(
+                savedPatterns = emptyList(),
+                actions = OwnActions(onNewPattern = {}, onSelect = {}, onDeletePattern = {}, onOpenSettings = {}),
+                history = OwnHistory(first = BuiltInExercises.all.first { it.id == "resonanz" }),
+                today = DAY,
+            )
         }
         snap("03_meditation_fein", tab = Tab.MEDITATION, noScroll = true, measure = { meditationRing("03_meditation_fein") }, prepare = {
             // Die Mitte ist klickbar und meldet ihren Zustand als „Feinwahl aus“.
@@ -610,13 +618,17 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
      */
     private fun firstCard(screen: String, card: String): List<String> {
         val list = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode().boundsInRoot
-        val node = compose.onAllNodes(hasText(card) and hasClickAction()).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        // Ungeschnittene Lage (positionInRoot + Größe): boundsInRoot schnitte die Karte an der Liste ab
+        // und meldete eine angeschnittene Karte als „ganz“.
+        val node = compose.onAllNodes(hasText(card) and hasClickAction()).fetchSemanticsNodes().firstOrNull()
+        val top = node?.positionInRoot?.y
+        val bottom = node?.let { it.positionInRoot.y + it.size.height }
         val density = compose.density.density
         fun dp(px: Float) = (px / density).roundToInt()
         val verdict = when {
-            node == null || node.top >= list.bottom -> "nicht im Bild"
-            node.bottom <= list.bottom + 0.5f -> "ganz, Karte bis ${dp(node.bottom)} dp"
-            else -> "angeschnitten, Karte bis ${dp(node.bottom)} dp"
+            top == null || bottom == null || top >= list.bottom -> "nicht im Bild"
+            bottom <= list.bottom + 0.5f -> "ganz, Karte bis ${dp(bottom)} dp"
+            else -> "angeschnitten, Karte bis ${dp(bottom)} dp"
         }
         return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tERSTE_KARTE\t$screen\t$verdict\tListe bis ${dp(list.bottom)} dp")
     }

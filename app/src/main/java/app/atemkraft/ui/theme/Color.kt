@@ -133,8 +133,9 @@ const val ALPHA_BORDER = 0.35f
  */
 val DividerSubtle = DarkOnSurface.copy(alpha = 0.08f)
 
-// Stufen der Logbuch-Wochenzeile (Zustandsgrafik, FARBE-03/-05): wenig / mittel geübt (primary);
-// viel geübt = voller Ton. Auch die leiseste Stufe hält ≥ 3:1 auf Karte und Grund (3,01 / 3,50);
+// Stufen der Logbuch-Wochenzeile (Zustandsgrafik, FARBE-03/-05): wenig / mittel geübt (`outline`,
+// tonal; seit 2026-11-26 nicht mehr Pink); viel geübt = voller Ton. Auch die leiseste Stufe hält
+// ≥ 3:1 auf Karte und Grund (3,14 / 3,65);
 // ein Tag ohne Eintrag ist ein leerer Ring in TERTIARY, kein schwacher Punkt – so trennt die Form
 // „nichts“ von „wenig“, nicht nur der Farbton.
 const val ALPHA_HEAT_LOW = 0.70f

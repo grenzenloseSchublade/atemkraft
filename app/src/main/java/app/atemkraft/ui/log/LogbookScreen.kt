@@ -109,8 +109,8 @@ data class LogbookActions(
 )
 
 /**
- * Logbuch als Push-Seite (aus der Karte „Verlauf“ im Tab „Eigene“ und vom Ende einer
- * Übung): Statistik mit der Kalenderwoche, darunter der Verlauf nach Tagen gruppiert (Heute /
+ * Logbuch als Push-Seite (aus dem Tab „Meins“, „Logbuch ›“ unter dem Verlauf): eine Zeile
+ * Statistik mit der Kalenderwoche ([LogStatsCard]), darunter der Verlauf nach Tagen gruppiert (Heute /
  * Gestern / Letzte 7 Tage / je Monat), je Gruppe eine Karte. Der Kopf mit Zurück-Pfeil steht fest über der Liste ([PushHeader]). Leeren liegt
  * bewusst in der Logbuch-Zeile der Einstellungen, nicht hier neben der Statistik; ein Satz unter
  * dem Verlauf sagt, wo (Nutzer 2026-10-24). Ein Eintrag, dessen Übung es noch gibt
@@ -168,12 +168,12 @@ fun LogbookScreen(
 }
 
 /**
- * Titel „7 Sitzungen · 65 min gesamt“, die Serie als eigene Zeile erst ab zwei Tagen in Folge
- * (ein einzelner Tag ist noch keine Serie – und „keine Serie“ soll nicht entmutigen), darunter
- * die Kalenderwoche ([WeekCalendar], dieselbe wie im Tab „Eigene“). Leer: „Noch keine Sitzung“
- * und eine Einladung. Auf der Logbuch-Seite; im Tab
- * „Meins“ führt „Logbuch ›“ im aufgeklappten Verlauf ([LogHistory]) hierher. Ohne [showStreak] (Einstellung
- * „Serie zeigen“ aus) fehlt die Serie ganz.
+ * Kopf des Logbuchs ohne Karte (Seitenkonzept 2026-11-26: die große Karte füllte bei Schrift 2,0
+ * den ersten Bildschirm): eine Zeile „7 Sitzungen · 65 min gesamt · 3 Tage in Folge“
+ * ([DotSeparatedFlow], bricht nur an den Trennpunkten; die Serie in [TodayGold] wie überall, erst
+ * ab zwei Tagen in Folge und nur mit [showStreak] – Einstellung „Serie zeigen“), darunter die
+ * Kalenderwoche ([WeekCalendar], dieselbe wie im Tab „Meins“, zugeklappt eine Woche, derselbe
+ * gemerkte Zustand). Leer: „Noch keine Sitzung“ und eine Einladung (MUSTER-04).
  */
 @Composable
 internal fun LogStatsCard(
@@ -184,32 +184,33 @@ internal fun LogStatsCard(
     onWeeksOpenChange: (Boolean) -> Unit = {},
 ) {
     val streak = rememberLogStreak(entries, today).takeIf { showStreak } ?: 0
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(Dimens.CardPadding)) {
-            val totalMinutes = entries.sumOf { it.durationMs } / 60_000L
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (entries.isEmpty()) {
             WholeWordText(
-                text = if (entries.isEmpty()) {
-                    stringResource(R.string.log_sessions_none)
-                } else {
-                    pluralStringResource(R.plurals.log_sessions, entries.size, entries.size) +
-                        DOT_SEPARATOR + stringResource(R.string.log_minutes_total, totalMinutes)
-                },
+                text = stringResource(R.string.log_sessions_none),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            if (entries.isEmpty()) {
-                // Sanfte Einladung statt leerer Karte (MUSTER-04).
-                Spacer(Modifier.height(Dimens.GapTiny))
-                HintText(stringResource(R.string.log_empty_invite))
-            }
-            if (streak >= 2) {
-                Spacer(Modifier.height(Dimens.GapTiny))
-                StreakText(streak)
-            }
-            Spacer(Modifier.height(Dimens.ListGap))
-            // Derselbe Aufklapper wie im Tab „Eigene“, derselbe gemerkte Zustand.
-            WeekCalendar(entries = entries, today = today, expanded = weeksOpen, onExpandedChange = onWeeksOpenChange)
+            // Sanfte Einladung statt leerer Fläche (MUSTER-04).
+            Spacer(Modifier.height(Dimens.GapTiny))
+            HintText(stringResource(R.string.log_empty_invite))
+            return@Column
         }
+        val totalMinutes = entries.sumOf { it.durationMs } / 60_000L
+        val style = MaterialTheme.typography.titleSmall
+        val parts = buildList<@Composable () -> Unit> {
+            add { WholeWordText(text = pluralStringResource(R.plurals.log_sessions, entries.size, entries.size), style = style, color = MaterialTheme.colorScheme.onSurface) }
+            add { WholeWordText(text = stringResource(R.string.log_minutes_total, totalMinutes), style = style, color = MaterialTheme.colorScheme.onSurface) }
+            if (streak >= 2) add { StreakText(streak, style = style) }
+        }
+        DotSeparatedFlow(
+            parts = parts,
+            separator = { Text(text = DOT_SEPARATOR, style = style, color = MaterialTheme.colorScheme.onSurface) },
+            centered = false,
+        )
+        Spacer(Modifier.height(Dimens.ListGap))
+        // Derselbe Aufklapper wie im Tab „Meins“, derselbe gemerkte Zustand.
+        WeekCalendar(entries = entries, today = today, expanded = weeksOpen, onExpandedChange = onWeeksOpenChange)
     }
 }
 

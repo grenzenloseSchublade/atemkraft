@@ -31,6 +31,7 @@ import app.atemkraft.ui.learn.LearnScreen
 import app.atemkraft.ui.meditation.MeditationActions
 import app.atemkraft.ui.meditation.MeditationOverlay
 import app.atemkraft.ui.own.OwnActions
+import app.atemkraft.ui.own.OwnHistory
 import app.atemkraft.ui.own.OwnPatternsScreen
 import app.atemkraft.ui.session.SessionActions
 import app.atemkraft.ui.session.SessionOverlay
@@ -91,8 +92,7 @@ internal fun OwnTab() {
         savedPatterns = ScreenshotHarness.saved,
         actions = OwnActions(onNewPattern = {}, onSelect = {}, onDeletePattern = {}, onOpenSettings = {}),
         favorites = favorites,
-        logEntries = logEntries() + lastEntry,
-        recentExercises = favorites,
+        history = OwnHistory(entries = logEntries() + lastEntry, recent = favorites),
         today = ScreenshotHarness.DAY,
     )
 }

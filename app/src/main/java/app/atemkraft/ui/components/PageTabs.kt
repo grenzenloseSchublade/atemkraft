@@ -38,9 +38,9 @@ import app.atemkraft.ui.theme.Sizes
  * Tabs in der Seite (Eigentümer 2026-10-31, Tab „Meins“: „Eigene Kreationen · Tut mir gut“) als
  * feste Tabs nach Material 3 (für 2–6 Tabs): Jeder Tab bekommt gleich viel Breite über die ganze
  * Zeile, der Name steht mittig in `titleSmall` (M3-Tab-Beschriftung), das Gewicht bleibt bei Auswahl
- * gleich (TYPO-01). Der gewählte in `primary` (Pink = Auswahl, FARBE-04; 5,98 auf dem Grund) mit
- * einem pinken Strich darunter, so breit wie der Name ([Sizes.PageTabIndicator]); die anderen
- * gedämpft (`onSurface` `SECONDARY`). Keine Zahl im Tab: Die Anzahl steht unter den Karten.
+ * gleich (TYPO-01). Der gewählte voll in `onSurface` mit einem Strich darunter in derselben Farbe,
+ * so breit wie der Name ([Sizes.PageTabIndicator]); die anderen gedämpft (`onSurface` `SECONDARY`).
+ * Tonal statt Pink (Farbkonzept C, Seitenkonzept 2026-11-26: Pink nur beim Start). Keine Zahl im Tab: Die Anzahl steht unter den Karten.
  * Linksbündig dicht nebeneinander lasen sich zwei Tabs wie eine Zeile (Eigentümer: „zu nah
  * beieinander“).
  *
@@ -77,7 +77,7 @@ fun pageTabsTopSlack(): Dp {
 
 @Composable
 private fun PageTab(name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY)
+    val color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY)
     var labelWidth by remember { mutableIntStateOf(0) }
     Column(
         modifier = modifier
@@ -100,7 +100,7 @@ private fun PageTab(name: String, selected: Boolean, onClick: () -> Unit, modifi
             Modifier
                 .width(stripe)
                 .height(Sizes.PageTabIndicator)
-                .then(if (selected) Modifier.background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall) else Modifier),
+                .then(if (selected) Modifier.background(MaterialTheme.colorScheme.onSurface, MaterialTheme.shapes.extraSmall) else Modifier),
         )
     }
 }

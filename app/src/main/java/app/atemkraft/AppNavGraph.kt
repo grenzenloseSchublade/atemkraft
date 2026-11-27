@@ -76,6 +76,7 @@ import app.atemkraft.ui.own.MeditationFavorite
 import app.atemkraft.ui.own.OwnActions
 import app.atemkraft.ui.own.OwnCreationsScreen
 import app.atemkraft.ui.own.OwnFavoritesScreen
+import app.atemkraft.ui.own.OwnHistory
 import app.atemkraft.ui.own.OwnPatternsScreen
 import app.atemkraft.ui.own.OwnView
 import app.atemkraft.ui.patterns.EditorSilenceSource
@@ -231,13 +232,14 @@ internal fun NavGraphBuilder.appGraph(
                 onOpenAllCreations = { navController.navigate(OwnCreationsRoute) { launchSingleTop = true } },
                 onOpenAllFavorites = { navController.navigate(OwnFavoritesRoute) { launchSingleTop = true } },
                 onOpenMeditation = { navController.switchTab(MeditationRoute) },
+                // Leerer Verlauf: derselbe ruhige Einstieg wie die Willkommenskarte, 3 statt 10 min.
+                onOpenFirst = { id -> navController.navigate(DetailRoute(id, minutes = WELCOME_MINUTES)) },
             ),
             // „Tut mir gut“: markierte eingebaute Übungen in Familien-Reihenfolge, dann markierte
             // Muster, zuletzt die Meditation.
             favorites = exercises.favorites(state.markedExercises, patterns),
             meditationFavorite = meditationFavorite(state),
-            logEntries = state.logEntries,
-            recentExercises = recent,
+            history = OwnHistory(entries = state.logEntries, recent = recent, first = exercises.byId(WELCOME_EXERCISE_ID)),
             view = OwnView(weeksOpen = state.historyWeeksOpen, collection = state.ownCollection),
         )
         // „+“ öffnet den Editor mit der Vorgabe 4·6: vorab messen, solange der Tab zu sehen ist.

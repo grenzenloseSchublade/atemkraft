@@ -193,6 +193,8 @@
     <string name="own_title">Meins</string>
     <!-- „Neues Muster“: die erste Kachel im Regal „Eigene Kreationen“ (öffnet den Muster-Editor). -->
     <string name="own_new_pattern">Neues Muster</string>
+    <!-- Verweis oben in der Liste „Eigene Kreationen“ (statt „+“ im Kopf) und ihr einziger Weg im Leerzustand. -->
+    <string name="own_design_pattern">Muster gestalten</string>
     <!-- Schmale Kachel links vor den Kreationen (Tab „Meins“); TalkBack hört own_new_pattern. -->
     <string name="own_new_short">Neu</string>
     <!-- Leerzustand (MUSTER-04): „Noch keine …“ plus sanfte Einladung über dem Regal, das dann nur die
@@ -234,6 +236,8 @@
         <item>nachts</item>
     </string-array>
     <string name="own_history_empty">Noch keine Sitzung – nach deiner ersten Übung steht hier dein Verlauf.</string>
+    <!-- Leerzustand des Verlaufs im Tab „Meins“: genau ein Weg weiter, derselbe Einstieg wie die Willkommenskarte; %1$s = Übungsname. -->
+    <string name="own_first_exercise">Erste Übung: %1$s</string>
 
     <!-- Einstiege in den Muster-Editor: Link unter dem Muster des Tages, Stift auf der Detailseite. -->
     <string name="cd_pattern_edit">Muster bearbeiten</string>
