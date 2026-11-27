@@ -1,6 +1,6 @@
 # Atemkraft – Gestaltungsablauf
 
-Stand: 2026-11-27. Gilt für den Neubau v3.0 und für jede spätere neue oder grundlegend umgebaute Seite. Verbindlich
+Stand: 2026-11-27. Phase P3 „Gestalten“ aus [VORGEHEN.md](VORGEHEN.md). Gilt für den Neubau v3.0 und für jede spätere neue oder grundlegend umgebaute Seite. Verbindlich
 nach [PROCESS.md](PROCESS.md) (PROZ-10); Regelformat wie dort: `ID | Stufe | Regel | Warum | Prüfung`. Design-Regeln im
 Einzelnen stehen im [Styleguide](STYLEGUIDE.md), dieser Ablauf regelt, **in welcher Reihenfolge** entschieden, entworfen,
 gebaut und geprüft wird und **woran** man den Stand jederzeit ablesen kann.
@@ -49,8 +49,8 @@ offenen Fragen; sie wird nach jeder Änderung neu erzeugt.
 
 | ID | Stufe | Regel | Warum | Prüfung |
 |---|---|---|---|---|
-| GEST-01 | MUSS | **Reihenfolge:** Ein Element der Ebene n wird erst „Entschieden“, wenn alles, worauf es sich stützt, auf den Ebenen darüber „Entschieden“ ist. Entwürfe vorab sind erlaubt und heißen „Erkundung“. | Sonst entstehen Seiten ohne tragendes Konzept und werden einzeln nachgebessert. | manuell: `/gestaltung pruefen` |
-| GEST-02 | MUSS | **Rückkopplung statt Sonderweg:** Passt ein Zustand nicht in Objekt, Navigation oder Seitentyp, entsteht ein Eintrag in der Abweichungsliste (`docs/konzept/abweichungen.md`, Canvas „Abweichungen“) mit Vorschlag: Ebene darüber ändern oder Seite ändern. Im Code nur mit `// Abweichung <ID>:`. | Ausnahmen ohne Begründung sind der Ursprung der Uneinheitlichkeit. | manuell: `/gestaltung pruefen` gleicht Marker im Code mit der Liste ab |
+| GEST-01 | MUSS | **Reihenfolge:** Ein Element der Ebene n wird erst „Entschieden“, wenn alles, worauf es sich stützt, auf den Ebenen darüber „Entschieden“ ist. Entwürfe vorab sind erlaubt und heißen „Erkundung“. | Sonst entstehen Seiten ohne tragendes Konzept und werden einzeln nachgebessert. | manuell: `/vorgehen pruefen` |
+| GEST-02 | MUSS | **Rückkopplung statt Sonderweg:** Passt ein Zustand nicht in Objekt, Navigation oder Seitentyp, entsteht ein Eintrag in der Abweichungsliste (`docs/konzept/abweichungen.md`, Canvas „Abweichungen“) mit Vorschlag: Ebene darüber ändern oder Seite ändern. Im Code nur mit `// Abweichung <ID>:`. | Ausnahmen ohne Begründung sind der Ursprung der Uneinheitlichkeit. | manuell: `/vorgehen pruefen` gleicht Marker im Code mit der Liste ab |
 | GEST-03 | MUSS | **Rückverfolgbarkeit:** Jedes Soll nennt Seite, Seitentyp, Route, Objekt und Kern-Aufgabe; jede Aussage im Konzept nennt ihre Quelle (Dokument und Abschnitt). | Man muss jeden Bildschirm bis zur Begründung zurückverfolgen können. | auto (geplant): Generator prüft Pflichtfelder |
 | GEST-04 | MUSS | **Eine Quelle je Ebene** (Tabelle Abschnitt 1). Der Canvas wird aus dem Repo erzeugt oder nachgezogen, nie umgekehrt ohne Commit. | Zwei Wahrheiten driften. | manuell |
 | GEST-05 | MUSS | **Entscheidungen** trifft der Eigentümer; jede wird mit Datum in DECISIONS.md festgehalten, bevor der Status „Entschieden“ gesetzt wird. | Nachvollziehbarkeit, kein Wiederaufrollen. | manuell |
@@ -112,7 +112,7 @@ Für jedes Soll und jeden Bau bei 360 und 412 dp, Schrift 1,0 und 2,0, hoch und 
 
 ## 7. Prüfen auf Abruf
 
-Der Ablauf ist prüfbar. Auf Anforderung (`/gestaltung pruefen <Ziel>`; Ziel = Ebene, Seitentyp, Seite oder „alles“)
+Der Ablauf ist prüfbar. Auf Anforderung (`/vorgehen pruefen <Ziel>`; Ziel = Ebene, Seitentyp, Seite oder „alles“)
 wird gegen diesen Ablauf geprüft und als Tabelle `Regel | Ort | Befund | Vorschlag` berichtet:
 
 1. Status und Reihenfolge (GEST-01, -05, -11): Was ist „Entschieden“, ohne dass die Ebene darüber entschieden ist?
