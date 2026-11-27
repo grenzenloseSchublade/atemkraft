@@ -42,11 +42,6 @@ object Refs {
             "etwas weniger selbstberichteter Stress, kleiner bis mittlerer Effekt.",
         "doi:10.1038/s41598-022-27247-y\u00A0· PMID 36624160",
     )
-    val respeRate = Reference(
-        "RESPeRATE (FDA-zugelassener Atemtrainer): vertont die Atmung – die Tonhöhe steigt beim " +
-            "Einatmen und fällt beim Ausatmen; verlangsamt so die Atmung zur Blutdrucksenkung.",
-        "US-Patent 7,255,672 B2 (Elliott et al.)",
-    )
     val lehrer2014 = Reference(
         "Lehrer P. M. & Gevirtz R. (2014): Heart rate variability biofeedback – how and " +
             "why does it work? Frontiers in Psychology 5:756. Mechanismus der " +

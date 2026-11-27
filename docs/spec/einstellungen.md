@@ -1,6 +1,6 @@
 # Spezifikation: Einstellungen
 
-Regeln: [STYLEGUIDE TEXT-15](../STYLEGUIDE.md#text) (Texte nach einem Muster), LAYOUT-07 (Steuerung beim Label); Anatomie „Zeile mit Steuerelement“ in [§4.5](../STYLEGUIDE.md#anatomie). Entscheidungen in [DECISIONS.md](../DECISIONS.md). Code: `ui/settings/` (`SettingsScreen`, `SettingsColumns.kt`, `PatternTransfer.kt`).
+Regeln: [STYLEGUIDE TEXT-15](../STYLEGUIDE.md#text) (Texte nach einem Muster), LAYOUT-07 (Steuerung beim Label); Anatomie „Zeile mit Steuerelement“ in [§4.5](../STYLEGUIDE.md#anatomie). Entscheidungen in [DECISIONS.md](../DECISIONS.md). Code: `ui/settings/` (`SettingsScreen`, `VoicesScreen`, `SettingsColumns.kt`, `PatternTransfer.kt`).
 
 ## Texte nach einem Muster (TEXT-15)
 
@@ -20,15 +20,40 @@ Regeln: [STYLEGUIDE TEXT-15](../STYLEGUIDE.md#text) (Texte nach einem Muster), L
 
 ## Aufbau und Wege
 
-- Atemlehre und Glossar stehen seit 2026-10-19 nicht mehr in den Einstellungen (Tab „Lernen“); „Über Atemkraft“ als `NavCard`.
-- **Nur im Debug-Build** (`BuildConfig.DEBUG`, `SettingsScreen(devPages = …)`): unter „Über Atemkraft“ zwei `NavCard`s „Atemlehre (alt) ›“ und „Pranayama (alt) ›“ zu den früheren Einzelseiten der Lehre, damit der Eigentümer alle Lehre-Texte vollständig nachlesen kann (Entscheidung S8, 2026-11-26). Im Release steht dort nichts; die Inhalte stehen dann auf der Seite „Yoga-Lehre“ ([lernen.md](lernen.md)).
-- Karte „Atemübung“: nach dem Ton der Schalter „Phasen ansagen“ (aus ab Werk, [session.md](session.md#klang)); unter „Vibration“ nur bei eingeschalteter Vibration der Schalter „Vibration als Welle“ (aus ab Werk; Welle statt Impulse, [session.md](session.md#klang)), wie die Zäsur nur beim Dauerton steht.
-- Karte „Erinnerung“ (vor „Daten“): Schalter „Ans Atmen erinnern“ (`ToggleRow`, aus ab Werk); an: `Stepper` „Uhrzeit“ in Viertelstunden (sichtbar „08:15“, gesprochen „8:15 Uhr“, ohne eigenes Polster in der Karte) und „Tage“ als `FilterChipFlow` aus `TonalChip`s „Mo“ … „So“ (gesprochen ganz, der letzte gewählte Tag bleibt). Beim Einschalten fragt Android ab 13 einmal nach der Benachrichtigung; abgelehnt oder in Android aus, sagt der Hinweis das statt der Beschreibung. Ein Tipp auf die Erinnerung öffnet die zuletzt geübte Übung (Eigentümer 2026-11-25; dieselbe feste Aktion `OPEN_LAST` ohne Daten wie der Shortcut „Zuletzt geübt“, `lastPracticed`), ohne Logbuch die Startseite. Planung `playback/ReminderScheduler` (JobScheduler, Fenster 15 min, nichts nach drei Stunden Verspätung), Ausführung `ReminderJobService`, neu geplant bei jedem App-Start und jeder Änderung (`AppContainer`).
-- Karte „Daten“: Unterüberschrift „Sicherung“, Exportieren · Importieren (`AppOutlinedButton` in `AdaptiveButtonRow`; Datei `atemkraft-sicherung-<datum>.json` mit Kreationen, Logbuch samt Befinden, „Tut mir gut“ und Einstellungen ohne Gerätespezifisches, `PatternTransferService`). Nach dem Wählen einer Datei erst eine Vorschau in der Karte („In der Datei“: Teile mit „ · “, Satz zum Zusammenführen, bei Einstellungen der Schalter „Einstellungen ersetzen“, Standard aus), dann „Übernehmen“ · „Abbrechen“ (gleichrangig); erst „Übernehmen“ schreibt, Erfolg als Label von „Importieren“ (MUSTER-01). Die Vorschau lebt nur im Speicher des Bildschirms (nach dem Drehen neu wählen); „Beim Handywechsel?“ als `DisclosureToggle`, Zeile „Logbuch“ mit der Zahl der Sitzungen und dem Papierkorb (zweistufig, MUSTER-05), darunter die Schalter „Serie zeigen“ (`ToggleRow`, Standard an; aus: das Logbuch nennt keine Tage in Folge – der Verlauf in „Meins“ zeigt die Serie ohnehin nicht) und „Befinden am Ende fragen“ (an, solange die Reihe noch nie angeboten wurde; [session.md](session.md), „Befinden am Ende“).
-- Stimmen-Katalog im `DisclosureToggle` „Stimmen zeigen“ (gesperrt während eines Downloads); Fehler inline mit nächstem Schritt (`VoiceFailure` NETWORK/STORAGE/DAMAGED/OTHER, MUSTER-04); der Katalog rät vorab zum WLAN.
-- Ansage und Fokus der Stimmen-Zeile (`VoiceRow`): Der Untertitel ist die eine Live-Region der Zeile und sagt jeden Zustandswechsel einmal an – Start („lädt …“), Entpacken, „geladen“, Fehler, Abbrechen –, ohne Prozentwerte (den Fortschritt liest TalkBack am Kreis). Verschwinden Laden, Abbrechen oder Löschen unter dem Fokus (Tastatur, D-Pad, laufender Bedienungshilfe-Dienst), geht er auf den Knopf, der an ihre Stelle tritt: Abbrechen beim Laden, Laden nach Abbrechen, Löschen oder Fehler (A11Y-04, A11Y-07).
-- `SettingsRoute(focusMeditation, showVoices)` öffnet die Seite an der Meditations-Karte mit aufgeklapptem Katalog („Stimme laden ›“ aus dem Bottom Sheet der Meditation).
+Gegliedert nach der Frage der Person (Seitenkonzept 2026-11-26, Entscheidung S7, umgesetzt 2026-11-27). Jede Gruppe hat einen Kopf (`SectionHeader`, klebt oben, Ebene 1); der erste ohne Rand darüber (§4.3 Push). Nur selten Genutztes steht hier, Kataloge haben eigene Seiten, Zerstörendes steht zuletzt.
+
+```
+‹ Einstellungen
+Während der Übung                 ← Gruppenkopf, klebt
+┌ Klang ──────────────────┐       Karte mit Titel (Unterteilung der Gruppe)
+│ Lautstärke · Gong-Nachhall │
+└──────────────────────────┘
+┌ Atemübung ──────────────┐       Ton (+ Zäsur beim Dauerton), Phasen ansagen, Vibration
+│ … Danach in die Stille · Sicherheitshinweis │      (+ Welle), Danach in die Stille, Sicherheitshinweis
+└──────────────────────────┘
+┌ Anzeige der Atemübung ──┐       Ausblenden, Ring, Sekunden, nächste Phase, Nachklang
+Meditation                        ← Kopf + ein Satz, wofür die Gruppe gilt
+┌ Ausblenden · Ring · Zeit ┐      Karte ohne Titel
+┌ Stimme der Sprachanleitung ›  Thorsten ┐   NavCard → Seite „Stimmen“
+Erinnerung
+┌ Ans Atmen erinnern (+ Uhrzeit, Tage) ┐
+Logbuch & Befinden
+┌ Befinden am Ende fragen · Serie zeigen · Logbuch (n Sitzungen), Papierkorb ┐
+Sicherung                          ← Kopf + „Alles bleibt auf deinem Gerät …“
+┌ Exportieren · Importieren, Vorschau, Hinweis, „Beim Handywechsel?“ ┐
+Über Atemkraft ›                   NavCard
+(Entwicklung, nur Debug-Build)
+```
+
+- **Während der Übung:** Karten „Klang“ (gilt für beide Sitzungsarten), „Atemübung“ und „Anzeige der Atemübung“ wie bisher. „Phasen ansagen“ nach dem Ton (aus ab Werk, [session.md](session.md#klang)); „Vibration als Welle“ nur bei eingeschalteter Vibration. „Danach in die Stille“ ist der Startwert jeder Übung, der Hinweis sagt das in einem Satz (je Übung im Blatt „Anpassen“). „Wie funktioniert das?“ beim Dauerton nennt das Prinzip ohne Markennamen (S-23 erledigt: die Quelle RESPeRATE war ein Patent, kein Studienzitat, und trug ein Wirkversprechen).
+- **Meditation:** Karte ohne Titel mit „Automatisch ausblenden“ (Hinweis verweist auf die Atemübung), „Fortschrittsring“, „Zeit im Kreis“; darunter `NavCard` „Stimme der Sprachanleitung ›“ mit dem Zustand (gewählte Stimme, „Eine Stimme lädt …“, „Keine Stimme gewählt“, „Noch keine Stimme geladen“). `SettingsRoute(focusMeditation)` springt vom Zahnrad der Meditation direkt zu diesem Gruppenkopf.
+- **Seite „Stimmen“** (`VoicesRoute`, `VoicesScreen`, Typ Liste): oben der Satz zur Herkunft vor dem ersten „Laden“ (SEC-NET-02), darunter der Katalog in einer Karte (`VoiceRow`: Vorhören → Laden → Wählen/Löschen, mehrere behaltbar). Einstiege: die Zeile in den Einstellungen und „Stimme laden ›“ im Blatt „Klang & Stimme“.
+- **Erinnerung:** Schalter „Ans Atmen erinnern“ (`ToggleRow`, aus ab Werk); an: `Stepper` „Uhrzeit“ in Viertelstunden (sichtbar „08:15“, gesprochen „8:15 Uhr“) und „Tage“ als `FilterChipFlow` aus `TonalChip`s „Mo“ … „So“ (der letzte gewählte Tag bleibt). Beim Einschalten fragt Android ab 13 einmal nach der Benachrichtigung; abgelehnt oder in Android aus, sagt der Hinweis das. Ein Tipp auf die Erinnerung öffnet die zuletzt geübte Übung (`OPEN_LAST`, ohne Logbuch die Startseite). Planung `playback/ReminderScheduler` (JobScheduler, Fenster 15 min, nichts nach drei Stunden Verspätung), Ausführung `ReminderJobService`.
+- **Logbuch & Befinden:** „Befinden am Ende fragen“ ([session.md](session.md), „Befinden am Ende“), „Serie zeigen“ (Standard an; aus: das Logbuch nennt keine Tage in Folge), zuletzt die Zeile „Logbuch“ mit der Zahl der Sitzungen und dem Papierkorb (zweistufig, MUSTER-05). Geöffnet wird das Logbuch im Tab „Meins“.
+- **Sicherung:** Exportieren · Importieren (`AppOutlinedButton` in `AdaptiveButtonRow`; Datei `atemkraft-sicherung-<datum>.json` mit Kreationen, Logbuch samt Befinden, „Tut mir gut“ und Einstellungen ohne Gerätespezifisches, `PatternTransferService`). Nach dem Wählen einer Datei eine Vorschau in der Karte („In der Datei“, Satz zum Zusammenführen, bei Einstellungen „Einstellungen ersetzen“, Standard aus), dann „Übernehmen“ · „Abbrechen“; erst „Übernehmen“ schreibt (MUSTER-01). „Beim Handywechsel?“ als `DisclosureToggle`.
+- **Über Atemkraft** als `NavCard`. **Nur im Debug-Build** (`BuildConfig.DEBUG`, `SettingsScreen(devPages = …)`): „Atemlehre (alt) ›“ und „Pranayama (alt) ›“ zu den früheren Einzelseiten der Lehre (Entscheidung S8).
+- Ansage und Fokus der Stimmen-Zeile (`VoiceRow`): Der Untertitel ist die eine Live-Region der Zeile und sagt jeden Zustandswechsel einmal an, ohne Prozentwerte. Verschwinden Laden, Abbrechen oder Löschen unter dem Fokus, geht er auf den Knopf, der an ihre Stelle tritt (A11Y-04, A11Y-07). Fehler inline mit nächstem Schritt (`VoiceFailure`, MUSTER-04).
 
 ## Prüfung
 
-`ScreenshotTest` (`05_einstellungen_daten` mit allen längsten Varianten, `05_einstellungen_erinnerung` mit Uhrzeit und Tagen; Gates samt ANATOMIE für `ToggleRow` und `Stepper`), manuell R-TEXT, R-A11Y (Download-Status, Fokus beim Löschen).
+`ScreenshotTest` (`05_einstellungen_daten` mit allen längsten Varianten, `05_einstellungen_erinnerung` mit Uhrzeit und Tagen, `05_stimmen` mit geladener und ungeladenen Stimmen; Gates samt ANATOMIE für `ToggleRow` und `Stepper`), manuell R-TEXT, R-A11Y (Download-Status, Fokus beim Löschen).

@@ -92,6 +92,7 @@ import app.atemkraft.ui.settings.NoOpSettingsActions
 import app.atemkraft.ui.settings.PatternTransfer
 import app.atemkraft.ui.settings.SettingsScreen
 import app.atemkraft.ui.settings.SettingsUiState
+import app.atemkraft.ui.settings.VoicesScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -294,9 +295,14 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     fun pages() {
         snap("04_logbuch") { Logbook() }
         snap("05_einstellungen_daten", prepare = {
-            compose.onNodeWithText(app.getString(R.string.settings_voice_show)).performClick()
+            // Beide Anzeige-Karten aufgeklappt, damit die Gates jeden Schalter sehen.
+            compose.onAllNodesWithText(app.getString(R.string.settings_display_more)).fetchSemanticsNodes().indices.forEach {
+                compose.onAllNodesWithText(app.getString(R.string.settings_display_more))[it].performClick()
+            }
             compose.onNodeWithText(app.getString(R.string.settings_data_transfer_more)).performClick()
         }) { Settings() }
+        // Seite „Stimmen“: eine Stimme geladen, die übrigen zum Laden (längste Zeilen).
+        snap("05_stimmen") { VoicesScreen(state = settingsState(ReminderSettings()), actions = NoOpSettingsActions, onBack = {}) }
         // Erinnerung an: Uhrzeit (breiteste Ziffern) und alle Wochentage als Chips, einer abgewählt.
         snap("05_einstellungen_erinnerung") {
             Settings(ReminderSettings(enabled = true, minuteOfDay = 20 * 60 + 45, days = DayOfWeek.entries.toSet() - DayOfWeek.SUNDAY))
@@ -336,23 +342,25 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         )
     }
 
+    private fun settingsState(reminder: ReminderSettings) = SettingsUiState(
+        reminder = reminder,
+        soundMode = SoundMode.entries.first(),
+        transition = TransitionEmphasis.entries.first(),
+        volume = ToneVolume.entries.first(),
+        haptics = true,
+        showSafetyWarning = true,
+        gongLong = false,
+        voiceStates = VoiceCatalog.all.mapIndexed { i, v -> v.id to if (i == 0) VoiceDownloadState.Downloaded else VoiceDownloadState.NotDownloaded }.toMap(),
+        activeVoiceId = null,
+        piperEngineReady = true,
+        settingsResetPending = true,
+        logCount = 0,
+    )
+
     @Composable
     private fun Settings(reminder: ReminderSettings = ReminderSettings()) {
         SettingsScreen(
-            state = SettingsUiState(
-                reminder = reminder,
-                soundMode = SoundMode.entries.first(),
-                transition = TransitionEmphasis.entries.first(),
-                volume = ToneVolume.entries.first(),
-                haptics = true,
-                showSafetyWarning = true,
-                gongLong = false,
-                voiceStates = VoiceCatalog.all.mapIndexed { i, v -> v.id to if (i == 0) VoiceDownloadState.Downloaded else VoiceDownloadState.NotDownloaded }.toMap(),
-                activeVoiceId = null,
-                piperEngineReady = true,
-                settingsResetPending = true,
-                logCount = 0,
-            ),
+            state = settingsState(reminder),
             actions = NoOpSettingsActions,
             onOpenAbout = {},
             onBack = {},

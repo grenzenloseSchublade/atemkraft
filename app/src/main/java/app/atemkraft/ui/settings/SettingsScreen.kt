@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -62,7 +61,6 @@ import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.domain.TransitionEmphasis
 import app.atemkraft.domain.VoiceCatalog
-import app.atemkraft.domain.VoiceSpec
 import app.atemkraft.ui.components.AdaptiveButtonRow
 import app.atemkraft.ui.components.AppOutlinedButton
 import app.atemkraft.ui.components.BodyText
@@ -74,8 +72,11 @@ import app.atemkraft.ui.components.HintText
 import app.atemkraft.ui.components.NavCard
 import app.atemkraft.ui.components.PushScaffold
 import app.atemkraft.ui.components.ReferenceItem
+import app.atemkraft.ui.components.SectionHeader
 import app.atemkraft.ui.components.SegmentedChoiceRow
 import app.atemkraft.ui.components.Stepper
+import app.atemkraft.ui.components.Sticky
+import app.atemkraft.ui.components.StickyHeader
 import app.atemkraft.ui.components.SubLabel
 import app.atemkraft.ui.components.ToggleRow
 import app.atemkraft.ui.components.TonalChip
@@ -88,11 +89,13 @@ import kotlinx.coroutines.flow.first
 import java.time.DayOfWeek
 
 /**
- * Einstellungen: Klang (beide Sitzungsarten), Atemübung (Ton, Vibration, „Danach in die Stille“,
- * Sicherheitshinweis), Anzeige der Atemübung, Meditation, Erinnerung und Daten, unten Über. Atemlehre und
- * Begriffe stehen seit 2026-10-23 im Tab „Lernen“.
+ * Einstellungen, gegliedert nach der Frage der Person (Seitenkonzept 2026-11-26, S7): „Während der
+ * Übung“ (Klang, Atemübung, Anzeige), „Meditation“ (Anzeige, Stimme als eine Zeile zur Seite
+ * „Stimmen“), „Erinnerung“, „Logbuch & Befinden“ (die Schalter dort, wo sie wirken, Leeren
+ * zuletzt), „Sicherung“, unten „Über“. Die Gruppenköpfe kleben ([StickyHeader]); Kataloge stehen auf
+ * eigenen Seiten. Atemlehre und Begriffe stehen im Tab „Lernen“.
  *
- * Texte nach einem Muster (STYLEGUIDE TEXT-15): Kartentitel, optional ein Satz, wofür die Karte
+ * Texte nach einem Muster (STYLEGUIDE TEXT-15): Kopf der Gruppe, optional ein Satz, wofür sie
  * gilt; je Einstellung der Name und darunter höchstens ein erklärender Satz, nur wenn er etwas
  * hinzufügt; Auswahlreihen mit Unterüberschrift darüber und dem Satz darunter. Nichts doppelt.
  */
@@ -104,21 +107,18 @@ fun SettingsScreen(
     onBack: () -> Unit,
     transfer: PatternTransfer = PatternTransfer.Idle,
     focusMeditation: Boolean = false,
-    showVoices: Boolean = false,
+    onOpenVoices: () -> Unit = {},
     devPages: DevPages? = null,
 ) {
     val scrollState = rememberScrollState()
-    val columns = rememberTrailingColumns()
-    // Vom Meditations-Tab aus geöffnet: einmal direkt zur Meditations-Karte springen. Gemerkt
-    // (rememberSaveable), damit die Rückkehr aus Glossar/Über die Scroll-Position nicht überschreibt.
-    var meditationCardY by remember { mutableIntStateOf(-1) }
-    val topMarginPx = with(LocalDensity.current) { Dimens.CardPadding.roundToPx() }
+    // Vom Meditations-Tab aus geöffnet: einmal direkt zur Gruppe „Meditation“ springen. Gemerkt
+    // (rememberSaveable), damit die Rückkehr aus „Stimmen“ oder „Über“ die Scroll-Position nicht überschreibt.
+    var meditationGroupY by remember { mutableIntStateOf(-1) }
     var focusDone by rememberSaveable { mutableStateOf(!focusMeditation) }
     LaunchedEffect(focusDone) {
         if (focusDone) return@LaunchedEffect
-        val y = snapshotFlow { meditationCardY }.first { it >= 0 }
-        // Etwas Luft über der Karte, damit sie nicht an der Oberkante klebt.
-        scrollState.scrollTo((y - topMarginPx).coerceAtLeast(0))
+        val y = snapshotFlow { meditationGroupY }.first { it >= 0 }
+        scrollState.scrollTo(y.coerceAtLeast(0))
         focusDone = true
     }
     // Nach einer beschädigten Einstellungsdatei einmal melden: Der Hinweis bleibt für diesen
@@ -130,8 +130,8 @@ fun SettingsScreen(
             actions.acknowledgeSettingsReset()
         }
     }
-    // Kopf fest über der Scroll-Fläche: Nach dem Sprung zur Meditations-Karte bliebe der Pfeil
-    // sonst außerhalb des Bildes (einziger sichtbarer Weg zurück).
+    // Kopf fest über der Scroll-Fläche: Nach dem Sprung zur Meditation bliebe der Pfeil sonst
+    // außerhalb des Bildes (einziger sichtbarer Weg zurück).
     PushScaffold(onBack = onBack, title = stringResource(R.string.settings_title), scrollState = scrollState) {
         if (showResetNotice) {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -140,36 +140,37 @@ fun SettingsScreen(
             Spacer(Modifier.height(Dimens.SectionGap))
         }
 
-        // Die Kartentitel sind die Köpfe dieser Seite und gehen reihum durch den Ring, ohne
-        // Bedeutung (FARBE-07): Klang 0, Atemübung 1, Anzeige der Atemübung 2, Meditation 3,
-        // Daten 4.
+        GroupHeading(stringResource(R.string.settings_group_session), key = "session", first = true)
         TonCard(state.volume, actions::setVolume, state.gongLong, actions::setGongLong, actions::previewGong)
-
         Spacer(Modifier.height(Dimens.ListGap))
         BreathCard(state, actions)
-
         Spacer(Modifier.height(Dimens.ListGap))
         SessionDisplayCard(state.sessionDisplay, actions)
 
+        GroupHeading(
+            stringResource(R.string.settings_meditation_title),
+            key = "meditation",
+            intro = stringResource(R.string.settings_meditation_intro),
+            modifier = Modifier.onPlaced { meditationGroupY = it.positionInParent().y.toInt() },
+        )
+        MeditationDisplayCard(state.meditationDisplay, actions)
         Spacer(Modifier.height(Dimens.ListGap))
-        // Box nur als Messpunkt für den Sprung aus dem Meditations-Tab.
-        Box(Modifier.onPlaced { meditationCardY = it.positionInParent().y.toInt() }) {
-            MeditationCard(
-                state.voiceStates, state.activeVoiceId, state.piperEngineReady,
-                actions::sampleVoice, actions::downloadVoice, actions::selectVoice, actions::deleteVoice,
-                columns,
-                catalogInitiallyExpanded = showVoices,
-                display = { MeditationDisplayRows(state.meditationDisplay, actions) },
-            )
-        }
+        NavCard(
+            title = stringResource(R.string.settings_voice),
+            hint = voiceStatus(state.voiceStates, state.activeVoiceId, state.piperEngineReady),
+            onClick = onOpenVoices,
+        )
 
-        Spacer(Modifier.height(Dimens.ListGap))
+        GroupHeading(stringResource(R.string.settings_reminder_title), key = "reminder")
         ReminderCard(state.reminder, actions)
 
-        Spacer(Modifier.height(Dimens.ListGap))
-        DataCard(transfer, state, actions)
+        GroupHeading(stringResource(R.string.settings_group_log), key = "log")
+        LogCard(state, actions)
 
-        Spacer(Modifier.height(Dimens.ListGap))
+        GroupHeading(stringResource(R.string.settings_data_backup), key = "backup", intro = stringResource(R.string.settings_data_intro))
+        BackupCard(transfer)
+
+        Spacer(Modifier.height(Dimens.SectionGap))
         NavCard(title = stringResource(R.string.settings_about_entry), onClick = onOpenAbout)
 
         // Nur im Debug-Build (der Aufrufer reicht [devPages] nur dann herein): die früheren
@@ -179,6 +180,35 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(Dimens.SectionGap))
         HintText(stringResource(R.string.settings_about))
+    }
+}
+
+/**
+ * Kopf einer Gruppe der Einstellungen: [SectionHeader] (Überschrift, weiß), klebt oben, solange die
+ * Gruppe im Bild ist (Ebene 1, [key] eindeutig auf der Seite). Der erste Kopf der Seite steht ohne
+ * Rand darüber ([first], §4.3 Push: `headerTop = 0`). [intro]: ein Satz, wofür die Gruppe gilt.
+ */
+@Composable
+private fun GroupHeading(title: String, key: String, modifier: Modifier = Modifier, first: Boolean = false, intro: String? = null) {
+    Column(modifier) {
+        StickyHeader(Sticky(key = "settings-$key", level = 1)) {
+            SectionHeader(title = title, top = if (first) 0.dp else Dimens.SectionHeaderTop)
+        }
+        if (intro != null) HintText(intro)
+        Spacer(Modifier.height(Dimens.HeaderGap))
+    }
+}
+
+/** Kurzer Zustand der Stimme für die Zeile „Stimme der Sprachanleitung ›“: gewählte Stimme oder keine. */
+@Composable
+private fun voiceStatus(voiceStates: Map<String, VoiceDownloadState>, activeVoiceId: String?, piperEngineReady: Boolean): String {
+    val active = VoiceCatalog.all.firstOrNull { it.id == activeVoiceId && voiceStates[it.id] is VoiceDownloadState.Downloaded }
+    return when {
+        active != null && piperEngineReady -> active.displayName
+        active != null -> active.displayName + DOT_SEPARATOR + stringResource(R.string.settings_speech_pack_preparing)
+        voiceStates.values.any { it is VoiceDownloadState.Downloading } -> stringResource(R.string.settings_voice_downloading_short)
+        voiceStates.values.any { it is VoiceDownloadState.Downloaded } -> stringResource(R.string.settings_voice_none_chosen)
+        else -> stringResource(R.string.settings_voice_none_installed)
     }
 }
 
@@ -206,22 +236,16 @@ private fun DevCard(pages: DevPages) {
 }
 
 /**
- * Daten: die Sicherung „alles“ (Kreationen, Logbuch samt Befinden, „Tut mir gut“, Einstellungen)
- * als Datei schreiben und wieder einlesen, mit Vorschau vor dem Übernehmen (Storage Access
- * Framework, keine Berechtigung, keine Cloud), der Handywechsel als Aufklapper; unten die
- * Zahl der Logbuch-Sitzungen mit Papierkorb, zweistufig (MUSTER-05), und der Schalter „Serie
- * zeigen“ (Tage in Folge in Verlauf und Logbuch; Auswertung 2026-10-24 – passt zu „Atem ist keine
- * Zahl“: wer die Zählung nicht will, schaltet sie ab) und „Befinden am Ende fragen“ (das Wort am
- * Eintrag, SEC-LEGAL-04; „Logbuch leeren“ löscht es mit).
+ * Sicherung: „alles“ (Kreationen, Logbuch samt Befinden, „Tut mir gut“, Einstellungen) als Datei
+ * schreiben und wieder einlesen, mit Vorschau vor dem Übernehmen (Storage Access Framework, keine
+ * Berechtigung, keine Cloud); der Handywechsel als Aufklapper.
  */
 @Composable
-private fun DataCard(transfer: PatternTransfer, state: SettingsUiState, actions: SettingsActions) {
+private fun BackupCard(transfer: PatternTransfer) {
     var transferInfoExpanded by rememberSaveable { mutableStateOf(false) }
-    SettingsCard(stringResource(R.string.settings_data_title), intro = stringResource(R.string.settings_data_intro)) {
-        SubLabel(stringResource(R.string.settings_data_backup))
-        Spacer(Modifier.height(Dimens.GapSmall))
-        // Kurze Labels, damit beide gleich breit nebeneinander passen; worum es geht, sagt die
-        // Unterüberschrift darüber. Passen sie nicht, stehen sie untereinander (LAYOUT-03).
+    SettingsCard {
+        // Kurze Labels, damit beide gleich breit nebeneinander passen; worum es geht, sagt der
+        // Gruppenkopf darüber. Passen sie nicht, stehen sie untereinander (LAYOUT-03).
         AdaptiveButtonRow(modifier = Modifier.fillMaxWidth(), spacing = Dimens.GapSmall) {
             DataButton(transfer.exportLabel ?: stringResource(R.string.settings_data_export), transfer.export)
             DataButton(transfer.importLabel ?: stringResource(R.string.settings_data_import), transfer.import)
@@ -238,15 +262,33 @@ private fun DataCard(transfer: PatternTransfer, state: SettingsUiState, actions:
         transfer.preview?.let { BackupPreviewBlock(it, transfer) }
         Spacer(Modifier.height(Dimens.GapTiny))
         HintText(stringResource(R.string.settings_data_hint))
-        // Wie „Wie funktioniert das?“ in der Atmen-Karte: Der lange Hinweis steht erst auf Wunsch da.
+        // Wie „Wie funktioniert das?“ beim Ton: Der lange Hinweis steht erst auf Wunsch da.
         DisclosureToggle(
             text = stringResource(R.string.settings_data_transfer_more),
             expanded = transferInfoExpanded,
             onToggle = { transferInfoExpanded = !transferInfoExpanded },
         )
         if (transferInfoExpanded) BodyText(stringResource(R.string.settings_data_transfer_hint))
-        HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.GapSmall), color = DividerSubtle)
-        LogRow(state.logCount, actions::clearLog)
+    }
+}
+
+/**
+ * Logbuch & Befinden: die Schalter, die Logbuch und Ende steuern, dort, wo man sie sucht –
+ * „Befinden am Ende fragen“ (das Wort am Eintrag, SEC-LEGAL-04) und „Serie zeigen“ (Tage in Folge;
+ * passt zu „Atem ist keine Zahl“: wer die Zählung nicht will, schaltet sie ab); zuletzt das
+ * Zerstörende: die Zeile „Logbuch“ mit der Zahl der Sitzungen und dem Papierkorb, zweistufig
+ * (MUSTER-05; „Logbuch leeren“ löscht die Befinden-Wörter mit).
+ */
+@Composable
+private fun LogCard(state: SettingsUiState, actions: SettingsActions) {
+    SettingsCard {
+        ToggleRow(
+            label = stringResource(R.string.settings_ask_feeling),
+            checked = state.askFeeling,
+            onCheckedChange = actions::setAskFeeling,
+            hint = stringResource(R.string.settings_ask_feeling_hint),
+        )
+        HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.GapTiny), color = DividerSubtle)
         ToggleRow(
             label = stringResource(R.string.settings_show_streak),
             checked = state.showStreak,
@@ -254,12 +296,7 @@ private fun DataCard(transfer: PatternTransfer, state: SettingsUiState, actions:
             hint = stringResource(R.string.settings_show_streak_hint),
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.GapTiny), color = DividerSubtle)
-        ToggleRow(
-            label = stringResource(R.string.settings_ask_feeling),
-            checked = state.askFeeling,
-            onCheckedChange = actions::setAskFeeling,
-            hint = stringResource(R.string.settings_ask_feeling_hint),
-        )
+        LogRow(state.logCount, actions::clearLog)
     }
 }
 
@@ -276,7 +313,7 @@ private fun ReminderCard(reminder: ReminderSettings, actions: SettingsActions) {
     var allowed by remember { mutableStateOf(notificationsAllowed(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { allowed = notificationsAllowed(context) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = notificationsAllowed(context) }
-    SettingsCard(stringResource(R.string.settings_reminder_title), titleGap = Dimens.GapTiny) {
+    SettingsCard {
         ToggleRow(
             label = stringResource(R.string.settings_reminder_toggle),
             checked = reminder.enabled,
@@ -498,7 +535,7 @@ private fun BreathCard(state: SettingsUiState, actions: SettingsActions) {
                 // der Umschalter benennt den Inhalt schon (wie die Detailseite).
                 BodyText(stringResource(R.string.settings_sound_hint))
                 Spacer(Modifier.height(Dimens.GapSmall))
-                listOf(Refs.respeRate, Refs.shaffer2020, Refs.zaccaro2018).forEach { ref ->
+                listOf(Refs.shaffer2020, Refs.zaccaro2018).forEach { ref ->
                     ReferenceItem(ref)
                     Spacer(Modifier.height(Dimens.GapTiny))
                 }
@@ -565,11 +602,22 @@ private fun BreathCard(state: SettingsUiState, actions: SettingsActions) {
 
 /**
  * Was die laufende Atem-Session zeigt; alles abschaltbar für eine möglichst ruhige Ansicht. Die
- * Erklärungen stehen hier; die gleichnamigen Schalter der Meditation verweisen nur darauf.
+ * Erklärungen stehen hier; die gleichnamigen Schalter der Meditation verweisen nur darauf. Selten
+ * geändert, darum zugeklappt: „Einzeln einstellen“ mit der Zahl der eingeschalteten Anzeigen
+ * (Seitenkonzept 2026-11-26: nur selten Genutztes, die Seite kurz).
  */
 @Composable
 private fun SessionDisplayCard(display: SessionDisplay, actions: SettingsActions) {
-    SettingsCard(stringResource(R.string.settings_display_title), titleGap = Dimens.GapTiny) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val on = listOf(display.autoCalm, display.showProgress, display.showSeconds, display.showNextPhase, display.afterglow)
+    SettingsCard(stringResource(R.string.settings_display_title), titleGap = 0.dp) {
+        DisclosureToggle(
+            text = stringResource(R.string.settings_display_more),
+            expanded = expanded,
+            onToggle = { expanded = !expanded },
+            note = pluralStringResource(R.plurals.settings_display_count, on.count { it }, on.count { it }, on.size),
+        )
+        if (!expanded) return@SettingsCard
         ToggleRow(
             label = stringResource(R.string.settings_auto_calm),
             checked = display.autoCalm,
@@ -608,13 +656,22 @@ private fun SessionDisplayCard(display: SessionDisplay, actions: SettingsActions
 }
 
 /**
- * Was die laufende Meditation zeigt; wie bei der Atemübung alles abschaltbar. Ausblenden und
+ * Was die laufende Meditation zeigt; wie bei der Atemübung alles abschaltbar und zugeklappt. Ausblenden und
  * Fortschrittsring wirken wie dort und werden nicht ein zweites Mal erklärt: Der Hinweis unter
  * „Automatisch ausblenden“ verweist auf die Atemübung, der Ring braucht keinen.
  */
 @Composable
-private fun MeditationDisplayRows(display: MeditationDisplay, actions: SettingsActions) {
-    Column {
+private fun MeditationDisplayCard(display: MeditationDisplay, actions: SettingsActions) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val on = listOf(display.autoCalm, display.showProgress, display.showTime)
+    SettingsCard(stringResource(R.string.settings_med_display_title), titleGap = 0.dp) {
+        DisclosureToggle(
+            text = stringResource(R.string.settings_display_more),
+            expanded = expanded,
+            onToggle = { expanded = !expanded },
+            note = pluralStringResource(R.plurals.settings_display_count, on.count { it }, on.count { it }, on.size),
+        )
+        if (!expanded) return@SettingsCard
         ToggleRow(
             label = stringResource(R.string.settings_auto_calm),
             checked = display.autoCalm,
@@ -638,106 +695,26 @@ private fun MeditationDisplayRows(display: MeditationDisplay, actions: SettingsA
 }
 
 /**
- * Meditation: was die laufende Meditation zeigt und die Stimme der Sprachanleitung. Den
- * Gong-Abstand wählt seit 2026-10-24 das Blatt „Klang & Stimme“ im Tab bei „alle … min“ – dort,
- * wo man ihn sucht. [catalogInitiallyExpanded]: aus „Stimme laden ›“ geöffnet, Katalog offen.
- */
-@Composable
-private fun MeditationCard(
-    voiceStates: Map<String, VoiceDownloadState>,
-    activeVoiceId: String?,
-    piperEngineReady: Boolean,
-    onSampleVoice: (VoiceSpec) -> Unit,
-    onDownloadVoice: (String) -> Unit,
-    onSelectVoice: (String?) -> Unit,
-    onDeleteVoice: (String) -> Unit,
-    columns: TrailingColumns,
-    catalogInitiallyExpanded: Boolean,
-    display: @Composable () -> Unit,
-) {
-    SettingsCard(stringResource(R.string.settings_meditation_title), intro = stringResource(R.string.settings_meditation_intro), titleGap = Dimens.GapTiny) {
-        display()
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.GapSmall), color = DividerSubtle)
-        // Zugeklappt nur die aktive Stimme; der Katalog klappt darunter auf (Umschalter wie „Wie
-        // funktioniert das?“). Solange eine Stimme lädt, bleibt er offen, damit Fortschritt und
-        // Abbrechen im Bild bleiben.
-        var catalogExpanded by rememberSaveable { mutableStateOf(catalogInitiallyExpanded) }
-        val downloading = voiceStates.values.any { it is VoiceDownloadState.Downloading }
-        val showCatalog = catalogExpanded || downloading
-        val active = VoiceCatalog.all.firstOrNull { it.id == activeVoiceId && voiceStates[it.id] is VoiceDownloadState.Downloaded }
-        SubLabel(stringResource(R.string.settings_voice))
-        // Bleibt auch aufgeklappt stehen: Verschwände die Zeile, spränge der Umschalter beim
-        // Tippen eine Zeile nach oben, weg vom Finger (Nutzer 2026-10-20) – wie der Teaser von
-        // „Klang & Stimme“ in der Meditation.
-        HintText(
-            when {
-                active != null && piperEngineReady -> active.displayName
-
-                active != null -> active.displayName + DOT_SEPARATOR + stringResource(R.string.settings_speech_pack_preparing)
-
-                else -> stringResource(
-                    if (voiceStates.values.any { it is VoiceDownloadState.Downloaded }) {
-                        R.string.settings_voice_none_chosen
-                    } else {
-                        R.string.settings_voice_none_installed
-                    },
-                )
-            },
-        )
-        DisclosureToggle(
-            text = stringResource(if (showCatalog) R.string.settings_voice_hide else R.string.settings_voice_show),
-            expanded = showCatalog,
-            onToggle = { catalogExpanded = !showCatalog },
-            enabled = !downloading,
-        )
-        if (showCatalog) {
-            // Quelle vor dem ersten „Laden“ (SECURITY SEC-NET-02).
-            HintText(stringResource(R.string.settings_voice_catalog_hint))
-            Spacer(Modifier.height(Dimens.GapTiny))
-
-            // Stimmen-Katalog: pro Stimme Vorhören → Laden → Wählen/Löschen. Mehrere behaltbar.
-            VoiceCatalog.all.forEachIndexed { index, spec ->
-                if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.GapHairline), color = DividerSubtle)
-                // key: Der Bestätigungszustand des Löschens gehört zur Stimme, nicht zur Position.
-                key(spec.id) {
-                    VoiceRow(
-                        spec = spec,
-                        state = voiceStates[spec.id] ?: VoiceDownloadState.NotDownloaded,
-                        active = spec.id == activeVoiceId,
-                        engineReady = piperEngineReady,
-                        columns = columns,
-                        onSample = { onSampleVoice(spec) },
-                        onDownload = { onDownloadVoice(spec.id) },
-                        onSelect = { onSelectVoice(spec.id) },
-                        onDelete = { onDeleteVoice(spec.id) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Eine Karte der Einstellungen: Titel über [CardHeader] (Anatomie §4.5, Überschrift für TalkBack) in
- * `onSurface` (FARBE-07: Köpfe weiß),
- * direkt darunter optional [intro] (ein Satz, wofür die Karte gilt – nur, wo er etwas hinzufügt,
- * wie der Hinweis einer [NavCard]), nach [titleGap] der Inhalt; Polster `CardPadding`. [titleGap]
- * ist `GapTiny`, wo der Inhalt mit einer Zeile beginnt, die sich selbst polstert (Schalter), sonst
- * `GapSmall`.
+ * Eine Karte der Einstellungen. Mit [title] unterteilt sie eine Gruppe (etwa „Klang“ unter „Während
+ * der Übung“): Titel über [CardHeader] (Anatomie §4.5, Überschrift für TalkBack, `onSurface`,
+ * FARBE-07), darunter optional [intro] (ein Satz, wofür die Karte gilt), nach [titleGap] der Inhalt
+ * – `GapTiny`, wo er mit einer Zeile beginnt, die sich selbst polstert (Schalter), sonst `GapSmall`.
+ * Ohne Titel trägt der Gruppenkopf darüber den Namen und die Karte nur den Inhalt. Polster `CardPadding`.
  */
 @Composable
 private fun SettingsCard(
-    title: String,
+    title: String? = null,
     titleGap: Dp = Dimens.GapSmall,
     intro: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(Dimens.CardPadding)) {
-            CardHeader(title = title, heading = true)
-            if (intro != null) HintText(intro)
-            Spacer(Modifier.height(titleGap))
+            if (title != null) {
+                CardHeader(title = title, heading = true)
+                if (intro != null) HintText(intro)
+                Spacer(Modifier.height(titleGap))
+            }
             content()
         }
     }

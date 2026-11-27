@@ -342,7 +342,7 @@
 
     <!-- Erweiterte Einstellungen -->
     <string name="settings_safety">Sicherheitshinweis immer zeigen</string>
-    <string name="settings_safety_hint">Erscheint vor jedem Start einer intensiven Übung. Aus: je Übung nur, bis du ihn dort einmal bestätigt hast.</string>
+    <string name="settings_safety_hint">Aus: je Übung nur, bis du ihn einmal bestätigt hast.</string>
     <string name="glossary_title">Begriffe</string>
     <string name="glossary_intro">Fachwörter aus den Übungen, kurz erklärt; ein Tipp öffnet die ganze Erklärung.</string>
     <!-- Tab „Lernen“: je Kapitel ein Satz, was drin steht. -->
@@ -425,16 +425,16 @@
     </plurals>
     <string name="about_disclaimer">Mit Quellen, aber keine ärztliche Empfehlung: Quellen stehen je Übung im Detail, Fachbegriffe unter „Begriffe“.</string>
     <string name="settings_next_phase">Nächste Phase</string>
-    <string name="settings_next_phase_hint">Nennt unter dem Kreis die kommende Phase, hilfreich, solange dir ein Muster neu ist.</string>
+    <string name="settings_next_phase_hint">Nennt unter dem Kreis die kommende Phase.</string>
     <string name="settings_silence_after">Danach in die Stille</string>
-    <string name="settings_silence_after_hint">Nach dem Ende beginnt nahtlos die stille Meditation, mit Gong und Stimme wie im Tab „Meditation“ und zunächst so lange wie dort. Hier wählst du nur den Startwert: Je Übung stellst du die Stille unter „Anpassen“ ein, in der Übung schaltest du sie oben mit dem Meditations-Symbol um.</string>
+    <string name="settings_silence_after_hint">Startwert für jede Übung; je Übung wählst du die Stille unter „Anpassen“.</string>
     <string name="settings_afterglow">Nachklang</string>
-    <string name="settings_afterglow_hint">Nach dem Ende atmet der Kreis noch einmal still aus und erlischt, bevor du nachspürst. Ein Tipp überspringt ihn.</string>
+    <string name="settings_afterglow_hint">Der Kreis atmet nach dem Ende still aus; ein Tipp überspringt ihn.</string>
     <!-- Nachklang am Ende einer Atemübung: Name für TalkBack und Aktion des Tipps (überspringt). -->
     <string name="session_afterglow">Nachklang</string>
     <string name="session_afterglow_skip">überspringen</string>
     <string name="settings_auto_calm">Automatisch ausblenden</string>
-    <string name="settings_auto_calm_hint">Titel, Knöpfe und Statusleiste treten nach wenigen Sekunden zurück; ein Tipp neben den Kreis holt sie wieder.</string>
+    <string name="settings_auto_calm_hint">Titel und Knöpfe treten nach wenigen Sekunden zurück.</string>
     <!-- Meditation: dieselbe Wirkung wie bei der Atemübung, dort erklärt (nichts doppelt). -->
     <string name="settings_med_auto_calm_hint">Wie bei der Atemübung.</string>
     <string name="settings_progress">Fortschrittsring</string>
@@ -442,7 +442,7 @@
     <string name="settings_seconds">Sekunden im Kreis</string>
     <string name="settings_med_time">Zeit im Kreis</string>
     <string name="settings_med_time_hint">Restzeit, bei offener Meditation die verstrichene Zeit. Aus: nur der stille Kreis.</string>
-    <string name="settings_seconds_hint">Zählt die Sekunden jeder Phase herunter. Aus: nur das Phasenwort, den Takt gibt der Kreis.</string>
+    <string name="settings_seconds_hint">Aus: nur das Phasenwort, den Takt gibt der Kreis.</string>
     <string name="settings_about">Mit Quellen, aber keine ärztliche Empfehlung.</string>
 
     <!-- Sicherheits-Dialog -->
@@ -604,6 +604,16 @@
 
     <!-- Einstellungen / Cues -->
     <string name="settings_title">Einstellungen</string>
+    <string name="settings_group_session">Während der Übung</string>
+    <string name="settings_group_log">Logbuch &amp; Befinden</string>
+    <string name="settings_voice_downloading_short">Eine Stimme lädt\u00A0…</string>
+    <string name="voices_title">Stimmen</string>
+    <string name="settings_display_more">Einzeln einstellen</string>
+    <plurals name="settings_display_count">
+        <item quantity="one">%1$d von %2$d an</item>
+        <item quantity="other">%1$d von %2$d an</item>
+    </plurals>
+    <string name="settings_med_display_title">Anzeige der Meditation</string>
     <string name="settings_sound_title">Ton</string>
     <string name="sound_mode_off">Aus</string>
     <string name="sound_mode_cues">Töne</string>
@@ -613,7 +623,7 @@
     <string name="sound_mode_cues_hint">Ein kurzer Ton bei jedem Phasenwechsel, am Ende ein Gong.</string>
     <string name="sound_mode_continuous_hint">Ein leiser Ton begleitet den ganzen Atemzug: Er steigt beim Einatmen und sinkt beim Ausatmen.</string>
     <string name="settings_sound_more">Wie funktioniert das?</string>
-    <string name="settings_sound_hint">Klinische Atemtrainer wie RESPeRATE führen den Atem nach demselben Prinzip. Langsames, gleichmäßiges Atmen erhöht in Studien die HRV, die Schwankung zwischen den Herzschlägen (Zaccaro 2018). Eine eigene Wirkung der Tonhöhe ist nicht belegt.</string>
+    <string name="settings_sound_hint">Atemgeräte mit Ton-Führung arbeiten nach demselben Prinzip. Langsames, gleichmäßiges Atmen erhöht in Studien die HRV, die Schwankung zwischen den Herzschlägen (Zaccaro 2018). Eine eigene Wirkung der Tonhöhe ist nicht belegt.</string>
     <string name="emphasis_title">Wechsel betonen</string>
     <string name="emphasis_soft">Sanft</string>
     <string name="emphasis_medium">Mittel</string>
@@ -623,11 +633,11 @@
     <string name="volume_quiet">Leise</string>
     <string name="volume_medium">Mittel</string>
     <string name="volume_loud">Laut</string>
-    <string name="volume_hint">Wie laut Töne und Gongs im Verhältnis zur Medienlautstärke deines Geräts klingen.</string>
+    <string name="volume_hint">Im Verhältnis zur Medienlautstärke deines Geräts.</string>
     <string name="settings_haptics">Vibration</string>
-    <string name="settings_haptics_hint">Vibriert bei jedem Phasenwechsel, auch wenn der Ton aus ist.</string>
+    <string name="settings_haptics_hint">Bei jedem Phasenwechsel, auch ohne Ton.</string>
     <string name="settings_speak_phases">Phasen ansagen</string>
-    <string name="settings_speak_phases_hint">Eine Stimme sagt bei jedem Wechsel kurz „ein“, „halten“ oder „aus“ – statt des Wechseltons, mit der Stimme der Meditation.</string>
+    <string name="settings_speak_phases_hint">Eine Stimme sagt „ein“, „halten“, „aus“ statt des Wechseltons.</string>
     <!-- Ansage der Phasen in der Atemübung (PhaseWord): kurz, ruhig, ohne Satzzeichen gesprochen. -->
     <string name="say_inhale">ein</string>
     <string name="say_inhale_more">noch ein</string>
@@ -635,7 +645,7 @@
     <string name="say_hold">halten</string>
     <string name="say_rest">locker</string>
     <string name="settings_haptic_wave">Vibration als Welle</string>
-    <string name="settings_haptic_wave_hint">Statt eines Impulses je Wechsel schwillt sie beim Einatmen an und klingt beim Ausatmen ab, beim Halten ist sie still.</string>
+    <string name="settings_haptic_wave_hint">Schwillt beim Einatmen an und klingt beim Ausatmen ab.</string>
 
     <!-- Einstellungen · Abschnitts-Titel -->
     <string name="settings_tone_title">Klang</string>
@@ -645,7 +655,6 @@
     <string name="settings_meditation_title">Meditation</string>
     <string name="settings_meditation_intro">Gilt im Tab „Meditation“ und für die Stille nach einer Atemübung.</string>
     <string name="settings_reset_notice">Einstellungen wurden zurückgesetzt, weil ihre Datei beschädigt war. Logbuch, eigene Kreationen und geladene Stimmen sind noch da; wähle hier neu, was du anders hattest.</string>
-    <string name="settings_data_title">Daten</string>
     <string name="settings_data_intro">Alles bleibt auf deinem Gerät; die App hat kein Konto und keine Cloud.</string>
     <string name="settings_data_backup">Sicherung</string>
     <string name="settings_data_hint">Eigene Kreationen, Logbuch, „Tut mir gut“ und Einstellungen in einer Datei; den Speicherort wählst du selbst.</string>
@@ -660,7 +669,7 @@
     <string name="settings_data_clear_log">Logbuch leeren</string>
     <string name="settings_reminder_title">Erinnerung</string>
     <string name="settings_reminder_toggle">Ans Atmen erinnern</string>
-    <string name="settings_reminder_hint">Eine Benachrichtigung zur gewählten Zeit: „Zeit für ein paar Atemzüge?“ Ohne Netz; nichts wird gezählt.</string>
+    <string name="settings_reminder_hint">„Zeit für ein paar Atemzüge?“ zur gewählten Zeit; nichts wird gezählt.</string>
     <!-- Erinnerung an, aber Benachrichtigungen abgelehnt oder in Android ausgeschaltet. -->
     <string name="settings_reminder_blocked">Benachrichtigungen sind für Atemkraft aus. Einschalten kannst du sie in den Android-Einstellungen der App.</string>
     <string name="settings_reminder_time">Uhrzeit</string>
@@ -679,7 +688,7 @@
         <item>Sonntag</item>
     </string-array>
     <string name="settings_ask_feeling">Befinden am Ende fragen</string>
-    <string name="settings_ask_feeling_hint">Am Ende ein Tipp, etwa „ruhiger“ oder „wie vorher“; steht als Wort im Logbuch und wird nie ausgewertet.</string>
+    <string name="settings_ask_feeling_hint">Ein Tipp wie „ruhiger“; steht als Wort im Logbuch, nie ausgewertet.</string>
     <!-- Bestätigungszustand von „Logbuch leeren“ (MUSTER-05), per liveRegion angesagt. -->
     <string name="cd_log_clear_confirm">Logbuch wirklich leeren?</string>
     <string name="data_export_done">✓ Gesichert</string>
@@ -743,8 +752,6 @@
     <string name="settings_voice_catalog_hint">Erst anhören, dann laden und wählen; behalten kannst du mehrere. Ohne gewählte Stimme spricht die Sprachausgabe deines Geräts, sofern sie Deutsch kann. Die Stimmen kommen von GitHub (sherpa-onnx); lade sie am besten im WLAN.</string>
     <string name="settings_voice_none_installed">Noch keine Stimme geladen</string>
     <string name="settings_voice_none_chosen">Keine Stimme gewählt</string>
-    <string name="settings_voice_show">Stimmen zeigen</string>
-    <string name="settings_voice_hide">Stimmen ausblenden</string>
     <string name="settings_voice_active">✓ Aktiv</string>
     <string name="settings_voice_choose">Wählen</string>
     <string name="settings_voice_download">Laden</string>

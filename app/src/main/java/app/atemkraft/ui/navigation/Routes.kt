@@ -37,12 +37,17 @@ object PranayamaRoute
 object ProgramsRoute
 
 /**
- * [focusMeditation]: vom Meditations-Tab geöffnet – springt direkt zur Meditations-Karte.
- * [showVoices]: dazu der Stimmen-Katalog aufgeklappt („Stimme laden ›“ ohne deutsche
- * Sprachausgabe im Blatt „Klang & Stimme“).
+ * [focusMeditation]: vom Meditations-Tab geöffnet – springt direkt zur Gruppe „Meditation“.
  */
 @Serializable
-data class SettingsRoute(val focusMeditation: Boolean = false, val showVoices: Boolean = false)
+data class SettingsRoute(val focusMeditation: Boolean = false)
+
+/**
+ * Seite „Stimmen“: der Katalog der Stimmen für die Sprachanleitung (aus den Einstellungen und über
+ * „Stimme laden ›“ im Blatt „Klang & Stimme“).
+ */
+@Serializable
+object VoicesRoute
 
 /** Logbuch als Push-Seite, erreichbar über die Karte „Verlauf“ im Tab „Eigene“. */
 @Serializable

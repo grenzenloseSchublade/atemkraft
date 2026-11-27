@@ -70,6 +70,7 @@ import app.atemkraft.ui.navigation.PatternEditorRoute
 import app.atemkraft.ui.navigation.PranayamaRoute
 import app.atemkraft.ui.navigation.ProgramsRoute
 import app.atemkraft.ui.navigation.SettingsRoute
+import app.atemkraft.ui.navigation.VoicesRoute
 import app.atemkraft.ui.navigation.YogaLehreRoute
 import app.atemkraft.ui.navigation.switchTab
 import app.atemkraft.ui.own.MeditationFavorite
@@ -85,6 +86,7 @@ import app.atemkraft.ui.patterns.PatternEditorPreload
 import app.atemkraft.ui.settings.DevPages
 import app.atemkraft.ui.settings.SettingsScreen
 import app.atemkraft.ui.settings.SettingsViewModel
+import app.atemkraft.ui.settings.VoicesScreen
 import app.atemkraft.ui.settings.rememberPatternTransfer
 import app.atemkraft.ui.theme.Motion
 import kotlinx.coroutines.flow.flowOf
@@ -268,7 +270,7 @@ internal fun NavGraphBuilder.appGraph(
             },
             onGongInterval = { minutes -> scope.launch { settings.setGongIntervalMin(minutes) } },
             // Keine deutsche Sprachausgabe: direkt zum aufgeklappten Stimmen-Katalog.
-            onOpenVoices = { navController.navigate(SettingsRoute(focusMeditation = true, showVoices = true)) },
+            onOpenVoices = { navController.navigate(VoicesRoute) },
         )
     }
     composable<LernenRoute> {
@@ -357,7 +359,7 @@ internal fun NavGraphBuilder.appGraph(
             onBack = back,
             transfer = patternTransfer,
             focusMeditation = entry.toRoute<SettingsRoute>().focusMeditation,
-            showVoices = entry.toRoute<SettingsRoute>().showVoices,
+            onOpenVoices = { navController.navigate(VoicesRoute) },
             // Die alten Einzelseiten der Lehre nur im Debug-Build (Entscheidung S8).
             devPages = if (BuildConfig.DEBUG) {
                 DevPages(
@@ -368,6 +370,12 @@ internal fun NavGraphBuilder.appGraph(
                 null
             },
         )
+    }
+    pushComposable<VoicesRoute> {
+        // System-TTS anbinden, damit „Ohne gewählte Stimme spricht die Sprachausgabe deines Geräts“ stimmt.
+        LaunchedEffect(Unit) { container.meditationController.checkSpeech() }
+        val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
+        VoicesScreen(state = settingsState, actions = settingsViewModel.actions, onBack = back)
     }
     pushComposable<LogbookRoute> {
         LogbookScreen(
