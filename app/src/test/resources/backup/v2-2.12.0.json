@@ -101,6 +101,8 @@
         "meditationInterval": false,
         "meditationSpeech": false,
         "meditationBreathBefore": 0,
+        "meditationBodyScan": false,
+        "meditationSleepEnding": false,
         "gongIntervalMinutes": 5,
         "showStreak": false,
         "askFeeling": true,

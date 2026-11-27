@@ -281,9 +281,11 @@ internal fun PlaybackMiniBars(playback: PlaybackState) {
  */
 @Composable
 internal fun PlaybackOverlays(playback: PlaybackState) {
-    KeepScreenOn(enabled = playback.keepScreenOn)
     val breath = playback.breath
     val meditation = playback.meditation
+    // „Zum Einschlafen“: Während der Meditation darf der Bildschirm ausgehen (nicht beim Atmen davor).
+    val sleeping by meditation.sleepEnding.collectAsStateWithLifecycle()
+    KeepScreenOn(enabled = playback.keepScreenOn && !(sleeping && playback.meditationActive))
     val marked by playback.markedExercises.collectAsStateWithLifecycle(initialValue = emptySet())
 
     if (playback.sessionActive && playback.sessionExpanded) {

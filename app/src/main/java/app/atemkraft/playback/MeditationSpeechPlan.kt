@@ -21,18 +21,40 @@ internal data class SpeechCue(val atMs: Long, val text: String)
  *   Ende kennt nur die Person selbst). Die letzten [MIN_SPACING_MS] vor dem Ende bleiben still.
  *
  * Zeiten sind aktive Zeit: Pausen schieben den Plan, statt Ansagen zu verschlucken.
+ *
+ * **Body-Scan** ([bodyScan], Seitenkonzept 2026-11-26): statt Ankommen und Mitte die Sätze von den
+ * Füßen zum Kopf in ihrer Reihenfolge, gleichmäßig über die Dauer verteilt; ist die Dauer zu kurz
+ * für alle mit [MIN_SPACING_MS] Abstand, gleichmäßig ausgedünnt (Füße und Kopf bleiben). Bei ∞ im
+ * Abstand [BODY_SCAN_FREE_GAP_MS], ein Durchgang. **Zum Einschlafen** ([sleepEnding]): kein Ausklang,
+ * die letzten [SLEEP_QUIET_MS] bleiben ohne Ansage.
  */
-internal fun planMeditationSpeech(mode: MeditationMode, totalMs: Long, random: Random): Sequence<SpeechCue> = sequence {
+internal fun planMeditationSpeech(
+    mode: MeditationMode,
+    totalMs: Long,
+    random: Random,
+    bodyScan: Boolean = false,
+    sleepEnding: Boolean = false,
+): Sequence<SpeechCue> = sequence {
     val timed = mode == MeditationMode.TIMED
-    val closing = timed && totalMs >= SHORT_MS
+    val closing = timed && totalMs >= SHORT_MS && !sleepEnding
     val closingAt = totalMs - CLOSING_LEAD_MS
     // Ab hier keine Ansage mehr aus Ankommen oder Mitte: Platz für den Ausklang bzw. den End-Gong.
     val lastAt = when {
         !timed -> Long.MAX_VALUE
+        sleepEnding -> totalMs - SLEEP_QUIET_MS
         closing -> closingAt - MIN_SPACING_MS
         else -> totalMs - MIN_SPACING_MS
     }
     var at = random.nextLong(FIRST_MIN_MS, FIRST_MAX_MS)
+    if (bodyScan) {
+        var spoken = 0L
+        for (cue in bodyScanCues(timed, at, lastAt)) {
+            yield(cue)
+            spoken = cue.atMs
+        }
+        if (closing && closingAt - spoken >= MIN_SPACING_MS) yield(SpeechCue(closingAt, MeditationCues.closing))
+        return@sequence
+    }
     var spoken = 0L
 
     val arrivals = if (!timed || totalMs >= SHORT_MS) MeditationCues.arrive else MeditationCues.arrive.take(1)
@@ -62,6 +84,22 @@ internal fun planMeditationSpeech(mode: MeditationMode, totalMs: Long, random: R
     if (closing && closingAt - spoken >= MIN_SPACING_MS) yield(SpeechCue(closingAt, MeditationCues.closing))
 }
 
+/**
+ * Body-Scan-Sätze ab [first]: bei fester Dauer gleichmäßig bis [lastAt] verteilt, bei zu wenig Zeit
+ * gleichmäßig ausgedünnt (Reihenfolge bleibt, erster und letzter Satz bleiben); bei ∞ im festen Abstand.
+ */
+private fun bodyScanCues(timed: Boolean, first: Long, lastAt: Long): List<SpeechCue> {
+    val all = MeditationCues.bodyScan
+    if (!timed) return all.mapIndexed { i, text -> SpeechCue(first + i * BODY_SCAN_FREE_GAP_MS, text) }
+    if (lastAt < first) return emptyList()
+    val fits = ((lastAt - first) / MIN_SPACING_MS + 1).toInt()
+    val count = minOf(all.size, fits)
+    if (count == 1) return listOf(SpeechCue(first, all.first()))
+    val chosen = (0 until count).map { k -> all[(k * (all.size - 1)) / (count - 1)] }
+    val gap = (lastAt - first) / (count - 1)
+    return chosen.mapIndexed { i, text -> SpeechCue(first + i * gap, text) }
+}
+
 private const val FIRST_MIN_MS = 20_000L
 private const val FIRST_MAX_MS = 30_000L
 private const val ARRIVE_GAP_MIN_MS = 25_000L
@@ -79,3 +117,9 @@ internal const val CLOSING_LEAD_MS = 45_000L
 
 /** Mindestabstand zwischen zwei Ansagen. */
 internal const val MIN_SPACING_MS = 20_000L
+
+/** Body-Scan bei ∞: ein Satz pro Minute. */
+private const val BODY_SCAN_FREE_GAP_MS = 60_000L
+
+/** „Zum Einschlafen“: so lange vor dem Ende keine Ansage und kein Intervall-Gong mehr. */
+internal const val SLEEP_QUIET_MS = 2 * 60_000L

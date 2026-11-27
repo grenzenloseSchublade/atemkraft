@@ -98,6 +98,13 @@ private fun SelectionContent(
     var intervalOn by rememberSaveable(key) { mutableStateOf(initialConfig.gongEveryMin != null) }
     var speech by rememberSaveable(key) { mutableStateOf(initialConfig.speech) }
     var breathBefore by rememberSaveable(key) { mutableIntStateOf(initialConfig.breathBeforeMinutes) }
+    var bodyScan by rememberSaveable(key) { mutableStateOf(initialConfig.bodyScan) }
+    var sleepEnding by rememberSaveable(key) { mutableStateOf(initialConfig.sleepEnding) }
+    val guide = when {
+        !speech -> GuideChoice.OFF
+        bodyScan -> GuideChoice.BODY_SCAN
+        else -> GuideChoice.STILL
+    }
     // Offen überlebt das Blatt Drehen; die Seite darunter bleibt unverändert (MUSTER-11).
     var soundSheetOpen by rememberSaveable { mutableStateOf(false) }
     val mode = if (duration.free) MeditationMode.FREE else MeditationMode.TIMED
@@ -157,15 +164,20 @@ private fun SelectionContent(
             SoundSheet(
                 gong = gong,
                 gongIntervalMin = gongIntervalMin,
-                speech = speech,
+                guide = guide,
                 speechAvailable = speechAvailable,
+                ending = if (sleepEnding) EndChoice.SLEEP else EndChoice.GONG,
                 breathBefore = breathBefore,
                 onGong = { choice ->
                     startEndGong = choice != GongChoice.OFF
                     intervalOn = choice == GongChoice.INTERVAL
                 },
                 onGongInterval = onGongInterval,
-                onSpeech = { speech = it },
+                onGuide = { choice ->
+                    speech = choice != GuideChoice.OFF
+                    bodyScan = choice == GuideChoice.BODY_SCAN
+                },
+                onEnding = { sleepEnding = it == EndChoice.SLEEP },
                 onBreathBefore = { breathBefore = it },
                 // Das Blatt schließt sich selbst, bevor es dies meldet (AppBottomSheetScope.closeThen).
                 onOpenVoices = onOpenVoices,
@@ -192,7 +204,7 @@ private fun SelectionContent(
                 },
             )
         }
-        val status = soundStatus(gong, gongIntervalMin, speech && speechAvailable, breathBefore)
+        val status = soundStatus(gong, gongIntervalMin, if (speechAvailable) guide else GuideChoice.OFF, breathBefore)
         StartBar(
             adjustTitle = stringResource(R.string.meditation_sound_voice_label),
             adjustStatus = status.shown,
@@ -204,7 +216,8 @@ private fun SelectionContent(
             resetVisible = mode != defaults.mode || duration.minutes != defaults.minutes ||
                 startEndGong != defaults.startEndGong ||
                 intervalOn != (defaults.gongEveryMin != null) || speech != defaults.speech ||
-                breathBefore != defaults.breathBeforeMinutes,
+                breathBefore != defaults.breathBeforeMinutes || bodyScan != defaults.bodyScan ||
+                sleepEnding != defaults.sleepEnding,
             onStart = {
                 onStart(
                     MeditationConfig(
@@ -214,6 +227,8 @@ private fun SelectionContent(
                         gongEveryMin = if (intervalOn) gongIntervalMin else null,
                         speech = speech && speechAvailable,
                         breathBeforeMinutes = breathBefore,
+                        bodyScan = bodyScan,
+                        sleepEnding = sleepEnding,
                     ),
                 )
             },
@@ -225,6 +240,8 @@ private fun SelectionContent(
                 intervalOn = defaults.gongEveryMin != null
                 speech = defaults.speech
                 breathBefore = defaults.breathBeforeMinutes
+                bodyScan = defaults.bodyScan
+                sleepEnding = defaults.sleepEnding
             },
         )
     }
@@ -258,13 +275,19 @@ private class SoundStatus(val shown: String, val flow: String, val spoken: Strin
  * hört die Minuten ausgeschrieben (A11Y-06).
  */
 @Composable
-private fun soundStatus(gong: GongChoice, gongIntervalMin: Int, speech: Boolean, breathBefore: Int): SoundStatus {
+private fun soundStatus(gong: GongChoice, gongIntervalMin: Int, guide: GuideChoice, breathBefore: Int): SoundStatus {
     val gongText = when (gong) {
         GongChoice.OFF -> stringResource(R.string.meditation_gong_off_short)
         GongChoice.START_END -> stringResource(R.string.meditation_gong_startstop)
         GongChoice.INTERVAL -> stringResource(R.string.meditation_interval_minutes, gongIntervalMin)
     }
-    val voiceText = stringResource(if (speech) R.string.meditation_voice_on else R.string.meditation_voice_off)
+    val voiceText = stringResource(
+        when (guide) {
+            GuideChoice.OFF -> R.string.meditation_voice_off
+            GuideChoice.STILL -> R.string.meditation_voice_on
+            GuideChoice.BODY_SCAN -> R.string.meditation_voice_body_scan
+        },
+    )
     val flow = if (breathBefore == 0) {
         stringResource(R.string.meditation_flow_direct)
     } else {

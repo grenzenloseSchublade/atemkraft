@@ -91,6 +91,13 @@ class MeditationController(
     private val clock = SessionClock(now)
 
     private val _state = MutableStateFlow(MeditationUiState())
+
+    /**
+     * Läuft eine Sitzung mit Ende „Zum Einschlafen“? Dann darf der Bildschirm ausgehen (kein
+     * Wachhalten wie sonst während des Laufs; [app.atemkraft.PlaybackOverlays]).
+     */
+    private val _sleepEnding = MutableStateFlow(false)
+    val sleepEnding: StateFlow<Boolean> = _sleepEnding
     val state: StateFlow<MeditationUiState> = _state.asStateFlow()
 
     /** Nur der Status, ohne die Frame-Ticks des vollen Zustands – für die App-Wurzel (ARC-3). */
@@ -241,7 +248,8 @@ class MeditationController(
         totalMs = if (config.mode == MeditationMode.TIMED) config.minutes * 60_000L else 0L
         gongIntervalMs = (config.gongEveryMin ?: 0) * 60_000L
         nextGongAtMs = if (gongIntervalMs > 0L) gongIntervalMs else Long.MAX_VALUE
-        speechPlan = planMeditationSpeech(config.mode, totalMs, random).iterator()
+        speechPlan = planMeditationSpeech(config.mode, totalMs, random, config.bodyScan, config.sleepEnding).iterator()
+        _sleepEnding.value = config.sleepEnding
         nextSpeech = null
         resumeRemainingMs = null
         resumeElapsedMs = null
@@ -323,6 +331,7 @@ class MeditationController(
         // Zuerst IDLE setzen, dann Service/Notification entfernen: So kann der Notification-
         // Collector im Service (er überspringt IDLE) nach unserem cancel() nichts mehr nachposten.
         _state.value = MeditationUiState()
+        _sleepEnding.value = false
         audio.watchUnplug(null)
         audio.releaseSpeech()
         service.stop()
@@ -476,7 +485,9 @@ class MeditationController(
     private fun maybeGong() {
         if (gongIntervalMs <= 0L) return
         while (clock.activeMs >= nextGongAtMs) {
-            if (currentConfig.mode == MeditationMode.TIMED && nextGongAtMs >= totalMs) {
+            // Am Ende übernimmt der End-Gong; „Zum Einschlafen“: die letzten Minuten ohne Intervall-Gong.
+            val quietFrom = if (currentConfig.sleepEnding) totalMs - SLEEP_QUIET_MS else totalMs
+            if (currentConfig.mode == MeditationMode.TIMED && nextGongAtMs >= quietFrom) {
                 nextGongAtMs = Long.MAX_VALUE
                 break
             }
@@ -508,7 +519,9 @@ class MeditationController(
         // (sonst würde die gesamte Pausendauer als Meditationszeit mitgezählt).
         if (_state.value.status != MeditationStatus.PAUSED) clock.accrue()
         audio.stopSpeech() // eine ggf. noch laufende Ansage nicht über den End-Gong sprechen lassen
-        if (currentConfig.startEndGong) audio.gong() // fordert den Fokus selbst an (auch aus der Pause)
+        // „Zum Einschlafen“ endet ohne End-Gong (kein Wecken), sonst fordert er den Fokus selbst an (auch aus der Pause).
+        val endGong = currentConfig.startEndGong && !currentConfig.sleepEnding
+        if (endGong) audio.gong()
         // Hierher kommen nur der natürlich abgelaufene Timer und ein Beenden ab einer Minute (end()):
         // beide zählen nach der Logbuch-Regel ([SessionTiming.MIN_LOG_MS]).
         finishedEntryId = record(logEntry(), after)
@@ -518,7 +531,7 @@ class MeditationController(
         }
         // Foreground-Service erst NACH dem Ausklingen des Gongs beenden, damit er auch bei
         // gesperrtem Bildschirm nicht abgeschnitten wird; ohne End-Gong entfällt die Wartezeit.
-        if (currentConfig.startEndGong) delay(audio.gongTotalMs() + ToneCuePlayer.GONG_END_RESERVE_MS)
+        if (endGong) delay(audio.gongTotalMs() + ToneCuePlayer.GONG_END_RESERVE_MS)
         audio.abandonFocus()
         audio.watchUnplug(null)
         audio.releaseSpeech()

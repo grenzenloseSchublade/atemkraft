@@ -129,6 +129,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val MED_GONG_INTERVAL = intPreferencesKey("med_gong_interval") // Einstellung: X Minuten
         val MED_SPEECH = booleanPreferencesKey("med_speech")
         val MED_BREATH_BEFORE = intPreferencesKey("med_breath_before") // „Vorher atmen“, Minuten, 0 = aus
+        val MED_BODY_SCAN = booleanPreferencesKey("med_body_scan") // Anleitung „Body-Scan“ (seit v2.12)
+        val MED_SLEEP_ENDING = booleanPreferencesKey("med_sleep_ending") // Ende „Zum Einschlafen“ (seit v2.12)
         val MED_NEURAL_VOICE = stringPreferencesKey("med_neural_voice") // VoiceCatalog.id; leer = keine
         val MED_GONG_LONG = booleanPreferencesKey("med_gong_long") // Gong-Ausklang: lang (true)/kurz
         val MARKED_EXERCISES = stringSetPreferencesKey("marked_exercises") // Atemkreis „tut mir gut“
@@ -320,6 +322,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             meditationInterval = prefs[Keys.MED_INTERVAL_ON] ?: false,
             meditationSpeech = config.speech,
             meditationBreathBefore = config.breathBeforeMinutes,
+            meditationBodyScan = config.bodyScan,
+            meditationSleepEnding = config.sleepEnding,
             gongIntervalMinutes = gongIntervalOf(prefs),
             showStreak = showStreak.first(),
             askFeeling = prefs[Keys.FEELING_PROMPT],
@@ -359,6 +363,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             backup.meditationInterval?.let { prefs[Keys.MED_INTERVAL_ON] = it }
             backup.meditationSpeech?.let { prefs[Keys.MED_SPEECH] = it }
             backup.meditationBreathBefore?.let { prefs[Keys.MED_BREATH_BEFORE] = it.coerceIn(0, BREATH_BEFORE_MAX_MINUTES) }
+            backup.meditationBodyScan?.let { prefs[Keys.MED_BODY_SCAN] = it }
+            backup.meditationSleepEnding?.let { prefs[Keys.MED_SLEEP_ENDING] = it }
             backup.gongIntervalMinutes?.let { prefs[Keys.MED_GONG_INTERVAL] = it.coerceIn(GONG_INTERVAL_MIN_MINUTES, GONG_INTERVAL_MAX_MINUTES) }
             backup.showStreak?.let { prefs[Keys.SHOW_STREAK] = it }
             backup.askFeeling?.let { prefs[Keys.FEELING_PROMPT] = it }
@@ -639,6 +645,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             gongEveryMin = intervalMin.takeIf { intervalOn },
             speech = prefs[Keys.MED_SPEECH] ?: false,
             breathBeforeMinutes = (prefs[Keys.MED_BREATH_BEFORE] ?: 0).coerceIn(0, BREATH_BEFORE_MAX_MINUTES),
+            bodyScan = prefs[Keys.MED_BODY_SCAN] ?: false,
+            sleepEnding = prefs[Keys.MED_SLEEP_ENDING] ?: false,
         )
     }
 
@@ -651,6 +659,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             prefs[Keys.MED_INTERVAL_ON] = config.gongEveryMin != null
             prefs[Keys.MED_SPEECH] = config.speech
             prefs[Keys.MED_BREATH_BEFORE] = config.breathBeforeMinutes.coerceIn(0, BREATH_BEFORE_MAX_MINUTES)
+            prefs[Keys.MED_BODY_SCAN] = config.bodyScan
+            prefs[Keys.MED_SLEEP_ENDING] = config.sleepEnding
         }
     }
 }

@@ -113,6 +113,8 @@ data class SettingsBackup(
     val meditationInterval: Boolean? = null,
     val meditationSpeech: Boolean? = null,
     val meditationBreathBefore: Int? = null,
+    val meditationBodyScan: Boolean? = null,
+    val meditationSleepEnding: Boolean? = null,
     val gongIntervalMinutes: Int? = null,
     val showStreak: Boolean? = null,
     val askFeeling: Boolean? = null,

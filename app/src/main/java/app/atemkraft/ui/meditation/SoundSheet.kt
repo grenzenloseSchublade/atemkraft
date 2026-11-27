@@ -18,7 +18,6 @@ import app.atemkraft.ui.components.HintText
 import app.atemkraft.ui.components.SegmentedChoiceRow
 import app.atemkraft.ui.components.Stepper
 import app.atemkraft.ui.components.SubLabel
-import app.atemkraft.ui.components.ToggleRow
 import app.atemkraft.ui.components.choiceGroupHeading
 import app.atemkraft.ui.components.flushStart
 import app.atemkraft.ui.theme.Dimens
@@ -27,8 +26,8 @@ import app.atemkraft.ui.theme.Dimens
  * „Klang & Stimme“ als Bottom Sheet (MUSTER-11, wie das Startpunkt-Sheet `TemplateSheet` im
  * Muster-Editor): Titel als Abschnittskopf, darunter die Gong-Wahl – bei „alle … min“ gleich
  * darunter der Gong-Abstand ([onGongInterval]; seit 2026-10-24 hier statt in den Einstellungen,
- * wo man ihn neben „alle 5 min“ suchte, ohne ihn ändern zu können) – und der Schalter
- * „Sprachanleitung“. Kann das Gerät kein Deutsch sprechen, führt „Stimme laden ›“ zum
+ * wo man ihn neben „alle 5 min“ suchte, ohne ihn ändern zu können) –, die Anleitung („Aus |
+ * Stille | Body-Scan“), „Vorher atmen“ und das Ende („Mit Gong | Zum Einschlafen“). Kann das Gerät kein Deutsch sprechen, führt „Stimme laden ›“ zum
  * Stimmen-Katalog der Einstellungen ([onOpenVoices], erst nach dem Schließen des Blatts:
  * [AppBottomSheetScope.closeThen]) statt in eine Sackgasse. Jede Änderung gilt
  * sofort, ein Bestätigen gibt es nicht; schließen per Wischen nach unten, Tipp daneben oder Zurück
@@ -41,12 +40,14 @@ import app.atemkraft.ui.theme.Dimens
 internal fun SoundSheet(
     gong: GongChoice,
     gongIntervalMin: Int,
-    speech: Boolean,
+    guide: GuideChoice,
     speechAvailable: Boolean,
+    ending: EndChoice,
     breathBefore: Int,
     onGong: (GongChoice) -> Unit,
     onGongInterval: (Int) -> Unit,
-    onSpeech: (Boolean) -> Unit,
+    onGuide: (GuideChoice) -> Unit,
+    onEnding: (EndChoice) -> Unit,
     onBreathBefore: (Int) -> Unit,
     onOpenVoices: () -> Unit,
     onDismiss: () -> Unit,
@@ -77,18 +78,21 @@ internal fun SoundSheet(
         }
         // Abstand wie nach dem Dauer-Raster; der Touch-Rand der Segmente allein wirkte zu eng.
         Spacer(Modifier.height(Dimens.GapSmall))
-        // Schalter in der Zeile seines Namens, Hinweis darunter; die ganze Zeile schaltet.
-        ToggleRow(
-            label = stringResource(R.string.meditation_speech_label),
-            checked = speech && speechAvailable,
-            onCheckedChange = onSpeech,
-            hint = if (speechAvailable) {
-                stringResource(R.string.meditation_speech_hint)
-            } else {
-                stringResource(R.string.meditation_speech_unavailable)
-            },
-            enabled = speechAvailable,
-        )
+        // Anleitung (Seitenkonzept 2026-11-26): Aus, Stille (Sätze als Bogen) oder Body-Scan.
+        SubLabel(stringResource(R.string.meditation_guide_label), Modifier.choiceGroupHeading())
+        Spacer(Modifier.height(Dimens.GapSmall))
+        SegmentedChoiceRow(GuideChoice.entries, guide, onGuide, groupLabel = stringResource(R.string.meditation_guide_label)) { choice ->
+            when (choice) {
+                GuideChoice.OFF -> stringResource(R.string.meditation_off)
+                GuideChoice.STILL -> stringResource(R.string.meditation_guide_still)
+                GuideChoice.BODY_SCAN -> stringResource(R.string.meditation_guide_body_scan)
+            }
+        }
+        when {
+            !speechAvailable -> HintText(stringResource(R.string.meditation_speech_unavailable))
+            guide == GuideChoice.STILL -> HintText(stringResource(R.string.meditation_speech_hint))
+            guide == GuideChoice.BODY_SCAN -> HintText(stringResource(R.string.meditation_body_scan_hint))
+        }
         // Ohne deutsche Sprachausgabe: der Weg zu den Stimmen der App, bündig unter dem Hinweis.
         if (!speechAvailable) {
             AppTextButton(onClick = { closeThen(onOpenVoices) }, modifier = Modifier.flushStart()) {
@@ -112,5 +116,22 @@ internal fun SoundSheet(
             widestValues = listOf(off, stringResource(R.string.adjust_value_minutes, BREATH_BEFORE_MAX_MINUTES)),
         )
         HintText(stringResource(R.string.meditation_breath_before_hint))
+        // Ende (Seitenkonzept 2026-11-26): mit Gong oder „Zum Einschlafen“ – ohne End-Gong, zuletzt still.
+        Spacer(Modifier.height(Dimens.GapSmall))
+        SubLabel(stringResource(R.string.meditation_ending_label), Modifier.choiceGroupHeading())
+        Spacer(Modifier.height(Dimens.GapSmall))
+        SegmentedChoiceRow(EndChoice.entries, ending, onEnding, groupLabel = stringResource(R.string.meditation_ending_label)) { choice ->
+            when (choice) {
+                EndChoice.GONG -> stringResource(R.string.meditation_ending_gong)
+                EndChoice.SLEEP -> stringResource(R.string.meditation_ending_sleep)
+            }
+        }
+        if (ending == EndChoice.SLEEP) HintText(stringResource(R.string.meditation_ending_sleep_hint))
     }
 }
+
+/** Anleitung der Meditation: keine, Sätze zur Stille als Bogen oder Body-Scan. */
+internal enum class GuideChoice { OFF, STILL, BODY_SCAN }
+
+/** Ende der Meditation: mit End-Gong oder „Zum Einschlafen“ (ohne End-Gong, zuletzt still). */
+internal enum class EndChoice { GONG, SLEEP }

@@ -796,7 +796,7 @@
     <string name="meditation_interval_minutes">alle %1$d\u00A0min</string>
     <string name="meditation_off">Aus</string>
     <string name="meditation_speech_label">Sprachanleitung</string>
-    <string name="meditation_speech_hint">Spricht in unregelmäßigen Abständen kurze Hinweise.</string>
+    <string name="meditation_speech_hint">Kurze Sätze zum Ankommen, sparsam in der Mitte und einer zum Ausklang.</string>
     <string name="meditation_speech_unavailable">Keine deutsche Sprachausgabe auf dem Gerät verfügbar.</string>
     <!-- Verweis darunter: öffnet die Einstellungen mit aufgeklapptem Stimmen-Katalog (Nutzer 2026-10-24). -->
     <string name="meditation_voice_get">Stimme laden</string>
@@ -817,6 +817,16 @@
     <string name="meditation_flow_breath">vorher %1$d\u00A0min atmen</string>
     <string name="cd_meditation_flow_breath">vorher %1$s atmen</string>
     <string name="cd_meditation_sound_open">Klang und Stimme öffnen</string>
+    <!-- Blatt „Klang & Stimme“: Anleitung und Ende (Seitenkonzept 2026-11-26). -->
+    <string name="meditation_guide_label">Anleitung</string>
+    <string name="meditation_guide_still">Stille</string>
+    <string name="meditation_guide_body_scan">Body-Scan</string>
+    <string name="meditation_body_scan_hint">Die Aufmerksamkeit wandert von den Füßen zum Kopf, verteilt über die Zeit.</string>
+    <string name="meditation_ending_label">Ende</string>
+    <string name="meditation_ending_gong">Mit Gong</string>
+    <string name="meditation_ending_sleep">Zum Einschlafen</string>
+    <string name="meditation_ending_sleep_hint">Ohne End-Gong; die letzten 2\u00A0Minuten bleiben still, der Bildschirm darf ausgehen.</string>
+    <string name="meditation_voice_body_scan">Body-Scan</string>
     <!-- Zeitring (Dauer-Regler): Einheit unter der Zeit in der Mitte, TalkBack als Schieberegler. -->
     <plurals name="meditation_dial_unit">
         <item quantity="one">Minute</item>
