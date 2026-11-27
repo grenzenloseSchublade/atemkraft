@@ -803,15 +803,20 @@
     <string name="meditation_minutes">%1$d\u00A0min</string>
     <string name="meditation_free_symbol">∞</string>
     <!-- Zusammenfassung unter dem zugeklappten Kopf „Klang & Stimme“: Gong-Wahl · Stimme. -->
-    <string name="meditation_sound_summary">Gong %1$s\u00A0· %2$s</string>
     <string name="meditation_gong_off_short">aus</string>
     <!-- „Vorher atmen“ im Blatt „Klang & Stimme“: Resonanz-Atmung vor der Stille (Eigentümer 2026-11-25). -->
     <string name="meditation_breath_before">Vorher atmen</string>
     <string name="meditation_breath_before_hint">Erst Resonanz-Atmung, dann geht es ohne Bruch in die Stille.</string>
     <!-- Zeile „Klang & Stimme“ mit „Vorher atmen“: „Gong Start & Ende · ohne Stimme · vorher 3 min atmen“. -->
-    <string name="meditation_sound_summary_breath">Gong %1$s\u00A0· %2$s\u00A0· vorher %3$d\u00A0min atmen</string>
     <string name="meditation_voice_on">mit Stimme</string>
     <string name="meditation_voice_off">ohne Stimme</string>
+    <!-- Status von „Klang & Stimme“ in der Startleiste der Meditation (S5, 2026-11-26): Gong · Stimme · Ablauf. -->
+    <string name="meditation_sound_status">Gong %1$s\u00A0· %2$s\u00A0· %3$s</string>
+    <string name="cd_meditation_sound_status">Gong %1$s, %2$s, %3$s</string>
+    <string name="meditation_flow_direct">direkt still</string>
+    <string name="meditation_flow_breath">vorher %1$d\u00A0min atmen</string>
+    <string name="cd_meditation_flow_breath">vorher %1$s atmen</string>
+    <string name="cd_meditation_sound_open">Klang und Stimme öffnen</string>
     <!-- Zeitring (Dauer-Regler): Einheit unter der Zeit in der Mitte, TalkBack als Schieberegler. -->
     <plurals name="meditation_dial_unit">
         <item quantity="one">Minute</item>

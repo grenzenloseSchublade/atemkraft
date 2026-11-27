@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import app.atemkraft.R
@@ -29,11 +28,9 @@ import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MeditationMode
 import app.atemkraft.ui.components.FillViewportColumn
 import app.atemkraft.ui.components.PersonalMarkToggle
-import app.atemkraft.ui.components.PinnedActionBar
 import app.atemkraft.ui.components.ScreenHeader
-import app.atemkraft.ui.components.SectionHeader
 import app.atemkraft.ui.components.SettingsAction
-import app.atemkraft.ui.components.StartSplitButton
+import app.atemkraft.ui.components.StartBar
 import app.atemkraft.ui.theme.Dimens
 
 /** Gong-Wahl im Tab; die Intervall-Länge wählt das Blatt bei „alle … min“ (app-weit gespeichert). */
@@ -55,8 +52,9 @@ data class MeditationHeader(
 )
 
 /**
- * Meditations-Tab: Auswahl (Zeitring für die Dauer samt offener Sitzung „∞“, darunter die Zeile
- * „Klang & Stimme“, die Gong und Sprachanleitung im Bottom Sheet öffnet) und laufende Sitzung als
+ * Meditations-Tab: Auswahl (Zeitring für die Dauer samt offener Sitzung „∞“; unten dieselbe
+ * Startleiste wie auf Detailseite und im Editor mit der Zeile „Klang & Stimme · … ›“, die Gong,
+ * Anleitung und „Vorher atmen“ im Bottom Sheet öffnet) und laufende Sitzung als
  * Overlay (ruhiger Ring + Zeit). Reiner Zustand + Callbacks – der Ablauf liegt im
  * [app.atemkraft.playback.MeditationController].
  */
@@ -151,15 +149,8 @@ private fun SelectionContent(
                         }
                     }
                 },
-                bottom = {
-                    SoundRow(
-                        gong = gong,
-                        gongIntervalMin = gongIntervalMin,
-                        speech = speech && speechAvailable,
-                        breathBefore = breathBefore,
-                        onClick = { soundSheetOpen = true },
-                    )
-                },
+                // „Klang & Stimme“ steht seit 2026-11-26 in der Startleiste (S5), unter dem Ring nur Luft.
+                bottom = {},
             )
         }
         if (soundSheetOpen) {
@@ -182,54 +173,60 @@ private fun SelectionContent(
             )
         }
 
-        // Gepinnter Start über der Tab-Leiste (wie auf der Detailseite) – als Split-Button:
-        // weicht die Auswahl von den App-Standards ab, gleitet rechts der Kreispfeil herein.
-        PinnedActionBar {
-            val defaults = MeditationConfig()
-            // Mit „Vorher atmen“ steht die ganze Zeit am Start: „Starten · ca. 13 min“ (bei ∞ „ab ca.“).
-            val start = stringResource(R.string.action_start)
-            val label = if (breathBefore == 0) {
-                start
-            } else {
-                stringResource(
-                    R.string.action_start_duration,
-                    start,
-                    if (duration.free) {
-                        stringResource(R.string.duration_approx_from, breathBefore)
-                    } else {
-                        stringResource(R.string.duration_approx, breathBefore + duration.minutes)
-                    },
-                )
-            }
-            StartSplitButton(
-                label = label,
-                resetVisible = mode != defaults.mode || duration.minutes != defaults.minutes ||
-                    startEndGong != defaults.startEndGong ||
-                    intervalOn != (defaults.gongEveryMin != null) || speech != defaults.speech ||
-                    breathBefore != defaults.breathBeforeMinutes,
-                onStart = {
-                    onStart(
-                        MeditationConfig(
-                            mode = mode,
-                            minutes = duration.minutes,
-                            startEndGong = startEndGong,
-                            gongEveryMin = if (intervalOn) gongIntervalMin else null,
-                            speech = speech && speechAvailable,
-                            breathBeforeMinutes = breathBefore,
-                        ),
-                    )
-                },
-                onReset = {
-                    duration.select(defaults.minutes)
-                    if (defaults.mode == MeditationMode.FREE) duration.selectFree()
-                    if (duration.fineAdjust) duration.toggleFineAdjust()
-                    startEndGong = defaults.startEndGong
-                    intervalOn = defaults.gongEveryMin != null
-                    speech = defaults.speech
-                    breathBefore = defaults.breathBeforeMinutes
+        // Feste Startleiste wie auf Detailseite und im Editor (S5, Seitenkonzept 2026-11-26): oben die
+        // Einstellzeile „Klang & Stimme · … ›“ (öffnet das Blatt), darunter der Split-Button – weicht
+        // die Auswahl von den App-Standards ab, gleitet rechts der Kreispfeil herein.
+        val defaults = MeditationConfig()
+        // Mit „Vorher atmen“ steht die ganze Zeit am Start: „Starten · ca. 13 min“ (bei ∞ „ab ca.“).
+        val start = stringResource(R.string.action_start)
+        val label = if (breathBefore == 0) {
+            start
+        } else {
+            stringResource(
+                R.string.action_start_duration,
+                start,
+                if (duration.free) {
+                    stringResource(R.string.duration_approx_from, breathBefore)
+                } else {
+                    stringResource(R.string.duration_approx, breathBefore + duration.minutes)
                 },
             )
         }
+        val status = soundStatus(gong, gongIntervalMin, speech && speechAvailable, breathBefore)
+        StartBar(
+            adjustTitle = stringResource(R.string.meditation_sound_voice_label),
+            adjustStatus = status.shown,
+            compactStatus = status.flow,
+            adjustStatusDescription = status.spoken,
+            onOpenAdjust = { soundSheetOpen = true },
+            adjustOpenLabel = stringResource(R.string.cd_meditation_sound_open),
+            startLabel = label,
+            resetVisible = mode != defaults.mode || duration.minutes != defaults.minutes ||
+                startEndGong != defaults.startEndGong ||
+                intervalOn != (defaults.gongEveryMin != null) || speech != defaults.speech ||
+                breathBefore != defaults.breathBeforeMinutes,
+            onStart = {
+                onStart(
+                    MeditationConfig(
+                        mode = mode,
+                        minutes = duration.minutes,
+                        startEndGong = startEndGong,
+                        gongEveryMin = if (intervalOn) gongIntervalMin else null,
+                        speech = speech && speechAvailable,
+                        breathBeforeMinutes = breathBefore,
+                    ),
+                )
+            },
+            onReset = {
+                duration.select(defaults.minutes)
+                if (defaults.mode == MeditationMode.FREE) duration.selectFree()
+                if (duration.fineAdjust) duration.toggleFineAdjust()
+                startEndGong = defaults.startEndGong
+                intervalOn = defaults.gongEveryMin != null
+                speech = defaults.speech
+                breathBefore = defaults.breathBeforeMinutes
+            },
+        )
     }
 }
 
@@ -251,31 +248,36 @@ private fun DurationPicker(state: DurationPickerState, onTick: (major: Boolean) 
 @Composable
 private fun durationPickerMinSide(): Dp = timeDialMinSide(Dimens.DurationPickerMin)
 
+/** Status der Einstellzeile „Klang & Stimme“: gezeigt, knapp (nur der Ablauf) und gesprochen. */
+private class SoundStatus(val shown: String, val flow: String, val spoken: String)
+
 /**
- * „Klang & Stimme“: eine Zeile mit der aktuellen Wahl darunter und Chevron (Abschnittskopf mit
- * `onClick`); die ganze Zeile öffnet das [SoundSheet] (MUSTER-11). Eine schlichte Sitzung braucht
- * nur die Dauer, der Zeitring darüber behält so immer seine volle Größe (LAYOUT-08).
+ * Status von „Klang & Stimme“ in der Startleiste: Gong, Stimme und **immer der Ablauf** – „direkt
+ * still“ oder „vorher 3 min atmen“ (Seitenkonzept 2026-11-26, S5: das Erlebnis „Atmen, das in
+ * Stille mündet“ soll man vor dem Start sehen). Knapp in der Höhe steht nur der Ablauf; TalkBack
+ * hört die Minuten ausgeschrieben (A11Y-06).
  */
 @Composable
-private fun SoundRow(gong: GongChoice, gongIntervalMin: Int, speech: Boolean, breathBefore: Int, onClick: () -> Unit) {
+private fun soundStatus(gong: GongChoice, gongIntervalMin: Int, speech: Boolean, breathBefore: Int): SoundStatus {
     val gongText = when (gong) {
         GongChoice.OFF -> stringResource(R.string.meditation_gong_off_short)
         GongChoice.START_END -> stringResource(R.string.meditation_gong_startstop)
         GongChoice.INTERVAL -> stringResource(R.string.meditation_interval_minutes, gongIntervalMin)
     }
     val voiceText = stringResource(if (speech) R.string.meditation_voice_on else R.string.meditation_voice_off)
-    Column {
-        SectionHeader(
-            title = stringResource(R.string.meditation_sound_voice_label),
-            // „Vorher atmen“ nur, wenn gewählt: Ab Werk bleibt die Zeile, wie sie war.
-            teaser = if (breathBefore == 0) {
-                stringResource(R.string.meditation_sound_summary, gongText, voiceText)
-            } else {
-                stringResource(R.string.meditation_sound_summary_breath, gongText, voiceText, breathBefore)
-            },
-            onClick = onClick,
-        )
-        // Die gepinnte Start-Leiste hat selbst ListGap Innenrand – hier nur ein kleiner Abstand.
-        Spacer(Modifier.height(Dimens.GapSmall))
+    val flow = if (breathBefore == 0) {
+        stringResource(R.string.meditation_flow_direct)
+    } else {
+        stringResource(R.string.meditation_flow_breath, breathBefore)
     }
+    val spokenFlow = if (breathBefore == 0) {
+        flow
+    } else {
+        stringResource(R.string.cd_meditation_flow_breath, pluralStringResource(R.plurals.cd_duration_minutes, breathBefore, breathBefore))
+    }
+    return SoundStatus(
+        shown = stringResource(R.string.meditation_sound_status, gongText, voiceText, flow),
+        flow = flow,
+        spoken = stringResource(R.string.cd_meditation_sound_status, gongText, voiceText, spokenFlow),
+    )
 }
