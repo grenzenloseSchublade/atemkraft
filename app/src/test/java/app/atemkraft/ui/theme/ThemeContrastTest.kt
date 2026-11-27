@@ -57,7 +57,7 @@ class ThemeContrastTest {
         textRow("`EvidenceCaution`", listOf(EvidenceCaution)),
         textRow("`WarnAmber`", listOf(WarnAmber)),
         textRow("`BreathExhale`", listOf(BreathExhale)),
-        textRow("`HeadingRing`", HeadingRing),
+        textRow("`BreathHold`", listOf(BreathHold)),
         textRow("`VayuPrana` / `Apana` / `Samana` / `Udana` / `Vyana`", listOf(VayuPrana, VayuApana, VayuSamana, VayuUdana, VayuVyana)),
         Row(
             "`SynthCircleCenter` / `Edge`",

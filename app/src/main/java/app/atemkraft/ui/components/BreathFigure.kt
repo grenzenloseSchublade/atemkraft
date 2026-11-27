@@ -33,8 +33,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import app.atemkraft.R
 import app.atemkraft.domain.BreathSide
 import app.atemkraft.domain.PhaseType
-import app.atemkraft.ui.theme.BreathExhale
-import app.atemkraft.ui.theme.BreathHold
 import app.atemkraft.ui.theme.Dimens
 import app.atemkraft.ui.theme.VayuFigureFill
 import app.atemkraft.ui.theme.VayuFigureOutline
@@ -84,12 +82,7 @@ fun BreathFigure(
     val animate = rememberAnimationsEnabled()
     val level = if (animate) fraction.coerceIn(0f, 1f) else STILL_FRACTION
     val colors = MaterialTheme.colorScheme
-    val phaseColor = when (phase) {
-        PhaseType.INHALE, PhaseType.INHALE_TOP_UP -> colors.secondary
-        PhaseType.HOLD_FULL, PhaseType.HOLD_EMPTY -> BreathHold
-        PhaseType.EXHALE -> BreathExhale
-        PhaseType.REST, null -> colors.outline
-    }
+    val phaseColor = breathPhaseColor(phase, colors.secondary) ?: colors.outline
     val description = stringResource(
         when {
             view == BreathFigureView.LORE -> R.string.cd_breath_figure_lore

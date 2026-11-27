@@ -11,6 +11,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -129,7 +130,12 @@ fun <T> SegmentedChoiceRow(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             // Nur Anzeige, die Tippfläche trägt die Zeile.
-                            RadioButton(selected = item == selected, onClick = null)
+                            RadioButton(
+                                selected = item == selected,
+                                onClick = null,
+                                // Farbkonzept C: Auswahl weiß wie im Segment, Pink nur Start.
+                                colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.onSurface),
+                            )
                             Spacer(Modifier.width(Dimens.GapSmall))
                             Text(
                                 text = label(item),

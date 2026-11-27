@@ -65,22 +65,12 @@ import app.atemkraft.domain.withoutLeadingDot
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.Dimens
 import app.atemkraft.ui.theme.FamilyVagal
-import app.atemkraft.ui.theme.HeadingRing
 import app.atemkraft.ui.theme.Motion
 import app.atemkraft.ui.theme.SECONDARY
 import app.atemkraft.ui.theme.rememberAnimationsEnabled
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-
-/**
- * Farbe des Kapiteltitels an Stelle [index] im Tab „Lernen“ (FARBE-07): reihum durch
- * [HeadingRing], die oberste Karte ist 0. Der Index ist die Lage, ausdrücklich gesetzt, kein
- * Zähler der Komposition. Die Farbe trägt keine Bedeutung. Seit 2026-10-24 (Vorschlag B) die
- * einzige farbige Kopf-Ebene: Abschnittsköpfe ([SectionHeader]) sind überall weiß, Farbe tragen
- * nur noch Gruppenlabels ([GroupLabel], Familienfarbe) und Kartenränder.
- */
-fun headingColor(index: Int): Color = HeadingRing[index.mod(HeadingRing.size)]
 
 /**
  * Einheitlicher Abschnitts-Header: Titel in `titleLarge`, `onSurface` – ohne Farbbalken, ohne

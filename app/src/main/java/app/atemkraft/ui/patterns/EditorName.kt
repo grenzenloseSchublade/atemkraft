@@ -192,7 +192,7 @@ internal fun RenameDialog(state: PatternEditorState, onDismiss: () -> Unit) {
                         .onFocusChanged { focused = it.hasFocus },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-                    cursorBrush = SolidColor(colors.primary),
+                    cursorBrush = SolidColor(colors.onSurface),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
                         autoCorrectEnabled = false,
@@ -206,7 +206,7 @@ internal fun RenameDialog(state: PatternEditorState, onDismiss: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
-                                .border(Dimens.BorderThin, if (focused) colors.primary else colors.outline, MaterialTheme.shapes.extraSmall)
+                                .border(Dimens.BorderThin, if (focused) colors.onSurface else colors.outline, MaterialTheme.shapes.extraSmall)
                                 .padding(horizontal = Dimens.CardPadding, vertical = Dimens.GapSmall),
                             verticalArrangement = Arrangement.spacedBy(Dimens.GapHairline),
                         ) {

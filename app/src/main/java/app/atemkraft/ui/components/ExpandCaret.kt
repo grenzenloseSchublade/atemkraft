@@ -86,6 +86,6 @@ internal fun expandedStateText(expanded: Boolean): String = stringResource(if (e
 @Composable
 private fun ExpandCaretPreview() {
     AtemkraftTheme {
-        ExpandCaret(expanded = false, tint = MaterialTheme.colorScheme.primary)
+        ExpandCaret(expanded = false, tint = MaterialTheme.colorScheme.onSurface)
     }
 }

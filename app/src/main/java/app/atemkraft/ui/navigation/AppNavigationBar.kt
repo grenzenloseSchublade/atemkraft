@@ -81,9 +81,9 @@ class AppNavItem(
  * lieber Icon-only als geschrumpfte Schrift) – wer die Systemschrift vergrößert, bekommt nie Text
  * in Normalgröße (WCAG 1.4.4).
  *
- * Auswahl: Icon und Beschriftung in `primary` (Pink, Eigentümer 2026-10-31: die Marke auf jedem
- * Screen) auf einer dunklen Pille (`TonalDeep`; Pink darauf 3,99, auf der helleren
- * `secondaryContainer` nur 2,47) – keine gefüllte Neon-Fläche, die gehört dem Start-Button (PRIN-02). Das Gewicht bleibt bei Auswahl gleich
+ * Auswahl: Icon und Beschriftung in `onSurface` (weiß) auf einer dunklen Pille (`TonalDeep`), die
+ * übrigen gedimmt – seit Farbkonzept C (Eigentümer 2026-11-26) gehört Pink nur dem Start; keine
+ * gefüllte Neon-Fläche (PRIN-02). Das Gewicht bleibt bei Auswahl gleich
  * (TYPO-01): Ein breiteres SemiBold verlangte im Moment des Wechsels eine kleinere gemeinsame
  * Größe, alle vier Beschriftungen sprangen.
  */
@@ -91,8 +91,8 @@ class AppNavItem(
 fun AppNavigationBar(items: List<AppNavItem>, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val colors = NavigationBarItemDefaults.colors(
-        selectedIconColor = scheme.primary,
-        selectedTextColor = scheme.primary,
+        selectedIconColor = scheme.onSurface,
+        selectedTextColor = scheme.onSurface,
         indicatorColor = TonalDeep,
         unselectedIconColor = scheme.onSurface.copy(alpha = TERTIARY),
         unselectedTextColor = scheme.onSurface.copy(alpha = TERTIARY),

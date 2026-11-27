@@ -145,36 +145,28 @@ const val ALPHA_HEAT_MID = 0.85f
 const val ALPHA_CURVE_FILL = 0.08f
 
 /**
- * Ausatmen in den Rhythmusbildern der Atemlehre (Koralle), Einatmen ist Cyan (FARBE-04). Derselbe
- * Ton steht im Ring der Kapiteltitel im Tab „Lernen“ ([HeadingRing]); er trägt keine Bedeutung (FARBE-07).
+ * Ausatmen (Koralle) – Farbkonzept C „Der Atem trägt Farbe“ (Eigentümer 2026-11-26): Einatmen
+ * Cyan (`secondary`), Halten [BreathHold], Ausatmen dieser Ton, überall gleich: Kurven, Ring des
+ * Atemkreises, Figur „Ein Atemzug“, Editor (FARBE-04).
  */
 val BreathExhale = Color(0xFFFF9E7A)
 
 /**
- * Halten in der Figur „Ein Atemzug“ (`BreathFigure`, Farbkonzept C „Der Atem trägt Farbe“,
- * Eigentümer 2026-11-26): warmes Gold wie [TodayGold], nicht das Warn-Gelb [NeonYellow]. Entwurf;
- * gilt bis zur Umsetzung des Farbkonzepts nur in der Figur.
+ * Halten (Farbkonzept C „Der Atem trägt Farbe“, Eigentümer 2026-11-26): warmes Gold wie
+ * [TodayGold], nicht das Warn-Gelb [NeonYellow] – in Kurven (gestrichelt), Ring des Atemkreises,
+ * Figur und Editor. Dasselbe Gold steht für „heute“; Halten erscheint nur im Atem, „heute“ nur als
+ * Ring der Woche und Zählzeile, beide nie nebeneinander mit anderer Bedeutung.
  */
 val BreathHold = FamilySympathetic
 
 /**
  * Warmes Gold für „heute“ und die Serie (Heute-Ring der Woche, „3 Tage in Folge“; Eigentümer
- * 2026-10-31: „das richtige Gelb“ wie in den Kapiteln von „Lernen“). Derselbe Ton wie
- * [FamilySympathetic] und im [HeadingRing]; hier trägt er keine Familie (Ausnahme FARBE-04 wie der
- * Kopf-Ring) – er steht nur als Ring und kleine Zählzeile, nie als Gruppenlabel oder Rand.
+ * 2026-10-31: „das richtige Gelb“). Derselbe Ton wie [FamilySympathetic] und [BreathHold]; hier
+ * trägt er keine Familie (Ausnahme FARBE-04) – er steht nur als Ring und kleine Zählzeile, nie als
+ * Gruppenlabel oder Rand.
  * Nicht [NeonYellow]: Das grelle Gelb bleibt der Warnung.
  */
 val TodayGold = FamilySympathetic
-
-/**
- * Ring der Kapiteltitel im Tab „Lernen“ (FARBE-07, Nutzerentscheidung 2026-10-19): Pink → Koralle
- * → Lila → Gelb → Grün, reihum nach der Lage der Karte, oben mit Pink beginnend (`headingColor`).
- * Die Farben tragen **keine Bedeutung** – keine Familie, keine Warnung, kein Thema –, deshalb
- * dieselben Töne wie Marke, Ausatmen und Familien statt eigener Tokens. Seit 2026-10-24
- * (Vorschlag B) sind alle Abschnittsköpfe weiß; der Ring bleibt nur dort. Alle fünf ≥ 4,5:1 auf
- * Grund und Karte.
- */
-val HeadingRing = listOf(NeonMagenta, BreathExhale, FamilyBalance, FamilySympathetic, FamilyFunctional)
 
 // Die fünf vāyus im Bild der Atemlehre (`VayuFigure`, Design Vayus.dc.html, Nutzer 2026-10-22).
 // Je vāyu ein vorhandener Ton; die Farbe gilt nur im Bild und in seiner Liste, jede Fläche trägt

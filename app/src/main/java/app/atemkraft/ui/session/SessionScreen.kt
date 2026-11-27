@@ -68,6 +68,7 @@ import app.atemkraft.ui.components.SecondaryText
 import app.atemkraft.ui.components.SessionControlBar
 import app.atemkraft.ui.components.SessionRunningLayout
 import app.atemkraft.ui.components.WholeWordText
+import app.atemkraft.ui.components.breathPhaseColor
 import app.atemkraft.ui.components.breathingDiscDiameter
 import app.atemkraft.ui.components.expandedStateText
 import app.atemkraft.ui.components.rememberTapFlash
@@ -271,7 +272,13 @@ private fun ActiveContent(
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(contentAlignment = Alignment.Center) {
-                BreathingCircle(fraction = fraction, progress = state.progress, ring = display.showProgress, modifier = Modifier.size(side))
+                BreathingCircle(
+                    fraction = fraction,
+                    progress = state.progress,
+                    ring = display.showProgress,
+                    phaseColor = if (preparing) null else breathPhaseColor(state.phaseType, MaterialTheme.colorScheme.secondary),
+                    modifier = Modifier.size(side),
+                )
                 // Tippfläche ist der Kreis bis zur Spur: Ecken und Rand daneben gehören zur
                 // Ruhe-Ansicht (SessionOverlay). Laufend/pausiert = Pause/Weiter, offener Hold =
                 // weiter; im Countdown tut der Tipp nichts, fällt aber auch nicht zur Ruhe-Ansicht

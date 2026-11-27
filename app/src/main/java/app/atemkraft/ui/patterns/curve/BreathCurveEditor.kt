@@ -293,11 +293,11 @@ private data class CurveDrag(val index: Int, val axis: Int)
 
 /**
  * Farbe der Phase [index] von [pattern] für Kurve, Ablauf-Zeilen, Werkzeugleiste und Phase in den
- * Werten über der Kurve: obere Seite ([FreePattern.isUpperSide]: Einatmen, Halten ab halb voll)
- * [inhale] (`secondary`), untere [BreathExhale] – nach der einen Farbregel [breathSideColor]
- * (FARBE-04), die auch Rhythmuskurve und Mini-Kurven nehmen.
+ * Werten über der Kurve: Halten [app.atemkraft.ui.theme.BreathHold] (Gold), Einatmen [inhale]
+ * (`secondary`, Cyan), Ausatmen [app.atemkraft.ui.theme.BreathExhale] (Koralle) – nach der einen
+ * Farbregel [breathSideColor] (FARBE-04, Farbkonzept C), die auch Rhythmuskurve und Mini-Kurven nehmen.
  */
-internal fun phaseColor(pattern: FreePattern, index: Int, inhale: Color): Color = breathSideColor(pattern.isUpperSide(index), inhale)
+internal fun phaseColor(pattern: FreePattern, index: Int, inhale: Color): Color = breathSideColor(pattern.phases[index].type == FreePhaseType.HOLD, pattern.isUpperSide(index), inhale)
 
 private fun DrawScope.drawCurve(
     pattern: FreePattern,

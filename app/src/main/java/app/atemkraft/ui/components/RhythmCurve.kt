@@ -46,15 +46,16 @@ private const val NBSP = '\u00A0'
  * Rhythmuskurve: ein Atemzug einer Übung ([BreathRhythm], aus `Exercise.breathRhythm()`) als dünne
  * Linie über die volle Breite, darunter die Phasen als Zeile („Einatmen 4 s · Halten voll 7 s ·
  * Ausatmen 8 s“). x = Zeit, y = Lungenfüllung (leer unten, voll oben). Farbsprache der Atemkurve
- * des Muster-Editors (FARBE-04): Einatmen `secondary`, Ausatmen [BreathExhale], Halten gestrichelt
- * ([HoldDash]) in der Farbe seiner Höhe (ab halb voll `secondary`), alles aus [breathSideColor],
+ * des Muster-Editors (FARBE-04, Farbkonzept C): Einatmen `secondary` (Cyan), Halten [BreathHold]
+ * (Gold, gestrichelt, [HoldDash]), Ausatmen [BreathExhale] (Koralle), alles aus [breathSideColor],
  * gezeichnet über [drawLevelSegments] wie die [MiniCurve]. Keine Füllung, keine Griffe, keine
  * Zeitleiste – die Werte trägt die Zeile.
  *
  * Ein kleiner Punkt ([Sizes.RhythmCurveDot]) läuft im echten Takt der Übung endlos über die Kurve,
  * ohne Ton (Eigentümer 2026-10-30, Ausnahme in MOTION-02): Er zeigt den Takt, den man mitatmen
- * kann. Er ist immer `primary` (Pink, Eigentümer 2026-10-31: eine App-Farbe, kein Farbwechsel);
- * Koralle schied aus, weil sie die Linie des Ausatmens ist. Kein
+ * kann. Er ist immer `onSurface` (eine Farbe, kein Farbwechsel – Eigentümer 2026-10-31; seit
+ * Farbkonzept C 2026-11-26 nicht mehr Pink, das nur dem Start gehört); Phasenfarben schieden aus,
+ * weil sie die Linie selbst tragen. Kein
  * Pulsieren, keine Fläche. 8 dp bleiben: Zum 2-dp-Strich steht er 4 : 1, deutlicher als der
  * Vorschaupunkt des Editors ([Sizes.CurveDot] 14 zu 4); als Perle auf der Linie liest er
  * sich ohne Weiß. Ein neuer Rhythmus (Phasen angepasst) startet ihn neu. Der Takt kommt aus den
@@ -87,7 +88,7 @@ fun RhythmCurve(
 ) {
     val colors = MaterialTheme.colorScheme
     val inhale = colors.secondary
-    val dotColor = colors.primary
+    val dotColor = colors.onSurface
     val groups = remember(rhythm) { rhythm.groups() }
     val parts = groups.map { (step, count) ->
         // Name samt Zahl als ein Stück: Die Zeile bricht nur am Trennpunkt um („Halten voll 7 s“ bleibt zusammen).

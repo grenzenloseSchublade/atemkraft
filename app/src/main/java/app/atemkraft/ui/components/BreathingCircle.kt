@@ -36,9 +36,15 @@ import app.atemkraft.ui.theme.SynthCircleEdge
  * flackern. Bei deaktivierter System-Animation bleibt der Schimmer einfach statisch.
  *
  * Außen eine dünne Spur am maximalen Umfang; [progress] (0..1, Gesamtsitzung) zeichnet darauf
- * einen Cyan-Bogen ab 12 Uhr im Uhrzeigersinn – dieselbe Sprache wie der Zeitring. null = nur Spur;
+ * einen Bogen in `onSurfaceVariant` ab 12 Uhr im Uhrzeigersinn. Seit Farbkonzept C (2026-11-26)
+ * nicht mehr Cyan: Cyan heißt im Atem „einatmen“, der Fortschritt ist neutral. null = nur Spur;
  * [ring] = false lässt Spur und Bogen ganz weg (ruhige Session), der Kreis bleibt gleich groß.
  * Der Kreis bleibt auch voll eingeatmet knapp innerhalb der Spur, damit der Bogen lesbar ist.
+ *
+ * [phaseColor]: die Farbe der laufenden Phase ([breathPhaseColor]: Cyan ein, Gold halten, Koralle
+ * aus) als schmaler Rand der Scheibe – dieselben Farben wie Kurve und Figur. `null` (Meditation,
+ * Nachklang, lockeres Atmen) zeichnet keinen Rand. Das Phasenwort bleibt creme: Cyan auf dem
+ * Magenta der Scheibe hielte 4,5:1 nicht.
  */
 @Composable
 fun BreathingCircle(
@@ -46,11 +52,12 @@ fun BreathingCircle(
     modifier: Modifier = Modifier,
     progress: Float? = null,
     ring: Boolean = true,
+    phaseColor: Color? = null,
     content: @Composable () -> Unit = {},
 ) {
     val scale = lerp(MIN_SCALE, MAX_SCALE, fraction.coerceIn(0f, 1f))
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val arcColor = MaterialTheme.colorScheme.secondary
+    val arcColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     // Sehr langsamer, ruhiger Schimmer (Yoga-Tempo, kein Puls-Gefühl).
     val shimmer by rememberInfiniteTransition(label = "circleGlow").animateFloat(
@@ -108,6 +115,10 @@ fun BreathingCircle(
                 radius = radius,
                 center = center,
             )
+            if (phaseColor != null) {
+                val edge = Dimens.SessionRingStroke.toPx()
+                drawCircle(color = phaseColor, radius = (radius - edge / 2f).coerceAtLeast(1f), center = center, style = Stroke(edge))
+            }
         }
         content()
     }

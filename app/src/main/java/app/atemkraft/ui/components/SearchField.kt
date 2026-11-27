@@ -121,7 +121,7 @@ fun SearchField(
                     .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
                 inputTransformation = inputTransformation,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,

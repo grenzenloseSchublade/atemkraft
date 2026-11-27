@@ -28,6 +28,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -58,6 +59,7 @@ import app.atemkraft.R
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.Dimens
 import app.atemkraft.ui.theme.SECONDARY
+import app.atemkraft.ui.theme.SegmentSelected
 import app.atemkraft.ui.theme.Sizes
 
 // Zentrale Bedienelemente: Die SICHTBARE Größe kommt aus Sizes (Material-3-Maße, LAYOUT-04),
@@ -154,17 +156,21 @@ fun AppIconToggle(
 
 /**
  * Text-Button mit M3-Mindesthöhe ([Sizes.ButtonHeight]), der bei großer Schrift mitwächst;
- * Tippfläche 48 dp.
+ * Tippfläche 48 dp. Beschriftung ab Werk in `secondary` wie Verweise im Inhalt (FARBE-04) – seit
+ * Farbkonzept C nicht mehr Pink; [color] = `primary` nur für eine Start-Aktion (Sicherheitsdialog
+ * „Verstanden, starten“).
  */
 @Composable
 fun AppTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    color: Color = MaterialTheme.colorScheme.secondary,
     content: @Composable RowScope.() -> Unit,
 ) {
     TextButton(
         onClick = onClick,
+        colors = ButtonDefaults.textButtonColors(contentColor = color),
         modifier = modifier.heightIn(min = Sizes.ButtonHeight),
         // Ecken = halbe Button-Höhe: einzeilig die M3-Pille, mehrzeilig (lange Ergebnis-Labels,
         // Atemlehre-Verweise bei großer Schrift) schneidet keine Riesenrundung Glyphen an (LAYOUT-03).
@@ -177,8 +183,9 @@ fun AppTextButton(
 
 /**
  * Umrandeter Button für gleichrangige Aktionen nebeneinander (Daten: Exportieren · Importieren):
- * Rand wie die Segmente der Auswahlreihen (M3 `outline`, 1 dp), Beschriftung in `primary` als
- * Aktion – so liest er sich nicht als ungewähltes Segment. Mindesthöhe [Sizes.ButtonHeight],
+ * Rand wie die Segmente der Auswahlreihen (M3 `outline`, 1 dp), Beschriftung ab Werk in `onSurface`
+ * (seit Farbkonzept C nicht mehr Pink, das nur dem Start gehört) – Rand und Pillenform trennen ihn
+ * vom ungewählten Segment (Fläche `surface`, eckig an den Nahtstellen). Mindesthöhe [Sizes.ButtonHeight],
  * wächst bei großer Schrift mit, Tippfläche 48 dp; Form `shapes.large` wie [AppTextButton]
  * (LAYOUT-03). Die Breite gibt der Aufrufer vor (`AdaptiveButtonRow`).
  *
@@ -194,7 +201,7 @@ fun AppOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    color: Color = MaterialTheme.colorScheme.primary,
+    color: Color = MaterialTheme.colorScheme.onSurface,
     borderColor: Color = MaterialTheme.colorScheme.outline,
     dashed: Boolean = false,
     compact: Boolean = false,
@@ -243,7 +250,9 @@ private const val OUTLINE_DISABLED = 0.12f
  * Schalterzeile (A11Y-03): Die ganze Zeile schaltet um (`Role.Switch`, Name = [label]). Der
  * Schalter steht in der Zeile seines Namens (LAYOUT-07), [hint] darunter in derselben Spalte wie
  * der Name: Er läuft nie unter den Schalter. Der Switch ist nur Anzeige und steht bündig an der
- * Inhaltskante.
+ * Inhaltskante. An: Spur [SegmentSelected] mit weißem Griff – wie die gewählte Fläche der
+ * Auswahlreihen, nicht Pink (Farbkonzept C: Pink nur Start); aus: Spur `surfaceVariant` mit Rand
+ * und Griff in `outline` wie bei M3.
  */
 @Composable
 fun ToggleRow(
@@ -283,6 +292,11 @@ fun ToggleRow(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = enabled,
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = SegmentSelected,
+                    checkedThumbColor = MaterialTheme.colorScheme.onSurface,
+                    checkedIconColor = SegmentSelected,
+                ),
                 interactionSource = interactions,
             )
         }

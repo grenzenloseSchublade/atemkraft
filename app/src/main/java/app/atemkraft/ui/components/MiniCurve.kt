@@ -13,23 +13,42 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.tooling.preview.Preview
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.FreePatternTemplates
+import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.BreathExhale
+import app.atemkraft.ui.theme.BreathHold
 import app.atemkraft.ui.theme.Sizes
 
 /**
- * Die eine Farbregel der Atemkurven (FARBE-04): obere Seite ([upper]: Einatmen, Nachatmen, Halten
- * ab halb voll) [inhale] (`secondary`), sonst [BreathExhale]. Kurve und Griffe des Editors
- * (`phaseColor`), Rhythmuskurve samt Punkt ([RhythmCurve]) und Mini-Kurven ([MiniCurve]) lesen sie
- * hier, damit die Seiten überall gleich gefärbt sind.
+ * Die eine Farbregel des Atems (FARBE-04, Farbkonzept C „Der Atem trägt Farbe“, Eigentümer
+ * 2026-11-26): Halten ([hold]) [BreathHold] (Gold), sonst obere Seite ([upper]: Einatmen,
+ * Nachatmen) [inhale] (`secondary`, Cyan), untere [BreathExhale] (Koralle). Kurve und Griffe des
+ * Editors (`phaseColor`), Rhythmuskurve ([RhythmCurve]), Mini-Kurven ([MiniCurve]), der Ring des
+ * Atemkreises und die Figur „Ein Atemzug“ lesen sie hier ([breathPhaseColor]), damit der Atem
+ * überall dieselben Farben trägt.
  */
-internal fun breathSideColor(upper: Boolean, inhale: Color): Color = if (upper) inhale else BreathExhale
+internal fun breathSideColor(hold: Boolean, upper: Boolean, inhale: Color): Color = when {
+    hold -> BreathHold
+    upper -> inhale
+    else -> BreathExhale
+}
+
+/**
+ * Farbe einer Phase nach derselben Regel ([breathSideColor]) – für Atemkreis und Figur, die nur den
+ * Typ kennen. Lockeres Atmen ([PhaseType.REST]) und keine Phase tragen keine Atemfarbe (`null`).
+ */
+fun breathPhaseColor(type: PhaseType?, inhale: Color): Color? = when (type) {
+    PhaseType.INHALE, PhaseType.INHALE_TOP_UP -> inhale
+    PhaseType.HOLD_FULL, PhaseType.HOLD_EMPTY -> BreathHold
+    PhaseType.EXHALE -> BreathExhale
+    PhaseType.REST, null -> null
+}
 
 /**
  * Zeichnet einen Atemzug ([rhythm]) als dünne Linie in [area]: x = Zeit über die ganze Breite,
  * y = Füllstand (leer unten, voll oben); jeder Abschnitt in seiner Farbe ([breathSideColor]),
- * Halten gestrichelt ([HoldDash]), runde Enden, ohne Füllung. Gemeinsam für [RhythmCurve] und
+ * Halten gold und gestrichelt ([HoldDash]), runde Enden, ohne Füllung. Gemeinsam für [RhythmCurve] und
  * [MiniCurve]; die große Kurve des Editors zeichnet selbst (Griffe, gewählte Phase dicker,
  * Zeitleiste), nimmt aber dieselbe Farbregel.
  */
@@ -43,7 +62,7 @@ internal fun DrawScope.drawLevelSegments(rhythm: BreathRhythm, inhale: Color, st
         t += step.millis
         val to = Offset(x(t), y(step.level.to))
         drawLine(
-            color = breathSideColor(step.upper, inhale),
+            color = breathSideColor(step.hold, step.upper, inhale),
             start = from,
             end = to,
             strokeWidth = stroke,

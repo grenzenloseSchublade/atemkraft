@@ -175,12 +175,13 @@ private fun VoiceStateAction(
         // TalkBack liest den Wert am Kreis); beim Entpacken oder ohne Größe dreht er unbestimmt.
         is VoiceDownloadState.Downloading ->
             if (state.extracting || state.indeterminate) {
-                CircularProgressIndicator(modifier = Modifier.size(Sizes.ProgressInline), strokeWidth = Sizes.ProgressStroke)
+                CircularProgressIndicator(modifier = Modifier.size(Sizes.ProgressInline), strokeWidth = Sizes.ProgressStroke, color = MaterialTheme.colorScheme.secondary)
             } else {
                 CircularProgressIndicator(
                     progress = { state.fraction },
                     modifier = Modifier.size(Sizes.ProgressInline),
                     strokeWidth = Sizes.ProgressStroke,
+                    color = MaterialTheme.colorScheme.secondary,
                 )
             }
 
@@ -190,10 +191,10 @@ private fun VoiceStateAction(
             active && engineReady -> Text(
                 text = stringResource(R.string.settings_voice_active),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
             )
 
-            active -> CircularProgressIndicator(modifier = Modifier.size(Sizes.ProgressInline), strokeWidth = Sizes.ProgressStroke)
+            active -> CircularProgressIndicator(modifier = Modifier.size(Sizes.ProgressInline), strokeWidth = Sizes.ProgressStroke, color = MaterialTheme.colorScheme.secondary)
 
             else -> AppTextButton(onClick = onSelect, modifier = Modifier.focusRequester(focus.choose)) {
                 Text(stringResource(R.string.settings_voice_choose), maxLines = 1)
