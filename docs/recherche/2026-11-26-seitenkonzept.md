@@ -144,7 +144,7 @@ Heute schon gut: keine Einführung, 3 Tipps bis zum ersten Atemzug, erste Übung
 3. **Ende der ersten Sitzung:** Befinden, ◉, Ende. Davor ein Satz, warum Android gleich nach Benachrichtigungen fragt (Pause, Erinnerung) *(Entscheidung S6: ändert die bewusste Entscheidung in `PlaybackHost.kt:397`; Recherche: mit Begründung erteilen Nutzer häufiger)*.
 4. **Wiederkehr:** Die Willkommenskarte macht „Weiter: … ›“ Platz. Der volle Gesundheitshinweis bleibt dauerhaft in „Über“ (erreichbar aus Lernen und Einstellungen) – schließt W8.
 
-## 8. Zuordnung 3.0 und 4.0
+## 8. Zuordnung 3.0 und 4.0 (seit 2026-11-27: alles in 3.0)
 
 **v3.0 (zusammen mit Phase 3 und 4):** alles, was die ohnehin umgebauten Seiten betrifft.
 
@@ -218,6 +218,8 @@ Festhalten: Wo gezögert wird, was gesucht wird, welche Wörter unklar sind. Erg
 | S10 | Regel „Screenshots nicht ansehen“ für Konzeptarbeit dauerhaft lockern | ja, nur für Konzept- und Gestaltungsarbeit |
 
 **Entschieden am 2026-11-26:** S1 ja (Treffer zuerst, ändert DECISIONS 2026-10-30) · S2 ja (Navigation-Rail quer) · S3 und S4 ja (◉ in den Overlay-Kopf, „Ende“ gefüllt, „Nochmal“ tonal) · S5 ja (Meditation: „Klang & Stimme“ in der Startleiste) · S8 ja, mit Zusatz des Eigentümers: Die bisherigen Seiten Atemlehre und Pranayama bleiben **im Debug-Build** über die Einstellungen erreichbar (Bereich nur im Debug-Build), damit der Eigentümer alle Lehre-Texte vollständig nachlesen kann; im Release ersetzt „Yoga-Lehre“ beide. Offen: S6, S7, S9, S10 (Empfehlungen gelten als Arbeitsstand).
+
+**Entschieden am 2026-11-27:** Der Eigentümer zieht alles in **v3.0** zusammen – das komplette Seitenkonzept wird umgesetzt, auch die bisher als 4.0 geführten Pakete (Querformat, Einstellungen, Logbuch, Erststart, Regeln und Gates, Kleines). Der Nutzertest folgt nach dem Umbau, vor dem Release. Offene Entscheidungen nach Empfehlung: S6 ja (ein Satz vor der Benachrichtigungs-Frage), S7 ja (Einstellungen nach Fragen gegliedert, Stimmen als eigene Seite), S9 ja (umgesetzt in 92cef57), S10 ja (Screenshots dürfen für Konzept- und Gestaltungsarbeit angesehen werden; für Layoutprüfungen bleiben die Gates). Debug-Build bekommt die Kennung `app.atemkraft.debug`, damit er neben der Release-App läuft. Ziel „erste Übung im ersten Bildschirm“ im Atmen-Tab wird nachgeholt.
 
 ## Quellen
 
