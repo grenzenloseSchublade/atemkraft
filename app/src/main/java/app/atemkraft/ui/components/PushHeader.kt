@@ -78,8 +78,9 @@ fun PushHeader(
 }
 
 /**
- * Gerüst jeder Push-Seite mit scrollendem Inhalt (§4.3): `Surface(background)`, darin fest der
- * [PushHeader] und darunter die Scroll-Spalte mit Rand
+ * Gerüst jeder Push-Seite mit scrollendem Inhalt (§4.3): `Surface(background)`, darin der
+ * [PushHeader] (hochkant fest, quer klappt er beim Scrollen weg: [CollapsibleHeaderLayout]) und
+ * darunter die Scroll-Spalte mit Rand
  * `ScreenPadding`, oben `SectionGap` bis zum ersten Inhalt, unten `TabBarGripClearance` (der Griff
  * der Tab-Leiste schwebt über der untersten Leiste, am Ende liegt nichts unter ihm). Darunter fest
  * optional [bottomBar] (`PinnedActionBar` der Detailseite). Titel, [titleContent] und [action]
@@ -102,27 +103,27 @@ fun PushScaffold(
     val sticky = rememberStickyHeaderState(scrollState)
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize()) {
-            PushHeader(
-                onBack = onBack,
-                title = title,
-                titleContent = titleContent,
-                action = action,
-            )
-            Box(modifier = Modifier.weight(1f).fillMaxWidth().stickyViewport(sticky)) {
-                CompositionLocalProvider(LocalStickyHeaders provides sticky) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(scrollState)
-                            .then(contentModifier)
-                            .padding(horizontal = Dimens.ScreenPadding),
-                    ) {
-                        Spacer(Modifier.height(Dimens.SectionGap))
-                        content()
-                        Spacer(Modifier.height(Dimens.TabBarGripClearance))
+            // Hochkant fest über dem Inhalt; im niedrigen Fenster (quer) scrollt der Kopf mit weg.
+            CollapsibleHeaderLayout(
+                header = { PushHeader(onBack = onBack, title = title, titleContent = titleContent, action = action) },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                Box(modifier = Modifier.fillMaxSize().stickyViewport(sticky)) {
+                    CompositionLocalProvider(LocalStickyHeaders provides sticky) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(scrollState)
+                                .then(contentModifier)
+                                .padding(horizontal = Dimens.ScreenPadding),
+                        ) {
+                            Spacer(Modifier.height(Dimens.SectionGap))
+                            content()
+                            Spacer(Modifier.height(Dimens.TabBarGripClearance))
+                        }
                     }
+                    StickyHeaderOverlay(sticky)
                 }
-                StickyHeaderOverlay(sticky)
             }
             bottomBar?.invoke()
         }

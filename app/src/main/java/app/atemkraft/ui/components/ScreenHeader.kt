@@ -43,8 +43,9 @@ import app.atemkraft.ui.theme.SECONDARY
  * Zahnrad [SettingsAction]), Das äußere Icon steht bündig an der Inhaltskante ([flushEnd]). Der Titel bleibt eine
  * Zeile und läuft notfalls als Laufschrift ([HeaderTitle]).
  *
- * Der Kopf steht außerhalb der Liste und scrollt nie weg (Nutzer 2026-10-23: „Rahmen fest, Inhalt
- * scrollt“), damit das Zahnrad immer erreichbar ist. Die Tabs tragen keinen Untertitel mehr
+ * Der Kopf steht außerhalb der Liste: hochkant fest (Nutzer 2026-10-23: „Rahmen fest, Inhalt
+ * scrollt“), damit das Zahnrad immer erreichbar ist; im niedrigen Fenster (quer, 2026-11-27) klappt
+ * er beim Scrollen weg und kommt beim Zurückscrollen sofort wieder ([CollapsibleHeaderLayout]). Die Tabs tragen keinen Untertitel mehr
  * (Nutzer 2026-10-24, Vorschlag B); Push-Seiten leiten mit [ScreenSubtitle] ein. Keine Linie an
  * der Unterkante, auch nicht beim Scrollen (Eigentümer 2026-10-31). Der Titel ist zugleich
  * `paneTitle` des Tabs ([HeaderBar], A11Y-07): TalkBack sagt ihn beim Tab-Wechsel an.
@@ -67,7 +68,8 @@ fun ScreenHeader(
 
 /**
  * Gerüst der Tabs mit Liste (Atmen, Eigene, Lernen) und des Logbuchs (Push-Variante, §4.3):
- * `Surface(background)`, fest oben der Kopf aus [header], darunter die `LazyColumn` mit
+ * `Surface(background)`, oben der Kopf aus [header] (hochkant fest, quer klappt er beim Scrollen
+ * weg: [CollapsibleHeaderLayout]), darunter die `LazyColumn` mit
  * `spacedBy(ListGap)`. [top] ist der
  * Abstand über dem ersten Eintrag (Tabs 0: der erste Eintrag bringt seinen Abstand selbst mit;
  * Logbuch `SectionGap` wie jede Push-Seite), unten [bottom] (Tabs `ScreenBottom`, Logbuch
@@ -103,9 +105,9 @@ fun TabListScaffold(
         }
     }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            header()
-            Box(modifier = Modifier.weight(1f).fillMaxWidth().stickyViewport(sticky)) {
+        // Hochkant fest über der Liste; im niedrigen Fenster (quer) scrollt der Kopf mit weg.
+        CollapsibleHeaderLayout(header = header, modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().stickyViewport(sticky)) {
                 CompositionLocalProvider(LocalStickyHeaders provides sticky) {
                     LazyColumn(
                         state = listState,

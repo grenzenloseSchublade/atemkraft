@@ -1,8 +1,10 @@
 package app.atemkraft.ui.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -47,5 +49,25 @@ fun AppTabBar(selected: TopTab, onTap: (TopTab) -> Unit, modifier: Modifier = Mo
             )
         },
         modifier = modifier,
+    )
+}
+
+/**
+ * Die vier Haupt-Tabs als Navigation-Rail ([AppNavigationRail]) – im niedrigen Fenster statt
+ * [AppTabBar]; dieselben Ziele in derselben Reihenfolge.
+ */
+@Composable
+fun AppTabRail(selected: TopTab, onTap: (TopTab) -> Unit, modifier: Modifier = Modifier, windowInsets: WindowInsets = NavigationRailDefaults.windowInsets) {
+    AppNavigationRail(
+        items = TopTab.entries.map { tab ->
+            AppNavItem(
+                label = stringResource(tab.label),
+                selected = tab == selected,
+                onClick = { onTap(tab) },
+                icon = tab.icon,
+            )
+        },
+        modifier = modifier,
+        windowInsets = windowInsets,
     )
 }

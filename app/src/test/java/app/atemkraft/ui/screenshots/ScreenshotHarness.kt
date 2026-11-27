@@ -3,16 +3,21 @@ package app.atemkraft.ui.screenshots
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,12 +59,14 @@ import app.atemkraft.ui.SilentPreviewSound
 import app.atemkraft.ui.TestMatrix.Device
 import app.atemkraft.ui.components.CARD_HEADER_TAG
 import app.atemkraft.ui.components.CHIP_TEXT_TAG
+import app.atemkraft.ui.components.LocalCompactHeight
 import app.atemkraft.ui.components.MARQUEE_TEXT_TAG
 import app.atemkraft.ui.components.TITLE_ROW_TITLE_TAG
 import app.atemkraft.ui.components.badBreakAt
 import app.atemkraft.ui.meditation.MeditationHeader
 import app.atemkraft.ui.meditation.MeditationScreen
 import app.atemkraft.ui.navigation.AppTabBar
+import app.atemkraft.ui.navigation.AppTabRail
 import app.atemkraft.ui.navigation.HideableTabBar
 import app.atemkraft.ui.navigation.LocalTabBarState
 import app.atemkraft.ui.navigation.TabBarState
@@ -228,7 +235,12 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
                     Modifier
                         .requiredSize(currentWidthDp.dp, currentHeightDp.dp)
                         .testTag(SHOT),
-                ) { current?.invoke() }
+                ) {
+                    // Wie der App-Rahmen: unter [Sizes.CompactHeightMax] gilt das Querformat-Layout.
+                    CompositionLocalProvider(LocalCompactHeight provides (currentHeightDp > 0 && currentHeightDp < Sizes.CompactHeightMax.value)) {
+                        current?.invoke()
+                    }
+                }
             }
         }
     }
@@ -312,11 +324,25 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
                 enter(onTab = tabBar, tab = selected)
             }
         }
+        // Ein Inhalt für beide Rahmen (der Zustand des Inhalts bleibt erhalten).
+        val slot = remember(content) { movableContentOf(content) }
+        // Quer (niedriges Fenster): Rail links, immer sichtbar, kein Griff – wie der App-Rahmen.
+        if (LocalCompactHeight.current) {
+            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                Spacer(Modifier.height(STATUS_BAR_DP.dp))
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    AppTabRail(selected = selected, onTap = {}, windowInsets = WindowInsets(0))
+                    Box(Modifier.weight(1f).fillMaxHeight().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = Dimens.ContentMaxWidth)) { slot() }
+                }
+                Spacer(Modifier.fillMaxWidth().height(SYSTEM_NAV_DP.dp).background(DarkSurface))
+            }
+            return
+        }
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 Spacer(Modifier.height(STATUS_BAR_DP.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    CompositionLocalProvider(LocalTabBarState provides state.takeUnless { tabBar }) { content() }
+                    CompositionLocalProvider(LocalTabBarState provides state.takeUnless { tabBar }) { slot() }
                 }
                 // Wie der Rahmen der App (Scaffold-bottomBar); die Systemnavigation steht hier darunter.
                 Column(Modifier.onGloballyPositioned { state.bottomBarTop = it.positionInRoot().y }) {

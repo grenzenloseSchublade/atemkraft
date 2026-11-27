@@ -3,6 +3,7 @@ package app.atemkraft.ui.navigation
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,8 +39,10 @@ import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.atemkraft.ui.components.PinnedActionBar
+import app.atemkraft.ui.components.rememberCompactHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,6 +50,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /**
  * Navigations-Grundregel (MUSTER-08) über alle Tabs aus [TopTab] und [tapTab] wie in der App. Der
@@ -87,6 +92,40 @@ class TabNavigationTest {
             step { nav.navigate(GlossaryRoute) }
             assertTab(tab, root = false)
             assertEquals(start, step { nav.tapTab(tab.route, selected = true) })
+            assertTab(tab, root = true)
+        }
+    }
+
+    /**
+     * Querformat (2026-11-27): Im niedrigen Fenster (Handy quer) gilt [rememberCompactHeight], und die
+     * Rail ([AppTabRail]) trägt dieselben vier Ziele wie die Leiste und führt wie sie per [tapTab]
+     * zum Tab – ein erneuter Tipp aus der Tiefe zurück zur Startseite.
+     */
+    @Test
+    @Config(qualifiers = "w832dp-h384dp")
+    fun `Rail quer fuehrt zu denselben Tabs wie die Leiste`() {
+        var compact = false
+        rule.setContent {
+            compact = rememberCompactHeight()
+            nav = rememberNavController()
+            val entry by nav.currentBackStackEntryAsState()
+            val selected = remember(entry) { nav.tabOnStack() }
+            Row(Modifier.fillMaxSize()) {
+                AppTabRail(selected = selected, onTap = { tab -> nav.tapTab(tab.route, selected = tab == selected) })
+                NavHost(nav, startDestination = TopTab.START.route) {
+                    TopTab.entries.forEach { tab -> composable(tab.route::class) {} }
+                    composable<SettingsRoute> {}
+                }
+            }
+        }
+        assertTrue("A54 quer (384 dp hoch) gilt als niedriges Fenster", compact)
+        TopTab.entries.forEach { tab ->
+            rule.onNodeWithText(RuntimeEnvironment.getApplication().getString(tab.label)).performClick()
+            rule.waitForIdle()
+            assertTab(tab, root = true)
+            step { nav.navigate(SettingsRoute()) }
+            rule.onNodeWithText(RuntimeEnvironment.getApplication().getString(tab.label)).performClick()
+            rule.waitForIdle()
             assertTab(tab, root = true)
         }
     }

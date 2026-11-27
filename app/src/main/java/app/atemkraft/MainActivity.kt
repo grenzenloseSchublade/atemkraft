@@ -11,7 +11,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,8 +41,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.atemkraft.ui.components.LocalCompactHeight
 import app.atemkraft.ui.components.inertWhen
+import app.atemkraft.ui.components.rememberCompactHeight
 import app.atemkraft.ui.navigation.AppTabBar
+import app.atemkraft.ui.navigation.AppTabRail
 import app.atemkraft.ui.navigation.DetailRoute
 import app.atemkraft.ui.navigation.HideableTabBar
 import app.atemkraft.ui.navigation.LocalTabBarState
@@ -147,57 +152,77 @@ private fun AtemkraftApp(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Laufende Session/Meditation liegen bei Bedarf als Vollbild-Overlay über dem Scaffold;
-        // minimiert erscheinen sie als „Now-Playing“-Mini-Leiste über der Tab-Leiste.
-        Scaffold(
-            modifier = Modifier.inertWhen(playback.overlayOpen),
-            bottomBar = {
-                // Ihre Oberkante trägt den Griff der Tab-Leiste, solange die Seite keine Startleiste hat.
-                Column(Modifier.onGloballyPositioned { tabBar.bottomBarTop = it.positionInRoot().y }) {
-                    // Auch auf der Mini-Leiste öffnet Wischen nach oben die Tab-Leiste, nach unten schließt es sie.
-                    Column(Modifier.pointerInput(tabBar) { with(tabBar) { detectSwipe(opens = true, closes = true) { bottomBarTop } } }) {
-                        PlaybackMiniBars(playback)
+    // Niedriges Fenster (quer, Splitscreen; 2026-11-27): Rail links statt Tab-Leiste unten, kein Griff,
+    // kein Wischen – die Rail steht immer. Hochkant bleibt alles wie bisher.
+    val compactHeight = rememberCompactHeight()
+    CompositionLocalProvider(LocalCompactHeight provides compactHeight) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Laufende Session/Meditation liegen bei Bedarf als Vollbild-Overlay über dem Scaffold;
+            // minimiert erscheinen sie als „Now-Playing“-Mini-Leiste über der Tab-Leiste.
+            Scaffold(
+                modifier = Modifier.inertWhen(playback.overlayOpen),
+                bottomBar = {
+                    // Ihre Oberkante trägt den Griff der Tab-Leiste, solange die Seite keine Startleiste hat.
+                    Column(Modifier.onGloballyPositioned { tabBar.bottomBarTop = it.positionInRoot().y }) {
+                        // Auch auf der Mini-Leiste öffnet Wischen nach oben die Tab-Leiste, nach unten schließt es sie.
+                        Column(
+                            if (compactHeight) {
+                                Modifier
+                            } else {
+                                Modifier.pointerInput(tabBar) { with(tabBar) { detectSwipe(opens = true, closes = true) { bottomBarTop } } }
+                            },
+                        ) {
+                            PlaybackMiniBars(playback)
+                        }
+                        // Auf den vier Tabs immer; in der Tiefe nur, wenn per Griff oder Wischen aufgeklappt.
+                        // Quer steht stattdessen die Rail links.
+                        if (!compactHeight) {
+                            HideableTabBar(visible = !inDepth || !tabBar.collapsed, state = tabBar, ready = entry != null) {
+                                AppTabBar(selected = selectedTab, onTap = { tab -> navController.tapTab(tab.route, selected = tab == selectedTab) })
+                            }
+                        }
                     }
-                    // Auf den vier Tabs immer; in der Tiefe nur, wenn per Griff oder Wischen aufgeklappt.
-                    HideableTabBar(visible = !inDepth || !tabBar.collapsed, state = tabBar, ready = entry != null) {
-                        AppTabBar(selected = selectedTab, onTap = { tab -> navController.tapTab(tab.route, selected = tab == selectedTab) })
+                },
+            ) { innerPadding ->
+                Row(Modifier.padding(innerPadding).fillMaxSize()) {
+                    if (compactHeight) {
+                        // Die Systemleisten zieht der Rahmen schon ab (innerPadding).
+                        AppTabRail(selected = selectedTab, onTap = { tab -> navController.tapTab(tab.route, selected = tab == selectedTab) }, windowInsets = WindowInsets(0))
                     }
-                }
-            },
-        ) { innerPadding ->
-            CompositionLocalProvider(LocalTabBarState provides tabBar) {
-                // Push-Ziele (Detail/Settings/…) gleiten hierarchisch herein/heraus (pushComposable);
-                // Tab-Wechsel blenden nur dezent – kein Ghosting mehr.
-                NavHost(
-                    navController = navController,
-                    startDestination = TopTab.START.route,
-                    // Tablets/Foldables: Inhalte auf lesbare Breite begrenzen und mittig setzen;
-                    // die Seitenränder zeigen den (identischen) Fensterhintergrund.
-                    modifier = Modifier
-                        .padding(innerPadding)
-                        .fillMaxWidth()
-                        // Wischen nach oben am unteren Rand jeder Seite der Tiefe (schmaler Streifen) öffnet die
-                        // Tab-Leiste, über die ganze Breite und vor dem Scrollen des Inhalts.
-                        .onGloballyPositioned { contentTop = it.positionInRoot().y }
-                        .pointerInput(tabBar) { with(tabBar) { detectBottomSwipe { contentTop } } }
-                        .wrapContentWidth(Alignment.CenterHorizontally)
-                        .widthIn(max = Dimens.ContentMaxWidth),
-                    enterTransition = { fadeIn(tween(Motion.NavTab)) },
-                    exitTransition = { fadeOut(tween(Motion.NavTab)) },
-                    popEnterTransition = { fadeIn(tween(Motion.NavTab)) },
-                    popExitTransition = { fadeOut(tween(Motion.NavTab)) },
-                ) {
-                    appGraph(navController, container, playback, graphState, settingsViewModel)
+                    CompositionLocalProvider(LocalTabBarState provides tabBar.takeUnless { compactHeight }) {
+                        // Push-Ziele (Detail/Settings/…) gleiten hierarchisch herein/heraus (pushComposable);
+                        // Tab-Wechsel blenden nur dezent – kein Ghosting mehr.
+                        NavHost(
+                            navController = navController,
+                            startDestination = TopTab.START.route,
+                            // Tablets/Foldables: Inhalte auf lesbare Breite begrenzen und mittig setzen;
+                            // die Seitenränder zeigen den (identischen) Fensterhintergrund.
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                // Wischen nach oben am unteren Rand jeder Seite der Tiefe (schmaler Streifen) öffnet die
+                                // Tab-Leiste, über die ganze Breite und vor dem Scrollen des Inhalts – nur hochkant.
+                                .onGloballyPositioned { contentTop = it.positionInRoot().y }
+                                .then(if (compactHeight) Modifier else Modifier.pointerInput(tabBar) { with(tabBar) { detectBottomSwipe { contentTop } } })
+                                .wrapContentWidth(Alignment.CenterHorizontally)
+                                .widthIn(max = Dimens.ContentMaxWidth),
+                            enterTransition = { fadeIn(tween(Motion.NavTab)) },
+                            exitTransition = { fadeOut(tween(Motion.NavTab)) },
+                            popEnterTransition = { fadeIn(tween(Motion.NavTab)) },
+                            popExitTransition = { fadeOut(tween(Motion.NavTab)) },
+                        ) {
+                            appGraph(navController, container, playback, graphState, settingsViewModel)
+                        }
+                    }
                 }
             }
+
+            // Griff der Tab-Leiste in der Tiefe: über der Oberkante der Startleiste bzw. der unteren Leisten,
+            // über dem Inhalt. Unter einem offenen Overlay gibt es ihn nicht (auch nicht für TalkBack).
+            if (inDepth && !playback.overlayOpen && !compactHeight) TabBarToggle(tabBar, Modifier.align(Alignment.TopCenter))
+
+            PlaybackOverlays(playback = playback)
         }
-
-        // Griff der Tab-Leiste in der Tiefe: über der Oberkante der Startleiste bzw. der unteren Leisten,
-        // über dem Inhalt. Unter einem offenen Overlay gibt es ihn nicht (auch nicht für TalkBack).
-        if (inDepth && !playback.overlayOpen) TabBarToggle(tabBar, Modifier.align(Alignment.TopCenter))
-
-        PlaybackOverlays(playback = playback)
     }
 }
 

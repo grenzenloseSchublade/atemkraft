@@ -77,6 +77,21 @@ object Sizes {
      */
     val TabBarOpenMinHeight = 700.dp
 
+    /**
+     * Unter dieser Fensterhöhe gilt das Querformat-Layout (Handy quer, Splitscreen; Android
+     * „compact height“, 2026-11-27): Navigation-Rail links statt Tab-Leiste unten, der Kopf scrollt
+     * mit dem Inhalt weg ([LocalCompactHeight][app.atemkraft.ui.components.LocalCompactHeight]).
+     * Entschieden wird nach der Höhe, nicht nach der Breite – ein Handy quer ist breit, aber niedrig.
+     */
+    val CompactHeightMax = 480.dp
+
+    /**
+     * Höhe eines Ziels der Navigation-Rail ohne seine Beschriftungszeile (Indikator 32 dp plus
+     * Abstände): Passen die vier Ziele samt Beschriftung nicht übereinander, zeigt die Rail nur
+     * Icons (Schrift 2,0 im niedrigen Fenster; Tippfläche bleibt ≥ 48 dp).
+     */
+    val NavRailItemFrame = 44.dp
+
     /** Weg der Tab-Leiste beim Wischen, solange sie noch nicht gemessen ist (M3-Navigationsleiste 80). */
     val TabBarFallbackTravel = 80.dp
 

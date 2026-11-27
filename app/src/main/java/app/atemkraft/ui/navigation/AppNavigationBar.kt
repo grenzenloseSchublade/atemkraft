@@ -5,8 +5,10 @@ import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -19,6 +21,10 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailDefaults
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -129,6 +135,68 @@ fun AppNavigationBar(items: List<AppNavItem>, modifier: Modifier = Modifier) {
                 },
                 colors = colors,
             )
+        }
+    }
+}
+
+/**
+ * Navigation-Rail der Haupt-Tabs im niedrigen Fenster (Querformat, [LocalCompactHeight][app.atemkraft.ui.components.LocalCompactHeight],
+ * Eigentümer 2026-11-27, S2): dieselben Ziele, Icons, Beschriftungen und Farben wie
+ * [AppNavigationBar], links statt unten – quer nahm die Leiste unten rund ein Drittel der Höhe.
+ * M3 `NavigationRail` (80 dp breit), die Ziele senkrecht mittig. Beschriftungen wie in der Leiste:
+ * eine gemeinsame Größe, nie im Wort gebrochen; passt sie nicht, nur Icons mit dem Namen als
+ * `contentDescription`. Die Rail steht auf den Tabs und in der Tiefe immer: Griff und Einklappen
+ * gibt es hier nicht. [windowInsets] setzt der Rahmen auf 0, wenn er die Systemleisten schon
+ * abzieht.
+ */
+@Composable
+fun AppNavigationRail(
+    items: List<AppNavItem>,
+    modifier: Modifier = Modifier,
+    windowInsets: WindowInsets = NavigationRailDefaults.windowInsets,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val colors = NavigationRailItemDefaults.colors(
+        selectedIconColor = scheme.onSurface,
+        selectedTextColor = scheme.onSurface,
+        indicatorColor = TonalDeep,
+        unselectedIconColor = scheme.onSurface.copy(alpha = TERTIARY),
+        unselectedTextColor = scheme.onSurface.copy(alpha = TERTIARY),
+    )
+    val fontScale = LocalDensity.current.fontScale
+    val keys = arrayOf(items.map { it.label }, fontScale)
+    var labelScale by remember(*keys) { mutableFloatStateOf(1f) }
+    var iconOnly by remember(*keys) { mutableStateOf(false) }
+    BoxWithConstraints(modifier) {
+        // Passen die Ziele samt Beschriftung nicht übereinander (Schrift 2,0 quer), nur Icons.
+        val labelLine = with(LocalDensity.current) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
+        val tooLow = (Sizes.NavRailItemFrame + labelLine) * items.size > maxHeight
+        val iconsOnly = iconOnly || tooLow
+        NavigationRail(modifier = Modifier.fillMaxHeight(), containerColor = TabBarContainer, windowInsets = windowInsets) {
+            Spacer(Modifier.weight(1f))
+            items.forEach { item ->
+                NavigationRailItem(
+                    selected = item.selected,
+                    onClick = item.onClick,
+                    icon = { Icon(item.icon(), contentDescription = if (iconsOnly) item.label else null) },
+                    label = if (iconsOnly) {
+                        null
+                    } else {
+                        {
+                            WholeWordText(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                minScale = NAV_LABEL_MIN_SCALE,
+                                sharedScale = labelScale,
+                                onSharedScaleTooBig = { labelScale = minOf(labelScale, it) },
+                                onDoesNotFit = { iconOnly = true },
+                            )
+                        }
+                    },
+                    colors = colors,
+                )
+            }
+            Spacer(Modifier.weight(1f))
         }
     }
 }
