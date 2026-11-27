@@ -1,0 +1,130 @@
+# Spezifikation: Ablauf-Kern `SessionEngine` (v3)
+
+Stand 2026-11-27, Neubau v3.0 Phase 1. Grundlage: [Phase-0-Prüfung §3](../recherche/2026-11-27-v3-pruefung.md#3-abläufe), Entscheidung „v3-Architektur“ ([DECISIONS 2026-11-27](../DECISIONS.md)), Backlog S-41. Gilt ab Phase 3; bis zur Umschaltung laufen `BreathSessionController` und `MeditationController` unverändert.
+
+## Ziel
+
+Ein einziger, plattformneutraler Kern für jede Sitzung: Atemübung, stille Meditation, „Danach in die Stille“, „Vorher atmen“ und Body-Scan. Heute machen zwei Controller dasselbe auf zwei Arten (Uhr, Pause, Logbuch, Ausklang, Fehler); die Übergabe zwischen ihnen hängt an der Reihenfolge von Aufrufen. Der Kern macht daraus **einen Lauf aus Segmenten**.
+
+## Plan aus Segmenten
+
+```kotlin
+sealed interface Segment {
+    data class Breath(
+        val exerciseId: String, val name: String, val family: BreathingFamily?,
+        val timeline: List<RuntimePhase>, val rounds: Int,
+    ) : Segment
+    data class Silence(
+        val durationMs: Long?,            // null = offen (∞)
+        val startGong: Boolean, val endGong: Boolean, val gongEveryMs: Long?,
+        val speech: List<SpeechCue>,      // Stille-Bogen oder Body-Scan, vorab geplant
+        val sleepEnding: Boolean,
+    ) : Segment
+}
+data class SessionPlan(val segments: List<Segment>, val countdown: Boolean = true)
+```
+
+- Atemübung allein: `[Breath]`. Meditation allein: `[Silence]`. „Danach in die Stille“: `[Breath, Silence]`. „Vorher atmen“: `[Breath(Resonanz), Silence]`. Body-Scan ist ein `Silence` mit anderem `speech`.
+- Den Plan baut die Oberfläche bzw. ihr ViewModel aus Übung und Einstellungen; der Kern kennt keine Einstellungen und keine Texte (die Sätze werden hineingereicht).
+
+## Zustände und Ereignisse
+
+```kotlin
+enum class EndReason { NATURAL, USER, REPLACED, ERROR }
+sealed interface EngineState {
+    data object Idle : EngineState
+    data class Preparing(val secondsLeft: Int, val plan: SessionPlan) : EngineState
+    data class Active(
+        val segment: Int, val phase: RuntimePhase?, val remainingMs: Long, val elapsedMs: Long,
+        val paused: Boolean, val waiting: Boolean, val activeMs: Long, val progress: Float, val muted: Boolean,
+    ) : EngineState
+    data class Finishing(val reason: EndReason) : EngineState
+    data class Finished(
+        val reason: EndReason, val atMs: Long, val logId: Long?, val activeMs: Long,
+        val silenceMs: Long, val feelingOptions: List<Feeling>,
+    ) : EngineState
+}
+sealed interface EngineEvent {
+    data class PhaseStarted(val audio: PhaseAudio, val fresh: Boolean) : EngineEvent
+    data class Gong(val kind: GongKind) : EngineEvent      // START, INTERVAL, END, BREATH_FINISH
+    data class Speak(val text: String) : EngineEvent
+    data object StopSpeech : EngineEvent
+    data class SegmentChanged(val to: Int) : EngineEvent   // Oberfläche: Stille blendet ein
+}
+```
+
+`Finishing` ist sichtbar (heute ein verstecktes Flag in der Meditation). Aus genau diesem einen Zustand leiten sich Nachklang, Wachhalten, Bildschirm-an und Benachrichtigung ab.
+
+## Ports (vom Kern gefordert, von `:core:data` und `:core:playback` geliefert)
+
+```kotlin
+fun interface MonotonicClock { fun nowMs(): Long }          // App: elapsedRealtime; Test: virtuelle Zeit
+interface LogbookPort {
+    suspend fun append(entry: SessionLogEntry): Long
+    suspend fun addSilence(id: Long, ms: Long): Boolean
+    suspend fun setFeeling(id: Long, feeling: Feeling)
+}
+interface ForegroundPort { fun hold(); fun release() }     // ein Halter für einen Lauf
+interface CheckpointPort {                                 // nur falls Entscheidung B2 = ja
+    suspend fun save(checkpoint: Checkpoint?); suspend fun load(): Checkpoint?
+}
+```
+
+## Schnittstelle
+
+```kotlin
+class SessionEngine(
+    clock: MonotonicClock, dispatcher: CoroutineDispatcher,
+    log: LogbookPort, foreground: ForegroundPort,
+    tailMs: (muted: Boolean) -> Long, epochMs: () -> Long,
+) {
+    val state: StateFlow<EngineState>
+    val events: SharedFlow<EngineEvent>
+    fun start(plan: SessionPlan)            // ersetzt einen laufenden Plan (REPLACED)
+    fun pause(); fun resume(); fun continueOpenPhase()
+    fun stop()                              // Nutzer beendet
+    fun discard()                           // ersetzt ohne Ende-Screen
+    fun setSilenceTail(tail: Segment.Silence?)  // Schalter „Danach in die Stille“ in der Übung
+    fun toggleMute(); fun onUnplugged(); fun onFocusLost(lost: Boolean)
+    fun answerFeeling(feeling: Feeling)
+}
+
+/** Rein und tabellarisch testbar: was klingt, vibriert und spricht in welchem Zustand. */
+fun audioIntent(state: EngineState, cues: CueSettings, muted: Boolean, focusLost: Boolean): AudioIntent
+```
+
+## Regeln
+
+1. **Ein Ablauf zur Zeit, an einer Stelle:** `start` ersetzt einen laufenden Plan; der Ausschluss lebt nur im Kern (heute an drei Stellen).
+2. **Atmen → Stille ist ein Lauf.** Beim Segmentwechsel wird der Eintrag der Atemübung angelegt, die Stille später per `addSilence` ergänzt; unter 60 s Stille bleibt der Eintrag unverändert. Kein Warten auf einen fremden Eintrag, keine Übergabe des Service.
+3. **Logbuch:** natürliches Ende immer ein Eintrag; vorzeitiges Ende ab 60 s aktiver Zeit, mit den vollständigen Runden; leere Timeline schreibt nichts.
+4. **Fehler wirkt wie ein Stopp der Person:** gleiche Logbuch-Regel, dann `Idle`, Hinweis über `UncaughtErrors` – für beide Segmentarten gleich.
+5. **Geschrieben wird in einem eigenen Scope**, unabhängig vom laufenden Runner: Abbruch während `Finishing` verliert nichts.
+6. **Gong:** Der Start-Gong einer Stille klingt nur, wenn kein Ausklang der Atemübung mehr läuft (`tailMs == 0`); sonst ist der Gong der Atemübung der Beginn der Stille (ein Gong statt zwei).
+7. **Pause** in `Preparing` und im offenen Halten nicht möglich; die Restzeit wird beim Pausieren exakt aus der Uhr genommen, nicht vom letzten Tick.
+8. **Befinden:** `answerFeeling` wartet höchstens auf das Schreiben des Eintrags; schlägt das Schreiben fehl, ist die Frage beendet statt zu hängen.
+9. **Audio-Entscheidungen** (Ton, Haptik, Stimme, Fokus) nur über `audioIntent`; die Adapter führen sie aus und entscheiden nichts.
+
+## Befunde der Phase 0 und ihre Behebung
+
+| Befund | Behebung im Kern |
+|---|---|
+| B1 Fehlerpolitik ungleich | Regel 4 |
+| B2 Prozesstod ohne Zwischenstand | **Entscheidung des Eigentümers:** `CheckpointPort` speichert Plan und aktive Zeit lokal (SEC-PRIV-04: nur auf dem Gerät, beim Ende gelöscht); beim nächsten Start Eintrag nachtragen. Ohne Zustimmung bleibt es wie heute. |
+| B3 Ausschluss und Übergabe verteilt | Regel 1 und 2 |
+| B4 Eintrag geht beim Abbruch in `finishing` verloren | Regel 5, sichtbarer Zustand `Finishing` |
+| B5 Fokus vor Gong-Ende abgegeben (unsicher) | `audioIntent` hält den Fokus bis `tailMs` vorbei; R-AUDIO am A54 |
+| B6 Stimmen-Modell beim Übergang doppelt geladen (unsicher) | ein Lauf, eine Stimme je Plan im Adapter |
+| B7 Uhr mit implizitem Laufzustand | `MonotonicClock` ohne Zustand; aktive Zeit führt der Kern |
+| B8 Restzeit vom letzten Tick | Regel 7 |
+| B9 Befinden wartet ewig, Eintrag mit 0 ms | Regel 3 und 8 |
+| B10 Wach- und Bildschirm-Politik doppelt | abgeleitet aus `EngineState` |
+| B11 Nachklang liest die Systemuhr | `Finished.atMs` aus der Kern-Uhr |
+| B12 `stopService` direkt nach dem Start (unsicher) | `ForegroundPort.hold()` erst bei `Preparing`, `release()` erst nach dem Ausklang |
+| B13 Coordinator nie freigegeben, Dauerton-Thread läuft stumm | Adapter-Lebenszyklus an `hold`/`release` gebunden |
+
+## Tests
+
+- Alle Fälle in reinem Kotlin mit virtueller Zeit (`runTest`, `StandardTestDispatcher`, Uhr = `testScheduler.currentTime`), ohne Android und ohne DataStore; Fakes `FakeLogbook`, `FakeForeground` in `:core:testing`.
+- Pflichtfälle: Atmen → Stille (ein Gong, ein Eintrag mit `silenceMs`, Halter fällt nie auf 0), Fehler ab 60 s schreibt, Abbruch in `Finishing`, Pause in `Preparing`/Warten abgelehnt, „Nochmal“, „Vorher atmen“, `audioIntent` als Tabelle (Fokusverlust, stumm, End-Gong, Einschlafen).
+- `PlaybackFlowTest` wandert auf den Kern; der Teil von R-AUDIO, der sich heute nicht automatisch prüfen lässt, wird zur Tabelle.

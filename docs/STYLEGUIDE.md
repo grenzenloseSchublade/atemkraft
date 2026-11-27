@@ -2,7 +2,7 @@
 
 Normativer Design-, Text- und Code-Leitfaden für Maintainer und Claude: Jede Regel nennt ihre Prüfung. Stand: 2026-10-31, v2.11.0 und `main`. Sicherheit, Datenschutz, Build und Release regelt [SECURITY.md](SECURITY.md); Commit, Push, Release und Arbeitsweise [PROCESS.md](PROCESS.md); die Kurzfassung für Agenten steht in [CLAUDE.md](../CLAUDE.md). Wie ein Feature genau gebaut ist, steht in [docs/spec/](spec/); warum etwas so entschieden wurde, in [DECISIONS.md](DECISIONS.md).
 
-**Inhalt:** [0 Geltung](#geltung) · [1 Leitplanken](#leitplanken) · [2 Farbe](#farbe) · [3 Typografie](#typografie) · [4 Layout](#layout) (4.5 [Anatomie der Bausteine](#anatomie)) · [5 Komponenten](#komponenten) · [6 Muster](#muster) · [7 Icons](#icons) · [8 Bewegung](#bewegung) · [9 Audio und Haptik](#audio) · [10 Barrierefreiheit](#a11y) · [11 Text und Ton](#text) · [12 Code](#code) · [13 Automatische Prüfung](#automatische-pruefung) · [Quellen](#quellen) · außerhalb: [BACKLOG.md](BACKLOG.md) (Offenes), [CHECKS.md](CHECKS.md) (Prüfwerkzeuge)
+**Inhalt:** [0 Geltung](#geltung) · [1 Leitplanken](#leitplanken) · [2 Farbe](#farbe) · [3 Typografie](#typografie) · [4 Layout](#layout) (4.5 [Anatomie der Bausteine](#anatomie), 4.6 [Seitentypen](#seitentypen)) · [5 Komponenten](#komponenten) · [6 Muster](#muster) · [7 Icons](#icons) · [8 Bewegung](#bewegung) · [9 Audio und Haptik](#audio) · [10 Barrierefreiheit](#a11y) · [11 Text und Ton](#text) · [12 Code](#code) · [13 Automatische Prüfung](#automatische-pruefung) · [Quellen](#quellen) · außerhalb: [BACKLOG.md](BACKLOG.md) (Offenes), [CHECKS.md](CHECKS.md) (Prüfwerkzeuge)
 
 ## <a id="geltung"></a>0 Geltung
 
@@ -331,6 +331,33 @@ Für jeden wiederkehrenden Baustein gilt eine verbindliche Anatomie: Anordnung, 
 | **Navigation-Rail** (`AppNavigationRail`, `AppTabRail`) | Quer (Fensterhöhe unter `CompactHeightMax` 480) statt der Tab-Leiste: M3 `NavigationRail` links, 80 breit, dieselben Ziele, Icons, Beschriftungen und Farben, Ziele senkrecht mittig; immer sichtbar, kein Griff, kein Wischen. Passen die Ziele samt Beschriftung nicht übereinander (`NavRailItemFrame` + Zeilenhöhe je Ziel), nur Icons mit Namen als `contentDescription`; Tippfläche ≥ 48. Inhalt daneben höchstens `ContentMaxWidth`, mittig |
 | **Overlay-Kopf** (`OverlayChrome`) | Rand `safeDrawing` und Systemleisten (Inhalt darunter mit `SessionPadding`); links Minimieren (M3 `IconButton`, Kreis 40), rechts Stille-Schalter und Ton als `OverlayIconButton` 40, am Ende statt des Stille-Schalters ◉ „Tut mir gut“ (`PersonalMarkToggle`, gleiches Größentoken), alle in Tippfläche 48; kein sichtbarer Titel – `title` ist der `paneTitle`, der Übungsname steht im Inhalt; blendet in der Ruhe-Ansicht aus, Platz bleibt. | `ScreenshotTest` (`09_*`, `10_*`), `pane-title` |
 
+### <a id="seitentypen"></a>4.6 Seitentypen (Neubau v3.0)
+
+Jede Seite gehört genau einem Typ; der Typ legt Zonen, Reihenfolge und erlaubte Aktionen fest. Die Gerüste dazu entstehen in `:core:designsystem` (Neubau v3.0, Phase 3); bis dahin gelten §4.3 und §4.5. Herleitung: [Seitenkonzept](recherche/2026-11-26-seitenkonzept.md#2-seitentypen).
+
+| Typ | Seiten | Zonen von oben |
+|---|---|---|
+| Tab-Startseite | Atmen, Meins, Meditation, Lernen | Kopf (Titel, ⚙; ◉ nur wo die Seite selbst eine Übung ist) · Hauptaufgabe als Inhalt · höchstens eine Einstiegszeile „Weiter“ · Stöbern |
+| Sammlung/Liste | Tut mir gut, Kreationen, Logbuch, Stimmen | Kopf (≤ 1 Aktion) · Zeilen |
+| Objekt-Detail | Übung, Muster, Muster des Tages, Programm | Kopf · was es ist · Form · wie · Sicherheit · was passiert · Quellen · Verwaltung · fest: Einstellzeile und Start |
+| Werkzeug | Muster-Editor | Kopf · Bedienfläche · Erklärung · fest: Einstellzeile und Start |
+| Lesen | Yoga-Lehre, Begriffe, Über | Kopf · Einleitung ≤ 2 Zeilen · Abschnitte (klebend, zugeklappt) · Quellen |
+| Einstellungen | Einstellungen | Kopf · Gruppen nach der Frage der Person · Zerstörendes zuletzt |
+| Blatt | Anpassen, Klang & Stimme, Muster des Tages, Startpunkt, Eintrag, Begriff, Studienlage | Griff · Titel mit ✕ · Inhalt |
+| Vollbild-Ablauf | Atem-Session, Nachklang, Ende, Meditation | Overlay-Kopf · Titel · Kreis · Zeile · Steuerleiste |
+| Dialog | Sicherheitshinweis, Name, „Muster speichern?“ | Titel · Text · sicherer Knopf links, Handlung rechts |
+
+| ID | Stufe | Regel | Warum | Prüfung |
+|---|---|---|---|---|
+| SEITE-01 | MUSS | Jede Route nennt ihren Seitentyp, und ihr Gerüst ist das Gerüst dieses Typs; eigene Gerüste nur mit `// Abweichung SEITE-01:`. | Seiten wachsen sonst einzeln auseinander. | geplant v3.0: Check gegen die Tabelle Route → Typ |
+| SEITE-02 | MUSS | Erster Bildschirm (360 × 640, Schrift 1,0, mit Tab-Leiste): Die Hauptaufgabe einer Tab-Startseite steht ganz im Bild, mindestens ein Ziel ist antippbar; bei Schrift 2,0 wenigstens der Einstieg. | Wer öffnet, soll ohne Scrollen anfangen können. | geplant v3.0: Gate `ERSTER_BILDSCHIRM` |
+| SEITE-03 | MUSS | Quer (Höhe unter 480 dp) bleiben auf jeder Seite mit fester Leiste bei Schrift 2,0 mindestens 120 dp Inhalt sichtbar. | Feste Leisten fressen sonst die Seite. | geplant v3.0: Gate `SICHT` als Pflicht |
+| SEITE-04 | MUSS | Jede Zahl steht je Seite genau einmal und folgt der Anpassung; Sekunden nie auf der ersten Ebene einer Liste. | Atem ist keine Zahl; widersprüchliche Zahlen verwirren. | geplant v3.0: Szene „Detail angepasst“, Inhaltstest |
+| SEITE-05 | MUSS | Jeder Leer- und Ladezustand hat Kopf mit Zurück, einen Satz und genau einen Weg weiter. | Keine Sackgassen, kein leerer Bildschirm. | geplant v3.0: Szenen `_leer`/`_laden` mit Gate |
+| SEITE-06 | MUSS | Einstiegszeilen „X ›“ (Weiter, Zuletzt, Muster des Tages, Klang & Stimme, Anpassen) sind ein Baustein; dieselbe Übung erscheint überall als dieselbe Zeile. | Wiederverwendung heißt gleiches Verhalten. | geplant v3.0: Check gegen eigene „›“-Zeilen |
+| SEITE-07 | MUSS | Bestätigungen nur in vier Formen: Dialog (Sicherheit, Eingabe, drohender Datenverlust), Blatt (Nebenoptionen), inline zweistufig (Zerstörendes), Zustand im Element (◉, „· gespeichert“). | Gleiches fühlt sich gleich an. | geplant v3.0: `sheet-direct`, Check `AlertDialog` nur an erlaubten Stellen |
+| SEITE-08 | MUSS | Test-Matrix: 360 und 412 dp hochkant, quer bei Schrift 1,0 und 2,0; jede Seite und jeder Zustand der Tab-Startseiten hat eine Szene. | Ungeprüftes geht kaputt. | geplant v3.0: `TestMatrix`, Szenenliste |
+
 ## <a id="komponenten"></a>5 Komponenten
 
 ### 5.1 Katalog
@@ -548,7 +575,7 @@ Logging, Speicherung, Netzwerk und Abhängigkeiten regelt [SECURITY.md](SECURITY
 | `ui/<feature>/` | aus `ui/` nur `theme`, `components`, `navigation` und sich selbst | `own/` → `ui/log/LogHistory` |
 | `data/`, `playback/`, `ui/` | aus dem Wurzelpaket nur `BuildConfig` und `R` | – |
 
-**State-Holder (CODE-02):** `XViewModel` nur für ab App-Start Gesammeltes · `XDestination` für Push-Ziele mit eigener Logik · `GraphState` / `PlaybackState` im Wurzelpaket · `rememberX`-Holder für Zustand mit Activity-Bezug.
+**State-Holder (CODE-02):** `XViewModel` nur für ab App-Start Gesammeltes · `XDestination` für Push-Ziele mit eigener Logik · `GraphState` / `PlaybackState` im Wurzelpaket · `rememberX`-Holder für Zustand mit Activity-Bezug. **Neubau v3.0:** ein `XViewModel` je Seite und ein app-weiter `AppState` ersetzen `GraphState` und das Durchreichen von Repositories ([DECISIONS 2026-11-27 „v3-Architektur“](DECISIONS.md)); bis zur Umschaltung gilt die Aufzählung davor für den Altbau.
 
 ## <a id="automatische-pruefung"></a>13 Automatische Prüfung
 
