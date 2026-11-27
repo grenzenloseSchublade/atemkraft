@@ -127,6 +127,10 @@ android {
         debug {
             // Emulatoren/ChromeOS: Debug-Builds zusätzlich mit x86_64 (Release bleibt schlank).
             ndk { abiFilters += "x86_64" }
+            // Eigene Kennung: Debug läuft neben der Release-App, jede mit eigenen Daten
+            // (Eigentümer 2026-11-27). Name und statische Shortcuts im Sourceset src/debug.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
         release {
             isMinifyEnabled = true

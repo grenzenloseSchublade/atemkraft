@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur im Debug-Build: eigener Name, damit die Debug-App (app.atemkraft.debug) neben der
+     Release-App auf dem Gerät zu unterscheiden ist. -->
+<resources>
+    <string name="app_name">Atemkraft Debug</string>
+</resources>
