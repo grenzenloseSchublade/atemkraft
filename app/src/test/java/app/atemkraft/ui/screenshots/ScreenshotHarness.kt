@@ -484,7 +484,10 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         val header = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.PaneTitle) != null } ?: return emptyList()
         val headerIds = generateSequence(listOf(header)) { level -> level.flatMap { it.children }.takeIf { it.isNotEmpty() } }.flatten().map { it.id }.toSet()
         val below = header.boundsInRoot.bottom - 1f
+        // Nur das Fenster der Seite: Ein offenes Blatt ist ein eigenes Fenster, sein Titel kein Kopf der Seite.
+        val pageRoot = generateSequence(header) { it.parent }.last().id
         val first = nodes
+            .filter { generateSequence(it) { n -> n.parent }.last().id == pageRoot }
             .filter { it.id !in headerIds && it.layoutInfo.isPlaced && it.config.getOrNull(SemanticsProperties.Text) != null && it.boundsInRoot.top >= below }
             .minByOrNull { it.boundsInRoot.top } ?: return emptyList()
         val tags = generateSequence(first) { it.parent }.mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.toList()

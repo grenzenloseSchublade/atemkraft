@@ -401,20 +401,19 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     @Test
     fun meditationSoundSheet() {
         snap("03_meditation_klang_offen", tab = Tab.MEDITATION, screen = true, prepare = {
-            // TalkBack liest die Zeile als eine Schaltfläche: Titel, Wahl, Stimme – Kommas statt Punkt.
+            // TalkBack liest die Einstellzeile der Startleiste als eine Schaltfläche: Gong, Stimme, Ablauf –
+            // Kommas statt Punkt (S5, 2026-11-26). Knapp in der Höhe nennt die Ansage dasselbe.
             val spoken = listOf(
-                app.getString(R.string.meditation_sound_voice_label),
                 "Gong " + app.getString(R.string.meditation_interval_minutes, 15),
                 app.getString(R.string.meditation_voice_off),
+                app.getString(R.string.meditation_flow_direct),
             ).joinToString(", ")
-            compose.onNodeWithContentDescription(spoken)
+            compose.onNodeWithContentDescription(spoken, substring = true)
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-                // Bei Schrift 2,0 scrollt die Seite (Notlösung), die Zeile liegt dann darunter.
-                .performScrollTo()
                 .performClick()
             compose.waitForIdle()
-            // Das Blatt ist offen: Sprachanleitung steht darin.
-            compose.onNodeWithText(app.getString(R.string.meditation_speech_label)).assertExists()
+            // Das Blatt ist offen: die Anleitung steht darin.
+            compose.onNodeWithText(app.getString(R.string.meditation_guide_label)).assertExists()
         }) { MeditationTab(MeditationConfig(mode = MeditationMode.FREE, gongEveryMin = 15), gongIntervalMin = 15) }
     }
 
