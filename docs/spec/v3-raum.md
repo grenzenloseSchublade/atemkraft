@@ -1,0 +1,51 @@
+# Spezifikation: Raum und Grundablauf (v3, Scheibe 1)
+
+Stand 2026-12-01, Neubau v3.0 Scheibe 1, Paket P3. Nur im Debug-Build hinter `BuildConfig.V3_UI` ([v3-migration.md](v3-migration.md) Schritt 9). Grundlage: [navigation.md](../konzept/navigation.md), [designsystem-v3.md](../konzept/designsystem-v3.md), Tafeln RN-1, RN-2, RN-12, RN-18, RN-4, RN-45, RN-45b, RN-45c, RN-5, RN-21, RN-22, RN-44 und [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md). Den Kern beschreibt [ablauf-kern.md](ablauf-kern.md).
+
+## Bau
+
+| Teil | Ort | Aufgabe |
+|---|---|---|
+| Schale | `app/…/AtemraumApp.kt` | ein NavHost ohne Tabs (Start `RaumRoute`, `PlatzhalterRoute`), Schicht „Mehr“, Vollbild des Ablaufs als Overlay (die App darunter inert), Mini-Leiste, einmalige Frage nach der Benachrichtigung, Bildschirm wach beim Atmen |
+| Raum | `:feature:raum` (`app.atemkraft.ui.raum`) | `RaumScreen`, `RaumViewModel`, „Wie ist dir gerade?“ (RN-2), „Tut mir gut“ (RN-44 schlicht), `MehrSheet`, `PlaceholderScreen`, Sicherheitsfrage |
+| Ablauf | `:feature:ablauf` (`app.atemkraft.ui.ablauf`) | `AblaufOverlay` (Zonen A–E), `MiniFlowBar`, `AblaufViewModel` mit gedrosselter Live-Region |
+| Inhalte | `:core:content` `RaumContent`, `:core:domain` `Daypart`, `MoodBefore` | Vorschlag je Tageszeit mit Grund, vier Wörter → Übungen und Satz (aus `Situations`) |
+| Notizen zum Lauf | `:core:playback` `RunNotes` | das Wort „Wie ist dir gerade?“ zum laufenden Plan, nur im Speicher (E-9) |
+
+Raum und Ablauf kennen einander nicht (CODE-01); die Schale verbindet sie. Ein Tipp im Raum baut den Plan mit `SessionPlanFactory` aus dem gesammelten Stand (Anpassung, Ton-Modus, Stille-Wahl) und startet ihn; ein neuer Countdown öffnet das Vollbild.
+
+## Raum (RN-1)
+
+| Zone | Inhalt | Regel |
+|---|---|---|
+| Kopf | Marke, „Mehr“ | `RaumHeader`, `paneTitle` „Atemraum“ |
+| Gruß | „Guten Morgen/Tag/Abend.“, „Gute Nacht.“ (Überschrift) und „Die Form atmet schon. Atme einfach mit.“ | Tageszeit nach adr-nachtrag §4: 5, 10, 17, 22 Uhr; beim Zurückkehren neu gelesen |
+| Form | Atemfigur auf der Bühne im Takt des Vorschlags; darunter „Tippen, um zu beginnen“, „<Übung> · <Dauer> · danach Stille“, Grund | ein Knopf: „<Übung> beginnen, <Dauer>, danach Stille. <Grund>“; läuft eine Übung minimiert, atmet die Form mit und ist kein Knopf |
+| Schnell wieder | „Zuletzt“ (beginnt sofort, Countdown) und „Tut mir gut · N gemerkt“ (Schicht) | nur, wenn es sie gibt; nebeneinander, bei langem Namen untereinander (`EvenRow`) |
+| Wege | „Lieber nur Stille“ (Stille mit der gespeicherten Wahl), „Wie ist dir gerade?“ mit vier Wörtern | ein Wort öffnet RN-2 als Schicht; ein Band dort beginnt mit dem Wort als „Vorher: …“ |
+| Lasche | „Unter der Form: was hier passiert“ | Tippen oder Hochziehen; vorerst Platzhalter der Tafel |
+
+Quer (Fenster unter 480 dp): Form links (40 %), der Rest rechts und scrollt. Bei großer Schrift scrollt der Raum.
+
+Vorschläge (`RaumContent`, nie intensiv): Morgen Box-Atmung, Tag Cyclic Sighing, Abend Resonanz-Atmung mit Stille danach (RN-1), Nacht 4-7-8-Atmung. Wörter: angespannt → Physiological Sigh, Cyclic Sighing, Resonanz-Atmung; erschöpft → Resonanz-Atmung, Cyclic Sighing; zerstreut → Box-Atmung, Ujjayi; noch nicht da → Zwerchfellatmung, Dirgha, Bhramari.
+
+## Ablauf (RN-45)
+
+| Zustand | A Kopf | B Mitte | C, D | E |
+|---|---|---|---|---|
+| Countdown RN-18 | Minimieren · Name · Ton | Form (0,8), Zahl, „Gleich geht’s los“, „Erst ein, …“; Tippen beginnt sofort | Führung; Stelle der Kacheln leer | „Abbrechen“ (kein Eintrag) |
+| Atmen RN-4 | gleich | Form, Phasenwort, Hinweis der Phase, „danach Stille“; keine Sekunden (E-5) | Führung (nur Anzeige); Pause · Wo bin ich? · In die Stille | „Beenden“ |
+| Pause RN-45c | gleich | „Pausiert“, „4:10 von 10:00 min“, „Als Nächstes: …“; Schalter „Danach in die Stille“ | Weiter (Glut) · Wo bin ich? · In die Stille | „Beenden“ |
+| Halten offen | gleich | „halten“, „Wartet auf dich“ | Weiter (Glut) · … | „Beenden“ (RN-20 ganz in P4) |
+| Stille | Minimieren · „Stille nach <Übung>“ bzw. „Stille · 20 min“ · Ton | Form flach, Zeit groß, „verbleibend · Gong am Ende“ | Pause · Wo bin ich? · Beenden „nur hier“ | – |
+| Nachspüren RN-5, -45b, -21 | Ton · Name · ◉ | ruhende Form, Status („Zu Ende · 10 min Atmen, 5 min Stille“, „Nach 4 von 10 min beendet“), „Wie ist dir jetzt?“ mit „Vorher: …“ | Nochmal; „Zurück in den Raum“ (Glut); „Kommt so ins Logbuch, nur auf diesem Gerät.“ | – |
+
+Tippen in Zone B = Pause, lang drücken = „Wo bin ich?“ (Zeile für 4 s); jede Geste hat ihre Kachel. Zurück: Countdown bricht ab, im Lauf minimiert (Predictive Back schrumpft das Vollbild), am Ende in den Raum. Endet eine minimierte Übung, bietet die Mini-Leiste „Zu Ende · Wie ist dir jetzt? ›“ an (NF3). Die eine Live-Region sagt Zustandswechsel immer, Phasen höchstens alle 2 s und nie, wenn die Stimme sie ansagt.
+
+## Prüfung
+
+`RaumNavigationTest` (K1, „Zuletzt“, Wort → Band, Zurück je Ort, Tiefe ≤ 2, Neuerstellen, Eintrag samt Antwort wie 2.11); Szenen `v3_raum*`, `v3_mehr`, `v3_tut_mir_gut`, `v3_platzhalter`, `v3_countdown`, `v3_atmen`, `v3_pause`, `v3_stille`, `v3_nachspueren*` im `ScreenshotTest` (WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE, UEBERDECKT); Texte der v3-Module im `ContentRulesTest`.
+
+## Offen (spätere Pakete und Scheiben)
+
+Paket P4: Halten offen (RN-20) ganz, „Wo bin ich?“ mit Stimme, „In die Stille“ per Wischen, Ton fehlt (RN-43), Ruhe-Ansicht und „Beim Atmen dunkel“, Nachklang, Nachfrage bei laufender Übung (RN-22 #konflikt), Querformat des Ablaufs, vorläufige Einstellungen (Atemfigur, dunkel). Spätere Scheiben: Tafel (RN-3/15), „Anpassen“ (RN-16), Stille einrichten (RN-23), Meins, Wissen, Alle Übungen, Einstellungen, Sicherheitsdialog RN-17, Körperzone am Ende (E-9).

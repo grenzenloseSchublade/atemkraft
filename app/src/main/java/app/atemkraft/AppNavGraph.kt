@@ -24,6 +24,8 @@ import app.atemkraft.data.Pranayama
 import app.atemkraft.data.SafetySettings
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.Situations
+import app.atemkraft.data.lastPracticed
+import app.atemkraft.data.recentlyPracticed
 import app.atemkraft.domain.AdjustDefaults
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds

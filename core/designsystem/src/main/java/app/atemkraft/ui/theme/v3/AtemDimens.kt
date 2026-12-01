@@ -114,4 +114,46 @@ object AtemDimens {
 
     /** Gestrichelte Linie „ganz voll“: Lücke. */
     val FormDashOff = 5.dp
+
+    /** Ablauf-Knopf (Kachel Pause · Wo bin ich? · In die Stille): Mindesthöhe. */
+    val FlowTileHeight = 72.dp
+
+    /** Mini-Leiste der laufenden Übung (RN-22): Mindesthöhe. */
+    val MiniBarHeight = 72.dp
+
+    /** Tippfläche „Öffnen“ in der Mini-Leiste: Mindesthöhe. */
+    val MiniBarOpenHeight = 64.dp
+
+    /** Zeile „Zuletzt“ und „Tut mir gut“ im Raum: Mindesthöhe. */
+    val QuickTileHeight = 60.dp
+
+    /** Atemfigur als ruhendes Band über die volle Breite (Nachspüren, RN-5): Höhe. */
+    val FormBandHeight = 110.dp
+
+    /** Bühne der Atemfigur höchstens so breit (Raum quer, Tablet): sonst würde sie höher als der Bildschirm. */
+    val FormStageMaxWidth = 390.dp
+
+    /** Schalter (Tafel `.es-bahn`): Bahn breit. */
+    val SwitchTrackWidth = 52.dp
+
+    /** Schalter: Bahn hoch. */
+    val SwitchTrackHeight = 32.dp
+
+    /** Schalter: Knopf. */
+    val SwitchThumb = 20.dp
+
+    /** Schalter: Abstand des Knopfs zum Rand der Bahn. */
+    val SwitchThumbInset = 6.dp
+
+    /** Studienlage: ein Punkt (Tafel `.rn-punkte i`, 9 px). */
+    val EvidenceDot = 9.dp
+
+    /** Studienlage: drei Punkte mit Abstand 3. */
+    val EvidenceDotsWidth = 33.dp
+
+    /** Niedriges Fenster (quer, Splitscreen): darunter gilt das Querformat-Layout (navigation §7, wie `Sizes.CompactHeightMax`). */
+    val CompactHeightMax = 480.dp
+
+    /** So weit muss ein Wischen ziehen, bis es als Geste zählt („Unter der Form“ hoch, „In die Stille“ hinunter). */
+    val SwipeThreshold = 48.dp
 }

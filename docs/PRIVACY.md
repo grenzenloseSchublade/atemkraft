@@ -26,6 +26,8 @@ Die Befindens-Suche „Wie fühlst du dich?“ im Tab „Atmen“ wird nicht ges
 
 **Befinden am Ende:** Am Ende einer Übung oder Meditation kannst du mit einem Tipp sagen, wie es dir jetzt geht, verglichen mit vorher. Das ist freiwillig; du kannst es überspringen und unter *Einstellungen → Daten → „Befinden am Ende fragen“* abschalten. Die Antwort steht nur als Wort an deinem Logbuch-Eintrag; über den Stift an einem Eintrag im Logbuch trägst du sie nach, änderst sie oder nimmst sie zurück. Die App rechnet nicht damit: keine Durchschnitte, keine Verläufe, keine Empfehlungen, keine Bewertung. „Logbuch leeren“ löscht sie mit.
 
+**Vorschlag beim Öffnen (neue Oberfläche, bisher nur in der Vorschau):** Die neue Oberfläche schlägt beim Öffnen eine Übung zur Tageszeit vor. Dafür liest sie die Uhrzeit deines Geräts, keinen Standort; sie speichert davon nichts und schickt nichts weg. Das Wort, das du bei „Wie ist dir gerade?“ tippst, bleibt nur im Arbeitsspeicher, solange die Übung läuft, und steht am Ende als „Vorher: …“ da; es kommt nicht ins Logbuch und nicht in die Sicherung.
+
 Das Logbuch kann Rückschlüsse auf dein Befinden zulassen, weil manche Übungen zu bestimmten Anlässen passen und weil es deine Antworten am Ende enthält. Es steht deshalb nicht im Cloud-Backup; mitgenommen wird es nur, wenn du es selbst tust: ab Version 2.9.0 in der Sicherungsdatei (siehe [Export und Import](#export)) oder bei einer Übertragung beim Handywechsel (siehe [Handywechsel](#wechsel)). Bis Version 2.8.0 enthielt die Export-Datei kein Logbuch.
 
 <a id="deinstallieren"></a>

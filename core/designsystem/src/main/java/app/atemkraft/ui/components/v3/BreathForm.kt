@@ -7,6 +7,7 @@ import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -70,6 +71,9 @@ enum class BreathFormSize {
 
     /** Ausschnitt der Bühne, 56 × 32 dp (Mini-Leiste). */
     EXCERPT,
+
+    /** Ausschnitt der Bühne über die volle Breite, 110 dp hoch: die ruhende Form beim Nachspüren (RN-5, RN-21). */
+    BAND,
 }
 
 /**
@@ -119,9 +123,10 @@ fun BreathForm(
         BreathFormSize.STAGE -> modifier.fillMaxWidth().aspectRatio(STAGE.w / STAGE.h)
         BreathFormSize.SMALL -> modifier.size(AtemDimens.FormSmallWidth, AtemDimens.FormSmallWidth * (SMALL.h / SMALL.w))
         BreathFormSize.EXCERPT -> modifier.size(AtemDimens.FormExcerptWidth, AtemDimens.FormExcerptHeight)
+        BreathFormSize.BAND -> modifier.fillMaxWidth().height(AtemDimens.FormBandHeight)
     }
     // Auf der Bühne läuft die weiche Glut unten in den Grund aus (Tafel: Maske 60 % → transparent).
-    val fade = size == BreathFormSize.STAGE
+    val fade = size == BreathFormSize.STAGE || size == BreathFormSize.BAND
     Canvas(
         sized
             .clipToBounds()
@@ -188,7 +193,8 @@ private const val HALO_SCALE = 1.06f
 
 private fun DrawScope.drawEmberWave(geo: WaveGeometry, pose: Pose, size: BreathFormSize) {
     // Ausschnitt: so groß, dass das Bild gefüllt ist, oben bündig (xMidYMin slice) – nie gestaucht.
-    val k = if (size == BreathFormSize.EXCERPT) maxOf(this.size.width / geo.w, this.size.height / geo.h) else this.size.width / geo.w
+    val slice = size == BreathFormSize.EXCERPT || size == BreathFormSize.BAND
+    val k = if (slice) maxOf(this.size.width / geo.w, this.size.height / geo.h) else this.size.width / geo.w
     val offX = (this.size.width - geo.w * k) / 2
     val scale = if (pose.reduceMotion) 1f else lerp(WAVE_EMPTY, 1f, pose.fraction)
     val center = Offset(offX + geo.cx * k, lerp(geo.cy, geo.cy + geo.stillDrop, pose.still) * k)

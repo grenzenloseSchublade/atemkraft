@@ -1,0 +1,278 @@
+package app.atemkraft
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.navigation.NavGraph
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import app.atemkraft.data.ExerciseRepository
+import app.atemkraft.data.FakeLogbookDao
+import app.atemkraft.data.FakeSavedPatternDao
+import app.atemkraft.data.LogbookRepository
+import app.atemkraft.data.SavedPatternsRepository
+import app.atemkraft.data.SettingsRepository
+import app.atemkraft.data.local.LogEntryEntity
+import app.atemkraft.domain.Feeling
+import app.atemkraft.domain.MoodBefore
+import app.atemkraft.domain.PhaseDuration
+import app.atemkraft.playback.engine.EngineState
+import app.atemkraft.playback.engine.FakeForeground
+import app.atemkraft.playback.engine.FakeLogbook
+import app.atemkraft.playback.engine.RunNotes
+import app.atemkraft.playback.engine.Segment
+import app.atemkraft.playback.engine.SessionEngine
+import app.atemkraft.ui.TestMatrix
+import app.atemkraft.ui.ablauf.AblaufViewModel
+import app.atemkraft.ui.raum.RaumViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import app.atemkraft.core.designsystem.R as DesignR
+import app.atemkraft.feature.ablauf.R as AblaufR
+import app.atemkraft.feature.raum.R as RaumR
+
+/**
+ * Wege des Atemraums (docs/konzept/navigation.md §10, ersetzt für v3 `TabNavigationTest`): die Schale
+ * [AtemraumApp] mit echten ViewModels über einem Kern mit virtueller Zeit (der Countdown läuft nur,
+ * wenn der Test die Uhr vorstellt). Erfolgsmaße K1 (ein Tipp auf die Form beginnt), „Zuletzt“ (ein
+ * Tipp), K2 (Wort → Band: zwei Tipps); Zurück je Ort (§4: Schicht zu, Mehr wieder offen, Countdown
+ * ohne Eintrag ab, Lauf minimiert, Nachspüren in den Raum); Tiefe ≤ 2; Zustand übersteht Neuerstellen;
+ * und der ganze Weg Raum → Countdown → Atmen → Nachspüren → Raum schreibt den Eintrag wie 2.11.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = TestMatrix.A54_QUALIFIERS)
+class RaumNavigationTest {
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val scheduler = TestCoroutineScheduler()
+    private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val log = FakeLogbook()
+    private val notes = RunNotes()
+    private lateinit var engine: SessionEngine
+    private lateinit var raum: RaumViewModel
+    private lateinit var ablauf: AblaufViewModel
+    private lateinit var nav: NavHostController
+
+    @Before
+    fun setUp() {
+        val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "settings.preferences_pb") })
+        // Zuletzt geübt: Box-Atmung (Prototyp-Daten der Tafeln).
+        val dao = FakeLogbookDao().apply {
+            rows += LogEntryEntity(id = 1, exerciseId = "box-4-4-4-4", exerciseName = "Box-Atmung", family = null, startedAtEpochMs = 1L, durationMs = 120_000L, roundsCompleted = 8)
+        }
+        val patterns = SavedPatternsRepository(FakeSavedPatternDao())
+        engine = SessionEngine(
+            clock = { scheduler.currentTime },
+            dispatcher = StandardTestDispatcher(scheduler),
+            log = log,
+            foreground = FakeForeground(),
+            gongTailMs = { 0L },
+            epochMs = { scheduler.currentTime },
+        )
+        raum = RaumViewModel(settings, LogbookRepository(dao), patterns, ExerciseRepository(patterns), engine, notes, hourNow = { EVENING })
+        ablauf = AblaufViewModel(engine, notes, settings, ExerciseRepository(patterns), nowMs = { scheduler.currentTime })
+    }
+
+    @After
+    fun tearDown() {
+        storeScope.cancel()
+    }
+
+    @Test
+    fun `ein Tipp beginnt - Form, Zuletzt, Wort und Band`() {
+        show()
+        // K1: ein Tipp auf die Form (Vorschlag am Abend) – der Countdown läuft, das Vollbild ist offen.
+        node(hasContentDescription("Resonanz-Atmung beginnen", substring = true) and hasClickAction()).performClick()
+        idle()
+        assertStarted("resonanz")
+        node(hasText(text(AblaufR.string.ablauf_get_ready))).assertExists()
+        // Zurück im Countdown bricht ab, ohne Eintrag.
+        back()
+        assertTrue(engine.state.value is EngineState.Idle)
+        // „Zuletzt“: ein Tipp.
+        node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+        idle()
+        assertStarted("box-4-4-4-4")
+        back()
+        // K2: Wort → Band, zwei Tipps; das Wort steht am Lauf („Vorher: …“).
+        node(hasText("angespannt") and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasContentDescription("Physiological Sigh beginnen", substring = true)).performClick()
+        idle()
+        assertStarted("physiological-sigh")
+        assertEquals(MoodBefore.TENSE, notes.moodBefore.value)
+        back()
+        assertEquals(0, log.entries.size)
+    }
+
+    @Test
+    fun `Zurueck je Ort und Tiefe hoechstens zwei`() {
+        show()
+        // „Wie ist dir gerade?“ entfaltet: ✕ schließt die Schicht, der Raum bleibt. (Zurück und Wischen
+        // schließt das M3-Blatt in seinem eigenen Fenster; das prüft Robolectric nicht.)
+        node(hasText("erschöpft") and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_you_are, "erschöpft"))).assertExists()
+        closeSheet()
+        assertNull(raum.state.value.mood)
+        // Mehr → Meins (Platzhalter, Ebene 1) → Zurück: Mehr ist wieder offen (NF6).
+        node(hasText(text(RaumR.string.raum_more_title)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_more_mine))).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute"))
+        assertTrue("Tiefe ≤ 2", depth() <= 2)
+        back()
+        node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
+        closeSheet()
+        assertEquals(0, depth())
+        // Im Lauf minimiert Zurück zur Mini-Leiste; die Übung läuft weiter.
+        node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+        idle()
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(1_000L)
+        node(hasContentDescription(text(AblaufR.string.ablauf_pause_spoken))).assertExists()
+        back()
+        assertTrue(engine.state.value is EngineState.Active)
+        node(hasContentDescription(text(AblaufR.string.ablauf_pause_spoken))).assertDoesNotExist()
+        node(hasContentDescription("Öffnen: Box-Atmung", substring = true)).performClick()
+        idle()
+        // „Beenden“ unter einer Minute: kein Eintrag, zurück in den Raum.
+        node(hasContentDescription(text(AblaufR.string.ablauf_stop_spoken)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(engine.state.value is EngineState.Idle)
+        assertEquals(0, log.entries.size)
+    }
+
+    @Test
+    fun `Raum - Countdown - Atmen - Nachspueren - Raum schreibt den Eintrag`() {
+        show()
+        node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+        idle()
+        val plan = (engine.state.value as EngineState.Preparing).plan
+        val total = (plan.segments.single() as Segment.Breath).timeline.sumOf { (it.duration as PhaseDuration.Fixed).millis }
+        advance(COUNTDOWN_MS + total + SLACK_MS)
+        assertTrue(engine.state.value is EngineState.Finished)
+        assertEquals(1, log.entries.size)
+        assertEquals("box-4-4-4-4", log.entries.single().exerciseId)
+        // Nachspüren: Antwort am Eintrag, dann zurück in den Raum.
+        node(hasText(text(AblaufR.string.ablauf_feeling_calmer)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        advance(0L)
+        assertEquals(Feeling.CALMER, log.answers[1L]?.feeling)
+        node(hasText(text(AblaufR.string.ablauf_back_room)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(engine.state.value is EngineState.Idle)
+        assertEquals(1, log.entries.size)
+    }
+
+    @Test
+    fun `Zustand uebersteht Neuerstellen`() {
+        val restore = StateRestorationTester(rule)
+        restore.setContent { App() }
+        node(hasText(text(RaumR.string.raum_more_title)) and hasClickAction()).performClick()
+        idle()
+        restore.emulateSavedInstanceStateRestore()
+        idle()
+        node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
+    }
+
+    private fun show() {
+        rule.setContent { App() }
+        idle()
+    }
+
+    @Composable
+    private fun App() {
+        val controller = rememberNavController()
+        nav = controller
+        var open by rememberSaveable { mutableStateOf(false) }
+        AtemraumApp(
+            openSession = open,
+            onConsumeOpenSession = { open = false },
+            raumViewModel = raum,
+            ablaufViewModel = ablauf,
+            navController = controller,
+        )
+    }
+
+    private fun node(matcher: SemanticsMatcher): SemanticsNodeInteraction = rule.onNode(matcher, useUnmergedTree = false)
+
+    private fun text(id: Int, vararg args: Any): String = rule.activity.getString(id, *args)
+
+    private fun back() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        idle()
+    }
+
+    /** ✕ im Kopf der offenen Schicht (der Griff heißt ebenso „Schließen“). */
+    private fun closeSheet() {
+        rule.onAllNodes(hasContentDescription(text(DesignR.string.v3_close)) and hasClickAction()).onLast().performClick()
+        idle()
+    }
+
+    private fun idle() {
+        rule.waitForIdle()
+        scheduler.runCurrent()
+        rule.waitForIdle()
+    }
+
+    /** Uhr des Kerns vorstellen (auf dem Thread des Kerns) und die Oberfläche nachziehen lassen. */
+    private fun advance(ms: Long) {
+        rule.runOnUiThread {
+            scheduler.advanceTimeBy(ms)
+            scheduler.runCurrent()
+        }
+        idle()
+    }
+
+    private fun assertStarted(exerciseId: String) {
+        val state = engine.state.value
+        assertTrue("Countdown erwartet, war $state", state is EngineState.Preparing)
+        assertEquals(exerciseId, ((state as EngineState.Preparing).plan.segments.first() as Segment.Breath).exerciseId)
+    }
+
+    /** Seiten über dem Raum (N2). */
+    private fun depth(): Int = rule.runOnIdle { nav.currentBackStack.value.count { it.destination !is NavGraph } - 1 }
+
+    private companion object {
+        const val EVENING = 21
+        const val COUNTDOWN_MS = 3_000L
+        const val SLACK_MS = 2_000L
+    }
+}

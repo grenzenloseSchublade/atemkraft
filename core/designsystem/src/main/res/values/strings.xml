@@ -11,4 +11,9 @@
     <string name="v3_marked">gemerkt</string>
     <string name="v3_not_marked">nicht gemerkt</string>
     <string name="v3_guidance">Führung: %1$s</string>
+    <string name="v3_on">an</string>
+    <string name="v3_off">aus</string>
+    <string name="v3_evidence_well">gut belegt</string>
+    <string name="v3_evidence_studied">in Studien geprüft</string>
+    <string name="v3_evidence_little">kaum untersucht</string>
 </resources>

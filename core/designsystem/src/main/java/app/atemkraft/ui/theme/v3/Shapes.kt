@@ -23,3 +23,6 @@ val AtemShapes = Shapes(
 
 /** Schicht von unten: nur oben gerundet (Radius wie `extraLarge`). */
 val SheetShape = RoundedCornerShape(topStart = AtemDimens.SheetCornerRadius, topEnd = AtemDimens.SheetCornerRadius)
+
+/** Ablauf-Knopf und Mini-Leiste (Tafel `.atm-k`, `.mi-leiste`: Radius 22). */
+val FlowTileShape = RoundedCornerShape(22.dp)

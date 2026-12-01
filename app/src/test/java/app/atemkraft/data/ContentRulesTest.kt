@@ -226,9 +226,17 @@ class ContentRulesTest {
             }
     }
 
+    /**
+     * `strings.xml` der App und der Module der neuen Oberfläche (Designsystem, Raum, Ablauf): dieselben
+     * Regeln für jeden sichtbaren Text, auch hinter `V3_UI`.
+     */
+    private val stringsXml: String by lazy {
+        (listOf(moduleFile("src/main/res/values/strings.xml")) + V3_STRING_FILES.map(::repoFile)).joinToString("\n") { it.readText() }
+    }
+
     /** Werte aus `strings.xml` (Strings und Plural-Items), XML-Escapes aufgelöst. */
     private val strings: List<Text> by lazy {
-        val xml = moduleFile("src/main/res/values/strings.xml").readText()
+        val xml = stringsXml
             .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
         val single = Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
             .findAll(xml).map { Text("strings:${it.groupValues[1]}", unescape(it.groupValues[2])) }
@@ -243,7 +251,7 @@ class ContentRulesTest {
 
     /** Rohwerte aus `strings.xml`, für Zeichen, die erst durch die Escapes entstehen. */
     private val rawStrings: List<Text> by lazy {
-        val xml = moduleFile("src/main/res/values/strings.xml").readText()
+        val xml = stringsXml
         Regex("""<(?:string|item) (?:name|quantity)="([^"]+)"[^>]*>(.*?)</(?:string|item)>""", RegexOption.DOT_MATCHES_ALL)
             .findAll(xml).map { Text("strings:${it.groupValues[1]}", it.groupValues[2]) }.toList()
     }
@@ -260,7 +268,13 @@ class ContentRulesTest {
         }
     }
 
-    private val contentTexts get() = exerciseTexts + atemlehreTexts + pranayamaTexts + glossaryTexts + situationTexts
+    /** Inhalte des Raums v3 (RN-1, RN-2): Gründe der Vorschläge, Wörter und Sätze zu „Wie ist dir gerade?“. */
+    private val raumTexts: List<Text> by lazy {
+        RaumContent.dayparts.map { Text("raum.${it.daypart}.reason", it.reason) } +
+            RaumContent.moods.flatMap { listOf(Text("raum.${it.mood}.word", it.word), Text("raum.${it.mood}.sentence", it.sentence)) }
+    }
+
+    private val contentTexts get() = exerciseTexts + atemlehreTexts + pranayamaTexts + glossaryTexts + situationTexts + raumTexts
     private val allTexts get() = contentTexts + strings
 
     // ---- Funde --------------------------------------------------------------------------
@@ -550,3 +564,10 @@ class ContentRulesTest {
 
     private fun moduleFile(path: String): File = listOf(File(path), File("app/$path")).first { it.exists() }
 }
+
+/** `strings.xml` der Module der neuen Oberfläche, relativ zum Repo. */
+private val V3_STRING_FILES = listOf(
+    "core/designsystem/src/main/res/values/strings.xml",
+    "feature/raum/src/main/res/values/strings.xml",
+    "feature/ablauf/src/main/res/values/strings.xml",
+)

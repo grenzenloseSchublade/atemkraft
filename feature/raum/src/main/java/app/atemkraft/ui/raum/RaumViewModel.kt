@@ -1,0 +1,277 @@
+package app.atemkraft.ui.raum
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.data.CueSettings
+import app.atemkraft.data.ExerciseRepository
+import app.atemkraft.data.IntervalOverrides
+import app.atemkraft.data.LogbookRepository
+import app.atemkraft.data.RaumContent
+import app.atemkraft.data.SafetySettings
+import app.atemkraft.data.SavedPatternsRepository
+import app.atemkraft.data.SettingsRepository
+import app.atemkraft.data.lastPracticed
+import app.atemkraft.domain.BreathRhythm
+import app.atemkraft.domain.Daypart
+import app.atemkraft.domain.EvidenceLevel
+import app.atemkraft.domain.Exercise
+import app.atemkraft.domain.ExerciseIds
+import app.atemkraft.domain.MeditationConfig
+import app.atemkraft.domain.MeditationMode
+import app.atemkraft.domain.MoodBefore
+import app.atemkraft.domain.adjusted
+import app.atemkraft.domain.breathRhythm
+import app.atemkraft.domain.daypartOf
+import app.atemkraft.domain.estimatedTotalSeconds
+import app.atemkraft.domain.hasOpenPhases
+import app.atemkraft.playback.engine.EngineState
+import app.atemkraft.playback.engine.RunNotes
+import app.atemkraft.playback.engine.Segment
+import app.atemkraft.playback.engine.SessionEngine
+import app.atemkraft.playback.engine.SessionPlan
+import app.atemkraft.playback.engine.SessionPlanFactory
+import app.atemkraft.ui.components.v3.BreathFormStyle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * Eine Übung, so wie der Raum sie zum Beginnen zeigt: die Form vorn, „Zuletzt“, die Bänder von „Wie
+ * ist dir gerade?“ (RN-2) und „Tut mir gut“ (RN-44). [exercise] null ist die Stille ([stillness]).
+ * Dauer und Stille danach sind mit der gespeicherten Anpassung gerechnet ([overrides]), genau wie der
+ * Plan, den ein Tipp startet ([RaumViewModel.planFor]): Was dasteht, ist, was läuft.
+ *
+ * @property silenceAfterDefault „Danach in die Stille“, wenn „Anpassen“ für die Übung nichts gewählt hat:
+ *   beim Vorschlag am Abend der Inhalt (RN-1), sonst die Einstellung.
+ * @property seconds geschätzte Dauer des Atmens; [openEnded]: nur Untergrenze (offenes Halten) bzw. Stille ∞.
+ * @property silenceMinutes Stille danach in Minuten, 0 = keine.
+ */
+@Immutable
+data class StartOption(
+    val key: String,
+    val name: String,
+    val exercise: Exercise?,
+    val overrides: IntervalOverrides?,
+    val silenceAfterDefault: Boolean,
+    val seconds: Int,
+    val openEnded: Boolean,
+    val silenceMinutes: Int,
+    val evidence: EvidenceLevel?,
+    val rhythm: BreathRhythm?,
+    val stillness: MeditationConfig? = null,
+)
+
+/** Woran die Form im Raum gerade hängt: am Vorschlag, an einer laufenden Übung oder an einer laufenden Stille (RN-22). */
+enum class LiveKind { NONE, BREATH, SILENCE }
+
+/** Sicherheitsfrage vor einer intensiven Übung (MUSTER-06, RN-17 folgt in Scheibe 3): Name und Hinweise. */
+@Immutable
+data class SafetyAsk(val name: String, val cautions: List<String>)
+
+/**
+ * Zustand des Raums (RN-1). [suggestion] ist der Vorschlag zur Tageszeit samt [reason]; [last] die
+ * zuletzt geübte Übung („Zuletzt“, RN-1 „Schnell wieder“), [marked] die gemerkten („Tut mir gut“);
+ * [mood] das gewählte Wort „Wie ist dir gerade?“ mit seinen [moodOptions] (RN-2, offen, solange es
+ * gewählt ist); [live] eine laufende Sitzung, mit der die Form atmet (RN-22); [safety] die offene
+ * Sicherheitsfrage.
+ */
+@Immutable
+data class RaumUiState(
+    val daypart: Daypart = Daypart.EVENING,
+    val suggestion: StartOption? = null,
+    val reason: String = "",
+    val last: StartOption? = null,
+    val marked: List<StartOption> = emptyList(),
+    val mood: MoodBefore? = null,
+    val moodOptions: List<StartOption> = emptyList(),
+    val live: LiveKind = LiveKind.NONE,
+    val safety: SafetyAsk? = null,
+    val formStyle: BreathFormStyle = BreathFormStyle.EMBER_WAVE,
+)
+
+/**
+ * ViewModel des Raums (adr-nachtrag §3 `RaumViewModel`): Gruß und Vorschlag nach Tageszeit, „Zuletzt“,
+ * „Tut mir gut“, die Wörter und ihre Vorschläge; ein Tipp baut den [SessionPlan] mit der Plan-Fabrik
+ * und startet ihn im Kern ([RunNotes.start]). Die Tageszeit liest es aus [hourNow] (Ortszeit des
+ * Geräts, kein Standort) und speichert nichts davon.
+ *
+ * Gesammelt wird ab Erzeugung ([SharingStarted.Eagerly]): Beim Öffnen springt nichts, und ein Tipp
+ * baut den Plan sofort aus dem letzten Stand – ein Tipp, und die Übung beginnt (K1).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class RaumViewModel(
+    private val settings: SettingsRepository,
+    logbook: LogbookRepository,
+    patterns: SavedPatternsRepository,
+    exercises: ExerciseRepository,
+    private val engine: SessionEngine,
+    private val notes: RunNotes,
+    private val hourNow: () -> Int,
+) : ViewModel() {
+
+    private val daypart = MutableStateFlow(daypartOf(hourNow()))
+    private val mood = MutableStateFlow<MoodBefore?>(null)
+    private val pending = MutableStateFlow<Pending?>(null)
+
+    private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
+    private val stillness: StateFlow<MeditationConfig> = settings.meditationSettings.stateIn(viewModelScope, SharingStarted.Eagerly, MeditationConfig())
+    private val silenceAfter: StateFlow<Boolean> = settings.sessionDisplay.map { it.silenceAfter }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    private val safetySettings: StateFlow<SafetySettings> = settings.safetySettings.stateIn(viewModelScope, SharingStarted.Eagerly, SafetySettings())
+
+    private val suggestion: Flow<StartOption?> = daypart.flatMapLatest { part ->
+        val content = RaumContent.suggestionFor(part)
+        val exercise = BuiltInExercises.all.firstOrNull { it.id == content.exerciseId }
+        if (exercise == null) flowOf(null) else options(listOf(exercise), forceSilence = content.silenceAfter).map { it.firstOrNull() }
+    }
+
+    private val last: Flow<StartOption?> = combine(logbook.entries, patterns.patterns, ::lastPracticed)
+        .distinctUntilChanged()
+        .flatMapLatest { exercise -> if (exercise == null) flowOf(null) else options(listOf(exercise)).map { it.firstOrNull() } }
+
+    private val marked: Flow<List<StartOption>> = combine(settings.markedExercises, patterns.patterns) { ids, saved ->
+        exercises.favorites(ids, saved) to (ExerciseIds.MEDITATION in ids)
+    }.distinctUntilChanged().flatMapLatest { (list, withStillness) ->
+        options(list).let { breath -> if (withStillness) combine(breath, stillness) { b, s -> b + stillnessOption(s) } else breath }
+    }
+
+    private val moodOptions: Flow<List<StartOption>> = mood.flatMapLatest { m ->
+        if (m == null) flowOf(emptyList()) else options(RaumContent.moodFor(m).exerciseIds.mapNotNull { id -> BuiltInExercises.all.firstOrNull { it.id == id } })
+    }
+
+    private val live: Flow<LiveKind> = engine.state.map { s ->
+        when (s) {
+            is EngineState.Preparing -> LiveKind.BREATH.takeIf { s.plan.segments.firstOrNull() is Segment.Breath } ?: LiveKind.SILENCE
+            is EngineState.Active -> if (s.current is Segment.Silence) LiveKind.SILENCE else LiveKind.BREATH
+            else -> LiveKind.NONE
+        }
+    }.distinctUntilChanged()
+
+    val state: StateFlow<RaumUiState> = combine(
+        combine(daypart, suggestion, last, marked) { part, offer, recent, list -> Front(part, offer, recent, list) },
+        combine(mood, moodOptions) { m, list -> m to list },
+        live,
+        pending,
+    ) { front, (m, moodList), liveKind, ask ->
+        RaumUiState(
+            daypart = front.daypart,
+            suggestion = front.suggestion,
+            reason = RaumContent.suggestionFor(front.daypart).reason,
+            last = front.last,
+            marked = front.marked,
+            mood = m,
+            moodOptions = moodList,
+            live = liveKind,
+            safety = ask?.option?.exercise?.let { SafetyAsk(it.name, it.cautions) },
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, RaumUiState(daypart = daypart.value))
+
+    /** Beim Zurückkommen in die App: Die Tageszeit kann sich geändert haben. */
+    fun refreshDaypart() {
+        daypart.value = daypartOf(hourNow())
+    }
+
+    /** Ein Wort „Wie ist dir gerade?“ wählen (öffnet RN-2); dasselbe Wort noch einmal schließt. */
+    fun chooseMood(choice: MoodBefore) {
+        mood.value = if (mood.value == choice) null else choice
+    }
+
+    /** RN-2 schließen, ohne zu beginnen: Das Wort gilt nicht mehr. */
+    fun closeMood() {
+        mood.value = null
+    }
+
+    /**
+     * Beginnen: eine intensive Übung fragt erst (MUSTER-06, je Übung und Inhalt wie 2.11), sonst startet
+     * der Plan sofort. [before] ist das Wort aus RN-2, wenn von dort begonnen; RN-2 schließt dann.
+     */
+    fun start(option: StartOption, before: MoodBefore? = null) {
+        mood.value = null
+        val exercise = option.exercise
+        if (exercise != null && safetySettings.value.requiresConfirm(exercise)) {
+            pending.value = Pending(option, before)
+            return
+        }
+        notes.start(engine, planFor(option), before)
+    }
+
+    /** „Lieber nur Stille“ (RN-1): Stille mit der gespeicherten Wahl, „Stille einrichten“ folgt in Scheibe 4. */
+    fun startStillness() {
+        start(stillnessOption(stillness.value))
+    }
+
+    /** Sicherheitsfrage bestätigt: merken (je Übung und Inhalt) und beginnen. */
+    fun confirmSafety() {
+        val ask = pending.value ?: return
+        pending.value = null
+        ask.option.exercise?.let { exercise -> viewModelScope.launch { settings.acknowledgeSafety(SafetySettings.keyOf(exercise)) } }
+        notes.start(engine, planFor(ask.option), ask.mood)
+    }
+
+    fun dismissSafety() {
+        pending.value = null
+    }
+
+    /** Der Plan zu [option], aus demselben Stand wie die Anzeige. */
+    fun planFor(option: StartOption): SessionPlan {
+        val exercise = option.exercise ?: return SessionPlanFactory.stillness(option.stillness ?: stillness.value)
+        return SessionPlanFactory.breath(exercise, option.overrides, cues.value, option.silenceAfterDefault, stillness.value)
+    }
+
+    /** Übungen mit ihrer gespeicherten Anpassung; [forceSilence] beim Vorschlag am Abend. */
+    private fun options(list: List<Exercise>, forceSilence: Boolean = false): Flow<List<StartOption>> {
+        if (list.isEmpty()) return flowOf(emptyList())
+        val perExercise = list.map { exercise -> settings.exerciseIntervals(exercise.id).map { exercise to it } }
+        return combine(combine(perExercise) { it.toList() }, silenceAfter, stillness) { pairs, setting, still ->
+            pairs.map { (exercise, overrides) -> breathOption(exercise, overrides, forceSilence || setting, still) }
+        }
+    }
+
+    private fun breathOption(exercise: Exercise, overrides: IntervalOverrides?, silenceDefault: Boolean, still: MeditationConfig): StartOption {
+        val adjusted = exercise.adjusted(SessionPlanFactory.sessionConfigOf(exercise, overrides))
+        return StartOption(
+            key = exercise.id,
+            name = exercise.name,
+            exercise = exercise,
+            overrides = overrides,
+            silenceAfterDefault = silenceDefault,
+            seconds = adjusted.estimatedTotalSeconds(),
+            openEnded = adjusted.hasOpenPhases,
+            silenceMinutes = SessionPlanFactory.silenceAfterMinutes(adjusted, overrides, silenceDefault, still),
+            evidence = exercise.evidence,
+            rhythm = adjusted.breathRhythm(),
+        )
+    }
+
+    private fun stillnessOption(config: MeditationConfig): StartOption = StartOption(
+        key = ExerciseIds.MEDITATION,
+        name = "",
+        exercise = null,
+        overrides = null,
+        silenceAfterDefault = false,
+        seconds = SessionPlanFactory.stillnessMinutes(config) * SECONDS_PER_MINUTE,
+        openEnded = config.mode == MeditationMode.FREE,
+        silenceMinutes = 0,
+        evidence = null,
+        rhythm = null,
+        stillness = config,
+    )
+
+    private data class Front(val daypart: Daypart, val suggestion: StartOption?, val last: StartOption?, val marked: List<StartOption>)
+
+    private data class Pending(val option: StartOption, val mood: MoodBefore?)
+
+    private companion object {
+        const val SECONDS_PER_MINUTE = 60
+    }
+}

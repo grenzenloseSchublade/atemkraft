@@ -481,6 +481,70 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_schicht", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3SchichtScene() }
     }
 
+    /**
+     * Raum (RN-1) in Gerätehöhe: ohne „Zuletzt“, mit „Zuletzt“ und „Tut mir gut“ (längster Name) und
+     * minimiert mit Mini-Leiste (RN-22). Quer bei Schrift 2,0 (Form links, der Rest rechts, RN-40).
+     */
+    @Test
+    fun v3Raum() {
+        val (w, h) = windowDp
+        snap("v3_raum", heightDp = h) { V3RaumScene(V3Raum.evening) }
+        snap("v3_raum_zuletzt", heightDp = h) { V3RaumScene(V3Raum.withQuick) }
+        snap("v3_raum_minimiert", heightDp = h) { V3RaumScene(V3Raum.withQuick, minimized = true) }
+        if (worstCase) snap("v3_raum_quer", heightDp = w, widthDp = h) { V3RaumScene(V3Raum.withQuick) }
+    }
+
+    /** „Wie ist dir gerade?“ entfaltet (RN-2, angespannt): Schicht über dem Raum, eigenes Fenster. */
+    @Test
+    fun v3RaumWie() {
+        snap("v3_raum_wie", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3RaumScene(V3Raum.tense) }
+    }
+
+    /** Schicht „Mehr“ über dem Raum (RN-12). */
+    @Test
+    fun v3Mehr() {
+        snap("v3_mehr", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3MehrScene() }
+    }
+
+    /** „Tut mir gut“ (RN-44, schlicht): ein Tipp auf die Kachel im Raum öffnet die Schicht. */
+    @Test
+    fun v3TutMirGut() {
+        snap("v3_tut_mir_gut", heightDp = windowDp.second, widthDp = windowDp.first, screen = true, prepare = {
+            compose.onNodeWithContentDescription("Tut mir gut: 3 gemerkt, zeigen").performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+            compose.onNodeWithText("Was du dir gemerkt hast. Ein Tipp, und du atmest.").assertExists()
+        }) { V3RaumScene(V3Raum.withQuick) }
+    }
+
+    /** Sicherheitsfrage v3 vor einer intensiven Übung („Zuletzt: Wim Hof“), Texte wie 2.11 (RN-17 folgt). */
+    @Test
+    fun safetyDialogV3() {
+        assumeTrue(worstCase)
+        snap("v3_sicherheit", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3RaumScene(V3Raum.safety) }
+    }
+
+    /** Ehrlicher Platzhalter einer späteren Seite (Tafel), mit pausierter Mini-Leiste. */
+    @Test
+    fun v3Platzhalter() {
+        snap("v3_platzhalter", heightDp = windowDp.second) { V3PlaceholderScene() }
+    }
+
+    /**
+     * Ablauf im Vollbild (RN-45): Countdown, Atmen, Pause, Stille nach dem Atmen und Nachspüren ruhig
+     * (RN-5), aktivierend (RN-21) und früh beendet (RN-45b), in Gerätehöhe.
+     */
+    @Test
+    fun v3Ablauf() {
+        val h = windowDp.second
+        snap("v3_countdown", heightDp = h) { V3FlowScene(V3Raum.countdown) }
+        snap("v3_atmen", heightDp = h) { V3FlowScene(V3Raum.breathing) }
+        snap("v3_pause", heightDp = h) { V3FlowScene(V3Raum.paused) }
+        snap("v3_stille", heightDp = h) { V3FlowScene(V3Raum.silence) }
+        snap("v3_nachspueren", heightDp = h) { V3FlowScene(V3Raum.endCalm) }
+        snap("v3_nachspueren_aktivierend", heightDp = h) { V3FlowScene(V3Raum.endActivating) }
+        snap("v3_nachspueren_frueh", heightDp = h) { V3FlowScene(V3Raum.endEarly) }
+    }
+
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */
     @Test
     fun patternEditorTemplates() {

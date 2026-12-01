@@ -18,9 +18,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.BreathRhythm
+import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
@@ -74,6 +77,35 @@ fun CautionLine(
         }
     }
 }
+
+/**
+ * Studienlage (Tafel `.rn-studie`): drei Punkte und das Wort, „gut belegt“ (drei voll, Grün), „in
+ * Studien geprüft“ (zwei, Blau) oder „kaum untersucht“ (einer, Sand), `labelMedium`. Farbe nie allein:
+ * das Wort trägt die Stufe, die Punkte sind Zeichnung.
+ */
+@Composable
+fun EvidenceMark(level: EvidenceLevel, modifier: Modifier = Modifier) {
+    val (color, filled, word) = when (level) {
+        EvidenceLevel.WELL_SUPPORTED -> Triple(AtemColors.EvidenceGood, EVIDENCE_DOTS, R.string.v3_evidence_well)
+        EvidenceLevel.STUDIED -> Triple(AtemColors.EvidenceTested, EVIDENCE_DOTS - 1, R.string.v3_evidence_studied)
+        EvidenceLevel.LITTLE_STUDIED -> Triple(AtemColors.EvidenceLittle, 1, R.string.v3_evidence_little)
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Canvas(Modifier.size(AtemDimens.EvidenceDotsWidth, AtemDimens.EvidenceDot)) {
+            val dot = AtemDimens.EvidenceDot.toPx()
+            val gap = (size.width - EVIDENCE_DOTS * dot) / (EVIDENCE_DOTS - 1)
+            val stroke = AtemDimens.BorderControl.toPx()
+            repeat(EVIDENCE_DOTS) { i ->
+                val center = Offset(dot / 2 + i * (dot + gap), size.height / 2)
+                if (i < filled) drawCircle(color, radius = dot / 2, center = center)
+                drawCircle(color, radius = (dot - stroke) / 2, center = center, style = Stroke(stroke))
+            }
+        }
+        Text(stringResource(word), style = MaterialTheme.typography.labelMedium, color = color)
+    }
+}
+
+private const val EVIDENCE_DOTS = 3
 
 /**
  * Rhythmuskurve (Tafel `svg.rn-rk`): statt der Atemfigur in Listen ein Atemzug aus den echten Werten

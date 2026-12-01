@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte des Raums (Tafeln RN-1, RN-2, RN-12, RN-17, RN-22, RN-44, RN-NOTIZEN „Festgelegte Texte“).
+     Geschützte Leerzeichen zwischen Zahl und Einheit und vor „·“ (TEXT-10). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Gruß nach Tageszeit (Überschrift des Raums). -->
+    <string name="raum_greeting_morning">Guten Morgen.</string>
+    <string name="raum_greeting_day">Guten Tag.</string>
+    <string name="raum_greeting_evening">Guten Abend.</string>
+    <string name="raum_greeting_night">Gute Nacht.</string>
+    <string name="raum_breathes">Die Form atmet schon. Atme einfach mit.</string>
+    <string name="raum_breathes_with">Die Form atmet mit deiner Übung.</string>
+    <string name="raum_rests_with">Die Form ruht mit deiner Stille.</string>
+    <string name="raum_minimized_status">Übung verkleinert, sie läuft unten weiter.</string>
+    <string name="raum_tap_to_begin">Tippen, um zu beginnen</string>
+    <string name="raum_line">%1$s · %2$s</string>
+    <string name="raum_line_silence">%1$s · %2$s · danach Stille</string>
+    <!-- Name der Form für TalkBack: „Resonanz-Atmung beginnen, 10 Minuten, danach Stille. Am Abend …“ -->
+    <string name="raum_form_begin">%1$s beginnen, %2$s</string>
+    <string name="raum_form_begin_silence">%1$s beginnen, %2$s, danach Stille</string>
+    <string name="raum_sentence">%1$s. %2$s</string>
+    <!-- Dauer sichtbar und gesprochen. -->
+    <string name="raum_minutes">%1$d min</string>
+    <string name="raum_minutes_from">ab %1$d min</string>
+    <string name="raum_under_minute">unter 1 min</string>
+    <string name="raum_open">offen</string>
+    <plurals name="raum_minutes_spoken">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="raum_minutes_from_spoken">
+        <item quantity="one">mindestens %1$d Minute</item>
+        <item quantity="other">mindestens %1$d Minuten</item>
+    </plurals>
+    <string name="raum_under_minute_spoken">unter einer Minute</string>
+    <string name="raum_open_spoken">ohne festes Ende</string>
+    <!-- Wiederkehrer-Zeile (RN-1 „Schnell wieder“). -->
+    <string name="raum_quick_group">Schnell wieder</string>
+    <string name="raum_last">Zuletzt</string>
+    <string name="raum_last_spoken">Zuletzt geübt: %1$s, gleich beginnen, %2$s</string>
+    <string name="raum_marked">Tut mir gut</string>
+    <plurals name="raum_marked_count">
+        <item quantity="one">%1$d gemerkt</item>
+        <item quantity="other">%1$d gemerkt</item>
+    </plurals>
+    <plurals name="raum_marked_spoken">
+        <item quantity="one">Tut mir gut: %1$d gemerkt, zeigen</item>
+        <item quantity="other">Tut mir gut: %1$d gemerkt, zeigen</item>
+    </plurals>
+    <string name="raum_only_silence">Lieber nur Stille</string>
+    <string name="raum_how_are_you">Wie ist dir gerade?</string>
+    <string name="raum_under_form">Unter der Form: was hier passiert</string>
+    <string name="raum_under_form_spoken">Unter der Form: was hier passiert. Tafel zu %1$s öffnen</string>
+    <string name="raum_under_form_action">nach oben ziehen oder tippen</string>
+    <!-- „Wie ist dir gerade?“ entfaltet (RN-2). -->
+    <string name="raum_you_are">Dir ist gerade %1$s</string>
+    <string name="raum_suggestions">Passende Übungen</string>
+    <string name="raum_band_begin">%1$s beginnen, %2$s</string>
+    <string name="raum_band_begin_evidence">%1$s beginnen, %2$s, %3$s</string>
+    <string name="raum_under">Unter der Form</string>
+    <string name="raum_under_spoken">Unter der Form: Tafel zu %1$s</string>
+    <string name="raum_all_exercises">Alle Übungen</string>
+    <!-- Takt in Worten („4 s ein, 6 s aus“). -->
+    <string name="raum_step">%1$s s %2$s</string>
+    <string name="raum_step_in">ein</string>
+    <string name="raum_step_out">aus</string>
+    <string name="raum_step_hold">halten</string>
+    <string name="raum_step_top_up">nachatmen</string>
+    <string name="raum_step_rest">locker</string>
+    <!-- „Tut mir gut“ (RN-44, schlicht). -->
+    <string name="raum_marked_title">Tut mir gut</string>
+    <string name="raum_marked_intro">Was du dir gemerkt hast. Ein Tipp, und du atmest.</string>
+    <string name="raum_marked_list">Gemerkte Übungen</string>
+    <string name="raum_marked_hint">Merken kannst du am Ende einer Übung.</string>
+    <string name="raum_silence">Stille</string>
+    <string name="raum_silence_gong">Gong alle %1$d min</string>
+    <string name="raum_silence_body_scan">Body-Scan</string>
+    <string name="raum_silence_voice">mit Stimme</string>
+    <string name="raum_silence_plain">ohne Stimme</string>
+    <!-- Mehr (RN-12). -->
+    <string name="raum_more_title">Mehr</string>
+    <string name="raum_more_mine">Meins</string>
+    <string name="raum_more_mine_meta">Was du geatmet hast, was dir guttut und deine eigenen Muster.</string>
+    <string name="raum_more_knowledge">Wissen</string>
+    <string name="raum_more_knowledge_meta">Wie Atmen geht: Körper, Atemformen, Studienlage und Lehre.</string>
+    <string name="raum_more_all">Alle Übungen</string>
+    <string name="raum_more_all_meta">Jede Übung, nach Anlass, Atemform oder von A bis Z.</string>
+    <string name="raum_more_settings">Einstellungen</string>
+    <string name="raum_more_settings_meta">Atemfigur, Führung, Gesten, Erinnerung und Sicherung.</string>
+    <string name="raum_more_about">Über Atemkraft</string>
+    <string name="raum_more_device">Alles bleibt auf diesem Gerät. Kein Konto.</string>
+    <!-- Ehrliche Platzhalter für Seiten späterer Scheiben. -->
+    <string name="raum_placeholder_text">Diese Seite kommt mit einer späteren Vorschau. Bis dahin findest du sie in der Atemkraft-App, die du kennst.</string>
+    <string name="raum_placeholder_plate">Die Tafel zu %1$s kommt mit einer späteren Vorschau: Mechanik, Studienlage und Lehre getrennt.</string>
+    <string name="raum_placeholder_stillness">Stille einrichten kommt mit einer späteren Vorschau. Bis dahin beginnt „Lieber nur Stille“ mit deiner gespeicherten Wahl.</string>
+    <string name="raum_back_more">Zurück zu Mehr</string>
+    <string name="raum_back_room">Zurück in den Raum</string>
+    <string name="raum_plate_title">Tafel</string>
+    <string name="raum_stillness_title">Stille einrichten</string>
+    <!-- Sicherheitsfrage vor intensiven Übungen (wie 2.11, MUSTER-06; RN-17 folgt in Scheibe 3). -->
+    <string name="raum_safety_title">Intensive Übung</string>
+    <string name="raum_safety_confirm">Verstanden, starten</string>
+    <string name="raum_safety_dismiss">Abbrechen</string>
+</resources>

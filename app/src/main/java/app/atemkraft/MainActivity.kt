@@ -1,5 +1,6 @@
 package app.atemkraft
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -43,6 +44,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.atemkraft.data.lastPracticed
+import app.atemkraft.playback.PlaybackService
 import app.atemkraft.ui.components.LocalCompactHeight
 import app.atemkraft.ui.components.inertWhen
 import app.atemkraft.ui.components.rememberCompactHeight
@@ -67,6 +70,9 @@ import app.atemkraft.ui.theme.Sizes
 import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
+    /** Vorschau v3: Tipp auf die Sitzungs-Benachrichtigung öffnet das Vollbild (nur die feste Aktion zählt, SEC-PLAT-02). */
+    private val openSession = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // App ist dark-only: Systemleisten-Icons immer hell, unabhängig vom System-Hell/Dunkel-Modus.
@@ -78,11 +84,23 @@ class MainActivity : ComponentActivity() {
         // App-Shortcut (Long-Press auf das Icon): nur die Aktion zählt, geprüft gegen feste Konstanten
         // (AppShortcut.fromAction, SEC-PLAT-02); nach dem Drehen nicht noch einmal.
         val shortcut = if (savedInstanceState == null) AppShortcut.fromAction(intent?.action) else null
+        if (BuildConfig.V3_UI && savedInstanceState == null) openSession.value = intent?.action == PlaybackService.ACTION_OPEN_SESSION
         setContent {
-            AtemkraftTheme {
-                AtemkraftApp(shortcut = shortcut)
+            if (BuildConfig.V3_UI) {
+                // Neue Oberfläche „Atemraum“ (Debug-Build, Scheibe 1): Raum statt Tabs. Shortcuts und
+                // Erinnerung landen vorerst im Raum (E-4 offen).
+                AtemraumApp(openSession = openSession.value, onConsumeOpenSession = { openSession.value = false })
+            } else {
+                AtemkraftTheme {
+                    AtemkraftApp(shortcut = shortcut)
+                }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (BuildConfig.V3_UI && intent.action == PlaybackService.ACTION_OPEN_SESSION) openSession.value = true
     }
 
     override fun onDestroy() {

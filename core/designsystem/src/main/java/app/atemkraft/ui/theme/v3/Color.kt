@@ -121,6 +121,12 @@ object AtemAlpha {
     /** Kurve mit Stift: Schein um den Lichtpunkt. */
     val CurveDotHalo = 0.25f
 
+    /** Atemfigur im Countdown (Tafel RN-18 `.cd-figur`: 0,8). */
+    val FormCountdown = 0.8f
+
+    /** Atemfigur in der Pause (Tafel RN-45c `.pa-figur`: 0,45). */
+    val FormPaused = 0.45f
+
     /** Entsättigung der Figur in der Stille (Sättigung 0,25). */
     val StillSaturation = 0.25f
 }

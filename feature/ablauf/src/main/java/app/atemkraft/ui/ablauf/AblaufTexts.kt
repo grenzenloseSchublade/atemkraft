@@ -1,0 +1,163 @@
+package app.atemkraft.ui.ablauf
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import app.atemkraft.domain.Feeling
+import app.atemkraft.domain.MoodBefore
+import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.formatClock
+import app.atemkraft.domain.minutesRounded
+import app.atemkraft.feature.ablauf.R
+import app.atemkraft.playback.engine.EndReason
+import app.atemkraft.playback.engine.Next
+import app.atemkraft.playback.engine.Position
+import app.atemkraft.ui.components.v3.AtemIcons
+import app.atemkraft.ui.components.v3.GuidancePart
+
+/** Titel im Kopf: die Übung, „Stille nach …“ oder „Stille · 20 min“ (RN-4, RN-45a, RN-25). */
+@Composable
+internal fun flowTitle(state: AblaufUiState): String = when {
+    state.stage == Stage.SILENCE && state.afterBreath -> stringResource(R.string.ablauf_silence_after, state.name)
+    state.silenceOnly -> state.silenceMinutes?.let { stringResource(R.string.ablauf_silence_minutes, it) } ?: stringResource(R.string.ablauf_silence_open)
+    else -> state.name
+}
+
+/** Das Phasenwort wie auf der Tafel: klein und kurz („ein“, „halten“, „aus“). */
+@Composable
+internal fun phaseWord(type: PhaseType?): String = when (type) {
+    PhaseType.INHALE -> stringResource(R.string.ablauf_in)
+    PhaseType.EXHALE -> stringResource(R.string.ablauf_out)
+    PhaseType.HOLD_FULL, PhaseType.HOLD_EMPTY -> stringResource(R.string.ablauf_hold)
+    PhaseType.INHALE_TOP_UP -> stringResource(R.string.ablauf_top_up)
+    PhaseType.REST -> stringResource(R.string.ablauf_rest)
+    null -> ""
+}
+
+/** „Erst ein, durch die Nase“ im Countdown. */
+@Composable
+internal fun firstHint(state: AblaufUiState): String? {
+    val word = state.phase?.let { phaseWord(it) } ?: return null
+    val note = state.note
+    return if (note.isNullOrBlank()) stringResource(R.string.ablauf_first, word) else stringResource(R.string.ablauf_first_note, word, note)
+}
+
+/** Statuszeile der Führung (nur Anzeige): Atmen Welle · Ton · Stimme, Stille Gong · Stimme. */
+@Composable
+internal fun guidanceParts(state: AblaufUiState): List<GuidancePart> {
+    val g = state.guidance
+    if (state.stage == Stage.SILENCE) {
+        return listOfNotNull(
+            when {
+                g.gongEveryMin != null -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_every, g.gongEveryMin))
+                g.gongEnds -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_ends))
+                else -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_no_gong))
+            },
+            if (g.voice) GuidancePart(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice)) else GuidancePart(AtemIcons.VoiceOff, stringResource(R.string.ablauf_guide_voice_off)),
+        )
+    }
+    return listOfNotNull(
+        if (g.haptics) GuidancePart(AtemIcons.Wave, stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration)) else null,
+        GuidancePart(AtemIcons.Tone, stringResource(if (g.tone) R.string.ablauf_guide_tone else R.string.ablauf_guide_tone_off)),
+        if (g.voice) GuidancePart(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice)) else GuidancePart(AtemIcons.VoiceOff, stringResource(R.string.ablauf_guide_voice_off)),
+    )
+}
+
+/** Pause: „4:10 von 10:00 min“ (RN-45c). */
+@Composable
+internal fun pausedTime(state: AblaufUiState): String {
+    val planned = state.plannedMs
+    return if (planned != null) {
+        stringResource(R.string.ablauf_paused_time, formatClock(state.elapsedMs), formatClock(planned))
+    } else {
+        stringResource(R.string.ablauf_paused_time_open, formatClock(state.elapsedMs))
+    }
+}
+
+/** „als Nächstes: aus“ bzw. „danach Stille“ und „danach nachspüren“. */
+@Composable
+internal fun nextWord(next: Next?): String? = when (next) {
+    is Next.Phase -> phaseWord(next.phase.type)
+    is Next.Silence -> stringResource(R.string.ablauf_silence)
+    is Next.Breath -> next.name
+    Next.End -> stringResource(R.string.ablauf_where_next_end)
+    null -> null
+}
+
+/** „Wo bin ich?“ als Zeile: Runde, Restzeit, was als Nächstes kommt (Stille: Zeit bis zum Ende). */
+@Composable
+internal fun whereLines(position: Position): Pair<String, String?> {
+    val left = stringResource(R.string.ablauf_where_left, formatClock(position.remainingMs))
+    val head = if (position.inSilence || position.roundCount <= 1) {
+        left
+    } else {
+        stringResource(R.string.ablauf_where_round, position.round, position.roundCount) + " · " + left
+    }
+    val next = when (val n = position.next) {
+        Next.End -> stringResource(R.string.ablauf_where_next_end)
+        else -> nextWord(n)?.let { stringResource(R.string.ablauf_where_next, it) }
+    }
+    return head to next
+}
+
+/** Status am Ende (RN-5, RN-21, RN-45b): was zu Ende ging, aus den Zeiten im Logbuch. */
+@Composable
+internal fun endStatus(state: AblaufUiState): String {
+    val end = state.end ?: return ""
+    if (end.pending) return ""
+    val breath = end.breathMs
+    val silence = end.silenceMs
+    val planned = end.plannedBreathMs
+    return when {
+        end.reason == EndReason.USER && !state.silenceOnly && silence == 0L && planned != null ->
+            stringResource(R.string.ablauf_end_early, minutesRounded((breath / MILLIS).toInt()), minutesRounded((planned / MILLIS).toInt()))
+
+        end.reason == EndReason.USER && !state.silenceOnly && silence == 0L ->
+            stringResource(R.string.ablauf_end_early_open, minutesRounded((breath / MILLIS).toInt()))
+
+        state.silenceOnly -> stringResource(R.string.ablauf_end_silence, minutesRounded((silence / MILLIS).toInt()))
+
+        silence > 0L -> stringResource(R.string.ablauf_end_breath_silence, minutesRounded((breath / MILLIS).toInt()), minutesRounded((silence / MILLIS).toInt()))
+
+        breath < MINUTE -> stringResource(R.string.ablauf_end_under_minute)
+
+        else -> stringResource(R.string.ablauf_end_minutes, minutesRounded((breath / MILLIS).toInt()))
+    }
+}
+
+@Composable
+internal fun feelingWord(feeling: Feeling): String = stringResource(
+    when (feeling) {
+        Feeling.CALMER -> R.string.ablauf_feeling_calmer
+        Feeling.SAME -> R.string.ablauf_feeling_same
+        Feeling.RESTLESS -> R.string.ablauf_feeling_restless
+        Feeling.MORE_AWAKE -> R.string.ablauf_feeling_awake
+        Feeling.MORE_TIRED -> R.string.ablauf_feeling_tired
+    },
+)
+
+@Composable
+internal fun moodWord(mood: MoodBefore): String = stringResource(
+    when (mood) {
+        MoodBefore.TENSE -> R.string.ablauf_mood_tense
+        MoodBefore.EXHAUSTED -> R.string.ablauf_mood_exhausted
+        MoodBefore.SCATTERED -> R.string.ablauf_mood_scattered
+        MoodBefore.NOT_ARRIVED -> R.string.ablauf_mood_not_arrived
+    },
+)
+
+/** Was die Live-Region zu einer Ansage sagt. */
+@Composable
+internal fun announcementText(announcement: Announcement, state: AblaufUiState): String = when {
+    announcement.paused -> stringResource(R.string.ablauf_paused)
+    announcement.stage == Stage.COUNTDOWN -> stringResource(R.string.ablauf_get_ready)
+    announcement.stage == Stage.BREATH -> announcement.label ?: phaseWord(announcement.phase)
+    announcement.stage == Stage.SILENCE -> stringResource(R.string.ablauf_silence)
+    announcement.stage == Stage.ENDED -> endStatus(state)
+    else -> ""
+}
+
+/** Zeit der Stille groß: Rest („3:12“) oder bei ∞ seit Beginn. */
+internal fun silenceClock(state: AblaufUiState): String = formatClock(state.silenceLeftS * MILLIS)
+
+private const val MILLIS = 1_000L
+private const val MINUTE = 60_000L

@@ -52,9 +52,9 @@ android {
         versionCode = 44
         versionName = "2.11.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Schalter der neuen Oberfläche (Neubau v3.0, docs/spec/v3-migration.md): Hinter ihm wächst ab
-        // Phase 4 ein zweiter NavHost neben der alten Oberfläche. Ab Werk aus, im Debug-Build bis Phase 4
-        // Seiten liefert, im Release bis zur Umschaltung in Phase 5.
+        // Schalter der neuen Oberfläche (Neubau v3.0, docs/spec/v3-migration.md): Hinter ihm wächst der
+        // zweite NavHost „Atemraum“ neben der alten Oberfläche. Im Release aus bis zur Umschaltung in
+        // Phase 5; im Debug-Build seit Scheibe 1 an (buildTypes.debug unten).
         buildConfigField("boolean", "V3_UI", "false")
 
         // Nur echte Geräte-ABIs mitliefern (sherpa-onnx-AAR enthält auch x86/x86_64 für Emulatoren).
@@ -134,6 +134,9 @@ android {
             // (Eigentümer 2026-11-27). Name und statische Shortcuts im Sourceset src/debug.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // Vorschau „Atemraum“ (Scheibe 1, 2026-12-01): Der Debug-Build öffnet im Raum; die alte
+            // Oberfläche bleibt im Release unverändert.
+            buildConfigField("boolean", "V3_UI", "true")
         }
         release {
             isMinifyEnabled = true
@@ -281,6 +284,9 @@ dependencies {
     implementation(project(":core:playback"))
     // Designsystem der neuen Oberfläche (Tokens, Schrift, Bausteine); genutzt nur hinter V3_UI.
     implementation(project(":core:designsystem"))
+    // Raum und Ablauf der neuen Oberfläche (Scheibe 1); die Schale in :app verbindet sie, nur hinter V3_UI.
+    implementation(project(":feature:raum"))
+    implementation(project(":feature:ablauf"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

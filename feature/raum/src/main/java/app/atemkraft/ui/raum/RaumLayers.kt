@@ -1,0 +1,245 @@
+package app.atemkraft.ui.raum
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.window.DialogProperties
+import app.atemkraft.data.RaumContent
+import app.atemkraft.domain.EvidenceLevel
+import app.atemkraft.feature.raum.R
+import app.atemkraft.ui.components.v3.AtemIcons
+import app.atemkraft.ui.components.v3.AtemSheet
+import app.atemkraft.ui.components.v3.BandRow
+import app.atemkraft.ui.components.v3.CautionLine
+import app.atemkraft.ui.components.v3.EvidenceMark
+import app.atemkraft.ui.components.v3.PrimaryButton
+import app.atemkraft.ui.components.v3.RhythmLine
+import app.atemkraft.ui.components.v3.SecondaryButton
+import app.atemkraft.ui.components.v3.StillnessLine
+import app.atemkraft.ui.components.v3.TextLink
+import app.atemkraft.ui.theme.v3.AtemColors
+import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.core.designsystem.R as DesignR
+
+/**
+ * „Wie ist dir gerade?“ entfaltet (RN-2): Schicht über dem Raum mit dem gewählten Wort im Titel, dem
+ * Satz für jetzt und den passenden Übungen als Bänder – ein Tipp beginnt, mit dem Wort für „Vorher:
+ * …“. Zu: ✕, Griff, Zurück (die Schicht folgt dem Finger, Predictive Back) oder das Wort noch einmal.
+ */
+@Composable
+internal fun MoodSheet(state: RaumUiState, actions: RaumActions) {
+    val mood = state.mood ?: return
+    val content = RaumContent.moodFor(mood)
+    AtemSheet(title = stringResource(R.string.raum_you_are, content.word), onDismiss = actions.onCloseMood) {
+        val sheet = this
+        Text(content.sentence, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+        val list = stringResource(R.string.raum_suggestions)
+        Column(Modifier.padding(top = AtemDimens.ListGap).semantics { contentDescription = list }) {
+            state.moodOptions.forEach { option ->
+                StartBand(
+                    option = option,
+                    onStart = { sheet.closeThen { actions.onStart(option, mood) } },
+                    onUnder = { sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, option.key) } },
+                )
+            }
+        }
+        SheetFoot(
+            onStillness = { sheet.closeThen(actions.onStillness) },
+            onAll = { sheet.closeThen { actions.onOpen(PlaceholderTarget.ALL_EXERCISES, null) } },
+        )
+    }
+}
+
+@Composable
+private fun SheetFoot(onStillness: () -> Unit, onAll: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = AtemDimens.GapSmall),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextLink(stringResource(R.string.raum_only_silence), onClick = onStillness)
+        TextLink(stringResource(R.string.raum_all_exercises), onClick = onAll)
+    }
+}
+
+/**
+ * „Tut mir gut“ (RN-44, vorerst schlicht): die gemerkten Übungen und die gemerkte Stille als Bänder,
+ * ein Tipp beginnt. „Einrichten“ der Stille und die Tafeln folgen in späteren Scheiben.
+ */
+@Composable
+internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onDismiss: () -> Unit) {
+    AtemSheet(title = stringResource(R.string.raum_marked_title), onDismiss = onDismiss) {
+        val sheet = this
+        Text(stringResource(R.string.raum_marked_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+        val list = stringResource(R.string.raum_marked_list)
+        Column(Modifier.padding(top = AtemDimens.ListGap).semantics { contentDescription = list }) {
+            marked.forEach { option ->
+                StartBand(
+                    option = option,
+                    onStart = { sheet.closeThen { actions.onStart(option, null) } },
+                    onUnder = if (option.exercise == null) {
+                        { sheet.closeThen { actions.onOpen(PlaceholderTarget.STILLNESS_SETUP, null) } }
+                    } else {
+                        { sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, option.key) } }
+                    },
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.raum_marked_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = AtemColors.Text2,
+            modifier = Modifier.padding(top = AtemDimens.GapSmall),
+        )
+    }
+}
+
+/**
+ * Band einer Übung zum Beginnen (RN-2 `.wie-band`, RN-44 `.tg-band`): vorn die Rhythmuskurve (Stille:
+ * flache Linie, KOMP-04: keine Atemfigur in Listen), Name, Takt in Worten, Dauer und Studienlage, am
+ * Ende ▶ – die ganze Zeile beginnt. Darunter „Unter der Form“ zur Tafel.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StartBand(option: StartOption, onStart: () -> Unit, onUnder: () -> Unit) {
+    val name = optionName(option)
+    val evidence = option.evidence
+    val spoken = if (evidence != null) {
+        stringResource(R.string.raum_band_begin_evidence, name, durationSpoken(option), evidenceWord(evidence))
+    } else {
+        stringResource(R.string.raum_band_begin, name, durationSpoken(option))
+    }
+    Column {
+        val rhythm = option.rhythm
+        BandRow(
+            title = name,
+            onClick = onStart,
+            meta = optionSummary(option),
+            trailing = AtemIcons.Play,
+            modifier = Modifier.semantics { contentDescription = spoken },
+            leading = when {
+                option.exercise == null -> ({ StillnessLine() })
+                rhythm != null -> ({ RhythmLine(rhythm) })
+                else -> null
+            },
+            extra = {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+                    verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(durationLabel(option), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+                    if (evidence != null) EvidenceMark(evidence)
+                }
+            },
+        )
+        val under = if (option.exercise == null) stringResource(R.string.raum_stillness_title) else stringResource(R.string.raum_under)
+        val underSpoken = if (option.exercise == null) under else stringResource(R.string.raum_under_spoken, name)
+        Row(
+            Modifier
+                .padding(start = AtemDimens.BandPaddingH, bottom = AtemDimens.GapSmall)
+                .heightIn(min = AtemDimens.MinTouchTarget)
+                .clickable(onClick = onUnder, role = Role.Button)
+                .semantics { contentDescription = underSpoken },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        ) {
+            if (option.exercise != null) {
+                Icon(AtemIcons.Up, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
+            }
+            Text(under, style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline), color = AtemColors.Text2)
+        }
+    }
+}
+
+@Composable
+private fun evidenceWord(level: EvidenceLevel): String = stringResource(
+    when (level) {
+        EvidenceLevel.WELL_SUPPORTED -> DesignR.string.v3_evidence_well
+        EvidenceLevel.STUDIED -> DesignR.string.v3_evidence_studied
+        EvidenceLevel.LITTLE_STUDIED -> DesignR.string.v3_evidence_little
+    },
+)
+
+/**
+ * Sicherheitsfrage vor einer intensiven Übung (MUSTER-06 mit den Texten aus 2.11; RN-17 kommt in
+ * Scheibe 3): Warnzeichen, Titel, Hinweise als Warnzeilen (scrollen), „Abbrechen“ und „Verstanden,
+ * starten“; außen tippen schließt nicht.
+ */
+@Composable
+internal fun SafetyQuestion(ask: SafetyAsk, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution) }, // dekorativ: der Titel sagt es
+        title = { Text(stringResource(R.string.raum_safety_title), textAlign = TextAlign.Center) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+                Text(ask.name, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
+                ask.cautions.forEach { CautionLine(it) }
+            }
+        },
+        confirmButton = { PrimaryButton(stringResource(R.string.raum_safety_confirm), onClick = onConfirm) },
+        dismissButton = { SecondaryButton(stringResource(R.string.raum_safety_dismiss), onClick = onDismiss) },
+        containerColor = AtemColors.Surface2,
+        iconContentColor = AtemColors.Caution,
+        titleContentColor = AtemColors.Text,
+        textContentColor = AtemColors.Text,
+        properties = DialogProperties(dismissOnClickOutside = false),
+    )
+}
+
+/**
+ * Schicht „Mehr“ (RN-12): Meins, Wissen, Alle Übungen, Einstellungen (je Name und Satz), Über und unten
+ * „Alles bleibt auf diesem Gerät. Kein Konto.“ Ein Tipp schließt erst, dann geht es weiter ([onOpen]).
+ */
+@Composable
+fun MehrSheet(onDismiss: () -> Unit, onOpen: (PlaceholderTarget) -> Unit, modifier: Modifier = Modifier) {
+    AtemSheet(title = stringResource(R.string.raum_more_title), onDismiss = onDismiss, modifier = modifier) {
+        MoreRow(R.string.raum_more_mine, R.string.raum_more_mine_meta) { closeThen { onOpen(PlaceholderTarget.MINE) } }
+        MoreRow(R.string.raum_more_knowledge, R.string.raum_more_knowledge_meta) { closeThen { onOpen(PlaceholderTarget.KNOWLEDGE) } }
+        MoreRow(R.string.raum_more_all, R.string.raum_more_all_meta) { closeThen { onOpen(PlaceholderTarget.ALL_EXERCISES) } }
+        MoreRow(R.string.raum_more_settings, R.string.raum_more_settings_meta) { closeThen { onOpen(PlaceholderTarget.SETTINGS) } }
+        MoreRow(R.string.raum_more_about, null) { closeThen { onOpen(PlaceholderTarget.ABOUT) } }
+        Row(
+            Modifier.fillMaxWidth().padding(top = AtemDimens.ListGap).semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
+        ) {
+            Icon(AtemIcons.Device, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: der Satz trägt es
+            Text(stringResource(R.string.raum_more_device), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun MoreRow(@StringRes title: Int, @StringRes meta: Int?, onClick: () -> Unit) {
+    BandRow(
+        title = stringResource(title),
+        meta = meta?.let { stringResource(it) },
+        onClick = onClick,
+    )
+}

@@ -52,6 +52,42 @@ object AtemIcons {
 
     /** ◉ als Listenmarke (14 dp): Ring etwas kräftiger, damit er klein nicht zerfällt. */
     val TutMirGutSmall: ImageVector by lazy { markIcon("v3.tutMirGutSmall", ringStroke = MARK_SMALL_STROKE) }
+
+    /** „Wo bin ich?“: Ring mit Punkt wie auf der Tafel RN-4 (dasselbe Zeichen, eigene Bedeutung durch das Wort). */
+    val WhereAmI: ImageVector by lazy { markIcon("v3.whereAmI", ringStroke = LINE_STROKE) }
+
+    /** Minimieren der laufenden Übung: Pfeil nach unten auf eine Linie. */
+    val Minimize: ImageVector by lazy { lineIcon("v3.minimize", "M6 9l6 6 6-6", "M5 20h14") }
+
+    /** Ton an (Lautsprecher mit Wellen). */
+    val Sound: ImageVector by lazy { lineIcon("v3.sound", "M4 9.5h3.5L12 6v12l-4.5-3.5H4z", "M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11") }
+
+    /** Ton aus (Lautsprecher mit ✕). */
+    val SoundOff: ImageVector by lazy { lineIcon("v3.soundOff", "M4 9.5h3.5L12 6v12l-4.5-3.5H4z", "M16 9.5l5 5M21 9.5l-5 5") }
+
+    /** Pause (zwei Balken, gefüllt). */
+    val Pause: ImageVector by lazy {
+        fillIcon(
+            "v3.pause",
+            "M8 5h0.5a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5h-0.5a1.5 1.5 0 0 1-1.5-1.5v-11a1.5 1.5 0 0 1 1.5-1.5z",
+            "M15.5 5h0.5a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5h-0.5a1.5 1.5 0 0 1-1.5-1.5v-11a1.5 1.5 0 0 1 1.5-1.5z",
+        )
+    }
+
+    /** Beginnen und Weiter (Dreieck, gefüllt). */
+    val Play: ImageVector by lazy { fillIcon("v3.play", "M8 5.5v13a1 1 0 0 0 1.5 0.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z") }
+
+    /** „In die Stille“: Pfeil nach unten auf den Boden. */
+    val ToStillness: ImageVector by lazy { lineIcon("v3.toStillness", "M12 4v11", "M7 10l5 5 5-5", "M5 20h14") }
+
+    /** „Unter der Form“: nach oben, darunter schauen. */
+    val Up: ImageVector by lazy { lineIcon("v3.up", "M6 15l6-6 6 6") }
+
+    /** „Nochmal“: Kreis mit Pfeil. */
+    val Again: ImageVector by lazy { lineIcon("v3.again", "M19.5 12a7.5 7.5 0 1 1-2.2-5.3", "M19.5 4.5v4h-4") }
+
+    /** „Alles bleibt auf diesem Gerät“: Schloss. */
+    val Device: ImageVector by lazy { lineIcon("v3.device", "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z", "M8 11V8a4 4 0 0 1 8 0v3") }
 }
 
 private const val VIEWPORT = 24f
@@ -83,6 +119,10 @@ private fun lineIcon(name: String, vararg paths: String, stroke: Float = LINE_ST
             strokeLineJoin = StrokeJoin.Round,
         )
     }
+}.build()
+
+private fun fillIcon(name: String, vararg paths: String): ImageVector = builder(name).apply {
+    paths.forEach { d -> addPath(pathData = PathParser().parsePathString(d).toNodes(), fill = Placeholder) }
 }.build()
 
 private fun markIcon(name: String, ringStroke: Float): ImageVector = builder(name).apply {

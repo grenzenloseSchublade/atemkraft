@@ -1,6 +1,7 @@
 package app.atemkraft
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -12,6 +13,7 @@ import app.atemkraft.data.ExerciseRepository
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
+import app.atemkraft.data.lastPracticed
 import app.atemkraft.data.local.AtemkraftDatabase
 import app.atemkraft.domain.supervisedScope
 import app.atemkraft.playback.BreathSessionController
@@ -25,6 +27,8 @@ import app.atemkraft.playback.ReminderScheduler
 import app.atemkraft.playback.SessionAudioCoordinator
 import app.atemkraft.playback.SilenceAfterBreath
 import app.atemkraft.playback.engine.adapter.EngineRuntime
+import app.atemkraft.ui.ablauf.AblaufViewModel
+import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +37,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 
 /**
  * Manuelles DI: hält Repositories, Player und die app-weiten Abläufe einmalig (keine
@@ -174,6 +179,38 @@ class AppContainer(context: Context) {
             activeVoice = settingsRepository.neuralVoiceId,
             phaseWords = playbackResources.phaseWords,
         )
+    }
+
+    /**
+     * ViewModels der Vorschau v3 (Raum und Ablauf, `BuildConfig.V3_UI`): Funktionen statt Felder, damit
+     * im Release nichts davon erreichbar ist – R8 entfernt so Fabriken und Kern ganz (kein Feld liest
+     * [sessionEngine]). Die Tageszeit liest der Raum aus der Ortszeit des Geräts, die Drossel der
+     * Live-Region aus der monotonen Uhr.
+     */
+    fun raumViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            RaumViewModel(
+                settings = settingsRepository,
+                logbook = logbookRepository,
+                patterns = savedPatternsRepository,
+                exercises = exerciseRepository,
+                engine = sessionEngine.engine,
+                notes = sessionEngine.notes,
+                hourNow = { LocalTime.now().hour },
+            )
+        }
+    }
+
+    fun ablaufViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            AblaufViewModel(
+                engine = sessionEngine.engine,
+                notes = sessionEngine.notes,
+                settings = settingsRepository,
+                exercises = exerciseRepository,
+                nowMs = SystemClock::elapsedRealtime,
+            )
+        }
     }
 
     /** „Danach in die Stille“: startet nach der Atemübung die Meditation (auch im Hintergrund, s. dort). */

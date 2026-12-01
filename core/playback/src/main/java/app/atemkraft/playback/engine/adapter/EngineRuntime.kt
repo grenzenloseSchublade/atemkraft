@@ -7,6 +7,7 @@ import app.atemkraft.cue.tts.VoiceModelManager
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.playback.ForegroundLink
+import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.SessionEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,9 @@ class EngineRuntime(
         gongTailMs = audio::gongTailMs,
         epochMs = System::currentTimeMillis,
     )
+
+    /** Wort „Wie ist dir gerade?“ zum laufenden Plan, nur im Speicher ([RunNotes]). */
+    val notes: RunNotes = RunNotes()
 
     init {
         audio.bind(engine)
