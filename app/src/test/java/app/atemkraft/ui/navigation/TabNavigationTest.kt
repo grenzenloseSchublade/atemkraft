@@ -133,10 +133,15 @@ class TabNavigationTest {
 
         drafts.track("editor", PatternEditorState.new("Eigenes Muster"))
         drafts.finished()
-        assertNull(drafts.orphan.value)
+        assertTrue(drafts.orphans.value.isEmpty())
+        // Je Tab-Stapel kann ein Entwurf liegen: Beide werden zur Nachfrage, einer nach dem anderen.
+        val other = PatternEditorState.new("Eigenes Muster").apply { minutes = 9 }
         drafts.track("editor", draft)
+        drafts.track("editor-anderer-tab", other)
         drafts.finished()
-        assertSame(draft, drafts.orphan.value)
+        assertSame(draft, drafts.resolve())
+        assertSame(other, drafts.resolve())
+        assertNull(drafts.resolve())
     }
 
     /**

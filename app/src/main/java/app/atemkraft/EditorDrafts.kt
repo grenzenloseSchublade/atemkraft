@@ -14,7 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -27,19 +27,20 @@ import kotlinx.coroutines.launch
  *
  * Jeder Editor meldet seinen Zustand unter der Id seines Stapel-Eintrags an ([track]) und meldet
  * sich ab, wenn er bewusst verlassen wird ([release]). Endet die Activity (nicht beim Drehen),
- * wird ein noch ungespeicherter Entwurf zum [orphan] ([finished]); die nächste Oberfläche im selben
- * Prozess fragt dann mit demselben Dialog nach ([EditorDraftDialogs]). Nur im Speicher: Nichts wird
- * dafür geschrieben, ein beendeter Prozess nimmt den Entwurf mit (wie vorher).
+ * wird jeder noch ungespeicherte Entwurf – je Tab-Stapel kann einer liegen – zum [orphans]-Eintrag
+ * ([finished]); die nächste Oberfläche im selben Prozess fragt dann mit demselben Dialog nach, einen
+ * nach dem anderen ([EditorDraftDialogs]). Nur im Speicher: Nichts wird dafür geschrieben, ein
+ * beendeter Prozess nimmt die Entwürfe mit (wie vorher).
  *
  * Nur vom Main-Thread benutzt.
  */
 internal class EditorDrafts {
-    private val open = HashMap<String, PatternEditorState>()
-    private val orphanFlow = MutableStateFlow<PatternEditorState?>(null)
+    private val open = LinkedHashMap<String, PatternEditorState>()
+    private val orphanFlow = MutableStateFlow<List<PatternEditorState>>(emptyList())
     private var reopening: PatternEditorState? = null
 
-    /** Entwurf einer beendeten Activity, über den noch niemand entschieden hat. */
-    val orphan: StateFlow<PatternEditorState?> = orphanFlow.asStateFlow()
+    /** Entwürfe beendeter Activities, über die noch niemand entschieden hat; gefragt wird nach dem ersten. */
+    val orphans: StateFlow<List<PatternEditorState>> = orphanFlow.asStateFlow()
 
     /**
      * Editor im Stapel-Eintrag [entryId] mit [state]. Unveränderte Editoren anderer Einträge fallen
@@ -58,16 +59,21 @@ internal class EditorDrafts {
     /** Ungespeicherter Entwurf des Editors in [entryId]; null, wenn es keinen gibt. */
     fun unsaved(entryId: String): PatternEditorState? = open[entryId]?.takeIf { it.unsavedChanges }
 
-    /** Die Activity endet endgültig: Ein ungespeicherter Entwurf wird zum [orphan]. */
+    /** Die Activity endet endgültig: Jeder ungespeicherte Entwurf, auch aus anderen Tab-Stapeln, wird zum [orphans]-Eintrag. */
     fun finished() {
-        open.values.firstOrNull { it.unsavedChanges }?.let { orphanFlow.value = it }
+        open.values.filter { it.unsavedChanges }.forEach(::keep)
         open.clear()
     }
 
-    /** Über den [orphan] ist entschieden (gespeichert oder verworfen); gibt ihn zurück. */
-    fun resolve(): PatternEditorState? = orphanFlow.getAndUpdate { null }
+    /** [state] wartet (wieder) auf eine Entscheidung, etwa weil sein Speichern scheiterte. */
+    fun keep(state: PatternEditorState) {
+        orphanFlow.update { if (state in it) it else it + state }
+    }
 
-    /** „Weiter bearbeiten“: Der [orphan] geht an den Editor, der als Nächstes öffnet ([takeReopened]). */
+    /** Über den ersten der [orphans] ist entschieden (gespeichert oder verworfen); gibt ihn zurück. */
+    fun resolve(): PatternEditorState? = orphanFlow.value.firstOrNull()?.also { first -> orphanFlow.update { it - first } }
+
+    /** „Weiter bearbeiten“: Der erste der [orphans] geht an den Editor, der als Nächstes öffnet ([takeReopened]). */
     fun reopen() {
         reopening = resolve()
     }
@@ -96,9 +102,13 @@ internal fun NavController.tapTabKeepingDraft(route: TopTab, selected: Boolean, 
  * - [leaveTab]: Re-Tap auf diesen Tab über einem ungespeicherten Entwurf ([tapTabKeepingDraft]).
  *   Speichern legt das Muster an wie die Diskette, danach (wie Verwerfen) geht es zur Startseite des
  *   Tabs; Wegtippen lässt alles stehen. Der Aufrufer hält den Tab mit `rememberSaveable` (Drehen).
- * - [EditorDrafts.orphan]: Entwurf einer beendeten Activity (Shortcut, Erinnerung). Speichern legt
- *   ihn an, Verwerfen lässt ihn fallen; Wegtippen öffnet ihn wieder im Editor – wie „weiter
- *   bearbeiten“ im Editor.
+ * - [EditorDrafts.orphans]: Entwürfe einer beendeten Activity (Shortcut, Erinnerung), einer nach
+ *   dem anderen. Speichern legt ihn an, Verwerfen lässt ihn fallen; Wegtippen öffnet ihn wieder im
+ *   Editor – wie „weiter bearbeiten“ im Editor.
+ *
+ * Scheitert das Speichern aus einem der Dialoge (Speicher voll, ungültige Folge), wartet der Entwurf
+ * wieder als [EditorDrafts.orphans]-Eintrag auf eine Entscheidung, statt mit dem Fehler zu
+ * verschwinden; der Fehler geht wie bei der Diskette weiter an den App-Scope (`UncaughtErrors`).
  */
 @Composable
 internal fun EditorDraftDialogs(
@@ -112,7 +122,16 @@ internal fun EditorDraftDialogs(
     // Wie die Diskette im Editor: ein Eintrag mit Folge, Dauer und Name (MUSTER-14).
     val save: (PatternEditorState) -> Unit = { state ->
         val draft = state.draft()
-        scope.launch { repository.saveCustom(draft.pattern, draft.minutes, draft.name) }
+        state.markSaving()
+        scope.launch {
+            try {
+                repository.saveCustom(draft.pattern, draft.minutes, draft.name)
+            } catch (e: Exception) {
+                state.markSaveFailed()
+                drafts.keep(state)
+                throw e
+            }
+        }
     }
     leaveTab?.let { tab ->
         val leave: (Boolean) -> Unit = { keep ->
@@ -125,8 +144,8 @@ internal fun EditorDraftDialogs(
         }
         LeaveDialog(onSave = { leave(true) }, onDiscard = { leave(false) }, onDismiss = { onLeaveTabChange(null) })
     }
-    val orphan by drafts.orphan.collectAsStateWithLifecycle()
-    if (orphan != null && leaveTab == null) {
+    val orphans by drafts.orphans.collectAsStateWithLifecycle()
+    if (orphans.isNotEmpty() && leaveTab == null) {
         LeaveDialog(
             onSave = { drafts.resolve()?.let(save) },
             onDiscard = { drafts.resolve() },
