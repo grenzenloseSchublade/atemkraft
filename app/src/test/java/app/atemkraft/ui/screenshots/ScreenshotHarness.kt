@@ -293,15 +293,17 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         val findings = textBreaks(name)
         val controls = controlFindings(name)
         val anatomy = anatomyFindings(name) + if (tab != null && tabBar) firstHeadFindings(name) else emptyList()
+        val covers = coverFindings(name)
         val checked = fontScale <= NO_SCROLL_MAX_FONT_SCALE
         val scrolls = if (noScroll && checked) scrollFindings(name) else emptyList()
         val measured = measure()
         // Ohne Aufnahme (normaler Testlauf) legt Roborazzi den Ordner nicht an.
         File(dir).mkdirs()
-        File("$dir/$name.tsv").writeText((findings + controls + anatomy + scrolls + measured).joinToString("") { "$it\n" })
+        File("$dir/$name.tsv").writeText((findings + controls + anatomy + covers + scrolls + measured).joinToString("") { "$it\n" })
         wordBreaks += findings
         controlProblems += controls
         anatomyProblems += anatomy
+        coverProblems += covers
         scrollProblems += scrolls
         current = null
     }
@@ -363,6 +365,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     private val wordBreaks = mutableListOf<String>()
     private val controlProblems = mutableListOf<String>()
     private val anatomyProblems = mutableListOf<String>()
+    private val coverProblems = mutableListOf<String>()
     private val scrollProblems = mutableListOf<String>()
     private val compactProblems = mutableListOf<String>()
 
@@ -482,6 +485,22 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         if (anatomyProblems.isNotEmpty()) {
             fail("Baustein verletzt die Layout-Grammatik (STYLEGUIDE §4.5, ANATOMIE; §4.3, ERSTER_KOPF):\n" + anatomyProblems.joinToString("\n"))
         }
+    }
+
+    /** LAYOUT-03: Keine Grafik liegt über Text (SA-01, Figur „Ein Atemzug“ bei Schrift 2,0). */
+    @After
+    fun nothingCovered() {
+        if (coverProblems.isNotEmpty()) {
+            fail("Grafik liegt über Text (LAYOUT-03, UEBERDECKT):\n" + coverProblems.joinToString("\n"))
+        }
+    }
+
+    /** Grafiken gegen Texte desselben Fensters prüfen ([CoverFindings]). */
+    private fun coverFindings(screen: String): List<String> {
+        val nodes = compose.onAllNodes(SemanticsMatcher("alle") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+        return nodes.groupBy { node -> generateSequence(node) { it.parent }.last().id }.values
+            .flatMap { window -> CoverFindings.findings(window, compose.density.density, screen) }
+            .map { "${device.name}\tfs${(fontScale * 100).toInt()}\t$it".replace("\n", "⏎") }
     }
 
     /** Titelzeilen, Aktionen und Steuerzeilen des aktuellen Bildes prüfen ([AnatomyFindings]). */
