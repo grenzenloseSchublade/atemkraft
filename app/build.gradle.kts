@@ -292,6 +292,7 @@ dependencies {
 
     // Module des Neubaus v3.0 (docs/spec/v3-migration.md §2); Pakete bleiben app.atemkraft.*.
     implementation(project(":core:domain"))
+    implementation(project(":core:content"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
