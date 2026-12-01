@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Körper</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
+<style>
+/* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
+:root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
+--rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
+--rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
+--rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
+/* Grundregeln ohne Spezifität: Knöpfe und Links erben, Abstände weg. */
+:where(body){margin:0;background:var(--rn-nacht)}
+:where(a){color:inherit;text-decoration:none}
+:where(button){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+:where(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0}
+:where(ul,ol){padding:0;list-style:none}
+:where(a,button):focus-visible{outline:2px solid var(--rn-glut);outline-offset:2px}
+/* Wurzel jeder Datei: Schrift, Textfarbe, Kastenmodell. */
+.rn{font-family:var(--rn-schrift);color:var(--rn-tx);box-sizing:border-box;line-height:1.4;font-size:var(--rn-s3);
+hyphens:manual;overflow-wrap:normal;word-break:normal}
+.rn *{box-sizing:border-box}
+/* Bildschirmrahmen 390×844; .rn-schwarz für Atmen und Stille. */
+.rn-scr{width:390px;height:844px;background:var(--rn-nacht);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.rn-scr.rn-schwarz{background:var(--rn-schwarz)}
+/* Statusleiste 40 px: Uhrzeit links, Zeichen rechts (aria-hidden setzen). */
+.rn-status{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:15px;color:var(--rn-tx3)}
+.rn-status svg{width:44px;height:14px}
+/* Kopfzeile 56 px: Icon-Knöpfe am Rand, Titel 20 px in der Mitte. */
+.rn-kopf{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.rn-kopf h1,.rn-kopf .rn-titel{flex:1;min-width:0;font-size:var(--rn-s2);font-weight:700;line-height:1.2;white-space:nowrap;padding:0 8px}
+/* Schrift: Kopf 30, Abschnitt 20, Text 17, klein 15 (nie kleiner). */
+.rn-h1{font-size:var(--rn-s1);font-weight:700;line-height:1.15}
+.rn-h2{font-size:var(--rn-s2);font-weight:700;line-height:1.25}
+.rn-text{font-size:var(--rn-s3);line-height:1.45}
+.rn-klein{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.rn-leise{color:var(--rn-tx3)}
+.rn-sk{font-style:italic}
+/* Abschnittslabel: 15 px, Versalien, leise. */
+.rn-label{font-size:var(--rn-s4);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rn-tx3);line-height:1.3}
+/* Band: volle Breite statt Karte, Linie oben; .rn-band-fl mit Fläche; a.rn-band-a ist eine ganze Zeile zum Tippen. */
+.rn-band{width:100%;padding:16px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:8px}
+.rn-band-fl{background:var(--rn-f1)}
+.rn-band-a{min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.rn-band-a svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+/* Knöpfe: primär in Glut (höchstens einer je Bildschirm), sekundär mit Linie; .rn-voll = ganze Breite, 56 px. */
+.rn-btn{min-height:var(--rn-tipp);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;
+border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
+.rn-btn svg{width:22px;height:22px;flex:none}
+.rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
+.rn-voll{width:100%;min-height:56px;border-radius:28px}
+/* Text-Link: 48 px hoch, unterstrichen, leise. */
+.rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
+text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;white-space:nowrap}
+/* Icon-Knopf 48 px; immer mit aria-label, das SVG aria-hidden. */
+.rn-ib{width:var(--rn-tipp);height:var(--rn-tipp);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;color:var(--rn-tx2)}
+.rn-ib svg{width:24px;height:24px}
+/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
+.rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
+font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
+.rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
+/* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
+.rn-studie{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;white-space:nowrap}
+.rn-studie .rn-punkte{display:inline-flex;gap:3px}
+.rn-studie .rn-punkte i{width:9px;height:9px;border-radius:5px;border:1.5px solid currentColor;display:block}
+.rn-gut{color:var(--rn-gut)}.rn-gep{color:var(--rn-gep)}.rn-kaum{color:var(--rn-kaum)}
+.rn-gut .rn-punkte i,.rn-gep .rn-punkte i:nth-child(-n+2),.rn-kaum .rn-punkte i:first-child{background:currentColor}
+/* Lehre-Marke: eigenes Zeichen (offene Raute) + Lehre-Farbe, nie Studienfarbe. Text: „Lehre · nicht untersucht“. */
+.rn-lehre{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;color:var(--rn-lehre);white-space:nowrap}
+.rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
+/* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
+.rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
+.rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
+.rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
+display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
+.rn-griff{height:var(--rn-tipp);width:100%;display:flex;align-items:center;justify-content:center;flex:none}
+.rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
+/* Nur für Vorleser sichtbar. */
+.rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Atemfigur (drei Varianten: Glut-Welle = Standard, Lichtkiesel, Kurve mit Stift; Snippets in RN-NOTIZEN.md).
+   Nur wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel, Einstellung). Zustand per
+   transform am Zug; .rn-lebt animiert. .rn-welle/.rn-w-zug = alte Zeichnung der Glut-Welle, nur Altbestand. */
+.rn-fig{display:block;overflow:visible}
+.rn-fig.rn-welle{overflow:hidden}
+.rn-k-zug{transform-box:fill-box;transform-origin:center}
+.rn-still{filter:saturate(.25) brightness(.9)}
+@keyframes rn-kiesel{0%,100%{transform:scale(1.15,.8)}40%{transform:scale(.96,1.06)}}
+@keyframes rn-welle{0%,100%{transform:translateY(68px)}40%{transform:translateY(0)}}
+@keyframes rn-spur{0%{stroke-dashoffset:100}25%{stroke-dashoffset:64.9}50%{stroke-dashoffset:50}75%{stroke-dashoffset:14.9}100%{stroke-dashoffset:0}}
+.rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
+.rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
+.rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+/* Glut-Welle: oberer Bogen eines großen Kreises (Mittelpunkt unter dem Bild), svg.rn-kreis schneidet ab. g.rn-a-zug
+   skaliert um den Kreismittelpunkt: ein .9 · halten 1 (an der gestrichelten Linie = ganz voll) · aus .78. */
+.rn-fig.rn-kreis{overflow:hidden}
+.rn-a-zug{transform-box:fill-box;transform-origin:center}
+@keyframes rn-kreis{0%,100%{transform:scale(.78)}40%{transform:scale(1)}}
+.rn-lebt .rn-a-zug{animation:rn-kreis 10s ease-in-out infinite}
+.rn-nur-ruhig{display:none}
+/* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-a-zug,.rn-lebt .rn-s-spur{animation:none}
+.rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+/* Statt der Figur (überall sonst): Listen zeigen die Rhythmuskurve des echten Musters (48×28, Strich tx2, kein Glut);
+   Meins zeigt je Sitzung einen Punkt (.rn-pkt, 8 px), Tag ohne Übung einen kurzen Strich (.rn-pkt-0). */
+.rn-rk{display:block;flex:none;width:48px;height:28px;fill:none;stroke:var(--rn-tx2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rn-pkte{display:inline-flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.rn-pkt{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--rn-tx2)}
+.rn-pkt-0{display:block;flex:none;width:12px;height:2px;border-radius:1px;background:var(--rn-linie)}
+/* Zeichen „Tut mir gut“ ◉ wie in der App: Ring und Punkt als Linien-Icon, kein Glanz, kein Verlauf, kein Schein (Snippet in
+   RN-NOTIZEN.md „Zeichen“). Nicht gemerkt tx2; gemerkt (im Knopf mit aria-pressed="true", sonst .rn-tmg-an) Glut;
+   Listenmarke neben Namen .rn-tmg-mark 14 px Glut (Ring etwas kräftiger, damit er klein nicht zerfällt). */
+.rn-tmg{display:inline-block;flex:none;width:24px;height:24px;color:var(--rn-tx2)}
+[aria-pressed="true"] .rn-tmg,.rn-tmg.rn-tmg-an,.rn-tmg.rn-tmg-mark{color:var(--rn-glut)}
+.rn-tmg.rn-tmg-mark{width:14px;height:14px}
+.rn-tmg-mark circle:first-child{stroke-width:2.4}
+</style>
+<style>
+/* Gewählt (gleich in RN-8, RN-11, RN-34, RN-54): Fläche F2, Rand Glut, Text hell und fett. Keine Glut-Fläche, damit die eine Neon-Fläche je Screen frei bleibt (Leitplanke 1; Vorschlag für RN-stil). */
+.rn-wahl.kor-zone[aria-pressed="true"]{background:var(--rn-f2);border:2px solid var(--rn-glut);color:var(--rn-tx);font-weight:700}
+
+.kor-schicht{flex:none;display:flex;margin:0 16px;border:1.5px solid var(--rn-linie);border-radius:26px}
+.kor-schicht a{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:24px;color:var(--rn-tx2);font-size:var(--rn-s3);white-space:nowrap}
+.kor-schicht a[aria-current="page"]{background:var(--rn-f2);color:var(--rn-tx);font-weight:700}
+.kor-schicht .kor-ener::after{content:"";width:8px;height:8px;border:1.5px solid var(--rn-lehre);transform:rotate(45deg);flex:none}
+.kor-schicht .kor-ener[aria-current="page"]{background:rgba(217,184,242,.13);color:var(--rn-lehre)}
+
+.kor-bild{position:relative;height:300px;margin-top:10px;flex:none}
+.kor-fig{position:absolute;left:10px;top:0;width:190px;height:300px;display:block;overflow:visible}
+.kor-linien{position:absolute;inset:0;width:390px;height:300px}
+.kor-zone{position:absolute;left:212px;width:168px;justify-content:center;padding:0 10px;background:var(--rn-nacht)}
+.kor-spueren{margin-top:2px;padding-top:12px;padding-bottom:12px}
+.kor-an{padding-top:12px;padding-bottom:10px}
+.kor-notiz{font-size:var(--rn-s4);line-height:1.35;color:var(--rn-tx3)}
+.kor-an .rn-wahl{color:var(--rn-tx)}
+.kor-zwei{display:flex;flex-direction:column;gap:2px}
+.kor-tiefer{margin-top:auto;border-bottom:1px solid var(--rn-linie)}
+</style>
+</helmet>
+<main class="rn rn-scr" aria-label="Körper: wo der Atem ansetzt">
+<div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf kor-kopf"><a class="rn-ib" href="RN-7-Wissen.dc.html" aria-label="Zurück zu Wissen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1 class="rn-titel">Körper</h1></header>
+<nav class="kor-schicht" aria-label="Schicht der Figur"><a href="RN-8-Koerper.dc.html" aria-current="page">Anatomie</a><a class="kor-ener" href="RN-10-Energetik.dc.html" >Energetik</a></nav>
+<section class="kor-bild" aria-label="Figur mit drei Zonen. Gewählt: Brust und Zwerchfell">
+<svg class="kor-fig" viewBox="38 8 124 196" aria-hidden="true"><defs><linearGradient id="kF" x1="0" y1="0" x2="0" y2="1"><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="kFM" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="210"><rect width="200" height="210" fill="url(#kF)"/></mask></defs><g mask="url(#kFM)" fill="none" stroke="#C9BFB4" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="100" cy="34" rx="16" ry="21"/><path d="M92 54C92 60 92 63 91 65C84 69 70 72 62 75C53 78 49 86 48 98L45 198"/><path d="M92 54C92 60 92 63 91 65C84 69 70 72 62 75C53 78 49 86 48 98L45 198" transform="translate(200 0) scale(-1 1)"/><path d="M59 198C60 162 61 132 63 112C64 104 68 103 69 108C72 120 75 132 75 144C75 158 69 172 68 198"/><path d="M59 198C60 162 61 132 63 112C64 104 68 103 69 108C72 120 75 132 75 144C75 158 69 172 68 198" transform="translate(200 0) scale(-1 1)"/></g>
+<defs><radialGradient id="kG"><stop offset="0" stop-color="#F5B27A" stop-opacity=".26"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient></defs><ellipse cx="100" cy="110" rx="34" ry="28" fill="url(#kG)"/>
+<path d="M100 38C101 44 101 52 100 66" fill="none" stroke="#C9BFB4" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M72 128C82 114 91 110 100 110C109 110 118 114 128 128" fill="none" stroke="#F5B27A" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M90 146C94 150 106 150 110 146" fill="none" stroke="#C9BFB4" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>
+</svg>
+<svg class="kor-linien" viewBox="0 0 390 300" aria-hidden="true"><path d="M104.9 59.7C134.9 59.7 196 60 214 60" fill="none" stroke="#958C83" stroke-width="1.3"/><circle cx="104.9" cy="59.7" r="4" fill="#0C0A0E" stroke="#958C83" stroke-width="1.6"/><path d="M123.3 159.2C153.3 159.2 196 146 214 146" fill="none" stroke="#F5B27A" stroke-width="1.3"/><circle cx="123.3" cy="159.2" r="5" fill="#F5B27A" stroke="#F5B27A" stroke-width="1.6"/><path d="M114.1 220.4C144.1 220.4 196 228 214 228" fill="none" stroke="#958C83" stroke-width="1.3"/><circle cx="114.1" cy="220.4" r="4" fill="#0C0A0E" stroke="#958C83" stroke-width="1.6"/></svg>
+<div role="group" aria-label="Zone wählen"><button type="button" class="rn-wahl kor-zone" style="top:36px" aria-pressed="false">Nase &amp; Hals</button><button type="button" class="rn-wahl kor-zone" style="top:122px" aria-pressed="true">Brust &amp; Zwerchfell</button><button type="button" class="rn-wahl kor-zone" style="top:204px" aria-pressed="false">Bauch</button></div>
+</section>
+<section class="rn-band kor-spueren" aria-labelledby="kor-sp">
+<h2 id="kor-sp" class="rn-label">Spüren</h2>
+<p class="rn-text">Leg die Hände seitlich an die unteren Rippen. Beim Einatmen weiten sie sich ein wenig.</p>
+</section>
+<section class="rn-band kor-an" aria-labelledby="kor-an">
+<h2 id="kor-an" class="rn-label">Setzt hier an</h2>
+<div class="rn-wahlen"><a class="rn-wahl" href="RN-15-Tafel-voll.dc.html">Zwerchfellatmung</a><a class="rn-wahl" href="RN-15-Tafel-voll.dc.html">Resonanz-Atmung</a><a class="rn-wahl" href="RN-15-Tafel-voll.dc.html">Dirgha</a></div>
+<p class="kor-notiz">Entwurf: Ohne eigene Tafel öffnet jede Übung hier die Tafel von Resonanz-Atmung, gleiche Zone.</p>
+</section>
+<a class="rn-band rn-band-a kor-tiefer" href="RN-9-Anatomie.dc.html"><span class="kor-zwei"><b>Was hier passiert</b><span class="rn-klein">Das Zwerchfell als Kuppel, beim Atmen</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Benachrichtigungen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
+<style>
+/* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
+:root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
+--rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
+--rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
+--rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
+/* Grundregeln ohne Spezifität: Knöpfe und Links erben, Abstände weg. */
+:where(body){margin:0;background:var(--rn-nacht)}
+:where(a){color:inherit;text-decoration:none}
+:where(button){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+:where(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0}
+:where(ul,ol){padding:0;list-style:none}
+:where(a,button):focus-visible{outline:2px solid var(--rn-glut);outline-offset:2px}
+/* Wurzel jeder Datei: Schrift, Textfarbe, Kastenmodell. */
+.rn{font-family:var(--rn-schrift);color:var(--rn-tx);box-sizing:border-box;line-height:1.4;font-size:var(--rn-s3);
+hyphens:manual;overflow-wrap:normal;word-break:normal}
+.rn *{box-sizing:border-box}
+/* Bildschirmrahmen 390×844; .rn-schwarz für Atmen und Stille. */
+.rn-scr{width:390px;height:844px;background:var(--rn-nacht);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.rn-scr.rn-schwarz{background:var(--rn-schwarz)}
+/* Statusleiste 40 px: Uhrzeit links, Zeichen rechts (aria-hidden setzen). */
+.rn-status{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:15px;color:var(--rn-tx3)}
+.rn-status svg{width:44px;height:14px}
+/* Kopfzeile 56 px: Icon-Knöpfe am Rand, Titel 20 px in der Mitte. */
+.rn-kopf{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.rn-kopf h1,.rn-kopf .rn-titel{flex:1;min-width:0;font-size:var(--rn-s2);font-weight:700;line-height:1.2;white-space:nowrap;padding:0 8px}
+/* Schrift: Kopf 30, Abschnitt 20, Text 17, klein 15 (nie kleiner). */
+.rn-h1{font-size:var(--rn-s1);font-weight:700;line-height:1.15}
+.rn-h2{font-size:var(--rn-s2);font-weight:700;line-height:1.25}
+.rn-text{font-size:var(--rn-s3);line-height:1.45}
+.rn-klein{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.rn-leise{color:var(--rn-tx3)}
+.rn-sk{font-style:italic}
+/* Abschnittslabel: 15 px, Versalien, leise. */
+.rn-label{font-size:var(--rn-s4);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rn-tx3);line-height:1.3}
+/* Band: volle Breite statt Karte, Linie oben; .rn-band-fl mit Fläche; a.rn-band-a ist eine ganze Zeile zum Tippen. */
+.rn-band{width:100%;padding:16px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:8px}
+.rn-band-fl{background:var(--rn-f1)}
+.rn-band-a{min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.rn-band-a svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+/* Knöpfe: primär in Glut (höchstens einer je Bildschirm), sekundär mit Linie; .rn-voll = ganze Breite, 56 px. */
+.rn-btn{min-height:var(--rn-tipp);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;
+border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
+.rn-btn svg{width:22px;height:22px;flex:none}
+.rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
+.rn-voll{width:100%;min-height:56px;border-radius:28px}
+/* Text-Link: 48 px hoch, unterstrichen, leise. */
+.rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
+text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;white-space:nowrap}
+/* Icon-Knopf 48 px; immer mit aria-label, das SVG aria-hidden. */
+.rn-ib{width:var(--rn-tipp);height:var(--rn-tipp);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;color:var(--rn-tx2)}
+.rn-ib svg{width:24px;height:24px}
+/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
+.rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
+font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
+.rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
+/* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
+.rn-studie{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;white-space:nowrap}
+.rn-studie .rn-punkte{display:inline-flex;gap:3px}
+.rn-studie .rn-punkte i{width:9px;height:9px;border-radius:5px;border:1.5px solid currentColor;display:block}
+.rn-gut{color:var(--rn-gut)}.rn-gep{color:var(--rn-gep)}.rn-kaum{color:var(--rn-kaum)}
+.rn-gut .rn-punkte i,.rn-gep .rn-punkte i:nth-child(-n+2),.rn-kaum .rn-punkte i:first-child{background:currentColor}
+/* Lehre-Marke: eigenes Zeichen (offene Raute) + Lehre-Farbe, nie Studienfarbe. Text: „Lehre · nicht untersucht“. */
+.rn-lehre{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;color:var(--rn-lehre);white-space:nowrap}
+.rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
+/* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
+.rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
+.rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
+.rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
+display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
+.rn-griff{height:var(--rn-tipp);width:100%;display:flex;align-items:center;justify-content:center;flex:none}
+.rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
+/* Nur für Vorleser sichtbar. */
+.rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Atemfigur (drei Varianten: Glut-Welle = Standard, Lichtkiesel, Kurve mit Stift; Snippets in RN-NOTIZEN.md).
+   Nur wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel, Einstellung). Zustand per
+   transform am Zug; .rn-lebt animiert. .rn-welle/.rn-w-zug = alte Zeichnung der Glut-Welle, nur Altbestand. */
+.rn-fig{display:block;overflow:visible}
+.rn-fig.rn-welle{overflow:hidden}
+.rn-k-zug{transform-box:fill-box;transform-origin:center}
+.rn-still{filter:saturate(.25) brightness(.9)}
+@keyframes rn-kiesel{0%,100%{transform:scale(1.15,.8)}40%{transform:scale(.96,1.06)}}
+@keyframes rn-welle{0%,100%{transform:translateY(68px)}40%{transform:translateY(0)}}
+@keyframes rn-spur{0%{stroke-dashoffset:100}25%{stroke-dashoffset:64.9}50%{stroke-dashoffset:50}75%{stroke-dashoffset:14.9}100%{stroke-dashoffset:0}}
+.rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
+.rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
+.rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+/* Glut-Welle: oberer Bogen eines großen Kreises (Mittelpunkt unter dem Bild), svg.rn-kreis schneidet ab. g.rn-a-zug
+   skaliert um den Kreismittelpunkt: ein .9 · halten 1 (an der gestrichelten Linie = ganz voll) · aus .78. */
+.rn-fig.rn-kreis{overflow:hidden}
+.rn-a-zug{transform-box:fill-box;transform-origin:center}
+@keyframes rn-kreis{0%,100%{transform:scale(.78)}40%{transform:scale(1)}}
+.rn-lebt .rn-a-zug{animation:rn-kreis 10s ease-in-out infinite}
+.rn-nur-ruhig{display:none}
+/* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-a-zug,.rn-lebt .rn-s-spur{animation:none}
+.rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+/* Statt der Figur (überall sonst): Listen zeigen die Rhythmuskurve des echten Musters (48×28, Strich tx2, kein Glut);
+   Meins zeigt je Sitzung einen Punkt (.rn-pkt, 8 px), Tag ohne Übung einen kurzen Strich (.rn-pkt-0). */
+.rn-rk{display:block;flex:none;width:48px;height:28px;fill:none;stroke:var(--rn-tx2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rn-pkte{display:inline-flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.rn-pkt{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--rn-tx2)}
+.rn-pkt-0{display:block;flex:none;width:12px;height:2px;border-radius:1px;background:var(--rn-linie)}
+/* Zeichen „Tut mir gut“ ◉ wie in der App: Ring und Punkt als Linien-Icon, kein Glanz, kein Verlauf, kein Schein (Snippet in
+   RN-NOTIZEN.md „Zeichen“). Nicht gemerkt tx2; gemerkt (im Knopf mit aria-pressed="true", sonst .rn-tmg-an) Glut;
+   Listenmarke neben Namen .rn-tmg-mark 14 px Glut (Ring etwas kräftiger, damit er klein nicht zerfällt). */
+.rn-tmg{display:inline-block;flex:none;width:24px;height:24px;color:var(--rn-tx2)}
+[aria-pressed="true"] .rn-tmg,.rn-tmg.rn-tmg-an,.rn-tmg.rn-tmg-mark{color:var(--rn-glut)}
+.rn-tmg.rn-tmg-mark{width:14px;height:14px}
+.rn-tmg-mark circle:first-child{stroke-width:2.4}
+</style>
+<style>
+/* RN-39 Sammeltafel: was Atemkraft außerhalb des Raums zeigt. Je ein Ausschnitt in echter Größe (390 breit, Höhe beschnitten). */
+/* Systemflächen von Android liegen bewusst außerhalb der RN-Tokens: neutral, ohne Glut; nur das App-Symbol trägt Glut. */
+.bn{--bn-sys1:#1C1920;--bn-sys0:#141116;--bn-sys2:#26222B;--bn-sysl:#2C2733;
+width:1400px;height:1070px;background:var(--rn-schwarz);padding:16px 36px 16px;display:flex;flex-direction:column;gap:10px}
+.bn-hd{display:flex;align-items:flex-end;gap:32px}
+.bn-hd h1{font-size:40px;line-height:1;font-weight:700;flex:none}
+.bn-hd h1 small{display:block;font-size:15px;color:var(--rn-tx3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.bn-hd p{font-size:18px;line-height:1.4;color:var(--rn-tx2);max-width:880px}
+.bn-gitter{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,390px);justify-content:space-between;grid-template-rows:auto auto;align-content:start;gap:12px 20px}
+.bn-fall{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bn-fall h2{font-size:17px;font-weight:700;line-height:1.2;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.bn-fall h2 span{font-size:15px;font-weight:400;color:var(--rn-tx3)}
+.bn-zelle{width:390px;height:280px;flex:none;background:var(--rn-schwarz);outline:1.5px solid var(--rn-linie);border-radius:4px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.bn-hoch{height:420px}
+.bn-fall>p{font-size:15px;line-height:1.38;color:var(--rn-tx2)}
+.bn-fall>p b{color:var(--rn-tx)}
+/* Benachrichtigungskarte (Android-Muster): App-Zeile, Titel als Link, Aktionen als 48-px-Knöpfe. */
+.bn-karten{padding:8px 12px 0;display:flex;flex-direction:column;gap:10px}
+.bn-karte{background:var(--bn-sys1);border-radius:24px;padding:10px 16px 2px;display:flex;flex-direction:column;gap:0}
+.bn-app{display:flex;align-items:center;gap:8px;font-size:var(--rn-s4);color:var(--rn-tx2);line-height:1.3}
+.bn-app svg{width:22px;height:22px;flex:none}
+.bn-karte>a{display:flex;flex-direction:column;gap:0;min-height:48px;justify-content:center}
+.bn-karte b{font-size:var(--rn-s3);line-height:1.3}
+.bn-karte .rn-klein{color:var(--rn-tx2)}
+.bn-akt{display:flex;gap:4px;margin:0 -10px}
+.bn-akt button,.bn-akt a{min-height:48px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;border-radius:24px;font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx)}
+.bn-akt svg{width:20px;height:20px}
+.bn-uhr{display:flex;align-items:baseline;justify-content:space-between;padding:18px 24px 8px}
+.bn-uhr b{font-size:56px;font-weight:400;line-height:1}
+.bn-uhr span{font-size:var(--rn-s4);color:var(--rn-tx2)}
+.bn-ton{border:1.5px solid var(--rn-glut)}
+.bn-ton>a{padding-bottom:8px}
+.bn-schloss{margin-top:auto;padding:0 0 14px;display:flex;justify-content:center;color:var(--rn-tx3)}
+.bn-schloss svg{width:26px;height:26px}
+/* Erinnerung: heruntergezogene Leiste über dem Startbildschirm. */
+.bn-leiste{background:var(--bn-sys0);padding:0 0 16px;border-radius:0 0 28px 28px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 40px rgba(0,0,0,.6)}
+.bn-zeit{display:flex;align-items:baseline;justify-content:space-between;padding:18px 22px 2px}
+.bn-zeit b{font-size:40px;font-weight:400;line-height:1}
+.bn-zeit span{font-size:var(--rn-s4);color:var(--rn-tx2)}
+.bn-leiste .bn-karte{margin:0 12px;padding-bottom:8px}
+.bn-dunkel{flex:1;background:linear-gradient(var(--rn-nacht),var(--rn-schwarz));position:relative}
+.bn-raster{position:absolute;left:30px;right:30px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px 0;justify-items:center}
+.bn-raster i{width:56px;height:56px;border-radius:18px;border:1.5px solid var(--bn-sysl);display:block}
+/* Shortcuts: Startbildschirm, Menü über dem Symbol. */
+.bn-home{flex:1;position:relative;background:linear-gradient(var(--rn-nacht),var(--rn-schwarz))}
+.bn-sym{width:56px;height:56px;border-radius:18px;background:var(--rn-f1);border:1.5px solid var(--rn-linie);display:flex;align-items:center;justify-content:center}
+.bn-sym svg{width:40px;height:40px}
+.bn-ico{position:absolute;left:126px;top:200px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:var(--rn-s4);color:var(--rn-tx)}
+.bn-menue{position:absolute;left:44px;top:14px;width:302px;background:var(--bn-sys1);border-radius:24px;padding:4px 0;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.bn-menue a{min-height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;font-size:var(--rn-s3)}
+.bn-menue a+a{border-top:1px solid var(--bn-sysl)}
+.bn-menue svg{width:24px;height:24px;flex:none;color:var(--rn-tx2)}
+.bn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.55)}
+/* Erlaubnis: ein Satz der App, dann der Systemdialog. */
+.bn-satz{padding:16px 28px 0;text-align:center;font-size:var(--rn-s3);line-height:1.4;color:var(--rn-tx)}
+.bn-dlg{margin:12px 28px 0;background:var(--bn-sys2);border-radius:28px;padding:16px 22px 8px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.bn-dlg svg{width:26px;height:26px;color:var(--rn-tx2)}
+.bn-dlg p{font-size:var(--rn-s3);line-height:1.3;font-weight:700}
+.bn-dlg div{width:100%;display:flex;gap:8px}
+.bn-dlg button{flex:1;min-height:48px;border-radius:24px;font-size:var(--rn-s4);font-weight:700;text-align:center;color:var(--rn-tx);white-space:nowrap}
+.bn-dlg .bn-ja{background:var(--rn-linie)}
+/* Regeln: was nie erscheint. */
+.bn-regeln{padding:14px 20px;display:flex;flex-direction:column;gap:10px;background:var(--rn-nacht);height:100%}
+.bn-regeln li{display:flex;gap:12px;align-items:baseline;font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.bn-regeln li b{color:var(--rn-tx)}
+.bn-regeln li::before{content:"";width:8px;height:2px;background:var(--rn-tx3);flex:none;transform:translateY(-4px)}
+.bn h3{margin:0}
+</style>
+</helmet>
+<main class="rn bn" aria-label="Benachrichtigungen, Erinnerung und Shortcuts">
+<header class="bn-hd"><h1><small>Atemraum · außerhalb der App</small>Benachrichtigungen</h1>
+<p>Was Atemkraft zeigt, wenn der Raum zu ist: wenig, ohne Übungsnamen, ohne Bewertung. Alles entsteht auf dem Gerät; nichts geht ins Netz.</p></header>
+<div class="bn-gitter">
+
+<section class="bn-fall" aria-labelledby="bn-a"><h2 id="bn-a">Sperrbildschirm <span>Atemübung läuft, Pause, offenes Halten</span></h2>
+<div class="bn-zelle bn-hoch" role="group" aria-label="Abbild Sperrbildschirm während einer Atemübung">
+<div class="bn-karten">
+<div class="bn-karte"><span class="bn-app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#F5B27A" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-opacity=".7"/><circle cx="12" cy="12" r="10" stroke-opacity=".4"/></svg>Atemkraft · Laufende Sitzung</span><a href="RN-4-Atmen.dc.html"><b>Atemübung läuft</b><span class="rn-klein">4&nbsp;min verbleibend</span></a><div class="bn-akt"><a href="RN-19-Pause.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/></svg>Pause</a><a href="RN-45b-Beendet.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>Beenden</a></div></div>
+<div class="bn-karte"><span class="bn-app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#958C83" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-opacity=".7"/><circle cx="12" cy="12" r="10" stroke-opacity=".4"/></svg>Atemkraft · Laufende Sitzung</span><a href="RN-19-Pause.dc.html"><b>Atemübung pausiert</b><span class="rn-klein">4&nbsp;min verbleibend</span></a><div class="bn-akt"><a href="RN-4-Atmen.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>Weiter</a><a href="RN-45b-Beendet.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>Beenden</a></div></div>
+<div class="bn-karte"><span class="bn-app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#958C83" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-opacity=".7"/><circle cx="12" cy="12" r="10" stroke-opacity=".4"/></svg>Atemkraft · Laufende Sitzung</span><a href="RN-20-Halten-offen.dc.html"><b>Atemübung wartet</b><span class="rn-klein">Halten, so lange du magst</span></a><div class="bn-akt"><a href="RN-4-Atmen.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>Weiter</a><a href="RN-45b-Beendet.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>Beenden</a></div></div>
+</div>
+</div>
+<p><b>Ohne Übungsnamen</b>, denn den Sperrbildschirm sehen auch andere. Neu: Restzeit auch beim Atmen. Bei Pause und offenem Halten steht „Weiter“; die Kopfhörertaste geht auch. Ein Tipp auf die Karte öffnet die Sitzung im Vollbild.</p>
+</section>
+
+<section class="bn-fall" aria-labelledby="bn-b"><h2 id="bn-b">Sperrbildschirm <span>Stille läuft, Ton pausiert</span></h2>
+<div class="bn-zelle bn-hoch" role="group" aria-label="Abbild Sperrbildschirm während der Stille">
+<div class="bn-uhr" aria-hidden="true"><b>21:52</b><span>Dienstag, 1. Dezember</span></div>
+<div class="bn-karten">
+<div class="bn-karte bn-ton"><span class="bn-app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#F5B27A" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-opacity=".7"/><circle cx="12" cy="12" r="10" stroke-opacity=".4"/></svg>Atemkraft · Laufende Sitzung</span><a href="RN-43-Ton-fehlt.dc.html"><b>Ton pausiert</b><span class="rn-klein">Ein Anruf hat ihn unterbrochen. Tippen, um ihn fortzusetzen.</span></a></div>
+<div class="bn-karte"><span class="bn-app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#958C83" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-opacity=".7"/><circle cx="12" cy="12" r="10" stroke-opacity=".4"/></svg>Atemkraft · Laufende Sitzung</span><a href="RN-25-Stille-laeuft.dc.html"><b>Stille läuft</b><span class="rn-klein">3&nbsp;min verbleibend</span></a><div class="bn-akt"><a href="RN-25-Stille-laeuft.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/></svg>Pause</a><a href="RN-5-Stille.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>Beenden</a></div></div>
+</div>
+<div class="bn-schloss" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div>
+</div>
+<p><b>Atmen und Stille</b> sind eine Sitzung, die Karte wechselt nur ihr Wort. Oben dieselbe Karte, wenn ein Anruf den Ton nimmt: Wortlaut wie in der App (RN-43), dazu zweimal kurz vibrieren.</p>
+</section>
+
+<section class="bn-fall" aria-labelledby="bn-c"><h2 id="bn-c">Erinnerung <span>nur wenn eingeschaltet</span></h2>
+<div class="bn-zelle bn-hoch" role="group" aria-label="Abbild Benachrichtigungsleiste mit der Erinnerung">
+<div class="bn-leiste"><div class="bn-zeit" aria-hidden="true"><b>08:30</b><span>Di., 1. Dez.</span></div>
+<div class="bn-karte"><span class="bn-app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#F5B27A" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-opacity=".7"/><circle cx="12" cy="12" r="10" stroke-opacity=".4"/></svg>Atemkraft · Erinnerung · jetzt</span><a href="RN-1-Raum.dc.html"><b>Zeit für ein paar Atemzüge?</b></a></div></div>
+<div class="bn-dunkel"><div class="bn-raster" style="top:24px" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+</div>
+<p>Etwa zur Uhrzeit und an den Tagen, die du unter Einstellungen&nbsp;›&nbsp;Erinnerung wählst. Ein Satz, keine Serie. Ein Tipp <b>öffnet den Raum</b>; was du zuletzt geübt hast, steht unter der Form bei „Zuletzt“. Während einer Sitzung bleibt sie still.</p>
+</section>
+
+<section class="bn-fall" aria-labelledby="bn-d"><h2 id="bn-d">Shortcuts <span>lang auf das Symbol</span></h2>
+<div class="bn-zelle" role="group" aria-label="Abbild Startbildschirm mit den Shortcuts von Atemkraft">
+<div class="bn-home"><div class="bn-raster" style="top:200px" aria-hidden="true"><i></i><i style="visibility:hidden"></i><i></i><i></i></div><div class="bn-dimm" aria-hidden="true"></div>
+<nav class="bn-menue" aria-label="Shortcuts von Atemkraft">
+<a href="RN-18-Countdown.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 108-8"/><path d="M4 5v4h4"/></svg>Zuletzt: Box-Atmung</a>
+<a href="RN-23-Stille-einrichten.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 15h18"/><path d="M7 11c2-2 8-2 10 0" stroke-opacity=".6"/></svg>Stille</a>
+<a href="RN-1-Raum.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12c3-6 6-6 9 0s6 6 9 0"/></svg>Resonanz-Atmung</a>
+</nav>
+<span class="bn-ico" aria-hidden="true"><span class="bn-sym"><svg viewBox="0 0 24 24" fill="none" stroke="#F5B27A" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-opacity=".7"/><circle cx="12" cy="12" r="10" stroke-opacity=".4"/></svg></span></span>
+</div>
+</div>
+<p><b>„Zuletzt: …“</b> beginnt wie die Zeile „Zuletzt“ im Raum, mit Countdown. <b>Resonanz-Atmung</b> öffnet den Raum mit ihr als Form, <b>Stille</b> „Stille einrichten“. Kein Widget, keine Kachel.</p>
+</section>
+
+<section class="bn-fall" aria-labelledby="bn-e"><h2 id="bn-e">Erlaubnis <span>einmal, nach der ersten Sitzung</span></h2>
+<div class="bn-zelle" role="group" aria-label="Abbild Frage nach der Erlaubnis für Benachrichtigungen">
+<p class="bn-satz">Damit Pause und Beenden auch auf dem Sperrbildschirm stehen, fragt Android jetzt einmal.</p>
+<div class="bn-dlg" role="group" aria-label="Frage von Android"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/></svg><p>Atemkraft erlauben, dir Benachrichtigungen zu senden?</p><div><button type="button" class="bn-ja">Zulassen</button><button type="button">Nicht zulassen</button></div></div>
+</div>
+<p><b>Nie beim ersten Start</b>, erst wenn du einmal geatmet hast. „Nicht zulassen“ ändert nichts am Atmen; die Erinnerung fragt später selbst.</p>
+</section>
+
+<section class="bn-fall" aria-labelledby="bn-f"><h2 id="bn-f">Was nie erscheint <span>für alle Karten</span></h2>
+<div class="bn-zelle">
+<ul class="bn-regeln">
+<li><span><b>Kein Übungsname</b> auf dem Sperrbildschirm, auch nicht bei der Erinnerung.</span></li>
+<li><span><b>Keine Serie, kein Lob, keine Mahnung:</b> „Du hast drei Tage nicht geatmet“ gibt es nicht.</span></li>
+<li><span><b>Kein Klingeln:</b> Die Karte der Sitzung bleibt still, sie stört das Atmen nicht.</span></li>
+<li><span><b>Kein Netz:</b> Alles wird auf dem Gerät gebaut.</span></li>
+</ul>
+</div>
+<p>Die Karte während der Sitzung ist nötig, damit Android das Atmen im Hintergrund weiterlaufen lässt.</p>
+</section>
+</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":1070}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

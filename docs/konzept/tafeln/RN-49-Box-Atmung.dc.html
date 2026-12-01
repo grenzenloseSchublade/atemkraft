@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tafel Box-Atmung</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
+<style>
+/* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
+:root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
+--rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
+--rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
+--rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
+/* Grundregeln ohne Spezifität: Knöpfe und Links erben, Abstände weg. */
+:where(body){margin:0;background:var(--rn-nacht)}
+:where(a){color:inherit;text-decoration:none}
+:where(button){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+:where(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0}
+:where(ul,ol){padding:0;list-style:none}
+:where(a,button):focus-visible{outline:2px solid var(--rn-glut);outline-offset:2px}
+/* Wurzel jeder Datei: Schrift, Textfarbe, Kastenmodell. */
+.rn{font-family:var(--rn-schrift);color:var(--rn-tx);box-sizing:border-box;line-height:1.4;font-size:var(--rn-s3);
+hyphens:manual;overflow-wrap:normal;word-break:normal}
+.rn *{box-sizing:border-box}
+/* Bildschirmrahmen 390×844; .rn-schwarz für Atmen und Stille. */
+.rn-scr{width:390px;height:844px;background:var(--rn-nacht);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.rn-scr.rn-schwarz{background:var(--rn-schwarz)}
+/* Statusleiste 40 px: Uhrzeit links, Zeichen rechts (aria-hidden setzen). */
+.rn-status{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:15px;color:var(--rn-tx3)}
+.rn-status svg{width:44px;height:14px}
+/* Kopfzeile 56 px: Icon-Knöpfe am Rand, Titel 20 px in der Mitte. */
+.rn-kopf{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.rn-kopf h1,.rn-kopf .rn-titel{flex:1;min-width:0;font-size:var(--rn-s2);font-weight:700;line-height:1.2;white-space:nowrap;padding:0 8px}
+/* Schrift: Kopf 30, Abschnitt 20, Text 17, klein 15 (nie kleiner). */
+.rn-h1{font-size:var(--rn-s1);font-weight:700;line-height:1.15}
+.rn-h2{font-size:var(--rn-s2);font-weight:700;line-height:1.25}
+.rn-text{font-size:var(--rn-s3);line-height:1.45}
+.rn-klein{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.rn-leise{color:var(--rn-tx3)}
+.rn-sk{font-style:italic}
+/* Abschnittslabel: 15 px, Versalien, leise. */
+.rn-label{font-size:var(--rn-s4);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rn-tx3);line-height:1.3}
+/* Band: volle Breite statt Karte, Linie oben; .rn-band-fl mit Fläche; a.rn-band-a ist eine ganze Zeile zum Tippen. */
+.rn-band{width:100%;padding:16px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:8px}
+.rn-band-fl{background:var(--rn-f1)}
+.rn-band-a{min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.rn-band-a svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+/* Knöpfe: primär in Glut (höchstens einer je Bildschirm), sekundär mit Linie; .rn-voll = ganze Breite, 56 px. */
+.rn-btn{min-height:var(--rn-tipp);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;
+border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
+.rn-btn svg{width:22px;height:22px;flex:none}
+.rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
+.rn-voll{width:100%;min-height:56px;border-radius:28px}
+/* Text-Link: 48 px hoch, unterstrichen, leise. */
+.rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
+text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;white-space:nowrap}
+/* Icon-Knopf 48 px; immer mit aria-label, das SVG aria-hidden. */
+.rn-ib{width:var(--rn-tipp);height:var(--rn-tipp);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;color:var(--rn-tx2)}
+.rn-ib svg{width:24px;height:24px}
+/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
+.rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
+font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
+.rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
+/* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
+.rn-studie{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;white-space:nowrap}
+.rn-studie .rn-punkte{display:inline-flex;gap:3px}
+.rn-studie .rn-punkte i{width:9px;height:9px;border-radius:5px;border:1.5px solid currentColor;display:block}
+.rn-gut{color:var(--rn-gut)}.rn-gep{color:var(--rn-gep)}.rn-kaum{color:var(--rn-kaum)}
+.rn-gut .rn-punkte i,.rn-gep .rn-punkte i:nth-child(-n+2),.rn-kaum .rn-punkte i:first-child{background:currentColor}
+/* Lehre-Marke: eigenes Zeichen (offene Raute) + Lehre-Farbe, nie Studienfarbe. Text: „Lehre · nicht untersucht“. */
+.rn-lehre{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;color:var(--rn-lehre);white-space:nowrap}
+.rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
+/* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
+.rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
+.rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
+.rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
+display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
+.rn-griff{height:var(--rn-tipp);width:100%;display:flex;align-items:center;justify-content:center;flex:none}
+.rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
+/* Nur für Vorleser sichtbar. */
+.rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Atemfigur (drei Varianten: Glut-Welle = Standard, Lichtkiesel, Kurve mit Stift; Snippets in RN-NOTIZEN.md).
+   Nur wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel, Einstellung). Zustand per
+   transform am Zug; .rn-lebt animiert. .rn-welle/.rn-w-zug = alte Zeichnung der Glut-Welle, nur Altbestand. */
+.rn-fig{display:block;overflow:visible}
+.rn-fig.rn-welle{overflow:hidden}
+.rn-k-zug{transform-box:fill-box;transform-origin:center}
+.rn-still{filter:saturate(.25) brightness(.9)}
+@keyframes rn-kiesel{0%,100%{transform:scale(1.15,.8)}40%{transform:scale(.96,1.06)}}
+@keyframes rn-welle{0%,100%{transform:translateY(68px)}40%{transform:translateY(0)}}
+@keyframes rn-spur{0%{stroke-dashoffset:100}25%{stroke-dashoffset:64.9}50%{stroke-dashoffset:50}75%{stroke-dashoffset:14.9}100%{stroke-dashoffset:0}}
+.rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
+.rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
+.rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+/* Glut-Welle: oberer Bogen eines großen Kreises (Mittelpunkt unter dem Bild), svg.rn-kreis schneidet ab. g.rn-a-zug
+   skaliert um den Kreismittelpunkt: ein .9 · halten 1 (an der gestrichelten Linie = ganz voll) · aus .78. */
+.rn-fig.rn-kreis{overflow:hidden}
+.rn-a-zug{transform-box:fill-box;transform-origin:center}
+@keyframes rn-kreis{0%,100%{transform:scale(.78)}40%{transform:scale(1)}}
+.rn-lebt .rn-a-zug{animation:rn-kreis 10s ease-in-out infinite}
+.rn-nur-ruhig{display:none}
+/* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-a-zug,.rn-lebt .rn-s-spur{animation:none}
+.rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+/* Statt der Figur (überall sonst): Listen zeigen die Rhythmuskurve des echten Musters (48×28, Strich tx2, kein Glut);
+   Meins zeigt je Sitzung einen Punkt (.rn-pkt, 8 px), Tag ohne Übung einen kurzen Strich (.rn-pkt-0). */
+.rn-rk{display:block;flex:none;width:48px;height:28px;fill:none;stroke:var(--rn-tx2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rn-pkte{display:inline-flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.rn-pkt{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--rn-tx2)}
+.rn-pkt-0{display:block;flex:none;width:12px;height:2px;border-radius:1px;background:var(--rn-linie)}
+/* Zeichen „Tut mir gut“ ◉ wie in der App: Ring und Punkt als Linien-Icon, kein Glanz, kein Verlauf, kein Schein (Snippet in
+   RN-NOTIZEN.md „Zeichen“). Nicht gemerkt tx2; gemerkt (im Knopf mit aria-pressed="true", sonst .rn-tmg-an) Glut;
+   Listenmarke neben Namen .rn-tmg-mark 14 px Glut (Ring etwas kräftiger, damit er klein nicht zerfällt). */
+.rn-tmg{display:inline-block;flex:none;width:24px;height:24px;color:var(--rn-tx2)}
+[aria-pressed="true"] .rn-tmg,.rn-tmg.rn-tmg-an,.rn-tmg.rn-tmg-mark{color:var(--rn-glut)}
+.rn-tmg.rn-tmg-mark{width:14px;height:14px}
+.rn-tmg-mark circle:first-child{stroke-width:2.4}
+</style>
+<style>
+/* Sammeltafel: Telefone 1:1 (390×844), ohne Skalierung; Notizen darunter oder daneben. */
+.bd{background:var(--rn-nacht);padding:28px 36px 32px;display:flex;flex-direction:column;gap:22px}
+.bd-kopf{display:flex;align-items:flex-end;gap:40px}
+.bd-kopf h1{font-size:40px;line-height:1.05;font-weight:700;white-space:nowrap;margin-top:6px}
+.bd-kopf>p{font-size:18px;line-height:1.45;color:var(--rn-tx2);flex:1;min-width:0;max-width:900px}
+.bd-raster{display:grid;grid-template-columns:repeat(var(--bd-sp,4),390px);gap:28px 24px;align-items:start}
+.bd-tel{display:flex;flex-direction:column;gap:10px;scroll-margin-top:20px}
+.bd-tel>h2{font-size:17px;font-weight:700;line-height:1.3;white-space:nowrap}
+.bd-tel>h2 span{font-weight:400;color:var(--rn-tx3)}
+.ph{width:390px;height:844px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1.5px var(--rn-linie);position:relative;background:var(--rn-nacht)}
+.ph>.rn-scr{position:absolute;left:0;top:0}
+.bd-notiz{display:grid;grid-template-columns:repeat(var(--bd-nsp,4),1fr);gap:28px}
+.bd-notiz section{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--rn-linie)}
+.bd-notiz h2{font-size:18px;font-weight:700}
+.bd-notiz p,.bd-notiz li{font-size:16px;line-height:1.5;color:var(--rn-tx2)}
+.bd-notiz li{padding-left:14px;position:relative}
+.bd-notiz li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:5px;border-radius:3px;background:var(--rn-tx3)}
+.bd-notiz b{color:var(--rn-tx)}
+.bd-notiz a{color:var(--rn-glut);text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:48px}
+.tv-kopf{justify-content:space-between;padding:0 8px 0 4px;height:48px}
+.tv-name{display:flex;align-items:center;gap:8px;padding:0 12px 10px 20px}
+.tv-rechts{display:flex;flex-direction:column;align-items:flex-end;gap:0;flex:none}
+.tv-name>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.tv-name .rn-fig{width:84px;height:67px;flex:none}
+.tv-name .rn-a-zug{animation-delay:-2s}
+.tv-meta{font-size:var(--rn-s4);color:var(--rn-tx2)}
+.tv-kurz{padding:0 20px 16px;color:var(--rn-tx2)}
+.tv-teil{padding:12px 20px 13px;gap:6px}
+.tv-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tv-kurve{display:block;width:350px;height:116px;margin:0 -10px;overflow:visible}
+.tv-kurve text{font-family:var(--rn-schrift);font-size:15px}
+.tv-ph{fill:#F2ECE4;font-weight:700}
+.tv-sek{fill:#958C83}
+.tv-liste{display:flex;flex-direction:column;gap:8px}
+.tv-liste li{position:relative;padding-left:18px;font-size:var(--rn-s3);line-height:1.45}
+.tv-liste li::before{content:"";position:absolute;left:2px;top:10px;width:6px;height:6px;border-radius:3px;background:var(--rn-tx3)}
+.tv-quelle{font-size:var(--rn-s4);color:var(--rn-tx3)}
+.tv-begriff{text-decoration:underline dotted;text-underline-offset:4px;text-decoration-thickness:1.5px;color:var(--rn-tx)}
+.tv-blatt{min-height:56px;margin:2px -8px 0;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:16px;background:var(--rn-f1)}
+.tv-blatt span{display:flex;flex-direction:column;gap:2px;padding:8px 4px}
+.tv-blatt svg{width:24px;height:24px;color:var(--rn-tx3);flex:none}
+.tv-koerper{min-height:60px;margin:0 -8px;padding:0 8px;display:flex;align-items:center;gap:14px;border-radius:16px}
+.tv-buste{width:44px;height:56px;flex:none}
+.tv-koerper span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tv-koerper>svg:last-child{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+.tv-q{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--rn-linie)}
+.tv-q:first-child{border-top:0;padding-top:0}
+.tv-q b{font-size:var(--rn-s4)}
+.tv-q b small{font-weight:400}
+.tv-q span{font-size:var(--rn-s4);color:var(--rn-tx2);line-height:1.4}
+.tv-q small{font-size:var(--rn-s4);color:var(--rn-tx3)}
+.tv-zuletzt{min-height:64px;padding:10px 12px 10px 20px}
+.tv-zuletzt span{display:flex;flex-direction:column;gap:2px}
+.tv-unten{margin-top:auto;flex:none;padding:6px 16px 14px;border-top:1px solid var(--rn-linie);background:var(--rn-nacht);display:flex;flex-direction:column;gap:6px}
+.tv-anp{display:flex;align-items:center;gap:4px}
+.tv-anp a{flex:1;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 0 4px;border-radius:16px;font-size:var(--rn-s3)}
+.tv-anp a b{font-weight:700}
+.tv-anp a span{color:var(--rn-tx2)}
+.tv-anp a svg{width:22px;height:22px;color:var(--rn-tx3)}
+
+.tv-siehe{gap:8px}
+.tv-siehe .rn-wahlen{gap:8px}
+.tv-siehe .rn-wahl{padding:0 14px}
+.tv-anp .rn-ib{color:var(--rn-tx2)}
+.bd{width:880px;padding:24px 32px 28px;gap:18px}
+.bd-kopf h1{font-size:34px}
+.bd-kopf>p{font-size:17px}
+.tf-raster{display:flex;gap:36px;align-items:flex-start}
+.tf-spalte{display:flex;flex-direction:column;gap:28px}
+.ph.tf-hoch{height:1800px}
+.tv-lang{height:1800px}
+.tf-blatt{max-height:760px}
+.tf-blatt .tf-inhalt{padding:0 20px 16px;display:flex;flex-direction:column;gap:12px}
+.tf-stufe{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--rn-linie)}
+.tf-stufe p{font-size:var(--rn-s4);color:var(--rn-tx2);line-height:1.4}
+.tf-diese{background:var(--rn-f2);margin:0 -12px;padding:10px 12px;border-radius:14px;border-top:0}
+.tf-q{font-size:var(--rn-s4);color:var(--rn-tx2);line-height:1.4}
+.tf-q b{color:var(--rn-tx)}
+.tf-hint{font-size:var(--rn-s4);color:var(--rn-tx3);padding:14px 20px 20px;margin-top:auto;border-top:1px solid var(--rn-linie)}
+.tf-info{display:flex;gap:10px;align-items:flex-start;padding:12px 20px;font-size:var(--rn-s4);color:var(--rn-tx2);background:var(--rn-f1)}
+.tf-info svg{width:20px;height:20px;flex:none;color:var(--rn-tx3);margin-top:1px}
+
+.taf-kurve{display:block;width:350px;height:128px;margin:0 -10px;overflow:visible}
+.taf-kurve text{font-family:var(--rn-schrift);font-size:15px}
+.taf-ph{fill:#F2ECE4;font-weight:700}
+.taf-sek{fill:#958C83}
+.taf-sei{fill:#B8AFA6}
+.taf-lang{height:auto;overflow:visible}
+.taf-lang .tv-unten{position:sticky;bottom:0;z-index:2}
+.tv-name>div{padding-top:0}
+.tv-teil .rn-link svg,.rn-lehre-teil .rn-link svg{width:18px;height:18px}
+</style>
+</helmet>
+<main class="rn rn-scr taf-lang" aria-label="Tafel: Box-Atmung">
+<div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-aus" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="false" aria-label="Tut mir gut"><svg class="rn-tmg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button></div>
+<header class="tv-name"><div><p class="rn-label">Tafel · Ausgleichen</p><h1 class="rn-h1">Box-Atmung</h1><p class="tv-meta"><span style="white-space:nowrap">4-4-4-4</span> · mit Halten</p></div><svg class="rn-fig rn-kreis rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnA"><stop offset=".72" stop-color="#F5B27A" stop-opacity="0"/><stop offset=".9" stop-color="#F5B27A" stop-opacity=".14"/><stop offset="1" stop-color="#F5B27A" stop-opacity=".42"/></radialGradient><radialGradient id="rnAh"><stop offset=".93" stop-color="#F5B27A" stop-opacity="0"/><stop offset=".944" stop-color="#F5B27A" stop-opacity=".18"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient></defs><g transform="translate(100 236) scale(2)"><circle r="100" fill="none" stroke="#F5B27A" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/><g class="rn-a-zug" transform="scale(1)"><circle r="106" fill="url(#rnAh)"/><circle r="100" fill="url(#rnA)" stroke="#F5B27A" stroke-width="2" vector-effect="non-scaling-stroke"/></g></g></svg></header>
+<p class="rn-text tv-kurz">Vier gleich lange Phasen – ein, halten, aus, halten – für „ruhig, aber wach“.</p>
+<section class="rn-band tv-teil" aria-labelledby="t-mech"><h2 id="t-mech" class="rn-label">Mechanik</h2><svg class="taf-kurve" viewBox="0 0 350 128" role="img" aria-label="Eine Runde, 16 Sekunden: 4 Sekunden ein, 4 Sekunden voll halten, 4 Sekunden aus, 4 Sekunden leer halten."><line x1="100" y1="22" x2="100" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="180" y1="22" x2="180" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="260" y1="22" x2="260" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="12" y1="86" x2="342" y2="86" stroke="#3A3442" stroke-width="1.5"/><line x1="20" y1="86" x2="20" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="16" y="107" text-anchor="start" class="taf-sek">0</text><line x1="100" y1="86" x2="100" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="100" y="107" text-anchor="middle" class="taf-sek">4</text><line x1="180" y1="86" x2="180" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="180" y="107" text-anchor="middle" class="taf-sek">8</text><line x1="260" y1="86" x2="260" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="260" y="107" text-anchor="middle" class="taf-sek">12</text><line x1="340" y1="86" x2="340" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="344" y="107" text-anchor="end" class="taf-sek">16&#160;s</text><path d="M20 80C60 80 60 28 100 28H180C220 28 220 80 260 80H340" fill="none" stroke="#F5B27A" stroke-width="3" stroke-linecap="round"/><text x="60" y="15" text-anchor="middle" class="taf-ph">ein</text><text x="140" y="15" text-anchor="middle" class="taf-ph">halten</text><text x="220" y="15" text-anchor="middle" class="taf-ph">aus</text><text x="300" y="15" text-anchor="middle" class="taf-ph">halten</text><text x="140" y="124" text-anchor="middle" class="taf-sei">voll</text><text x="300" y="124" text-anchor="middle" class="taf-sei">leer</text></svg>
+<p class="rn-klein">Eine Runde: 16&nbsp;s · 8 Runden, etwa&nbsp;2&nbsp;min</p></section>
+<section class="rn-band tv-teil" aria-labelledby="t-anl"><h2 id="t-anl" class="rn-label">Anleitung</h2>
+<p class="rn-text">Durch die Nase 4&nbsp;s ein, 4&nbsp;s halten, 4&nbsp;s aus, 4&nbsp;s halten. Ist dir das zu lang, nimm <span style="white-space:nowrap">3-3-3-3</span> unter „Anpassen“. Den Takt zeigt dir die Form.</p></section>
+<section class="rn-band tv-teil" aria-labelledby="t-sich"><h2 id="t-sich" class="rn-label">Hinweise &amp; Sicherheit</h2>
+<ul class="tv-liste"><li>Lösen die Pausen Lufthunger oder Panik aus, nimm eine Übung ohne Halten, zum Beispiel <span style="white-space:nowrap">Resonanz-Atmung</span>.</li></ul></section>
+<section class="rn-band tv-teil" aria-labelledby="t-stud"><div class="tv-zeile"><h2 id="t-stud" class="rn-label">Studienlage</h2><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></div>
+<p class="rn-text">In einer Studie sank die Anspannung direkt nach der <span style="white-space:nowrap">Box-Atmung</span>. Speziell zu Box gibt es nur wenige Studien.</p>
+<p class="tv-quelle">Balban 2023 · 108 Personen</p>
+<a class="tv-blatt" href="RN-48-Studienlage.dc.html"><span><b>Was heißt „in Studien geprüft“?</b></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></section>
+<section class="rn-band tv-teil" aria-labelledby="t-lehre"><h2 id="t-lehre" class="rn-lehre">Lehre · nicht untersucht</h2>
+<div class="rn-lehre-teil"><p class="rn-text">Alle Phasen gleich lang heißt im Yoga <i class="rn-sk" style="white-space:nowrap">sama vṛtti</i>, der gleichmäßige Atem. Fülle und Leere bekommen gleich viel Raum. Die <span style="white-space:nowrap">Box-Atmung</span> selbst ist eine moderne Form.</p>
+<p class="tv-quelle">B.&nbsp;K.&nbsp;S. Iyengar: Light on Pranayama</p>
+<a class="rn-link" href="RN-38-Yoga-Lehre.dc.html" style="align-self:flex-start">Mehr in der Yoga-Lehre<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div></section>
+<section class="rn-band tv-teil" aria-label="Am Körper"><a class="tv-koerper" href="RN-8-Koerper.dc.html"><svg class="tv-buste" viewBox="0 0 44 56" aria-hidden="true"><ellipse cx="22" cy="14" rx="9.5" ry="11.5" fill="none" stroke="#958C83" stroke-width="1.5"/><path d="M18 25v5M26 25v5" stroke="#958C83" stroke-width="1.5" fill="none"/><path d="M3 56C3 41 10 31 22 31C34 31 41 41 41 56" fill="none" stroke="#958C83" stroke-width="1.5"/><path d="M9 47C14 43 30 43 35 47" fill="none" stroke="#F5B27A" stroke-width="2" stroke-linecap="round"/><ellipse cx="22" cy="44" rx="12" ry="5" fill="#F5B27A" fill-opacity=".3"/></svg><span><b>Am Körper: Brust &amp; Zwerchfell</b><span class="rn-klein">setzt hier an · Anatomie und Lehre</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></section>
+<section class="rn-band tv-teil" aria-labelledby="t-begr"><h2 id="t-begr" class="rn-label">Begriffe</h2><div class="rn-wahlen"><a class="rn-wahl" href="RN-37-Begriffe.dc.html" aria-label="Begriff HRV erklären">HRV</a><a class="rn-wahl" href="RN-37-Begriffe.dc.html" aria-label="Begriff Baroreflex erklären">Baroreflex</a></div></section>
+<section class="rn-band tv-teil" aria-labelledby="t-quel"><h2 id="t-quel" class="rn-label">Quellen</h2><ul><li class="tv-q"><b>Balban u.&nbsp;a. 2023</b><span>108 Personen, 28 Tage je 5&nbsp;min: Anspannung sank; nur Cyclic Sighing hob die Stimmung deutlich stärker als Achtsamkeit</span></li><li class="tv-q"><b>Marchant u.&nbsp;a. 2025</b><span>84 Studierende: 6 Atemzüge pro Minute hob die HRV stärker als Box oder <span style="white-space:nowrap">4-7-8</span></span></li></ul></section>
+<section class="rn-band tv-teil tv-siehe" aria-labelledby="t-siehe"><h2 id="t-siehe" class="rn-klein">Siehe auch</h2><div class="rn-wahlen"><a class="rn-wahl" href="RN-15-Tafel-voll.dc.html">Resonanz-Atmung</a><a class="rn-wahl" href="RN-46-Anlaesse.dc.html#fokus">Anlass: Fokus</a><a class="rn-wahl" href="RN-14-Suche.dc.html#reg-form">Mit Halten</a></div></section>
+<div class="tv-unten"><div class="tv-anp"><a href="RN-16-Anpassen.dc.html#box" aria-label="Anpassen: 8 Runden, ohne Stille danach"><span><b style="color:var(--rn-tx)">Anpassen</b> · 8 Runden · ohne Stille</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a><button type="button" class="rn-ib" aria-label="Anpassungen zurücksetzen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 107.5-7.5c-2.4 0-4.4 1-5.8 2.6"/><path d="M5.5 3.8v3.6h3.6"/></svg></button></div>
+<a class="rn-btn rn-btn-p rn-voll" href="RN-18-Countdown.dc.html" aria-label="Box-Atmung beginnen, 8 Runden, etwa 2 Minuten, ohne Stille danach"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>Beginnen · 8 Runden · ohne Stille</a></div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1861}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Yoga-Lehre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
+<style>
+/* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
+:root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
+--rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
+--rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
+--rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
+/* Grundregeln ohne Spezifität: Knöpfe und Links erben, Abstände weg. */
+:where(body){margin:0;background:var(--rn-nacht)}
+:where(a){color:inherit;text-decoration:none}
+:where(button){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+:where(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0}
+:where(ul,ol){padding:0;list-style:none}
+:where(a,button):focus-visible{outline:2px solid var(--rn-glut);outline-offset:2px}
+/* Wurzel jeder Datei: Schrift, Textfarbe, Kastenmodell. */
+.rn{font-family:var(--rn-schrift);color:var(--rn-tx);box-sizing:border-box;line-height:1.4;font-size:var(--rn-s3);
+hyphens:manual;overflow-wrap:normal;word-break:normal}
+.rn *{box-sizing:border-box}
+/* Bildschirmrahmen 390×844; .rn-schwarz für Atmen und Stille. */
+.rn-scr{width:390px;height:844px;background:var(--rn-nacht);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.rn-scr.rn-schwarz{background:var(--rn-schwarz)}
+/* Statusleiste 40 px: Uhrzeit links, Zeichen rechts (aria-hidden setzen). */
+.rn-status{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:15px;color:var(--rn-tx3)}
+.rn-status svg{width:44px;height:14px}
+/* Kopfzeile 56 px: Icon-Knöpfe am Rand, Titel 20 px in der Mitte. */
+.rn-kopf{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.rn-kopf h1,.rn-kopf .rn-titel{flex:1;min-width:0;font-size:var(--rn-s2);font-weight:700;line-height:1.2;white-space:nowrap;padding:0 8px}
+/* Schrift: Kopf 30, Abschnitt 20, Text 17, klein 15 (nie kleiner). */
+.rn-h1{font-size:var(--rn-s1);font-weight:700;line-height:1.15}
+.rn-h2{font-size:var(--rn-s2);font-weight:700;line-height:1.25}
+.rn-text{font-size:var(--rn-s3);line-height:1.45}
+.rn-klein{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.rn-leise{color:var(--rn-tx3)}
+.rn-sk{font-style:italic}
+/* Abschnittslabel: 15 px, Versalien, leise. */
+.rn-label{font-size:var(--rn-s4);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rn-tx3);line-height:1.3}
+/* Band: volle Breite statt Karte, Linie oben; .rn-band-fl mit Fläche; a.rn-band-a ist eine ganze Zeile zum Tippen. */
+.rn-band{width:100%;padding:16px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:8px}
+.rn-band-fl{background:var(--rn-f1)}
+.rn-band-a{min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.rn-band-a svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+/* Knöpfe: primär in Glut (höchstens einer je Bildschirm), sekundär mit Linie; .rn-voll = ganze Breite, 56 px. */
+.rn-btn{min-height:var(--rn-tipp);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;
+border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
+.rn-btn svg{width:22px;height:22px;flex:none}
+.rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
+.rn-voll{width:100%;min-height:56px;border-radius:28px}
+/* Text-Link: 48 px hoch, unterstrichen, leise. */
+.rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
+text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;white-space:nowrap}
+/* Icon-Knopf 48 px; immer mit aria-label, das SVG aria-hidden. */
+.rn-ib{width:var(--rn-tipp);height:var(--rn-tipp);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;color:var(--rn-tx2)}
+.rn-ib svg{width:24px;height:24px}
+/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
+.rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
+font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
+.rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
+/* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
+.rn-studie{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;white-space:nowrap}
+.rn-studie .rn-punkte{display:inline-flex;gap:3px}
+.rn-studie .rn-punkte i{width:9px;height:9px;border-radius:5px;border:1.5px solid currentColor;display:block}
+.rn-gut{color:var(--rn-gut)}.rn-gep{color:var(--rn-gep)}.rn-kaum{color:var(--rn-kaum)}
+.rn-gut .rn-punkte i,.rn-gep .rn-punkte i:nth-child(-n+2),.rn-kaum .rn-punkte i:first-child{background:currentColor}
+/* Lehre-Marke: eigenes Zeichen (offene Raute) + Lehre-Farbe, nie Studienfarbe. Text: „Lehre · nicht untersucht“. */
+.rn-lehre{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;color:var(--rn-lehre);white-space:nowrap}
+.rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
+/* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
+.rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
+.rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
+.rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
+display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
+.rn-griff{height:var(--rn-tipp);width:100%;display:flex;align-items:center;justify-content:center;flex:none}
+.rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
+/* Nur für Vorleser sichtbar. */
+.rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Atemfigur (drei Varianten: Glut-Welle = Standard, Lichtkiesel, Kurve mit Stift; Snippets in RN-NOTIZEN.md).
+   Nur wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel, Einstellung). Zustand per
+   transform am Zug; .rn-lebt animiert. .rn-welle/.rn-w-zug = alte Zeichnung der Glut-Welle, nur Altbestand. */
+.rn-fig{display:block;overflow:visible}
+.rn-fig.rn-welle{overflow:hidden}
+.rn-k-zug{transform-box:fill-box;transform-origin:center}
+.rn-still{filter:saturate(.25) brightness(.9)}
+@keyframes rn-kiesel{0%,100%{transform:scale(1.15,.8)}40%{transform:scale(.96,1.06)}}
+@keyframes rn-welle{0%,100%{transform:translateY(68px)}40%{transform:translateY(0)}}
+@keyframes rn-spur{0%{stroke-dashoffset:100}25%{stroke-dashoffset:64.9}50%{stroke-dashoffset:50}75%{stroke-dashoffset:14.9}100%{stroke-dashoffset:0}}
+.rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
+.rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
+.rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+/* Glut-Welle: oberer Bogen eines großen Kreises (Mittelpunkt unter dem Bild), svg.rn-kreis schneidet ab. g.rn-a-zug
+   skaliert um den Kreismittelpunkt: ein .9 · halten 1 (an der gestrichelten Linie = ganz voll) · aus .78. */
+.rn-fig.rn-kreis{overflow:hidden}
+.rn-a-zug{transform-box:fill-box;transform-origin:center}
+@keyframes rn-kreis{0%,100%{transform:scale(.78)}40%{transform:scale(1)}}
+.rn-lebt .rn-a-zug{animation:rn-kreis 10s ease-in-out infinite}
+.rn-nur-ruhig{display:none}
+/* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-a-zug,.rn-lebt .rn-s-spur{animation:none}
+.rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+/* Statt der Figur (überall sonst): Listen zeigen die Rhythmuskurve des echten Musters (48×28, Strich tx2, kein Glut);
+   Meins zeigt je Sitzung einen Punkt (.rn-pkt, 8 px), Tag ohne Übung einen kurzen Strich (.rn-pkt-0). */
+.rn-rk{display:block;flex:none;width:48px;height:28px;fill:none;stroke:var(--rn-tx2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rn-pkte{display:inline-flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.rn-pkt{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--rn-tx2)}
+.rn-pkt-0{display:block;flex:none;width:12px;height:2px;border-radius:1px;background:var(--rn-linie)}
+/* Zeichen „Tut mir gut“ ◉ wie in der App: Ring und Punkt als Linien-Icon, kein Glanz, kein Verlauf, kein Schein (Snippet in
+   RN-NOTIZEN.md „Zeichen“). Nicht gemerkt tx2; gemerkt (im Knopf mit aria-pressed="true", sonst .rn-tmg-an) Glut;
+   Listenmarke neben Namen .rn-tmg-mark 14 px Glut (Ring etwas kräftiger, damit er klein nicht zerfällt). */
+.rn-tmg{display:inline-block;flex:none;width:24px;height:24px;color:var(--rn-tx2)}
+[aria-pressed="true"] .rn-tmg,.rn-tmg.rn-tmg-an,.rn-tmg.rn-tmg-mark{color:var(--rn-glut)}
+.rn-tmg.rn-tmg-mark{width:14px;height:14px}
+.rn-tmg-mark circle:first-child{stroke-width:2.4}
+</style>
+<style>
+/* RN-38 Yoga-Lehre: ein Kapitel aus Wissen. Lehre trägt Raute und Lehre-Farbe; Grundlagen, Quellen und Zeitstrahl nicht. */
+.yl-inhalt{flex:1;min-height:0;overflow-y:auto}
+.yl-auf{padding:4px 20px 16px;display:flex;flex-direction:column;gap:6px}
+.yl-teil{padding:18px 20px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:12px}
+.yl-kz{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.yl-h{font-size:var(--rn-s2);font-weight:700;line-height:1.25;display:flex;align-items:center;gap:10px}
+.yl-h.yl-l::before{content:"";width:9px;height:9px;border:1.5px solid var(--rn-lehre);transform:rotate(45deg);flex:none;margin:0 2px}
+.yl-sk{font-style:italic;color:var(--rn-lehre)}
+.yl-quelle{font-size:var(--rn-s4);color:var(--rn-tx3);font-style:italic;line-height:1.35}
+.yl-p{font-size:var(--rn-s4);line-height:1.45;color:var(--rn-tx)}
+.yl-leis{color:var(--rn-tx2)}
+/* Inhalt: Sprungziele als 48-px-Zeilen, zweispaltig. */
+.yl-toc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;margin-top:4px}
+.yl-toc a{min-height:48px;display:flex;align-items:center;gap:8px;font-size:var(--rn-s4);color:var(--rn-tx);border-top:1px solid var(--rn-linie);white-space:nowrap}
+.yl-toc li.yl-breit{grid-column:1 / -1}
+.yl-raute{width:9px;height:9px;border:1.5px solid var(--rn-lehre);transform:rotate(45deg);flex:none;margin:0 3px;display:inline-block}
+.yl-raute.yl-leer{border-color:transparent}
+.yl-kreis{width:10px;height:10px;border:1.5px solid var(--rn-tx2);border-radius:50%;flex:none;margin:0 2.5px;display:inline-block}
+/* Vier Phasen */
+.yl-ph-kurve{display:block;width:350px;height:78px;overflow:visible}
+.yl-ph-kurve text{font-family:var(--rn-schrift);font-size:15px;font-weight:700}
+.yl-ph{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.yl-ph li{display:flex;flex-direction:column;gap:1px;padding-left:12px;border-left:3px solid var(--rn-lehre)}
+.yl-ph b{font-size:var(--rn-s3);line-height:1.3}
+.yl-ph .yl-sk{font-size:var(--rn-s4);line-height:1.3}
+.yl-ph span:last-child{font-size:var(--rn-s4);color:var(--rn-tx2);line-height:1.3}
+/* Fünf vāyus */
+.yl-vay{position:relative;height:250px}
+.yl-vay-fig{position:absolute;left:100px;top:0;width:150px;height:237px;overflow:visible}
+.yl-v{position:absolute;width:96px;min-height:48px;display:flex;flex-direction:column;justify-content:center;gap:0;padding:2px 8px;border-radius:14px;border:1.5px solid transparent;line-height:1.2}
+.yl-v i{font-size:var(--rn-s3);font-weight:700;color:var(--rn-lehre)}
+.yl-v span{font-size:var(--rn-s4);color:var(--rn-tx2);white-space:nowrap}
+.yl-v[aria-pressed="true"]{background:rgba(217,184,242,.14);border-color:rgba(217,184,242,.6)}
+.yl-v[aria-pressed="true"] span{color:var(--rn-tx)}
+.yl-vay .yl-l{left:0;align-items:flex-end;text-align:right}
+.yl-r{right:0;align-items:flex-start}
+.yl-v-wahl{padding:12px 14px;background:var(--rn-f1);border-radius:16px;border-left:3px solid var(--rn-lehre);display:flex;flex-direction:column;gap:4px}
+.yl-v-wahl b{font-size:var(--rn-s3)}
+.yl-v-wahl p{font-size:var(--rn-s4);line-height:1.4}
+/* Grundregeln */
+.yl-regeln{display:flex;flex-direction:column;gap:12px}
+.yl-regeln li{display:flex;gap:14px;align-items:flex-start}
+.yl-regeln svg{width:48px;height:28px;flex:none;margin-top:1px}
+.yl-regeln p{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.yl-regeln p b{color:var(--rn-tx);font-size:var(--rn-s3)}
+.yl-pruef{font-size:var(--rn-s4);line-height:1.4}
+/* Aufklappzeilen (Grundlagen, Muster): ganze Zeile ist der Knopf. */
+.yl-liste{margin:0 -20px;border-bottom:1px solid var(--rn-linie)}
+.yl-liste>li{border-top:1px solid var(--rn-linie)}
+.yl-zeile{width:100%;min-height:64px;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 20px}
+.yl-zt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.yl-zt b{font-size:var(--rn-s3);line-height:1.3}
+.yl-z{font-size:var(--rn-s4);color:var(--rn-tx2);line-height:1.35;white-space:nowrap}
+.yl-z.yl-wrap{white-space:normal}
+.yl-zeile>.yl-raute{align-self:flex-start;margin-top:8px}
+.yl-auf-i{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+.yl-rh{width:56px;height:28px;flex:none}
+.yl-offen-teil{padding:0 20px 18px;display:flex;flex-direction:column;gap:10px}
+.yl-stud{display:flex;flex-direction:column;gap:4px;padding:10px 14px;background:var(--rn-f1);border-radius:14px}
+.yl-chips{display:flex;flex-wrap:wrap;gap:8px}
+.yl-chips .rn-wahl{font-size:var(--rn-s4);padding:0 14px}
+/* Techniken: Name klappt die Lehre auf, rechts „Üben ›“. */
+.yl-tech{margin:0 -20px;border-bottom:1px solid var(--rn-linie)}
+.yl-tech>li{border-top:1px solid var(--rn-linie)}
+.yl-tz{display:flex;align-items:center;gap:4px;min-height:64px;padding:0 8px 0 20px}
+.yl-tz>button{flex:1;min-width:0;min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.yl-tz b{font-size:var(--rn-s3);line-height:1.3}
+.yl-ueben{min-height:48px;min-width:48px;display:inline-flex;align-items:center;justify-content:center;gap:2px;padding:0 6px 0 12px;border-radius:24px;font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx);white-space:nowrap}
+.yl-ueben svg{width:20px;height:20px}
+.yl-zwei .yl-ueben{border:1.5px solid var(--rn-linie);padding:0 4px 0 12px;min-width:56px}
+.yl-vs{color:var(--rn-warn);font-weight:700}
+.yl-tech-auf{padding-top:2px}
+.yl-verst-teil{display:flex;flex-direction:column;gap:10px;padding-top:6px}
+.yl-vh{font-size:var(--rn-s3);font-weight:700;line-height:1.3}
+.yl-verst-teil .yl-p b{font-weight:700}
+.yl-verst{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 8px 8px 20px;margin:0 -20px}
+.yl-verst span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.yl-verst svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+/* Weitere Einflüsse */
+.yl-einfl{display:flex;flex-direction:column;gap:12px}
+.yl-einfl li{display:flex;flex-direction:column;gap:2px}
+.yl-einfl b{font-size:var(--rn-s3)}
+.yl-zitat{font-size:var(--rn-s3);line-height:1.45;font-style:italic;color:var(--rn-tx);padding-left:14px;border-left:3px solid var(--rn-lehre)}
+/* Quellen */
+.yl-q{display:flex;flex-direction:column;gap:6px}
+.yl-q li{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2);padding-left:14px;text-indent:-14px}
+.yl-q li::before{content:"·";display:inline-block;width:14px;text-indent:0;color:var(--rn-tx3)}
+/* Zeitstrahl: Raute = Lehre, Kreis = Forschung. Kopf ohne Raute. */
+.yl-zeit{position:relative;display:flex;flex-direction:column;gap:14px;padding-left:30px}
+.yl-zeit::before{content:"";position:absolute;left:9px;top:10px;bottom:30px;width:2px;background:var(--rn-linie)}
+.yl-zeit li{position:relative;display:flex;flex-direction:column;gap:1px}
+.yl-zeit li::before{content:"";position:absolute;left:-26px;top:6px;width:10px;height:10px;border:2px solid var(--rn-lehre);background:var(--rn-nacht);transform:rotate(45deg)}
+.yl-zeit li.yl-neu::before{border-color:var(--rn-tx2);border-radius:50%;transform:none}
+.yl-zeit .yl-era{font-size:var(--rn-s4);color:var(--rn-tx3);line-height:1.3;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.yl-zeit .yl-was{font-size:var(--rn-s3);line-height:1.35}
+.yl-zeit .yl-z2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.yl-zeit .yl-quelle{flex:1;min-width:0}
+.yl-zeit .yl-ueben{margin-right:-6px}
+.yl-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:var(--rn-s4);color:var(--rn-tx2)}
+.yl-leg span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.yl-ende{border-bottom:1px solid var(--rn-linie)}
+.yl-notiz{margin:20px;padding:12px 14px;border:1.5px dashed var(--rn-linie);border-radius:12px;font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.yl-notiz b{color:var(--rn-tx)}
+</style>
+</helmet>
+<main class="rn rn-scr" aria-label="Yoga-Lehre">
+<div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf yl-kopf"><a class="rn-ib" href="RN-7-Wissen.dc.html" aria-label="Zurück zu Wissen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1 class="rn-titel">Yoga-Lehre</h1></header>
+<div class="yl-inhalt">
+<div class="yl-auf"><p class="rn-klein">Wie die Yoga-Tradition den Atem deutet und übt. Wo die Raute steht, ist es <span class="rn-lehre">Lehre · nicht untersucht</span>; was Studien sagen, steht getrennt darunter.</p>
+<nav aria-label="Inhalt des Kapitels"><ul class="yl-toc">
+<li><a href="#yl-phasen"><span class="yl-raute" role="img" aria-label="Lehre"></span>Vier Phasen</a></li>
+<li><a href="#yl-vayus"><span class="yl-raute" role="img" aria-label="Lehre"></span><span>Fünf <i>vāyus</i></span></a></li>
+<li><a href="#yl-regeln"><span class="yl-raute" role="img" aria-label="Lehre"></span>Grundregeln</a></li>
+<li><a href="#yl-grund"><span class="yl-raute yl-leer" aria-hidden="true"></span>Grundlagen</a></li>
+<li><a href="#yl-tech"><span class="yl-raute" role="img" aria-label="Lehre"></span>Techniken</a></li>
+<li><a href="#yl-muster"><span class="yl-raute" role="img" aria-label="Lehre"></span>Die Muster</a></li>
+<li><a href="#yl-einfl"><span class="yl-raute" role="img" aria-label="Lehre"></span>Weitere Einflüsse</a></li>
+<li><a href="#yl-quellen"><span class="yl-raute yl-leer" aria-hidden="true"></span>Quellen</a></li>
+<li class="yl-breit"><a href="#yl-zeit"><span class="yl-kreis" aria-hidden="true"></span>Woher das Atmen kommt · Lehre und Forschung</a></li>
+</ul></nav></div>
+
+<section class="yl-teil" id="yl-phasen" aria-labelledby="yl-h1">
+<h2 id="yl-h1" class="yl-h yl-l">Vier Phasen</h2>
+<svg class="yl-ph-kurve" viewBox="0 0 350 78" aria-hidden="true"><path d="M10 64C52 64 52 16 95 16H175C217 16 217 64 260 64H340" fill="none" stroke="#D9B8F2" stroke-width="3" stroke-linecap="round"/><g fill="#0C0A0E" stroke="#D9B8F2" stroke-width="1.5"><circle cx="52" cy="40" r="12"/><circle cx="135" cy="16" r="12"/><circle cx="217" cy="40" r="12"/><circle cx="300" cy="64" r="12"/></g><g fill="#D9B8F2" text-anchor="middle"><text x="52" y="45.5">1</text><text x="135" y="21.5">2</text><text x="217" y="45.5">3</text><text x="300" y="69.5">4</text></g></svg>
+<ol class="yl-ph">
+<li><b>1 · Einatmen</b><i class="yl-sk">pūraka</i><span>Aufnehmen</span></li>
+<li><b>2 · Halten voll</b><i class="yl-sk">antara kumbhaka</i><span>Fülle bewahren</span></li>
+<li><b>3 · Ausatmen</b><i class="yl-sk">recaka</i><span>Loslassen</span></li>
+<li><b>4 · Halten leer</b><i class="yl-sk">bāhya kumbhaka</i><span>Leere zulassen</span></li>
+</ol>
+</section>
+
+<section class="yl-teil" id="yl-vayus" aria-labelledby="yl-h2">
+<div class="yl-kz"><h2 id="yl-h2" class="yl-h yl-l"><span>Fünf <i>vāyus</i></span></h2></div>
+<p class="rn-klein">Nach der Lehre fließt <i>prāṇa</i> in fünf Strömungen, jede mit Ort und Richtung. Ein Bild der Lehre, keine Anatomie.</p>
+<div class="yl-vay" role="group" aria-label="Fünf vāyus am Körper, tippe auf einen Namen">
+<svg class="yl-vay-fig" viewBox="38 8 124 196" aria-hidden="true"><defs><linearGradient id="ylF" x1="0" y1="0" x2="0" y2="1"><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="ylM" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="210"><rect width="200" height="210" fill="url(#ylF)"/></mask><marker id="ylP" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#D9B8F2"/></marker></defs>
+<g mask="url(#ylM)"><g transform="translate(100 110) scale(1.08) translate(-100 -110)" fill="none" stroke="#D9B8F2" stroke-opacity=".42" stroke-width="1.2" stroke-dasharray="2.5 3" stroke-linecap="round"><ellipse cx="100" cy="34" rx="16" ry="21"/><path d="M92 54C92 60 92 63 91 65C84 69 70 72 62 75C53 78 49 86 48 98L45 198"/><path d="M92 54C92 60 92 63 91 65C84 69 70 72 62 75C53 78 49 86 48 98L45 198" transform="translate(200 0) scale(-1 1)"/></g>
+<g fill="none" stroke="#C9BFB4" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="100" cy="34" rx="16" ry="21"/><path d="M92 54C92 60 92 63 91 65C84 69 70 72 62 75C53 78 49 86 48 98L45 198"/><path d="M92 54C92 60 92 63 91 65C84 69 70 72 62 75C53 78 49 86 48 98L45 198" transform="translate(200 0) scale(-1 1)"/><path d="M59 198C60 162 61 132 63 112C64 104 68 103 69 108C72 120 75 132 75 144C75 158 69 172 68 198"/><path d="M59 198C60 162 61 132 63 112C64 104 68 103 69 108C72 120 75 132 75 144C75 158 69 172 68 198" transform="translate(200 0) scale(-1 1)"/></g></g>
+<g fill="#D9B8F2"><ellipse cx="100" cy="42" rx="14" ry="24" fill-opacity=".13"/><ellipse cx="100" cy="94" rx="24" ry="16" fill-opacity=".34" stroke="#D9B8F2" stroke-width="1.3"/><ellipse cx="100" cy="136" rx="15" ry="11" fill-opacity=".13"/><ellipse cx="100" cy="172" rx="20" ry="15" fill-opacity=".13"/></g>
+<g fill="none" stroke="#D9B8F2" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ylP)"><path d="M100 64V20"/><path d="M60 82L84 91"/><path d="M140 82L116 91"/><path d="M84 136H93"/><path d="M116 136H107"/><path d="M100 160V194"/><path d="M127 72L145 63"/><path d="M73 72L55 63"/></g>
+<g stroke="#958C83" stroke-width="1" stroke-dasharray="1.5 2.5"><path d="M86 44H38"/><path d="M76 94H38"/><path d="M85 136H38"/><path d="M147 72H162"/><path d="M120 172H162"/></g>
+</svg>
+<button type="button" class="yl-v yl-l" style="top:20px" aria-pressed="false"><i>udāna</i><span>nach oben</span></button>
+<button type="button" class="yl-v yl-l" style="top:80px" aria-pressed="true"><i>prāṇa</i><span>nach innen</span></button>
+<button type="button" class="yl-v yl-l" style="top:131px" aria-pressed="false"><i>samāna</i><span>zur Mitte</span></button>
+<button type="button" class="yl-v yl-r" style="top:53px" aria-pressed="false"><i>vyāna</i><span>nach außen</span></button>
+<button type="button" class="yl-v yl-r" style="top:172px" aria-pressed="false"><i>apāna</i><span>nach unten</span></button>
+</div>
+<div class="yl-v-wahl" aria-live="polite"><b><i class="yl-sk">prāṇa</i> · Brustraum, Kopf</b><p>Nach innen: gilt als die aufnehmende Kraft – Einatmen, Sinneseindrücke.</p></div>
+<p class="yl-quelle">Prashna-Upanishad 3; spätere Hatha-Texte. Orte und Richtungen sind je nach Schule etwas verschieden.</p>
+</section>
+
+<section class="yl-teil" id="yl-regeln" aria-labelledby="yl-h3">
+<h2 id="yl-h3" class="yl-h yl-l">Grundregeln</h2>
+<ul class="yl-regeln">
+<li><svg viewBox="0 0 48 28" aria-hidden="true"><path d="M3 24L13 5L45 24" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><p><b>Länger aus:</b> <i class="yl-sk">laṅghana</i>, „leicht machen“. Gilt als beruhigend und kühlend.</p></li>
+<li><svg viewBox="0 0 48 28" aria-hidden="true"><path d="M3 24L35 5L45 24" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><p><b>Länger ein:</b> <i class="yl-sk">bṛṃhaṇa</i>, „nähren“. Gilt als belebend und wärmend.</p></li>
+<li><svg viewBox="0 0 48 28" aria-hidden="true"><path d="M3 24L24 5L45 24" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><p><b>Gleich lang:</b> <i class="yl-sk">samāna</i>, Ausgleich.</p></li>
+<li><svg viewBox="0 0 48 28" aria-hidden="true"><path d="M3 24L13 5H31L45 24" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><p><b>Halten verstärkt</b> die Phase davor: voll halten vertieft <i class="yl-sk">bṛṃhaṇa</i>, leer halten <i class="yl-sk">laṅghana</i>.</p></li>
+<li><svg viewBox="0 0 48 28" aria-hidden="true"><path d="M3 22L6.5 7L10 22L13.5 7L17 22L20.5 7L24 22C30 22 31 7 36 7C41 7 42 22 45 22" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><p><b>Tempo dosiert:</b> schnell gilt als Feuer, langsam als fein und still.</p></li>
+</ul>
+<div class="rn-lehre-teil"><p class="yl-pruef">Prüfstein: Wird das Ausatmen nach dem Halten hastig oder rau, war das Verhältnis zu ehrgeizig. Langsam steigern.</p><p class="yl-quelle">Prüfstein aus der Lehre von Krishnamacharya und Desikachar</p></div>
+</section>
+
+<section class="yl-teil" id="yl-grund" aria-labelledby="yl-h6">
+<h2 id="yl-h6" class="yl-h">Grundlagen</h2>
+<p class="rn-klein">Was <i class="yl-sk">prāṇāyāma</i> ist, wie du beginnst und worauf du achtest. Lehre und Studien gemischt; Lehre-Zeilen tragen die Raute.</p>
+<ul class="yl-liste">
+<li><button type="button" class="yl-zeile" aria-expanded="false"><span class="yl-raute" role="img" aria-label="Lehre"></span><span class="yl-zt"><b>Was Pranayama ist</b><span class="yl-z yl-wrap"><i class="yl-sk">prāṇāyāma</i> heißt in der Yoga-Lehre, den Atem bewusst zu lenken und zu weiten.</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><span class="yl-raute" role="img" aria-label="Lehre"></span><span class="yl-zt"><b>Haltung und Vorbereitung</b><span class="yl-z yl-wrap">Übe aufrecht sitzend oder liegend, mit leerem Magen, freier Nase und in Ruhe.</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><span class="yl-raute" role="img" aria-label="Lehre"></span><span class="yl-zt"><b>Schrittweise aufbauen</b><span class="yl-z yl-wrap"><i class="yl-sk">krama</i> heißt Schritt für Schritt: erst ohne Halten, dann mit, nie mit Zwang.</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><span class="yl-raute" role="img" aria-label="Lehre"></span><span class="yl-zt"><b>Verhältnisse</b><span class="yl-z yl-wrap">Gleich lange Phasen heißen <i class="yl-sk">sama vṛtti</i>, ungleiche <i class="yl-sk">viṣama vṛtti</i>.</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><span class="yl-raute yl-leer" aria-hidden="true"></span><span class="yl-zt"><b>Langsam und schnell</b><span class="yl-z yl-wrap">Langsames Atmen ist gut untersucht; schnelle Techniken tragen ein eigenes Risiko.</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><span class="yl-raute" role="img" aria-label="Lehre"></span><span class="yl-zt"><b>Übergang in die Stille</b><span class="yl-z yl-wrap">Nach der Lehre bereitet <i class="yl-sk">prāṇāyāma</i> den Geist auf die Sammlung vor, auf <i class="yl-sk">dhāraṇā</i>.</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="true"><span class="yl-raute yl-leer" aria-hidden="true"></span><span class="yl-zt"><b>Sicherheit</b><span class="yl-z yl-wrap">Nie im oder am Wasser, nie beim Fahren; bei Schwindel aufhören und normal weiteratmen.</span></span><svg class="yl-auf-i yl-offen" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+<div class="yl-offen-teil">
+<p class="yl-p">Atemübungen gehören nie ins oder ans Wasser und nie ans Steuer. Wer vor dem Tauchen schnell atmet und dann die Luft anhält, kann ohne Vorwarnung bewusstlos werden; eine Auswertung aus New York fand 16 solche Unfälle, darunter tödliche (Boyd 2015).</p>
+<p class="yl-p">Bei Schwindel, Kribbeln, Druck oder Atemnot hörst du auf und atmest normal weiter. Nie pressen: Der Atem bleibt weich, auch beim Halten.</p>
+<p class="yl-p">Bei Schwangerschaft, Bluthochdruck, Herz-, Lungen- oder Augenerkrankungen wie Glaukom (grüner Star), bei Epilepsie und bei Panik-, Angst- oder anderen psychischen Erkrankungen gilt: ohne Anleitung keine langen Halte, keine schnellen Techniken und keine <i>bandhas</i>. Schnelles Atmen kann Panikgefühle auslösen. Langsames Atmen ohne Halten gilt als risikoarm; im Zweifel ärztlich abklären.</p>
+<a class="rn-link" href="RN-17-Sicherheit.dc.html">Hinweise bei intensiven Übungen</a>
+</div>
+</li>
+</ul>
+</section>
+
+<section class="yl-teil" id="yl-tech" aria-labelledby="yl-h4">
+<h2 id="yl-h4" class="yl-h yl-l">Techniken</h2>
+<p class="rn-klein">Sieben zum Üben, drei zum Verstehen. Tippe auf den Namen für die Lehre.</p>
+<ul class="yl-tech">
+<li><div class="yl-tz"><button type="button" aria-expanded="true"><b>Ujjayi</b><span class="yl-z"><i class="yl-sk">ujjāyī</i> · Rauschen in der Kehle</span></button><a class="yl-ueben" href="RN-3-Tafel.dc.html" aria-label="Ujjayi üben">Üben <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+<div class="yl-offen-teil yl-tech-auf"><div class="rn-lehre-teil"><p class="yl-p"><i class="yl-sk">ujjāyī</i> heißt „die Siegreiche“. Die Hatha Yoga Pradipika beschreibt, wie der Atem mit geschlossenem Mund langsam eingezogen wird, hörbar von der Kehle bis zum Herzen (2,51–2,52). Bei Krishnamacharya und Desikachar ist Ujjayi die Grundtechnik fast jeder Atemübung.</p><p class="yl-quelle">Hatha Yoga Pradipika 2,51–2,53</p></div><p class="yl-p yl-leis">Anleitung, Studienlage und Sicherheit stehen auf der Tafel.</p></div>
+</li>
+<li><div class="yl-tz"><button type="button" aria-expanded="false"><b>Dirgha</b><span class="yl-z"><i class="yl-sk">dīrgha</i> · Bauch, Flanken, Brust</span></button><a class="yl-ueben" href="RN-15-Tafel-voll.dc.html" aria-label="Dirgha üben">Üben <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</li>
+<li><div class="yl-tz"><button type="button" aria-expanded="false"><b>Nadi Shodhana</b><span class="yl-z"><i class="yl-sk">nāḍī śodhana</i> · Wechselatmung</span></button><a class="yl-ueben" href="RN-3-Tafel.dc.html" aria-label="Nadi Shodhana üben">Üben <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</li>
+<li class="yl-zwei"><div class="yl-tz"><button type="button" aria-expanded="false"><b>Viloma</b><span class="yl-z"><i class="yl-sk">viloma</i> · in Stufen</span></button><a class="yl-ueben" href="RN-15-Tafel-voll.dc.html" aria-label="Viloma I üben, Einatmen in Stufen">I · ein <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a><a class="yl-ueben" href="RN-15-Tafel-voll.dc.html" aria-label="Viloma II üben, Ausatmen in Stufen">II · aus <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</li>
+<li><div class="yl-tz"><button type="button" aria-expanded="false"><b>Bhramari</b><span class="yl-z"><i class="yl-sk">bhrāmarī</i> · Summen</span></button><a class="yl-ueben" href="RN-3-Tafel.dc.html" aria-label="Bhramari üben">Üben <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</li>
+<li><div class="yl-tz"><button type="button" aria-expanded="false"><b>Sitali und Sitkari</b><span class="yl-z"><i class="yl-sk">śītalī</i>, <i class="yl-sk">sītkārī</i> · Kühlatmung</span></button><a class="yl-ueben" href="RN-3-Tafel.dc.html" aria-label="Sitali üben">Üben <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</li>
+<li><div class="yl-tz"><button type="button" aria-expanded="false"><b>Feueratmung</b><span class="yl-z"><i class="yl-sk">kapālabhāti</i> · <span class="rn-warn">intensiv</span></span></button><a class="yl-ueben" href="RN-17-Sicherheit.dc.html" aria-label="Feueratmung üben, intensiv, erst der Sicherheitshinweis">Üben <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</li>
+</ul>
+<div class="yl-verst-teil" id="yl-verstehen"><h3 class="yl-vh">Zum Verstehen, ohne Übung</h3>
+<div class="rn-lehre-teil"><p class="yl-p"><b>Surya und Chandra Bhedana.</b> <i class="yl-sk">sūrya bhedana</i>: rechts ein, links aus; gilt als wärmend. <i class="yl-sk">candra bhedana</i> umgekehrt; gilt als kühlend.</p><p class="yl-quelle">Hatha Yoga Pradipika 2,48–2,50</p></div>
+<p class="yl-p yl-leis">Zwei kleine Studien fanden rechts und links keinen Unterschied (Telles 2024, Singh 2024). Eine eigene Übung gibt es nicht.</p>
+<div class="rn-lehre-teil"><p class="yl-p"><b>Bhastrika, der „Blasebalg“.</b> Kräftiges, schnelles Ein- und Ausatmen, danach langes Halten; gilt als Feuer.</p><p class="yl-quelle">Hatha Yoga Pradipika 2,59–2,67</p></div>
+<p class="yl-p yl-leis">Die schnelle Form senkt das CO₂ im Blut wie die Wim-Hof-Atmung. Die App übt sie bewusst nicht.</p>
+<div class="rn-lehre-teil"><p class="yl-p"><b>Verschlüsse, <i class="yl-sk">bandhas</i>.</b> Kinn, Bauch und Beckenboden werden beim Halten bewusst verschlossen. Die App übt keine <i class="yl-sk">bandhas</i>.</p></div>
+<a class="yl-verst" href="RN-10-Energetik.dc.html"><span><b>Kanäle und Verschlüsse am Körper</b><span class="rn-klein">Energetik</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</section>
+
+<section class="yl-teil" id="yl-muster" aria-labelledby="yl-h7">
+<h2 id="yl-h7" class="yl-h yl-l">Die Muster</h2>
+<p class="rn-klein">Elf Atemverhältnisse der Lehre, je mit Rhythmusbild, Studien und Übung.</p>
+<ul class="yl-liste">
+<li><button type="button" class="yl-zeile" aria-expanded="true"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L23.0 4.0 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Ein kurz, Aus lang</b><span class="yl-z yl-wrap"><i class="yl-sk">laṅghana</i> · Ein 4&nbsp;· Aus 6</span></span><svg class="yl-auf-i yl-offen" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+<div class="yl-offen-teil">
+<div class="rn-lehre-teil"><p class="yl-p">Der Schwerpunkt liegt beim Loslassen (<i class="yl-sk">apāna</i>). <i class="yl-sk">laṅghana</i> heißt „leicht machen, reduzieren“. Die Lehre setzt es ein, wenn zu viel da ist: Hitze, Unruhe, Ärger, kreisende Gedanken. Das Ausatmen wird schrittweise verlängert, bis es etwa doppelt so lang ist wie das Einatmen.</p><p class="yl-p yl-leis">Typisch: abends, vor dem Schlafen, bei Unruhe, Hitze oder Ärger.</p></div>
+<div class="yl-stud"><p class="rn-label">Studien</p><p class="yl-p">Beim Ausatmen schlägt das Herz langsamer, die Richtung passt. Ob ein langes Ausatmen mehr bringt als gleich langes, langsames Atmen, ist offen: Zwei Studien fanden mehr Herzratenvariabilität, eine davon auch mehr Entspannung (Van Diest 2014, Bae 2021), andere keinen Unterschied (Meehan&nbsp;&amp; Shaffer 2024, Birdee 2023).</p></div>
+<p class="rn-label">Üben mit</p>
+<ul class="yl-chips"><li><a class="rn-wahl" href="RN-15-Tafel-voll.dc.html">Resonanz-Atmung</a></li><li><a class="rn-wahl" href="RN-3-Tafel.dc.html">Bhramari</a></li><li><a class="rn-wahl" href="RN-15-Tafel-voll.dc.html">Cyclic Sighing</a></li><li><a class="rn-wahl" href="RN-15-Tafel-voll.dc.html">Zwerchfellatmung</a></li><li><a class="rn-wahl" href="RN-3-Tafel.dc.html">Sitali</a></li><li><a class="rn-wahl" href="RN-3-Tafel.dc.html">Ujjayi</a></li><li><a class="rn-wahl" href="RN-3-Tafel.dc.html">Lippenbremse</a></li><li><a class="rn-wahl" href="RN-26-Muster-des-Tages.dc.html">Muster des Tages</a></li></ul>
+</div>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L33.0 4.0 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Ein lang, Aus kurz</b><span class="yl-z yl-wrap"><i class="yl-sk">bṛṃhaṇa</i> · Ein 6&nbsp;· Aus 4</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L28.0 4.0 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Ein gleich Aus, langsam</b><span class="yl-z yl-wrap"><i class="yl-sk">samāna</i> · Ein 5&nbsp;· Aus 5</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L6.1 21.5 L9.2 24.0 L12.4 21.5 L15.5 24.0 L18.6 21.5 L21.8 24.0 L24.9 21.5 L28.0 24.0 L31.1 21.5 L34.2 24.0 L37.4 21.5 L40.5 24.0 L43.6 21.5 L46.8 24.0 L49.9 21.5 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Ein gleich Aus, schnell</b><span class="yl-z yl-wrap">Feuer · je etwa 1&nbsp;s, kräftig · <span class="rn-warn">intensiv</span></span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 4.0 L6.1 6.5 L9.2 4.0 L12.4 6.5 L15.5 4.0 L18.6 6.5 L21.8 4.0 L24.9 6.5 L28.0 4.0 L31.1 6.5 L34.2 4.0 L37.4 6.5 L40.5 4.0 L43.6 6.5 L46.8 4.0 L49.9 6.5 L53.0 4.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Aus aktiv, Ein passiv, schnell</b><span class="yl-z yl-wrap">Kapalabhati · Stoß aus, Einatmen von selbst · <span class="rn-warn">intensiv</span></span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L17.3 4.0 L31.6 4.0 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Mit Halten nach dem Einatmen</b><span class="yl-z yl-wrap">Halten voll · Ein 4&nbsp;· Halten 4&nbsp;· Aus 6</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L17.3 4.0 L38.7 24.0 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Mit Halten nach dem Ausatmen</b><span class="yl-z yl-wrap">Halten leer · Ein 4&nbsp;· Aus 6&nbsp;· Halten 4</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L15.5 4.0 L28.0 4.0 L40.5 24.0 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Alle vier Phasen gleich</b><span class="yl-z yl-wrap"><i class="yl-sk">sama vṛtti</i> · 4&nbsp;· 4&nbsp;· 4&nbsp;· 4</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L10.1 4.0 L38.7 4.0 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Das klassische Maß 1&nbsp;:&nbsp;4&nbsp;:&nbsp;2</b><span class="yl-z yl-wrap">1 : 4 : 2 · Ein 4&nbsp;· Halten 16&nbsp;· Aus 8</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L8.6 17.3 L14.1 17.3 L19.7 10.7 L25.2 10.7 L30.8 4.0 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Einatmen in Stufen (Viloma I)</b><span class="yl-z yl-wrap">Viloma I · Ein in drei Stufen&nbsp;· Aus 8</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+<li><button type="button" class="yl-zeile" aria-expanded="false"><svg class="yl-rh" viewBox="0 0 56 28" aria-hidden="true"><path d="M3.0 24.0 L21.8 4.0 L28.0 10.7 L34.2 10.7 L40.5 17.3 L46.8 17.3 L53.0 24.0" fill="none" stroke="#D9B8F2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="yl-zt"><b>Ausatmen in Stufen (Viloma II)</b><span class="yl-z yl-wrap">Viloma II · Ein 6&nbsp;· Aus in drei Stufen</span></span><svg class="yl-auf-i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</li>
+</ul>
+</section>
+
+<section class="yl-teil" id="yl-einfl" aria-labelledby="yl-h8">
+<h2 id="yl-h8" class="yl-h yl-l">Weitere Einflüsse</h2>
+<p class="rn-klein">Auch der Weg der Luft und die Tageszeit gelten in der Lehre als wichtig.</p>
+<ul class="yl-einfl rn-lehre-teil">
+<li><b>Atemweg</b><p class="yl-p">Rechtes Nasenloch: Sonne (<i class="yl-sk">piṅgalā</i>), gilt als wärmend. Linkes Nasenloch: Mond (<i class="yl-sk">iḍā</i>), gilt als kühlend. Über die gerollte Zunge (Sitali): kühlend. Mit leicht verengter Kehle (Ujjayi): Das Rauschen gilt als wärmend und sammelnd, das längere Ausatmen als <i class="yl-sk">laṅghana</i>. Summend (Bhramari): lenkt nach innen.</p></li>
+<li><b>Tageszeit</b><p class="yl-p">Morgens eher <i class="yl-sk">bṛṃhaṇa</i>, abends eher <i class="yl-sk">laṅghana</i>.</p></li>
+<li><b>Typ (Ayurveda)</b><p class="yl-p">Bei Hitze und Reizbarkeit (<i class="yl-sk">pitta</i>) <i class="yl-sk">laṅghana</i>. Bei Schwere und Trägheit (<i class="yl-sk">kapha</i>) <i class="yl-sk">bṛṃhaṇa</i>. Bei Unruhe und Zerstreutheit (<i class="yl-sk">vāta</i>) gleichmäßig und langsam, ohne lange Pausen.</p></li>
+</ul>
+<p class="yl-zitat">„Wie man Löwe, Elefant und Tiger nur langsam zähmt, so auch den Atem“</p>
+<p class="yl-quelle">Hatha Yoga Pradipika 2,15</p>
+</section>
+
+<section class="yl-teil" id="yl-quellen" aria-labelledby="yl-h9">
+<h2 id="yl-h9" class="yl-h">Quellen</h2>
+<p class="rn-klein">Klassische Texte für die Lehre, Studien für die Einordnung.</p>
+<p class="rn-label">Klassische Texte</p>
+<ul class="yl-q">
+<li>Patanjali: Yoga-Sutra 1,34; 2,29; 2,49–2,53</li>
+<li>Svatmarama: Hatha Yoga Pradipika 2,2; 2,7–2,10; 2,12; 2,15–2,17; 2,35; 2,44–2,68; Kap.&nbsp;3</li>
+<li>Gheranda Samhita, Kap.&nbsp;5</li>
+<li>T. K. V. Desikachar: The Heart of Yoga (1995)</li>
+<li>B. K. S. Iyengar: Light on Pranayama (1981)</li>
+<li>Swami Kuvalayananda: Pranayama (1966)</li>
+</ul>
+<p class="rn-label">Studien</p>
+<ul class="yl-q">
+<li>Zaccaro 2018 · Laborde 2022 · Fincham 2023a und 2023b · Mütze 2025</li>
+<li>Van Diest 2014 · Bae 2021 · Birdee 2023 · Meehan&nbsp;&amp; Shaffer 2024</li>
+<li>Balban 2023 · Chetry 2026 · Boyd 2015 und weitere</li>
+</ul>
+</section>
+
+<section class="yl-teil" id="yl-zeit" aria-labelledby="yl-h5">
+<h2 id="yl-h5" class="yl-h">Woher das Atmen kommt</h2>
+<p class="rn-klein">Von den Upaniṣaden bis zur Resonanz-Atmung, so gut die Forschung es heute weiß.</p>
+<p class="yl-leg"><span><span class="yl-raute" aria-hidden="true"></span>Lehre</span><span><span class="yl-kreis" aria-hidden="true"></span>Forschung</span></p>
+<ol class="yl-zeit">
+<li><span class="yl-era">etwa 7.–6. Jh. v. Chr.<span class="rn-sr">, Lehre</span></span><span class="yl-was">Upaniṣaden: der Atem als <i class="yl-sk">prāṇa</i>, noch keine Übung</span><span class="yl-z2"><span class="yl-quelle"><span style="white-space:nowrap">Chandogya-Upanishad 5,1;</span> <span style="white-space:nowrap">Prashna-Upanishad 3</span></span><a class="yl-ueben" href="#yl-vayus" aria-label="Zu den fünf vāyus"><i>vāyus</i> <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></span></li>
+<li><span class="yl-era">etwa 4.–5. Jh. n. Chr.<span class="rn-sr">, Lehre</span></span><span class="yl-was">Patañjali: <i class="yl-sk">prāṇāyāma</i> als viertes von acht Gliedern</span><span class="yl-z2"><span class="yl-quelle">Yoga-Sutra 2,29; 2,49–2,53; Datierung nach Maas 2013</span><a class="yl-ueben" href="#yl-phasen" aria-label="Zu den vier Phasen">Phasen <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></span></li>
+<li><span class="yl-era">um 1450<span class="rn-sr">, Lehre</span></span><span class="yl-was">Hatha Yoga Pradipika: der Atem wird Körpertechnik</span><span class="yl-z2"><span class="yl-quelle">Mallinson &amp; Singleton 2017</span><a class="yl-ueben" href="RN-3-Tafel.dc.html" aria-label="Nadi Shodhana üben">Üben <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></span></li>
+<li class="yl-neu"><span class="yl-era">1950er<span class="rn-sr">, Forschung</span> <span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><span class="yl-was">Buteyko: weniger atmen</span><span class="yl-z2"><span class="yl-quelle">Cochrane Review 2020</span><a class="yl-ueben" href="RN-13-Alle-Uebungen.dc.html" aria-label="Buteyko lesen, unter Gewohnheiten">Lesen <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></span></li>
+<li class="yl-neu"><span class="yl-era">2002<span class="rn-sr">, Forschung</span> <span class="rn-studie rn-gut"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>gut belegt</span></span><span class="yl-was">Resonanz: sechs Atemzüge pro Minute aus dem Labor</span><span class="yl-z2"><span class="yl-quelle">Vaschillo 2002; Lehrer &amp; Gevirtz 2014</span><a class="yl-ueben" href="RN-15-Tafel-voll.dc.html" aria-label="Resonanz-Atmung üben">Üben <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></span></li>
+</ol>
+</section>
+<div class="yl-ende">
+<a class="rn-band rn-band-a" href="RN-56-Begriffe.dc.html"><span><b>Begriffe</b><br><span class="rn-klein"><i>prāṇa</i>, <i>vāyu</i>, <i>bandha</i> und mehr</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+</div>
+<p class="yl-notiz"><b>Entwurfsnotiz:</b> Ein Name, ein Ort (Vorschlag zu F11): Die alte „Atemlehre“ steht hier als „Vier Phasen“ und „Grundregeln“, „Pranayama“ als „Grundlagen“ und „Techniken“; Wissen führt nur noch auf „Yoga-Lehre“. Der Zeitstrahl am Ende ist ein Vorschlag zu F10. Im Klickmodell öffnet jede Übung ohne eigene Tafel die Tafel ihrer Zone: Nase &amp; Hals (Ujjayi, Bhramari, Sitali, Lippenbremse) die von Nadi Shodhana, Brust &amp; Zwerchfell (Dirgha, Viloma, Zwerchfellatmung, Cyclic Sighing) die von Resonanz-Atmung; jede Technik bekommt ihre Tafel im selben Aufbau. Das Kapitel scrollt; oben springt „Inhalt“ zu jedem Teil.</p>
+</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
