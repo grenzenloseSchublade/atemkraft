@@ -1,11 +1,15 @@
 # Dateibaum für den Self-Test (check_style.fixture_tree): je Datei „=== pfad“, darunter der Inhalt.
-# Schema exportiert und eingecheckt, DataStore mit corruptionHandler.
-=== app/src/main/java/app/atemkraft/data/local/AppDatabase.kt
+# Schema exportiert und eingecheckt, DataStore mit corruptionHandler; die Datenbank liegt in einem
+# Modul aus settings.gradle.kts, ihr Schema-Ordner daneben (Neubau v3.0, :core:data).
+=== settings.gradle.kts
+include(":app")
+include(":core:data")
+=== core/data/src/main/java/app/atemkraft/data/local/AppDatabase.kt
 package app.atemkraft.data.local
 
 @Database(entities = [Eintrag::class], version = 2, exportSchema = true)
 abstract class AppDatabase : RoomDatabase()
 
 val Context.store by preferencesDataStore(name = "settings", corruptionHandler = handler)
-=== app/schemas/app.atemkraft.data.local.AppDatabase/2.json
+=== core/data/schemas/app.atemkraft.data.local.AppDatabase/2.json
 {}

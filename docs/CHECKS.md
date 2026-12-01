@@ -17,7 +17,7 @@ Wie die automatischen Prüfungen arbeiten und welcher Check welcher Regel dient.
 
 ## <a id="checks"></a>Checks
 
-Erzeugt aus `scripts/check-style.sh --list` (`check-table` meldet Abweichungen; `--update-check-table` schreibt neu). Die Muster stehen im Code und in den Fixtures `config/style-fixtures/`; ein Check ohne Ist-Treffer beweist über sein Positiv-Fixture, dass er funktioniert.
+Erzeugt aus `scripts/check-style.sh --list` (`check-table` meldet Abweichungen; `--update-check-table` schreibt neu). Die Muster stehen im Code und in den Fixtures `config/style-fixtures/`; ein Check ohne Ist-Treffer beweist über sein Positiv-Fixture, dass er funktioniert. Scope-Kürzel gelten in jedem Gradle-Modul aus `settings.gradle.kts` (Neubau v3.0): `src/` = `<modul>/src/main/java/app/atemkraft/`, `java/` = `<modul>/src/main/java/`, `res/` = `<modul>/src/main/res/`, `main/` = `<modul>/src/main/`.
 
 <!-- check-table:start -->
 | Check | Regel | Scope | Stufe |
@@ -34,7 +34,7 @@ Erzeugt aus `scripts/check-style.sh --list` (`check-table` meldet Abweichungen; 
 | `control-scale` | LAYOUT-04 | src/ui/*.kt, src/MainActivity.kt ohne src/ui/theme/* | MUSS |
 | `touch-order` | LAYOUT-04 | src/ui/*.kt | MUSS |
 | `control-direct` | LAYOUT-04 | src/ui/*.kt, src/MainActivity.kt ohne src/ui/components/* | MUSS |
-| `platform-override` | LAYOUT-03 | src/*.kt, app/src/main/AndroidManifest.xml | MUSS |
+| `platform-override` | LAYOUT-03 | src/*.kt, main/AndroidManifest.xml | MUSS |
 | `dark-only` | PRIN-01 | src/*.kt, res/*.xml | MUSS |
 | `dark-only-dirs` | PRIN-01 | `res/values-night*/` | MUSS |
 | `neon-fill` | PRIN-02 | src/ui/*.kt, src/MainActivity.kt ohne src/ui/components/* | MUSS |
@@ -84,11 +84,11 @@ Erzeugt aus `scripts/check-style.sh --list` (`check-table` meldet Abweichungen; 
 | `sec-device-leaks` | SEC-PRIV-03 | java/*.kt, java/*.java | MUSS, ohne Baseline |
 | `sec-privacy-link` | SEC-PRIV-05 | `docs/PRIVACY.md`, `ui/about/AboutScreen.kt` | MUSS, ohne Baseline |
 | `sec-wakelock` | SEC-PERM-02 | java/*.kt, java/*.java | MUSS, ohne Baseline |
-| `sec-tls` | SEC-NET-01 | app/src/main/*.kt, app/src/main/*.java, app/src/main/*.xml ohne app/src/main/assets/licenses/* | MUSS, ohne Baseline |
+| `sec-tls` | SEC-NET-01 | main/*.kt, main/*.java, main/*.xml ohne main/assets/licenses/* | MUSS, ohne Baseline |
 | `sec-tls-config` | SEC-NET-01 | `res/xml/network_security_config.xml`, Manifest | MUSS, ohne Baseline |
 | `sec-download` | SEC-NET-02 | `java/` | MUSS, ohne Baseline |
-| `sec-components` | SEC-PLAT-01 | java/*.kt, java/*.java, app/src/main/AndroidManifest.xml | MUSS, ohne Baseline |
-| `sec-intents` | SEC-PLAT-02 | java/*.kt, java/*.java, app/src/main/AndroidManifest.xml | MUSS, ohne Baseline |
+| `sec-components` | SEC-PLAT-01 | java/*.kt, java/*.java, main/AndroidManifest.xml | MUSS, ohne Baseline |
+| `sec-intents` | SEC-PLAT-02 | java/*.kt, java/*.java, main/AndroidManifest.xml | MUSS, ohne Baseline |
 | `sec-no-dyncode` | SEC-PLAT-03 | java/*.kt, java/*.java, res/*.xml | MUSS, ohne Baseline |
 | `sec-storage` | SEC-STORE-01 | java/*.kt, java/*.java | MUSS, ohne Baseline |
 | `sec-backup` | SEC-STORE-02 | Manifest, `res/xml/backup_rules.xml`, `data_extraction_rules.xml` | MUSS, ohne Baseline |

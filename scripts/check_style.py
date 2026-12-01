@@ -34,10 +34,30 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = "app/src/main/java/app/atemkraft/"
-RES = "app/src/main/res/"
-MANIFEST = "app/src/main/AndroidManifest.xml"
-JAVA = "app/src/main/java/"
+
+
+def gradle_modules() -> list[str]:
+    """Modul-Ordner aus settings.gradle.kts (`include(":core:data")` → `core/data`), `app` immer zuerst.
+    Liest ROOT bei jedem Aufruf: Der Self-Test setzt ROOT auf einen Fixture-Baum."""
+    settings = ROOT / "settings.gradle.kts"
+    text = settings.read_text(encoding="utf-8") if settings.is_file() else ""
+    found = [m.replace(":", "/") for m in re.findall(r'include\(\s*":([\w:-]+)"\s*\)', text)]
+    return ["app"] + [m for m in found if m != "app"]
+
+
+# Modul-Wurzeln (Neubau v3.0, docs/spec/v3-migration.md §2): Die Pakete heißen in jedem Modul weiter
+# app.atemkraft.*, deshalb meint ein Pfad wie „domain/*.kt“ in jedem Modul dasselbe Paket. Die Checks
+# prüfen jedes Include-Muster unter jeder Wurzel (src(), res(), java()); MANIFEST, Build-Datei und
+# Ressourcen der App bleiben im Modul :app.
+MODULES = gradle_modules()
+SRC_ROOTS = [f"{m}/src/main/java/app/atemkraft/" for m in MODULES]
+RES_ROOTS = [f"{m}/src/main/res/" for m in MODULES]
+JAVA_ROOTS = [f"{m}/src/main/java/" for m in MODULES]
+MAIN_ROOTS = [f"{m}/src/main/" for m in MODULES]
+MANIFESTS = [root + "AndroidManifest.xml" for root in MAIN_ROOTS]
+SRC = SRC_ROOTS[0]       # Wurzel von :app (Dateien, die nur dort liegen)
+RES = RES_ROOTS[0]
+MANIFEST = MANIFESTS[0]
 BASELINE = ROOT / "config/style-baseline.txt"
 STYLEGUIDE = ROOT / "docs/STYLEGUIDE.md"
 # Die erzeugte Check-Tabelle steht außerhalb des Guides, damit der Regeltext kurz bleibt (STYLEGUIDE §13.3).
@@ -51,6 +71,40 @@ FIXTURES = ROOT / "config/style-fixtures"
 MARKER = re.compile(r"//\s*(Abweichung [A-Z][A-Z0-9]*(?:-[A-Z]+)?-\d+:|dekorativ:)")
 COMMENT = re.compile(r"^\s*(//|/\*|\*)")
 IMPORT = re.compile(r"^\s*import\s")
+
+
+def src(*globs: str) -> list[str]:
+    """Muster relativ zum Paket app/atemkraft/ unter jeder Modul-Wurzel."""
+    return [root + g for g in globs for root in SRC_ROOTS]
+
+
+def res(*globs: str) -> list[str]:
+    return [root + g for g in globs for root in RES_ROOTS]
+
+
+def java(*globs: str) -> list[str]:
+    return [root + g for g in globs for root in JAVA_ROOTS]
+
+
+def main(*globs: str) -> list[str]:
+    """Muster relativ zu src/main/ jedes Moduls."""
+    return [root + g for g in globs for root in MAIN_ROOTS]
+
+
+def src_file(rel: str) -> str:
+    """Pfad einer Datei unter app/atemkraft/ in dem Modul, in dem sie liegt (sonst unter :app)."""
+    for root in [f"{m}/src/main/java/app/atemkraft/" for m in gradle_modules()]:
+        if (ROOT / (root + rel)).is_file():
+            return root + rel
+    return SRC + rel
+
+
+def src_rel(path: str) -> str | None:
+    """Pfad relativ zu app/atemkraft/ für eine Datei unter einer Modul-Wurzel, sonst None."""
+    for root in SRC_ROOTS:
+        if path.startswith(root):
+            return path[len(root):]
+    return None
 
 
 @dataclass
@@ -74,11 +128,20 @@ class Check:
         """Geltungsbereich für die Check-Tabelle: Include-Muster in Kurzform, Excludes dahinter."""
         if self.scope:
             return self.scope
-        def short(g: str) -> str:
-            return g.replace(SRC, "src/").replace(RES, "res/").replace(JAVA, "java/")
-        text = ", ".join(short(g) for g in self.include)
+        def short(globs: list[str]) -> str:
+            out: list[str] = []
+            for g in globs:
+                for roots, alias in ((SRC_ROOTS, "src/"), (RES_ROOTS, "res/"), (JAVA_ROOTS, "java/"), (MAIN_ROOTS, "main/")):
+                    root = next((r for r in roots if g.startswith(r)), None)
+                    if root:
+                        g = alias + g[len(root):]
+                        break
+                if g not in out:
+                    out.append(g)
+            return ", ".join(out)
+        text = short(self.include)
         if self.exclude:
-            text += " ohne " + ", ".join(short(g) for g in self.exclude)
+            text += " ohne " + short(self.exclude)
         return text
 
     def compiled(self) -> list[re.Pattern[str]]:
@@ -139,14 +202,14 @@ def count_text(text: str, check: Check) -> list[int]:
 def theme_tokens(_: Check) -> dict[str, list[int]]:
     """FARBE-06: implizite M3-Rollen gesetzt, jedes Token außerhalb seiner Datei genutzt."""
     hits: dict[str, list[int]] = {}
-    theme = ROOT / SRC / "ui/theme/Theme.kt"
-    text = theme.read_text(encoding="utf-8")
+    theme = src_file("ui/theme/Theme.kt")
+    text = (ROOT / theme).read_text(encoding="utf-8")
     for role in ("outline", "error", "onError", "primaryContainer"):
         if not re.search(rf"\b{role}\s*=", text):
-            hits.setdefault(str(theme.relative_to(ROOT)), []).append(0)
-    sources = {f: (ROOT / f).read_text(encoding="utf-8") for f in files_for([SRC + "*.kt"], [])}
+            hits.setdefault(theme, []).append(0)
+    sources = {f: (ROOT / f).read_text(encoding="utf-8") for f in files_for(src("*.kt"), [])}
     for token_file in ("ui/theme/Color.kt", "ui/theme/Dimens.kt", "ui/theme/Sizes.kt", "ui/theme/Motion.kt"):
-        path = SRC + token_file
+        path = src_file(token_file)
         if path not in sources:
             continue
         for m in re.finditer(r"^\s*(?:const\s+)?val\s+(\w+)", sources[path], re.MULTILINE):
@@ -162,7 +225,7 @@ def theme_tokens(_: Check) -> dict[str, list[int]]:
 
 def dark_only_dirs(_: Check) -> dict[str, list[int]]:
     """PRIN-01: keine values-night-Variante (App ist dark-only)."""
-    night = [d for d in (ROOT / RES).glob("values-night*") if d.is_dir()]
+    night = [d for root in RES_ROOTS for d in (ROOT / root).glob("values-night*") if d.is_dir()]
     return {str(d.relative_to(ROOT)): [0] for d in night}
 
 
@@ -182,7 +245,7 @@ def section_header_heading(_: Check) -> dict[str, list[int]]:
     hits = {}
     # ScreenHeader nutzt den Titel der gemeinsamen Kopfzeile (HeaderTitle in PushHeader.kt).
     for name in ("SectionHeader", "PushHeader", "TextBlocks"):
-        path = SRC + f"ui/components/{name}.kt"
+        path = src_file(f"ui/components/{name}.kt")
         if "heading()" not in (ROOT / path).read_text(encoding="utf-8"):
             hits[path] = [0]
     return hits
@@ -193,7 +256,7 @@ def pane_title(_: Check) -> dict[str, list[int]]:
     Session-Overlay sind Bereiche mit paneTitle; TalkBack sagt sonst keinen Seitenwechsel an."""
     hits = {}
     for name in ("PushHeader", "ScreenHeader", "OverlayChrome"):
-        path = SRC + f"ui/components/{name}.kt"
+        path = src_file(f"ui/components/{name}.kt")
         if "paneTitle" not in (ROOT / path).read_text(encoding="utf-8"):
             hits[path] = [0]
     return hits
@@ -244,8 +307,9 @@ def ui_feature_import(check: Check) -> dict[str, list[int]]:
     """CODE-01: `ui/<feature>` importiert aus `ui/` nur theme, components, navigation und sich selbst."""
     hits: dict[str, list[int]] = {}
     for f in files_for(check.include, check.exclude):
-        feature = f[len(SRC + "ui/"):].split("/")[0]
-        if feature in UI_SHARED or "/" not in f[len(SRC + "ui/"):]:
+        under_ui = (src_rel(f) or "").removeprefix("ui/")
+        feature = under_ui.split("/")[0]
+        if feature in UI_SHARED or "/" not in under_ui:
             continue
         text = (ROOT / f).read_text(encoding="utf-8")
         for m in UI_FEATURE_IMPORT.finditer(text):
@@ -456,7 +520,7 @@ def code_lines(path: str) -> list[str]:
 
 def sec_privacy_link(_: Check) -> dict[str, list[int]]:
     """SEC-PRIV-05: Datenschutzerklärung existiert und ist im Über-Screen verlinkt."""
-    about = SRC + "ui/about/AboutScreen.kt"
+    about = src_file("ui/about/AboutScreen.kt")
     if not (ROOT / "docs/PRIVACY.md").is_file():
         return {"docs/PRIVACY.md": [0]}
     return {} if "blob/main/docs/PRIVACY.md" in read(about) else {about: [0]}
@@ -476,7 +540,7 @@ def sec_tls_config(_: Check) -> dict[str, list[int]]:
 def sec_download(_: Check) -> dict[str, list[int]]:
     """SEC-NET-02: jede Verbindung mit Timeouts und eigenem User-Agent (ohne Gerätedaten)."""
     hits: dict[str, list[int]] = {}
-    for f in files_for([JAVA + "*.kt"], []):
+    for f in files_for(java("*.kt"), []):
         code = "\n".join(code_lines(f))
         if "openConnection(" in code and not all(k in code for k in ("connectTimeout", "readTimeout", '"User-Agent"')):
             hits[f] = [0]
@@ -515,8 +579,9 @@ def sec_room(_: Check) -> dict[str, list[int]]:
     """SEC-STORE-03: Room-Schema exportiert und eingecheckt, keine destruktive Migration,
     DataStore mit corruptionHandler."""
     hits: dict[str, list[int]] = {}
-    present = set(files_for(["app/schemas/*.json"], []))
-    for f in files_for([JAVA + "*.kt"], []):
+    modules = gradle_modules()
+    present = set(files_for([f"{m}/schemas/*.json" for m in modules], []))
+    for f in files_for([f"{m}/src/main/java/*.kt" for m in modules], []):
         lines = code_lines(f)
         found = [i for i, line in enumerate(lines, 1) if "fallbackToDestructiveMigration" in line]
         code = "\n".join(lines)
@@ -524,7 +589,8 @@ def sec_room(_: Check) -> dict[str, list[int]]:
         if db:
             version = re.search(r"version\s*=\s*(\d+)", db.group(1))
             package = re.search(r"^package\s+([\w.]+)", code, re.M)
-            schema = f"app/schemas/{package.group(1) if package else ''}.{db.group(2)}/{version.group(1) if version else '?'}.json"
+            module = next((m for m in modules if f.startswith(m + "/src/")), "app")
+            schema = f"{module}/schemas/{package.group(1) if package else ''}.{db.group(2)}/{version.group(1) if version else '?'}.json"
             if not re.search(r"exportSchema\s*=\s*true", db.group(1)) or schema not in present:
                 found.append(code.count("\n", 0, db.start()) + 1)
         if "preferencesDataStore(" in code and "corruptionHandler" not in code:
@@ -641,91 +707,90 @@ def sec_actions(_: Check) -> dict[str, list[int]]:
     return hits
 
 
-SEC_JAVA = [JAVA + "*.kt", JAVA + "*.java"]
+SEC_JAVA = java("*.kt", "*.java")
 
 CHECKS: list[Check] = [
-    Check("color-source", "FARBE-01", [SRC + "*.kt"], [r"Color\(0x", r"\b(NeonMagenta|NeonCyan|DarkSurface|DarkBackground|OnNeon)\b"],
-          exclude=[SRC + "ui/theme/*"], skip_imports=True),
-    Check("color-source-res", "FARBE-01", [RES + "*.xml"], [r"#[0-9A-Fa-f]{6,8}\b"],
-          exclude=[RES + "values*/colors.xml", RES + "drawable*/ic_launcher_*", RES + "mipmap*/*", RES + "drawable*/ic_*.xml"]),
-    Check("color-source-icons", "FARBE-01", [RES + "drawable*/ic_*.xml"], [r"#(?!FF000000\b|FFFFFFFF\b)[0-9A-Fa-f]{6,8}\b"],
-          exclude=[RES + "drawable*/ic_launcher_*"]),
-    Check("alpha-literal", "FARBE-02", [SRC + "ui/*.kt", SRC + "MainActivity.kt"],
-          [r"alpha\s*=\s*(?:if\s*\([^)]*\)[^,)\n]*?)?\d*\.\d+f?"], exclude=[SRC + "ui/theme/*"]),
+    Check("color-source", "FARBE-01", src("*.kt"), [r"Color\(0x", r"\b(NeonMagenta|NeonCyan|DarkSurface|DarkBackground|OnNeon)\b"],
+          exclude=src("ui/theme/*"), skip_imports=True),
+    Check("color-source-res", "FARBE-01", res("*.xml"), [r"#[0-9A-Fa-f]{6,8}\b"],
+          exclude=res("values*/colors.xml", "drawable*/ic_launcher_*", "mipmap*/*", "drawable*/ic_*.xml")),
+    Check("color-source-icons", "FARBE-01", res("drawable*/ic_*.xml"), [r"#(?!FF000000\b|FFFFFFFF\b)[0-9A-Fa-f]{6,8}\b"],
+          exclude=res("drawable*/ic_launcher_*")),
+    Check("alpha-literal", "FARBE-02", src("ui/*.kt", "MainActivity.kt"),
+          [r"alpha\s*=\s*(?:if\s*\([^)]*\)[^,)\n]*?)?\d*\.\d+f?"], exclude=src("ui/theme/*")),
     Check("theme-tokens", "FARBE-06", [], custom=theme_tokens, scope="`ui/theme/`"),
-    Check("type-literal", "TYPO-01", [SRC + "*.kt"], [r"\b\d+(\.\d+)?f?\.sp\b|FontWeight\.|(fontSize|letterSpacing|lineHeight)\s*="],
-          exclude=[SRC + "ui/theme/*"], skip_imports=True),
-    Check("layout-literal", "LAYOUT-01", [SRC + "*.kt"], [r"\b([1-9]\d*|\d*\.\d+)f?\.dp\b", r"(RoundedCorner|CutCorner)Shape\(", r"\bDp\.Hairline\b"],
-          exclude=[SRC + "ui/theme/*"]),
-    Check("weight-nofill", "LAYOUT-03", [SRC + "ui/*.kt"], [r"weight\([^)]*fill\s*=\s*false"]),
-    Check("m3-size-const", "LAYOUT-04", [SRC + "*.kt"],
+    Check("type-literal", "TYPO-01", src("*.kt"), [r"\b\d+(\.\d+)?f?\.sp\b|FontWeight\.|(fontSize|letterSpacing|lineHeight)\s*="],
+          exclude=src("ui/theme/*"), skip_imports=True),
+    Check("layout-literal", "LAYOUT-01", src("*.kt"), [r"\b([1-9]\d*|\d*\.\d+)f?\.dp\b", r"(RoundedCorner|CutCorner)Shape\(", r"\bDp\.Hairline\b"],
+          exclude=src("ui/theme/*")),
+    Check("weight-nofill", "LAYOUT-03", src("ui/*.kt"), [r"weight\([^)]*fill\s*=\s*false"]),
+    Check("m3-size-const", "LAYOUT-04", src("*.kt"),
           [r"\b(ButtonDefaults\.(MinHeight|MinWidth|IconSize)|FilterChipDefaults\.Height|SwitchDefaults\.IconSize|SegmentedButtonDefaults\.IconSize)\b"],
-          exclude=[SRC + "ui/theme/*"], skip_imports=True),
-    Check("control-scale", "LAYOUT-04", [SRC + "ui/*.kt", SRC + "MainActivity.kt"], [r"\.scale\(|\bscale[XY]\s*="],
-          exclude=[SRC + "ui/theme/*"]),
-    Check("touch-order", "LAYOUT-04", [SRC + "ui/*.kt"],
+          exclude=src("ui/theme/*"), skip_imports=True),
+    Check("control-scale", "LAYOUT-04", src("ui/*.kt", "MainActivity.kt"), [r"\.scale\(|\bscale[XY]\s*="],
+          exclude=src("ui/theme/*")),
+    Check("touch-order", "LAYOUT-04", src("ui/*.kt"),
           [r"\.(size|height|width|requiredSize|requiredHeight|requiredWidth)\((?:[^()]|\([^()]*\))*\)\s*\.minimumInteractiveComponentSize\(\)"],
           multiline=True),
-    Check("control-direct", "LAYOUT-04", [SRC + "ui/*.kt", SRC + "MainActivity.kt"],
+    Check("control-direct", "LAYOUT-04", src("ui/*.kt", "MainActivity.kt"),
           [r"(?<![\w.])(Button|TextButton|FilledTonalButton|OutlinedButton|ElevatedButton|IconButton|FilledTonalIconButton|FilledIconButton|"
            r"OutlinedIconButton|FilterChip|InputChip|SegmentedButton|Switch|RadioButton|Checkbox|Slider)\("],
-          exclude=[SRC + "ui/components/*"], skip_imports=True),
-    Check("platform-override", "LAYOUT-03", [SRC + "*.kt", MANIFEST],
+          exclude=src("ui/components/*"), skip_imports=True),
+    Check("platform-override", "LAYOUT-03", src("*.kt") + MANIFESTS,
           [r"screenOrientation|requestedOrientation", r"LocalMinimumInteractiveComponentSize\s+provides"]),
-    Check("dark-only", "PRIN-01", [SRC + "*.kt", RES + "*.xml"],
+    Check("dark-only", "PRIN-01", src("*.kt") + res("*.xml"),
           [r"Theme\.Material\.Light|DayNight|lightColorScheme|dynamic(Dark|Light)ColorScheme|enableEdgeToEdge\(\s*\)"], skip_imports=True),
     Check("dark-only-dirs", "PRIN-01", [], custom=dark_only_dirs, scope="`res/values-night*/`"),
-    Check("neon-fill", "PRIN-02", [SRC + "ui/*.kt", SRC + "MainActivity.kt"],
+    Check("neon-fill", "PRIN-02", src("ui/*.kt", "MainActivity.kt"),
           [r"(?s)(?<![A-Za-z])Button\(.*(?<![A-Za-z])Button\(",
            r"containerColor\s*=\s*(MaterialTheme\.colorScheme\.(primary|secondary|tertiary)\b|Neon\w+)"],
-          exclude=[SRC + "ui/components/*"], multiline=True, per_file=True),
-    Check("no-fab-toast", "PRIN-03", [SRC + "*.kt"], [r"FloatingActionButton|Toast\.|Snackbar"], skip_imports=True),
-    Check("card-style", "KOMP-02", [SRC + "ui/*.kt", SRC + "MainActivity.kt"],
+          exclude=src("ui/components/*"), multiline=True, per_file=True),
+    Check("no-fab-toast", "PRIN-03", src("*.kt"), [r"FloatingActionButton|Toast\.|Snackbar"], skip_imports=True),
+    Check("card-style", "KOMP-02", src("ui/*.kt", "MainActivity.kt"),
           [r"Card\((?:(?!\)\s*\{)[\s\S])*?\.clickable", r"HorizontalDivider\((?!(?:[^()]|\([^()]*\))*?color\s*=\s*DividerSubtle\b)"], multiline=True),
-    Check("exception-message-ui", "MUSTER-04", [SRC + "ui/*.kt", SRC + "cue/tts/*.kt"],
+    Check("exception-message-ui", "MUSTER-04", src("ui/*.kt", "cue/tts/*.kt"),
           [r"\b(e|it|t|ex|err|error|throwable)\.message\b"], level="SOLL"),
-    Check("icon-source", "ICON-01", ["*.kts", "gradle/*.toml", SRC + "*.kt"],
+    Check("icon-source", "ICON-01", ["*.kts", "gradle/*.toml"] + src("*.kt"),
           [r"material-icons-extended", r"Icons\.(Outlined|Rounded|Sharp|TwoTone)\.", r'Text\(\s*(text\s*=\s*)?"\s*[−+›→‹←]\s*"'],
           multiline=True, skip_imports=True),
-    Check("cd-style", "ICON-02", [SRC + "*.kt"],
+    Check("cd-style", "ICON-02", src("*.kt"),
           [r"IconButton\([^)]*semantics\s*\{\s*contentDescription", r"contentDescription\s*=\s*null(?!.*//\s*dekorativ:)"]),
-    Check("motion-literal", "MOTION-04", [SRC + "ui/*.kt", SRC + "MainActivity.kt"],
+    Check("motion-literal", "MOTION-04", src("ui/*.kt", "MainActivity.kt"),
           [r"tween\(\s*(durationMillis\s*=\s*)?\d", r"val\s+\w*(dur|Duration|Ms|Millis)\w*\s*=\s*\d"],
-          exclude=[SRC + "ui/theme/*"], level="SOLL"),
-    Check("motion-literal-delay", "MOTION-04", [SRC + "ui/components/*.kt"], [r"delay\(\s*\d"], level="SOLL"),
-    Check("player-in-composable", "AUDIO-04", [SRC + "ui/*.kt"], [r"remember\s*\{\s*(Haptic|ToneCue|Continuous)\w*Player\("]),
+          exclude=src("ui/theme/*"), level="SOLL"),
+    Check("motion-literal-delay", "MOTION-04", src("ui/components/*.kt"), [r"delay\(\s*\d"], level="SOLL"),
+    Check("player-in-composable", "AUDIO-04", src("ui/*.kt"), [r"remember\s*\{\s*(Haptic|ToneCue|Continuous)\w*Player\("]),
     # Über die ganze Datei mit Klammerausgleich: role darf in einer Folgezeile stehen, auch nach
     # Argumenten mit eigenen Klammern wie remember { MutableInteractionSource() }.
     # Ebenso M3 Surface(onClick): Es setzt keine Rolle; sie kommt per semantics { role = … } dazu.
-    Check("semantics-required", "A11Y-01", [SRC + "ui/*.kt"],
+    Check("semantics-required", "A11Y-01", src("ui/*.kt"),
           [r"\.clickable\s*(?:\((?!(?:[^()]|\([^()]*\))*?\brole\s*=)|\{)",
            r"(?<![\w.])Surface\((?=(?:[^()]|\([^()]*\))*?\bonClick\s*=)(?!(?:[^()]|\([^()]*\))*?\brole\s*=)"],
           multiline=True),
     Check("semantics-heading", "A11Y-01", [], custom=section_header_heading, scope="`ui/components/` (SectionHeader, PushHeader, TextBlocks)"),
     Check("pane-title", "A11Y-07", [], custom=pane_title, scope="`ui/components/` (PushHeader, ScreenHeader, OverlayChrome)"),
-    Check("a11y-ratchet", "A11Y-02", [SRC + "ui/*.kt"], [r"clearAndSetSemantics", r"indication\s*=\s*null"], skip_imports=True),
-    Check("switch-unlabeled", "A11Y-03", [SRC + "ui/*.kt"],
+    Check("a11y-ratchet", "A11Y-02", src("ui/*.kt"), [r"clearAndSetSemantics", r"indication\s*=\s*null"], skip_imports=True),
+    Check("switch-unlabeled", "A11Y-03", src("ui/*.kt"),
           [r"\bSwitch\((?:[^()]|\([^()]*\))*?onCheckedChange\s*=(?!\s*null)"], multiline=True),
-    Check("ui-literal", "TEXT-01", [SRC + "ui/*.kt"], custom=ui_literal),
+    Check("ui-literal", "TEXT-01", src("ui/*.kt"), custom=ui_literal),
     # Köpfe weiß (FARBE-07): Kopf- und Kartentitel bekommen keine Farbe; nur NavCard färbt über headingColor.
-    Check("head-color", "FARBE-07", [SRC + "ui/*.kt"],
+    Check("head-color", "FARBE-07", src("ui/*.kt"),
           [r"(?<![\w.])(SectionHeader|CollapsibleSection|GroupLabel|CardTitle|CardHeader|ExpanderSection|ExpanderCard)\((?:[^()]|\([^()]*\))*?\b(color|titleColor)\s*=(?!\s*titleColor\b)"],
-          exclude=[SRC + "ui/components/SectionHeader.kt", SRC + "ui/components/TextBlocks.kt", SRC + "ui/components/CardHeader.kt",
-                   SRC + "ui/components/ExpanderSection.kt", SRC + "ui/components/NavCard.kt", SRC + "ui/home/*.kt"],
+          exclude=src("ui/components/SectionHeader.kt", "ui/components/TextBlocks.kt", "ui/components/CardHeader.kt", "ui/components/ExpanderSection.kt", "ui/components/NavCard.kt", "ui/home/*.kt"),
           multiline=True),
     # Auswahl ohne Häkchen (A11Y-03): kein Icon an Segment oder Chip, kein Check-Icon.
-    Check("no-check-icon", "A11Y-03", [SRC + "ui/*.kt"],
+    Check("no-check-icon", "A11Y-03", src("ui/*.kt"),
           [r"(?<![\w.])(SegmentedButton|FilterChip|SuggestionChip|InputChip)\((?:[^()]|\([^()]*\))*?\bicon\s*=(?!\s*(?:\{\s*\}|null))",
            r"Icons\.(Filled|Default)\.Check\b"],
           multiline=True, skip_imports=True),
     # Layout-Grammatik (§4.5): Overlays nur in der Titelzeile einer Karte (CardHeader).
-    Check("anatomy-overlay", "KOMP-02", [SRC + "ui/*.kt"], [r"\.align\(\s*Alignment\.(TopEnd|TopStart|BottomEnd|BottomStart)\s*\)"],
-          exclude=[SRC + "ui/components/CardHeader.kt"]),
+    Check("anatomy-overlay", "KOMP-02", src("ui/*.kt"), [r"\.align\(\s*Alignment\.(TopEnd|TopStart|BottomEnd|BottomStart)\s*\)"],
+          exclude=src("ui/components/CardHeader.kt")),
     # Bottom Sheet (MUSTER-11): Gerüst nur über AppBottomSheet, damit die Anatomie an einer Stelle lebt;
     # auch der Zustand – geschlossen vor einer Aktion wird nur über AppBottomSheetScope.closeThen.
-    Check("sheet-direct", "MUSTER-11", [SRC + "ui/*.kt"], [r"(?<![\w.])ModalBottomSheet\(", r"(?<![\w.])rememberModalBottomSheetState\("],
-          exclude=[SRC + "ui/components/AppBottomSheet.kt"], skip_imports=True),
-    Check("catalog-sync", "KOMP-01", [SRC + "ui/components/*.kt"], custom=catalog_sync, fixture=catalog_fixture),
+    Check("sheet-direct", "MUSTER-11", src("ui/*.kt"), [r"(?<![\w.])ModalBottomSheet\(", r"(?<![\w.])rememberModalBottomSheetState\("],
+          exclude=src("ui/components/AppBottomSheet.kt"), skip_imports=True),
+    Check("catalog-sync", "KOMP-01", src("ui/components/*.kt"), custom=catalog_sync, fixture=catalog_fixture),
     # Doku-Lint (§0): Regelzellen (dritte Spalte jeder Zeile mit ID) höchstens 400 Zeichen; Spezifikation und
     # Historie wandern aus. Ein maskiertes `\|` gehört zur Zelle und beendet den Treffer nicht.
     Check("rule-length", "§0", ["docs/STYLEGUIDE.md", "docs/SECURITY.md", "docs/PROCESS.md", "docs/BACKLOG.md"],
@@ -733,62 +798,62 @@ CHECKS: list[Check] = [
     Check("check-table", "§13.3", [], custom=check_table, fixture=check_table_fixture, scope="`docs/CHECKS.md`"),
     Check("version-sync", "PROZ-05", [], custom=version_sync, fixture=version_fixture,
           scope="`app/build.gradle.kts`, Stand-Zeilen, `docs/release-notes/`, `fastlane/…/changelogs/`"),
-    Check("locale", "TEXT-03", [SRC + "ui/*.kt"], [r"Locale\.(getDefault|GERMAN|GERMANY)\b|SimpleDateFormat"], skip_imports=True),
+    Check("locale", "TEXT-03", src("ui/*.kt"), [r"Locale\.(getDefault|GERMAN|GERMANY)\b|SimpleDateFormat"], skip_imports=True),
     Check("locale-config", "TEXT-03", [], custom=locale_config),
-    Check("typo-chars-strings", "TEXT-10", [RES + "values*/strings.xml"], [r"„[^“<]*\"", r"\\'", r"”", r"—", r"~"]),
-    Check("typo-chars-src", "TEXT-10", [SRC + "*.kt"], [r'\\"', r"”"]),
+    Check("typo-chars-strings", "TEXT-10", res("values*/strings.xml"), [r"„[^“<]*\"", r"\\'", r"”", r"—", r"~"]),
+    Check("typo-chars-src", "TEXT-10", src("*.kt"), [r'\\"', r"”"]),
     # „~“ nur innerhalb eines String-Literals (gerade Zahl von " davor, dann ein offenes "):
     # Code-Kommentare hinter einer Anweisung („repeat = 60, // ~10 min“) bleiben erlaubt.
-    Check("typo-chars-content", "TEXT-10", [SRC + "data/*.kt", SRC + "domain/*.kt"],
+    Check("typo-chars-content", "TEXT-10", src("data/*.kt", "domain/*.kt"),
           [r"—", r'^(?:[^"\n]*"[^"\n]*")*[^"\n]*"[^"\n]*~']),
-    Check("layer-import-domain", "CODE-01", [SRC + "domain/*.kt"], [r"^import app\.atemkraft\.(?!domain\b)"]),
+    Check("layer-import-domain", "CODE-01", src("domain/*.kt"), [r"^import app\.atemkraft\.(?!domain\b)"]),
     # domain/ soll als KMP-commonMain übersetzbar bleiben (docs/IOS_PLAN.md §4): keine JVM-APIs; der
     # einzige offene Fall (Normalizer der Suche) ist als expect/actual-Kandidat dokumentiert.
-    Check("domain-platform", "CODE-01", [SRC + "domain/*.kt"],
+    Check("domain-platform", "CODE-01", src("domain/*.kt"),
           [r"^import java\.(?!text\.Normalizer$)", r"\bjavaClass\b", r"\.format\(", r"\bLocale\b", r"\b(Math|System|Character)\."]),
-    Check("layer-import-data", "CODE-01", [SRC + "data/*.kt"], [r"^import app\.atemkraft\.(ui|cue|playback)\b"]),
-    Check("layer-import-cue", "CODE-01", [SRC + "cue/*.kt"], [r"^import app\.atemkraft\.(?!(cue|domain)\b|(BuildConfig|R)$)"]),
-    Check("layer-import-components", "CODE-01", [SRC + "ui/components/*.kt"], [r"^import app\.atemkraft\.ui\.(?!theme\b|components\b|navigation\.(LocalTabBarState|TabBarState)\b)"]),
-    Check("layer-import-playback", "CODE-01", [SRC + "playback/*.kt"], [r"^import app\.atemkraft\.ui\b"]),
+    Check("layer-import-data", "CODE-01", src("data/*.kt"), [r"^import app\.atemkraft\.(ui|cue|playback)\b"]),
+    Check("layer-import-cue", "CODE-01", src("cue/*.kt"), [r"^import app\.atemkraft\.(?!(cue|domain)\b|(BuildConfig|R)$)"]),
+    Check("layer-import-components", "CODE-01", src("ui/components/*.kt"), [r"^import app\.atemkraft\.ui\.(?!theme\b|components\b|navigation\.(LocalTabBarState|TabBarState)\b)"]),
+    Check("layer-import-playback", "CODE-01", src("playback/*.kt"), [r"^import app\.atemkraft\.ui\b"]),
     # Das Wurzelpaket (Application, Container, Activity, NavGraph) steckt alles zusammen; nur es selbst
     # kennt seine Klassen, die Schichten darunter sehen davon nur BuildConfig und R.
-    Check("layer-import-root", "CODE-01", [SRC + "data/*.kt", SRC + "playback/*.kt", SRC + "ui/*.kt"],
+    Check("layer-import-root", "CODE-01", src("data/*.kt", "playback/*.kt", "ui/*.kt"),
           [r"^import app\.atemkraft\.(?!(BuildConfig|R)$)[A-Z]\w*$"]),
     # State-Holder (CODE-02): Repositories, Controller und Scopes nur in ViewModels, Destinations und
     # dem Export/Import-Holder; Screens bekommen Werte und Lambdas.
-    Check("ui-state-holder", "CODE-02", [SRC + "ui/*.kt"],
+    Check("ui-state-holder", "CODE-02", src("ui/*.kt"),
           [r"^import app\.atemkraft\.data\.\w*Repository$", r"^import app\.atemkraft\.playback\.\w*Controller$",
            r"^import kotlinx\.coroutines\.CoroutineScope$"],
-          exclude=[SRC + "ui/*Destination.kt", SRC + "ui/*ViewModel.kt", SRC + "ui/settings/PatternTransfer.kt"]),
-    Check("screen-params", "CODE-02", [SRC + "ui/*.kt"], custom=screen_params),
-    Check("ui-feature-import", "CODE-01", [SRC + "ui/*.kt"], custom=ui_feature_import),
-    Check("ordinal-persist", "CODE-05", [SRC + "data/*.kt"], [r"\.ordinal\b"]),
-    Check("todo-unlinked", "CODE-06", [SRC + "*.kt"], [r"//\s*TODO(?!\((S|A)-\d+\))"], skip_comments=False),
+          exclude=src("ui/*Destination.kt", "ui/*ViewModel.kt", "ui/settings/PatternTransfer.kt")),
+    Check("screen-params", "CODE-02", src("ui/*.kt"), custom=screen_params),
+    Check("ui-feature-import", "CODE-01", src("ui/*.kt"), custom=ui_feature_import),
+    Check("ordinal-persist", "CODE-05", src("data/*.kt"), [r"\.ordinal\b"]),
+    Check("todo-unlinked", "CODE-06", src("*.kt"), [r"//\s*TODO(?!\((S|A)-\d+\))"], skip_comments=False),
     # Leistung (PERF-01): Datenbank auf dem Main-Thread und blockierendes Warten frieren die UI ein.
-    Check("perf-main", "PERF-01", [JAVA + "*.kt"], [r"\ballowMainThreadQueries\b", r"\brunBlocking\b"], skip_imports=True, level="SOLL"),
+    Check("perf-main", "PERF-01", java("*.kt"), [r"\ballowMainThreadQueries\b", r"\brunBlocking\b"], skip_imports=True, level="SOLL"),
     # Sicherheit (docs/SECURITY.md, Automatische Prüfung): Null-Toleranz, ohne Baseline.
     Check("sec-deny-deps", "SEC-PRIV-01", ["gradle/libs.versions.toml", "*.gradle.kts"],
           [r"(?i)firebase|crashlytics|play-services|\bgms\b|admob|analytics|sentry|bugsnag|appcenter|facebook"], baseline=False),
     Check("sec-net-endpoints", "SEC-PRIV-02", SEC_JAVA, [r"https?://"],
-          exclude=[SRC + "domain/VoiceCatalog.kt", SRC + "ui/about/AboutScreen.kt"], baseline=False),
+          exclude=src("domain/VoiceCatalog.kt", "ui/about/AboutScreen.kt"), baseline=False),
     Check("sec-net-client", "SEC-NET-02", SEC_JAVA, [r"openConnection\(|\bSocket\(|\bokhttp|\bretrofit|\bktor\b"],
-          exclude=[SRC + "cue/tts/VoiceModelManager.kt"], baseline=False),
+          exclude=src("cue/tts/VoiceModelManager.kt"), baseline=False),
     Check("sec-device-leaks", "SEC-PRIV-03", SEC_JAVA,
           [r"ANDROID_ID|AdvertisingIdClient|getDeviceId|getImei|Build\.SERIAL",
            r"\bLog\.[vdiwe]\(|\bprintln\(|printStackTrace\(|\bTimber\.", r"ClipboardManager|setPrimaryClip"], baseline=False),
     Check("sec-privacy-link", "SEC-PRIV-05", [], custom=sec_privacy_link, baseline=False, scope="`docs/PRIVACY.md`, `ui/about/AboutScreen.kt`"),
     Check("sec-wakelock", "SEC-PERM-02", SEC_JAVA,
           [r"newWakeLock\((?!\s*(PowerManager\.)?PARTIAL_WAKE_LOCK)", r"\bacquire\(\s*\)"], baseline=False),
-    Check("sec-tls", "SEC-NET-01", ["app/src/main/*.kt", "app/src/main/*.java", "app/src/main/*.xml"],
+    Check("sec-tls", "SEC-NET-01", main("*.kt", "*.java", "*.xml"),
           [r"http://(?!schemas\.android\.com)", r"X509TrustManager|HostnameVerifier|SSLSocketFactory|setDefaultSSL"],
-          exclude=["app/src/main/assets/licenses/*"], baseline=False),
+          exclude=main("assets/licenses/*"), baseline=False),
     Check("sec-tls-config", "SEC-NET-01", [], custom=sec_tls_config, baseline=False, scope="`res/xml/network_security_config.xml`, Manifest"),
     Check("sec-download", "SEC-NET-02", [], custom=sec_download, baseline=False, scope="`java/`"),
-    Check("sec-components", "SEC-PLAT-01", SEC_JAVA + [MANIFEST],
+    Check("sec-components", "SEC-PLAT-01", SEC_JAVA + MANIFESTS,
           [r"<receiver\b", r"(?<!un)registerReceiver\((?!.*RECEIVER_NOT_EXPORTED)"], baseline=False),
-    Check("sec-intents", "SEC-PLAT-02", SEC_JAVA + [MANIFEST],
+    Check("sec-intents", "SEC-PLAT-02", SEC_JAVA + MANIFESTS,
           [r"\bintent\.(data|extras)\b|\bget\w*Extra\(", r"<data\s", r"FLAG_MUTABLE(?!.*//\s*mutable:)"], baseline=False),
-    Check("sec-no-dyncode", "SEC-PLAT-03", SEC_JAVA + [RES + "*.xml"],
+    Check("sec-no-dyncode", "SEC-PLAT-03", SEC_JAVA + res("*.xml"),
           [r"\b(WebView|DexClassLoader|PathClassLoader|InMemoryDexClassLoader)\b|System\.load\("], baseline=False),
     Check("sec-storage", "SEC-STORE-01", SEC_JAVA, [r"getExternal\w*Dir|getExternalStorage|MediaStore|MODE_WORLD_"], baseline=False),
     Check("sec-backup", "SEC-STORE-02", [], custom=sec_backup, baseline=False, scope="Manifest, `res/xml/backup_rules.xml`, `data_extraction_rules.xml`"),
@@ -1016,9 +1081,10 @@ def commit_msg(path: str) -> int:
     return 1
 
 
+SRC_ANY = "(?:" + "|".join(re.escape(root) for root in SRC_ROOTS) + ")"
 API_DIFF = re.compile(
-    rf"^diff --git a/{re.escape(SRC)}ui/theme/[^\n]*\n(?:(?!diff --git)[^\n]*\n)*?[+-]\s*(const\s+)?val\s"
-    rf"|^diff --git a/{re.escape(SRC)}ui/components/[^\n]*\n(?:(?!diff --git)[^\n]*\n)*?[+-]\s*(@Composable\s+)?fun\s",
+    rf"^diff --git a/{SRC_ANY}ui/theme/[^\n]*\n(?:(?!diff --git)[^\n]*\n)*?[+-]\s*(const\s+)?val\s"
+    rf"|^diff --git a/{SRC_ANY}ui/components/[^\n]*\n(?:(?!diff --git)[^\n]*\n)*?[+-]\s*(@Composable\s+)?fun\s",
     re.M,
 )
 
