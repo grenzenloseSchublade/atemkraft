@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -65,5 +67,18 @@ class SettingsMigrationTest {
         assertNull(prefs[intPreferencesKey("tone_volume")])
         val now = settings.cueSettings.first()
         assertEquals(Triple(SoundMode.CONTINUOUS, TransitionEmphasis.STRONG, ToneVolume.LOUD), Triple(now.soundMode, now.transition, now.volume))
+    }
+
+    @Test
+    fun `Serie ist ab Werk aus, eine gespeicherte Wahl bleibt`() = runBlocking {
+        val store = PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "streak.preferences_pb") }
+        val settings = SettingsRepository(store)
+        // Nie gewählt (auch jede Installation vor 2.12 ohne eigene Wahl): keine Serie (AB-25, F-12).
+        assertFalse(settings.showStreak.first())
+        // Wer sie unter 2.11 selbst angeschaltet hat, behält sie; ebenso eine abgeschaltete.
+        store.edit { it[booleanPreferencesKey("show_streak")] = true }
+        assertTrue(settings.showStreak.first())
+        settings.setShowStreak(false)
+        assertFalse(settings.showStreak.first())
     }
 }

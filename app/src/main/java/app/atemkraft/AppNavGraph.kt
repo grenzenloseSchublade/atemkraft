@@ -134,7 +134,8 @@ internal fun rememberGraphState(container: AppContainer): GraphState {
     // Bis DataStore antwortet, gilt die Karte als weggeklickt: Wer sie schon geschlossen hat, sieht
     // sie beim Start nicht kurz aufblitzen; beim ersten Start erscheint sie einen Augenblick später.
     val welcome = settings.welcomeDismissed.collectAsStateWithLifecycle(initialValue = true)
-    val streak = settings.showStreak.collectAsStateWithLifecycle(initialValue = true)
+    // Ab Werk aus (AB-25): Bis DataStore antwortet, blitzt keine Serie auf.
+    val streak = settings.showStreak.collectAsStateWithLifecycle(initialValue = false)
     val weeksOpen = settings.historyWeeksOpen.collectAsStateWithLifecycle(initialValue = false)
     val collection = settings.ownCollection.collectAsStateWithLifecycle(initialValue = OwnCollection.CREATIONS)
     return remember(safety, marked, log, meditationConfig, speech, gong, welcome, streak, weeksOpen, collection) {

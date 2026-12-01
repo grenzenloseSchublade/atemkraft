@@ -125,7 +125,7 @@ fun LogbookScreen(
     onBack: () -> Unit,
     today: LocalDate = LocalDate.now(),
     actions: LogbookActions = LogbookActions(),
-    showStreak: Boolean = true,
+    showStreak: Boolean = false,
     weeksOpen: Boolean = false,
     onWeeksOpenChange: (Boolean) -> Unit = {},
 ) {
@@ -179,7 +179,7 @@ fun LogbookScreen(
 internal fun LogStatsCard(
     entries: List<SessionLogEntry>,
     today: LocalDate = LocalDate.now(),
-    showStreak: Boolean = true,
+    showStreak: Boolean = false,
     weeksOpen: Boolean = false,
     onWeeksOpenChange: (Boolean) -> Unit = {},
 ) {

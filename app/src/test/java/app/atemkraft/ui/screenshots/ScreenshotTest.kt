@@ -352,6 +352,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             entries = logEntries(),
             onBack = {},
             today = DAY,
+            // Serie angeschaltet (ab Werk aus): die längste Kopfzeile der Statistik bleibt geprüft.
+            showStreak = true,
             actions = LogbookActions(canOpen = { id -> BuiltInExercises.all.any { it.id == id } }, onSetFeeling = { _, _ -> }, onDeleteEntry = {}),
         )
     }
