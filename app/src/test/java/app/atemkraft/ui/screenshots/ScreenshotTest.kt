@@ -44,6 +44,7 @@ import app.atemkraft.domain.GeneratedExercises
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.OwnCollection
+import app.atemkraft.domain.PatternTexts
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
@@ -421,6 +422,26 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             compose.waitForIdle()
             compose.onNodeWithText(app.getString(R.string.home_create_title)).assertExists()
         }) { BreatheTab() }
+    }
+
+    /**
+     * Gespeichertes Muster des Tages: Der erste Tipp auf ◉ nimmt es nicht heraus, sondern morpht in
+     * den Bestätigungszustand (MUSTER-05, F-03) – vorher löschte er das Muster samt Anpassungen.
+     */
+    @Test
+    fun dailyPatternSheetUnsave() {
+        val changes = mutableListOf<Boolean>()
+        snap("01_atmen_tagesmuster_entfernen", tab = Tab.ATMEN, screen = true, prepare = {
+            compose.onNodeWithContentDescription(app.getString(R.string.home_daily_pattern), substring = true).performClick()
+            compose.waitForIdle()
+            // Mit Fokus fällt die Bestätigung nicht nach 4 s zurück (Tastatur, D-Pad) – sonst liefe die Uhr des Tests sie ab.
+            val mark = compose.onNodeWithContentDescription(app.getString(R.string.cd_pattern_save))
+            mark.performSemanticsAction(SemanticsActions.RequestFocus)
+            mark.performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription(app.getString(R.string.cd_delete_confirm, PatternTexts.savedDailyName(daily.spec))).assertExists()
+            assertTrue("Der erste Tipp darf nichts herausnehmen", changes.isEmpty())
+        }) { BreatheTab(dailySaved = true, onDailySavedChange = { changes += it }) }
     }
 
     /**
