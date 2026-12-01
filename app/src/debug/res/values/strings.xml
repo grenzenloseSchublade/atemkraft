@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Nur im Debug-Build: eigener Name, damit die Debug-App (app.atemkraft.debug) neben der
-     Release-App auf dem Gerät zu unterscheiden ist. -->
+     Release-App auf dem Gerät zu unterscheiden ist. Sie ist die Vorschau des Neubaus v3.0
+     (docs/spec/v3-migration.md). -->
 <resources>
-    <string name="app_name">Atemkraft Debug</string>
+    <string name="app_name">Atemkraft 3 (Vorschau)</string>
 </resources>

@@ -52,6 +52,10 @@ android {
         versionCode = 44
         versionName = "2.11.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Schalter der neuen Oberfläche (Neubau v3.0, docs/spec/v3-migration.md): Hinter ihm wächst ab
+        // Phase 4 ein zweiter NavHost neben der alten Oberfläche. Ab Werk aus, im Debug-Build bis Phase 4
+        // Seiten liefert, im Release bis zur Umschaltung in Phase 5.
+        buildConfigField("boolean", "V3_UI", "false")
 
         // Nur echte Geräte-ABIs mitliefern (sherpa-onnx-AAR enthält auch x86/x86_64 für Emulatoren).
         // Spart ~2/3 der Native-Libs-Größe; arm64 deckt fast alle modernen Geräte, arm32 die alten.
