@@ -226,6 +226,19 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
                 today = DAY,
             )
         }
+        // Leer und „Eigene Kreationen“ gewählt: Der Reiter schaltet um, „+ Neu“ ist erreichbar (SB-01, F-02).
+        snap("13_eigene_leer_kreationen", tab = Tab.EIGENE, prepare = {
+            compose.onNodeWithText(app.getString(R.string.own_creations)).performClick()
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription(app.getString(R.string.own_new_pattern)).assertExists()
+        }) {
+            OwnPatternsScreen(
+                savedPatterns = emptyList(),
+                actions = OwnActions(onNewPattern = {}, onSelect = {}, onDeletePattern = {}, onOpenSettings = {}),
+                history = OwnHistory(first = BuiltInExercises.all.first { it.id == "resonanz" }),
+                today = DAY,
+            )
+        }
         snap("03_meditation_fein", tab = Tab.MEDITATION, noScroll = true, measure = { meditationRing("03_meditation_fein") }, prepare = {
             // Die Mitte ist klickbar und meldet ihren Zustand als „Feinwahl aus“.
             val closed = app.getString(R.string.meditation_dial_fine_off)
