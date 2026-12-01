@@ -73,6 +73,10 @@ import java.util.concurrent.ConcurrentHashMap
  * wenn [safety] es verlangt; die Bestätigung meldet [onConfirmedSafety] (Schlüssel aus Übung und
  * Folge). [cueSettings] und [otherAudioActive] (Atem-Übung oder
  * Meditation läuft, auch minimiert) steuern den Ton der Vorschau.
+ *
+ * Entwürfe (F-01): [onState] meldet den Zustand, sobald er steht – der Aufrufer fragt damit nach,
+ * bevor ein Re-Tap oder das Ende der Activity einen ungespeicherten Entwurf verwerfen würde. [restored]
+ * liefert einen solchen Entwurf zum Weiterbearbeiten (nur ohne [patternId]); null = keiner.
  */
 @Composable
 internal fun PatternEditorDestination(
@@ -90,9 +94,12 @@ internal fun PatternEditorDestination(
     safety: SafetySettings = SafetySettings(),
     onConfirmedSafety: (key: String) -> Unit = {},
     silence: EditorSilenceSource = EditorSilenceSource(),
+    onState: (PatternEditorState) -> Unit = {},
+    restored: (() -> PatternEditorState?)? = null,
 ) {
     val missing by rememberUpdatedState(onMissing)
     val start by rememberUpdatedState(onStart)
+    val report by rememberUpdatedState(onState)
     val editor: @Composable (PatternEditorState) -> Unit = { state ->
         // Bestehendes Muster: ausstehende Änderungen schreiben (nicht anlegen).
         val flush: () -> Unit = {
@@ -100,6 +107,7 @@ internal fun PatternEditorDestination(
         }
         AutoSave(state, flush)
         AdoptCreated(state)
+        LaunchedEffect(state) { report(state) }
         val editorSilence = rememberEditorSilence(state, silence)
         PatternEditorScreen(
             state = state,
@@ -137,7 +145,7 @@ internal fun PatternEditorDestination(
 
     if (patternId == null) {
         val state = rememberPatternEditorState(fromDaily) { prefix ->
-            if (fromDaily) PatternEditorState.fromDaily(prefix, dailySpec()) else PatternEditorState.new(prefix)
+            restored?.invoke() ?: if (fromDaily) PatternEditorState.fromDaily(prefix, dailySpec()) else PatternEditorState.new(prefix)
         }
         editor(state)
         return

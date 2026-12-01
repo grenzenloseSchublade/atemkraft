@@ -318,6 +318,7 @@ internal fun NavGraphBuilder.appGraph(
     }
     pushComposable<PatternEditorRoute> { entry ->
         val route = entry.toRoute<PatternEditorRoute>()
+        val drafts = container.editorDrafts
         PatternEditorDestination(
             patternId = route.patternId,
             fromDaily = route.fromDaily,
@@ -328,7 +329,11 @@ internal fun NavGraphBuilder.appGraph(
             // probieren, nachstellen, noch einmal probieren.
             onStart = playback::startBreath,
             onOpenLore = openLore,
-            onBack = back,
+            // Bewusst verlassen: Der Entwurf ist entschieden oder unverändert (F-01).
+            onBack = {
+                drafts.release(entry.id)
+                back()
+            },
             // Muster gelöscht: zurück, nur solange der Editor oben liegt (CODE-05).
             onMissing = { navController.popIfTop(entry) },
             // Vorschau-Ton mit den Klängen der App, still neben einer laufenden Übung.
@@ -345,6 +350,9 @@ internal fun NavGraphBuilder.appGraph(
             onConfirmedSafety = { key ->
                 scope.launch { settings.acknowledgeSafety(key) }
             },
+            // Re-Tap und Ende der Activity fragen nach, statt einen Entwurf still zu verwerfen (F-01).
+            onState = { drafts.track(entry.id, it) },
+            restored = drafts::takeReopened.takeIf { route.restoreDraft },
         )
     }
     pushComposable<SettingsRoute> { entry ->

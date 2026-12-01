@@ -65,6 +65,9 @@ class AppContainer(context: Context) {
     val exerciseRepository: ExerciseRepository = ExerciseRepository(savedPatternsRepository)
     val logbookRepository: LogbookRepository = LogbookRepository(database.logbookDao())
 
+    /** Offene Entwürfe des Muster-Editors, nur im Speicher (F-01): Re-Tap und Shortcut fragen nach. */
+    internal val editorDrafts: EditorDrafts = EditorDrafts()
+
     /** Katalog neuronaler Stimmen (Download/Verwaltung); Modelle werden bei Bedarf nachgeladen. */
     val voiceModelManager: VoiceModelManager = VoiceModelManager(context)
 

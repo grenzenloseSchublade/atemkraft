@@ -98,9 +98,17 @@ data class DetailRoute(val exerciseId: String, val minutes: Int? = null)
  * [daily] trägt die Zahlen genau des Tagesmusters, das die Detailseite zeigt ([of]): Die
  * Detailseite löst es einmal auf, über Mitternacht oder nach „Neu generieren“ wäre ein erneutes
  * Nachschlagen im Editor ein anderes Muster. Fehlt es (alte Route), gilt das aktuelle Tagesmuster.
+ *
+ * [restoreDraft]: den Entwurf einer beendeten Activity weiter bearbeiten (`EditorDrafts`, F-01); ist
+ * keiner mehr da, ein neues Muster.
  */
 @Serializable
-data class PatternEditorRoute(val patternId: Long? = null, val fromDaily: Boolean = false, val daily: String? = null) {
+data class PatternEditorRoute(
+    val patternId: Long? = null,
+    val fromDaily: Boolean = false,
+    val daily: String? = null,
+    val restoreDraft: Boolean = false,
+) {
     /** Die mitgegebenen Zahlen des Tagesmusters; null, wenn keine oder unlesbare mitkamen. */
     fun dailySpec(): PatternSpec? {
         val parts = daily?.split(SEPARATOR) ?: return null
