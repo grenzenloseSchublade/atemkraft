@@ -21,6 +21,7 @@ import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.domain.TransitionEmphasis
 import app.atemkraft.domain.withinGuardrails
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -49,15 +50,25 @@ import kotlinx.serialization.json.Json
  * Gerätespezifisches ([settings]). Der Formatname bleibt „atemkraft-muster“, damit es eine
  * Dateifamilie bleibt; Dateien der Version 1 (nur Muster) liest diese Version weiter, ältere
  * App-Versionen weisen Version 2 ab, statt die Hälfte still zu verlieren.
+ *
+ * Jedes Feld trägt seinen Namen als `@SerialName`: Er ist Teil des Formats, eine umbenannte Property
+ * darf ihn nicht ändern ([v3-Migration §1](../../../../../../docs/spec/v3-migration.md)).
  */
 @Serializable
 data class PatternBackupFile(
+    @SerialName("format")
     val format: String = PatternBackup.FORMAT,
+    @SerialName("version")
     val version: Int = PatternBackup.VERSION,
+    @SerialName("exportedAtEpochMs")
     val exportedAtEpochMs: Long,
+    @SerialName("patterns")
     val patterns: List<PatternBackupEntry>,
+    @SerialName("logbook")
     val logbook: List<LogBackupEntry> = emptyList(),
+    @SerialName("marked")
     val marked: List<String> = emptyList(),
+    @SerialName("settings")
     val settings: SettingsBackup? = null,
 )
 
@@ -68,15 +79,24 @@ data class PatternBackupFile(
  */
 @Serializable
 data class LogBackupEntry(
+    @SerialName("exerciseId")
     val exerciseId: String,
+    @SerialName("exerciseName")
     val exerciseName: String,
+    @SerialName("family")
     val family: String? = null,
+    @SerialName("kind")
     val kind: String = "BREATHING",
+    @SerialName("startedAtEpochMs")
     val startedAtEpochMs: Long,
+    @SerialName("durationMs")
     val durationMs: Long,
+    @SerialName("roundsCompleted")
     val roundsCompleted: Int = 0,
+    @SerialName("feeling")
     val feeling: String? = null,
     /** Stille nach der Atemübung, in [durationMs] enthalten (ab 2.12, „Atmen → Stille“); fehlt = keine. */
+    @SerialName("silenceMs")
     val silenceMs: Long? = null,
 )
 
@@ -90,75 +110,121 @@ data class LogBackupEntry(
  */
 @Serializable
 data class SettingsBackup(
+    @SerialName("soundMode")
     val soundMode: String? = null,
+    @SerialName("transition")
     val transition: String? = null,
+    @SerialName("volume")
     val volume: String? = null,
+    @SerialName("haptics")
     val haptics: Boolean? = null,
+    @SerialName("hapticWave")
     val hapticWave: Boolean? = null,
+    @SerialName("speakPhases")
     val speakPhases: Boolean? = null,
+    @SerialName("gongLong")
     val gongLong: Boolean? = null,
+    @SerialName("showSafetyWarning")
     val showSafetyWarning: Boolean? = null,
+    @SerialName("showNextPhase")
     val showNextPhase: Boolean? = null,
+    @SerialName("showProgress")
     val showProgress: Boolean? = null,
+    @SerialName("showSeconds")
     val showSeconds: Boolean? = null,
+    @SerialName("autoCalm")
     val autoCalm: Boolean? = null,
+    @SerialName("silenceAfter")
     val silenceAfter: Boolean? = null,
+    @SerialName("afterglow")
     val afterglow: Boolean? = null,
+    @SerialName("meditationAutoCalm")
     val meditationAutoCalm: Boolean? = null,
+    @SerialName("meditationShowProgress")
     val meditationShowProgress: Boolean? = null,
+    @SerialName("meditationShowTime")
     val meditationShowTime: Boolean? = null,
+    @SerialName("meditationMode")
     val meditationMode: String? = null,
+    @SerialName("meditationMinutes")
     val meditationMinutes: Int? = null,
+    @SerialName("meditationStartEndGong")
     val meditationStartEndGong: Boolean? = null,
+    @SerialName("meditationInterval")
     val meditationInterval: Boolean? = null,
+    @SerialName("meditationSpeech")
     val meditationSpeech: Boolean? = null,
+    @SerialName("meditationBreathBefore")
     val meditationBreathBefore: Int? = null,
+    @SerialName("meditationBodyScan")
     val meditationBodyScan: Boolean? = null,
+    @SerialName("meditationSleepEnding")
     val meditationSleepEnding: Boolean? = null,
+    @SerialName("gongIntervalMinutes")
     val gongIntervalMinutes: Int? = null,
+    @SerialName("showStreak")
     val showStreak: Boolean? = null,
+    @SerialName("askFeeling")
     val askFeeling: Boolean? = null,
+    @SerialName("adjustments")
     val adjustments: Map<String, PatternBackupOverrides> = emptyMap(),
 )
 
 @Serializable
 data class PatternBackupEntry(
+    @SerialName("name")
     val name: String,
+    @SerialName("inhale")
     val inhale: Double,
+    @SerialName("holdFull")
     val holdFull: Double? = null,
+    @SerialName("exhale")
     val exhale: Double,
+    @SerialName("holdEmpty")
     val holdEmpty: Double? = null,
+    @SerialName("activating")
     val activating: Boolean,
+    @SerialName("createdAtEpochMs")
     val createdAtEpochMs: Long,
     /** Session-Anpassung des Musters (Dauer in Minuten, Phasen in Sekunden); null = nie angepasst. */
+    @SerialName("overrides")
     val overrides: PatternBackupOverrides? = null,
     /**
      * Herkunft: „daily“ (gespeichertes Muster des Tages) oder „custom“ (eigenes Muster). Fehlt
      * sie, ist es ein Tagesmuster (Dateien bis 1.6.8); ein unbekannter Wert gilt als eigenes Muster.
      */
+    @SerialName("origin")
     val origin: String? = null,
     /** Vorgabedauer eigener Muster in Minuten (1–30); null = ≈ 5 min wie beim Muster des Tages. */
+    @SerialName("minutes")
     val minutes: Int? = null,
     /**
      * Freie Phasenfolge eines eigenen Musters, z. B. „in:4,hold:1,out:6“; null = es gelten die
      * vier Felder (gespeicherte Tagesmuster, Dateien bis 1.6.8). Nur zusammen mit einer Herkunft
      * außer „daily“ plausibel.
      */
+    @SerialName("phases")
     val phases: String? = null,
     /**
      * Mit ◉ als „Tut mir gut“ markiert (seit 2.12). Am Muster statt in der Liste [PatternBackupFile.marked]:
      * Beim Einlesen bekommt das Muster eine neue Id, die Markierung folgt ihm.
      */
+    @SerialName("marked")
     val marked: Boolean = false,
 )
 
 @Serializable
 data class PatternBackupOverrides(
+    @SerialName("duration")
     val duration: Int? = null,
+    @SerialName("inhale")
     val inhale: Int? = null,
+    @SerialName("hold")
     val hold: Int? = null,
+    @SerialName("exhale")
     val exhale: Int? = null,
     /** „Danach Stille“ in Minuten, 0 = aus (seit v2.12; ältere Dateien ohne, ältere Apps überlesen es). */
+    @SerialName("silence")
     val silence: Int? = null,
 ) {
     /** Dieselben Werte als Anpassung der Detailseite. */

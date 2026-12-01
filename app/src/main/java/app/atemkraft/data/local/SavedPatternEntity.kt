@@ -33,23 +33,26 @@ import kotlinx.coroutines.flow.Flow
  * vorhandenes Muster ändert – eine Stufe, die nächste Sitzung ersetzt sie. Die Folge immer in der
  * Textform von [FreePattern.toCompact] (auch bei einem gespeicherten Tagesmuster), `null` = keine.
  * Nur lokale Rücknahme: Export und Import tragen sie nicht ([SavedPatternDao.setPrevious]).
+ *
+ * Jede Spalte trägt ihren Namen fest per `@ColumnInfo`: Ein umbenanntes Feld ändert so nicht das Schema
+ * (docs/spec/v3-migration.md §1).
  */
 @Entity(tableName = "saved_patterns")
 data class SavedPatternEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String,
-    val inhale: Double,
-    val holdFull: Double?,
-    val exhale: Double,
-    val holdEmpty: Double?,
-    val activating: Boolean,
-    val createdAtEpochMs: Long,
-    @ColumnInfo(defaultValue = ORIGIN_DAILY) val origin: String = ORIGIN_DAILY,
-    val minutes: Int? = null,
-    val phases: String? = null,
-    val previousPhases: String? = null,
-    val previousMinutes: Int? = null,
-    val previousName: String? = null,
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "name") val name: String,
+    @ColumnInfo(name = "inhale") val inhale: Double,
+    @ColumnInfo(name = "holdFull") val holdFull: Double?,
+    @ColumnInfo(name = "exhale") val exhale: Double,
+    @ColumnInfo(name = "holdEmpty") val holdEmpty: Double?,
+    @ColumnInfo(name = "activating") val activating: Boolean,
+    @ColumnInfo(name = "createdAtEpochMs") val createdAtEpochMs: Long,
+    @ColumnInfo(name = "origin", defaultValue = ORIGIN_DAILY) val origin: String = ORIGIN_DAILY,
+    @ColumnInfo(name = "minutes") val minutes: Int? = null,
+    @ColumnInfo(name = "phases") val phases: String? = null,
+    @ColumnInfo(name = "previousPhases") val previousPhases: String? = null,
+    @ColumnInfo(name = "previousMinutes") val previousMinutes: Int? = null,
+    @ColumnInfo(name = "previousName") val previousName: String? = null,
 ) {
     companion object {
         /** Gespeichertes Muster des Tages (auch alle Zeilen aus Schema v3). */

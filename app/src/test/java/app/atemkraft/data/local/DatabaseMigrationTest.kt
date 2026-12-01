@@ -9,6 +9,10 @@ import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.PatternOrigin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -16,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * Room-Migrationen gegen die eingecheckten Schemas in app/schemas/ (SEC-STORE-03). Ohne Cloud-Backup
@@ -179,6 +184,36 @@ class DatabaseMigrationTest {
             assertEquals(1, room.logbookDao().addSilence(entry.id, 300000))
             val joined = room.logbookDao().all().first().single()
             assertEquals(720000L to 300000L, joined.durationMs to joined.silenceMs)
+        }
+    }
+
+    /**
+     * Golden-Test gegen das eingecheckte Schema (docs/spec/v3-migration.md §1): Die Spalten, die Room aus
+     * den Entities baut, sind genau die aus `schemas/…/8.json`. Ein umbenanntes Feld ohne `@ColumnInfo`
+     * fiele hier auf, bevor es eine Datenbank auf einem Gerät nicht mehr lesen kann.
+     */
+    @Test
+    fun `Spalten der Entities entsprechen dem eingecheckten Schema`() {
+        val schema = Json.parseToJsonElement(File("schemas/${AtemkraftDatabase::class.java.name}/$LATEST.json").readText())
+        val frozen = schema.jsonObject.getValue("database").jsonObject.getValue("entities").jsonArray.associate { entity ->
+            entity.jsonObject.getValue("tableName").jsonPrimitive.content to
+                entity.jsonObject.getValue("fields").jsonArray.map { it.jsonObject.getValue("columnName").jsonPrimitive.content }
+        }
+        val room = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Application>(), AtemkraftDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val actual = frozen.keys.associateWith { table ->
+                room.openHelper.readableDatabase.query("PRAGMA table_info($table)").use { c ->
+                    List(c.count) {
+                        c.moveToNext()
+                        c.getString(c.getColumnIndexOrThrow("name"))
+                    }
+                }
+            }
+            assertEquals(frozen, actual)
+        } finally {
+            room.close()
         }
     }
 

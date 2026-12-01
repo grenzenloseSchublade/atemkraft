@@ -1,5 +1,6 @@
 package app.atemkraft.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import app.atemkraft.domain.BreathingFamily
@@ -12,19 +13,21 @@ import app.atemkraft.domain.SessionLogEntry
  * Meditation `null`); [kind] unterscheidet Atemübung von Meditation. [feeling] ist das Befinden
  * danach unter seinem Enum-Namen ([Feeling]), `null` = nicht beantwortet (ab Schema v6). [silenceMs]:
  * Stille nach der Atemübung, schon in [durationMs] enthalten (ab Schema v8, „Atmen → Stille“).
+ * Jede Spalte trägt ihren Namen fest per `@ColumnInfo`: Ein umbenanntes Feld ändert so nicht das Schema
+ * (docs/spec/v3-migration.md §1).
  */
 @Entity(tableName = "log_entries")
 data class LogEntryEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val exerciseId: String,
-    val exerciseName: String,
-    val family: String?,
-    val startedAtEpochMs: Long,
-    val durationMs: Long,
-    val roundsCompleted: Int,
-    val kind: String = SessionKind.BREATHING.name,
-    val feeling: String? = null,
-    val silenceMs: Long? = null,
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "exerciseId") val exerciseId: String,
+    @ColumnInfo(name = "exerciseName") val exerciseName: String,
+    @ColumnInfo(name = "family") val family: String?,
+    @ColumnInfo(name = "startedAtEpochMs") val startedAtEpochMs: Long,
+    @ColumnInfo(name = "durationMs") val durationMs: Long,
+    @ColumnInfo(name = "roundsCompleted") val roundsCompleted: Int,
+    @ColumnInfo(name = "kind") val kind: String = SessionKind.BREATHING.name,
+    @ColumnInfo(name = "feeling") val feeling: String? = null,
+    @ColumnInfo(name = "silenceMs") val silenceMs: Long? = null,
 )
 
 fun LogEntryEntity.toDomain(): SessionLogEntry = SessionLogEntry(
