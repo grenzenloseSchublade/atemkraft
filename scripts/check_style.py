@@ -807,10 +807,10 @@ CHECKS: list[Check] = [
     Check("typo-chars-content", "TEXT-10", src("data/*.kt", "domain/*.kt"),
           [r"—", r'^(?:[^"\n]*"[^"\n]*")*[^"\n]*"[^"\n]*~']),
     Check("layer-import-domain", "CODE-01", src("domain/*.kt"), [r"^import app\.atemkraft\.(?!domain\b)"]),
-    # domain/ soll als KMP-commonMain übersetzbar bleiben (docs/IOS_PLAN.md §4): keine JVM-APIs; der
-    # einzige offene Fall (Normalizer der Suche) ist als expect/actual-Kandidat dokumentiert.
+    # domain/ soll als KMP-commonMain übersetzbar bleiben (docs/IOS_PLAN.md §4): keine JVM-APIs; die
+    # Unicode-Normalform der Suche kommt über UnicodeNormalizer von außen (seit dem Modul :core:domain).
     Check("domain-platform", "CODE-01", src("domain/*.kt"),
-          [r"^import java\.(?!text\.Normalizer$)", r"\bjavaClass\b", r"\.format\(", r"\bLocale\b", r"\b(Math|System|Character)\."]),
+          [r"^import java\.", r"\bjavaClass\b", r"\.format\(", r"\bLocale\b", r"\b(Math|System|Character)\."]),
     Check("layer-import-data", "CODE-01", src("data/*.kt"), [r"^import app\.atemkraft\.(ui|cue|playback)\b"]),
     Check("layer-import-cue", "CODE-01", src("cue/*.kt"), [r"^import app\.atemkraft\.(?!(cue|domain)\b|(BuildConfig|R)$)"]),
     Check("layer-import-components", "CODE-01", src("ui/components/*.kt"), [r"^import app\.atemkraft\.ui\.(?!theme\b|components\b|navigation\.(LocalTabBarState|TabBarState)\b)"]),

@@ -290,6 +290,9 @@ dependencies {
     // Zum Entpacken des heruntergeladenen Stimmmodells (.tar.bz2): reines Java, keine Native-Libs.
     implementation(libs.commons.compress)
 
+    // Module des Neubaus v3.0 (docs/spec/v3-migration.md §2); Pakete bleiben app.atemkraft.*.
+    implementation(project(":core:domain"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

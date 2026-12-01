@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import app.atemkraft.R
+import app.atemkraft.data.JvmUnicodeNormalizer
 import app.atemkraft.domain.BreathingArea
 import app.atemkraft.domain.BreathingFamily
 import app.atemkraft.domain.DailyPattern
@@ -157,7 +158,7 @@ fun HomeScreen(
     // Namen treffen nur Übungen mit Start (die Liste der Familien), Programme bleiben bei ihrem Anlass.
     val searchable = remember(catalog.exercisesByFamily) { catalog.exercisesByFamily.flatMap { it.second } }
     val results = remember(queryText, catalog.situations, catalog.areas, searchable) {
-        SituationSearch.search(queryText, catalog.situations, catalog.areas, searchable, catalog.yogaExerciseIds)
+        SituationSearch.search(queryText, catalog.situations, catalog.areas, searchable, catalog.yogaExerciseIds, JvmUnicodeNormalizer)
     }
     val focusManager = LocalFocusManager.current
     val queryFocus = remember { MutableInteractionSource() }

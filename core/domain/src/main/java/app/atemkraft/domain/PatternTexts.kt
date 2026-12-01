@@ -45,7 +45,7 @@ object PatternTexts {
     }.joinToString(DOT_SEPARATOR)
 
     /** Geschütztes Leerzeichen zwischen Zahl und Einheit. */
-    internal const val NBSP = '\u00A0'
+    const val NBSP = '\u00A0'
 
     /** Die Texte, die von der Herkunft abhängen. */
     internal class OriginTexts(val shortDescription: String, val effect: String, val effectDetail: String)

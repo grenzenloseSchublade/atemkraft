@@ -25,7 +25,10 @@ scripts/check-style.sh
 # auch wenn lokal ein Release-Keystore liegt, und lässt eine signierte APK liegen (siehe unten).
 # verifyRoborazziDebug ist testDebugUnitTest mit Vergleich der Referenzbilder unter
 # app/src/test/screenshots/ (A-12); gewollte Änderungen nimmt `scripts/build.sh recordRoborazziDebug` neu auf.
-TASKS=(ktlintCheck verifyRoborazziDebug)
+# Unit-Tests der Module ohne Referenzbilder (Neubau v3.0, docs/spec/v3-migration.md §2): reine
+# Kotlin-Module mit `test`, Android-Bibliotheken mit `testDebugUnitTest`. Ein neues Modul kommt hier dazu.
+MODULE_TESTS=(:core:domain:test)
+TASKS=(ktlintCheck verifyRoborazziDebug "${MODULE_TESTS[@]}")
 $FAST || TASKS+=(lintDebug assembleRelease -PunsignedRelease=true)
 
 # Das Paketieren räumt das Ausgabeverzeichnis des Release-Builds; dort liegende signierte APKs

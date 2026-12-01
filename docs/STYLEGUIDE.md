@@ -567,7 +567,7 @@ Logging, Speicherung, Netzwerk und Abhängigkeiten regelt [SECURITY.md](SECURITY
 
 | Schicht | importiert aus `app.atemkraft` nur | Ausnahme |
 |---|---|---|
-| `domain/` | `domain/`; keine JVM-APIs (KMP-fähig) | `java.text.Normalizer` (IOS_PLAN §4); `javaClass` in `AppScopes` (Marker, S-41) |
+| `domain/` | `domain/`; keine JVM-APIs (KMP-fähig), Modul `:core:domain` | `javaClass` in `AppScopes` (Marker, S-41); die Normalform der Suche kommt über `UnicodeNormalizer` von außen |
 | `data/` | nichts aus `ui/`, `cue/`, `playback/` | – |
 | `cue/` | `cue/`, `domain/`, `BuildConfig`, `R` | – |
 | `playback/` | nichts aus `ui/` (Controller ohne UI) | – |

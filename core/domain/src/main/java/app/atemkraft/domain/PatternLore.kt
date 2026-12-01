@@ -17,7 +17,7 @@ object PatternLore {
      * Einordnung nach der Atemlehre ([atemlehreRefs]) mit Teaser und Detail. Der Teaser hängt nur
      * am Verhältnis der Phasen, der erste Satz des Details an der Herkunft.
      */
-    internal fun loreFor(spec: PatternSpec, origin: PatternOrigin): YogaLore {
+    fun loreFor(spec: PatternSpec, origin: PatternOrigin): YogaLore {
         val refs = atemlehreRefs(spec)
         val patternId = refs.patternId
         val teaser = teaserFor(patternId)
@@ -101,7 +101,7 @@ object PatternLore {
     }
 
     /** Einordnung einer freien Folge mit Teaser und Detail (siehe [atemlehreRefs] für freie Folgen). */
-    internal fun loreFor(pattern: FreePattern, refs: AtemlehreRefs): YogaLore {
+    fun loreFor(pattern: FreePattern, refs: AtemlehreRefs): YogaLore {
         val detail = buildString {
             append(
                 "Du hast das Muster selbst zusammengestellt; die Einordnung folgt nur der Summe der " +

@@ -1,6 +1,16 @@
 package app.atemkraft.domain
 
-import java.text.Normalizer
+/**
+ * Unicode-Normalformen für die Suche. Plattformabhängig (JVM: `java.text.Normalizer`), deshalb von
+ * außen hineingereicht: `domain/` bleibt ohne JVM-APIs (IOS_PLAN §4, docs/spec/v3-migration.md §2).
+ */
+interface UnicodeNormalizer {
+    /** Kanonisch zusammengesetzt (NFC). */
+    fun composed(text: String): String
+
+    /** Kanonisch zerlegt (NFD): Akzente als eigene Zeichen, die [SituationSearch.normalize] entfernt. */
+    fun decomposed(text: String): String
+}
 
 /**
  * Befindens-Suche im Tab „Atmen“: findet zu einer freien Eingabe („kann nicht schlafen“,
@@ -93,16 +103,16 @@ object SituationSearch {
     )
 
     /** Normalisierte Form für den Vergleich (siehe Klassen-KDoc). */
-    fun normalize(text: String): String {
-        val lower = Normalizer.normalize(text, Normalizer.Form.NFC).lowercase()
+    fun normalize(text: String, unicode: UnicodeNormalizer): String {
+        val lower = unicode.composed(text).lowercase()
             .replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
-        return Normalizer.normalize(lower, Normalizer.Form.NFD)
+        return unicode.decomposed(lower)
             .replace(Regex("\\p{M}+"), "")
             .replace(Regex("[^\\p{L}\\p{Nd}]+"), " ")
             .trim()
     }
 
-    private fun words(text: String): List<String> = normalize(text).split(' ').filter { it.isNotEmpty() }
+    private fun words(text: String, unicode: UnicodeNormalizer): List<String> = normalize(text, unicode).split(' ').filter { it.isNotEmpty() }
 
     private fun isSearchWord(word: String) = word.length >= MIN_WORD && word !in stopWords
 
@@ -110,12 +120,14 @@ object SituationSearch {
      * Vergleichsdaten einer Situation oder eines Bereichs, einmal pro Suche aufbereitet. Warn-
      * Situationen treffen nur über ihren Titel, Bereiche nur über ihre Wörter.
      */
-    private class Index(val rec: SituationRecommendation?, val area: BreathingArea?) {
+    private class Index(val rec: SituationRecommendation?, val area: BreathingArea?, unicode: UnicodeNormalizer) {
         val warn = rec?.warn ?: area?.warn ?: false
-        private val keywordWords = (rec?.keywords ?: area?.keywords.orEmpty()).map(::words)
+        private val keywordWords = (rec?.keywords ?: area?.keywords.orEmpty()).map { words(it, unicode) }
         val phrases = keywordWords.filter { it.size > 1 }
         val keywords = keywordWords.filter { it.size == 1 }.map { it.single() }
-        val textWords = rec?.let { r -> (words(r.title) + if (r.warn) emptyList() else words(r.rationale)).filter(::isSearchWord) }.orEmpty()
+        val textWords = rec?.let { r ->
+            (words(r.title, unicode) + if (r.warn) emptyList() else words(r.rationale, unicode)).filter(::isSearchWord)
+        }.orEmpty()
 
         /** Genauigkeit des besten Begriffs für [word]; 0 = kein Begriff trifft. */
         fun keywordTier(word: String) = keywords.maxOfOrNull { tier(word, it) } ?: 0
@@ -144,10 +156,10 @@ object SituationSearch {
     private fun digitsOf(text: String) = text.filter { it.isDigit() }
 
     /** Übungen, deren Name (oder Ziffernfolge) eines der Suchwörter trifft; Reihenfolge wie [exercises]. */
-    private fun byName(words: List<String>, query: String, exercises: List<Exercise>): List<Exercise> {
+    private fun byName(words: List<String>, query: String, exercises: List<Exercise>, unicode: UnicodeNormalizer): List<Exercise> {
         val queryDigits = digitsOf(query).takeIf { it.length >= DIGITS_MIN }
         return exercises.filter { exercise ->
-            val nameWords = words(exercise.name).filter(::isSearchWord)
+            val nameWords = words(exercise.name, unicode).filter(::isSearchWord)
             val digits = (digitsOf(exercise.name).takeIf { it.length >= DIGITS_MIN } ?: digitsOf(exercise.id)).takeIf { it.length >= DIGITS_MIN }
             words.any { w -> nameWords.any { it.startsWith(w) } } || (queryDigits != null && queryDigits == digits)
         }
@@ -179,7 +191,7 @@ object SituationSearch {
     /**
      * Passende Situationen und Bereiche zu [query], beste zuerst. `null`, solange die Eingabe kein
      * Suchwort enthält (dann zeigt der Tab die normale Übersicht); ein leeres Ergebnis heißt
-     * „nichts gefunden“.
+     * „nichts gefunden“. [unicode] liefert die Plattform ([UnicodeNormalizer]).
      */
     fun search(
         query: String,
@@ -187,8 +199,9 @@ object SituationSearch {
         areas: List<BreathingArea> = emptyList(),
         exercises: List<Exercise> = emptyList(),
         yogaIds: Set<String> = emptySet(),
+        unicode: UnicodeNormalizer,
     ): Results? {
-        val words = words(query)
+        val words = words(query, unicode)
         val searchIdx = words.indices.filter { isSearchWord(words[it]) }
         // Eine reine Ziffernfolge („478“, „4-7-8“) ist auch ein Suchwort, aber nur für Namen.
         val digitQuery = digitsOf(query).length >= DIGITS_MIN
@@ -196,8 +209,8 @@ object SituationSearch {
         val searchWords = searchIdx.map { words[it] }
         val yoga = searchWords.any { w -> w.length >= YOGA_MIN && yogaWords.any { it.startsWith(w) || w.startsWith(it) } }
         val named = (if (yoga) exercises.filter { it.id in yogaIds } else emptyList()) +
-            byName(searchWords.filterNot { w -> yogaWords.any { it.startsWith(w) || w.startsWith(it) } }, query, exercises)
-        val index = situations.map { Index(it, null) } + areas.map { Index(null, it) }
+            byName(searchWords.filterNot { w -> yogaWords.any { it.startsWith(w) || w.startsWith(it) } }, query, exercises, unicode)
+        val index = situations.map { Index(it, null, unicode) } + areas.map { Index(null, it, unicode) }
 
         // Wendungen zuerst: Ihre Wörter gehören der Situation der Wendung (erste gewinnt).
         val owner = HashMap<Int, Index>()

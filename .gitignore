@@ -6,6 +6,7 @@
 /.idea/
 /build
 /app/build
+/core/*/build
 /captures
 .externalNativeBuild
 .cxx

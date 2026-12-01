@@ -52,3 +52,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Atemkraft"
 include(":app")
+include(":core:domain")

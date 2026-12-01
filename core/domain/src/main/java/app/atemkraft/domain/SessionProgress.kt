@@ -14,7 +14,7 @@ data class SessionSummary(val durationMs: Long, val breaths: Int?, val rounds: I
  * keine bekannte Dauer – dort steht der Fortschritt still; hat eine Runde gar keine feste Dauer,
  * zählt jede Phase gleich.
  */
-internal class SessionProgress(timeline: List<RuntimePhase>) {
+class SessionProgress(timeline: List<RuntimePhase>) {
     private val roundCount = timeline.firstOrNull()?.roundCount?.coerceAtLeast(1) ?: 1
     private val roundOf = IntArray(timeline.size) { timeline[it].roundIndex.coerceIn(0, roundCount - 1) }
     private val fixedMs = LongArray(timeline.size) { (timeline[it].duration as? PhaseDuration.Fixed)?.millis ?: 0L }
@@ -72,7 +72,7 @@ internal fun List<RuntimePhase>.breathCount(): Int {
 }
 
 /** Bilanz eines vollständig durchlaufenen Ablaufs; Runden nur bei rundenbasierten Übungen. */
-internal fun sessionSummary(timeline: List<RuntimePhase>, durationMs: Long): SessionSummary {
+fun sessionSummary(timeline: List<RuntimePhase>, durationMs: Long): SessionSummary {
     val rounds = timeline.firstOrNull()?.roundCount ?: 0
     return SessionSummary(
         durationMs = durationMs.coerceAtLeast(0L),

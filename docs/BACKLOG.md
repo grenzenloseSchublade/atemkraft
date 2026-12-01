@@ -36,7 +36,7 @@ Kleinere Punkte ohne ID (Gong-Import auf wählbare Werte, `withinCreationRules` 
 
 | ID | Regel | Befund (Ort) | Aufwand |
 |---|---|---|---|
-| S-41 | CODE-01, -02 | Bewusst offen (Architektur-Review): gemeinsamer Ablauf-Kern für `BreathSessionController` und `MeditationController` (erst mit einem dritten Ablauf); lange Composables aufteilen (S-55, dazu `SessionScreen.ActiveContent`, `TimeDial`, `HomeScreen`, `BreathCurveEditor`); `SubcomposeLayout` in `SectionHeader` → `Layout` mit Intrinsics; `java.text.Normalizer` und `javaClass` als expect/actual für KMP | L |
+| S-41 | CODE-01, -02 | Bewusst offen (Architektur-Review): gemeinsamer Ablauf-Kern für `BreathSessionController` und `MeditationController` (erst mit einem dritten Ablauf); lange Composables aufteilen (S-55, dazu `SessionScreen.ActiveContent`, `TimeDial`, `HomeScreen`, `BreathCurveEditor`); `SubcomposeLayout` in `SectionHeader` → `Layout` mit Intrinsics; `javaClass` als expect/actual für KMP | L |
 | S-62 | MUSTER-09 | nur auf Zuruf: Embeddings für die Befindens-Suche (erst bei Hunderten freier Inhalte sinnvoll) | L |
 | S-63 | FARBE-02 | Freie Alpha-Konstanten außerhalb von `ui/theme/` (`AURA_LAYER` in `VayuFigure`, Glow-Alpha in `BreathingCircle`) als Tokens in `Color.kt` und §2.2 führen; `alpha-literal` findet benannte Konstanten nicht. | S |
 | S-42 | STYLEGUIDE §4.5 | Rest: `LogEntryRow` (Logbuch) ist eine Listenzeile (Familienpunkt vorn, `titleSmall`, Dauer-Spalte) ohne passende Slots in `CardHeader`; erst mit einem Zeilen-Baustein überführen | S |

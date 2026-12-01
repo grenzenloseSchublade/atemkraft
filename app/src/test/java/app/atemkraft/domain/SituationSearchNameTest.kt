@@ -18,7 +18,7 @@ class SituationSearchNameTest {
 
     private val guided = BuiltInExercises.all.filter { it.guided }
 
-    private fun search(query: String) = SituationSearch.search(query, Situations.all, Areas.all, guided, Pranayama.exerciseIds)
+    private fun search(query: String) = SituationSearch.search(query, Situations.all, Areas.all, guided, Pranayama.exerciseIds, JvmUnicode)
 
     private fun names(query: String) = search(query)?.exercises.orEmpty().map { it.id }
 
@@ -42,4 +42,11 @@ class SituationSearchNameTest {
         // Programme haben keinen Start: Buteyko bleibt beim Anlass „Kurzatmig“.
         assertTrue(names("Buteyko").isEmpty())
     }
+}
+
+/** Normalformen der JVM wie in der App (`JvmUnicodeNormalizer` in :core:data, das dieses Modul nicht kennt). */
+private object JvmUnicode : UnicodeNormalizer {
+    override fun composed(text: String): String = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC)
+
+    override fun decomposed(text: String): String = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
 }

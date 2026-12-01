@@ -41,6 +41,8 @@ jobs:
             app/build/outputs/roborazzi/*_actual.png
             app/build/reports/tests/testDebugUnitTest/**
             app/build/reports/lint-results-*.html
+            core/*/build/reports/tests/**
+            core/*/build/reports/lint-results-*.html
           if-no-files-found: ignore
 
   conventions:

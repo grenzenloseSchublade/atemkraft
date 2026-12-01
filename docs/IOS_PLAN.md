@@ -63,7 +63,7 @@ Android-Testbuilds gibt es bereits (GitHub-Releases, signiertes APK); Play-Store
 
 | Block | geteilt (grob) | Nötig / iOS-eigen |
 |---|---|---|
-| domain (Logik, Generator, Suche) | ~95 % | seit 2026-10-24 frei von `java.time`, `Locale`, `String.format` und `Math` (Check `domain-platform`); offen als expect/actual-Kandidaten: `java.text.Normalizer` der Suche (`SituationSearch.normalize`, → doistx-normalize) und der Fehlername über `javaClass` (`AppScopes`) |
+| domain (Logik, Generator, Suche) | ~95 % | seit 2026-10-24 frei von `java.time`, `Locale`, `String.format` und `Math` (Check `domain-platform`); seit 2026-12-01 eigenes Modul `:core:domain`, die Normalform der Suche kommt über `UnicodeNormalizer` von außen (JVM: `JvmUnicodeNormalizer`, iOS z. B. doistx-normalize); offen als expect/actual-Kandidat: der Fehlername über `javaClass` (`AppScopes`) |
 | data + Inhaltskatalog | ~90 % | DataStore KMP; Zeitfunktionen ersetzen |
 | Datenbank (Room) | ~80 % | Room 2.8 oder Room 3.0 (KMP); **vorher** Schema-Export und Migrationstests |
 | Theme + Komponenten | ~95 % | `LocalConfiguration` ist ersetzt (`LocalDensity.fontScale`, `LocalWindowInfo`); `breaksInsideWord` nutzt noch `Character.getType`; eigene Icon-Vektoren |
