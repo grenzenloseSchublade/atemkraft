@@ -24,6 +24,12 @@ import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.formatClock
 import app.atemkraft.domain.supervisedScope
+import app.atemkraft.playback.engine.EngineState
+import app.atemkraft.playback.engine.Segment
+import app.atemkraft.playback.engine.SoundLoss
+import app.atemkraft.playback.engine.adapter.EngineRuntime
+import app.atemkraft.playback.engine.adapter.SoundLossNotice
+import app.atemkraft.playback.engine.positionOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,6 +37,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /**
@@ -45,6 +52,13 @@ interface PlaybackDependencies {
 
     /** Texte und Symbole der Benachrichtigung aus der App. */
     val playbackResources: PlaybackResources
+
+    /**
+     * Der Ablauf-Kern der Vorschau v3 (docs/spec/ablauf-kern.md) als dritte Quelle neben den Abläufen von
+     * 2.11; null, solange die App ihn nicht hat (Release, `BuildConfig.V3_UI` aus) – dann zeigt und
+     * steuert der Service genau wie bisher.
+     */
+    val sessionEngine: EngineRuntime? get() = null
 }
 
 /**
@@ -68,6 +82,7 @@ class PlaybackService : Service() {
     private val meditation get() = dependencies.meditationController
     private val breath get() = dependencies.breathSessionController
     private val res get() = dependencies.playbackResources
+    private val engine get() = dependencies.sessionEngine
 
     /**
      * Partial-Wakelock: hält NUR die CPU wach (Bildschirm darf aus), solange eine Sitzung aktiv
@@ -133,8 +148,11 @@ class PlaybackService : Service() {
         // mehr läuft (IDLE/FINISHED), sonst würde beim Beenden noch „0:00“ nachgepostet und bliebe
         // hängen. Das eigentliche Beenden steuern die Controller (über die Halter); onDestroy räumt
         // die Benachrichtigung sicher weg.
+        // Der Kern ist eine dritte Quelle; ohne ihn steht er fest auf Idle, und alles bleibt wie bisher.
+        val engineSource = engine?.let { rt -> combine(rt.engine.state, rt.soundLoss) { e, n -> EngineSnapshot(e, n) } }
+            ?: flowOf(EngineSnapshot(EngineState.Idle, null))
         scope.launch {
-            combine(meditation.state, breath.state) { m, b -> shown(m, b) to holdsCpu(m, b) }
+            combine(meditation.state, breath.state, engineSource) { m, b, e -> shown(m, b, e) to (holdsCpu(m, b) || engineHoldsCpu(e.state)) }
                 .distinctUntilChanged()
                 .collect { (shown, wake) ->
                     updateWakeLock(wake)
@@ -149,6 +167,7 @@ class PlaybackService : Service() {
             ACTION_STOP -> ::stopLive
             ACTION_PAUSE -> ::pauseLive
             ACTION_RESUME -> ::resumeLive
+            ACTION_RECLAIM -> ::reclaimLive
             else -> null
         }
         if (control != null) {
@@ -159,7 +178,7 @@ class PlaybackService : Service() {
         // Sitzung schon wieder beendet ist (dann gleich danach wieder weg).
         // FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK ist ein inlined const (API 29+-Wert);
         // ServiceCompat ignoriert den Typ auf API < 29 – der Lint-Hinweis ist gegenstandslos.
-        val shown = shown(meditation.state.value, breath.state.value)
+        val shown = shown(meditation.state.value, breath.state.value, engineSnapshot())
         @Suppress("InlinedApi")
         ServiceCompat.startForeground(
             this,
@@ -195,10 +214,29 @@ class PlaybackService : Service() {
     /** Was „Pause“/„Weiter“ in Benachrichtigung und MediaSession gerade bewirkt; null = keins von beiden. */
     private enum class Toggle { PAUSE, RESUME }
 
-    /** Inhalt der Benachrichtigung; null, wenn nichts läuft (dann wird nichts gepostet). */
-    private data class Shown(val title: String, val body: String?, @param:DrawableRes val icon: Int, val toggle: Toggle?)
+    /**
+     * Was ein Tipp auf die Benachrichtigung tut: die App öffnen ([OPEN_APP], wie in 2.11), die laufende
+     * Sitzung des Kerns im Vollbild öffnen ([OPEN_SESSION], RN-39) oder nach einem Tonverlust den Ton
+     * zurückholen ([RECLAIM], RN-43 „Tippen, um ihn fortzusetzen“).
+     */
+    private enum class Tap { OPEN_APP, OPEN_SESSION, RECLAIM }
 
-    private fun shown(m: MeditationUiState, b: SessionUiState): Shown? = when {
+    /** Inhalt der Benachrichtigung; null, wenn nichts läuft (dann wird nichts gepostet). */
+    private data class Shown(
+        val title: String,
+        val body: String?,
+        @param:DrawableRes val icon: Int,
+        val toggle: Toggle?,
+        val tap: Tap = Tap.OPEN_APP,
+    )
+
+    /** Zustand des Kerns und sein Tonverlust, gemeinsam beobachtet. */
+    private data class EngineSnapshot(val state: EngineState, val loss: SoundLossNotice?)
+
+    private fun engineSnapshot(): EngineSnapshot = engine?.let { EngineSnapshot(it.engine.state.value, it.soundLoss.value) }
+        ?: EngineSnapshot(EngineState.Idle, null)
+
+    private fun shown(m: MeditationUiState, b: SessionUiState, e: EngineSnapshot): Shown? = when {
         m.status.isLive() -> Shown(
             getString(res.meditationNotificationTitle),
             meditationBody(m),
@@ -221,7 +259,77 @@ class PlaybackService : Service() {
             },
         )
 
+        e.state.isLive() -> engineShown(e)
+
         else -> null
+    }
+
+    /**
+     * Benachrichtigung des Kerns nach RN-39: ohne Übungsnamen (Sperrbildschirm), ein Wort für den Zustand,
+     * darunter die Restzeit in Minuten; im offenen Halten „Weiter“ (KL-14), beim Tonverlust der Wortlaut
+     * aus RN-43. Restzeit in ganzen Minuten, damit die Karte nicht jede Sekunde neu kommt; hat die Übung
+     * offene Phasen (Halten, so lange du magst), steht statt einer Restzeit die Runde.
+     */
+    private fun engineShown(e: EngineSnapshot): Shown? {
+        val texts = res.engineTexts ?: return null
+        val s = e.state
+        val silenceFirst = (s as? EngineState.Preparing)?.plan?.segments?.firstOrNull() is Segment.Silence
+        if (s is EngineState.Preparing) {
+            return Shown(
+                getString(if (silenceFirst) texts.silenceRunning else texts.breathRunning),
+                getString(res.getReady),
+                if (silenceFirst) res.meditationIcon else res.breathIcon,
+                toggle = null,
+                tap = Tap.OPEN_SESSION,
+            )
+        }
+        val a = s as? EngineState.Active ?: return null
+        val silence = a.current is Segment.Silence
+        val icon = if (silence) res.meditationIcon else res.breathIcon
+        val toggle = if (a.paused || a.waiting) Toggle.RESUME else Toggle.PAUSE
+        val loss = e.loss
+        return when {
+            loss != null && !a.paused -> Shown(
+                getString(if (loss.inSilence) texts.gongMuted else texts.soundPaused),
+                getString(
+                    when {
+                        loss.loss == SoundLoss.UNPLUGGED -> texts.lossUnplugged
+                        loss.call -> texts.lossCall
+                        else -> texts.lossOtherApp
+                    },
+                ),
+                icon,
+                toggle,
+                tap = Tap.RECLAIM,
+            )
+
+            a.waiting -> Shown(getString(texts.breathWaiting), getString(texts.waitingBody), icon, toggle, Tap.OPEN_SESSION)
+
+            else -> Shown(
+                getString(
+                    when {
+                        silence && a.paused -> texts.silencePaused
+                        silence -> texts.silenceRunning
+                        a.paused -> texts.breathPaused
+                        else -> texts.breathRunning
+                    },
+                ),
+                engineBody(a, texts),
+                icon,
+                toggle,
+                Tap.OPEN_SESSION,
+            )
+        }
+    }
+
+    private fun engineBody(a: EngineState.Active, texts: EngineNotificationTexts): String? {
+        val position = positionOf(a) ?: return null
+        if (!position.remainingOpen) {
+            val minutes = ((position.remainingMs + MINUTE_MS - 1) / MINUTE_MS).toInt().coerceAtLeast(1)
+            return getString(texts.minutesLeft, minutes)
+        }
+        // Offene Teile: keine erfundene Restzeit; in der Übung die Runde wie in 2.11, in der Stille ∞ nichts.
+        return if (position.roundCount > 1) getString(res.round, position.round, position.roundCount) else null
     }
 
     /**
@@ -234,6 +342,7 @@ class PlaybackService : Service() {
     private fun stopLive(): Unit = when {
         meditation.state.value.status.isLive() -> meditation.end()
         breath.state.value.status.isLive() -> breath.stop()
+        engineLive() -> engine?.engine?.stop() ?: Unit
         else -> removeNotificationAndStop()
     }
 
@@ -244,14 +353,32 @@ class PlaybackService : Service() {
     private fun pauseLive(): Unit = when {
         meditation.state.value.status.isLive() -> meditation.pause()
         breath.state.value.status.isLive() -> breath.pause()
+        engineLive() -> engine?.engine?.pause() ?: Unit
         else -> removeNotificationAndStop()
     }
 
+    /** „Weiter“: aus der Pause, beim Kern auch aus dem offenen Halten (KL-14, RN-39; Kopfhörertaste ebenso). */
     private fun resumeLive(): Unit = when {
         meditation.state.value.status.isLive() -> meditation.resume()
         breath.state.value.status.isLive() -> breath.resume()
+        engineLive() -> resumeEngine()
         else -> removeNotificationAndStop()
     }
+
+    private fun resumeEngine() {
+        val core = engine?.engine ?: return
+        if ((core.state.value as? EngineState.Active)?.waiting == true) core.continueOpenPhase() else core.resume()
+    }
+
+    /** Tipp auf die Karte „Ton pausiert“ (RN-39, RN-43): den Ton neu anfragen, die App bleibt zu. */
+    private fun reclaimLive() {
+        if (engineLive()) engine?.reclaimSound() else removeNotificationAndStop()
+    }
+
+    private fun engineLive(): Boolean = engine?.engine?.state?.value?.isLive() == true
+
+    /** CPU wach halten, solange der Kern zählt: Countdown und Lauf, nicht in der Pause und nicht am Ende. */
+    private fun engineHoldsCpu(state: EngineState): Boolean = state is EngineState.Preparing || (state is EngineState.Active && !state.paused)
 
     /**
      * MediaSession mit dem Zustand der Benachrichtigung: spielt (Pause erlaubt), pausiert (Weiter
@@ -312,13 +439,18 @@ class PlaybackService : Service() {
     }
 
     private fun buildNotification(shown: Shown): Notification {
-        val contentIntent = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, dependencies.launchActivity)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        val contentIntent = when (shown.tap) {
+            Tap.RECLAIM -> serviceIntent(ACTION_RECLAIM, 4)
+
+            Tap.OPEN_APP, Tap.OPEN_SESSION -> PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, dependencies.launchActivity)
+                    .apply { if (shown.tap == Tap.OPEN_SESSION) action = ACTION_OPEN_SESSION }
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(shown.icon)
             .setContentTitle(shown.title)
@@ -372,6 +504,15 @@ class PlaybackService : Service() {
         private const val ACTION_STOP = "app.atemkraft.action.SESSION_STOP"
         private const val ACTION_PAUSE = "app.atemkraft.action.SESSION_PAUSE"
         private const val ACTION_RESUME = "app.atemkraft.action.SESSION_RESUME"
+        private const val ACTION_RECLAIM = "app.atemkraft.action.SESSION_RECLAIM"
+
+        /**
+         * Aktion des Intents, mit dem ein Tipp auf die Benachrichtigung des Kerns die App öffnet: Die
+         * Vorschau v3 öffnet damit die laufende Sitzung im Vollbild (RN-39). Feste Konstante, nur die
+         * Aktion zählt (SEC-PLAT-02).
+         */
+        const val ACTION_OPEN_SESSION = "app.atemkraft.action.OPEN_SESSION"
+        private const val MINUTE_MS = 60_000L
         private const val MEDIA_SESSION_TAG = "atemkraft"
 
         /**
@@ -401,6 +542,9 @@ class PlaybackService : Service() {
 private fun MeditationStatus.isLive() = this != MeditationStatus.IDLE && this != MeditationStatus.FINISHED
 
 private fun SessionStatus.isLive() = this != SessionStatus.IDLE && this != SessionStatus.FINISHED
+
+/** Läuft im Kern etwas, das die Benachrichtigung zeigt (Countdown, Lauf)? Ende und Ausklang nicht, wie in 2.11. */
+private fun EngineState.isLive() = this is EngineState.Preparing || this is EngineState.Active
 
 /**
  * Startet und beendet den [PlaybackService] für beide Abläufe. Jeder Ablauf bekommt mit [link] einen

@@ -9,6 +9,7 @@ import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.RuntimePhase
 import app.atemkraft.domain.SessionKind
+import app.atemkraft.domain.SessionTiming
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.UncaughtErrors
 import app.atemkraft.playback.SpeechCue
@@ -292,6 +293,131 @@ class SessionEngineTest {
         assertEquals(listOf(GongKind.START, GongKind.INTERVAL, GongKind.INTERVAL, GongKind.INTERVAL), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
         assertEquals(0L, (engine.state.value as EngineState.Finished).tailMs)
         assertEquals(listOf("hold", "release"), foreground.calls)
+    }
+
+    @Test
+    fun inDieStille_ueberUndUnter60s_einGong_bilanzGleichLogbuch() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        // Über einer Minute (Regel 12): Eintrag der Übung mit den vollen Runden, die Stille hängt daran.
+        engine.start(SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000), rounds = 12)), countdown = false))
+        advanceTimeBy(95_000)
+        engine.toSilence(silence(60_000))
+        assertEquals(1, (engine.state.value as EngineState.Active).segment)
+        advanceTimeBy(60_001)
+        // Regel 6: Der Abschluss-Gong klingt hörbar aus, er ist der Beginn der Stille.
+        assertEquals(listOf(GongKind.BREATH_FINISH, GongKind.END), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
+        val entry = log.entries.single()
+        assertEquals(9, entry.roundsCompleted)
+        assertEquals(155_000L, entry.durationMs)
+        assertEquals(60_000L, entry.silenceMs)
+        val finished = engine.state.value as EngineState.Finished
+        assertEquals(155_000L, finished.activeMs)
+        assertEquals(Feeling.CALM_SCALE, finished.feelingOptions)
+        // „Nochmal“ nimmt den Plan mit der Stille.
+        engine.again()
+        assertEquals(2, (engine.state.value as EngineState.Preparing).plan.segments.size)
+        engine.stop()
+
+        // Unter einer Minute, aus der Pause, mit der Stille aus dem Plan: kein Eintrag der Übung, die Stille zählt für sich.
+        events.clear()
+        engine.start(SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000), rounds = 12), silence(120_000)), countdown = false))
+        advanceTimeBy(30_000)
+        engine.pause()
+        engine.toSilence(null)
+        val silence = engine.state.value as EngineState.Active
+        assertTrue(silence.current is Segment.Silence)
+        assertFalse(silence.paused)
+        engine.toSilence(silence(60_000)) // in der Stille wirkungslos
+        advanceTimeBy(120_001)
+        assertEquals(listOf(GongKind.BREATH_FINISH, GongKind.END), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
+        val meditation = log.entries.last()
+        assertEquals(SessionKind.MEDITATION, meditation.kind)
+        assertEquals(120_000L, meditation.durationMs)
+        assertEquals(120_000L, (engine.state.value as EngineState.Finished).activeMs)
+        assertEquals(2, log.entries.size)
+
+        // Ohne Stille im Plan und ohne Ersatz bleibt die Übung, wie sie ist.
+        engine.start(SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000))), countdown = false))
+        advanceTimeBy(1_000)
+        engine.toSilence(null)
+        assertTrue((engine.state.value as EngineState.Active).current is Segment.Breath)
+        engine.discard()
+    }
+
+    @Test
+    fun countdownUeberspringen_undWoBinIch_inPauseUndOffenemHalten() = runTest {
+        val engine = engine()
+        val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.HOLD_EMPTY, null), phase(PhaseType.EXHALE, 4_000), rounds = 2), silence(60_000)))
+        engine.start(plan)
+        assertNull(positionOf(engine.state.value))
+        advanceTimeBy(1_000)
+        // „Tippen beginnt sofort“: kein Warten auf die restlichen zwei Sekunden.
+        engine.skipCountdown()
+        advanceTimeBy(2_000)
+        engine.pause()
+        val paused = positionOf(engine.state.value)!!
+        assertTrue(paused.paused)
+        assertEquals(PhaseType.INHALE, paused.phase?.type)
+        assertEquals(1 to 2, paused.round to paused.roundCount)
+        assertEquals(2_000L, paused.phaseRemainingMs)
+        // Rest der Übung aus festen Teilen; das offene Halten macht ihn zur Untergrenze.
+        assertEquals(2_000L + 4_000 + 4_000 + 4_000, paused.segmentRemainingMs)
+        assertTrue(paused.segmentOpen)
+        assertEquals(14_000L + 60_000, paused.remainingMs)
+        assertEquals(PhaseType.HOLD_EMPTY, (paused.next as Next.Phase).phase.type)
+
+        engine.resume()
+        advanceTimeBy(2_000 + 5_000)
+        val waiting = positionOf(engine.state.value)!!
+        assertTrue(waiting.waiting)
+        assertNull(waiting.phaseRemainingMs)
+        assertEquals(12_000L, waiting.segmentRemainingMs)
+        assertEquals(PhaseType.EXHALE, (waiting.next as Next.Phase).phase.type)
+
+        // Letzte Phase der Übung: als Nächstes kommt die Stille.
+        engine.continueOpenPhase()
+        advanceTimeBy(4_000 + 4_000 + 1_000)
+        engine.continueOpenPhase()
+        advanceTimeBy(1_000)
+        val last = positionOf(engine.state.value)!!
+        assertEquals(2 to 2, last.round to last.roundCount)
+        assertEquals(Next.Silence(60_000L), last.next)
+        // Der Zustand ist der Stand des letzten Takts (höchstens ein Bild alt).
+        assertTrue(last.remainingMs - 60_000 in 3_000L..3_000L + SessionTiming.FRAME_MS)
+        assertFalse(last.remainingOpen)
+        engine.discard()
+    }
+
+    @Test
+    fun tonverlustUndDunkel_alsTabelle() {
+        val breathPlan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000)).copy(finishGong = false), silence(60_000)))
+        val breathActive = active(breathPlan)
+        val quietSilence = active(SessionPlan(listOf(silence(60_000).copy(startGong = false, endGong = false))))
+        val cues = CueSettings(soundMode = SoundMode.CUES, haptics = true)
+        val mute = CueSettings(soundMode = SoundMode.OFF, haptics = false, speakPhases = false)
+
+        // Tonverlust nur, wenn etwas klingen würde, und nie für den eigenen Stummschalter.
+        assertEquals(SoundLoss.FOCUS, noticeableSoundLoss(breathActive.copy(soundLoss = SoundLoss.FOCUS), cues))
+        assertEquals(SoundLoss.UNPLUGGED, noticeableSoundLoss(breathActive.copy(soundLoss = SoundLoss.UNPLUGGED), cues))
+        assertNull(noticeableSoundLoss(breathActive.copy(soundLoss = SoundLoss.MUTED), cues))
+        assertNull(noticeableSoundLoss(breathActive.copy(soundLoss = SoundLoss.FOCUS), mute))
+        assertNull(noticeableSoundLoss(quietSilence.copy(soundLoss = SoundLoss.FOCUS), cues))
+        assertEquals(SoundLoss.FOCUS, noticeableSoundLoss(active(SessionPlan(listOf(silence(60_000)))).copy(soundLoss = SoundLoss.FOCUS), mute))
+
+        // Gongs: Der Abschluss-Gong hängt am Plan, die der Stille nicht am Ton-Modus; stumm und Fokus fort nehmen alle.
+        assertFalse(gongAudible(GongKind.BREATH_FINISH, breathPlan, muted = false, focusLost = false))
+        assertTrue(gongAudible(GongKind.START, breathPlan, muted = false, focusLost = false))
+        assertFalse(gongAudible(GongKind.END, breathPlan, muted = true, focusLost = false))
+        assertFalse(gongAudible(GongKind.END, breathPlan, muted = false, focusLost = true))
+        // Phasenbeginn klingt wie ein laufendes Atem-Segment, auch wenn der Zustand noch der Countdown ist.
+        assertTrue(phaseStartIntent(breathPlan, cues, muted = false, focusLost = false).phaseTones)
+
+        // Dunkel nur, wenn Ton, Stimme oder Vibration führen.
+        assertTrue(darkAllowed(cues))
+        assertTrue(darkAllowed(mute.copy(haptics = true)))
+        assertTrue(darkAllowed(mute.copy(speakPhases = true)))
+        assertFalse(darkAllowed(mute))
     }
 
     @Test

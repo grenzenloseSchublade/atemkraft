@@ -1,0 +1,59 @@
+package app.atemkraft.playback.engine.adapter
+
+import android.content.Context
+import app.atemkraft.cue.HapticPlayer
+import app.atemkraft.cue.PhaseWordTexts
+import app.atemkraft.cue.tts.VoiceModelManager
+import app.atemkraft.data.CueSettings
+import app.atemkraft.data.LogbookRepository
+import app.atemkraft.playback.ForegroundLink
+import app.atemkraft.playback.engine.SessionEngine
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Der Ablauf-Kern samt seinen Adaptern, so wie die App ihn braucht (docs/spec/ablauf-kern.md,
+ * „Umsetzung“): [SessionEngine] mit [ElapsedRealtimeClock], [RoomLogbookPort], [ServiceForegroundPort] am
+ * eigenen Halter „engine“ und [EngineAudioAdapter]. Nur die Vorschau v3 (`BuildConfig.V3_UI`) legt ihn
+ * an; im Release entsteht keine Instanz, die Abläufe von 2.11 bleiben unberührt.
+ *
+ * Thread-Vertrag des Kerns: [dispatcher] ist `Dispatchers.Main.immediate`; alle Aufrufe am [engine]
+ * kommen vom Main-Thread (Oberfläche, Service, Rückrufe von Fokus und Kopfhörer).
+ */
+class EngineRuntime(
+    context: Context,
+    cueSettings: Flow<CueSettings>,
+    logbook: LogbookRepository,
+    serviceLink: ForegroundLink,
+    hapticPlayer: HapticPlayer,
+    voiceModelManager: VoiceModelManager,
+    activeVoice: Flow<String?>,
+    phaseWords: PhaseWordTexts,
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+) {
+    private val audio = EngineAudioAdapter(context, cueSettings, hapticPlayer, voiceModelManager, activeVoice, phaseWords, dispatcher)
+
+    val engine: SessionEngine = SessionEngine(
+        clock = ElapsedRealtimeClock,
+        dispatcher = dispatcher,
+        log = RoomLogbookPort(logbook),
+        foreground = ServiceForegroundPort(serviceLink, onHold = audio::open, onRelease = audio::close),
+        gongTailMs = audio::gongTailMs,
+        epochMs = System::currentTimeMillis,
+    )
+
+    init {
+        audio.bind(engine)
+    }
+
+    /** Tonverlust, den die Person spüren soll (RN-43, RN-39); null = nichts fehlt. */
+    val soundLoss: StateFlow<SoundLossNotice?> get() = audio.notice
+
+    /** „Tippen, um ihn fortzusetzen“: den Ton neu anfragen (RN-43). */
+    fun reclaimSound() = audio.reclaim()
+
+    /** Speicherdruck: ohne laufenden Lauf das Stimmenmodell freigeben (S-45). */
+    fun trimMemory() = audio.trimMemory()
+}

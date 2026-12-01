@@ -867,6 +867,18 @@
     <string name="session_notification_title">Atemübung läuft</string>
     <string name="meditation_notification_title">Meditation läuft</string>
     <string name="meditation_notification_remaining">%1$s verbleibend</string>
+    <!-- Benachrichtigung des Ablauf-Kerns (Vorschau v3, RN-39): ohne Übungsnamen; Wortlaut beim Tonverlust wie RN-43. -->
+    <string name="engine_notification_breath_paused">Atemübung pausiert</string>
+    <string name="engine_notification_breath_waiting">Atemübung wartet</string>
+    <string name="engine_notification_waiting_body">Halten, so lange du magst</string>
+    <string name="engine_notification_silence_running">Stille läuft</string>
+    <string name="engine_notification_silence_paused">Stille pausiert</string>
+    <string name="engine_notification_minutes_left">%1$d\u00A0min verbleibend</string>
+    <string name="engine_notification_sound_paused">Ton pausiert</string>
+    <string name="engine_notification_gong_muted">Gong stumm</string>
+    <string name="engine_notification_loss_call">Ein Anruf hat ihn unterbrochen. Tippen, um ihn fortzusetzen.</string>
+    <string name="engine_notification_loss_other_app">Eine andere App spielt gerade. Tippen, um ihn zurückzuholen.</string>
+    <string name="engine_notification_loss_unplugged">Kopfhörer getrennt. Tippen, um ihn am Handy fortzusetzen.</string>
     <!-- Lokale Erinnerung (ReminderJobService): eigener Kanal, schlichter Text ohne Druck, keine Serie. -->
     <string name="reminder_channel">Erinnerung</string>
     <string name="reminder_channel_description">Die Erinnerung zur gewählten Zeit; ein- und ausschalten und Zeit wählen in den Einstellungen von Atemkraft.</string>

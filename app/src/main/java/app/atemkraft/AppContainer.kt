@@ -15,6 +15,7 @@ import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.local.AtemkraftDatabase
 import app.atemkraft.domain.supervisedScope
 import app.atemkraft.playback.BreathSessionController
+import app.atemkraft.playback.EngineNotificationTexts
 import app.atemkraft.playback.GongPreview
 import app.atemkraft.playback.MeditationAudioCoordinator
 import app.atemkraft.playback.MeditationController
@@ -23,6 +24,7 @@ import app.atemkraft.playback.PlaybackServiceLinks
 import app.atemkraft.playback.ReminderScheduler
 import app.atemkraft.playback.SessionAudioCoordinator
 import app.atemkraft.playback.SilenceAfterBreath
+import app.atemkraft.playback.engine.adapter.EngineRuntime
 import app.atemkraft.ui.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,6 +98,20 @@ class AppContainer(context: Context) {
             hold = R.string.say_hold,
             rest = R.string.say_rest,
         ),
+        engineTexts = EngineNotificationTexts(
+            breathRunning = R.string.session_notification_title,
+            breathPaused = R.string.engine_notification_breath_paused,
+            breathWaiting = R.string.engine_notification_breath_waiting,
+            waitingBody = R.string.engine_notification_waiting_body,
+            silenceRunning = R.string.engine_notification_silence_running,
+            silencePaused = R.string.engine_notification_silence_paused,
+            minutesLeft = R.string.engine_notification_minutes_left,
+            soundPaused = R.string.engine_notification_sound_paused,
+            gongMuted = R.string.engine_notification_gong_muted,
+            lossCall = R.string.engine_notification_loss_call,
+            lossOtherApp = R.string.engine_notification_loss_other_app,
+            lossUnplugged = R.string.engine_notification_loss_unplugged,
+        ),
     )
 
     /** Offene Entwürfe des Muster-Editors, nur im Speicher (F-01): Re-Tap und Shortcut fragen nach. */
@@ -140,6 +156,25 @@ class AppContainer(context: Context) {
         logbook = logbookRepository,
         service = playbackService.link("breath"),
     )
+
+    /**
+     * Ablauf-Kern der Vorschau v3 (docs/spec/ablauf-kern.md) mit seinen Adaptern: erst beim ersten Zugriff
+     * angelegt, und nur die Vorschau greift zu ([AtemkraftApplication.sessionEngine] fragt
+     * `BuildConfig.V3_UI`). Im Release entsteht so keine Instanz; die Abläufe oben bleiben unberührt.
+     * Eigener Halter „engine“ am selben Foreground-Service; Dispatcher Main.immediate (Thread-Vertrag).
+     */
+    val sessionEngine: EngineRuntime by lazy {
+        EngineRuntime(
+            context = context.applicationContext,
+            cueSettings = settingsRepository.cueSettings,
+            logbook = logbookRepository,
+            serviceLink = playbackService.link("engine"),
+            hapticPlayer = hapticPlayer,
+            voiceModelManager = voiceModelManager,
+            activeVoice = settingsRepository.neuralVoiceId,
+            phaseWords = playbackResources.phaseWords,
+        )
+    }
 
     /** „Danach in die Stille“: startet nach der Atemübung die Meditation (auch im Hintergrund, s. dort). */
     val silenceAfterBreath: SilenceAfterBreath = SilenceAfterBreath(

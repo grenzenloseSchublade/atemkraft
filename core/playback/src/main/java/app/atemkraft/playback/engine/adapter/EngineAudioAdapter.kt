@@ -1,0 +1,379 @@
+package app.atemkraft.playback.engine.adapter
+
+import android.content.Context
+import android.media.AudioManager
+import androidx.core.content.getSystemService
+import app.atemkraft.cue.AudioFocusController
+import app.atemkraft.cue.ContinuousTonePlayer
+import app.atemkraft.cue.CueEvent
+import app.atemkraft.cue.HapticPlayer
+import app.atemkraft.cue.PhaseAudio
+import app.atemkraft.cue.PhaseVoice
+import app.atemkraft.cue.PhaseWord
+import app.atemkraft.cue.PhaseWordTexts
+import app.atemkraft.cue.ToneCuePlayer
+import app.atemkraft.cue.UnplugWatcher
+import app.atemkraft.cue.toCueEvent
+import app.atemkraft.cue.tts.VoiceModelManager
+import app.atemkraft.data.CueSettings
+import app.atemkraft.domain.supervisedScope
+import app.atemkraft.playback.engine.AudioCapabilities
+import app.atemkraft.playback.engine.AudioIntent
+import app.atemkraft.playback.engine.EngineEvent
+import app.atemkraft.playback.engine.EngineState
+import app.atemkraft.playback.engine.FocusIntent
+import app.atemkraft.playback.engine.GongKind
+import app.atemkraft.playback.engine.HapticIntent
+import app.atemkraft.playback.engine.Segment
+import app.atemkraft.playback.engine.SessionEngine
+import app.atemkraft.playback.engine.SessionPlan
+import app.atemkraft.playback.engine.SoundLoss
+import app.atemkraft.playback.engine.ToneIntent
+import app.atemkraft.playback.engine.audioIntent
+import app.atemkraft.playback.engine.gongAudible
+import app.atemkraft.playback.engine.noticeableSoundLoss
+import app.atemkraft.playback.engine.phaseStartIntent
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * Tonverlust, wie die Oberfläche (RN-43) und die Benachrichtigung (RN-39) ihn zeigen: [loss] ist nie
+ * [SoundLoss.MUTED]; [call] = ein Anruf hält den Ton (sonst eine andere App); [inSilence] = es fehlt der
+ * Gong der Stille, nicht der Ton der Übung.
+ */
+data class SoundLossNotice(val loss: SoundLoss, val call: Boolean, val inSilence: Boolean)
+
+/**
+ * Führt aus, was der Kern über [audioIntent] entscheidet (Regel 9): Wechselton, Dauerton, Vibration,
+ * Ansage der Phasen, Sätze und Gongs der Stille, Audio-Fokus und Kopfhörer-Wächter. Er entscheidet
+ * nichts selbst; Ereignisse ([EngineEvent]) klingen nach [phaseStartIntent] bzw. [gongAudible], die
+ * übrigen Kanäle folgen dem Zustand. Ersetzt für den Kern den `SessionAudioCoordinator` und den
+ * `MeditationAudioCoordinator` (die bleiben für die Abläufe von 2.11).
+ *
+ * - **B6:** eine Stimme ([PhaseVoice]) für Phasenwörter und Sätze der Stille, geladen nach
+ *   [AudioIntent.voiceLoaded] über den Übergang Atmen → Stille hinweg.
+ * - **B5:** Fokus bis zum Ausklang ([FocusIntent.UNTIL_TAIL]); abgegeben erst mit [close], wenn der Kern
+ *   den Halter nach dem Ausklang loslässt. In der Stille nur für den einzelnen Klang ([FocusIntent.PER_SOUND]).
+ * - **B13:** [open] und [close] hängen am Halter des Kerns ([ServiceForegroundPort]); [close] beendet den
+ *   Dauerton-Thread, gibt das Stimmenmodell frei und meldet den Kopfhörer-Wächter ab.
+ * - **Tonverlust** (Entscheidung 2026-12-01): [notice] und einmal zweimal kurz vibrieren
+ *   ([HapticPlayer.soundLossNotice]); [reclaim] fragt den Ton neu an.
+ *
+ * Thread-Vertrag des Kerns: Alles läuft auf [dispatcher] (Main); auch die Rückrufe von Fokus und
+ * Kopfhörer kommen auf dem Main-Thread.
+ */
+class EngineAudioAdapter(
+    context: Context,
+    settings: Flow<CueSettings>,
+    private val hapticPlayer: HapticPlayer,
+    voiceModelManager: VoiceModelManager,
+    private val activeVoice: Flow<String?>,
+    phaseWords: PhaseWordTexts,
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+) {
+    private val scope = supervisedScope(dispatcher)
+    private val tonePlayer = ToneCuePlayer()
+    private val continuousPlayer = ContinuousTonePlayer()
+    private val voice = PhaseVoice(context, voiceModelManager, phaseWords)
+    private val audioManager: AudioManager? = context.applicationContext.getSystemService()
+    private val unplug = UnplugWatcher(context)
+    private var engine: SessionEngine? = null
+
+    /** Ein Anruf oder eine andere App nimmt den Fokus: still sein, den Kern melden lassen (AUDIO-02). */
+    private val audioFocus = AudioFocusController(context) { lost ->
+        if (lost) {
+            tonePlayer.silenceGong()
+            voice.stop()
+        }
+        engine?.onFocusLost(lost)
+    }
+
+    private val cues: StateFlow<CueSettings> = settings.stateIn(scope, SharingStarted.Eagerly, CueSettings())
+
+    private val _notice = MutableStateFlow<SoundLossNotice?>(null)
+
+    /** Tonverlust, den die Person spüren soll; null = nichts fehlt. */
+    val notice: StateFlow<SoundLossNotice?> = _notice.asStateFlow()
+
+    /** Zuletzt ausgeführte Absicht; nur Änderungen wirken (Fokus, Dauerton, Stimme, Wächter). */
+    private var applied = AudioIntent()
+
+    /** Plan des laufenden Laufs; Ereignisse kommen auch noch, wenn der Zustand schon weiter ist. */
+    private var plan: SessionPlan? = null
+    private var waveHalted = true
+    private var preparing = false
+    private var toneStop: Job? = null
+    private var focusRelease: Job? = null
+
+    /** Einmal, mit dem Kern aus dem [EngineRuntime]. */
+    fun bind(engine: SessionEngine) {
+        check(this.engine == null) { "EngineAudioAdapter ist schon gebunden" }
+        this.engine = engine
+        scope.launch { activeVoice.collect { voice.setActiveVoice(it) } }
+        scope.launch {
+            cues.collect { cfg ->
+                tonePlayer.setVolume(cfg.volume)
+                tonePlayer.setGongLong(cfg.gongLong)
+                continuousPlayer.setVolume(cfg.volume)
+                continuousPlayer.setEmphasis(cfg.transition)
+            }
+        }
+        scope.launch { engine.events.collect(::onEvent) }
+        scope.launch {
+            combine(engine.state, engine.muted, engine.focusLost, cues) { s, m, l, c -> Inputs(s, m, l, c) }
+                .collect(::onInputs)
+        }
+    }
+
+    /** Der Kern hält den Service (Start eines Laufs). */
+    fun open() {
+        toneStop?.cancel()
+    }
+
+    /** Der Kern lässt den Service los, der End-Gong ist ausgeklungen (B12, B13): alles freigeben. */
+    fun close() {
+        toneStop?.cancel()
+        focusRelease?.cancel()
+        continuousPlayer.mute()
+        continuousPlayer.stop()
+        voice.stop()
+        voice.release()
+        unplug.stop()
+        audioFocus.abandon()
+        // Beim nächsten Lauf wirkt jede Absicht wieder als Änderung.
+        applied = AudioIntent()
+    }
+
+    /** Wie lange ein hörbarer End-Gong nachklingt (Klangprofil), für den Kern und den Fokus. */
+    fun gongTailMs(): Long = tonePlayer.gongTotalMs() + ToneCuePlayer.GONG_END_RESERVE_MS
+
+    /**
+     * „Tippen, um ihn fortzusetzen“ (RN-43): nach Fokusverlust den Fokus neu anfordern (kommt er, meldet
+     * der Rückruf es dem Kern); nach abgezogenen Kopfhörern oder dem eigenen Stummschalter am Handy
+     * weiterspielen.
+     */
+    fun reclaim() {
+        val e = engine ?: return
+        when {
+            _notice.value?.loss == SoundLoss.FOCUS || e.focusLost.value -> {
+                audioFocus.abandon()
+                audioFocus.request()
+            }
+
+            e.muted.value -> e.toggleMute()
+        }
+    }
+
+    /** Speicherdruck ohne laufenden Lauf: das Modell der neuronalen Stimme freigeben (S-45). */
+    fun trimMemory() {
+        if (!applied.voiceLoaded) voice.release()
+    }
+
+    private data class Inputs(val state: EngineState, val muted: Boolean, val lost: Boolean, val cues: CueSettings)
+
+    private fun caps() = AudioCapabilities(voiceReady = voice.available, waveSupported = hapticPlayer.waveSupported)
+
+    private fun onInputs(i: Inputs) {
+        val state = i.state
+        when (state) {
+            is EngineState.Preparing -> plan = state.plan
+            is EngineState.Active -> plan = state.plan
+            else -> Unit
+        }
+        // Neuer Lauf („Nochmal“, anderer Start): Ein noch klingender Gong blendet aus.
+        val nowPreparing = state is EngineState.Preparing
+        if (nowPreparing && !preparing) tonePlayer.silenceGong()
+        preparing = nowPreparing
+        // Welle anhalten in Pause, Countdown und ohne Lauf; am Ende nicht (dort spielt das Doppel-Muster).
+        val halt = state is EngineState.Idle || nowPreparing || (state is EngineState.Active && state.paused)
+        if (halt && !waveHalted && i.cues.haptics && i.cues.hapticWave) hapticPlayer.stopWave()
+        waveHalted = halt
+        updateNotice(state, i.cues)
+
+        val next = audioIntent(state, i.cues, i.muted, i.lost, caps())
+        if (next == applied) return
+        val prev = applied
+        // Vor den Nebenwirkungen setzen: Ein Fokus-Rückruf darf hier wieder hereinkommen.
+        applied = next
+        applyVoice(prev, next)
+        applyUnplug(prev, next)
+        applyContinuous(prev, next)
+        applyFocus(prev, next)
+    }
+
+    private fun applyVoice(prev: AudioIntent, next: AudioIntent) {
+        if (next.voiceLoaded && !prev.voiceLoaded) voice.prepare()
+        if (!next.voiceLoaded && prev.voiceLoaded) {
+            voice.stop()
+            voice.release()
+        }
+    }
+
+    private fun applyUnplug(prev: AudioIntent, next: AudioIntent) {
+        if (next.watchUnplug == prev.watchUnplug) return
+        if (next.watchUnplug) unplug.watch { engine?.onUnplugged() } else unplug.stop()
+    }
+
+    private fun applyContinuous(prev: AudioIntent, next: AudioIntent) {
+        if (next.continuous == prev.continuous) return
+        when (next.continuous) {
+            ToneIntent.OFF -> if (continuousPlayer.isRunning) {
+                // Erst ausblenden, dann den Thread beenden: kein harter Schnitt.
+                continuousPlayer.mute()
+                toneStop = scope.launch {
+                    delay(FADE_OUT_MS)
+                    continuousPlayer.stop()
+                }
+            }
+
+            ToneIntent.SILENT -> {
+                toneStop?.cancel()
+                continuousPlayer.start()
+                continuousPlayer.mute()
+            }
+
+            ToneIntent.AUDIBLE -> {
+                toneStop?.cancel()
+                continuousPlayer.start()
+                continuousPlayer.unmute()
+            }
+        }
+    }
+
+    private fun applyFocus(prev: AudioIntent, next: AudioIntent) {
+        if (next.focus == prev.focus) return
+        focusRelease?.cancel()
+        when (next.focus) {
+            FocusIntent.HOLD -> audioFocus.request()
+
+            FocusIntent.NONE -> audioFocus.abandon()
+
+            // Ein noch klingender Abschluss-Gong behält den Fokus bis zu seinem Ausklang (B5).
+            FocusIntent.PER_SOUND -> releaseFocusAfter(if (prev.focus == FocusIntent.NONE) 0L else gongTailMs())
+
+            // Bleibt bis [close], wenn der Kern den Halter nach dem Ausklang freigibt (B5, B12).
+            FocusIntent.UNTIL_TAIL -> Unit
+        }
+    }
+
+    /** In der Stille: Fokus für einen Klang, danach wieder frei (ZT-03). */
+    private fun releaseFocusAfter(ms: Long) {
+        focusRelease?.cancel()
+        focusRelease = scope.launch {
+            delay(ms)
+            if (applied.focus == FocusIntent.PER_SOUND) audioFocus.abandon()
+        }
+    }
+
+    /**
+     * Fokus vor einem hörbaren Klang; ein abgelehnter oder nach einem Anruf freier Fokus wird so beim
+     * nächsten Klang neu angefragt (AUDIO-02). false = ein Anruf oder eine andere App hält ihn.
+     */
+    private fun focusForSound(holdMs: Long): Boolean {
+        audioFocus.request()
+        if (applied.focus == FocusIntent.PER_SOUND) releaseFocusAfter(holdMs)
+        return !audioFocus.lost
+    }
+
+    private fun onEvent(event: EngineEvent) {
+        val e = engine ?: return
+        when (event) {
+            is EngineEvent.PhaseStarted -> onPhase(event.audio, event.fresh, e.muted.value)
+
+            is EngineEvent.Gong -> {
+                if (event.kind == GongKind.BREATH_FINISH) {
+                    // Die Stimme schweigt vor dem Abschluss-Gong (AUDIO-03); das Doppel-Muster kommt immer.
+                    voice.stop()
+                    hapticPlayer.play(CueEvent.FINISH, enabled = cues.value.haptics)
+                }
+                // Mit freiem Fokus gefragt: Kommt er zurück, klingt der Gong (siehe focusForSound).
+                if (gongAudible(event.kind, plan, e.muted.value, focusLost = false) && focusForSound(gongTailMs())) {
+                    tonePlayer.play(CueEvent.FINISH)
+                }
+            }
+
+            is EngineEvent.Speak -> if (!e.muted.value && focusForSound(SPEECH_FOCUS_MS)) voice.sayText(event.text)
+
+            EngineEvent.StopSpeech -> voice.stop()
+
+            is EngineEvent.SegmentChanged -> Unit
+        }
+    }
+
+    /** Beginn einer Atemphase (auch beim Fortsetzen mitten in ihr, dann ohne Wechselton und Ansage). */
+    private fun onPhase(audio: PhaseAudio, fresh: Boolean, muted: Boolean) {
+        val plan = plan ?: return
+        val intent = phaseStartIntent(plan, cues.value, muted, focusLost = false, caps = caps())
+        val cue = audio.type.toCueEvent()
+        // Welle: folgt dem Füllstand, auch beim Fortsetzen mitten in der Phase.
+        val level = audio.level
+        if (intent.haptics == HapticIntent.WAVE && !audio.open && level != null) {
+            hapticPlayer.wave(level.from, level.to, audio.durationMs, audio.elapsedMs, enabled = true)
+        }
+        // Halten bleibt ein Impuls; Ein- und Ausatmen trägt die Welle selbst.
+        val waveCarries = intent.haptics == HapticIntent.WAVE && (cue == CueEvent.INHALE || cue == CueEvent.EXHALE)
+        if (fresh && intent.haptics != HapticIntent.OFF && !waveCarries) hapticPlayer.play(cue, enabled = true)
+        if (fresh && intent.phaseTones && focusForSound(0L)) tonePlayer.play(cue)
+        if (intent.phaseWords) announce(audio, intent)
+        if (intent.continuous != ToneIntent.OFF) {
+            if (intent.focus == FocusIntent.HOLD) audioFocus.request()
+            continuousPlayer.onPhase(
+                audio.type,
+                audio.durationMs,
+                audio.open,
+                raiseGain = applied.continuous == ToneIntent.AUDIBLE,
+                level = audio.level,
+                elapsedMs = audio.elapsedMs,
+            )
+        }
+    }
+
+    /** Das Wort zur Phase, oder – zu kurz für ein Wort – der Wechselton, wenn er sonst klänge. */
+    private fun announce(audio: PhaseAudio, intent: AudioIntent) {
+        val word = PhaseWord.at(audio.type, audio.durationMs, audio.open, audio.elapsedMs)
+        val realStart = audio.open || audio.elapsedMs == 0L
+        if (word == null && !(realStart && intent.wordFallbackTone)) return
+        if (!focusForSound(0L)) return
+        if (word != null) voice.say(word) else tonePlayer.play(audio.type.toCueEvent())
+    }
+
+    /** Hinweis und einmal zweimal kurz vibrieren, wenn der Ton verloren geht (auch nach Wechsel der Ursache). */
+    private fun updateNotice(state: EngineState, cfg: CueSettings) {
+        val loss = noticeableSoundLoss(state, cfg)
+        if (loss == null) {
+            _notice.value = null
+            return
+        }
+        val inSilence = (state as EngineState.Active).current is Segment.Silence
+        val current = _notice.value
+        if (current != null && current.loss == loss) {
+            if (current.inSilence != inSilence) _notice.value = current.copy(inSilence = inSilence)
+            return
+        }
+        _notice.value = SoundLossNotice(loss, call = loss == SoundLoss.FOCUS && inCall(), inSilence = inSilence)
+        hapticPlayer.soundLossNotice(enabled = cfg.haptics)
+    }
+
+    /** Ein Anruf (auch VoIP oder Klingeln) hält den Ton; liest nur den Audio-Modus, keine Berechtigung. */
+    private fun inCall(): Boolean = audioManager?.mode?.let { it in CALL_MODES } == true
+
+    private companion object {
+        /** Deckt die 60-ms-Ausblende des Dauertons plus Puffer-Latenz ab (wie im `SessionAudioCoordinator`). */
+        const val FADE_OUT_MS = 180L
+
+        /** So lange hält ein Satz der Stille den Fokus; die Sätze sind kurz, der Abstand mindestens 20 s. */
+        const val SPEECH_FOCUS_MS = 15_000L
+
+        val CALL_MODES = setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE)
+    }
+}

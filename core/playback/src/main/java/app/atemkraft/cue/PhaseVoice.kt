@@ -44,6 +44,14 @@ class PhaseVoice(context: Context, voiceModelManager: VoiceModelManager, private
         if (piperReady.value) piper.speak(text) else system.speak(text)
     }
 
+    /**
+     * Ein Satz der Stille mit derselben Stimme (Ablauf-Kern, B6: eine Stimme je Plan über den Übergang
+     * Atmen → Stille). Anders als [say] verdrängt er nichts; die Sätze sind vorab mit Abstand geplant.
+     */
+    fun sayText(text: String) {
+        if (piperReady.value) piper.speak(text) else system.speak(text)
+    }
+
     /** Laufende Ansage abbrechen (Pause, Ende vor dem Gong, Stummschalten). */
     fun stop() {
         piper.stop()

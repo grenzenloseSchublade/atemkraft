@@ -91,6 +91,15 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
     }
 
     /**
+     * Tonverlust spürbar machen (RN-43, Entscheidung 2026-12-01): zweimal kurz, deutlich anders als die
+     * Phasen-Impulse und das Doppel-Muster am Ende. Nur bei eingeschaltetem App-Schalter „Vibration“.
+     */
+    fun soundLossNotice(enabled: Boolean) {
+        if (!enabled) return
+        vibrate(VibrationEffect.createWaveform(longArrayOf(0, 60, 110, 60), intArrayOf(0, 255, 0, 255), -1), touch = false)
+    }
+
+    /**
      * Kann der Motor die Stärke regeln? Nur dann gibt es die „Welle“ ([wave]); sonst bleiben die
      * Impulse je Phasenwechsel ([play]) – eine Welle ohne Stärke wäre nur ein langes Brummen.
      * Primitive-Folgen als Ersatz sind bewusst nicht gebaut: Ihre Höchstzahl je Auftrag hängt am

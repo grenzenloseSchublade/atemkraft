@@ -137,3 +137,64 @@ val EngineState.keepsScreenOn: Boolean
         is EngineState.Active -> (current as? Segment.Silence)?.sleepEnding != true
         else -> false
     }
+
+/**
+ * Was zu Beginn einer Atemphase klingt ([EngineEvent.PhaseStarted]): [audioIntent] eines laufenden,
+ * nicht pausierten Atem-Segments von [plan]. Ereignisse und Zustand kommen getrennt beim Adapter an;
+ * der erste Phasenbeginn kommt noch vor dem ersten `Active`. So hängt der Ton nicht davon ab, welchen
+ * Zustand der Adapter gerade zuletzt gesehen hat.
+ */
+fun phaseStartIntent(
+    plan: SessionPlan,
+    cues: CueSettings,
+    muted: Boolean,
+    focusLost: Boolean,
+    caps: AudioCapabilities = AudioCapabilities(),
+): AudioIntent {
+    val i = plan.segments.indexOfFirst { it is Segment.Breath }
+    if (i < 0) return AudioIntent()
+    val running = EngineState.Active(plan, i, 0, null, 0L, 0L, paused = false, waiting = false, activeMs = 0L, progress = 0f, muted = muted)
+    return audioIntent(running, cues, muted, focusLost, caps)
+}
+
+/**
+ * Klingt ein Gong ([EngineEvent.Gong])? Dieselbe Regel wie `gongs` in [audioIntent], unabhängig vom
+ * zuletzt gesehenen Zustand (der Start-Gong der Stille kommt vor ihrem ersten `Active`): Stummschalter
+ * und Fokusverlust nehmen jeden Gong, der Abschluss-Gong der Atemübung klingt nur mit
+ * [Segment.Breath.finishGong]; die Gongs der Stille hängen am Plan, nicht am Ton-Modus.
+ */
+fun gongAudible(kind: GongKind, plan: SessionPlan?, muted: Boolean, focusLost: Boolean): Boolean {
+    if (muted || focusLost) return false
+    return when (kind) {
+        GongKind.BREATH_FINISH -> plan?.segments?.filterIsInstance<Segment.Breath>()?.any { it.finishGong } == true
+        GongKind.START, GongKind.INTERVAL, GongKind.END -> true
+    }
+}
+
+/**
+ * Hätte das laufende Segment Ton (Entscheidung 2026-12-01: Tonverlust spürbar)? Atmen: Ton-Modus nicht
+ * aus oder Ansage der Phasen; Stille: Gong oder Sätze im Plan. Ohne Ton fehlt auch nichts.
+ */
+fun wouldSound(state: EngineState.Active, cues: CueSettings): Boolean = when (val seg = state.current) {
+    is Segment.Breath -> cues.soundMode != SoundMode.OFF || cues.speakPhases
+    is Segment.Silence -> seg.startGong || seg.endGong || seg.gongEveryMs != null || seg.speech.isNotEmpty()
+}
+
+/**
+ * Tonverlust, den die Person spüren soll (RN-43): nur unfreiwillig – ein Anruf oder eine andere App
+ * ([SoundLoss.FOCUS]) oder abgezogene Kopfhörer ([SoundLoss.UNPLUGGED]) –, nur im laufenden Segment, und
+ * nur, wenn es überhaupt Ton hätte. Den eigenen Stummschalter zeigt der Ton-Knopf, er braucht keinen
+ * Hinweis. null = nichts fehlt.
+ */
+fun noticeableSoundLoss(state: EngineState, cues: CueSettings): SoundLoss? {
+    val s = state as? EngineState.Active ?: return null
+    val loss = s.soundLoss?.takeIf { it != SoundLoss.MUTED } ?: return null
+    return loss.takeIf { wouldSound(s, cues) }
+}
+
+/**
+ * Darf „Beim Atmen dunkel“ den Bildschirm abdunkeln (RN-19 #dunkel, adr-nachtrag §6 Regel 13)? Nur,
+ * wenn etwas anderes als der Bildschirm führt: Ton, Stimme oder Vibration. Ob und wann (laufend, nicht
+ * pausiert, nicht wartend, ab 5 s, nie mit Bedienhilfe), entscheidet die Oberfläche.
+ */
+fun darkAllowed(cues: CueSettings): Boolean = cues.soundMode != SoundMode.OFF || cues.speakPhases || cues.haptics

@@ -30,4 +30,26 @@ class PlaybackResources(
     @param:StringRes val reminderChannelDescription: Int,
     @param:StringRes val reminderTitle: Int,
     val phaseWords: PhaseWordTexts,
+    /** Texte der Benachrichtigung des Ablauf-Kerns (nur Vorschau v3); null in einer App ohne Kern. */
+    val engineTexts: EngineNotificationTexts? = null,
+)
+
+/**
+ * Benachrichtigung des Ablauf-Kerns nach RN-39: ohne Übungsnamen, ein Wort für den Zustand, darunter die
+ * Restzeit; beim Tonverlust der Wortlaut aus RN-43. Kanal, Symbole und Knöpfe wie in [PlaybackResources].
+ */
+class EngineNotificationTexts(
+    @param:StringRes val breathRunning: Int,
+    @param:StringRes val breathPaused: Int,
+    @param:StringRes val breathWaiting: Int,
+    @param:StringRes val waitingBody: Int,
+    @param:StringRes val silenceRunning: Int,
+    @param:StringRes val silencePaused: Int,
+    /** Mit Platzhalter für die Minuten. */
+    @param:StringRes val minutesLeft: Int,
+    @param:StringRes val soundPaused: Int,
+    @param:StringRes val gongMuted: Int,
+    @param:StringRes val lossCall: Int,
+    @param:StringRes val lossOtherApp: Int,
+    @param:StringRes val lossUnplugged: Int,
 )

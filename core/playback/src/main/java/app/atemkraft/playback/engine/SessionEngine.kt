@@ -205,6 +205,64 @@ class SessionEngine(
         }
     }
 
+    /**
+     * „Tippen beginnt sofort“ im Countdown (RN-18): Der Lauf beginnt jetzt, ohne die restlichen
+     * Sekunden. Nur in [EngineState.Preparing]; „Abbrechen“ bleibt [stop] ohne Eintrag.
+     */
+    fun skipCountdown() {
+        confined()
+        val r = run ?: return
+        if (_state.value !is EngineState.Preparing || r.runningSince != null) return
+        runner?.cancel()
+        r.started = true
+        r.runningSince = clock.nowMs()
+        runner = launchRunner(r)
+    }
+
+    /**
+     * „In die Stille“ (Geste nach unten bzw. Kachel, adr-nachtrag §6 Regel 12): Das laufende
+     * Atem-Segment endet wie ein Stopp der Person (Logbuch-Regel 3: ab einer Minute aktiver Zeit mit
+     * den vollständigen Runden), dann beginnt die angehängte Stille – ohne Plan-Stille [fallback]
+     * (die eigene Begleitung der Stille nach dem Atmen aus der Plan-Fabrik, RN-45a). Gong nach
+     * Regel 6: Wie beim Stopp klingt der Abschluss-Gong; klingt er hörbar, ist er der Beginn der
+     * Stille. Auch aus der Pause und dem offenen Halten; nicht im Countdown und nicht in der Stille.
+     * „Nochmal“ nimmt den Plan mit dieser Stille.
+     */
+    fun toSilence(fallback: Segment.Silence?) {
+        confined()
+        val r = run ?: return
+        val s = _state.value as? EngineState.Active ?: return
+        val seg = s.current as? Segment.Breath ?: return
+        val tail = r.plan.segments.getOrNull(r.segment + 1) as? Segment.Silence ?: fallback ?: return
+        runner?.cancel()
+        r.bank(clock.nowMs())
+        val ms = r.activeNow(clock.nowMs()) - r.segmentStartActive
+        val before = r.lastLog
+        closeEarly(r)
+        // Nicht ins Logbuch, also auch nicht in die Bilanz (wie Stille unter einer Minute).
+        if (r.lastLog === before) r.unloggedMs += ms
+        emit(EngineEvent.StopSpeech)
+        endGongOf(seg)?.let { gong ->
+            emit(EngineEvent.Gong(gong))
+            r.breathEndedAt = clock.nowMs()
+            r.breathTailMs = tailOf(seg, gong)
+        }
+        r.plan = r.plan.copy(segments = r.plan.segments.take(r.segment + 1) + tail)
+        lastPlan = r.plan
+        r.segment++
+        r.entered = false
+        r.paused = false
+        r.waiting = false
+        r.signal = null
+        r.runningSince = clock.nowMs()
+        emit(EngineEvent.SegmentChanged(r.segment))
+        // Gleich hinein, damit Zustand und Restzeit der Stille sofort stimmen (der Runner setzt fort).
+        enter(r, tail)
+        publish(r)
+        saveCheckpoint(r)
+        runner = launchRunner(r)
+    }
+
     fun toggleMute() {
         confined()
         if (run == null) return
