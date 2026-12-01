@@ -1,6 +1,6 @@
 # Atemkraft – Vorgehen in der Produktentwicklung
 
-Stand: 2026-11-27. Wie ein Produktteam in einem Unternehmen vorgehen würde – übertragen auf ein Ein-Personen-Projekt mit
+Stand: 2026-12-01. Wie ein Produktteam in einem Unternehmen vorgehen würde – übertragen auf ein Ein-Personen-Projekt mit
 Agenten. Verbindlich nach [PROCESS.md](PROCESS.md) (PROZ-10). Dieses Dokument ordnet die Phasen und Entscheidungstore;
 die Gestaltung im Einzelnen regelt [GESTALTUNG.md](GESTALTUNG.md), Commit, Push und Release regeln
 [PROCESS.md](PROCESS.md) und [SECURITY.md](SECURITY.md).
@@ -57,16 +57,23 @@ P3 und P4 laufen **zweigleisig**: Während Seite n gebaut wird, wird Seite n+1 g
 - **Qualität und Recht:** ISO-25010-Kurzcheck (PROZ-09), Barrierefreiheit (STYLEGUIDE §1 Nr. 6), Datenschutz und
   Lieferkette (SECURITY.md), keine Heil- und Wirkversprechen (`config/health-claims.txt`).
 
-## 5. Stand am 2026-11-27
+## 5. Stand am 2026-12-01
 
-| Phase | Stand | Fehlt |
-|---|---|---|
-| P0 | Leitidee „Atmen, das in Stille mündet“, drei Säulen, Nicht-Ziele (Konzeptprüfung 2026-11-25) | Vision als ein Dokument, Zielgruppe, Erfolgsmaße |
-| P1 | Phase-0-Prüfung, ISO-Bericht, Marktrecherche, 100 Ist-Bilder | Inventar (in Arbeit), Gespräche mit Nutzern |
-| P2 | Architektur entschieden (ADR 2026-11-27), Seitenkonzept, Kern-Ablauf | Personen und Aufgaben, Objektmodell, Navigation als Dokument, Roadmap mit Appetit |
-| P3 | Designsystem, Canvas mit 100 Zuständen (Erkundung), Ablauf GESTALTUNG.md | Seitentypen entschieden, ganze Seiten Ist ↔ Ziel, Ton/Vibration/Bewegung, Klicktest |
-| P4 | v2.x läuft; Neubau Phase 2 vorbereitet | alles |
-| P5 | Release-Prozess vorhanden | – |
+Grundlage: Entscheidung des Eigentümers 2026-12-01 ([DECISIONS.md](DECISIONS.md)), [ist-ziel.md](konzept/ist-ziel.md) §7.
+Kein Tor ist bisher ausdrücklich geöffnet.
+
+| Phase | Stand | Fehlt | Tor |
+|---|---|---|---|
+| P0 | [vision.md](konzept/vision.md) als Entwurf (atmen · fühlen · privat · wissenschaftlich fundiert), Erfolgsmaße K1–K10 im [Gesamtkonzept](konzept/gesamtkonzept.md); Richtung „Atemraum“ (2026-11-30), Umfang v3.0 = alles von 2.11 plus Atlas (2026-12-01) | Bestätigung der Vision und der Erfolgsmaße (E-1) | **G0 offen** |
+| P1 | [inventar.md](konzept/inventar.md), [bestand-2.11.md](konzept/bestand-2.11.md), zwei unabhängige Prüfungen von Ist und Ziel ([ist-ziel](konzept/ist-ziel.md), [ist-ziel-fable](konzept/ist-ziel-fable.md)), [abdeckung.md](konzept/abdeckung.md) mit allen 201 Funktionen | Gespräche mit Nutzern; 27 Funktionen hängen an Fragen F1–F15 | **G1 offen** |
+| P2 | Personen und K1–K10 mit Weg und Zielwert, [objekte.md](konzept/objekte.md), [navigation.md](konzept/navigation.md), Architektur (ADR 2026-11-27, [adr-nachtrag](konzept/adr-nachtrag.md)), [ablauf-kern](spec/ablauf-kern.md); Korrekturen am Ziel 2026-12-01 eingearbeitet | Entscheidungen E-1 … E-11 (E-10 entschieden, E-2/3/4/6 zum Teil), adr-nachtrag §2 und §6 an KL-1 und KL-3 anpassen, Roadmap mit Appetit | **G2 offen** |
+| P3 | [designsystem-v3](konzept/designsystem-v3.md) mit eigener Warnfarbe, [sinne.md](konzept/sinne.md), Tafeln RN-1 … RN-57 in [konzept/tafeln/](konzept/tafeln/) (Tafel-Runde 2026-12-01: 8 Konzept-Lücken gelöst, 8 teilweise), [Klicktest](recherche/2026-12-klicktest.md) vorbereitet | Rest der KL, Klicktest-Lücken L13, L14, L17, L20; danach der Klicktest durch den Eigentümer mit allen zehn Aufgaben | **G3 offen** (je Seite, braucht den Klicktest) |
+| P4 | **2.12 im Altbau** (Schritt 2, E-10): fünf Fixes auf `fix/v2.12`, `check.sh` grün, Review ohne Blocker. **Fundament parallel** auf `build/v3-fundament`: Phase 2 Schritte 1–6, 8 und 9 (Module `:core:domain`, `:core:content`, `:core:data`, `:core:playback`, `:core:testing`, Vorschau-Build mit `v3Ui`), `SessionEngine` mit Review-Fixes und 9 Tests; Schritt 7 `:core:designsystem` zurückgestellt bis zum Look | 2.12: Gerätetest (Dialog nach Shortcut oder Erinnerung, ◉ mit TalkBack) und Live-Region am ◉; Fundament: Adapter, `CheckpointPort` (E-9); alle Seiten des Neubaus | **G4 offen** |
+| P5 | Release-Prozess vorhanden; 2.12 und Fundament sind nicht gepusht | Push, Version und Release nur mit Zusage (PROZ-04) | **G5 offen** |
+
+**Ausnahme zu §3 (Entscheidung 2026-12-01):** Das technische Fundament (Module, `SessionEngine`) wird parallel zu P2 und P3
+gebaut, weil es vom Aussehen nicht abhängt. Seiten des Neubaus entstehen weiter erst nach G3 ihrer Seite; was vom Look
+abhängt (`:core:designsystem`), wartet.
 
 ## 6. Prüfen auf Abruf
 

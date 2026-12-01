@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Nur Stille</title>
+<title>Stille einrichten</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -11,9 +11,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
 <style>
 /* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
-/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
 :root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
---rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
 --rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
 --rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
 --rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
@@ -56,7 +58,7 @@ hyphens:manual;overflow-wrap:normal;word-break:normal}
 border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
 .rn-btn svg{width:22px;height:22px;flex:none}
 .rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
-.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
 .rn-voll{width:100%;min-height:56px;border-radius:28px}
 /* Text-Link: 48 px hoch, unterstrichen, leise. */
 .rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
@@ -66,7 +68,7 @@ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5p
 .rn-ib svg{width:24px;height:24px}
 /* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
 .rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
-.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
 font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
 /* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
@@ -80,8 +82,17 @@ font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
 /* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
 .rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
-/* Vorsicht-Zeile (nur bei intensiven Übungen). */
-.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
 /* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
 .rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
 .rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
@@ -130,10 +141,10 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .ns-unten{padding:16px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:4px}
 </style>
 </helmet>
-<main class="rn rn-scr" aria-label="Nur Stille einrichten">
-<!-- Notiz: Standard ist eine feste Dauer (hier 20 min). „∞ offen“ ist ein eigener Umschalter (aria-pressed); gedrückt zeigt die Mitte „∞ · offen, zählt hoch“, das Lineal wird leise, der Start heißt „Stille beginnen · offen“. Kein ◉: Meditation hat im Bestand kein „Tut mir gut“. -->
+<main class="rn rn-scr" aria-label="Stille einrichten">
+<!-- Notiz: Einstieg aus dem Raum („Lieber nur Stille“), aus „Tut mir gut“ (Meins) und vom Shortcut „Stille“. Titel „Stille“, damit Raum, Shortcut und Logbuch dasselbe Wort tragen. Was hier und in „Klang &amp; Stimme“ gewählt ist, gilt nur für diese Stille, nie für die Stille nach einer Atemübung (KL-3). Standard ist eine feste Dauer (hier 20 min). „∞ offen“ ist ein eigener Umschalter (aria-pressed); gedrückt zeigt die Mitte „∞ · offen, zählt hoch“, das Lineal wird leise, der Start heißt „Stille beginnen · offen“. Kein ◉: Meditation hat im Bestand kein „Tut mir gut“. -->
 <div class="rn-status" aria-hidden="true"><span>21:41</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
-<header class="rn-kopf ns-kopf"><a class="rn-ib" href="RN-1-Raum.dc.html" aria-label="Zurück in den Raum"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Nur Stille</h1></header>
+<header class="rn-kopf ns-kopf"><a class="rn-ib" href="RN-1-Raum.dc.html" aria-label="Zurück in den Raum"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Stille</h1></header>
 <p class="rn-text ns-intro">Kein Takt, nichts zu tun. Die Form legt sich hin, du bleibst da.</p>
 <div class="ns-form"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug rn-still" transform="scale(1.3 .28)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g><line x1="-96" y1="17" x2="96" y2="17" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/></g></svg></div>
 <div class="ns-wert" role="group" aria-label="Dauer">
@@ -143,10 +154,10 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 </div>
 <div class="ns-lreihe"><div class="ns-lineal" role="slider" tabindex="0" aria-label="Dauer der Stille" aria-valuemin="1" aria-valuemax="60" aria-valuenow="20" aria-valuetext="20 Minuten"><svg class="ns-lin" viewBox="0 0 236 84" aria-hidden="true"><line x1="14" y1="38" x2="222" y2="38" stroke="#4A4352" stroke-width="3" stroke-linecap="round"/><line x1="14" y1="38" x2="81.0" y2="38" stroke="#F5B27A" stroke-width="3" stroke-linecap="round"/><line x1="14.0" y1="29" x2="14.0" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="14.0" y="74" text-anchor="middle" class="ns-sek">1</text><line x1="28.1" y1="33" x2="28.1" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="45.7" y1="33" x2="45.7" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="63.4" y1="29" x2="63.4" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="63.4" y="74" text-anchor="middle" class="ns-sek">15</text><line x1="81.0" y1="33" x2="81.0" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="98.6" y1="33" x2="98.6" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="116.2" y1="29" x2="116.2" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="116.2" y="74" text-anchor="middle" class="ns-sek">30</text><line x1="133.9" y1="33" x2="133.9" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="151.5" y1="33" x2="151.5" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="169.1" y1="29" x2="169.1" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="169.1" y="74" text-anchor="middle" class="ns-sek">45</text><line x1="186.7" y1="33" x2="186.7" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="204.4" y1="33" x2="204.4" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="222.0" y1="29" x2="222.0" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="222.0" y="74" text-anchor="middle" class="ns-sek">60</text><g transform="translate(81.0 38)"><ellipse rx="26" ry="16" fill="url(#rnKh)"/><ellipse rx="16" ry="9.5" fill="url(#rnKm)" opacity=".9"/><ellipse cx="-1" cy="-2" rx="10" ry="5.5" fill="url(#rnKc)"/></g></svg></div><button type="button" class="rn-wahl ns-offen" aria-pressed="false" aria-label="Offen: ohne Ende, die Zeit zählt hoch">∞ offen</button></div>
 <p class="rn-klein rn-leise ns-hinweis">Ziehen rastet alle 5&nbsp;min ein, − und + gehen minutenweise. Mit „∞&nbsp;offen“ zählt die Zeit hoch, bis du endest.</p>
-<a class="rn-band rn-band-a rn-band-fl ns-klang" href="RN-24-Klang-Stimme.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span><b>Klang &amp; Stimme</b><span class="rn-klein">Gong alle 10&nbsp;min · Body-Scan · direkt still</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+<a class="rn-band rn-band-a rn-band-fl ns-klang" href="RN-24-Klang-Stimme.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span><b>Klang &amp; Stimme</b><span class="rn-klein">Gong alle 10&nbsp;min · Body-Scan mit Stimme</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
 <div class="ns-unten">
 <a class="rn-btn rn-btn-p rn-voll" href="RN-25-Stille-laeuft.dc.html" aria-label="Stille beginnen, 20 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>Stille beginnen · 20&nbsp;min</a>
-<p class="rn-klein rn-leise">Kommt ins Logbuch, nur auf diesem Gerät.</p>
+<p class="rn-klein rn-leise">Kommt ins Logbuch, nur auf diesem Gerät. Die Wahl bleibt fürs nächste Mal.</p>
 </div>
 </main>
 </x-dc>

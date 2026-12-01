@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ton fehlt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
+<style>
+/* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
+:root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
+--rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
+--rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
+--rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
+/* Grundregeln ohne Spezifität: Knöpfe und Links erben, Abstände weg. */
+:where(body){margin:0;background:var(--rn-nacht)}
+:where(a){color:inherit;text-decoration:none}
+:where(button){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+:where(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0}
+:where(ul,ol){padding:0;list-style:none}
+:where(a,button):focus-visible{outline:2px solid var(--rn-glut);outline-offset:2px}
+/* Wurzel jeder Datei: Schrift, Textfarbe, Kastenmodell. */
+.rn{font-family:var(--rn-schrift);color:var(--rn-tx);box-sizing:border-box;line-height:1.4;font-size:var(--rn-s3);
+hyphens:manual;overflow-wrap:normal;word-break:normal}
+.rn *{box-sizing:border-box}
+/* Bildschirmrahmen 390×844; .rn-schwarz für Atmen und Stille. */
+.rn-scr{width:390px;height:844px;background:var(--rn-nacht);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.rn-scr.rn-schwarz{background:var(--rn-schwarz)}
+/* Statusleiste 40 px: Uhrzeit links, Zeichen rechts (aria-hidden setzen). */
+.rn-status{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:15px;color:var(--rn-tx3)}
+.rn-status svg{width:44px;height:14px}
+/* Kopfzeile 56 px: Icon-Knöpfe am Rand, Titel 20 px in der Mitte. */
+.rn-kopf{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.rn-kopf h1,.rn-kopf .rn-titel{flex:1;min-width:0;font-size:var(--rn-s2);font-weight:700;line-height:1.2;white-space:nowrap;padding:0 8px}
+/* Schrift: Kopf 30, Abschnitt 20, Text 17, klein 15 (nie kleiner). */
+.rn-h1{font-size:var(--rn-s1);font-weight:700;line-height:1.15}
+.rn-h2{font-size:var(--rn-s2);font-weight:700;line-height:1.25}
+.rn-text{font-size:var(--rn-s3);line-height:1.45}
+.rn-klein{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.rn-leise{color:var(--rn-tx3)}
+.rn-sk{font-style:italic}
+/* Abschnittslabel: 15 px, Versalien, leise. */
+.rn-label{font-size:var(--rn-s4);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rn-tx3);line-height:1.3}
+/* Band: volle Breite statt Karte, Linie oben; .rn-band-fl mit Fläche; a.rn-band-a ist eine ganze Zeile zum Tippen. */
+.rn-band{width:100%;padding:16px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:8px}
+.rn-band-fl{background:var(--rn-f1)}
+.rn-band-a{min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.rn-band-a svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+/* Knöpfe: primär in Glut (höchstens einer je Bildschirm), sekundär mit Linie; .rn-voll = ganze Breite, 56 px. */
+.rn-btn{min-height:var(--rn-tipp);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;
+border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
+.rn-btn svg{width:22px;height:22px;flex:none}
+.rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
+.rn-voll{width:100%;min-height:56px;border-radius:28px}
+/* Text-Link: 48 px hoch, unterstrichen, leise. */
+.rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
+text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;white-space:nowrap}
+/* Icon-Knopf 48 px; immer mit aria-label, das SVG aria-hidden. */
+.rn-ib{width:var(--rn-tipp);height:var(--rn-tipp);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;color:var(--rn-tx2)}
+.rn-ib svg{width:24px;height:24px}
+/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
+.rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
+font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
+.rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
+/* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
+.rn-studie{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;white-space:nowrap}
+.rn-studie .rn-punkte{display:inline-flex;gap:3px}
+.rn-studie .rn-punkte i{width:9px;height:9px;border-radius:5px;border:1.5px solid currentColor;display:block}
+.rn-gut{color:var(--rn-gut)}.rn-gep{color:var(--rn-gep)}.rn-kaum{color:var(--rn-kaum)}
+.rn-gut .rn-punkte i,.rn-gep .rn-punkte i:nth-child(-n+2),.rn-kaum .rn-punkte i:first-child{background:currentColor}
+/* Lehre-Marke: eigenes Zeichen (offene Raute) + Lehre-Farbe, nie Studienfarbe. Text: „Lehre · nicht untersucht“. */
+.rn-lehre{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;color:var(--rn-lehre);white-space:nowrap}
+.rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
+/* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
+.rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
+.rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
+.rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
+display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
+.rn-griff{height:var(--rn-tipp);width:100%;display:flex;align-items:center;justify-content:center;flex:none}
+.rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
+/* Nur für Vorleser sichtbar. */
+.rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Atemfigur (drei Varianten, Snippets in RN-NOTIZEN.md). Zustand per Attribut am Zug; .rn-lebt animiert. */
+.rn-fig{display:block;overflow:visible}
+.rn-fig.rn-welle{overflow:hidden}
+.rn-k-zug{transform-box:fill-box;transform-origin:center}
+.rn-still{filter:saturate(.25) brightness(.9)}
+@keyframes rn-kiesel{0%,100%{transform:scale(1.15,.8)}40%{transform:scale(.96,1.06)}}
+@keyframes rn-welle{0%,100%{transform:translateY(68px)}40%{transform:translateY(0)}}
+@keyframes rn-spur{0%{stroke-dashoffset:100}25%{stroke-dashoffset:64.9}50%{stroke-dashoffset:50}75%{stroke-dashoffset:14.9}100%{stroke-dashoffset:0}}
+.rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
+.rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
+.rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+.rn-nur-ruhig{display:none}
+/* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-s-spur{animation:none}
+.rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+
+</style>
+<style>
+/* Sammeltafel: Telefone 1:1 (390×844), ohne Skalierung; Notizen darunter oder daneben. */
+.bd{background:var(--rn-nacht);padding:28px 36px 32px;display:flex;flex-direction:column;gap:22px}
+.bd-kopf{display:flex;align-items:flex-end;gap:40px}
+.bd-kopf h1{font-size:40px;line-height:1.05;font-weight:700;white-space:nowrap;margin-top:6px}
+.bd-kopf>p{font-size:18px;line-height:1.45;color:var(--rn-tx2);flex:1;min-width:0;max-width:900px}
+.bd-raster{display:grid;grid-template-columns:repeat(var(--bd-sp,4),390px);gap:28px 24px;align-items:start}
+.bd-tel{display:flex;flex-direction:column;gap:10px;scroll-margin-top:20px}
+.bd-tel>h2{font-size:17px;font-weight:700;line-height:1.3;white-space:nowrap}
+.bd-tel>h2>span:not(.nb){font-weight:400;color:var(--rn-tx3)}
+.ph{width:390px;height:844px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1.5px var(--rn-linie);position:relative;background:var(--rn-nacht)}
+.ph>.rn-scr{position:absolute;left:0;top:0}
+.bd-notiz{display:grid;grid-template-columns:repeat(var(--bd-nsp,4),1fr);gap:28px}
+.bd-notiz section{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--rn-linie)}
+.bd-notiz h2{font-size:18px;font-weight:700}
+.bd-notiz p,.bd-notiz li{font-size:16px;line-height:1.5;color:var(--rn-tx2)}
+.bd-notiz li{padding-left:14px;position:relative}
+.bd-notiz li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:5px;border-radius:3px;background:var(--rn-tx3)}
+.bd-notiz b{color:var(--rn-tx)}
+.bd-notiz a{color:var(--rn-glut);text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:48px}
+/* Sitzung: eine Anatomie (RN-45). Kopf Minimieren · Name · Ton; Mitte Form und Phasenwort;
+   unten Führung (Anzeige, kein Link), drei Kacheln, darunter „Beenden“ – immer an derselben Stelle. */
+.atm-kopf{padding:0 4px;justify-content:center}
+.atm-kopf .rn-titel{text-align:center;font-weight:400;color:var(--rn-tx2);font-size:var(--rn-s3);padding:0 8px}
+.atm-kopf .rn-ib{color:var(--rn-tx2)}
+.atm-figur{display:flex;justify-content:center;margin-top:36px}
+.atm-figur .rn-fig{width:300px;height:240px}
+.atm-phase{text-align:center;margin-top:12px;display:flex;flex-direction:column;gap:8px;padding:0 20px}
+.atm-phase .w{font-size:52px;font-weight:700;line-height:1}
+.atm-unten{margin-top:auto;padding:0 16px 10px;display:flex;flex-direction:column;gap:10px}
+.atm-fuehrung{min-height:48px;display:flex;align-items:center;justify-content:center;gap:16px;color:var(--rn-tx3);font-size:var(--rn-s4)}
+.atm-fuehrung span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.atm-fuehrung svg{width:18px;height:18px;flex:none}
+.atm-knoepfe{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.atm-k{display:flex;flex-direction:column;align-items:center;gap:6px}
+.atm-k>a,.atm-k>button{width:100%;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ border:1.5px solid var(--rn-edge);border-radius:22px;font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx);white-space:nowrap}
+.atm-k svg{width:24px;height:24px}
+.atm-k small{font-size:var(--rn-s4);color:var(--rn-tx3)}
+.atm-k>.atm-p{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut)}
+.atm-ende{align-self:center;padding:0 20px}
+.bd{width:1704px}
+.bd-raster{--bd-sp:4}
+.bd-notiz{--bd-nsp:3}
+.tv-hin{min-height:64px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:var(--rn-f2);border:1.5px solid var(--rn-glut);text-align:left}
+.tv-hin>svg{width:24px;height:24px;flex:none;color:var(--rn-glut)}
+.tv-hin>span{display:flex;flex-direction:column;gap:2px;font-size:var(--rn-s4);line-height:1.35;color:var(--rn-tx2)}
+.tv-hin b{font-size:var(--rn-s3);color:var(--rn-tx)}
+.tv-leise{min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--rn-tx2);font-size:var(--rn-s4);padding:0 12px}
+.tv-leise svg{width:18px;height:18px;flex:none}
+.tv-zwei{grid-template-columns:repeat(2,1fr)}
+.sl-figur{height:150px;display:flex;justify-content:center;align-items:center;margin-top:30px}
+.sl-figur .rn-fig{width:300px;height:240px;flex:none}
+.sl-zeit{text-align:center;display:flex;flex-direction:column;gap:6px;margin-top:20px}
+.sl-zeit .z{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.bd-tel>p{font-size:15px;color:var(--rn-tx2);display:flex;align-items:center;gap:8px}
+.bd-tel>p svg{width:20px;height:20px;color:var(--rn-tx3)}
+.nb{white-space:nowrap}
+</style>
+</helmet>
+<main class="rn bd" aria-label="Ton fehlt: spürbar angezeigt">
+<header class="bd-kopf"><div><p class="rn-label">Atemraum · Sitzung</p><h1>Wenn der Ton fehlt</h1></div>
+<p>Nimmt ein Anruf, eine andere App oder das Abziehen der Kopfhörer den Ton, sagt die Übung es: eine Zeile an der Stelle der Führung, zweimal kurz vibrieren, der <span class="nb">Ton-Knopf</span> zeigt „pausiert“. Ein Tipp holt den Ton zurück (<span class="nb">KL-15</span>, <span class="nb">ZT-02</span>, <span class="nb">ZT-20</span>).</p></header>
+<div class="bd-raster">
+<div class="bd-tel" id="anruf"><h2>1 · Ton pausiert <span>nach einem Anruf</span></h2><p><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M20 9v6"/></svg>vibriert zweimal kurz</p><div class="ph"><section class="rn rn-scr rn-schwarz" aria-label="Resonanz-Atmung läuft, Ton pausiert">
+<div class="rn-status" aria-hidden="true"><span>21:43</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf atm-kopf"><a class="rn-ib" href="RN-22-Minimiert.dc.html" aria-label="Minimieren, Übung läuft weiter"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/><path d="M5 20h14"/></svg></a><h1 class="rn-titel"><span class="nb">Resonanz-Atmung</span></h1><button type="button" class="rn-ib" aria-pressed="false" aria-label="Ton pausiert, tippen zum Fortsetzen" style="color:var(--rn-glut)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></header>
+<div class="atm-figur"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg></div>
+<div class="atm-phase"><p class="w" aria-live="polite">aus</p><p class="rn-text" style="color:var(--rn-tx2)">lang und leise</p><p class="rn-klein rn-leise">danach Stille</p></div>
+<div class="atm-unten">
+<p class="rn-sr" role="status">Ton pausiert. Ein Anruf hat ihn unterbrochen. Tippen, um ihn fortzusetzen.</p><a class="tv-hin" href="RN-4-Atmen.dc.html" aria-label="Ton pausiert. Tippen, um ihn fortzusetzen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span><b>Ton pausiert</b>Ein Anruf hat ihn unterbrochen. Tippen, um ihn fortzusetzen.</span></a>
+<div class="atm-knoepfe"><div class="atm-k"><a href="RN-45c-Pause.dc.html" aria-label="Pause. Geste: irgendwo tippen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1.5"/><rect x="14" y="5" width="3.5" height="14" rx="1.5"/></svg>Pause</a><small aria-hidden="true">tippen</small></div><div class="atm-k"><a href="RN-19-Pause.dc.html#wo" aria-label="Wo bin ich? Sagt Runde und Restzeit. Geste: lang drücken"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Wo bin ich?</a><small aria-hidden="true">lang drücken</small></div><div class="atm-k"><a href="RN-45a-Stille-nach-Atmen.dc.html" aria-label="In die Stille. Geste: nach unten wischen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>In die Stille</a><small aria-hidden="true">nach unten</small></div></div>
+<a class="rn-link atm-ende" href="RN-45b-Beendet.dc.html" aria-label="Übung beenden">Beenden</a>
+</div>
+</section></div></div>
+<div class="bd-tel" id="fokus"><h2>2 · Gong stumm <span>eine andere App spielt</span></h2><p><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M20 9v6"/></svg>vibriert zweimal kurz</p><div class="ph"><section class="rn rn-scr rn-schwarz" aria-label="Stille läuft, Gong stumm">
+<div class="rn-status" aria-hidden="true"><span>21:49</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf atm-kopf"><a class="rn-ib" href="RN-22-Minimiert.dc.html" aria-label="Minimieren, Übung läuft weiter"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/><path d="M5 20h14"/></svg></a><h1 class="rn-titel">Stille · 20&nbsp;min</h1><button type="button" class="rn-ib" aria-pressed="false" aria-label="Ton pausiert, tippen zum Fortsetzen" style="color:var(--rn-glut)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></header>
+<div class="sl-figur"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug rn-still" transform="scale(1.3 .28)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g><line x1="-96" y1="17" x2="96" y2="17" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/></g></svg></div>
+<div class="sl-zeit"><p class="z">12:48</p><p class="rn-klein">verbleibend</p></div>
+<div class="atm-unten">
+<p class="rn-sr" role="status">Gong stumm. Eine andere App spielt gerade. Tippen, um ihn zurückzuholen.</p><a class="tv-hin" href="RN-25-Stille-laeuft.dc.html" aria-label="Gong stumm. Tippen, um ihn zurückzuholen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span><b>Gong stumm</b>Eine andere App spielt gerade. Tippen, um ihn zurückzuholen.</span></a>
+<div class="atm-knoepfe tv-zwei"><div class="atm-k"><a href="RN-25-Stille-laeuft.dc.html" aria-label="Pause. Geste: irgendwo tippen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1.5"/><rect x="14" y="5" width="3.5" height="14" rx="1.5"/></svg>Pause</a><small aria-hidden="true">tippen</small></div><div class="atm-k"><a href="RN-25-Stille-laeuft.dc.html" aria-label="Wo bin ich? Sagt die Restzeit. Geste: lang drücken"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Wo bin ich?</a><small aria-hidden="true">lang drücken</small></div></div>
+<a class="rn-link atm-ende" href="RN-5b-Stille-beendet.dc.html" aria-label="Stille beenden">Beenden</a>
+</div>
+</section></div></div>
+<div class="bd-tel" id="stimme"><h2>3 · Stimme lädt noch <span>erste Atemzüge</span></h2><p><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M20 9v6"/></svg>keine Vibration, die Führung läuft</p><div class="ph"><section class="rn rn-scr rn-schwarz" aria-label="Box-Atmung läuft, Stimme lädt noch">
+<div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf atm-kopf"><a class="rn-ib" href="RN-22-Minimiert.dc.html" aria-label="Minimieren, Übung läuft weiter"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/><path d="M5 20h14"/></svg></a><h1 class="rn-titel"><span class="nb">Box-Atmung</span></h1><button type="button" class="rn-ib" aria-pressed="true" aria-label="Ton"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/></svg></button></header>
+<div class="atm-figur"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(.96 1.06)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg></div>
+<div class="atm-phase"><p class="w" aria-live="polite">ein</p><p class="rn-text" style="color:var(--rn-tx2)">durch die Nase</p></div>
+<div class="atm-unten">
+<p class="tv-leise" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Stimme lädt noch. Bis dahin führt der Ton.</p>
+<div class="atm-knoepfe"><div class="atm-k"><a href="RN-45c-Pause.dc.html" aria-label="Pause. Geste: irgendwo tippen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1.5"/><rect x="14" y="5" width="3.5" height="14" rx="1.5"/></svg>Pause</a><small aria-hidden="true">tippen</small></div><div class="atm-k"><a href="RN-19-Pause.dc.html#wo" aria-label="Wo bin ich? Sagt Runde und Restzeit. Geste: lang drücken"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Wo bin ich?</a><small aria-hidden="true">lang drücken</small></div><div class="atm-k"><a href="RN-45a-Stille-nach-Atmen.dc.html" aria-label="In die Stille. Geste: nach unten wischen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>In die Stille</a><small aria-hidden="true">nach unten</small></div></div>
+<a class="rn-link atm-ende" href="RN-45b-Beendet.dc.html" aria-label="Übung beenden">Beenden</a>
+</div>
+</section></div></div>
+<div class="bd-tel" id="kopfhoerer"><h2>4 · Ton pausiert <span>Kopfhörer ab</span></h2><p><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M20 9v6"/></svg>vibriert zweimal kurz</p><div class="ph"><section class="rn rn-scr rn-schwarz" aria-label="Resonanz-Atmung läuft, Kopfhörer getrennt, Ton pausiert">
+<div class="rn-status" aria-hidden="true"><span>21:45</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf atm-kopf"><a class="rn-ib" href="RN-22-Minimiert.dc.html" aria-label="Minimieren, Übung läuft weiter"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/><path d="M5 20h14"/></svg></a><h1 class="rn-titel"><span class="nb">Resonanz-Atmung</span></h1><button type="button" class="rn-ib" aria-pressed="false" aria-label="Ton pausiert, tippen zum Fortsetzen" style="color:var(--rn-glut)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></header>
+<div class="atm-figur"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg></div>
+<div class="atm-phase"><p class="w" aria-live="polite">aus</p><p class="rn-text" style="color:var(--rn-tx2)">lang und leise</p><p class="rn-klein rn-leise">danach Stille</p></div>
+<div class="atm-unten">
+<p class="rn-sr" role="status">Ton pausiert. Kopfhörer getrennt. Tippen, um ihn am Handy fortzusetzen.</p><a class="tv-hin" href="RN-4-Atmen.dc.html" aria-label="Ton pausiert. Tippen, um ihn fortzusetzen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span><b>Ton pausiert</b>Kopfhörer getrennt. Tippen, um ihn am Handy fortzusetzen.</span></a>
+<div class="atm-knoepfe"><div class="atm-k"><a href="RN-45c-Pause.dc.html" aria-label="Pause. Geste: irgendwo tippen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1.5"/><rect x="14" y="5" width="3.5" height="14" rx="1.5"/></svg>Pause</a><small aria-hidden="true">tippen</small></div><div class="atm-k"><a href="RN-19-Pause.dc.html#wo" aria-label="Wo bin ich? Sagt Runde und Restzeit. Geste: lang drücken"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Wo bin ich?</a><small aria-hidden="true">lang drücken</small></div><div class="atm-k"><a href="RN-45a-Stille-nach-Atmen.dc.html" aria-label="In die Stille. Geste: nach unten wischen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>In die Stille</a><small aria-hidden="true">nach unten</small></div></div>
+<a class="rn-link atm-ende" href="RN-45b-Beendet.dc.html" aria-label="Übung beenden">Beenden</a>
+</div>
+</section></div></div>
+</div>
+<aside class="bd-notiz" aria-label="Notizen">
+<section><h2>Spürbar, nicht laut</h2><p>Die Hinweiszeile ersetzt die Führungszeile, mit Rand in Glut, keine Warnfarbe: Es ist eine Störung, keine Gefahr. Eine Ansage (role=status) und zweimal kurz vibrieren, auch wenn die Welle aus ist. Bei „Beim Atmen dunkel“ geht der Bildschirm dafür einmal an.</p></section>
+<section><h2>Zurückholen</h2><p>Ein Tipp auf die Zeile oder den <span class="nb">Ton-Knopf</span> fragt den Ton neu an. Kommt er nach einem Anruf von selbst zurück, verschwindet die Zeile. Kopfhörer ab: Android hält den Ton an, damit er nicht laut aus dem Lautsprecher kommt; die Zeile sagt es, ein Tipp spielt ihn am Handy weiter. Bleibt er weg, bleibt die Zeile; der <span class="nb">End-Gong</span> kommt dann als drei kurze Vibrationen (Vorschlag).</p></section>
+<section><h2>Stimme</h2><p>Bis die Stimme bereit ist, führt der Wechselton; die Stimme lädt schon beim Öffnen der Tafel, nicht erst im Countdown. Die Zeile ist leise und verschwindet von selbst. Ort im Neubau: audioIntent in der SessionEngine, Anzeige in :feature:ablauf.</p></section>
+</aside>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1704,"height":1270}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

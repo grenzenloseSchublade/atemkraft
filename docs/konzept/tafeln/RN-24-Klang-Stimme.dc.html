@@ -11,9 +11,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
 <style>
 /* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
-/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
 :root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
---rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
 --rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
 --rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
 --rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
@@ -56,7 +58,7 @@ hyphens:manual;overflow-wrap:normal;word-break:normal}
 border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
 .rn-btn svg{width:22px;height:22px;flex:none}
 .rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
-.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
 .rn-voll{width:100%;min-height:56px;border-radius:28px}
 /* Text-Link: 48 px hoch, unterstrichen, leise. */
 .rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
@@ -66,7 +68,7 @@ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5p
 .rn-ib svg{width:24px;height:24px}
 /* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
 .rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
-.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
 font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
 /* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
@@ -80,8 +82,17 @@ font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
 /* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
 .rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
-/* Vorsicht-Zeile (nur bei intensiven Übungen). */
-.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
 /* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
 .rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
 .rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
@@ -107,6 +118,28 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
 </style>
 <style>
+/* Knöpfe tragen die Schrift der Wurzel (sonst greift im Renderer eine fremde Schrift). */
+.rn button{font-family:var(--rn-schrift)}
+
+.bd{background:var(--rn-nacht);padding:28px 36px 32px;display:flex;flex-direction:column;gap:22px}
+.bd-kopf{display:flex;align-items:flex-end;gap:40px}
+.bd-kopf h1{font-size:40px;line-height:1.05;font-weight:700;white-space:nowrap;margin-top:6px}
+.bd-kopf>p{font-size:18px;line-height:1.45;color:var(--rn-tx2);flex:1;min-width:0;max-width:900px}
+.bd-raster{display:grid;grid-template-columns:repeat(var(--bd-sp,3),390px);gap:28px 24px;align-items:start}
+.bd-tel{display:flex;flex-direction:column;gap:10px;scroll-margin-top:20px}
+.bd-tel>h2{font-size:17px;font-weight:700;line-height:1.3;white-space:nowrap}
+.bd-tel>h2 span{font-weight:400;color:var(--rn-tx3)}
+.ph{width:390px;height:844px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1.5px var(--rn-linie);position:relative;background:var(--rn-nacht)}
+.ph>.rn-scr{position:absolute;left:0;top:0}
+.bd-notiz{display:grid;grid-template-columns:repeat(var(--bd-nsp,3),1fr);gap:28px}
+.bd-notiz section{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--rn-linie)}
+.bd-notiz h2{font-size:18px;font-weight:700}
+.bd-notiz p,.bd-notiz li{font-size:16px;line-height:1.5;color:var(--rn-tx2)}
+.bd-notiz li{padding-left:14px;position:relative}
+.bd-notiz li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:5px;border-radius:3px;background:var(--rn-tx3)}
+.bd-notiz b{color:var(--rn-tx)}
+.bd-notiz a{color:var(--rn-glut);text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:48px}
+
 .ns-kopf{padding:0 4px}
 .ns-intro{text-align:center;padding:4px 32px 0;color:var(--rn-tx2)}
 .ns-form{height:110px;display:flex;justify-content:center;align-items:center;margin-top:22px}
@@ -149,50 +182,23 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .kv-stimme>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .kv-stimme .es-wert{display:inline-flex;align-items:center;gap:4px;font-size:var(--rn-s4);color:var(--rn-tx2);font-weight:700}
 .kv-fertig{min-height:48px;padding:0 14px;display:inline-flex;align-items:center;font-weight:700;color:var(--rn-tx);border-radius:24px}
+
+.bd{width:880px}
+.bd-raster{--bd-sp:2}
+.bd-notiz{--bd-nsp:2}
+.kv-sheet{top:44px}
+.kv-teil{padding:8px 20px 10px;gap:6px}
+.rn-wahl[aria-disabled="true"]{color:var(--rn-tx3);border-color:var(--rn-f2)}
+.kv-grund{font-size:var(--rn-s4);color:var(--rn-tx)}
+.kv-gilt{padding:10px 20px 12px;font-size:var(--rn-s4);color:var(--rn-tx2);border-top:1px solid var(--rn-linie)}
+.kv-zl{padding:6px 12px 6px 20px;min-height:60px}
+.kv-zl>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kv-zl .es-wert{display:inline-flex;align-items:center;gap:4px;font-size:var(--rn-s4);color:var(--rn-tx2);font-weight:700;white-space:nowrap}
 </style>
 </helmet>
-<main class="rn rn-scr" aria-label="Klang und Stimme">
-<div class="rn-status" aria-hidden="true"><span>21:41</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
-<div aria-hidden="true" inert>
-<header class="rn-kopf ns-kopf"><span class="rn-ib"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span><h1>Nur Stille</h1></header>
-<p class="rn-text ns-intro">Kein Takt, nichts zu tun. Die Form legt sich hin, du bleibst da.</p>
-<div class="ns-form"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug rn-still" transform="scale(1.3 .28)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g><line x1="-96" y1="17" x2="96" y2="17" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/></g></svg></div>
-</div>
-<div class="rn-dimm" aria-hidden="true"></div>
-<!-- Notiz: Ohne deutsche Sprachausgabe steht unter „Anleitung“ der Satz „Keine deutsche Sprachausgabe auf dem Gerät verfügbar.“ und die Zeile „Stimme laden ›“ bleibt der Ausweg (siehe RN-42). Die Abstand-Reihe gilt nur bei „alle N min“; sonst ist sie leise und gesperrt. -->
-<section class="rn-sheet kv-sheet" role="dialog" aria-modal="true" aria-labelledby="kv-t">
-<a class="rn-griff" href="RN-23-Stille-einrichten.dc.html" aria-label="Schließen, zurück zu Nur Stille"></a>
-<div class="kv-kopf"><h2 id="kv-t" class="rn-h2">Klang &amp; Stimme</h2><a class="kv-fertig" href="RN-23-Stille-einrichten.dc.html">Fertig</a></div>
-
-<section class="rn-band kv-teil" aria-labelledby="kv-g">
-<div class="kv-zeile"><h3 id="kv-g" class="rn-label">Gong</h3><button type="button" class="rn-ib" aria-label="Gong anhören"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6"/><path d="M18 6.5a7.8 7.8 0 010 11"/></svg></button></div>
-<div class="kv-reihe kv-voll" role="group" aria-labelledby="kv-g"><button type="button" class="rn-wahl kv-w" aria-pressed="false">aus</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">Start &amp; Ende</button><button type="button" class="rn-wahl kv-w" aria-pressed="true">alle 10&nbsp;min</button></div>
-<p class="rn-klein kv-sub" id="kv-ab">Gong-Abstand</p>
-<div class="kv-abstand" role="group" aria-labelledby="kv-ab"><button type="button" class="rn-wahl kv-w" aria-pressed="false">3&nbsp;min</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">5&nbsp;min</button><button type="button" class="rn-wahl kv-w" aria-pressed="true">10&nbsp;min</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">15&nbsp;min</button></div>
-</section>
-
-<section class="rn-band kv-teil" aria-labelledby="kv-a">
-<h3 id="kv-a" class="rn-label">Anleitung</h3>
-<div class="kv-reihe kv-voll" role="group" aria-labelledby="kv-a"><button type="button" class="rn-wahl kv-w" aria-pressed="false">aus</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">Stille</button><button type="button" class="rn-wahl kv-w" aria-pressed="true">Body-Scan</button></div>
-<p class="rn-klein">Die Aufmerksamkeit wandert von den Füßen zum Kopf, verteilt über die Zeit.</p>
-</section>
-
-<section class="rn-band kv-teil" aria-labelledby="kv-v">
-<div class="kv-zeile kv-vorher"><div><h3 id="kv-v" class="rn-label">Vorher atmen</h3><p class="rn-klein">Erst Resonanz-Atmung,<br>dann still.</p></div>
-<div class="kv-step" role="group" aria-labelledby="kv-v"><button type="button" class="rn-ib" aria-disabled="true" aria-label="Weniger, schon aus"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><output aria-live="polite">aus</output><button type="button" class="rn-ib" aria-label="Eine Minute mehr, bis 10 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
-</section>
-
-<section class="rn-band kv-teil" aria-labelledby="kv-e">
-<h3 id="kv-e" class="rn-label">Ende</h3>
-<div class="kv-reihe kv-voll" role="group" aria-labelledby="kv-e"><button type="button" class="rn-wahl kv-w" aria-pressed="true">Mit Gong</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">Zum Einschlafen</button></div>
-<p class="rn-klein">Zum Einschlafen: ohne End-Gong; die letzten 2&nbsp;Minuten bleiben still, der Bildschirm darf ausgehen.</p>
-</section>
-
-<a class="rn-band rn-band-a kv-stimme" href="RN-33-Stimmen.dc.html" aria-label="Stimme, jetzt Systemstimme. Stimme laden"><span><b>Stimme</b><span class="rn-klein">jetzt: Systemstimme</span></span><span class="es-wert">Stimme laden<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a>
-</section>
-</main>
+<main class="rn bd" aria-label="Klang und Stimme der Stille"><header class="bd-kopf"><div><p class="rn-label">Atemraum · Stille</p><h1>Klang &amp; Stimme</h1></div><p>Blatt aus „Stille“ (RN-23). Was nicht geht, bleibt sichtbar, ist gesperrt und sagt warum.</p></header><div class="bd-raster"><div class="bd-tel" id="normal"><h2>1 · Gewählt <span>Gong regelmäßig, Body-Scan</span></h2><div class="ph" style="height:960px"><section class="rn rn-scr" style="height:960px" aria-label="Klang und Stimme"><div class="rn-status" aria-hidden="true"><span>21:41</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div><div aria-hidden="true" inert><header class="rn-kopf"><span class="rn-ib"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span><h1>Stille</h1></header></div><div class="rn-dimm" aria-hidden="true"></div><section class="rn-sheet kv-sheet" role="dialog" aria-modal="true" aria-labelledby="kv-t"><a class="rn-griff" href="RN-23-Stille-einrichten.dc.html" aria-label="Schließen, zurück zu Stille"></a><div class="kv-kopf"><h2 id="kv-t" class="rn-h2">Klang &amp; Stimme</h2><a class="kv-fertig" href="RN-23-Stille-einrichten.dc.html">Fertig</a></div><section class="rn-band kv-teil" aria-labelledby="kv-g"><div class="kv-zeile"><h3 id="kv-g" class="rn-label">Gong</h3><button type="button" class="rn-ib" aria-label="Gong anhören"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6"/><path d="M18 6.5a7.8 7.8 0 010 11"/></svg></button></div><div class="kv-reihe kv-voll" role="group" aria-labelledby="kv-g"><button type="button" class="rn-wahl kv-w" aria-pressed="false">aus</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">Start &amp; Ende</button><button type="button" class="rn-wahl kv-w" aria-pressed="true">regelmäßig</button></div><p class="rn-klein kv-sub" id="kv-ab">Abstand</p><div class="kv-abstand" role="group" aria-labelledby="kv-ab"><button type="button" class="rn-wahl kv-w" aria-pressed="false">3&nbsp;min</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">5&nbsp;min</button><button type="button" class="rn-wahl kv-w" aria-pressed="true">10&nbsp;min</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">15&nbsp;min</button></div></section><section class="rn-band kv-teil" aria-labelledby="kv-a"><h3 id="kv-a" class="rn-label">Anleitung</h3><div class="kv-reihe kv-voll" role="group" aria-labelledby="kv-a"><button type="button" class="rn-wahl kv-w" aria-pressed="false">aus</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">kurze Sätze</button><button type="button" class="rn-wahl kv-w" aria-pressed="true">Body-Scan</button></div><p class="rn-klein">Die Aufmerksamkeit wandert von den Füßen zum Kopf, verteilt über die Zeit.</p></section><section class="rn-band kv-teil" aria-labelledby="kv-v"><div class="kv-zeile kv-vorher"><div><h3 id="kv-v" class="rn-label">Vorher atmen</h3><p class="rn-klein">Erst Resonanz-Atmung,<br>dann still.</p></div><div class="kv-step" role="group" aria-labelledby="kv-v"><button type="button" class="rn-ib" aria-disabled="true" aria-label="Weniger, schon aus"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><output aria-live="polite">aus</output><button type="button" class="rn-ib" aria-label="Eine Minute mehr, bis 10 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></div></div></section><section class="rn-band kv-teil" aria-labelledby="kv-e"><h3 id="kv-e" class="rn-label">Ende</h3><div class="kv-reihe kv-voll" role="group" aria-labelledby="kv-e"><button type="button" class="rn-wahl kv-w" aria-pressed="true">Mit Gong</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">Zum Einschlafen</button></div><p class="rn-klein">Zum Einschlafen: ohne End-Gong, die letzten 2&nbsp;Minuten bleiben still, der Bildschirm darf ausgehen. Nicht bei „∞ offen“.</p></section><a class="rn-band rn-band-a kv-zl" href="RN-33b-Stimmen-aus-Stille.dc.html" aria-label="Stimme: Thorsten. Andere Stimme laden"><span><b>Stimme</b><span class="rn-klein">jetzt: Thorsten</span></span><span class="es-wert">Andere laden<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="rn-band rn-band-a kv-zl" href="RN-50-Ton-und-Welle.dc.html#stille" aria-label="Ton und Welle: Lautstärke mittel, Gong-Nachhall lang"><span><b>Ton und Welle</b><span class="rn-klein">Lautstärke mittel · Nachhall lang</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a><p class="kv-gilt">Gilt nur, wenn du still bist, ohne Übung davor. Die Stille <b style="color:var(--rn-tx)">nach</b> einer Atemübung hat eine eigene, feste Begleitung: Gong am Anfang und am Ende, ohne Stimme.</p></section></section></div></div><div class="bd-tel" id="ohne"><h2>2 · Ohne Gong, ohne Stimme <span>Gründe stehen daneben</span></h2><div class="ph" style="height:960px"><section class="rn rn-scr" style="height:960px" aria-label="Klang und Stimme, ohne Gong und ohne Stimme"><div class="rn-status" aria-hidden="true"><span>21:42</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div><div aria-hidden="true" inert><header class="rn-kopf"><span class="rn-ib"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span><h1>Stille</h1></header></div><div class="rn-dimm" aria-hidden="true"></div><section class="rn-sheet kv-sheet" role="dialog" aria-modal="true" aria-labelledby="kv-t"><a class="rn-griff" href="RN-23-Stille-einrichten.dc.html" aria-label="Schließen, zurück zu Stille"></a><div class="kv-kopf"><h2 id="kv-t" class="rn-h2">Klang &amp; Stimme</h2><a class="kv-fertig" href="RN-23-Stille-einrichten.dc.html">Fertig</a></div><section class="rn-band kv-teil" aria-labelledby="kv-g"><div class="kv-zeile"><h3 id="kv-g" class="rn-label">Gong</h3><button type="button" class="rn-ib" aria-label="Gong anhören"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6"/><path d="M18 6.5a7.8 7.8 0 010 11"/></svg></button></div><div class="kv-reihe kv-voll" role="group" aria-labelledby="kv-g"><button type="button" class="rn-wahl kv-w" aria-pressed="true">aus</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">Start &amp; Ende</button><button type="button" class="rn-wahl kv-w" aria-pressed="false">regelmäßig</button></div><p class="rn-klein kv-sub" id="kv-ab">Abstand – nur bei „regelmäßig“</p><div class="kv-abstand" role="group" aria-labelledby="kv-ab"><button type="button" class="rn-wahl kv-w" aria-pressed="false" aria-disabled="true">3&nbsp;min</button><button type="button" class="rn-wahl kv-w" aria-pressed="false" aria-disabled="true">5&nbsp;min</button><button type="button" class="rn-wahl kv-w" aria-pressed="false" aria-disabled="true">10&nbsp;min</button><button type="button" class="rn-wahl kv-w" aria-pressed="false" aria-disabled="true">15&nbsp;min</button></div></section><section class="rn-band kv-teil" aria-labelledby="kv-a"><h3 id="kv-a" class="rn-label">Anleitung</h3><div class="kv-reihe kv-voll" role="group" aria-labelledby="kv-a"><button type="button" class="rn-wahl kv-w" aria-pressed="true">aus</button><button type="button" class="rn-wahl kv-w" aria-pressed="false" aria-disabled="true">kurze Sätze</button><button type="button" class="rn-wahl kv-w" aria-pressed="false" aria-disabled="true">Body-Scan</button></div><p class="kv-grund">Kurze Sätze und Body-Scan brauchen eine deutsche Stimme. Auf diesem Gerät ist keine.</p></section><section class="rn-band kv-teil" aria-labelledby="kv-v"><div class="kv-zeile kv-vorher"><div><h3 id="kv-v" class="rn-label">Vorher atmen</h3><p class="rn-klein">Erst Resonanz-Atmung,<br>dann still.</p></div><div class="kv-step" role="group" aria-labelledby="kv-v"><button type="button" class="rn-ib" aria-disabled="true" aria-label="Weniger, schon aus"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><output aria-live="polite">aus</output><button type="button" class="rn-ib" aria-label="Eine Minute mehr, bis 10 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></div></div></section><section class="rn-band kv-teil" aria-labelledby="kv-e"><h3 id="kv-e" class="rn-label">Ende</h3><div class="kv-reihe kv-voll" role="group" aria-labelledby="kv-e"><button type="button" class="rn-wahl kv-w" aria-pressed="false" aria-disabled="true">Mit Gong</button><button type="button" class="rn-wahl kv-w" aria-pressed="true">Zum Einschlafen</button></div><p class="kv-grund">Ohne Gong endet die Stille leise. Der Bildschirm darf ausgehen.</p></section><a class="rn-band rn-band-a kv-zl" href="RN-33b-Stimmen-aus-Stille.dc.html" aria-label="Stimme: keine auf diesem Gerät. Stimme laden"><span><b>Stimme</b><span class="rn-klein">keine auf diesem Gerät</span></span><span class="es-wert">Stimme laden<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a><a class="rn-band rn-band-a kv-zl" href="RN-50-Ton-und-Welle.dc.html#stille" aria-label="Ton und Welle: Lautstärke mittel, Gong-Nachhall lang"><span><b>Ton und Welle</b><span class="rn-klein">Lautstärke mittel · Nachhall lang</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a><p class="kv-gilt">Gilt nur, wenn du still bist, ohne Übung davor. Die Stille <b style="color:var(--rn-tx)">nach</b> einer Atemübung hat eine eigene, feste Begleitung: Gong am Anfang und am Ende, ohne Stimme.</p></section></section></div></div></div><div class="bd-notiz"><section><h2>Abhängigkeiten (<span style="white-space:nowrap">KL-5</span>)</h2><ul><li>„Ende: Mit Gong“ nur, wenn der Gong an ist.</li><li>„Zum Einschlafen“ nicht bei „∞ offen“.</li><li>Kurze Sätze und Body-Scan nur mit Stimme. „Stimme laden“ öffnet die Stimmen (<span style="white-space:nowrap">RN-33b</span>); Zurück führt hierher.</li><li>„Stille“ als Anleitung heißt jetzt „kurze Sätze“, damit „Stille“ nur eins bedeutet.</li></ul></section><section><h2>Nach dem Atmen (<span style="white-space:nowrap">KL-3</span>, <span style="white-space:nowrap">AB-11</span>)</h2><ul><li>Diese Wahl gilt nur für „Lieber nur Stille“. Die Stille nach einer Übung erbt nichts davon: Gong am Anfang und Ende, keine Stimme, kein „Zum Einschlafen“, Dauer aus „Anpassen“ (<span style="white-space:nowrap">RN-16</span>).</li><li>Lautstärke und Gong-Nachhall gelten für beides → <a href="RN-50-Ton-und-Welle.dc.html#stille">„Ton und Welle“</a>.</li></ul></section></div></main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":1380}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};

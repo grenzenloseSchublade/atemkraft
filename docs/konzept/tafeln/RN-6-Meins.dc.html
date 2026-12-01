@@ -11,9 +11,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
 <style>
 /* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
-/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
 :root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
---rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
 --rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
 --rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
 --rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
@@ -56,7 +58,7 @@ hyphens:manual;overflow-wrap:normal;word-break:normal}
 border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
 .rn-btn svg{width:22px;height:22px;flex:none}
 .rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
-.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
 .rn-voll{width:100%;min-height:56px;border-radius:28px}
 /* Text-Link: 48 px hoch, unterstrichen, leise. */
 .rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
@@ -66,7 +68,7 @@ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5p
 .rn-ib svg{width:24px;height:24px}
 /* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
 .rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
-.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
 font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
 /* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
@@ -80,8 +82,17 @@ font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
 /* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
 .rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
-/* Vorsicht-Zeile (nur bei intensiven Übungen). */
-.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
 /* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
 .rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
 .rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
@@ -107,7 +118,10 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
 </style>
 <style>
-.mn-kopf{padding:0 4px}
+/* Knöpfe tragen die Schrift der Wurzel (sonst greift im Renderer eine fremde Schrift). */
+.rn button{font-family:var(--rn-schrift)}
+
+.mn-scr{height:1310px}
 .mn-geraet{display:flex;align-items:center;gap:8px;padding:0 20px 14px;font-size:var(--rn-s4);color:var(--rn-tx2)}
 .mn-geraet svg{width:18px;height:18px;flex:none;color:var(--rn-tx3)}
 .mn-teil{padding:12px 20px 12px;gap:8px}
@@ -119,46 +133,76 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .mn-leer{display:block;width:12px;height:2px;border-radius:1px;background:var(--rn-linie);margin-top:6px}
 .mn-heute{color:var(--rn-tx);font-weight:700}
 .mn-heute span:last-child{text-decoration:underline;text-underline-offset:4px}
-.mn-eintrag{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--rn-linie)}
+/* Aufklappen ohne Skript: details/summary, 48 px, Chevron dreht sich. */
+.mn-auf>summary{list-style:none;min-height:48px;display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx2);cursor:pointer;border-radius:24px;padding:0 8px 0 0}
+.mn-auf>summary::-webkit-details-marker{display:none}
+.mn-auf>summary svg{width:20px;height:20px;transition:transform .2s}
+.mn-auf[open]>summary svg{transform:rotate(180deg)}
+.mn-vier{display:flex;flex-direction:column;gap:6px;padding:2px 0 4px}
+.mn-wz{display:grid;grid-template-columns:112px repeat(7,1fr);align-items:center;gap:4px;min-height:28px}
+.mn-wz>span:first-child{font-size:var(--rn-s4);color:var(--rn-tx3);white-space:nowrap}
+.mn-wz i{justify-self:center;display:block}
+.mn-wz .mn-kiesel{width:16px;height:10px}
+.mn-wz .mn-leer{width:10px;margin-top:0}
+.mn-mehr{min-height:48px;display:inline-flex;align-items:center;gap:2px;font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx2);margin:-12px -8px -12px 0;padding:0 4px 0 8px;border-radius:24px}
+.mn-mehr svg{width:20px;height:20px}
+.mn-eintrag{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--rn-linie);min-height:64px}
 .mn-eintrag:first-of-type{border-top:0;padding-top:2px}
-.mn-eintrag>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mn-eintrag>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
 .mn-eintrag b{font-size:var(--rn-s3)}
 .mn-dauer{font-size:var(--rn-s4);color:var(--rn-tx2);white-space:nowrap;padding-top:22px}
 .mn-befinden{font-size:var(--rn-s4);color:var(--rn-tx2)}
 .mn-befinden em{font-style:normal;color:var(--rn-tx);font-weight:700}
-.mn-mehr{min-height:48px;display:inline-flex;align-items:center;gap:2px;font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx2);margin:-12px -8px -12px 0;padding:0 4px 0 8px;border-radius:24px}
-.mn-mehr svg{width:20px;height:20px}
 .mn-gut .rn-wahl{gap:8px;padding:0 16px}
 .mn-gut .rn-wahl i{width:12px;height:8px;border-radius:50%;background:radial-gradient(circle at 42% 38%,#FFEEDD,#F5B27A 60%,#C47A52)}
-.mn-eigen{display:flex;align-items:center;gap:4px}
-.mn-eigen a:first-child{flex:1;min-height:56px;display:flex;align-items:center;gap:14px;border-radius:16px}
-.mn-muster{width:60px;height:36px;flex:none}
-.mn-eigen span{display:flex;flex-direction:column;gap:2px}
-.mn-neu{min-height:48px;display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;border-radius:24px;border:1.5px solid var(--rn-linie);font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx);margin:-12px 0}
+.mn-gut .rn-wahl s{text-decoration:none;width:14px;height:2px;border-radius:1px;background:var(--rn-still)}
+.mn-gut details .rn-wahlen{padding-top:4px}
+.mn-neu{min-height:48px;display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;border-radius:24px;border:1.5px solid var(--rn-edge);font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx);margin:-12px 0}
 .mn-neu svg{width:20px;height:20px}
-.mn-sichern{margin-top:auto;padding:10px 16px 12px 20px}
-.mn-sichern>svg:first-child{color:var(--rn-tx2)}
-.mn-sichern>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mn-eigen{display:flex;align-items:center;gap:4px}
+.mn-eigen>a:first-child{flex:1;min-width:0;min-height:60px;display:flex;align-items:center;gap:14px;border-radius:16px}
+.mn-muster{width:60px;height:36px;flex:none}
+.mn-eigen>a>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mn-eigen .rn-ib{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
+.mn-zeil{padding:8px 16px 8px 20px}
+.mn-zeil>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mn-zeil>svg:first-child{color:var(--rn-tx2)}
+.mn-sichern{margin-top:auto}
 </style>
 </helmet>
-<main class="rn rn-scr" aria-label="Meins">
-<div class="rn-status" aria-hidden="true"><span>21:54</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
-<header class="rn-kopf mn-kopf"><a class="rn-ib" href="RN-12-Mehr.dc.html" aria-label="Zurück zu Mehr"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Meins</h1></header>
+<main class="rn rn-scr mn-scr" aria-label="Meins, ganz gescrollt">
+<!-- Notiz: Seite Ebene 1 aus Mehr. Jede Zeile führt weiter: Ganzes Logbuch → RN-29, Eintrag → RN-30, Tut mir gut → Tafel,
+eigenes Muster → RN-31, ✎ → RN-27, Neues Muster → RN-52 (Startpunkt) → RN-51 (Editor) → RN-31, Muster des Tages → RN-26, Sichern → RN-55b (Sicherung, zurück nach Meins).
+„Vier Wochen“ klappt an Ort und Stelle auf; „Tut mir gut“ zeigt alle Markierungen (Prototyp-Daten: drei), ab sieben klappt „Alle n zeigen“ auf (Vorschlag zu F9: keine eigene Listen-Seite).
+Keine Serie, keine Summe als Ziel: nur, wann du geübt hast. Stille zählt wie eine Übung (Nr. 111). -->
+<div class="rn-status" aria-hidden="true"><span>21:57</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf"><a class="rn-ib" href="RN-12-Mehr.dc.html" aria-label="Zurück zu Mehr"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Meins</h1></header>
 <p class="mn-geraet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Nur auf diesem Gerät. Kein Konto, keine Cloud.</p>
+
 <section class="rn-band mn-teil" aria-labelledby="mn-w"><div class="mn-zeile"><h2 id="mn-w" class="rn-label">Letzte sieben Tage</h2></div>
-<ol class="mn-woche"><li class="mn-tag" aria-label="Dienstag: einmal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i></span><span aria-hidden="true">Di</span></li><li class="mn-tag" aria-label="Mittwoch: nichts"><span class="mn-marken" aria-hidden="true"><i class="mn-leer"></i></span><span aria-hidden="true">Mi</span></li><li class="mn-tag" aria-label="Donnerstag: zweimal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i><i class="mn-kiesel"></i></span><span aria-hidden="true">Do</span></li><li class="mn-tag" aria-label="Freitag: nichts"><span class="mn-marken" aria-hidden="true"><i class="mn-leer"></i></span><span aria-hidden="true">Fr</span></li><li class="mn-tag" aria-label="Samstag: einmal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i></span><span aria-hidden="true">Sa</span></li><li class="mn-tag" aria-label="Sonntag: nichts"><span class="mn-marken" aria-hidden="true"><i class="mn-leer"></i></span><span aria-hidden="true">So</span></li><li class="mn-tag mn-heute" aria-label="heute, Montag: einmal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i></span><span aria-hidden="true">Mo</span></li></ol>
-<p class="rn-klein">An vier Tagen, zusammen etwa 50&nbsp;min.</p></section>
-<section class="rn-band mn-teil" aria-labelledby="mn-l"><div class="mn-zeile"><h2 id="mn-l" class="rn-label">Logbuch</h2><a class="mn-mehr" href="#logbuch">Ganzes Logbuch<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
-<div class="mn-eintrag"><div><span class="rn-klein rn-leise">Heute, 21:52</span><b>Resonanz-Atmung, dann Stille</b><span class="mn-befinden">vorher angespannt · danach <em>ruhiger</em></span></div><span class="mn-dauer">15&nbsp;min</span></div>
-<div class="mn-eintrag"><div><span class="rn-klein rn-leise">Samstag, 07:40</span><b>Stille mit Gong</b><span class="mn-befinden">gespürt im <em>Bauch</em></span></div><span class="mn-dauer">15&nbsp;min</span></div></section>
+<ol class="mn-woche"><li class="mn-tag" aria-label="Mittwoch: einmal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i></span><span aria-hidden="true">Mi</span></li><li class="mn-tag" aria-label="Donnerstag: zweimal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i><i class="mn-kiesel"></i></span><span aria-hidden="true">Do</span></li><li class="mn-tag" aria-label="Freitag: nichts"><span class="mn-marken" aria-hidden="true"><i class="mn-leer"></i></span><span aria-hidden="true">Fr</span></li><li class="mn-tag" aria-label="Samstag: einmal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i></span><span aria-hidden="true">Sa</span></li><li class="mn-tag" aria-label="Sonntag: einmal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i></span><span aria-hidden="true">So</span></li><li class="mn-tag" aria-label="Montag: einmal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i></span><span aria-hidden="true">Mo</span></li><li class="mn-tag mn-heute" aria-label="heute, Dienstag: zweimal"><span class="mn-marken" aria-hidden="true"><i class="mn-kiesel"></i><i class="mn-kiesel"></i></span><span aria-hidden="true">Di</span></li></ol>
+<p class="rn-klein">An sechs Tagen, zusammen 65&nbsp;min.</p>
+<details class="mn-auf" open><summary>Vier Wochen<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></summary>
+<div class="mn-vier"><div class="mn-wz" aria-label="vom 18. Nov."><span aria-hidden="true">vom 18. Nov.</span><i class="mn-kiesel"></i><i class="mn-leer"></i><i class="mn-leer"></i><i class="mn-kiesel"></i><i class="mn-kiesel"></i><i class="mn-leer"></i><i class="mn-kiesel"></i></div><div class="mn-wz" aria-label="vom 11. Nov."><span aria-hidden="true">vom 11. Nov.</span><i class="mn-leer"></i><i class="mn-kiesel"></i><i class="mn-leer"></i><i class="mn-leer"></i><i class="mn-leer"></i><i class="mn-kiesel"></i><i class="mn-leer"></i></div><div class="mn-wz" aria-label="vom 4. Nov."><span aria-hidden="true">vom 4. Nov.</span><i class="mn-kiesel"></i><i class="mn-leer"></i><i class="mn-kiesel"></i><i class="mn-leer"></i><i class="mn-leer"></i><i class="mn-leer"></i><i class="mn-kiesel"></i></div></div>
+</details></section>
+
+<section class="rn-band mn-teil" aria-labelledby="mn-l"><div class="mn-zeile"><h2 id="mn-l" class="rn-label">Logbuch</h2><a class="mn-mehr" href="RN-29-Logbuch.dc.html">Ganzes Logbuch<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+<a class="mn-eintrag" href="RN-30-Eintrag.dc.html#start" aria-label="Eintrag heute 21:41, Resonanz-Atmung, dann Stille, 15 Minuten. Vorher angespannt, danach ruhiger. Öffnen"><span><span class="rn-klein rn-leise">Heute, 21:41</span><b>Resonanz-Atmung, dann Stille</b><span class="mn-befinden">vorher angespannt · danach <em>ruhiger</em></span></span><span class="mn-dauer">15&nbsp;min</span></a>
+<a class="mn-eintrag" href="RN-30-Eintrag.dc.html#ohne" aria-label="Eintrag gestern 21:40, Resonanz-Atmung, 10 Minuten, noch ohne Befinden. Öffnen"><span><span class="rn-klein rn-leise">Gestern, 21:40</span><b>Resonanz-Atmung</b><span class="mn-befinden">noch ohne Befinden</span></span><span class="mn-dauer">10&nbsp;min</span></a></section>
+
 <section class="rn-band mn-teil mn-gut" aria-labelledby="mn-g"><div class="mn-zeile"><h2 id="mn-g" class="rn-label">Tut mir gut</h2></div>
-<div class="rn-wahlen"><a class="rn-wahl" href="RN-3-Tafel.dc.html"><i aria-hidden="true"></i>Cyclic Sighing</a><a class="rn-wahl" href="RN-3-Tafel.dc.html"><i aria-hidden="true"></i>Nadi Shodhana</a></div></section>
-<section class="rn-band mn-teil" aria-labelledby="mn-e"><div class="mn-zeile"><h2 id="mn-e" class="rn-label">Eigene Muster</h2><button type="button" class="mn-neu" aria-label="Neues Muster: Editor öffnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Neues Muster</button></div>
-<div class="mn-eigen"><a href="RN-4-Atmen.dc.html" aria-label="Abendwelle beginnen, 4 Sekunden ein, 8 Sekunden aus"><svg class="mn-muster" viewBox="0 0 60 36" aria-hidden="true"><line x1="2" y1="32" x2="58" y2="32" stroke="#3A3442" stroke-width="1.5"/><path d="M4 28C10 28 10 8 18 8C30 8 34 28 56 28" fill="none" stroke="#F5B27A" stroke-width="2.5" stroke-linecap="round"/></svg><span><b>Abendwelle</b><span class="rn-klein">4&nbsp;s ein · 8&nbsp;s aus · 10&nbsp;min</span></span></a><button type="button" class="rn-ib" aria-label="Abendwelle im Editor bearbeiten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div></section>
-<button type="button" class="rn-band rn-band-a rn-band-fl mn-sichern"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14l3 3 3-3"/></svg><span><b>Als Datei sichern</b><span class="rn-klein">Logbuch und Muster, für dich verwahrt.</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+<div class="rn-wahlen"><a class="rn-wahl" href="RN-3-Tafel.dc.html"><i aria-hidden="true"></i>Nadi Shodhana</a><a class="rn-wahl" href="RN-31-Muster-Tafel.dc.html#eigen"><i aria-hidden="true"></i>Abendwelle</a><a class="rn-wahl" href="RN-23-Stille-einrichten.dc.html" aria-label="Stille, 20 Minuten: einrichten"><s aria-hidden="true"></s>Stille · 20&nbsp;min</a></div></section>
+
+<section class="rn-band mn-teil" aria-labelledby="mn-e"><div class="mn-zeile"><h2 id="mn-e" class="rn-label">Eigene Muster</h2><a class="mn-neu" href="RN-52-Startpunkt-neu.dc.html" aria-label="Neues Muster: Startpunkt wählen, dann Editor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Neues Muster</a></div>
+<div class="mn-eigen"><a href="RN-31-Muster-Tafel.dc.html#eigen" aria-label="Abendwelle: Tafel öffnen. Langes Ausatmen, ohne Halten, 15 Minuten"><svg class="mn-muster" viewBox="0 0 60 36" aria-hidden="true"><line x1="2" y1="32" x2="58" y2="32" stroke="#3A3442" stroke-width="1.5"/><path d="M4 28C10 28 10 8 18 8C30 8 34 28 56 28" fill="none" stroke="#F5B27A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Abendwelle</b><span class="rn-klein">langes Ausatmen · 15&nbsp;min</span></span></a><a class="rn-ib" href="RN-27-Editor.dc.html#bearbeiten" aria-label="Abendwelle im Editor bearbeiten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></a></div>
+<div class="mn-eigen"><a href="RN-31-Muster-Tafel.dc.html#tages" aria-label="Ruhig ausklingen: Tafel öffnen. Aus dem Muster des Tages, 5 Minuten"><svg class="mn-muster" viewBox="0 0 60 36" aria-hidden="true"><line x1="2" y1="32" x2="58" y2="32" stroke="#3A3442" stroke-width="1.5"/><path d="M4 28C11 28 11 8 22 8H30C42 8 44 28 56 28" fill="none" stroke="#F5B27A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Ruhig ausklingen</b><span class="rn-klein">aus dem Muster des Tages · 5&nbsp;min</span></span></a><a class="rn-ib" href="RN-27-Editor.dc.html#bearbeiten" aria-label="Ruhig ausklingen im Editor bearbeiten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></a></div>
+</section>
+
+<a class="rn-band rn-band-a mn-zeil" href="RN-26-Muster-des-Tages.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg><span><b>Muster des Tages</b><span class="rn-klein">Heute ruhig. Jeden Tag ein neues zum Ausprobieren.</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+<a class="rn-band rn-band-a rn-band-fl mn-zeil mn-sichern" href="RN-55b-Sicherung-aus-Meins.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14l3 3 3-3"/></svg><span><b>Als Datei sichern</b><span class="rn-klein">Logbuch, Muster und „Tut mir gut“ als Datei, an einem Ort, den du wählst.</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1310}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};

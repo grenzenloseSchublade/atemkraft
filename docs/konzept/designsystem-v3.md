@@ -22,13 +22,13 @@ Ein dunkles Schema, **eine** Akzentfarbe (Glut), feste Textstufen statt Alpha. K
 | `Surface1` | #17141B | surfaceContainer | Band mit Fläche, Schicht, Mini-Leiste, Lasche „Unter der Form“ | 1,08 | – | – | – |
 | `Surface2` | #211D26 | surfaceContainerHigh | gewählte tonale Auswahl (Einstellungen, Segment), Dialog | 1,19 | – | 1,10 | – |
 | `Line` | #3A3442 | outlineVariant | Linie über jedem Band, Trenner; **dekorativ** | 1,64 | 1,70 | 1,52 | 1,38 |
-| `Edge` *(neu, Vorschlag)* | #746B7C | outline | Rand von Bedienelementen: sekundärer Knopf, ungewählte Wahl, Segment, Schalter aus | 3,88 | 4,03 | 3,59 | 3,26 |
+| `Edge` (`--rn-edge`) | #746B7C | outline | Rand von Bedienelementen: sekundärer Knopf, ungewählte Wahl, Segment, Schalter aus | 3,88 | 4,03 | 3,59 | 3,26 |
 | `Text` | #F2ECE4 | onBackground, onSurface | Text, alle Köpfe | 16,80 | 17,43 | 15,53 | 14,11 |
 | `Text2` | #B8AFA6 | onSurfaceVariant | leiser Text, Metazeile, Icons im Kopf | 9,12 | 9,47 | 8,44 | 7,66 |
 | `Text3` | #958C83 | – | leisester Text: Label, Statuszeile, Quelle, Griff, Chevron | 5,97 | 6,19 | 5,52 | 5,01 |
 | `Ember` (Glut) | #F5B27A | primary | **einzige Akzentfarbe:** Hauptaktion, gewählte Befinden-Wahl, Atemfigur, Fokusrahmen | 10,82 | 11,23 | 10,01 | 9,09 |
-| `OnEmber` | #1A0F08 | onPrimary, onError | Text und Icon auf Glut (10,34) bzw. auf Vorsicht (9,43) | – | – | – | – |
-| `Caution` | #FF9F80 | error | Vorsicht, Fehler (nur intensive Übungen, Sicherheit) | 9,88 | 10,25 | 9,13 | 8,30 |
+| `OnEmber` | #1A0F08 | onPrimary, onError | Text und Icon auf Glut (10,34) bzw. auf Warnung (6,93; `--rn-auf-warn`) | – | – | – | – |
+| `Caution` (`--rn-warn`, entschieden 2026-12-01) | #FF6B8B | error | Warnung, Fehler (intensive Übungen, Sicherheit, Löschen, Fehlerzeile); **nie Glut**, immer Zeichen (Dreieck mit !) + Wort; ΔE76 zu Glut 50,4, zu Lehre 53,4, zu Studienlage ≥ 60 | 7,25 | 7,53 | 6,71 | 6,09 |
 | `EvidenceGood` | #8EDBAE | – | Studienlage „gut belegt“ (3 Punkte) | 12,10 | 12,56 | 11,19 | 10,17 |
 | `EvidenceTested` | #9DC7F5 | – | Studienlage „in Studien geprüft“ (2 Punkte) | 11,19 | 11,61 | 10,35 | 9,40 |
 | `EvidenceLittle` | #D8CBB4 | – | Studienlage „kaum untersucht“ (1 Punkt) | 12,32 | 12,78 | 11,39 | 10,34 |
@@ -49,7 +49,7 @@ M3-Rollen ohne eigene Farbe: `secondary` und `tertiary` = `Text2` (damit kein M3
 
 | Paar | ΔE76 | Befund |
 |---|---|---|
-| Glut ↔ Vorsicht | **16,3** | zu nah: beide orange; auf der Tafel einer intensiven Übung stehen „Beginnen“ (Glut) und die Vorsicht-Zeile zusammen. Vorschlag: Vorsicht #FF6B8B (heutiges `EvidenceCaution`, ΔE 50,4, 7,25 auf Nacht, 6,09 auf F2) oder #FF8A9A (ΔE 39,0). Offen F2 |
+| Glut ↔ Warnung | **50,4** | erledigt (F2, 2026-12-01): alte Vorsicht #FF9F80 lag bei 16,3; jetzt Warnung #FF6B8B (heutiges `EvidenceCaution`, 7,25 auf Nacht, 6,09 auf F2) |
 | Studienlage „kaum“ ↔ Still | 7,7 | unkritisch, solange `Still` nur in der Figur steht (Stille-Bildschirm zeigt keine Studienlage) |
 | „in Studien geprüft“ ↔ Lehre | 25,4 | knapp genug; Trennung trägt zusätzlich die Form (Punkte ↔ Raute) |
 | alle übrigen Paare | 30,8–68,6 | in Ordnung |
@@ -147,7 +147,7 @@ Je Baustein: Tafel-Vorbild, Anatomie, Compose (vorhandene Komponente in `ui/comp
 | **Knöpfe** | `.rn-btn-p`, `.rn-btn-s`, `.rn-voll`, `.rn-link`, `.rn-ib` | primär: Glut, Text `OnEmber`, 48 hoch (voll: 56, ganze Breite), höchstens einer je Bildschirm; sekundär: Rand `Edge` 1,5; Text-Link: 48 hoch, unterstrichen, `Text2`; Icon-Knopf: 48, Icon 24 `Text2`, immer mit Namen. Ein Größentoken je Leiste (LAYOUT-04). | **ändern** `StartSplitButton` → primärer Knopf (Glut statt Pink; Split mit Reset bleibt); **ändern** `AppOutlinedButton` (sekundär), `AppTextButton` (Text-Link, unterstrichen), `AppIconButton` (kein sichtbarer Kreis); `AdaptiveButtonRow`, `InlineOrBelow` **wiederverwenden** |
 | **Marke Studienlage** | `.rn-studie` | drei Punkte 9 dp (gefüllt 3/2/1, Rand 1,5) + Wort, `labelMedium`, Farbe der Stufe; tippbar → Schicht „Studienlage“ (dann 48 dp). | **ändern** `EvidenceChip` → `EvidenceMark`; `EvidenceLevel.label` **wiederverwenden** |
 | **Marke Lehre** | `.rn-lehre`, `.rn-lehre-teil` | offene Raute 9 dp + „Lehre · nicht untersucht“, `Lore`; Lehre-Abschnitt mit Linie links 3 dp `Lore`, Einzug 14. Energetik und jede Lehre-Aussage immer so gekennzeichnet, nie in Studienfarbe. | **neu** `LoreMark`, `LoreSection` (ersetzt den Koralle-Kopf „Aus der Yoga-Lehre“ der Detailseite) |
-| **Vorsicht-Zeile** | `.rn-vorsicht` | Zeichen + ganzer Satz in `Caution`, `labelMedium`; nur bei intensiven Übungen; führt zu „Hinweise & Sicherheit“. | **ändern** `CautionChip`/`WarnText` → `CautionLine` |
+| **Warn-Marke, Warnzeile** | `.rn-warn`, `.rn-warn-zeile`, `.rn-warn-teil` (alt `.rn-vorsicht` = Zeile) | Marke: Zeichen (Dreieck mit !, per CSS) + Wort („intensiv“, „nur gesund & ausgeruht“), bricht nicht um; Zeile: Zeichen + ganzer Satz in `Caution`, `labelMedium`; Teil: Abschnitt mit Linie links. Farbe nie allein, nie Glut. Bei intensiven Übungen führt die Zeile zu „Hinweise & Sicherheit“; auch Fehler und Löschen-Nachfrage. | **ändern** `CautionChip`/`WarnText` → `CautionLine` |
 | **Befinden-Wahl** | `.rn-wahlen`, `.rn-wahl` | Wort-Pille 48 dp, Rand `Edge` 1,5, `labelLarge`; gewählt = Glut gefüllt, `OnEmber`, **kein Häkchen**; Reihe bricht zwischen ganzen Wahlen um (kein seitliches Scrollen), im Raum mittig. Dieselbe Wahl für „Wie ist dir gerade?“, Befinden nach dem Atmen (ruhiger · wie vorher · unruhiger) und Körperzone (Kopf · Brust · Bauch). Eine Antwort (`selectableGroup`, Rolle RadioButton). | **ändern** `ChoiceChip` (48 dp, Pille, Glut); Reihe als `FlowRow` statt Scroll-Reihe; `feelingText` **wiederverwenden** |
 | **Atemfigur ×3** | `RN-Atemfigur`, `.rn-fig` | eine Komponente, drei Varianten nach Einstellung: **Lichtkiesel** (Standard; ein: höher und runder, halten: steht, aus: breiter und flacher, Stille: legt sich auf eine Linie), **Glut-Welle** (schwillt mit dem Atem, Welle über die Breite), **Kurve mit Stift** (Kurve des Musters, Lichtpunkt zeichnet mit, Halten gestrichelt). Seitenverhältnis 5 : 4. Überall dieselbe (Raum, Atmen, Stille, Tafel, Mini-Leiste). Rein visuell (`clearAndSetSemantics`); die Phase sagt das Phasenwort (Live-Region). Bewegung reduziert: steht, Phase als Wort. | **neu** `BreathForm(variant, phase, fraction, still)` mit denselben Eingängen wie `BreathingCircle` (`CircleFractions`, Phase); **wiederverwenden** `RhythmCurve`/`MiniCurve` für den Pfad der Kurve, `HoldDash` für Halten, `PauseFlash`; `BreathingCircle` entfällt |
 | **Körperfigur** | RN-8, RN-9, RN-10 | Oberkörper schematisch, drei Zonen (Nase & Hals · Brust & Zwerchfell · Bauch), jede Zone ein Knopf mit Namen ≥ 48 dp; Umschalter Anatomie · Energetik (Energetik mit Raute, Lehre-Schicht); Text „setzt hier an“, nie „wirkt hier“. | **ändern** `BreathFigure` (heute vier Punkte Nase, Lunge, Zwerchfell, Herz und Sicht `BODY`/`LORE` → drei Zonen, Schicht); `VayuFigure` **wiederverwenden** in der Energetik (Farben: Offen F6); Umschalter = `SegmentedChoiceRow` **ändern** |
@@ -230,7 +230,7 @@ Gleichzeitig ändern: CLAUDE.md (gleiche Nummern, Kurzform), DECISIONS.md (Eintr
 | Nr. | Frage | Empfehlung |
 |---|---|---|
 | F1 | `RN-stil.css` und die RN-Tafeln liegen nur im Scratchpad; GEST-04/-13 verlangen das Repo als Quelle. | nach `docs/konzept/canvas/` übernehmen |
-| F2 | Vorsicht #FF9F80 liegt zu nah an Glut (ΔE 16,3). | #FF6B8B wie heute (ΔE 50,4) |
+| F2 | Vorsicht #FF9F80 liegt zu nah an Glut (ΔE 16,3). | **entschieden 2026-12-01:** eigene Warnfarbe #FF6B8B (ΔE 50,4), immer mit Zeichen und Wort |
 | F3 | Atkinson Hyperlegible (2019) oder „Atkinson Hyperlegible Next“ (mehr Gewichte und Sprachen)? IAST-Abdeckung beider ungeprüft. | die Fassung nehmen, die alle IAST-Zeichen hat; vorher mit dem Glyphen-Test prüfen |
 | F4 | Gewählte Wahl fett (Tafeln) bricht TYPO-01. | Wahl immer Bold, Auswahl nur über Fläche |
 | F5 | Schicht: Griff als Knopf „Schließen“ (Tafeln) – sichtbares ✕ zusätzlich behalten (Entscheidung 2026-11-26)? | ✕ behalten, Griff zusätzlich als Knopf |

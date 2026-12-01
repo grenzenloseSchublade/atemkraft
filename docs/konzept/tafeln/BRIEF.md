@@ -14,7 +14,7 @@ Repo nur lesen: /home/hanshans/Entwicklung/atemkraft (Inhalte: `app/src/main/jav
 | Ebene | aus | Inhalt |
 |---|---|---|
 | **Ablauf und Inhalt vorne** | A „Ein Atemraum“ | ein Raum ohne Tabs; „Wie ist dir gerade?“ (angespannt, erschöpft, zerstreut, noch nicht da); ein Tipp auf die Form, und du atmest; „Unter der Form“ (ziehen oder tippen) öffnet Verstehen; „Mehr“ öffnet eine Schicht mit Meins, Wissen, Alle Übungen, Einstellungen; Atmen → Stille → Nachspüren → zurück in den Raum |
-| **Look und Gefühl** | D „Augen zu“ | Nacht #0C0A0E, Schwarz #050406 beim Atmen, Flächen #17141B/#211D26, Linie #3A3442, Text #F2ECE4, leise #958C83 (≥ 6:1), **Glut #F5B27A** (eine Akzentfarbe, Text darauf #1A0F08), Vorsicht #FF9F80; Studienlage: gut belegt #8EDBAE, in Studien geprüft #9DC7F5, kaum untersucht #D8CBB4; **Lehre #D9B8F2** mit eigenem Zeichen. Schrift **Atkinson Hyperlegible** (30/20/17, Text nie unter 15 px). Bänder über die volle Breite statt Karten. Angebote aus D, alle abschaltbar: Vibration als Atemwelle, Ton, Stimme, „lang drücken = Wo bin ich?“, Befinden per Körperzone (Kopf, Brust, Bauch). |
+| **Look und Gefühl** | D „Augen zu“ | Nacht #0C0A0E, Schwarz #050406 beim Atmen, Flächen #17141B/#211D26, Linie #3A3442, Text #F2ECE4, leise #958C83 (≥ 6:1), **Glut #F5B27A** (eine Akzentfarbe, Text darauf #1A0F08), eigene Warnfarbe #FF6B8B (nie Glut, immer mit Zeichen und Wort; früher Vorsicht #FF9F80, entschieden 2026-12-01); Studienlage: gut belegt #8EDBAE, in Studien geprüft #9DC7F5, kaum untersucht #D8CBB4; **Lehre #D9B8F2** mit eigenem Zeichen. Schrift **Atkinson Hyperlegible** (30/20/17, Text nie unter 15 px). Bänder über die volle Breite statt Karten. Angebote aus D, alle abschaltbar: Vibration als Atemwelle, Ton, Stimme, „lang drücken = Wo bin ich?“, Befinden per Körperzone (Kopf, Brust, Bauch). |
 | **Tiefe auf Wunsch** | C „Atem-Atlas“ | „Unter der Form“ öffnet die **Tafel** einer Übung: Mechanik (Kurve im echten Takt, Sekunden an der Achse), Studienlage (Stufe + Quelle), Lehre (getrennt, Lehre-Farbe und Zeichen), „Siehe auch“. **Körperfigur** mit drei Zonen (Nase & Hals, Brust & Zwerchfell, Bauch) und zwei Schichten: **Anatomie** (was dort mechanisch passiert, Wirkung nur als Studienlage) und **Energetik** (Yoga-Lehre: *prāṇa* und *vāyus*, die Nadis *iḍā*, *piṅgalā*, *suṣumṇā* zu Nadi Shodhana, die *bandhas* zu Halten und Ujjayi; Chakren nur als Begriff im Lernen). Register von C (Körper, Atemform, Anlass, A–Z) als Wege in „Wissen“/„Alle Übungen“. **Im Look von D, kein Papier.** |
 
 Regeln: Vorne so leicht wie A; der Atlas liegt höchstens zwei Schritte tief und nie im Weg. Während des Atmens keine
@@ -28,8 +28,8 @@ gleich verwendet (Raum, Atmen, Stille, Vorschau auf der Tafel):
    Stille: legt sich auf eine Linie. Kein Kreis, kein Zeiger.
 2. **Glut-Welle** (aus D): eine Glut, die mit dem Atem anschwillt und abebbt, Welle über die Breite.
 3. **Kurve mit Stift** (aus C): die Kurve des Musters, ein Lichtpunkt zeichnet mit; Stille: Linie wird flach.
-Bei „Bewegung reduzieren“ steht die Figur, die Phase steht als Wort. Eigene Einstellung „Beim Atmen dunkel“ (aus D):
-Bildschirm wird nach 5 s schwarz, nur Welle/Ton/Stimme führen.
+Bei „Bewegung reduzieren“ steht die Figur, die Phase steht als Wort. Eigene Einstellung „Beim Atmen dunkel“ (aus D), **ab Werk aus**:
+an, wird der Bildschirm nach 5 s schwarz, nur Welle/Ton/Stimme führen; „Beenden“ bleibt immer erreichbar.
 
 ## Bleibt fest
 Offline, kein Konto, keine Cloud, kein Tracking. Keine Ziele, Scores, Serien, Bewertung. Keine Heil-, Therapie- oder

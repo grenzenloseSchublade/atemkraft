@@ -11,9 +11,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
 <style>
 /* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
-/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
 :root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
---rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
 --rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
 --rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
 --rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
@@ -56,7 +58,7 @@ hyphens:manual;overflow-wrap:normal;word-break:normal}
 border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
 .rn-btn svg{width:22px;height:22px;flex:none}
 .rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
-.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
 .rn-voll{width:100%;min-height:56px;border-radius:28px}
 /* Text-Link: 48 px hoch, unterstrichen, leise. */
 .rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
@@ -66,7 +68,7 @@ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5p
 .rn-ib svg{width:24px;height:24px}
 /* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
 .rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
-.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
 font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
 /* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
@@ -80,8 +82,17 @@ font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
 /* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
 .rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
-/* Vorsicht-Zeile (nur bei intensiven Übungen). */
-.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
 /* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
 .rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
 .rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
@@ -107,8 +118,8 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
 </style>
 <style>
-/* RN-40 Quer: Abweichung vom Format – zwei Bildschirme je 844×390 in einer Datei untereinander (Atmen, Tafel), getrennt durch ein Band mit Hinweis; daher $preview 844×830. */
-.qr{width:844px;height:830px;background:var(--rn-f2);display:flex;flex-direction:column;gap:0}
+/* RN-40 Quer: Abweichung vom Format – vier Bildschirme je 844×390 in einer Datei untereinander (Atmen, Tafel, Alle Übungen, Stille), getrennt durch Bänder mit Hinweis; daher $preview 844×1660. */
+.qr{width:844px;height:1660px;background:var(--rn-f2);display:flex;flex-direction:column;gap:0}
 .qr-hinweis{height:50px;flex:none;display:flex;align-items:center;padding:0 20px;font-size:var(--rn-s4);color:var(--rn-tx2)}
 .qr-hinweis b{color:var(--rn-tx);margin-right:6px}
 .qr-scr{outline:1px solid var(--rn-linie);width:844px;height:390px;flex:none;position:relative;overflow:hidden;display:grid;background:var(--rn-nacht)}
@@ -124,7 +135,8 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .qa-rest{font-size:var(--rn-s4);color:var(--rn-tx3);line-height:1.3;white-space:nowrap}
 .qa-min{position:absolute;left:12px;top:12px}
 .qa-w{font-size:52px;font-weight:700;line-height:1;margin-top:6px}
-.qa-unten{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.qa-unten{margin-top:auto;display:flex;flex-direction:column;gap:4px}
+.qa-ende{align-self:center;color:var(--rn-tx)}
 .qa-fuehrung{min-height:48px;display:flex;align-items:center;gap:14px;color:var(--rn-tx3);font-size:var(--rn-s4);border-radius:24px}
 .qa-fuehrung span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .qa-fuehrung svg{width:18px;height:18px;flex:none}
@@ -164,29 +176,61 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .qt-t{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx)}
 .qt-rechts .qt-teil{padding:9px 20px 10px}
 .qt-siehe-teil{padding-top:4px;padding-bottom:6px}
+/* Alle Übungen quer: eine Spalte, höchstens 600 breit, mittig; Kopf über die volle Breite. */
+.qu{display:flex;flex-direction:column}
+.qu-kopf{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 12px}
+.qu-kopf .rn-titel{flex:1;font-size:var(--rn-s2);font-weight:700;padding:0 8px}
+.qu-spalte{width:600px;margin:0 auto;display:flex;flex-direction:column;min-height:0}
+.qu-filter{display:flex;align-items:center;gap:8px;padding:4px 0 10px}
+.qu-filter .rn-label{margin-right:4px}
+.qu-gruppe{display:flex;align-items:baseline;justify-content:space-between;font-size:var(--rn-s2);font-weight:700;padding:8px 0 6px;border-top:1px solid var(--rn-linie)}
+.qu-z{min-height:56px;display:flex;align-items:center;gap:12px;border-top:1px solid var(--rn-linie)}
+.qu-z b{flex:1;min-width:0;white-space:nowrap}
+.qu-r{display:flex;align-items:center;gap:14px}
+.qu-z svg{width:22px;height:22px;flex:none;color:var(--rn-tx3)}
+/* Stille quer: Form und Dauer links, Lineal, Klang und Beginnen rechts. */
+.qs{grid-template-columns:400px 1fr}
+.qs-links{display:flex;flex-direction:column;padding:0 20px 14px 8px;border-right:1px solid var(--rn-linie)}
+.qs-kopf{height:56px;display:flex;align-items:center;gap:4px}
+.qs-kopf .rn-titel{font-size:var(--rn-s2);font-weight:700;padding:0 8px}
+.qs-form{display:flex;justify-content:center}
+.qs-form{flex:1;align-items:center}
+.qs-form .rn-fig{width:300px;height:170px}
+.qs-wert{display:flex;align-items:center;justify-content:center;gap:28px}
+.qs-wert p{display:flex;flex-direction:column;align-items:center;line-height:1}
+.qs-wert b{font-size:64px;font-weight:700;line-height:1}
+.qs-wert span{font-size:var(--rn-s3);color:var(--rn-tx2);margin-top:4px}
+.qs-pm{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
+.qs-rechts{display:flex;flex-direction:column;gap:12px;padding:20px 24px 16px}
+.qs-lz{display:flex;align-items:center;gap:12px}
+.qs-lin{width:284px;height:52px;flex:none;display:block}
+.qs-klang{min-height:64px;display:flex;align-items:center;gap:14px;border-top:1px solid var(--rn-linie);border-bottom:1px solid var(--rn-linie);margin-top:auto}
+.qs-klang>svg{width:24px;height:24px;flex:none;color:var(--rn-tx2)}
+.qs-klang>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.qs-klang>svg:last-child{color:var(--rn-tx3)}
+
 </style>
 </helmet>
-<main class="rn qr" aria-label="Querformat: Atmen und Tafel">
+<main class="rn qr" aria-label="Querformat: Atmen, Tafel, Alle Übungen und Stille">
 <section class="qr-scr qa" aria-label="Resonanz-Atmung läuft, quer">
 <div class="qa-links"><a class="rn-ib qa-min" href="RN-22-Minimiert.dc.html" aria-label="Minimieren, die Übung läuft weiter"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></a>
 <svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(.96 1.06)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg></div>
-<div class="qa-rechts"><div class="qa-kopf"><div><h1 class="qa-titel">Resonanz-Atmung</h1><span class="qa-rest">noch 6&nbsp;min · danach Stille</span></div><button type="button" class="rn-ib" aria-label="Von vorne"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 108-8"/><path d="M4 5v4h4"/></svg></button><a class="rn-ib" href="RN-21-Ende-aktivierend.dc.html" aria-label="Beenden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a></div><p class="qa-w" aria-live="polite">ein</p><p class="rn-text" style="color:var(--rn-tx2)">durch die Nase, ohne Eile</p>
+<div class="qa-rechts"><div class="qa-kopf"><div><h1 class="qa-titel">Resonanz-Atmung</h1><span class="qa-rest">danach Stille</span></div><button type="button" class="rn-ib" aria-pressed="true" aria-label="Ton"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/></svg></button></div><p class="qa-w" aria-live="polite">ein</p><p class="rn-text" style="color:var(--rn-tx2)">durch die Nase, ohne Eile</p>
 <div class="qa-unten">
-<a class="qa-fuehrung" href="RN-11-Einstellungen.dc.html" aria-label="Führung: Bildschirm wird gleich dunkel, Welle an, Ton an, Stimme aus. In den Einstellungen ändern">
-<span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 019.5 5a7.5 7.5 0 109.5 9.5z"/></svg>gleich dunkel</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 14c3-6 6-6 9 0s6 6 9 0"/></svg>Welle</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Ton</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 10v4M9 7v10M13 9v6M17 6v12"/><path d="M3 21L21 3"/></svg>Stimme aus</span></a>
+<p class="qa-fuehrung"><span class="rn-sr">Führung:</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 14c3-6 6-6 9 0s6 6 9 0"/></svg>Welle</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Ton</span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 10v4M9 7v10M13 9v6M17 6v12"/><path d="M3 21L21 3"/></svg>Stimme aus</span></p>
 
 <div class="qa-knoepfe">
-<div class="qa-k"><button type="button" aria-label="Pause. Geste: irgendwo tippen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1.5"/><rect x="14" y="5" width="3.5" height="14" rx="1.5"/></svg>Pause</button><small aria-hidden="true">tippen</small></div>
-<div class="qa-k"><button type="button" aria-label="Wo bin ich? Sagt Phase und Restzeit. Geste: lang drücken"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8.5"/></svg>Wo bin ich?</button><small aria-hidden="true">lang drücken</small></div>
-<div class="qa-k"><a href="RN-5-Stille.dc.html" aria-label="In die Stille. Geste: nach unten wischen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13"/><path d="M7 12l5 5 5-5"/><path d="M5 20h14"/></svg>In die Stille</a><small aria-hidden="true">nach unten</small></div></div></div></div>
+<div class="qa-k"><a href="RN-19-Pause.dc.html#pause" aria-label="Pause. Geste: irgendwo tippen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1.5"/><rect x="14" y="5" width="3.5" height="14" rx="1.5"/></svg>Pause</a><small aria-hidden="true">tippen</small></div>
+<div class="qa-k"><a href="RN-19-Pause.dc.html#wo" aria-label="Wo bin ich? Sagt Runde und Restzeit. Geste: lang drücken"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8.5"/></svg>Wo bin ich?</a><small aria-hidden="true">lang drücken</small></div>
+<div class="qa-k"><a href="RN-25-Stille-laeuft.dc.html" aria-label="In die Stille. Geste: nach unten wischen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13"/><path d="M7 12l5 5 5-5"/><path d="M5 20h14"/></svg>In die Stille</a><small aria-hidden="true">nach unten</small></div></div><a class="rn-link qa-ende" href="RN-21-Ende-aktivierend.dc.html#frueh" aria-label="Übung beenden">Beenden</a></div></div>
 </section>
-<p class="qr-hinweis"><b>Zwei Querbildschirme, je 844×390.</b>Oben Atmen, unten die Tafel.</p>
+<p class="qr-hinweis"><b>Quer, je 844×390.</b>Oben Atmen, darunter die Tafel. Übungen ohne eigene Tafel führen zur Tafel ihrer Zone.</p>
 <section class="qr-scr qt" aria-label="Tafel: Nadi Shodhana, quer">
 <div class="qt-links">
 <header class="qt-name"><a class="rn-ib" href="RN-1-Raum.dc.html" aria-label="Zurück in den Raum"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div><p class="rn-label">Tafel · Ausgleichen</p><h1 class="rn-h1">Nadi Shodhana</h1><p class="qt-meta"><i class="rn-sk">nāḍī śodhana</i> · Wechselatmung · 15 Runden</p></div></header>
 <section class="qt-mech" aria-labelledby="qt-mech"><div class="qt-zeile"><h2 id="qt-mech" class="rn-label">Mechanik</h2><span class="rn-klein">eine Runde 22&nbsp;s, ohne Halten</span></div>
 <svg class="qt-kurve" viewBox="0 0 350 128" role="img" aria-label="Eine Runde, 22 Sekunden: 5 Sekunden links ein, 6 Sekunden rechts aus, 5 Sekunden rechts ein, 6 Sekunden links aus. Ohne Halten."><line x1="92.7" y1="22" x2="92.7" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="180.0" y1="22" x2="180.0" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="252.7" y1="22" x2="252.7" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="12" y1="86" x2="342" y2="86" stroke="#3A3442" stroke-width="1.5"/><line x1="20.0" y1="86" x2="20.0" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="16.0" y="107" text-anchor="start" class="qt-sek">0</text><line x1="92.7" y1="86" x2="92.7" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="92.7" y="107" text-anchor="middle" class="qt-sek">5</text><line x1="180.0" y1="86" x2="180.0" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="180.0" y="107" text-anchor="middle" class="qt-sek">11</text><line x1="252.7" y1="86" x2="252.7" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="252.7" y="107" text-anchor="middle" class="qt-sek">16</text><line x1="340.0" y1="86" x2="340.0" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="344.0" y="107" text-anchor="end" class="qt-sek">22&#160;s</text><path d="M20.0 80C56.4 80 56.4 28 92.7 28C136.4 28 136.4 80 180.0 80C216.4 80 216.4 28 252.7 28C296.4 28 296.4 80 340.0 80" fill="none" stroke="#F5B27A" stroke-width="3" stroke-linecap="round"/><text x="56.4" y="15" text-anchor="middle" class="qt-ph">ein</text><text x="56.4" y="124" text-anchor="middle" class="qt-sei">links</text><text x="136.4" y="15" text-anchor="middle" class="qt-ph">aus</text><text x="136.4" y="124" text-anchor="middle" class="qt-sei">rechts</text><text x="216.4" y="15" text-anchor="middle" class="qt-ph">ein</text><text x="216.4" y="124" text-anchor="middle" class="qt-sei">rechts</text><text x="296.4" y="15" text-anchor="middle" class="qt-ph">aus</text><text x="296.4" y="124" text-anchor="middle" class="qt-sei">links</text></svg></section>
-<a class="rn-btn rn-btn-p rn-voll" href="RN-4-Atmen.dc.html" aria-label="Nadi Shodhana beginnen, 5,5 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>Beginnen · 5,5&nbsp;min</a>
+<a class="rn-btn rn-btn-p rn-voll" href="RN-18-Countdown.dc.html" aria-label="Nadi Shodhana beginnen, 5,5 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>Beginnen · 5,5&nbsp;min</a>
 </div>
 <div class="qt-rechts">
 <section class="rn-band qt-teil" aria-labelledby="qt-stud"><div class="qt-zeile"><h2 id="qt-stud" class="rn-label">Studienlage</h2><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></div>
@@ -198,12 +242,33 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <section class="rn-band qt-teil" aria-label="Am Körper">
 <a class="qt-koerper" href="RN-8-Koerper.dc.html"><svg class="qt-buste" viewBox="0 0 44 56" aria-hidden="true"><ellipse cx="22" cy="14" rx="9.5" ry="11.5" fill="none" stroke="#958C83" stroke-width="1.5"/><path d="M18 25v5M26 25v5" stroke="#958C83" stroke-width="1.5" fill="none"/><path d="M3 56C3 41 10 31 22 31C34 31 41 41 41 56" fill="none" stroke="#958C83" stroke-width="1.5"/><rect x="19" y="12" width="6" height="21" rx="3" fill="#F5B27A" fill-opacity=".35" stroke="#F5B27A" stroke-width="1.5"/></svg><span><b>Am Körper: Nase &amp; Hals</b><span class="rn-klein">setzt hier an · Anatomie und Lehre</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></section>
 <section class="rn-band qt-teil qt-siehe-teil" aria-labelledby="qt-siehe"><h2 id="qt-siehe" class="rn-klein">Siehe auch</h2>
-<div class="rn-wahlen qt-siehe"><a class="rn-wahl" href="RN-10-Energetik.dc.html"><span><i class="rn-sk">iḍā</i> · <i class="rn-sk">piṅgalā</i></span></a><a class="rn-wahl" href="RN-7-Wissen.dc.html">Ohne Halten</a></div></section>
+<div class="rn-wahlen qt-siehe"><a class="rn-wahl" href="RN-10-Energetik.dc.html"><span><i class="rn-sk">iḍā</i> · <i class="rn-sk">piṅgalā</i></span></a><a class="rn-wahl" href="RN-13-Alle-Uebungen.dc.html#t-filter">Ohne Halten</a></div></section>
+</div>
+</section>
+
+<p class="qr-hinweis"><b>Dazu zwei Seiten quer.</b>Alle Übungen in einer Spalte, höchstens 600 breit; Stille mit Form links, Wahl rechts.</p>
+<section class="qr-scr qu" aria-label="Alle Übungen, quer">
+<header class="qu-kopf"><a class="rn-ib" href="RN-12-Mehr.dc.html" aria-label="Zurück zu Mehr"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1 class="rn-titel">Alle Übungen</h1><a class="rn-ib" href="RN-14-Suche.dc.html" aria-label="Suchen: Name, Anlass oder Wort"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></a></header>
+<div class="qu-spalte">
+<div class="qu-filter" role="group" aria-label="Filter, 17 Übungen"><span class="rn-label">Filter</span><button type="button" class="rn-wahl" aria-pressed="false">Bis 3&nbsp;min</button><button type="button" class="rn-wahl" aria-pressed="false">Ohne Halten</button><button type="button" class="rn-wahl" aria-pressed="false">Aus dem Yoga</button></div>
+<h2 class="qu-gruppe"><span>Beruhigen</span><span class="rn-klein">9 Übungen</span></h2>
+<ul class="qu-liste"><li><a class="qu-z" href="RN-15-Tafel-voll.dc.html"><b>Resonanz-Atmung</b><span class="qu-r"><span class="rn-klein">10&nbsp;min</span><span class="rn-studie rn-gut"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>gut belegt</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li><li><a class="qu-z" href="RN-3-Tafel.dc.html"><b>Bhramari (Summen)</b><span class="qu-r"><span class="rn-klein">1,5&nbsp;min</span><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li><li><a class="qu-z" href="RN-15-Tafel-voll.dc.html"><b>Zwerchfellatmung</b><span class="qu-r"><span class="rn-klein">6&nbsp;min</span><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li><li><a class="qu-z" href="RN-3-Tafel.dc.html"><b>Sitali (Kühlatmung)</b><span class="qu-r"><span class="rn-klein">5&nbsp;min</span><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li></ul>
+</div>
+</section>
+<section class="qr-scr qs" aria-label="Stille einrichten, quer">
+<div class="qs-links"><header class="qs-kopf"><a class="rn-ib" href="RN-1-Raum.dc.html" aria-label="Zurück in den Raum"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1 class="rn-titel">Stille</h1></header>
+<div class="qs-form"><svg class="rn-fig rn-still" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="qsKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="qsKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="qsKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.3 .28)"><path fill="url(#qsKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#qsKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#qsKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g><line x1="-96" y1="17" x2="96" y2="17" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/></g></svg></div>
+<div class="qs-wert" role="group" aria-label="Dauer"><button type="button" class="rn-ib qs-pm" aria-label="Eine Minute weniger, auf 19 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><p><b>20</b><span>Minuten</span></p><button type="button" class="rn-ib qs-pm" aria-label="Eine Minute mehr, auf 21 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+<div class="qs-rechts">
+<div class="qs-lz"><div role="slider" tabindex="0" aria-label="Dauer in Minuten" aria-valuemin="1" aria-valuemax="60" aria-valuenow="20" aria-valuetext="20 Minuten"><svg class="qs-lin" viewBox="0 0 284 52" aria-hidden="true"><line x1="8" y1="18" x2="276" y2="18" stroke="#3A3442" stroke-width="2"/><line x1="8" y1="18" x2="94.3" y2="18" stroke="#F5B27A" stroke-width="2"/><line x1="8.0" y1="14" x2="8.0" y2="22" stroke="#958C83" stroke-width="1.2"/><line x1="30.4" y1="14" x2="30.4" y2="19" stroke="#958C83" stroke-width="1.2"/><line x1="52.8" y1="14" x2="52.8" y2="19" stroke="#958C83" stroke-width="1.2"/><line x1="75.2" y1="14" x2="75.2" y2="22" stroke="#958C83" stroke-width="1.2"/><line x1="97.6" y1="14" x2="94.3" y2="19" stroke="#958C83" stroke-width="1.2"/><line x1="120.0" y1="14" x2="120.0" y2="19" stroke="#958C83" stroke-width="1.2"/><line x1="142.4" y1="14" x2="142.4" y2="22" stroke="#958C83" stroke-width="1.2"/><line x1="164.8" y1="14" x2="164.8" y2="19" stroke="#958C83" stroke-width="1.2"/><line x1="187.2" y1="14" x2="187.2" y2="19" stroke="#958C83" stroke-width="1.2"/><line x1="209.6" y1="14" x2="209.6" y2="22" stroke="#958C83" stroke-width="1.2"/><line x1="232.0" y1="14" x2="232.0" y2="19" stroke="#958C83" stroke-width="1.2"/><line x1="254.4" y1="14" x2="254.4" y2="19" stroke="#958C83" stroke-width="1.2"/><line x1="276.8" y1="14" x2="276.8" y2="22" stroke="#958C83" stroke-width="1.2"/><circle cx="94.3" cy="18" r="11" fill="#F5B27A"/><text x="8.0" y="46" text-anchor="middle" font-size="15" fill="#B8AFA6" font-family="Atkinson Hyperlegible, system-ui, sans-serif">1</text><text x="71.6" y="46" text-anchor="middle" font-size="15" fill="#B8AFA6" font-family="Atkinson Hyperlegible, system-ui, sans-serif">15</text><text x="139.7" y="46" text-anchor="middle" font-size="15" fill="#B8AFA6" font-family="Atkinson Hyperlegible, system-ui, sans-serif">30</text><text x="207.9" y="46" text-anchor="middle" font-size="15" fill="#B8AFA6" font-family="Atkinson Hyperlegible, system-ui, sans-serif">45</text><text x="276.0" y="46" text-anchor="middle" font-size="15" fill="#B8AFA6" font-family="Atkinson Hyperlegible, system-ui, sans-serif">60</text></svg></div><button type="button" class="rn-btn rn-btn-s" aria-pressed="false">∞ offen</button></div>
+<p class="rn-klein">Kein Takt, nichts zu tun. Die Form legt sich hin, du bleibst da.</p>
+<a class="qs-klang" href="RN-24-Klang-Stimme.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span><b>Klang &amp; Stimme</b><span class="rn-klein">Gong alle 10&nbsp;min · Body-Scan mit Stimme</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+<a class="rn-btn rn-btn-p rn-voll" href="RN-25-Stille-laeuft.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>Stille beginnen · 20&nbsp;min</a>
 </div>
 </section>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":830}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":1660}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};

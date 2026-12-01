@@ -11,9 +11,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
 <style>
 /* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
-/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
 :root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
---rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
 --rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
 --rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
 --rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
@@ -56,7 +58,7 @@ hyphens:manual;overflow-wrap:normal;word-break:normal}
 border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
 .rn-btn svg{width:22px;height:22px;flex:none}
 .rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
-.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
 .rn-voll{width:100%;min-height:56px;border-radius:28px}
 /* Text-Link: 48 px hoch, unterstrichen, leise. */
 .rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
@@ -66,7 +68,7 @@ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5p
 .rn-ib svg{width:24px;height:24px}
 /* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
 .rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
-.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
 font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
 /* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
@@ -80,8 +82,17 @@ font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
 /* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
 .rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
-/* Vorsicht-Zeile (nur bei intensiven Übungen). */
-.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
 /* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
 .rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
 .rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
@@ -105,42 +116,46 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 /* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
 @media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-s-spur{animation:none}
 .rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+
 </style>
 <style>
-.st-kopf{padding:0 20px;justify-content:center}
-.st-kopf .rn-titel{text-align:center;font-weight:400;color:var(--rn-tx3);font-size:var(--rn-s3);padding:0}
-.st-form{height:120px;display:flex;justify-content:center;align-items:center;margin-top:4px}
-.st-form .rn-fig{width:260px;height:208px}
-.st-gongzeile{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--rn-tx2);font-size:var(--rn-s4);margin-top:6px}
-.st-gong{width:32px;height:32px;flex:none}
-.st-frage{margin-top:30px;padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.st-frage .rn-wahlen{justify-content:center;margin-top:8px;flex-wrap:nowrap}
-.st-oder{margin-top:22px;text-align:center}
-.st-koerper{position:relative;width:300px;height:200px;margin:8px auto 0}
+/* Nachspüren: ein Muster für jedes Ende (Atmen, Atmen → Stille, Stille, vorzeitig). Kopf Ton · Name · ◉ bzw. In „Meins“;
+   Status als Ansage; „Wie ist dir jetzt?“ mit drei Wörtern oder einer Zone; unten Nochmal · Anpassen, dann Zurück in den Raum. */
+.ns-kopf{justify-content:space-between;padding:0 4px}
+.ns-kopf .rn-titel{text-align:center;font-weight:400;color:var(--rn-tx2);font-size:var(--rn-s3)}
+.ns-kopf .rn-ib{color:var(--rn-tx2)}
+.ns-figur{height:84px;display:flex;justify-content:center;align-items:center}
+.ns-figur .rn-fig{width:200px;height:160px;flex:none}
+.ns-status{text-align:center;font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx2);padding:0 20px}
+.ns-gesp{text-align:center;font-size:var(--rn-s4);color:var(--rn-tx2);padding:2px 20px 0}
+.ns-gong{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--rn-tx2);font-size:var(--rn-s4);margin-top:10px;padding:0 20px}
+.ns-gong svg{width:32px;height:32px;flex:none}
+.ns-frage{margin-top:18px;padding:0 16px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.ns-frage .rn-wahlen{justify-content:center;flex-wrap:nowrap;margin-top:8px}
+.ns-oder{margin-top:14px;text-align:center}
+.st-koerper{position:relative;width:300px;height:200px;margin:6px auto 0;flex:none}
 .st-figur{position:absolute;left:30px;top:0;width:120px;height:200px}
 .st-zone{position:absolute;left:18px;width:282px;display:flex;align-items:center;padding-right:16px;border-radius:16px;font-size:var(--rn-s3);color:var(--rn-tx)}
 .st-zone span{flex:1;display:flex;align-items:center;gap:10px}
 .st-zone b{font-weight:400;min-width:52px}
 .st-zone span::before{content:"";flex:1;height:0;border-top:1.5px dashed var(--rn-tx3)}
-.st-zone:hover,.st-zone:focus-visible{background:rgba(201,191,180,.06)}
-.st-unten{margin-top:auto;padding:0 16px 18px;display:flex;flex-direction:column;align-items:center;gap:8px}
-.st-unten .rn-klein{text-align:center}
+.ns-unten{margin-top:auto;padding:0 16px 14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ns-reihe{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ns-mein{min-height:48px;display:inline-flex;align-items:center;padding:0 14px;margin-right:4px;border-radius:24px;border:1.5px solid var(--rn-edge);
+ font-size:var(--rn-s4);font-weight:700;color:var(--rn-tx);white-space:nowrap}
+.ns-mein[aria-pressed="true"]{border-color:var(--rn-glut);color:var(--rn-glut)}
+.nb{white-space:nowrap}
 </style>
 </helmet>
-<main class="rn rn-scr rn-schwarz" aria-label="Stille und Nachspüren">
-<div class="rn-status" aria-hidden="true"><span>21:52</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
-<header class="rn-kopf st-kopf"><h1 class="rn-titel">Stille · 5&nbsp;min</h1></header>
-<div class="st-form"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug rn-still" transform="scale(1.3 .28)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g><line x1="-96" y1="17" x2="96" y2="17" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/></g></svg></div>
-<p class="st-gongzeile" role="status"><svg class="st-gong" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="4" fill="#C9BFB4"/><circle cx="20" cy="20" r="10" fill="none" stroke="#C9BFB4" stroke-opacity=".5" stroke-width="1.5"/><circle cx="20" cy="20" r="17" fill="none" stroke="#C9BFB4" stroke-opacity=".22" stroke-width="1.5"/></svg><span>Der Gong ist verklungen.<br>Bleib, so lange du magst.</span></p>
-<section class="st-frage" aria-labelledby="st-f"><h2 id="st-f" class="rn-h2">Wie ist dir jetzt?</h2><p class="rn-klein rn-leise">Vorhin: angespannt</p>
-<div class="rn-wahlen"><button type="button" class="rn-wahl" aria-pressed="false">ruhiger</button><button type="button" class="rn-wahl" aria-pressed="false">wie vorher</button><button type="button" class="rn-wahl" aria-pressed="false">unruhiger</button></div></section>
-<p class="rn-klein st-oder">oder tippe, wo du es spürst</p>
-<div class="st-koerper" role="group" aria-label="Wo spürst du es?"><svg class="st-figur" viewBox="0 0 120 200" aria-hidden="true"><path d="M23 64C15 82 12 112 14 142M97 64C105 82 108 112 106 142" fill="none" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="60" cy="23" rx="16" ry="20" fill="#17141B" stroke="#958C83" stroke-width="1.5"/><path d="M53 42v10M67 42v10" stroke="#958C83" stroke-width="1.5"/><path d="M60 52C46 52 30 54 24 60C19 65 18 76 20 92C22 112 26 132 28 148C26 164 25 182 26 196H94C95 182 94 164 92 148C94 132 98 112 100 92C102 76 101 65 96 60C90 54 74 52 60 52Z" fill="#17141B" stroke="#958C83" stroke-width="1.5"/><path d="M24 118H96" stroke="#3A3442" stroke-width="1.5" stroke-dasharray="3 4"/></svg>
-<button type="button" class="st-zone" style="top:0;height:48px;padding-left:104px" aria-pressed="false"><span><b>Kopf</b></span></button>
-<button type="button" class="st-zone" style="top:62px;height:56px;padding-left:120px" aria-pressed="false"><span><b>Brust</b></span></button>
-<button type="button" class="st-zone" style="top:124px;height:72px;padding-left:120px" aria-pressed="false"><span><b>Bauch</b></span></button>
-</div>
-<div class="st-unten"><a class="rn-btn rn-btn-s rn-voll" href="RN-1-Raum.dc.html">Zurück in den Raum</a><p class="rn-klein rn-leise">Kommt so ins Logbuch, nur auf diesem Gerät.</p></div>
+<main class="rn rn-scr rn-schwarz" aria-label="Resonanz-Atmung und Stille zu Ende, nachspüren">
+<div class="rn-status" aria-hidden="true"><span>21:56</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf ns-kopf"><button type="button" class="rn-ib" aria-pressed="true" aria-label="Ton"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/></svg></button><p class="rn-titel"><span class="nb">Resonanz-Atmung</span> → Stille</p><button type="button" class="rn-ib" aria-pressed="false" aria-label="Tut mir gut"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/></svg></button></header>
+<div class="ns-figur"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug rn-still" transform="scale(1.3 .28)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g><line x1="-96" y1="17" x2="96" y2="17" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/></g></svg></div>
+<p class="ns-status" role="status">Zu Ende · 10&nbsp;min Atmen, 5&nbsp;min Stille</p><p class="ns-gong"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="4" fill="#C9BFB4"/><circle cx="20" cy="20" r="10" fill="none" stroke="#C9BFB4" stroke-opacity=".5" stroke-width="1.5"/><circle cx="20" cy="20" r="17" fill="none" stroke="#C9BFB4" stroke-opacity=".22" stroke-width="1.5"/></svg><span>Der Gong ist verklungen.<br>Bleib, so lange du magst.</span></p>
+<section class="ns-frage" aria-labelledby="n5-f"><h2 id="n5-f" class="rn-h2">Wie ist dir jetzt?</h2><p class="rn-klein rn-leise">Vorher: angespannt</p><div class="rn-wahlen"><button type="button" class="rn-wahl" aria-pressed="false">ruhiger</button><button type="button" class="rn-wahl" aria-pressed="false">wie vorher</button><button type="button" class="rn-wahl" aria-pressed="false">unruhiger</button></div></section>
+<p class="rn-klein ns-oder">oder tippe, wo du es spürst</p>
+<div class="st-koerper" role="group" aria-label="Wo spürst du es?"><svg class="st-figur" viewBox="0 0 120 200" aria-hidden="true"><path d="M23 64C15 82 12 112 14 142M97 64C105 82 108 112 106 142" fill="none" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="60" cy="23" rx="16" ry="20" fill="#17141B" stroke="#958C83" stroke-width="1.5"/><path d="M53 42v10M67 42v10" stroke="#958C83" stroke-width="1.5"/><path d="M60 52C46 52 30 54 24 60C19 65 18 76 20 92C22 112 26 132 28 148C26 164 25 182 26 196H94C95 182 94 164 92 148C94 132 98 112 100 92C102 76 101 65 96 60C90 54 74 52 60 52Z" fill="#17141B" stroke="#958C83" stroke-width="1.5"/><path d="M24 118H96" stroke="#3A3442" stroke-width="1.5" stroke-dasharray="3 4"/></svg><button type="button" class="st-zone" style="top:0;height:48px;padding-left:104px" aria-pressed="false"><span><b>Kopf</b></span></button><button type="button" class="st-zone" style="top:62px;height:56px;padding-left:120px" aria-pressed="false"><span><b>Brust</b></span></button><button type="button" class="st-zone" style="top:124px;height:72px;padding-left:120px" aria-pressed="false"><span><b>Bauch</b></span></button></div>
+<div class="ns-unten"><div class="ns-reihe"><a class="rn-btn rn-btn-s" href="RN-18-Countdown.dc.html" aria-label="Nochmal, der ganze Ablauf von vorn"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>Nochmal</a><a class="rn-btn rn-btn-s" href="RN-16-Anpassen.dc.html" aria-label="Anpassen, dann nochmal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Anpassen</a></div><a class="rn-btn rn-btn-p rn-voll" href="RN-1-Raum.dc.html">Zurück in den Raum</a><p class="rn-klein rn-leise">Kommt so ins Logbuch, nur auf diesem Gerät.</p></div>
 </main>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>

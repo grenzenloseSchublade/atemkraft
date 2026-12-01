@@ -11,9 +11,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
 <style>
 /* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
-/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
 :root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
---rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
 --rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
 --rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
 --rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
@@ -56,7 +58,7 @@ hyphens:manual;overflow-wrap:normal;word-break:normal}
 border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
 .rn-btn svg{width:22px;height:22px;flex:none}
 .rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
-.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
 .rn-voll{width:100%;min-height:56px;border-radius:28px}
 /* Text-Link: 48 px hoch, unterstrichen, leise. */
 .rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
@@ -66,7 +68,7 @@ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5p
 .rn-ib svg{width:24px;height:24px}
 /* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
 .rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
-.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
 font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
 /* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
@@ -80,8 +82,17 @@ font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
 /* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
 .rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
-/* Vorsicht-Zeile (nur bei intensiven Übungen). */
-.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
 /* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
 .rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
 .rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
@@ -108,12 +119,12 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 </style>
 <style>
 /* RN-42 Sammeltafel: leere Zustände und Fehler. Je ein Ausschnitt in echter Größe (390 breit). */
-.lf{width:1400px;height:900px;background:var(--rn-schwarz);padding:22px 36px 20px;display:flex;flex-direction:column;gap:14px}
+.lf{width:1400px;height:1830px;background:var(--rn-schwarz);padding:22px 36px 20px;display:flex;flex-direction:column;gap:14px}
 .lf-hd{display:flex;align-items:flex-end;gap:32px}
 .lf-hd h1{font-size:42px;line-height:1;font-weight:700;flex:none}
 .lf-hd h1 small{display:block;font-size:15px;color:var(--rn-tx3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
 .lf-hd p{font-size:18px;line-height:1.4;color:var(--rn-tx2);max-width:880px}
-.lf-gitter{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:18px 20px}
+.lf-gitter{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto auto;align-content:start;gap:18px 20px}
 .lf-fall{display:flex;flex-direction:column;gap:6px;min-width:0}
 .lf-fall h2{font-size:17px;font-weight:700;line-height:1.2;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 .lf-fall h2 span{font-size:15px;font-weight:400;color:var(--rn-tx3)}
@@ -138,14 +149,40 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .lf-hinweis p{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx)}
 .lf-hinweis .rn-btn{align-self:flex-start;min-height:48px;padding:0 18px}
 .lf-gruss{text-align:center;padding:10px 24px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
-.lf-gruss .rn-fig{width:150px;height:120px;margin-top:2px}
+.lf-gruss .rn-fig{width:110px;height:88px;margin-top:0}
+.lf-wieder{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px;margin-top:8px}
+.lf-w{min-height:56px;display:flex;align-items:center;gap:10px;padding:4px 12px;border:1.5px solid var(--rn-edge);border-radius:20px}
+.lf-w>svg{width:24px;height:24px;flex:none;color:var(--rn-tx2)}
+.lf-w>span{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.lf-w small{font-size:var(--rn-s4);color:var(--rn-tx3);white-space:nowrap}
+.lf-w b{font-size:var(--rn-s3);white-space:nowrap}
+.lf-weg{color:var(--rn-tx);text-align:center;padding:8px 20px 0}
 .lf-gruss .rn-k-zug{animation-delay:-3.6s}
 .lf-raumkopf{justify-content:space-between;padding:0 8px 0 20px;height:48px}
 .lf-marke{font-size:var(--rn-s3);color:var(--rn-tx3)}
 .lf-mehr{min-height:48px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;color:var(--rn-tx2);font-size:var(--rn-s3);font-weight:700}
 .lf-mehr svg{width:24px;height:24px}
 .lf h3,.lf h4{margin:0}
+.lf-hoch{height:330px}
+.lf-st{padding:4px 8px 8px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:4px}
+.lf-st:first-of-type{border-top:0}
+.lf-st1{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.lf-st1 b{font-size:var(--rn-s3)}
+.lf-st1 .rn-klein{margin-right:auto}
+.lf-bahn{height:6px;border-radius:3px;background:var(--rn-f2);overflow:hidden;margin-right:12px}
+.lf-bahn i{display:block;height:100%;background:var(--rn-tx2);border-radius:3px}
+.lf-st .rn-warn-zeile{margin:-6px 12px 0 0}
+.lf-ib{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
+.lf-ib svg{width:22px;height:22px}
+.lf-meld{display:flex;flex-direction:column;gap:10px;padding:12px 20px}
+.lf-meld .rn-klein{color:var(--rn-tx)}
+.lf-knopf{align-self:flex-start;min-height:48px}
+
 .lf-wahl[aria-pressed="true"]{background:var(--rn-f2);border-color:var(--rn-tx3);color:var(--rn-tx);font-weight:700}
+.lf-sw{min-height:48px;display:inline-flex;align-items:center;gap:10px;flex:none;font-size:var(--rn-s4);color:var(--rn-tx)}
+.lf-sw-w{min-width:26px;text-align:right;font-weight:700}
+.lf-sw-bahn{position:relative;width:52px;height:32px;border-radius:16px;background:var(--rn-tx2)}
+.lf-sw-bahn::after{content:"";position:absolute;top:6.5px;right:5px;width:19px;height:19px;border-radius:50%;background:var(--rn-nacht)}
 </style>
 </helmet>
 <main class="rn lf" aria-label="Leere Zustände und Fehler">
@@ -171,7 +208,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <p class="rn-klein">Noch nichts markiert. Wähle nach dem Atmen oder auf einer Tafel „Tut mir gut“, dann steht es hier.</p></div>
 <div class="lf-pad"><div class="lf-zeile"><h4 class="rn-label">Eigene Muster</h4></div>
 <p class="rn-klein">Noch keine eigenen Muster. Gespeicherte Muster des Tages stehen auch hier.</p>
-<a class="rn-btn rn-btn-s" href="RN-27-Editor.dc.html" style="align-self:flex-start"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neues Muster</a></div>
+<a class="rn-btn rn-btn-s" href="RN-52-Startpunkt-neu.dc.html" style="align-self:flex-start"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neues Muster</a></div>
 </div>
 <p><b>Die Abschnitte bleiben stehen</b>, damit man sieht, was hier einmal sein kann. „Tut mir gut“ ist eine Markierung, kein Urteil über die Übung.</p>
 </section>
@@ -205,19 +242,71 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <p><b>Nur hier, nicht im Raum:</b> Wer atmen will, atmet mit den Grundwerten. Der Hinweis bleibt, bis du „Verstanden“ tippst.</p>
 </section>
 
-<section class="lf-fall" aria-labelledby="lf6"><h2 id="lf6">Muster fehlt <span>„Zuletzt: Abendwelle“</span></h2>
+<section class="lf-fall" aria-labelledby="lf6"><h2 id="lf6">Muster fehlt <span>zuletzt geübt, dann gelöscht</span></h2>
 <div class="lf-zelle">
 <header class="rn-kopf lf-raumkopf"><span class="lf-marke">atemkraft</span><a class="lf-mehr" href="RN-12-Mehr.dc.html" aria-label="Mehr"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8c3-2 13-2 16 0"/><path d="M4 13c3-2 13-2 16 0"/><path d="M4 18c3-2 13-2 16 0"/></svg>Mehr</a></header>
-<div class="lf-gruss"><p class="rn-h2">Guten Abend.</p>
-<a href="RN-4-Atmen.dc.html" aria-label="Resonanz-Atmung beginnen, 10 Minuten, danach Stille" style="display:flex;flex-direction:column;align-items:center"><svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="rn-klein">Resonanz-Atmung · 10&nbsp;min · danach Stille</span></a>
-<p class="rn-klein" aria-live="polite" style="color:var(--rn-tx);margin-top:6px">„Abendwelle“ gibt es nicht mehr. Hier ist der Vorschlag für den Abend.</p></div>
+<div class="lf-gruss"><a href="RN-4-Atmen.dc.html" aria-label="Resonanz-Atmung beginnen, 10 Minuten, danach Stille" style="display:flex;flex-direction:column;align-items:center"><svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="rn-klein">Resonanz-Atmung · 10&nbsp;min · danach Stille</span></a>
 </div>
-<p><b>Statt leerer Seite der Raum.</b> Kommt über den Shortcut oder einen alten Eintrag; im Logbuch bleibt „Abendwelle · gelöscht“ ohne Pfeil stehen.</p>
+<nav class="lf-wieder" aria-label="Schnell wieder"><a class="lf-w" href="RN-18-Countdown.dc.html" aria-label="Zuletzt geübt: Box-Atmung, gleich beginnen, etwa 2 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 102.2-5.3"/><path d="M4.5 4.5v4h4"/><path d="M12 8.5V12l2.5 1.8"/></svg><span><small>Zuletzt</small><b><span class="nb">Box-Atmung</span></b></span></a><a class="lf-w" href="RN-44-Tut-mir-gut.dc.html" aria-label="Tut mir gut: 3 gemerkt, zeigen"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#F5B27A" stroke="#F5B27A" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/><path fill="#FFEEDD" d="M15 11.3c0 1.3-1.4 2.2-3.4 2.2-1.7 0-3-.9-3-2.2 0-1.3 1.3-2.2 3.2-2.2 1.8 0 3.2.9 3.2 2.2z"/></svg><span><small>Tut mir gut</small><b>3 gemerkt</b></span></a></nav>
+<p class="rn-klein lf-weg" aria-live="polite">„Abendwelle“ gibt es nicht mehr. Unter „Zuletzt“ steht jetzt, was du davor geübt hast.</p>
+</div>
+<p><b>Statt leerer Seite der Raum.</b> „Zuletzt“ (Zeile und Shortcut) rückt auf die Übung davor; gibt es keine, fehlt die Zeile. Im Logbuch bleibt „Abendwelle · gelöscht“ ohne Pfeil stehen.</p>
+</section>
+
+<section class="lf-fall" aria-labelledby="lf7"><h2 id="lf7">Stimme lädt nicht <span>Einstellungen › Stimmen</span></h2>
+<div class="lf-zelle lf-hoch">
+<div class="lf-st"><div class="lf-st1"><b>Miro</b><span class="rn-klein">wird vorbereitet …</span><button type="button" class="rn-ib" aria-label="Laden abbrechen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="lf-bahn" role="progressbar" aria-label="Miro, wird vorbereitet"><i style="width:8%"></i></div></div>
+<div class="lf-st"><div class="lf-st1"><b>Dii</b><span class="rn-klein">wird entpackt …</span><button type="button" class="rn-ib" aria-label="Laden abbrechen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="lf-bahn" role="progressbar" aria-label="Dii, wird entpackt"><i style="width:100%"></i></div></div>
+<div class="lf-st"><div class="lf-st1"><b>Ramona</b><button type="button" class="rn-ib lf-ib" aria-label="Stimme Ramona erneut laden, ca. 63 MB"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div><p class="rn-warn-zeile" role="alert">zu wenig Speicher – Platz schaffen, dann laden</p></div>
+<div class="lf-st"><div class="lf-st1"><b>Eva</b><button type="button" class="rn-ib lf-ib" aria-label="Stimme Eva erneut laden, ca. 25 MB"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div><p class="rn-warn-zeile" role="alert">Datei beschädigt – erneut laden</p></div>
+</div>
+<p><b>Drei Stufen:</b> vorbereiten, laden (wie in RN-33), entpacken. Sonst „fehlgeschlagen – erneut laden“. Aus „Klang &amp; Stimme“ geladen, ist die Stimme gleich gewählt, und es geht zurück ins Blatt.</p>
+</section>
+
+<section class="lf-fall" aria-labelledby="lf8"><h2 id="lf8">Sicherung klappt nicht <span>Einstellungen › Sicherung</span></h2>
+<div class="lf-zelle lf-hoch">
+<div class="lf-meld"><h3 class="rn-label">Aus einer Datei zurückholen</h3>
+<p class="rn-warn-zeile"><span>Die Datei ist zu groß für eine <span style="white-space:nowrap">Atemkraft-Sicherung.</span> Bitte eine in Atemkraft exportierte .json-Datei wählen.</span></p>
+<p class="rn-warn-zeile">In der Datei war nichts, das sich übernehmen lässt. Bitte eine andere Sicherung wählen.</p>
+<p class="rn-warn-zeile">Die Datei ließ sich nicht lesen oder schreiben. Bitte einen anderen Speicherort wählen.</p>
+<p class="rn-klein">Nur die ersten 200 Muster wurden gelesen.</p></div>
+</div>
+<p><b>Je Fall eine Zeile unter dem Knopf</b>, mit Zeichen und Wort. Gekürzt gelesene Muster oder Logbuch-Einträge sind kein Fehler, nur ein Hinweis; „keine Sicherung“ steht in RN-35.</p>
+</section>
+
+<section class="lf-fall" aria-labelledby="lf9"><h2 id="lf9">Über, nach einem Fehler <span>Einstellungen › Über</span></h2>
+<div class="lf-zelle lf-hoch">
+<header class="rn-kopf"><a class="rn-ib" href="RN-11-Einstellungen.dc.html" aria-label="Zurück zu Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h3 class="rn-titel">Über</h3></header>
+<div class="lf-meld" style="padding-top:4px"><p class="rn-warn-zeile" role="status">Ein Vorgang im Hintergrund ist fehlgeschlagen (Logbuch speichern). Die App läuft weiter; eine Änderung wurde womöglich nicht gespeichert. Sieh nach, ob deine letzte Änderung da ist, und mach sie sonst noch einmal.</p></div>
+<a class="lf-weiter" href="RN-36-Ueber.dc.html" style="font-weight:700"><span>Quellcode</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></a>
+<p class="rn-warn-zeile" style="padding:0 20px">Kein Browser gefunden, der den Link öffnen kann.</p>
+</div>
+<p><b>Der Fehler steht nur hier</b>, bis die nächste Änderung gelingt. „Kein Browser“ steht unter dem angetippten Link; die Lizenzen stehen aufgeklappt in RN-36.</p>
+</section>
+
+<section class="lf-fall" id="filter-leer" aria-labelledby="lf10"><h2 id="lf10">Filter leer <span>Alle Übungen › Filter</span></h2>
+<div class="lf-zelle lf-hoch">
+<header class="rn-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h3 class="rn-titel">Alle Übungen</h3></header>
+<div class="lf-pad" style="border-top:0;padding-top:4px"><h4 class="rn-label" id="lf10f">Filter</h4>
+<div class="rn-wahlen" role="group" aria-labelledby="lf10f"><button type="button" class="rn-wahl" aria-pressed="true">Bis 3&nbsp;min</button><button type="button" class="rn-wahl" aria-pressed="false">Ohne Halten</button><button type="button" class="rn-wahl" aria-pressed="true">Aus dem Yoga</button></div></div>
+<div class="lf-pad"><p class="rn-text" role="status">Keine Übung passt zu allen Filtern.</p>
+<a class="rn-link" href="RN-13-Alle-Uebungen.dc.html" style="align-self:flex-start">Filter zurücksetzen</a></div>
+</div>
+<p><b>Ein Satz und ein Weg zurück</b>, wie in 2.11. Mit den eingebauten Übungen passt immer Bhramari (RN-14); leer wird die Liste erst, wenn eine Übung angepasst ist, hier Bhramari auf 5&nbsp;min.</p>
+</section>
+
+<section class="lf-fall" id="erinnerung-gesperrt" aria-labelledby="lf11"><h2 id="lf11">Benachrichtigungen aus <span>Einstellungen › Erinnerung</span></h2>
+<div class="lf-zelle lf-hoch">
+<header class="rn-kopf"><a class="rn-ib" href="RN-11-Einstellungen.dc.html" aria-label="Zurück zu Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h3 class="rn-titel">Erinnerung</h3></header>
+<div class="lf-pad" style="border-top:0;padding-top:4px"><div class="lf-zeile"><b id="lf11e">Erinnerung</b><button type="button" role="switch" aria-checked="true" aria-labelledby="lf11e" class="lf-sw"><span class="lf-sw-w" aria-hidden="true">an</span><span class="lf-sw-bahn" aria-hidden="true"></span></button></div></div>
+<div class="lf-hinweis" role="status"><p>Benachrichtigungen sind für Atemkraft aus. Einschalten kannst du sie in den <span style="white-space:nowrap">Android-Einstellungen</span> der App.</p><button type="button" class="rn-btn rn-btn-s" style="align-self:flex-start">Android-Einstellungen</button></div>
+</div>
+<p><b>Beim Einschalten, wenn Android sperrt.</b> Die Wahl bleibt; die Erinnerung kommt, sobald du sie in Android erlaubst. Keine Warnfarbe: Es ist nichts kaputt.</p>
 </section>
 </div>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":1830}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};

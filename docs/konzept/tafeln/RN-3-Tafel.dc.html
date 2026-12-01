@@ -11,9 +11,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
 <style>
 /* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
-/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
 :root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
---rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
 --rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
 --rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
 --rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
@@ -56,7 +58,7 @@ hyphens:manual;overflow-wrap:normal;word-break:normal}
 border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
 .rn-btn svg{width:22px;height:22px;flex:none}
 .rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
-.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
 .rn-voll{width:100%;min-height:56px;border-radius:28px}
 /* Text-Link: 48 px hoch, unterstrichen, leise. */
 .rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
@@ -66,7 +68,7 @@ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5p
 .rn-ib svg{width:24px;height:24px}
 /* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
 .rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
-.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
 font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
 /* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
@@ -80,8 +82,17 @@ font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
 /* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
 .rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
-/* Vorsicht-Zeile (nur bei intensiven Übungen). */
-.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
 /* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
 .rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
 .rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
@@ -107,53 +118,127 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
 </style>
 <style>
-.taf-kopf{padding:0 4px}
-.taf-kopf .rn-titel{font-weight:400;font-size:var(--rn-s3);color:var(--rn-tx3)}
-.taf-inhalt{flex:1;min-height:0;overflow-y:auto}
-.taf-name{display:flex;align-items:flex-start;gap:4px;padding:2px 12px 4px 4px}
-.taf-name>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.taf-name .rn-fig{width:72px;height:58px;flex:none;margin-top:14px}
-.taf-name>div{padding-top:12px}
-.taf-meta{font-size:var(--rn-s4);color:var(--rn-tx2)}
-.taf-teil{padding:10px 20px 12px;gap:6px}
-.taf-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px}
+/* Sammeltafel: Telefone 1:1 (390×844), ohne Skalierung; Notizen darunter oder daneben. */
+.bd{background:var(--rn-nacht);padding:28px 36px 32px;display:flex;flex-direction:column;gap:22px}
+.bd-kopf{display:flex;align-items:flex-end;gap:40px}
+.bd-kopf h1{font-size:40px;line-height:1.05;font-weight:700;white-space:nowrap;margin-top:6px}
+.bd-kopf>p{font-size:18px;line-height:1.45;color:var(--rn-tx2);flex:1;min-width:0;max-width:900px}
+.bd-raster{display:grid;grid-template-columns:repeat(var(--bd-sp,4),390px);gap:28px 24px;align-items:start}
+.bd-tel{display:flex;flex-direction:column;gap:10px;scroll-margin-top:20px}
+.bd-tel>h2{font-size:17px;font-weight:700;line-height:1.3;white-space:nowrap}
+.bd-tel>h2 span{font-weight:400;color:var(--rn-tx3)}
+.ph{width:390px;height:844px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1.5px var(--rn-linie);position:relative;background:var(--rn-nacht)}
+.ph>.rn-scr{position:absolute;left:0;top:0}
+.bd-notiz{display:grid;grid-template-columns:repeat(var(--bd-nsp,4),1fr);gap:28px}
+.bd-notiz section{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--rn-linie)}
+.bd-notiz h2{font-size:18px;font-weight:700}
+.bd-notiz p,.bd-notiz li{font-size:16px;line-height:1.5;color:var(--rn-tx2)}
+.bd-notiz li{padding-left:14px;position:relative}
+.bd-notiz li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:5px;border-radius:3px;background:var(--rn-tx3)}
+.bd-notiz b{color:var(--rn-tx)}
+.bd-notiz a{color:var(--rn-glut);text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:48px}
+.tv-kopf{justify-content:space-between;padding:0 8px 0 4px;height:48px}
+.tv-name{display:flex;align-items:center;gap:8px;padding:0 12px 10px 20px}
+.tv-rechts{display:flex;flex-direction:column;align-items:flex-end;gap:0;flex:none}
+.tv-name>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.tv-name .rn-fig{width:84px;height:67px;flex:none}
+.tv-meta{font-size:var(--rn-s4);color:var(--rn-tx2)}
+.tv-kurz{padding:0 20px 16px;color:var(--rn-tx2)}
+.tv-teil{padding:12px 20px 13px;gap:6px}
+.tv-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tv-kurve{display:block;width:350px;height:116px;margin:0 -10px;overflow:visible}
+.tv-kurve text{font-family:var(--rn-schrift);font-size:15px}
+.tv-ph{fill:#F2ECE4;font-weight:700}
+.tv-sek{fill:#958C83}
+.tv-liste{display:flex;flex-direction:column;gap:8px}
+.tv-liste li{position:relative;padding-left:18px;font-size:var(--rn-s3);line-height:1.45}
+.tv-liste li::before{content:"";position:absolute;left:2px;top:10px;width:6px;height:6px;border-radius:3px;background:var(--rn-tx3)}
+.tv-quelle{font-size:var(--rn-s4);color:var(--rn-tx3)}
+.tv-begriff{text-decoration:underline dotted;text-underline-offset:4px;text-decoration-thickness:1.5px;color:var(--rn-tx)}
+.tv-blatt{min-height:56px;margin:2px -8px 0;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:16px;background:var(--rn-f1)}
+.tv-blatt span{display:flex;flex-direction:column;gap:2px;padding:8px 4px}
+.tv-blatt svg{width:24px;height:24px;color:var(--rn-tx3);flex:none}
+.tv-koerper{min-height:60px;margin:0 -8px;padding:0 8px;display:flex;align-items:center;gap:14px;border-radius:16px}
+.tv-buste{width:44px;height:56px;flex:none}
+.tv-koerper span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tv-koerper>svg:last-child{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+.tv-q{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--rn-linie)}
+.tv-q:first-child{border-top:0;padding-top:0}
+.tv-q b{font-size:var(--rn-s4)}
+.tv-q b small{font-weight:400}
+.tv-q span{font-size:var(--rn-s4);color:var(--rn-tx2);line-height:1.4}
+.tv-q small{font-size:var(--rn-s4);color:var(--rn-tx3)}
+.tv-zuletzt{min-height:64px;padding:10px 12px 10px 20px}
+.tv-zuletzt span{display:flex;flex-direction:column;gap:2px}
+.tv-unten{margin-top:auto;flex:none;padding:6px 16px 14px;border-top:1px solid var(--rn-linie);background:var(--rn-nacht);display:flex;flex-direction:column;gap:6px}
+.tv-anp{display:flex;align-items:center;gap:4px}
+.tv-anp a{flex:1;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 0 4px;border-radius:16px;font-size:var(--rn-s3)}
+.tv-anp a b{font-weight:700}
+.tv-anp a span{color:var(--rn-tx2)}
+.tv-anp a svg{width:22px;height:22px;color:var(--rn-tx3)}
+.tv-kopf .rn-ib.tv-tmg svg{width:26px;height:26px}
+.tv-siehe{gap:8px}
+.tv-siehe .rn-wahlen{gap:8px}
+.tv-siehe .rn-wahl{padding:0 14px}
+.tv-anp .rn-ib{color:var(--rn-tx2)}
+.bd{width:880px;padding:24px 32px 28px;gap:18px}
+.bd-kopf h1{font-size:34px}
+.bd-kopf>p{font-size:17px}
+.tf-raster{display:flex;gap:36px;align-items:flex-start}
+.tf-spalte{display:flex;flex-direction:column;gap:28px}
+.ph.tf-hoch{height:1800px}
+.tv-lang{height:1800px}
+.tf-blatt{max-height:760px}
+.tf-blatt .tf-inhalt{padding:0 20px 16px;display:flex;flex-direction:column;gap:12px}
+.tf-stufe{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--rn-linie)}
+.tf-stufe p{font-size:var(--rn-s4);color:var(--rn-tx2);line-height:1.4}
+.tf-diese{background:var(--rn-f2);margin:0 -12px;padding:10px 12px;border-radius:14px;border-top:0}
+.tf-q{font-size:var(--rn-s4);color:var(--rn-tx2);line-height:1.4}
+.tf-q b{color:var(--rn-tx)}
+.tf-hint{font-size:var(--rn-s4);color:var(--rn-tx3);padding:14px 20px 20px;margin-top:auto;border-top:1px solid var(--rn-linie)}
+.tf-info{display:flex;gap:10px;align-items:flex-start;padding:12px 20px;font-size:var(--rn-s4);color:var(--rn-tx2);background:var(--rn-f1)}
+.tf-info svg{width:20px;height:20px;flex:none;color:var(--rn-tx3);margin-top:1px}
+
 .taf-kurve{display:block;width:350px;height:128px;margin:0 -10px;overflow:visible}
 .taf-kurve text{font-family:var(--rn-schrift);font-size:15px}
 .taf-ph{fill:#F2ECE4;font-weight:700}
 .taf-sek{fill:#958C83}
 .taf-sei{fill:#B8AFA6}
-.taf-quelle{font-size:var(--rn-s4);color:var(--rn-tx3)}
-.taf-koerper{min-height:56px;margin:0 -8px;padding:0 8px;display:flex;align-items:center;gap:14px;border-radius:16px}
-.taf-buste{width:44px;height:56px;flex:none}
-.taf-koerper span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.taf-koerper>svg:last-child{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
-.taf-siehe-teil{flex-direction:row;align-items:center;gap:12px;padding-top:8px;padding-bottom:10px}
-.taf-siehe{gap:8px;flex-wrap:nowrap}
-.taf-siehe .rn-wahl{padding:0 14px}
-.taf-unten{flex:none;padding:10px 16px 12px;border-top:1px solid var(--rn-linie);background:var(--rn-nacht)}
+.taf-lang{height:auto;overflow:visible}
+.taf-lang .tv-unten{position:sticky;bottom:0;z-index:2}
+.tv-name>div{padding-top:0}
+.tv-teil .rn-link svg,.rn-lehre-teil .rn-link svg{width:18px;height:18px}
 </style>
 </helmet>
-<main class="rn rn-scr" aria-label="Tafel: Nadi Shodhana">
+<main class="rn rn-scr taf-lang" aria-label="Tafel: Nadi Shodhana">
 <div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
-<div class="taf-inhalt">
-<header class="taf-name"><a class="rn-ib" href="RN-1-Raum.dc.html" aria-label="Zurück in den Raum"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div><p class="rn-label">Tafel · Ausgleichen</p><h1 class="rn-h1">Nadi Shodhana</h1><p class="taf-meta"><i class="rn-sk">nāḍī śodhana</i> · Wechselatmung</p></div><svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg></header>
-<section class="rn-band taf-teil" aria-labelledby="t-mech"><h2 id="t-mech" class="rn-label">Mechanik</h2><svg class="taf-kurve" viewBox="0 0 350 128" role="img" aria-label="Eine Runde, 22 Sekunden: 5 Sekunden links ein, 6 Sekunden rechts aus, 5 Sekunden rechts ein, 6 Sekunden links aus. Ohne Halten."><line x1="92.7" y1="22" x2="92.7" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="180.0" y1="22" x2="180.0" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="252.7" y1="22" x2="252.7" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="12" y1="86" x2="342" y2="86" stroke="#3A3442" stroke-width="1.5"/><line x1="20.0" y1="86" x2="20.0" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="16.0" y="107" text-anchor="start" class="taf-sek">0</text><line x1="92.7" y1="86" x2="92.7" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="92.7" y="107" text-anchor="middle" class="taf-sek">5</text><line x1="180.0" y1="86" x2="180.0" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="180.0" y="107" text-anchor="middle" class="taf-sek">11</text><line x1="252.7" y1="86" x2="252.7" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="252.7" y="107" text-anchor="middle" class="taf-sek">16</text><line x1="340.0" y1="86" x2="340.0" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="344.0" y="107" text-anchor="end" class="taf-sek">22&#160;s</text><path d="M20.0 80C56.4 80 56.4 28 92.7 28C136.4 28 136.4 80 180.0 80C216.4 80 216.4 28 252.7 28C296.4 28 296.4 80 340.0 80" fill="none" stroke="#F5B27A" stroke-width="3" stroke-linecap="round"/><text x="56.4" y="15" text-anchor="middle" class="taf-ph">ein</text><text x="56.4" y="124" text-anchor="middle" class="taf-sei">links</text><text x="136.4" y="15" text-anchor="middle" class="taf-ph">aus</text><text x="136.4" y="124" text-anchor="middle" class="taf-sei">rechts</text><text x="216.4" y="15" text-anchor="middle" class="taf-ph">ein</text><text x="216.4" y="124" text-anchor="middle" class="taf-sei">rechts</text><text x="296.4" y="15" text-anchor="middle" class="taf-ph">aus</text><text x="296.4" y="124" text-anchor="middle" class="taf-sei">links</text></svg>
-<p class="rn-klein">Eine Runde: 22&nbsp;s, ohne Halten. 15 Runden.</p></section>
-<section class="rn-band taf-teil" aria-labelledby="t-stud"><div class="taf-zeile"><h2 id="t-stud" class="rn-label">Studienlage</h2><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></div>
-<p class="rn-text">Eine Meta-Analyse fand niedrigeren Blutdruck; die Studien sind klein und kaum verblindet.</p>
-<p class="taf-quelle">Nam 2024 · 6 Studien, 525 Personen</p></section>
-<section class="rn-band taf-teil" aria-labelledby="t-lehre"><h2 id="t-lehre" class="rn-lehre">Lehre · nicht untersucht</h2>
+<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-aus" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="true" aria-label="Tut mir gut"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#F5B27A" stroke="#F5B27A" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/><path fill="#FFEEDD" d="M15 11.3c0 1.3-1.4 2.2-3.4 2.2-1.7 0-3-.9-3-2.2 0-1.3 1.3-2.2 3.2-2.2 1.8 0 3.2.9 3.2 2.2z"/></svg></button></div>
+<header class="tv-name"><div><p class="rn-label">Tafel · Ausgleichen</p><h1 class="rn-h1">Nadi Shodhana</h1><p class="tv-meta"><i class="rn-sk">nāḍī śodhana</i> · Wechselatmung</p></div><svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg></header>
+<p class="rn-text tv-kurz">Abwechselnd durch je ein Nasenloch atmen, langsam und mit dem Finger gelenkt.</p>
+<section class="rn-band tv-teil" aria-labelledby="t-mech"><h2 id="t-mech" class="rn-label">Mechanik</h2><svg class="taf-kurve" viewBox="0 0 350 128" role="img" aria-label="Eine Runde, 22 Sekunden: 5 Sekunden links ein, 6 Sekunden rechts aus, 5 Sekunden rechts ein, 6 Sekunden links aus. Ohne Halten."><line x1="92.7" y1="22" x2="92.7" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="180.0" y1="22" x2="180.0" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="252.7" y1="22" x2="252.7" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="12" y1="86" x2="342" y2="86" stroke="#3A3442" stroke-width="1.5"/><line x1="20.0" y1="86" x2="20.0" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="16.0" y="107" text-anchor="start" class="taf-sek">0</text><line x1="92.7" y1="86" x2="92.7" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="92.7" y="107" text-anchor="middle" class="taf-sek">5</text><line x1="180.0" y1="86" x2="180.0" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="180.0" y="107" text-anchor="middle" class="taf-sek">11</text><line x1="252.7" y1="86" x2="252.7" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="252.7" y="107" text-anchor="middle" class="taf-sek">16</text><line x1="340.0" y1="86" x2="340.0" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="344.0" y="107" text-anchor="end" class="taf-sek">22&#160;s</text><path d="M20.0 80C56.4 80 56.4 28 92.7 28C136.4 28 136.4 80 180.0 80C216.4 80 216.4 28 252.7 28C296.4 28 296.4 80 340.0 80" fill="none" stroke="#F5B27A" stroke-width="3" stroke-linecap="round"/><text x="56.4" y="15" text-anchor="middle" class="taf-ph">ein</text><text x="56.4" y="124" text-anchor="middle" class="taf-sei">links</text><text x="136.4" y="15" text-anchor="middle" class="taf-ph">aus</text><text x="136.4" y="124" text-anchor="middle" class="taf-sei">rechts</text><text x="216.4" y="15" text-anchor="middle" class="taf-ph">ein</text><text x="216.4" y="124" text-anchor="middle" class="taf-sei">rechts</text><text x="296.4" y="15" text-anchor="middle" class="taf-ph">aus</text><text x="296.4" y="124" text-anchor="middle" class="taf-sei">links</text></svg>
+<p class="rn-klein">Eine Runde: 22&nbsp;s, ohne Halten · 15 Runden, etwa&nbsp;5,5&nbsp;min</p></section>
+<section class="rn-band tv-teil" aria-labelledby="t-anl"><h2 id="t-anl" class="rn-label">Anleitung</h2>
+<p class="rn-text">Schließ das rechte Nasenloch mit dem Daumen und atme links ein. Dann links schließen, rechts aus, rechts ein, links aus. Langsam und ohne Halten; die Form zeigt dir Takt und Seite.</p></section>
+<section class="rn-band tv-teil" aria-labelledby="t-sich"><h2 id="t-sich" class="rn-label">Hinweise &amp; Sicherheit</h2>
+<ul class="tv-liste"><li>Braucht eine freie Hand zum Schließen der Nasenlöcher.</li><li>Bei verstopfter Nase schwer umsetzbar – dann auslassen.</li></ul></section>
+<section class="rn-band tv-teil" aria-labelledby="t-stud"><div class="tv-zeile"><h2 id="t-stud" class="rn-label">Studienlage</h2><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></div>
+<p class="rn-text">Eine Auswertung mehrerer Studien fand niedrigeren Blutdruck; die Studien sind klein und kaum verblindet.</p>
+<p class="tv-quelle">Nam 2024 · 6 Studien, 525 Personen</p>
+<a class="tv-blatt" href="RN-48-Studienlage.dc.html"><span><b>Was heißt „in Studien geprüft“?</b></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></section>
+<section class="rn-band tv-teil" aria-labelledby="t-lehre"><h2 id="t-lehre" class="rn-lehre">Lehre · nicht untersucht</h2>
 <div class="rn-lehre-teil"><p class="rn-text"><i class="rn-sk">nāḍī śodhana</i> heißt „Reinigung der Kanäle“. Der Wechsel soll <i class="rn-sk">iḍā</i> (links, Mond) und <i class="rn-sk">piṅgalā</i> (rechts, Sonne) ausgleichen.</p>
-<p class="taf-quelle">Hatha Yoga Pradipika 2,7–2,10</p></div></section>
-<section class="rn-band taf-teil" aria-label="Am Körper">
-<a class="taf-koerper" href="RN-8-Koerper.dc.html"><svg class="taf-buste" viewBox="0 0 44 56" aria-hidden="true"><ellipse cx="22" cy="14" rx="9.5" ry="11.5" fill="none" stroke="#958C83" stroke-width="1.5"/><path d="M18 25v5M26 25v5" stroke="#958C83" stroke-width="1.5" fill="none"/><path d="M3 56C3 41 10 31 22 31C34 31 41 41 41 56" fill="none" stroke="#958C83" stroke-width="1.5"/><rect x="19" y="12" width="6" height="21" rx="3" fill="#F5B27A" fill-opacity=".35" stroke="#F5B27A" stroke-width="1.5"/></svg><span><b>Am Körper: Nase &amp; Hals</b><span class="rn-klein">setzt hier an · Anatomie und Lehre</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></section>
-<section class="rn-band taf-teil taf-siehe-teil" aria-labelledby="t-siehe"><h2 id="t-siehe" class="rn-klein">Siehe auch</h2>
-<div class="rn-wahlen taf-siehe"><a class="rn-wahl" href="RN-10-Energetik.dc.html"><span><i class="rn-sk">iḍā</i> · <i class="rn-sk">piṅgalā</i></span></a><a class="rn-wahl" href="RN-7-Wissen.dc.html">Ohne Halten</a></div></section>
-</div>
-<div class="taf-unten"><a class="rn-btn rn-btn-p rn-voll" href="RN-4-Atmen.dc.html" aria-label="Nadi Shodhana beginnen, 5,5 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>Beginnen · 5,5&nbsp;min</a></div>
+<p class="tv-quelle">Hatha Yoga Pradipika 2,7–2,10</p>
+<a class="rn-link" href="RN-38-Yoga-Lehre.dc.html" style="align-self:flex-start">Mehr in der Yoga-Lehre<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div></section>
+<section class="rn-band tv-teil" aria-label="Am Körper"><a class="tv-koerper" href="RN-8b-Koerper-Nase.dc.html"><svg class="tv-buste" viewBox="0 0 44 56" aria-hidden="true"><ellipse cx="22" cy="14" rx="9.5" ry="11.5" fill="none" stroke="#958C83" stroke-width="1.5"/><path d="M18 25v5M26 25v5" stroke="#958C83" stroke-width="1.5" fill="none"/><path d="M3 56C3 41 10 31 22 31C34 31 41 41 41 56" fill="none" stroke="#958C83" stroke-width="1.5"/><rect x="19" y="12" width="6" height="21" rx="3" fill="#F5B27A" fill-opacity=".35" stroke="#F5B27A" stroke-width="1.5"/></svg><span><b>Am Körper: Nase &amp; Hals</b><span class="rn-klein">setzt hier an · Anatomie und Lehre</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></section>
+<section class="rn-band tv-teil" aria-labelledby="t-begr"><h2 id="t-begr" class="rn-label">Begriffe</h2><div class="rn-wahlen"><a class="rn-wahl" href="RN-37-Begriffe.dc.html" aria-label="Begriff HRV erklären">HRV</a><a class="rn-wahl" href="RN-37-Begriffe.dc.html" aria-label="Begriff Meta-Analyse erklären">Meta-Analyse</a></div></section>
+<section class="rn-band tv-teil" aria-labelledby="t-quel"><h2 id="t-quel" class="rn-label">Quellen</h2><ul><li class="tv-q"><b>Nam u.&nbsp;a. 2024</b><span>6 Studien, 525 Personen: niedrigerer Blutdruck, Studien klein und kaum verblindet</span></li><li class="tv-q"><b>Mittal u.&nbsp;a. 2025</b><span>kleine Studie: Herzschlag schwankte stärker mit dem Atem (HRV)</span></li><li class="tv-q"><b>Upadhyay u.&nbsp;a. 2023</b><span>100 Personen: keine Änderung der HRV</span></li></ul></section>
+<section class="rn-band tv-teil tv-siehe" aria-labelledby="t-siehe"><h2 id="t-siehe" class="rn-klein">Siehe auch</h2><div class="rn-wahlen"><a class="rn-wahl" href="RN-10-Energetik.dc.html"><span><i class="rn-sk">iḍā</i> · <i class="rn-sk">piṅgalā</i></span></a><a class="rn-wahl" href="RN-15-Tafel-voll.dc.html">Resonanz-Atmung</a><a class="rn-wahl" href="RN-14-Suche.dc.html#reg-form">Ohne Halten</a></div></section>
+<a class="rn-band rn-band-a tv-zuletzt" href="RN-29-Logbuch.dc.html"><span><b>Zuletzt geübt: Sonntag, 07:15</b><span class="rn-klein">danach ruhiger · im Logbuch</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+<div class="tv-unten"><div class="tv-anp"><a href="RN-16-Anpassen.dc.html#nadi" aria-label="Anpassen: 5,5 Minuten, ohne Stille danach"><span><b style="color:var(--rn-tx)">Anpassen</b> · 5,5&nbsp;min · ohne Stille</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a><button type="button" class="rn-ib" aria-label="Anpassungen zurücksetzen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 107.5-7.5c-2.4 0-4.4 1-5.8 2.6"/><path d="M5.5 3.8v3.6h3.6"/></svg></button></div>
+<a class="rn-btn rn-btn-p rn-voll" href="RN-18-Countdown.dc.html" aria-label="Nadi Shodhana beginnen, 5,5 Minuten, ohne Stille danach"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>Beginnen · 5,5&nbsp;min · ohne Stille</a></div>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2048}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};

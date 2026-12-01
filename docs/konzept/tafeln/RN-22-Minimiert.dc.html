@@ -11,9 +11,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
 <style>
 /* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
-/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Rand (Edge), Text in drei Stufen, eine Akzentfarbe (Glut),
+   eigene Warnfarbe (nie Glut, immer mit Zeichen und Wort). --rn-vorsicht ist nur noch Alias für --rn-warn. */
 :root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
---rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;
+--rn-edge:#746B7C;--rn-warn:#FF6B8B;--rn-auf-warn:#1A0F08;--rn-vorsicht:var(--rn-warn);
 --rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
 --rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
 --rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
@@ -56,7 +58,7 @@ hyphens:manual;overflow-wrap:normal;word-break:normal}
 border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
 .rn-btn svg{width:22px;height:22px;flex:none}
 .rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
-.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-btn-s{border:1.5px solid var(--rn-edge);color:var(--rn-tx)}
 .rn-voll{width:100%;min-height:56px;border-radius:28px}
 /* Text-Link: 48 px hoch, unterstrichen, leise. */
 .rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
@@ -66,7 +68,7 @@ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5p
 .rn-ib svg{width:24px;height:24px}
 /* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
 .rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
-.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
 font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
 /* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
@@ -80,8 +82,17 @@ font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
 .rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
 /* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
 .rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
-/* Vorsicht-Zeile (nur bei intensiven Übungen). */
-.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Warnung: Farbe --rn-warn, nie Farbe allein. .rn-warn = Marke (Zeichen + Wort, z. B. „intensiv“, bricht nicht um);
+   .rn-warn-zeile = Zeichen + ganzer Satz (bricht zwischen Wörtern um); .rn-warn-teil = Abschnitt mit Linie links.
+   Das Zeichen (Dreieck mit Ausrufezeichen) kommt per CSS; kein eigenes SVG davor setzen. .rn-vorsicht = alter Name der Zeile. */
+.rn-warn,.rn-warn-zeile,.rn-vorsicht{color:var(--rn-warn);font-size:var(--rn-s4);font-weight:700;line-height:1.4}
+.rn-warn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.rn-warn-zeile,.rn-vorsicht{display:flex;align-items:flex-start;gap:10px}
+.rn-warn::before,.rn-warn-zeile::before,.rn-vorsicht::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6 2.6 20h18.8z'/%3E%3Cpath d='M12 9.8v4.6M12 17.4v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rn-warn-zeile::before,.rn-vorsicht::before{width:20px;height:20px;margin-top:1px}
+.rn-warn-teil{border-left:3px solid var(--rn-warn);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
 /* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
 .rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
 .rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
@@ -170,18 +181,27 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .tv-siehe .rn-wahlen{gap:8px}
 .tv-siehe .rn-wahl{padding:0 14px}
 .tv-anp .rn-ib{color:var(--rn-tx2)}
-.bd{width:1290px}
-.bd-raster{--bd-sp:3}
-.bd-notiz{--bd-nsp:3}
+.bd{width:1704px}
+.bd-raster{--bd-sp:4}
+.bd-notiz{--bd-nsp:4}
 .raum-kopf{justify-content:space-between;padding:0 8px 0 20px}
 .raum-marke{font-size:var(--rn-s3);color:var(--rn-tx3);letter-spacing:.02em}
 .raum-mehr{min-height:48px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:24px;color:var(--rn-tx2);font-size:var(--rn-s3);font-weight:700}
 .raum-mehr svg{width:24px;height:24px}
 .raum-gruss{text-align:center;padding:14px 24px 0;display:flex;flex-direction:column;gap:6px}
 .raum-form{display:flex;flex-direction:column;align-items:center;gap:2px;margin:2px auto 0;padding:0 16px 8px;border-radius:28px;text-align:center}
-.raum-form .rn-fig{width:260px;height:208px}
+.raum-form .rn-fig{width:220px;height:176px}
 .raum-form b{font-size:var(--rn-s3)}
 .mi-hinweis{text-align:center;padding:6px 24px 0}
+.raum-wieder{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px;margin-top:6px}
+.raum-w{min-height:60px;display:flex;align-items:center;gap:10px;padding:6px 12px;border:1.5px solid var(--rn-edge);border-radius:20px}
+.raum-w>svg{width:24px;height:24px;flex:none;color:var(--rn-tx2)}
+.raum-w span{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.raum-w small{font-size:var(--rn-s4);color:var(--rn-tx3);white-space:nowrap}
+.raum-w b{font-size:var(--rn-s3);white-space:nowrap}
+.raum-vorschlag{display:flex;justify-content:center}
+.mi-fertig .rn-fig{width:56px;height:45px}
+.nb{white-space:nowrap}
 .raum-wie{margin-top:auto;padding:0 16px 12px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .raum-wie .rn-wahlen{justify-content:center}
 .mi-leiste{margin:0 12px 10px;min-height:72px;display:flex;align-items:center;gap:2px;padding:0 4px 0 6px;border-radius:22px;background:var(--rn-f2);border:1px solid var(--rn-linie);flex:none}
@@ -206,20 +226,22 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 </helmet>
 <main class="rn bd" aria-label="Laufende Übung minimiert">
 <header class="bd-kopf"><div><p class="rn-label">Atemraum · Minimiert</p><h1>Die Übung läuft mit</h1></div>
-<p>Zurück verkleinert die Übung zu einer Mini-Leiste. Sie steht unten auf jeder Seite – im Raum, auf Tafeln, in Meins – und ist der eine Weg zurück.</p></header>
+<p>Zurück verkleinert die Übung zu einer Mini-Leiste. Sie steht unten auf jeder Seite – im Raum, auf Tafeln, in Meins – und ist der eine Weg zurück. Eine neue Übung fragt erst beim Beginnen.</p></header>
 <div class="bd-raster">
 <div class="bd-tel" id="raum"><h2>1 · Raum <span>Zurück hat verkleinert</span></h2><div class="ph"><section class="rn rn-scr " aria-label="Atemraum, Resonanz-Atmung läuft minimiert">
 <div class="rn-status" aria-hidden="true"><span>21:44</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
 <header class="rn-kopf raum-kopf"><span class="raum-marke">atemkraft</span><a class="raum-mehr" href="RN-12-Mehr.dc.html" aria-label="Mehr: Meins, Wissen, Alle Übungen, Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8c3-2 13-2 16 0"/><path d="M4 13c3-2 13-2 16 0"/><path d="M4 18c3-2 13-2 16 0"/></svg><span>Mehr</span></a></header>
 <div class="raum-gruss"><h1 class="rn-h1">Guten Abend.</h1><p class="rn-text" style="color:var(--rn-tx2)">Die Form atmet mit deiner Übung.</p></div>
 <div class="raum-form" aria-hidden="true"><svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg></div>
-<p class="rn-klein rn-leise mi-hinweis" role="status">Zurück hat die Übung nur verkleinert. Unten geht es zu ihr zurück.</p>
+<p class="rn-sr" role="status">Übung verkleinert, sie läuft unten weiter.</p>
+<nav class="raum-wieder" aria-label="Schnell wieder"><a class="raum-w" href="#konflikt" aria-label="Zuletzt geübt: Box-Atmung. Beginnen fragt, weil Resonanz-Atmung noch läuft"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 102.2-5.3"/><path d="M4.5 4.5v4h4"/><path d="M12 8.5V12l2.5 1.8"/></svg><span><small>Zuletzt</small><b>Box-Atmung</b></span></a><a class="raum-w" href="RN-44-Tut-mir-gut.dc.html" aria-label="Tut mir gut: 3 gemerkt, zeigen"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#F5B27A" stroke="#F5B27A" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/><path fill="#FFEEDD" d="M15 11.3c0 1.3-1.4 2.2-3.4 2.2-1.7 0-3-.9-3-2.2 0-1.3 1.3-2.2 3.2-2.2 1.8 0 3.2.9 3.2 2.2z"/></svg><span><small>Tut mir gut</small><b>3 gemerkt</b></span></a></nav>
+<div class="raum-vorschlag"><a class="rn-link" href="RN-23-Stille-einrichten.dc.html">Lieber nur Stille</a></div>
 <section class="raum-wie" aria-labelledby="wie"><h2 id="wie" class="rn-text" style="font-weight:400;color:var(--rn-tx2)">Wie ist dir gerade?</h2>
 <div class="rn-wahlen"><a class="rn-wahl" href="RN-2-Wie-ist-dir.dc.html">angespannt</a><a class="rn-wahl" href="RN-2-Wie-ist-dir.dc.html">erschöpft</a><a class="rn-wahl" href="RN-2-Wie-ist-dir.dc.html">zerstreut</a><a class="rn-wahl" href="RN-2-Wie-ist-dir.dc.html">noch nicht da</a></div></section>
 <div class="mi-leiste" role="region" aria-label="Laufende Übung">
 <a class="mi-auf" href="RN-4-Atmen.dc.html" aria-label="Öffnen: Resonanz-Atmung, noch 6 Minuten"><svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span><b>Resonanz-Atmung</b><span class="rn-klein">noch 6&nbsp;min · danach Stille</span></span></a>
 <button type="button" class="rn-ib mi-ib" aria-pressed="false" aria-label="Pause"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1.5"/><rect x="14" y="5" width="3.5" height="14" rx="1.5"/></svg></button>
-<a class="rn-ib mi-ib" href="RN-21-Ende-aktivierend.dc.html#frueh" aria-label="Übung beenden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<a class="rn-ib mi-ib" href="RN-45b-Beendet.dc.html" aria-label="Übung beenden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
 </div>
 <a class="raum-unter" href="RN-15-Tafel-voll.dc.html" aria-label="Unter der Form: was hier passiert. Tafel der Resonanz-Atmung öffnen"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>Unter der Form: was hier passiert</span></a>
 </section></div></div>
@@ -233,7 +255,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <div class="mi-leiste" role="region" aria-label="Laufende Übung">
 <a class="mi-auf" href="RN-4-Atmen.dc.html" aria-label="Öffnen: Resonanz-Atmung, pausiert, noch 6 Minuten"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span><b>Resonanz-Atmung</b><span class="rn-klein">pausiert · noch 6&nbsp;min</span></span></a>
 <button type="button" class="rn-ib mi-ib" aria-pressed="true" aria-label="Pause"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></button>
-<a class="rn-ib mi-ib" href="RN-21-Ende-aktivierend.dc.html#frueh" aria-label="Übung beenden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<a class="rn-ib mi-ib" href="RN-45b-Beendet.dc.html" aria-label="Übung beenden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
 </div>
 <div class="tv-unten"><div class="tv-anp"><a href="RN-16-Anpassen.dc.html" aria-label="Anpassen: etwa 2 Minuten"><span><b style="color:var(--rn-tx)">Anpassen</b> · 8 Runden</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
 <a class="rn-btn rn-btn-p rn-voll" href="#konflikt" aria-label="Box-Atmung beginnen, 8 Runden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>Beginnen · 8 Runden</a></div>
@@ -248,7 +270,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <div aria-hidden="true" inert><div class="mi-leiste" >
 <a class="mi-auf" href="RN-4-Atmen.dc.html" aria-label="Öffnen: Resonanz-Atmung, pausiert, noch 6 Minuten"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span><b>Resonanz-Atmung</b><span class="rn-klein">pausiert · noch 6&nbsp;min</span></span></a>
 <button type="button" class="rn-ib mi-ib" aria-pressed="true" aria-label="Pause"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></button>
-<a class="rn-ib mi-ib" href="RN-21-Ende-aktivierend.dc.html#frueh" aria-label="Übung beenden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<a class="rn-ib mi-ib" href="RN-45b-Beendet.dc.html" aria-label="Übung beenden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
 </div></div>
 <div class="tv-unten" aria-hidden="true" inert><span class="rn-btn rn-btn-p rn-voll"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>Beginnen · 8 Runden</span></div>
 <div class="rn-dimm" aria-hidden="true"></div>
@@ -256,15 +278,29 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <p id="dl-d" class="rn-text" style="color:var(--rn-tx2)">Box-Atmung beginnen beendet sie. Nach 4&nbsp;min kommt sie so ins Logbuch.</p>
 <div class="dl-knoepfe"><a class="rn-btn rn-btn-p rn-voll" href="RN-18-Countdown.dc.html">Box-Atmung beginnen</a><a class="rn-btn rn-btn-s rn-voll" href="RN-4-Atmen.dc.html">Weiter mit Resonanz-Atmung</a><a class="rn-btn rn-btn-s rn-voll" href="#tafel">Abbrechen</a></div></section>
 </section></div></div>
+<div class="bd-tel" id="fertig"><h2>4 · Zu Ende, minimiert <span>Nachspüren auf Wunsch</span></h2><div class="ph"><section class="rn rn-scr " aria-label="Atemraum, Resonanz-Atmung ist zu Ende">
+<div class="rn-status" aria-hidden="true"><span>21:44</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf raum-kopf"><span class="raum-marke">atemkraft</span><a class="raum-mehr" href="RN-12-Mehr.dc.html" aria-label="Mehr: Meins, Wissen, Alle Übungen, Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8c3-2 13-2 16 0"/><path d="M4 13c3-2 13-2 16 0"/><path d="M4 18c3-2 13-2 16 0"/></svg><span>Mehr</span></a></header>
+<div class="raum-gruss"><h1 class="rn-h1">Guten Abend.</h1><p class="rn-text" style="color:var(--rn-tx2)">Die Form atmet schon. Atme einfach mit.</p></div>
+<a class="raum-form" style="pointer-events:auto" href="RN-18-Countdown.dc.html" aria-label="Resonanz-Atmung beginnen, 10 Minuten, danach Stille"><svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg></a>
+<p class="rn-sr" role="status">Resonanz-Atmung ist zu Ende. Der Eintrag steht im Logbuch.</p>
+<nav class="raum-wieder" aria-label="Schnell wieder"><a class="raum-w" href="RN-18-Countdown.dc.html" aria-label="Zuletzt geübt: Box-Atmung, gleich beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 102.2-5.3"/><path d="M4.5 4.5v4h4"/><path d="M12 8.5V12l2.5 1.8"/></svg><span><small>Zuletzt</small><b>Box-Atmung</b></span></a><a class="raum-w" href="RN-44-Tut-mir-gut.dc.html" aria-label="Tut mir gut: 3 gemerkt, zeigen"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#F5B27A" stroke="#F5B27A" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/><path fill="#FFEEDD" d="M15 11.3c0 1.3-1.4 2.2-3.4 2.2-1.7 0-3-.9-3-2.2 0-1.3 1.3-2.2 3.2-2.2 1.8 0 3.2.9 3.2 2.2z"/></svg><span><small>Tut mir gut</small><b>3 gemerkt</b></span></a></nav>
+<div class="raum-vorschlag"><a class="rn-link" href="RN-23-Stille-einrichten.dc.html">Lieber nur Stille</a></div>
+<section class="raum-wie" aria-labelledby="wie"><h2 id="wie" class="rn-text" style="font-weight:400;color:var(--rn-tx2)">Wie ist dir gerade?</h2>
+<div class="rn-wahlen"><a class="rn-wahl" href="RN-2-Wie-ist-dir.dc.html">angespannt</a><a class="rn-wahl" href="RN-2-Wie-ist-dir.dc.html">erschöpft</a><a class="rn-wahl" href="RN-2-Wie-ist-dir.dc.html">zerstreut</a><a class="rn-wahl" href="RN-2-Wie-ist-dir.dc.html">noch nicht da</a></div></section>
+<div class="mi-leiste mi-fertig" role="region" aria-label="Übung zu Ende"><a class="mi-auf" href="RN-5-Stille.dc.html" aria-label="Resonanz-Atmung und Stille zu Ende. Nachspüren öffnen"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug rn-still" transform="scale(1.3 .28)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g><line x1="-96" y1="17" x2="96" y2="17" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/></g></svg><span><b>Zu Ende</b><span class="rn-klein">Wie ist dir jetzt? ›</span></span></a><button type="button" class="rn-ib mi-ib" aria-label="Schließen, der Eintrag bleibt ohne Befinden"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<a class="raum-unter" href="RN-15-Tafel-voll.dc.html" aria-label="Unter der Form: was hier passiert. Tafel der Resonanz-Atmung öffnen"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>Unter der Form: was hier passiert</span></a>
+</section></div></div>
 </div>
 <aside class="bd-notiz" aria-label="Notizen">
-<section><h2>Ein Weg zurück</h2><p>Die Mini-Leiste öffnet die Übung; die Form im Raum atmet nur mit und ist dann kein Knopf. Pause in der Leiste ist ein Umschalter (aria-pressed) ohne Seitenwechsel: ▶ heißt pausiert, Weiter ist derselbe Knopf.</p></section>
-<section><h2>Überall</h2><p>Die Leiste liegt über dem Inhalt jeder Seite, über der Startleiste einer Tafel und über „Unter der Form“. Sie verschwindet mit dem Ende der Übung; ✕ beendet wie „Beenden“ (Eintrag ab 1&nbsp;min).</p></section>
-<section><h2>Neue Übung bei laufender</h2><p>Entschieden: Wer eine andere Übung beginnt – auf einer Tafel oder über „Wie ist dir gerade?“ –, wird gefragt. Nichts wird still ersetzt; Abbrechen lässt beide, wie sie sind.</p></section>
+<section><h2>Ein Weg zurück</h2><p>Die Mini-Leiste ist der eine Weg zurück ins Vollbild. Die Form im Raum atmet mit, ist aber kein Knopf (navigation §5 so ändern). Pause in der Leiste ist ein Umschalter ohne Seitenwechsel; ✕ beendet wie „Beenden“.</p></section>
+<section><h2>Der Raum bleibt bedienbar</h2><p>Wörter, Zuletzt, Tut mir gut und Lieber nur Stille öffnen wie sonst; nichts startet von selbst. Erst <b>Beginnen</b> – auch „Zuletzt“ – fragt nach (3). Abbrechen lässt beide, wie sie sind.</p></section>
+<section><h2>Überall</h2><p>Die Leiste liegt über dem Inhalt jeder Seite, über der Startleiste einer Tafel und über „Unter der Form“, nie über einem Vollbild. Sie verschwindet mit dem Ende der Übung oder nach ✕.</p></section>
+<section><h2>Zu Ende, minimiert (4)</h2><p>Nachspüren öffnet sich nicht von selbst (NF3). Die Leiste bietet es an, bis du sie schließt; der Eintrag steht schon, das Befinden bleibt leer, bis du antwortest.</p></section>
 </aside>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1290,"height":1216}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1704,"height":1216}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};
