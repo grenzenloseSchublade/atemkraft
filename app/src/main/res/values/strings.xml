@@ -170,6 +170,8 @@
     <string name="cd_pattern_save">In „Meins“ speichern</string>
     <string name="state_saved">In „Meins“ gespeichert</string>
     <string name="state_not_saved">Nicht gespeichert</string>
+    <!-- Zustand des ◉ am Muster des Tages nach dem ersten Tipp auf „entfernen“ (MUSTER-05, A11Y-04). -->
+    <string name="state_delete_armed">Löschen bestätigen</string>
     <!-- Persönliche Markierung (Atemkreis): eigene Einschätzung, keine Studienlage. Karte zeigt
          sie nur, wenn gesetzt; gesetzt wird sie auf der Detailseite. -->
     <string name="cd_personal_mark">Tut mir gut</string>

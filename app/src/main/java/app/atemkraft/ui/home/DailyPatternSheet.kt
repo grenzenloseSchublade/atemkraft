@@ -154,15 +154,24 @@ private fun DailyPatternCard(
             // Dasselbe Zeichen wie „Tut mir gut“: ◉ heißt „zu mir“ (Auswertung 2026-10-24, 3.2);
             // gefüllt im Akzent = gespeichert (KOMP-02). Herausnehmen löscht das gespeicherte Muster
             // samt Anpassungen, also zweistufig wie jedes Löschen (MUSTER-05, F-03): Der erste Tipp
-            // morpht ◉ in den Bestätigungszustand, erst der zweite nimmt es heraus.
+            // morpht ◉ in den Bestätigungszustand, erst der zweite nimmt es heraus. Wie
+            // ConfirmIconButton sagt eine eigene Live-Region den Bestätigungszustand an, und der
+            // Zustand heißt dann nicht mehr „gespeichert“, sondern „Löschen bestätigen“ (A11Y-04).
             val confirm = rememberArmedConfirm()
+            val armed = saved && confirm.armed
             AppIconToggle(
                 checked = saved,
                 onCheckedChange = { keep -> if (keep) onSavedChange(true) else confirm.tap { onSavedChange(false) } },
-                stateDescription = stringResource(if (saved) R.string.state_saved else R.string.state_not_saved),
-                modifier = confirm.focusModifier,
+                stateDescription = stringResource(
+                    when {
+                        armed -> R.string.state_delete_armed
+                        saved -> R.string.state_saved
+                        else -> R.string.state_not_saved
+                    },
+                ),
+                modifier = confirm.focusModifier.semantics { if (armed) liveRegion = LiveRegionMode.Polite },
             ) {
-                if (saved && confirm.armed) {
+                if (armed) {
                     Icon(
                         painterResource(R.drawable.ic_delete_forever),
                         contentDescription = stringResource(R.string.cd_delete_confirm, PatternTexts.savedDailyName(daily.spec)),
