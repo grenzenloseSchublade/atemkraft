@@ -33,7 +33,7 @@ Ein Agent, nacheinander. Jeder Schritt endet mit drei Prüfungen: **alle Referen
 4. `:core:content`: Inhaltsdateien aus `data/` mit Fassade `Content`; Golden-Liste der IDs.
 5. `:core:data`: Room (mit Schema-Ordner), DataStore, Repositories, Sicherung mit Fixtures.
 6. `:core:playback`: `cue/`, `playback/`; `R` und Versionsname werden injiziert; `SessionUiState`/`MeditationUiState` als API.
-7. `:core:designsystem`: `ui/theme`, generische Bausteine; Zyklus mit `ui/navigation` auflösen (Tab-Leiste und Rail ins Designsystem oder in die App-Schale); Texte der Bausteine ins Modul.
+7. `:core:designsystem`: `ui/theme`, generische Bausteine; Zyklus mit `ui/navigation` auflösen (Tab-Leiste und Rail ins Designsystem oder in die App-Schale); Texte der Bausteine ins Modul. **Zurückgestellt (2026-12-01):** entsteht in Phase 3 mit den Gerüsten der Seitentypen (STYLEGUIDE §4.6); bis dahin bleiben `ui/theme` und die Bausteine in `:app` (siehe `core/testing/build.gradle.kts`).
 8. `:core:testing`: Test-Matrix, Harness-Gerüst, Findings, Fakes; Feature-Hilfen bleiben in den Tests der Features.
 9. Debug-Build heißt „Atemkraft 3 (Vorschau)“; Schalter `v3Ui` vorhanden, ab Werk aus bis Phase 4 Seiten liefert.
 
