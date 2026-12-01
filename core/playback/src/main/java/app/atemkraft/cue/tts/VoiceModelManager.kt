@@ -1,7 +1,6 @@
 package app.atemkraft.cue.tts
 
 import android.content.Context
-import app.atemkraft.BuildConfig
 import app.atemkraft.domain.VoiceCatalog
 import app.atemkraft.domain.VoiceSpec
 import app.atemkraft.domain.supervisedScope
@@ -37,9 +36,6 @@ import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import javax.net.ssl.SSLException
-
-/** User-Agent des Stimm-Downloads: nur App-Name und Version, keine Gerätedaten. */
-private val USER_AGENT = "Atemkraft/${BuildConfig.VERSION_NAME}"
 
 /** Download-Zustand einer einzelnen Stimme. */
 sealed interface VoiceDownloadState {
@@ -107,9 +103,12 @@ data class VoiceModelPaths(val model: String, val tokens: String, val dataDir: S
  * geprüft (gestreamt, vor dem Entpacken). Installiert wird atomar: Download nach `*.part`,
  * Entpacken in einen Staging-Ordner, erst danach Umbenennen in den Zielordner.
  */
-class VoiceModelManager(context: Context) {
+class VoiceModelManager(context: Context, versionName: String) {
 
     private val appContext = context.applicationContext
+
+    /** User-Agent des Stimm-Downloads: nur App-Name und Version (von der App, [versionName]), keine Gerätedaten. */
+    private val userAgent = "Atemkraft/$versionName"
     private val scope = supervisedScope(Dispatchers.IO)
 
     private val baseDir = File(appContext.filesDir, "tts")
@@ -286,7 +285,7 @@ class VoiceModelManager(context: Context) {
             // Eigener User-Agent statt des System-Standards („Dalvik/… (Linux; U; Android …;
             // <Gerätemodell> Build/…)“): GitHub erfährt so weder Gerät noch Android-Version
             // (SEC-NET-02, docs/PRIVACY.md).
-            setRequestProperty("User-Agent", USER_AGENT)
+            setRequestProperty("User-Agent", userAgent)
         }
         try {
             conn.connect()

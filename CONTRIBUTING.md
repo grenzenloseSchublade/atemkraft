@@ -77,12 +77,12 @@ Atemkraft ist eine Wellness-App, kein Medizinprodukt. Für Übungstexte, Situati
 
 - **Keine Heil-, Therapie- oder Präventionsversprechen** („heilt“, „lindert“, „beugt vor“, „nachweislich“ …). Die vollständige Wortliste steht in [`config/health-claims.txt`](config/health-claims.txt); der `ContentRulesTest` prüft App-Inhalte, README, Store-Texte, Release-Notes und Datenschutzerklärung dagegen (SEC-LEGAL-01).
 - **Studienlage ehrlich:** Schwache Belege stehen schon im ersten Satz („in einer Studie“, „kaum untersucht“); jede eingebaute Übung trägt genau eine Studienlage (TEXT-07).
-- **Jede genannte Studie steht in [`Refs.kt`](app/src/main/java/app/atemkraft/data/Refs.kt)** im Format `Nachname I. et al. (Jahr): Originaltitel. Journal Band(Heft):Seiten. <deutsche Einordnung>.` mit DOI oder PMID. Im Text steht sie als „(Name Jahr)“. Bitte nur Quellen, die du selbst geöffnet und gelesen hast.
+- **Jede genannte Studie steht in [`Refs.kt`](core/content/src/main/java/app/atemkraft/data/Refs.kt)** im Format `Nachname I. et al. (Jahr): Originaltitel. Journal Band(Heft):Seiten. <deutsche Einordnung>.` mit DOI oder PMID. Im Text steht sie als „(Name Jahr)“. Bitte nur Quellen, die du selbst geöffnet und gelesen hast.
 - **Sicherheit sichtbar:** Jeder sicherheitsrelevante Satz steht auch in `cautions`, als Bedingung und Handlung („Bei Schwindel sofort aufhören.“).
 
 ### Eine neue Übung hinzufügen
 
-In [`data/BuiltInExercises.kt`](app/src/main/java/app/atemkraft/data/BuiltInExercises.kt) ein `Exercise` definieren und in `all` aufnehmen. Pflichtfelder sind `id`, `name`, `family`, `shortDescription`, `effect` und `evidence`:
+In [`data/BuiltInExercises.kt`](core/content/src/main/java/app/atemkraft/data/BuiltInExercises.kt) ein `Exercise` definieren und in `all` aufnehmen. Pflichtfelder sind `id`, `name`, `family`, `shortDescription`, `effect` und `evidence`:
 
 ```kotlin
 private val meine = Exercise(

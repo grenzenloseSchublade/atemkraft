@@ -812,7 +812,7 @@ CHECKS: list[Check] = [
     Check("domain-platform", "CODE-01", src("domain/*.kt"),
           [r"^import java\.", r"\bjavaClass\b", r"\.format\(", r"\bLocale\b", r"\b(Math|System|Character)\."]),
     Check("layer-import-data", "CODE-01", src("data/*.kt"), [r"^import app\.atemkraft\.(ui|cue|playback)\b"]),
-    Check("layer-import-cue", "CODE-01", src("cue/*.kt"), [r"^import app\.atemkraft\.(?!(cue|domain)\b|(BuildConfig|R)$)"]),
+    Check("layer-import-cue", "CODE-01", src("cue/*.kt"), [r"^import app\.atemkraft\.(?!(cue|domain)\b)"]),
     Check("layer-import-components", "CODE-01", src("ui/components/*.kt"), [r"^import app\.atemkraft\.ui\.(?!theme\b|components\b|navigation\.(LocalTabBarState|TabBarState)\b)"]),
     Check("layer-import-playback", "CODE-01", src("playback/*.kt"), [r"^import app\.atemkraft\.ui\b"]),
     # Das Wurzelpaket (Application, Container, Activity, NavGraph) steckt alles zusammen; nur es selbst

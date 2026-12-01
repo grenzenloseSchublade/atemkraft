@@ -2,7 +2,6 @@ package app.atemkraft.cue
 
 import android.content.Context
 import androidx.annotation.StringRes
-import app.atemkraft.R
 import app.atemkraft.cue.tts.VoiceModelManager
 import app.atemkraft.domain.PhaseType
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
  * freigegeben ([release]). Jede Ansage verdrängt die vorige ([say]): Eine verspätete Ansage (Modell
  * lädt noch) darf nie in die nächste Phase hineinsprechen.
  */
-class PhaseVoice(context: Context, voiceModelManager: VoiceModelManager) {
+class PhaseVoice(context: Context, voiceModelManager: VoiceModelManager, private val words: PhaseWordTexts) {
     private val appContext = context.applicationContext
     private val piper = PiperSpeechGuide(context, voiceModelManager)
     private val system = SpeechGuide(context)
@@ -41,7 +40,7 @@ class PhaseVoice(context: Context, voiceModelManager: VoiceModelManager) {
     /** Ansage für eine Phase; verdrängt eine noch laufende oder wartende. */
     fun say(word: PhaseWord) {
         stop()
-        val text = appContext.getString(word.text)
+        val text = appContext.getString(words.of(word))
         if (piperReady.value) piper.speak(text) else system.speak(text)
     }
 
@@ -55,13 +54,35 @@ class PhaseVoice(context: Context, voiceModelManager: VoiceModelManager) {
     fun release() = piper.unload()
 }
 
-/** Was die Stimme zu Beginn einer Phase sagt. */
-enum class PhaseWord(@StringRes val text: Int) {
-    INHALE(R.string.say_inhale),
-    INHALE_MORE(R.string.say_inhale_more),
-    EXHALE(R.string.say_exhale),
-    HOLD(R.string.say_hold),
-    REST(R.string.say_rest),
+/**
+ * Die Texte der Ansage als Ressourcen der App: `R` liegt in :app (geteilt mit der Oberfläche), die App
+ * reicht die Kennungen hinein (docs/spec/v3-migration.md §2 Schritt 6).
+ */
+class PhaseWordTexts(
+    @param:StringRes private val inhale: Int,
+    @param:StringRes private val inhaleMore: Int,
+    @param:StringRes private val exhale: Int,
+    @param:StringRes private val hold: Int,
+    @param:StringRes private val rest: Int,
+) {
+    /** Text zum Wort [word]. */
+    @StringRes
+    fun of(word: PhaseWord): Int = when (word) {
+        PhaseWord.INHALE -> inhale
+        PhaseWord.INHALE_MORE -> inhaleMore
+        PhaseWord.EXHALE -> exhale
+        PhaseWord.HOLD -> hold
+        PhaseWord.REST -> rest
+    }
+}
+
+/** Was die Stimme zu Beginn einer Phase sagt; den Text liefert [PhaseWordTexts]. */
+enum class PhaseWord {
+    INHALE,
+    INHALE_MORE,
+    EXHALE,
+    HOLD,
+    REST,
     ;
 
     companion object {

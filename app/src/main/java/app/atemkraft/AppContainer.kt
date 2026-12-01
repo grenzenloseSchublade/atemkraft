@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.atemkraft.cue.HapticPlayer
+import app.atemkraft.cue.PhaseWordTexts
 import app.atemkraft.cue.tts.VoiceModelManager
 import app.atemkraft.cue.tts.VoiceSamplePlayer
 import app.atemkraft.data.ExerciseRepository
@@ -17,6 +18,7 @@ import app.atemkraft.playback.BreathSessionController
 import app.atemkraft.playback.GongPreview
 import app.atemkraft.playback.MeditationAudioCoordinator
 import app.atemkraft.playback.MeditationController
+import app.atemkraft.playback.PlaybackResources
 import app.atemkraft.playback.PlaybackServiceLinks
 import app.atemkraft.playback.ReminderScheduler
 import app.atemkraft.playback.SessionAudioCoordinator
@@ -65,8 +67,39 @@ class AppContainer(context: Context) {
     val exerciseRepository: ExerciseRepository = ExerciseRepository(savedPatternsRepository)
     val logbookRepository: LogbookRepository = LogbookRepository(database.logbookDao())
 
+    /**
+     * Texte und Symbole der App für Benachrichtigung, Erinnerung und Phasenansage: `R` liegt hier in :app,
+     * :core:playback bekommt nur die Kennungen.
+     */
+    val playbackResources = PlaybackResources(
+        appName = R.string.app_name,
+        breathIcon = R.drawable.ic_breath_mark_filled,
+        meditationIcon = R.drawable.ic_meditation,
+        sessionNotificationTitle = R.string.session_notification_title,
+        meditationNotificationTitle = R.string.meditation_notification_title,
+        meditationNotificationRemaining = R.string.meditation_notification_remaining,
+        getReady = R.string.session_get_ready,
+        paused = R.string.session_paused,
+        round = R.string.session_round,
+        actionPause = R.string.action_pause,
+        actionResume = R.string.action_resume,
+        actionStop = R.string.action_stop,
+        sessionChannel = R.string.session_notification_channel,
+        sessionChannelDescription = R.string.session_notification_channel_description,
+        reminderChannel = R.string.reminder_channel,
+        reminderChannelDescription = R.string.reminder_channel_description,
+        reminderTitle = R.string.reminder_title,
+        phaseWords = PhaseWordTexts(
+            inhale = R.string.say_inhale,
+            inhaleMore = R.string.say_inhale_more,
+            exhale = R.string.say_exhale,
+            hold = R.string.say_hold,
+            rest = R.string.say_rest,
+        ),
+    )
+
     /** Katalog neuronaler Stimmen (Download/Verwaltung); Modelle werden bei Bedarf nachgeladen. */
-    val voiceModelManager: VoiceModelManager = VoiceModelManager(context)
+    val voiceModelManager: VoiceModelManager = VoiceModelManager(context, versionName = BuildConfig.VERSION_NAME)
 
     /** Spielt die kurzen Vorhör-Clips der Stimmen (vor dem Download). */
     val voiceSamplePlayer: VoiceSamplePlayer = VoiceSamplePlayer(context)
@@ -99,6 +132,7 @@ class AppContainer(context: Context) {
             hapticPlayer = hapticPlayer,
             voiceModelManager = voiceModelManager,
             activeVoice = settingsRepository.neuralVoiceId,
+            phaseWords = playbackResources.phaseWords,
         ),
         logbook = logbookRepository,
         service = playbackService.link("breath"),

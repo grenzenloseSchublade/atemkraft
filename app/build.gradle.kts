@@ -270,18 +270,11 @@ if (keystoreProps == null || unsignedRelease) {
 }
 
 dependencies {
-    // Neuronale Offline-TTS-Engine (Piper/VITS „Thorsten") – AAR bringt Native-Libs + Kotlin-API.
-    // Von JitPack, byte-gleich mit dem Upstream-Release, SHA-256 in gradle/verification-metadata.xml.
-    // Die AAR-Koordinate (Gruppe …sherpa-onnx) statt des Sammel-POMs com.github.k2-fsa:sherpa-onnx,
-    // das sherpa-onnx-jvm nachzöge; nicht transitiv, damit nie etwas anderes mitkommt.
-    implementation(libs.sherpa.onnx) { isTransitive = false }
-    // Zum Entpacken des heruntergeladenen Stimmmodells (.tar.bz2): reines Java, keine Native-Libs.
-    implementation(libs.commons.compress)
-
     // Module des Neubaus v3.0 (docs/spec/v3-migration.md §2); Pakete bleiben app.atemkraft.*.
     implementation(project(":core:domain"))
     implementation(project(":core:content"))
     implementation(project(":core:data"))
+    implementation(project(":core:playback"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

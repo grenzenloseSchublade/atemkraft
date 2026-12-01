@@ -34,7 +34,7 @@ schon als deutsche Stimme → Thorsten spricht den Text, der Converter macht dar
 
 ## Die 12 Sätze, die geklont werden
 
-Das sind die festen Ansagen aus `app/src/main/java/app/atemkraft/data/MeditationCues.kt`
+Das sind die festen Ansagen aus `core/content/src/main/java/app/atemkraft/data/MeditationCues.kt`
 (im Skript unten bereits enthalten):
 
 1. Lass deinen Körper im Sitz zur Ruhe kommen.

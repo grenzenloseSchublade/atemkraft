@@ -8,6 +8,7 @@ import app.atemkraft.cue.HapticPlayer
 import app.atemkraft.cue.PhaseAudio
 import app.atemkraft.cue.PhaseVoice
 import app.atemkraft.cue.PhaseWord
+import app.atemkraft.cue.PhaseWordTexts
 import app.atemkraft.cue.ToneCuePlayer
 import app.atemkraft.cue.UnplugWatcher
 import app.atemkraft.cue.toCueEvent
@@ -43,9 +44,11 @@ class SessionAudioCoordinator(
     voiceModelManager: VoiceModelManager,
     /** Die im Tab Meditation gewählte Stimme; die Ansage der Phasen spricht mit ihr. */
     private val activeVoice: Flow<String?>,
+    /** Texte der Phasenansage aus der App ([PlaybackResources.phaseWords]). */
+    phaseWords: PhaseWordTexts,
 ) : BreathAudio {
     private val tonePlayer = ToneCuePlayer()
-    private val voice = PhaseVoice(context, voiceModelManager)
+    private val voice = PhaseVoice(context, voiceModelManager, phaseWords)
     private val continuousPlayer = ContinuousTonePlayer()
 
     /** Anruf oder andere App hat den Fokus genommen: Ton schweigt, Ablauf und Haptik laufen weiter (AUDIO-02). */

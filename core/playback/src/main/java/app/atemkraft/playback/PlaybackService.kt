@@ -20,7 +20,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
-import app.atemkraft.R
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.formatClock
@@ -43,6 +42,9 @@ interface PlaybackDependencies {
     val meditationController: MeditationController
     val breathSessionController: BreathSessionController
     val launchActivity: Class<out Activity>
+
+    /** Texte und Symbole der Benachrichtigung aus der App. */
+    val playbackResources: PlaybackResources
 }
 
 /**
@@ -65,6 +67,7 @@ class PlaybackService : Service() {
     private val dependencies get() = application as PlaybackDependencies
     private val meditation get() = dependencies.meditationController
     private val breath get() = dependencies.breathSessionController
+    private val res get() = dependencies.playbackResources
 
     /**
      * Partial-Wakelock: hält NUR die CPU wach (Bildschirm darf aus), solange eine Sitzung aktiv
@@ -161,7 +164,7 @@ class PlaybackService : Service() {
         ServiceCompat.startForeground(
             this,
             NOTIF_ID,
-            buildNotification(shown ?: Shown(getString(R.string.app_name), null, R.drawable.ic_breath_mark_filled, toggle = null)),
+            buildNotification(shown ?: Shown(getString(res.appName), null, res.breathIcon, toggle = null)),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
         if (shown == null) removeNotificationAndStop()
@@ -197,9 +200,9 @@ class PlaybackService : Service() {
 
     private fun shown(m: MeditationUiState, b: SessionUiState): Shown? = when {
         m.status.isLive() -> Shown(
-            getString(R.string.meditation_notification_title),
+            getString(res.meditationNotificationTitle),
             meditationBody(m),
-            R.drawable.ic_meditation,
+            res.meditationIcon,
             toggle = when (m.status) {
                 MeditationStatus.RUNNING -> Toggle.PAUSE
                 MeditationStatus.PAUSED -> Toggle.RESUME
@@ -208,9 +211,9 @@ class PlaybackService : Service() {
         )
 
         b.status.isLive() -> Shown(
-            getString(R.string.session_notification_title),
+            getString(res.sessionNotificationTitle),
             breathBody(b),
-            R.drawable.ic_breath_mark_filled,
+            res.breathIcon,
             toggle = when (b.status) {
                 SessionStatus.RUNNING -> Toggle.PAUSE
                 SessionStatus.PAUSED -> Toggle.RESUME
@@ -282,14 +285,14 @@ class PlaybackService : Service() {
 
     private fun meditationBody(state: MeditationUiState): String {
         val base = when {
-            state.status == MeditationStatus.PREPARING -> getString(R.string.session_get_ready)
+            state.status == MeditationStatus.PREPARING -> getString(res.getReady)
 
             state.mode == MeditationMode.TIMED ->
-                getString(R.string.meditation_notification_remaining, formatClock(state.remainingMs))
+                getString(res.meditationNotificationRemaining, formatClock(state.remainingMs))
 
             else -> formatClock(state.elapsedMs)
         }
-        return if (state.status == MeditationStatus.PAUSED) base + DOT_SEPARATOR + getString(R.string.session_paused) else base
+        return if (state.status == MeditationStatus.PAUSED) base + DOT_SEPARATOR + getString(res.paused) else base
     }
 
     /**
@@ -299,12 +302,12 @@ class PlaybackService : Service() {
      */
     private fun breathBody(state: SessionUiState): String? {
         val base = when {
-            state.status == SessionStatus.PREPARING -> getString(R.string.session_get_ready)
-            state.roundCount > 1 -> getString(R.string.session_round, state.roundIndex + 1, state.roundCount)
+            state.status == SessionStatus.PREPARING -> getString(res.getReady)
+            state.roundCount > 1 -> getString(res.round, state.roundIndex + 1, state.roundCount)
             else -> null
         }
         if (state.status != SessionStatus.PAUSED) return base
-        val paused = getString(R.string.session_paused)
+        val paused = getString(res.paused)
         return if (base == null) paused else base + DOT_SEPARATOR + paused
     }
 
@@ -323,12 +326,12 @@ class PlaybackService : Service() {
             .setContentIntent(contentIntent)
         // Pause bzw. Weiter vor „Beenden“, wie im Overlay die große Taste vor dem Beenden.
         when (shown.toggle) {
-            Toggle.PAUSE -> builder.addAction(0, getString(R.string.action_pause), serviceIntent(ACTION_PAUSE, 2))
-            Toggle.RESUME -> builder.addAction(0, getString(R.string.action_resume), serviceIntent(ACTION_RESUME, 3))
+            Toggle.PAUSE -> builder.addAction(0, getString(res.actionPause), serviceIntent(ACTION_PAUSE, 2))
+            Toggle.RESUME -> builder.addAction(0, getString(res.actionResume), serviceIntent(ACTION_RESUME, 3))
             null -> Unit
         }
         return builder
-            .addAction(0, getString(R.string.action_stop), serviceIntent(ACTION_STOP, 1))
+            .addAction(0, getString(res.actionStop), serviceIntent(ACTION_STOP, 1))
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -346,10 +349,10 @@ class PlaybackService : Service() {
     private fun createChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            getString(R.string.session_notification_channel),
+            getString(res.sessionChannel),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = getString(R.string.session_notification_channel_description)
+            description = getString(res.sessionChannelDescription)
             setSound(null, null)
             enableVibration(false)
             setShowBadge(false)

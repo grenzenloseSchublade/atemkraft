@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berechtigungen, die der Code dieses Moduls aufruft (Vibration, Benachrichtigung, Erinnerung über einen
+     Neustart). Maßgeblich ist das Manifest der App, das sie mit Begründung ebenso nennt; hier stehen sie,
+     damit Lint (MissingPermission) das Modul allein prüfen kann. Das zusammengeführte Manifest bleibt gleich. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+</manifest>

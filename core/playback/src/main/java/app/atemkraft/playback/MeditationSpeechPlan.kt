@@ -113,7 +113,7 @@ private const val GAP_GROWTH_MS = 20_000L
 private const val GAP_MAX_MS = 4 * 60_000L
 
 /** Der Ausklang kommt so lange vor dem Ende, dass er vor dem End-Gong sicher ausgesprochen ist. */
-internal const val CLOSING_LEAD_MS = 45_000L
+const val CLOSING_LEAD_MS = 45_000L
 
 /** Mindestabstand zwischen zwei Ansagen. */
 internal const val MIN_SPACING_MS = 20_000L

@@ -13,7 +13,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import app.atemkraft.R
 import app.atemkraft.data.ReminderSettings
 import app.atemkraft.domain.supervisedScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +29,9 @@ interface ReminderDependencies {
 
     /** Feste Aktion, mit der ein Tipp auf die Erinnerung die zuletzt geübte Übung öffnet (wie der Shortcut). */
     val openLastAction: String
+
+    /** Texte und Symbol der Erinnerung aus der App. */
+    val playbackResources: PlaybackResources
 }
 
 /**
@@ -45,6 +47,7 @@ class ReminderJobService : JobService() {
     private val scope = supervisedScope(Dispatchers.Default)
 
     private val dependencies get() = application as ReminderDependencies
+    private val res get() = dependencies.playbackResources
 
     override fun onStartJob(params: JobParameters): Boolean {
         scope.launch {
@@ -75,8 +78,8 @@ class ReminderJobService : JobService() {
         }
         val manager = getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = getString(R.string.reminder_channel_description)
+            NotificationChannel(CHANNEL_ID, getString(res.reminderChannel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = getString(res.reminderChannelDescription)
                 setShowBadge(false)
             },
         )
@@ -92,8 +95,8 @@ class ReminderJobService : JobService() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_breath_mark_filled)
-            .setContentTitle(getString(R.string.reminder_title))
+            .setSmallIcon(res.breathIcon)
+            .setContentTitle(getString(res.reminderTitle))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

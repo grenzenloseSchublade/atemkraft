@@ -6,6 +6,7 @@ import app.atemkraft.data.ReminderSettings
 import app.atemkraft.playback.BreathSessionController
 import app.atemkraft.playback.MeditationController
 import app.atemkraft.playback.PlaybackDependencies
+import app.atemkraft.playback.PlaybackResources
 import app.atemkraft.playback.ReminderDependencies
 import kotlinx.coroutines.flow.Flow
 
@@ -37,4 +38,6 @@ class AtemkraftApplication :
     override val reminderSettings: Flow<ReminderSettings> get() = container.settingsRepository.reminderSettings
 
     override val openLastAction: String get() = AppShortcut.LAST.action
+
+    override val playbackResources: PlaybackResources get() = container.playbackResources
 }

@@ -52,7 +52,7 @@ import kotlinx.serialization.json.Json
  * App-Versionen weisen Version 2 ab, statt die Hälfte still zu verlieren.
  *
  * Jedes Feld trägt seinen Namen als `@SerialName`: Er ist Teil des Formats, eine umbenannte Property
- * darf ihn nicht ändern ([v3-Migration §1](../../../../../../docs/spec/v3-migration.md)).
+ * darf ihn nicht ändern (docs/spec/v3-migration.md §1).
  */
 @Serializable
 data class PatternBackupFile(
