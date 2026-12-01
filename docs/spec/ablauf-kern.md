@@ -128,3 +128,15 @@ fun audioIntent(state: EngineState, cues: CueSettings, muted: Boolean, focusLost
 - Alle Fälle in reinem Kotlin mit virtueller Zeit (`runTest`, `StandardTestDispatcher`, Uhr = `testScheduler.currentTime`), ohne Android und ohne DataStore; Fakes `FakeLogbook`, `FakeForeground` in `:core:testing`.
 - Pflichtfälle: Atmen → Stille (ein Gong, ein Eintrag mit `silenceMs`, Halter fällt nie auf 0), Fehler ab 60 s schreibt, Abbruch in `Finishing`, Pause in `Preparing`/Warten abgelehnt, „Nochmal“, „Vorher atmen“, `audioIntent` als Tabelle (Fokusverlust, stumm, End-Gong, Einschlafen).
 - `PlaybackFlowTest` wandert auf den Kern; der Teil von R-AUDIO, der sich heute nicht automatisch prüfen lässt, wird zur Tabelle.
+
+## Umsetzung (Phase 2, 2026-12-01)
+
+Code in `:core:playback`, Paket `app.atemkraft.playback.engine` (`EngineModel.kt`, `SessionEngine.kt`, `AudioIntent.kt`), ohne Android-Importe; Fakes `FakeLogbook`, `FakeForeground`, `FakeCheckpoint` in `:core:testing`, Tests in `SessionEngineTest`. Die Oberfläche nutzt den Kern noch nicht; `PlaybackFlowTest` wandert mit der Umschaltung. Abweichungen von der Skizze oben:
+
+- **Befinden als `FeelingAnswer`** (`:core:domain`) statt nacktem `Feeling`: `LogbookPort.setAnswer`, `answerFeeling(FeelingAnswer)`, `Finished.answer`. Die Körperzone (`FeltZone`, Kopf/Brust/Bauch) kommt später als optionales Feld dazu, ohne `Feeling` und seine eingefrorenen Namen zu ändern.
+- **Zusätzliche Felder:** `Active.plan`, `Active.phaseIndex`, `Breath.activating` (Antwortreihe), `Finishing.endGong` und `Finished.endGong` (für `audioIntent`), `muted` und `focusLost` als `StateFlow`; `again()` für „Nochmal“ mit dem zuletzt gelaufenen Plan.
+- **Zeit:** Phasenenden, Restzeit und Gongs hängen an der aktiven Zeit des Laufs; Takt der Stille 200 ms statt 33 ms (ZT-19).
+- **Ende durch die Person:** mit Eintrag (ab einer Minute bzw. nach fertigem Atem-Segment) Ende-Screen `Finished(USER)` mit dem End-Gong des laufenden Segments, sonst `Idle` – für beide Segmentarten gleich (ZT-05; ob es so bleibt, entscheidet E-6).
+- **`audioIntent`** nimmt zusätzlich `AudioCapabilities` (Stimme bereit, Welle möglich), damit die Adapter auch dort nichts entscheiden; dazu `EngineState.keepsScreenOn` (B10).
+- **`CheckpointPort`** ist ein optionaler Parameter; ohne ihn (Stand bis E-9) speichert der Kern nichts. B5, B6 und B13 liegen bei den Adaptern, die mit der Umschaltung entstehen.
+

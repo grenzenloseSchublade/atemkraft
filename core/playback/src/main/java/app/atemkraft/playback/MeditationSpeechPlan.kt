@@ -5,7 +5,7 @@ import app.atemkraft.domain.MeditationMode
 import kotlin.random.Random
 
 /** Eine Ansage der Sprachanleitung: [text] bei [atMs] aktiver (pausenbereinigter) Zeit. */
-internal data class SpeechCue(val atMs: Long, val text: String)
+data class SpeechCue(val atMs: Long, val text: String)
 
 /**
  * Plan der Sprachanleitung einer Meditation als Bogen statt Zufallsfolge (Konzept 2026-11-25, D3):

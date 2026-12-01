@@ -1,0 +1,265 @@
+package app.atemkraft.playback.engine
+
+import app.atemkraft.data.CueSettings
+import app.atemkraft.domain.BreathSide
+import app.atemkraft.domain.BreathingFamily
+import app.atemkraft.domain.Feeling
+import app.atemkraft.domain.FeelingAnswer
+import app.atemkraft.domain.PhaseDuration
+import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.RuntimePhase
+import app.atemkraft.domain.SessionKind
+import app.atemkraft.domain.SoundMode
+import app.atemkraft.domain.UncaughtErrors
+import app.atemkraft.playback.SpeechCue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Der Ablauf-Kern in virtueller Zeit (docs/spec/ablauf-kern.md, Pflichtfälle): Uhr und Dispatcher vom
+ * Test-Scheduler, Logbuch und Service-Halter als Attrappen aus `:core:testing`.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SessionEngineTest {
+
+    private val log = FakeLogbook()
+    private val foreground = FakeForeground()
+
+    @Test
+    fun atmenDannStille_istEinLaufMitEinemGongUndEinemEintrag() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000), rounds = 2), silence(120_000, speech = listOf(SpeechCue(30_000, "Satz")))))
+        engine.start(plan)
+        advanceTimeBy(3_000 + 20_000 + 120_000 + 1)
+
+        // Regel 6: Der Abschluss-Gong der Atemübung ist der Beginn der Stille – ein Gong statt zwei.
+        assertEquals(listOf(GongKind.BREATH_FINISH, GongKind.END), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
+        assertEquals(listOf("Satz"), events.filterIsInstance<EngineEvent.Speak>().map { it.text })
+        assertTrue(EngineEvent.SegmentChanged(1) in events)
+        // Regel 2: ein Eintrag, die Stille hängt daran.
+        val entry = log.entries.single()
+        assertEquals(140_000L, entry.durationMs)
+        assertEquals(120_000L, entry.silenceMs)
+        assertEquals(2, entry.roundsCompleted)
+        val finished = engine.state.value as EngineState.Finished
+        assertEquals(EndReason.NATURAL, finished.reason)
+        assertEquals(1L, finished.logId)
+        assertEquals(Feeling.CALM_SCALE, finished.feelingOptions)
+        // B12: ein Halter für den ganzen Lauf, frei erst nach dem Ausklang.
+        assertEquals(listOf("hold"), foreground.calls)
+        advanceTimeBy(3_000)
+        runCurrent()
+        assertEquals(listOf("hold", "release"), foreground.calls)
+
+        engine.answerFeeling(Feeling.CALMER)
+        runCurrent()
+        assertEquals(FeelingAnswer(Feeling.CALMER), log.answers[1L])
+    }
+
+    @Test
+    fun vorherAtmenStumm_mitStartGong_undNochmalWiederholtDenPlan() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        engine.start(SessionPlan(listOf(breath(phase(PhaseType.INHALE, 5_000), phase(PhaseType.EXHALE, 5_000)), silence(60_000))))
+        engine.toggleMute() // im Countdown stumm: kein Ausklang, also eigener Start-Gong der Stille
+        advanceTimeBy(3_000 + 10_000 + 60_000 + 1)
+        assertEquals(listOf(GongKind.BREATH_FINISH, GongKind.START, GongKind.END), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
+        assertTrue(engine.state.value is EngineState.Finished)
+
+        events.clear()
+        engine.again()
+        assertFalse(engine.muted.value)
+        advanceTimeBy(3_000 + 10_000 + 60_000 + 1)
+        assertEquals(listOf(GongKind.BREATH_FINISH, GongKind.END), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
+        assertEquals(listOf(60_000L, 60_000L), log.entries.map { it.silenceMs })
+        assertEquals(listOf(70_000L, 70_000L), log.entries.map { it.durationMs })
+    }
+
+    @Test
+    fun pause_nichtImCountdownUndNichtImOffenenHalten_restzeitExakt() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        engine.start(SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.HOLD_EMPTY, null), phase(PhaseType.EXHALE, 4_000)))))
+        advanceTimeBy(1_000)
+        engine.pause()
+        assertTrue(engine.state.value is EngineState.Preparing)
+
+        advanceTimeBy(2_000 + 1_234)
+        engine.pause()
+        val paused = engine.state.value as EngineState.Active
+        assertTrue(paused.paused)
+        // Regel 7: aus der Uhr, nicht vom letzten Tick (der lag bei 1 221 ms).
+        assertEquals(2_766L, paused.remainingMs)
+        assertEquals(1_234L, paused.activeMs)
+
+        advanceTimeBy(10_000)
+        assertEquals(1_234L, (engine.state.value as EngineState.Active).activeMs)
+        engine.resume()
+        runCurrent()
+        val resumed = events.filterIsInstance<EngineEvent.PhaseStarted>().last()
+        assertFalse(resumed.fresh)
+        assertEquals(2_766L, resumed.audio.durationMs)
+        assertEquals(1_234L, resumed.audio.elapsedMs)
+
+        advanceTimeBy(2_766 + 5_000)
+        engine.pause()
+        val waiting = engine.state.value as EngineState.Active
+        assertTrue(waiting.waiting)
+        assertFalse(waiting.paused)
+        engine.continueOpenPhase()
+        advanceTimeBy(4_000 + 1)
+        assertEquals(13_000L, (engine.state.value as EngineState.Finished).activeMs)
+        assertEquals(13_000L, log.entries.single().durationMs)
+    }
+
+    @Test
+    fun fehler_ab60s_schreibtWieEinStopp() = runTest {
+        var failOnce = false
+        val engine = engine(
+            clock = MonotonicClock {
+                if (failOnce) {
+                    failOnce = false
+                    error("Testfehler")
+                }
+                testScheduler.currentTime
+            },
+        )
+        engine.start(SessionPlan(listOf(silence(null)), countdown = false))
+        advanceTimeBy(90_000)
+        failOnce = true
+        advanceTimeBy(1_000)
+
+        assertEquals(EngineState.Idle, engine.state.value)
+        val entry = log.entries.single()
+        assertEquals(SessionKind.MEDITATION, entry.kind)
+        assertTrue(entry.durationMs in 90_000L..91_000L)
+        assertEquals("IllegalStateException", UncaughtErrors.last.value)
+        assertEquals(listOf("hold", "release"), foreground.calls)
+    }
+
+    @Test
+    fun befinden_wartetAufsSchreiben_abbruchInFinishingVerliertNichts_fehlschlagBeendetDieFrage() = runTest {
+        val engine = engine()
+        val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000))), countdown = false)
+
+        // Regel 8: Die Antwort während des Schreibens wartet darauf.
+        val first = CompletableDeferred<Unit>().also { log.gate = it }
+        engine.start(plan)
+        advanceTimeBy(10_001)
+        assertTrue(engine.state.value is EngineState.Finishing)
+        engine.answerFeeling(Feeling.CALMER)
+        first.complete(Unit)
+        runCurrent()
+        assertEquals(FeelingAnswer(Feeling.CALMER), (engine.state.value as EngineState.Finished).answer)
+        assertEquals(FeelingAnswer(Feeling.CALMER), log.answers[1L])
+
+        // Regel 5 (B4): Beenden während Finishing – der Eintrag kommt trotzdem.
+        val second = CompletableDeferred<Unit>().also { log.gate = it }
+        engine.again()
+        advanceTimeBy(10_001)
+        assertTrue(engine.state.value is EngineState.Finishing)
+        engine.stop()
+        assertEquals(EngineState.Idle, engine.state.value)
+        second.complete(Unit)
+        runCurrent()
+        assertEquals(2, log.entries.size)
+
+        // B9: Schreiben scheitert – Ende ohne Frage statt Warten ohne Ende.
+        log.gate = null
+        log.failAppend = true
+        engine.again()
+        advanceTimeBy(10_001)
+        val failed = engine.state.value as EngineState.Finished
+        assertNull(failed.logId)
+        assertTrue(failed.feelingOptions.isEmpty())
+        engine.answerFeeling(Feeling.CALMER)
+        assertNull((engine.state.value as EngineState.Finished).answer)
+    }
+
+    @Test
+    fun zwischenstand_wirdNachProzesstodNachgetragen() = runTest {
+        val checkpoint = FakeCheckpoint()
+        val dead = engine(checkpoint = checkpoint)
+        dead.start(SessionPlan(listOf(silence(null)), countdown = false))
+        advanceTimeBy(95_000)
+        // Der Prozess stirbt; die nächste Engine trägt nach, was der Zwischenstand sagt.
+        val next = engine(checkpoint = checkpoint)
+        var recovered = false
+        launch { recovered = next.recoverCheckpoint() }
+        runCurrent()
+        assertTrue(recovered)
+        assertEquals(90_000L, log.entries.single().durationMs)
+        assertNull(checkpoint.saved)
+        dead.discard() // die offene Stille nicht endlos weiterticken lassen
+    }
+
+    @Test
+    fun audioIntent_alsTabelle() {
+        val breathPlan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000))))
+        val breathActive = active(breathPlan)
+        val silenceActive = active(SessionPlan(listOf(silence(60_000))))
+        val sleepActive = active(SessionPlan(listOf(silence(60_000, sleepEnding = true))))
+        val cues = CueSettings(soundMode = SoundMode.CUES, haptics = true)
+        val continuous = cues.copy(soundMode = SoundMode.CONTINUOUS)
+
+        data class Row(val name: String, val intent: AudioIntent, val expected: AudioIntent)
+        val rows = listOf(
+            Row("Atmen hörbar", audioIntent(breathActive, cues, muted = false, focusLost = false), AudioIntent(FocusIntent.HOLD, phaseTones = true, haptics = HapticIntent.PULSES, gongs = true, watchUnplug = true)),
+            Row("Atmen Fokusverlust: Ton weg, Vibration bleibt", audioIntent(breathActive, cues, muted = false, focusLost = true), AudioIntent(FocusIntent.HOLD, haptics = HapticIntent.PULSES, watchUnplug = true)),
+            Row("Atmen stumm, Dauerton läuft still", audioIntent(breathActive, continuous, muted = true, focusLost = false), AudioIntent(continuous = ToneIntent.SILENT, haptics = HapticIntent.PULSES, watchUnplug = true)),
+            Row("Atmen Pause", audioIntent(breathActive.copy(paused = true), continuous, muted = false, focusLost = false), AudioIntent(continuous = ToneIntent.SILENT, gongs = true, watchUnplug = true)),
+            Row("Atmen Ansage", audioIntent(breathActive, cues.copy(speakPhases = true), muted = false, focusLost = false), AudioIntent(FocusIntent.HOLD, phaseWords = true, wordFallbackTone = true, haptics = HapticIntent.PULSES, gongs = true, voiceLoaded = true, watchUnplug = true)),
+            Row("Ansage ohne Stimme: Wechselton", audioIntent(breathActive, cues.copy(speakPhases = true), muted = false, focusLost = false, AudioCapabilities(voiceReady = false)), AudioIntent(FocusIntent.HOLD, phaseTones = true, haptics = HapticIntent.PULSES, gongs = true, voiceLoaded = true, watchUnplug = true)),
+            Row("Stille: Fokus je Klang", audioIntent(silenceActive, cues, muted = false, focusLost = false), AudioIntent(FocusIntent.PER_SOUND, gongs = true, guidance = true, watchUnplug = true)),
+            Row("Stille stumm", audioIntent(silenceActive, cues, muted = true, focusLost = false), AudioIntent(watchUnplug = true)),
+            Row("End-Gong klingt aus", audioIntent(EngineState.Finishing(EndReason.NATURAL, GongKind.END), cues, muted = false, focusLost = false), AudioIntent(FocusIntent.UNTIL_TAIL, gongs = true)),
+            Row("End-Gong stumm", audioIntent(EngineState.Finishing(EndReason.USER, GongKind.END), cues, muted = true, focusLost = false), AudioIntent()),
+            Row("Abschluss Atmen ohne Ton", audioIntent(EngineState.Finishing(EndReason.NATURAL, GongKind.BREATH_FINISH), cues.copy(soundMode = SoundMode.OFF), muted = false, focusLost = false), AudioIntent(haptics = HapticIntent.PULSES)),
+            Row("Einschlafen: kein End-Gong", audioIntent(EngineState.Finishing(EndReason.NATURAL, null), cues, muted = false, focusLost = false), AudioIntent()),
+            Row("Countdown", audioIntent(EngineState.Preparing(3, breathPlan), continuous, muted = false, focusLost = false), AudioIntent(continuous = ToneIntent.SILENT, watchUnplug = true)),
+        )
+        rows.forEach { assertEquals(it.name, it.expected, it.intent) }
+        assertTrue(breathActive.keepsScreenOn)
+        assertFalse(sleepActive.keepsScreenOn)
+    }
+
+    private fun TestScope.engine(
+        checkpoint: CheckpointPort? = null,
+        clock: MonotonicClock = MonotonicClock { testScheduler.currentTime },
+    ) = SessionEngine(clock, StandardTestDispatcher(testScheduler), log, foreground, { muted -> if (muted) 0L else TAIL_MS }, { 0L }, checkpoint)
+
+    private fun TestScope.record(engine: SessionEngine): MutableList<EngineEvent> {
+        val events = mutableListOf<EngineEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { engine.events.collect { events += it } }
+        return events
+    }
+
+    private fun phase(type: PhaseType, ms: Long?, round: Int = 0) = RuntimePhase(type, ms?.let { PhaseDuration.Fixed(it) } ?: PhaseDuration.UntilUrge, null, null, BreathSide.NONE, round, 1)
+
+    /** [rounds] Runden aus denselben Phasen. */
+    private fun breath(vararg phases: RuntimePhase, rounds: Int = 1): Segment.Breath {
+        val timeline = (0 until rounds).flatMap { r -> phases.map { it.copy(roundIndex = r, roundCount = rounds) } }
+        return Segment.Breath("box", "Box", BreathingFamily.DOWNREGULATE, timeline, rounds)
+    }
+
+    private fun silence(ms: Long?, speech: List<SpeechCue> = emptyList(), sleepEnding: Boolean = false) = Segment.Silence(ms, startGong = true, endGong = true, gongEveryMs = null, speech = speech, sleepEnding = sleepEnding)
+
+    private fun active(plan: SessionPlan) = EngineState.Active(plan, 0, 0, null, 0L, 0L, paused = false, waiting = false, activeMs = 0L, progress = 0f, muted = false)
+
+    private companion object {
+        const val TAIL_MS = 3_000L
+    }
+}
