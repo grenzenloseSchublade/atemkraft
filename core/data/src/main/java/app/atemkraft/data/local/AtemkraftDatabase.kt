@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Logbuch und gespeicherte Muster. Jede Schemaänderung braucht eine explizite [Migration], das
- * exportierte Schema unter app/schemas/ und einen Fall in DatabaseMigrationTest (SEC-STORE-03).
+ * exportierte Schema unter core/data/schemas/ und einen Fall in DatabaseMigrationTest (SEC-STORE-03).
  */
 @Database(entities = [LogEntryEntity::class, SavedPatternEntity::class], version = 8, exportSchema = true)
 abstract class AtemkraftDatabase : RoomDatabase() {

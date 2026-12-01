@@ -857,7 +857,7 @@ CHECKS: list[Check] = [
           [r"\b(WebView|DexClassLoader|PathClassLoader|InMemoryDexClassLoader)\b|System\.load\("], baseline=False),
     Check("sec-storage", "SEC-STORE-01", SEC_JAVA, [r"getExternal\w*Dir|getExternalStorage|MediaStore|MODE_WORLD_"], baseline=False),
     Check("sec-backup", "SEC-STORE-02", [], custom=sec_backup, baseline=False, scope="Manifest, `res/xml/backup_rules.xml`, `data_extraction_rules.xml`"),
-    Check("sec-room", "SEC-STORE-03", [], custom=sec_room, baseline=False, scope="`java/`, `app/schemas/`"),
+    Check("sec-room", "SEC-STORE-03", [], custom=sec_room, baseline=False, scope="`java/`, `<modul>/schemas/`"),
     Check("sec-repos", "SEC-SUP-01", [], custom=sec_repos, baseline=False, scope="`settings.gradle.kts`, `gradle/verification-metadata.xml`"),
     Check("sec-pinned-inputs", "SEC-SUP-02", [], custom=sec_pinned_inputs, baseline=False, scope="Wrapper, Binärdateien, `.sha256`, `verification-metadata.xml`, SECURITY.md"),
     Check("sec-gradle-flags", "SEC-BUILD-03", [], custom=sec_gradle_flags, baseline=False, scope="`app/build.gradle.kts`"),

@@ -3,7 +3,6 @@ package app.atemkraft.data.local
 import android.app.Application
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.PatternOrigin
@@ -23,7 +22,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * Room-Migrationen gegen die eingecheckten Schemas in app/schemas/ (SEC-STORE-03). Ohne Cloud-Backup
+ * Room-Migrationen gegen die eingecheckten Schemas in core/data/schemas/ (SEC-STORE-03). Ohne Cloud-Backup
  * ist eine fehlerhafte Migration nicht zu retten: Logbuch und gespeicherte Muster müssen jeden
  * Versionssprung bis zur aktuellen Version überstehen, und die App muss sie danach lesen.
  *
@@ -199,7 +198,7 @@ class DatabaseMigrationTest {
             entity.jsonObject.getValue("tableName").jsonPrimitive.content to
                 entity.jsonObject.getValue("fields").jsonArray.map { it.jsonObject.getValue("columnName").jsonPrimitive.content }
         }
-        val room = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Application>(), AtemkraftDatabase::class.java)
+        val room = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext, AtemkraftDatabase::class.java)
             .allowMainThreadQueries()
             .build()
         try {
@@ -219,7 +218,7 @@ class DatabaseMigrationTest {
 
     /** Öffnet die migrierte Datei wie [AtemkraftDatabase.build], nur mit Abfragen im Testthread. */
     private suspend fun withApp(block: suspend (AtemkraftDatabase) -> Unit) {
-        val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext<Application>(), AtemkraftDatabase::class.java, DB_NAME)
+        val room = Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext, AtemkraftDatabase::class.java, DB_NAME)
             .addMigrations(*AtemkraftDatabase.MIGRATIONS)
             .allowMainThreadQueries()
             .build()

@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.ktlint)
 }
@@ -184,23 +183,12 @@ android {
         )
     }
 
-    // Exportierte Room-Schemas (app/schemas/) für MigrationTestHelper: Robolectric sieht nur die
-    // Assets der getesteten Variante, nicht die des test-Sourcesets. Deshalb liegen die paar KB
-    // Schema-JSON auch in der Debug-APK, nie im Release.
-    sourceSets.getByName("debug").assets.directories += "$projectDir/schemas"
-
     // Screenshot-Tests (Robolectric + Roborazzi) brauchen echte Ressourcen statt Stubs.
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // Hohe Screenshots (bis 8000 dp bei fontScale 2,0) brauchen mehr als den Standard-Heap.
         unitTests.all { it.maxHeapSize = "4g" }
     }
-}
-
-// Room schreibt jedes Datenbankschema als JSON nach app/schemas/ (eingecheckt, SEC-STORE-03).
-// Eine neue Version erzeugt dort eine neue Datei; sie gehört in denselben Commit wie die Migration.
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 // ktlint mit Compose-Regeln (docs/STYLEGUIDE.md CODE-04, CODE-06); Regeln in .editorconfig.
@@ -293,17 +281,14 @@ dependencies {
     // Module des Neubaus v3.0 (docs/spec/v3-migration.md §2); Pakete bleiben app.atemkraft.*.
     implementation(project(":core:domain"))
     implementation(project(":core:content"))
+    implementation(project(":core:data"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -315,10 +300,10 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     ktlintRuleset(libs.compose.rules.ktlint)
 
+    testImplementation(project(":core:testing"))
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(platform(libs.compose.bom))

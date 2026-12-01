@@ -54,3 +54,5 @@ rootProject.name = "Atemkraft"
 include(":app")
 include(":core:domain")
 include(":core:content")
+include(":core:data")
+include(":core:testing")
