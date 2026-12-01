@@ -82,8 +82,8 @@ fun audioIntent(
                         cues.hapticWave && caps.waveSupported -> HapticIntent.WAVE
                         else -> HapticIntent.PULSES
                     },
-                    // Der Abschluss-Gong der Atemübung klingt in beiden Ton-Modi.
-                    gongs = cues.soundMode != SoundMode.OFF && !silent,
+                    // Der Abschluss-Gong der Atemübung klingt in beiden Ton-Modi; der Plan sagt, ob (finishGong).
+                    gongs = (state.current as Segment.Breath).finishGong && !silent,
                     voiceLoaded = needsVoice(state.plan, cues),
                     watchUnplug = true,
                 )
@@ -100,22 +100,21 @@ fun audioIntent(
             )
         }
 
-        is EngineState.Finishing -> endIntent(state.endGong, cues, silent)
+        is EngineState.Finishing -> endIntent(state.endGong, state.tailMs, cues, muted, silent)
 
-        is EngineState.Finished -> endIntent(state.endGong, cues, silent)
+        is EngineState.Finished -> endIntent(state.endGong, state.tailMs, cues, muted, silent)
     }
 }
 
-/** Ende: Fokus und Halter bis zum Ausklang nur, wenn der End-Gong wirklich klingt; „Zum Einschlafen“ hat keinen. */
-private fun endIntent(endGong: GongKind?, cues: CueSettings, silent: Boolean): AudioIntent {
-    val gongAudible = when (endGong) {
-        null -> false
-        GongKind.BREATH_FINISH -> cues.soundMode != SoundMode.OFF && !silent
-        else -> !silent
-    }
+/**
+ * Ende: Fokus bis zum Ausklang nur, wenn der End-Gong wirklich klingt. Ob er klingt, hat der Kern beim
+ * Ende entschieden ([EngineState.Finishing.tailMs] > 0; „Zum Einschlafen“ hat keinen).
+ */
+private fun endIntent(endGong: GongKind?, tailMs: Long, cues: CueSettings, muted: Boolean, silent: Boolean): AudioIntent {
+    val ringing = endGong != null && tailMs > 0L
     return AudioIntent(
-        focus = if (gongAudible) FocusIntent.UNTIL_TAIL else FocusIntent.NONE,
-        gongs = gongAudible,
+        focus = if (ringing && !muted) FocusIntent.UNTIL_TAIL else FocusIntent.NONE,
+        gongs = ringing && !silent,
         // Das Doppel-Muster des Abschlusses einer Atemübung.
         haptics = if (endGong == GongKind.BREATH_FINISH && cues.haptics) HapticIntent.PULSES else HapticIntent.OFF,
     )

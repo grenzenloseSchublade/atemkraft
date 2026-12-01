@@ -25,8 +25,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
 import kotlin.math.min
@@ -40,7 +38,14 @@ import kotlin.math.min
  * Zeit: Alles hängt an der **aktiven Zeit** des Laufs ([activeNow], ohne Pausen). Phasenenden und
  * Restzeiten sind daraus exakt berechnet (Regel 7, B8), nicht vom letzten Tick.
  *
- * @param tailMs Wie lange der End-Gong nachklingt (0 ohne hörbaren Gong); Regel 6 und B12.
+ * **Thread-Vertrag:** Der Kern ist nicht synchronisiert. Alle öffentlichen Aufrufe müssen auf dem Thread
+ * kommen, auf dem [dispatcher] seine Coroutines ausführt; der muss also einen einzigen Thread haben (in
+ * der App `Dispatchers.Main.immediate`, im Test der `StandardTestDispatcher` des Tests). Der erste Aufruf
+ * legt den Thread fest; jeder Aufruf und jeder Takt von einem anderen Thread wirft
+ * [IllegalStateException] (ein Takt endet damit nach Regel 4).
+ *
+ * @param gongTailMs Wie lange ein hörbarer End-Gong nachklingt (Klangprofil des Geräts). Ob er hörbar
+ *   ist (Plan, Stummschalter, Fokus), entscheidet der Kern (Regel 6 und 9, B12).
  * @param epochMs Wanduhr nur für den Startzeitpunkt im Logbuch.
  */
 class SessionEngine(
@@ -48,7 +53,7 @@ class SessionEngine(
     dispatcher: CoroutineDispatcher,
     private val log: LogbookPort,
     private val foreground: ForegroundPort,
-    private val tailMs: (muted: Boolean) -> Long,
+    private val gongTailMs: () -> Long,
     private val epochMs: () -> Long,
     private val checkpoint: CheckpointPort? = null,
 ) {
@@ -57,7 +62,9 @@ class SessionEngine(
 
     /** Schreiben unabhängig vom Lauf (Regel 5, B4): Abbruch, Ersetzen und Fehler verlieren nichts. */
     private val writes = supervisedScope(dispatcher)
-    private val checkpointLock = Mutex()
+
+    /** Zwischenstände streng nacheinander, in der Reihenfolge der Aufrufe (B2). */
+    private var checkpointQueue: Job? = null
 
     private val _state = MutableStateFlow<EngineState>(EngineState.Idle)
     val state: StateFlow<EngineState> = _state.asStateFlow()
@@ -75,20 +82,31 @@ class SessionEngine(
     /** Eine andere App hält den Audio-Fokus; Eingabe für [audioIntent]. */
     val focusLost: StateFlow<Boolean> = _focusLost.asStateFlow()
 
+    /** Woher das Stummschalten kam: [SoundLoss.MUTED] (Person) oder [SoundLoss.UNPLUGGED]; null = nicht stumm. */
+    private var muteReason: SoundLoss? = null
+
+    /** Thread des Vertrags (siehe Klassen-KDoc); vom ersten Aufruf festgelegt. */
+    private var owner: Thread? = null
+
     private var run: Run? = null
     private var runner: Job? = null
     private var releaseJob: Job? = null
     private var holding = false
     private var lastPlan: SessionPlan? = null
 
-    /** Regel 1: ein Ablauf zur Zeit. Ein laufender Plan endet als [EndReason.REPLACED] (Logbuch-Regel, kein Ende-Screen). */
+    /** Regel 1: ein Ablauf zur Zeit. Ein laufender Plan endet nach der Logbuch-Regel ohne Ende-Screen. */
     fun start(plan: SessionPlan) {
-        run?.let { old -> if (_state.value is EngineState.Active) closeEarly(old) }
+        confined()
+        run?.let { old ->
+            if (_state.value is EngineState.Active) closeEarly(old)
+            clearCheckpoint(old.lastLog)
+        }
         runner?.cancel()
         releaseJob?.cancel()
         emit(EngineEvent.StopSpeech)
         hold() // B12: hält vom Start bis nach dem Ausklang, über ein Ersetzen hinweg ohne Lücke
         _muted.value = false
+        muteReason = null
         val r = Run(plan, epochMs())
         run = r
         lastPlan = plan
@@ -103,6 +121,7 @@ class SessionEngine(
 
     /** Regel 7: nicht in [EngineState.Preparing] und nicht im offenen Halten; Restzeit exakt aus der Uhr. */
     fun pause() {
+        confined()
         val r = run ?: return
         val s = _state.value as? EngineState.Active ?: return
         if (s.paused || s.waiting) return
@@ -115,6 +134,7 @@ class SessionEngine(
     }
 
     fun resume() {
+        confined()
         val r = run ?: return
         val s = _state.value as? EngineState.Active ?: return
         if (!s.paused) return
@@ -128,6 +148,7 @@ class SessionEngine(
 
     /** Beendet eine offene Phase ([PhaseDuration.OpenEnded], [PhaseDuration.UntilUrge]). */
     fun continueOpenPhase() {
+        confined()
         run?.signal?.complete(Unit)
     }
 
@@ -137,6 +158,7 @@ class SessionEngine(
      * [EngineState.Finishing] und [EngineState.Finished] verwirft es den Ende-Screen; das Schreiben läuft weiter.
      */
     fun stop() {
+        confined()
         val r = run ?: return
         if (_state.value !is EngineState.Active) {
             toIdle()
@@ -146,14 +168,16 @@ class SessionEngine(
         r.bank(clock.nowMs())
         val entry = closeEarly(r) ?: return toIdle()
         emit(EngineEvent.StopSpeech)
-        val gong = endGongOf(r.plan.segments[r.segment])
+        val seg = r.plan.segments[r.segment]
+        val gong = endGongOf(seg)
         gong?.let { emit(EngineEvent.Gong(it)) }
         r.lastLog = entry
-        finish(r, EndReason.USER, gong)
+        finish(r, EndReason.USER, gong, tailOf(seg, gong))
     }
 
     /** Ersetzt ohne Ende-Screen (z. B. eine andere Übung startet gleich): Logbuch-Regel, dann [EngineState.Idle]. */
     fun discard() {
+        confined()
         val r = run ?: return
         if (_state.value is EngineState.Active) {
             runner?.cancel()
@@ -168,6 +192,7 @@ class SessionEngine(
      * durch [tail] (null = nichts). Nur vor oder während eines Atem-Segments; „Nochmal“ nimmt den neuen Plan.
      */
     fun setSilenceTail(tail: Segment.Silence?) {
+        confined()
         val r = run ?: return
         val s = _state.value
         if (s !is EngineState.Preparing && s !is EngineState.Active) return
@@ -181,19 +206,24 @@ class SessionEngine(
     }
 
     fun toggleMute() {
+        confined()
         if (run == null) return
-        setMuted(!_muted.value)
+        setMuted(if (_muted.value) null else SoundLoss.MUTED)
     }
 
     /** Kopfhörer abgezogen (S-48): stumm wie bei Fokusverlust, sichtbar und mit dem Stummschalter umkehrbar. */
     fun onUnplugged() {
+        confined()
         val s = _state.value
-        if (s is EngineState.Preparing || s is EngineState.Active) setMuted(true)
+        if (s is EngineState.Preparing || s is EngineState.Active) setMuted(SoundLoss.UNPLUGGED)
     }
 
+    /** Meldung des Audio-Adapters; sichtbar als [EngineState.Active.soundLoss], ohne den Lauf anzuhalten. */
     fun onFocusLost(lost: Boolean) {
+        confined()
         _focusLost.value = lost
         if (lost) emit(EngineEvent.StopSpeech)
+        run?.let { if (_state.value is EngineState.Active) publish(it) }
     }
 
     /**
@@ -201,6 +231,7 @@ class SessionEngine(
      * Eintrags; schlägt es fehl, ist die Frage beendet. Eine zweite Antwort ersetzt die erste.
      */
     fun answerFeeling(answer: FeelingAnswer) {
+        confined()
         val r = run ?: return
         if (answer.isEmpty) return
         when (val s = _state.value) {
@@ -270,7 +301,7 @@ class SessionEngine(
             }
         }
         r.bank(clock.nowMs())
-        finish(r, EndReason.NATURAL, r.lastEndGong)
+        finish(r, EndReason.NATURAL, r.lastEndGong, r.lastTailMs)
     }
 
     private fun enter(r: Run, seg: Segment) {
@@ -290,7 +321,7 @@ class SessionEngine(
                 r.speechIndex = 0
                 r.speechNotBefore = 0L
                 // Regel 6: klingt der Abschluss-Gong der Atemübung noch, ist er der Beginn der Stille.
-                val tailLeft = r.breathEndedAt?.let { tailMs(_muted.value) - (clock.nowMs() - it) } ?: 0L
+                val tailLeft = r.breathEndedAt?.let { r.breathTailMs - (clock.nowMs() - it) } ?: 0L
                 if (seg.startGong && tailLeft <= 0L) emit(EngineEvent.Gong(GongKind.START))
             }
         }
@@ -383,11 +414,14 @@ class SessionEngine(
             is Segment.Breath -> {
                 if (seg.timeline.isEmpty()) {
                     r.lastEndGong = null // B9: leere Timeline schreibt nichts
+                    r.lastTailMs = 0L
                     return
                 }
                 emit(EngineEvent.Gong(GongKind.BREATH_FINISH))
                 r.breathEndedAt = clock.nowMs()
                 r.lastEndGong = GongKind.BREATH_FINISH
+                r.lastTailMs = tailOf(seg, GongKind.BREATH_FINISH)
+                r.breathTailMs = r.lastTailMs
                 r.lastLog = appendBreath(r, seg, ms, seg.rounds)
             }
 
@@ -395,6 +429,7 @@ class SessionEngine(
                 emit(EngineEvent.StopSpeech)
                 r.lastLog = closeSilence(r, ms, natural = true)
                 r.lastEndGong = endGongOf(seg)
+                r.lastTailMs = tailOf(seg, r.lastEndGong)
                 r.lastEndGong?.let { emit(EngineEvent.Gong(it)) }
             }
         }
@@ -425,18 +460,20 @@ class SessionEngine(
     }
 
     /**
-     * Stille zu Ende: nach einer Atemübung an deren Eintrag (Regel 2, unter einer Minute unverändert), sonst
-     * ein eigener Eintrag „Meditation“ – natürlich immer, vorzeitig ab einer Minute. Fehlt der Eintrag der
-     * Atemübung (Schreiben fehlgeschlagen), bekommt die Stille ihren eigenen.
+     * Stille zu Ende: nach einer Atemübung an deren Eintrag (Regel 2, unter einer Minute unverändert und
+     * auch nicht in der Bilanz), sonst ein eigener Eintrag „Meditation“ – natürlich immer, vorzeitig ab einer
+     * Minute. Fehlt der Eintrag der Atemübung (Schreiben fehlgeschlagen), bekommt die Stille ihren eigenen.
      */
     private fun closeSilence(r: Run, ms: Long, natural: Boolean): Deferred<Long?>? {
-        r.silenceMs += ms
         val breath = r.lastLog
         val counts = ms >= SessionTiming.MIN_LOG_MS
+        if (breath != null && !counts) {
+            r.unloggedMs += ms
+            return breath
+        }
+        r.silenceMs += ms
         return when {
             breath == null -> if (natural || counts) write { log.append(meditationEntry(r, ms)) } else null
-
-            !counts -> breath
 
             else -> write {
                 val id = breath.await()
@@ -465,24 +502,39 @@ class SessionEngine(
     }
 
     /**
+     * Ausklang des End-Gongs von [seg] in diesem Moment: 0, wenn keiner klingt – kein Gong, Abschluss-Gong
+     * ohne Ton ([Segment.Breath.finishGong]), stumm oder Fokus fort. Regel 6 und 9: das entscheidet der
+     * Kern, der Adapter liefert nur die Dauer eines hörbaren Gongs.
+     */
+    private fun tailOf(seg: Segment, gong: GongKind?): Long {
+        val audible = when (gong) {
+            null -> false
+            GongKind.BREATH_FINISH -> (seg as? Segment.Breath)?.finishGong == true
+            else -> true
+        }
+        return if (audible && !_muted.value && !_focusLost.value) gongTailMs().coerceAtLeast(0L) else 0L
+    }
+
+    /**
      * [EngineState.Finishing], bis der Eintrag geschrieben ist (oder sein Schreiben scheitert), dann
      * [EngineState.Finished]. Der Halter fällt erst nach dem Ausklang des End-Gongs (B12).
      */
-    private fun finish(r: Run, reason: EndReason, endGong: GongKind?) {
+    private fun finish(r: Run, reason: EndReason, endGong: GongKind?, tailMs: Long) {
         val entry = r.lastLog
         val atMs = clock.nowMs()
-        _state.value = EngineState.Finishing(reason, endGong)
-        clearCheckpoint()
-        val wait = if (endGong != null) tailMs(_muted.value) else 0L
+        _state.value = EngineState.Finishing(reason, endGong, tailMs)
+        clearCheckpoint(entry)
         releaseJob = scope.launch {
-            delay(wait)
+            delay(tailMs)
             releaseHold()
         }
+        // Das Segment, in dem der Lauf endete: beim natürlichen Ende das letzte.
+        val endedIn = r.plan.segments.getOrNull(r.segment) ?: r.plan.segments.last()
         runner = scope.launch {
             val id = entry?.await()
             if (run !== r) return@launch
-            val options = if (id != null) feelingScale(r.plan) else emptyList()
-            val finished = EngineState.Finished(reason, atMs, id, r.bankedMs, r.silenceMs, options, endGong)
+            val options = if (id != null) feelingScale(endedIn) else emptyList()
+            val finished = EngineState.Finished(reason, atMs, id, r.bankedMs - r.unloggedMs, r.silenceMs, options, endGong, tailMs)
             _state.value = finished
             r.pendingAnswer?.let { applyAnswer(finished, it) }
         }
@@ -499,25 +551,32 @@ class SessionEngine(
         }
     }
 
-    private fun feelingScale(plan: SessionPlan): List<Feeling> {
-        val breath = plan.segments.firstOrNull { it is Segment.Breath } as? Segment.Breath
-        return if (breath != null) Feeling.scaleFor(breath.family, breath.activating) else Feeling.CALM_SCALE
+    /**
+     * Antwortreihe nach dem Segment, in dem der Lauf endete: nach einer Stille (auch „Danach in die Stille“
+     * und „Vorher atmen“) immer [Feeling.CALM_SCALE] wie heute im `MeditationController`, nach einer
+     * Atemübung die Reihe der Übung.
+     */
+    private fun feelingScale(endedIn: Segment): List<Feeling> = when (endedIn) {
+        is Segment.Breath -> Feeling.scaleFor(endedIn.family, endedIn.activating)
+        is Segment.Silence -> Feeling.CALM_SCALE
     }
 
     private fun toIdle() {
+        val entry = run?.lastLog
         runner?.cancel()
         runner = null
         run = null
         _state.value = EngineState.Idle
         emit(EngineEvent.StopSpeech)
-        clearCheckpoint()
+        clearCheckpoint(entry)
         // Klingt der End-Gong noch nach, gibt die geplante Freigabe den Halter danach frei (B12).
         if (releaseJob?.isActive != true) releaseHold()
     }
 
-    private fun setMuted(value: Boolean) {
-        _muted.value = value
-        if (value) emit(EngineEvent.StopSpeech)
+    private fun setMuted(reason: SoundLoss?) {
+        muteReason = reason
+        _muted.value = reason != null
+        if (reason != null) emit(EngineEvent.StopSpeech)
         val r = run ?: return
         if (_state.value is EngineState.Active) publish(r)
     }
@@ -535,8 +594,18 @@ class SessionEngine(
     }
 
     private fun publish(r: Run) {
+        confined()
         _state.value = activeState(r)
     }
+
+    /** Thread-Vertrag (Klassen-KDoc). Abweichung CODE-01: expect/actual-Kandidat (IOS_PLAN §4). */
+    private fun confined() {
+        val current = Thread.currentThread()
+        val expected = owner ?: current.also { owner = it }
+        check(expected === current) { "SessionEngine: Aufruf außerhalb des Dispatcher-Threads" }
+    }
+
+    private fun soundLoss(): SoundLoss? = if (_focusLost.value) SoundLoss.FOCUS else muteReason
 
     private fun activeState(r: Run): EngineState.Active {
         val now = r.activeNow(clock.nowMs())
@@ -557,6 +626,7 @@ class SessionEngine(
                     activeMs = now,
                     progress = if (phase == null) 1f else r.progress.at(r.phaseIndex, if (fixed != null) inPhase else 0L),
                     muted = _muted.value,
+                    soundLoss = soundLoss(),
                 )
             }
 
@@ -575,6 +645,7 @@ class SessionEngine(
                     activeMs = now,
                     progress = total?.takeIf { it > 0L }?.let { (elapsed.toFloat() / it).coerceIn(0f, 1f) } ?: 0f,
                     muted = _muted.value,
+                    soundLoss = soundLoss(),
                 )
             }
         }
@@ -600,6 +671,16 @@ class SessionEngine(
 
     // ---- Zwischenstand (B2) ----
 
+    /** Hängt [op] hinten an die Reihe der Zwischenstände (nach allem, was vorher bestellt wurde). */
+    private fun checkpointOp(op: suspend (CheckpointPort) -> Unit) {
+        val port = checkpoint ?: return
+        val before = checkpointQueue
+        checkpointQueue = writes.launch {
+            before?.join()
+            op(port)
+        }
+    }
+
     private fun maybeCheckpoint(r: Run) {
         if (checkpoint == null) return
         val now = r.activeNow(clock.nowMs())
@@ -610,15 +691,17 @@ class SessionEngine(
 
     /** Was [closeEarly] jetzt schriebe, ohne es zu schreiben. */
     private fun saveCheckpoint(r: Run) {
-        val port = checkpoint ?: return
+        if (checkpoint == null) return
         val seg = r.plan.segments.getOrNull(r.segment) ?: return
         val ms = r.activeNow(clock.nowMs()) - r.segmentStartActive
         val breath = r.lastLog
-        writes.launch {
+        val rounds = (seg as? Segment.Breath)?.let { it.timeline.getOrNull(r.phaseIndex)?.roundIndex ?: it.rounds } ?: 0
+        val meditation = meditationEntry(r, ms)
+        checkpointOp { port ->
             val draft: Checkpoint? = when (seg) {
                 is Segment.Breath -> if (seg.timeline.isNotEmpty() && ms >= SessionTiming.MIN_LOG_MS) {
                     Checkpoint.Append(
-                        SessionLogEntry(exerciseId = seg.exerciseId, exerciseName = seg.name, family = seg.family, startedAtEpochMs = r.startedAtEpochMs, durationMs = ms, roundsCompleted = seg.timeline.getOrNull(r.phaseIndex)?.roundIndex ?: seg.rounds),
+                        SessionLogEntry(exerciseId = seg.exerciseId, exerciseName = seg.name, family = seg.family, startedAtEpochMs = r.startedAtEpochMs, durationMs = ms, roundsCompleted = rounds),
                     )
                 } else {
                     null
@@ -626,17 +709,22 @@ class SessionEngine(
 
                 is Segment.Silence -> when {
                     ms < SessionTiming.MIN_LOG_MS -> null
-                    breath == null -> Checkpoint.Append(meditationEntry(r, ms))
-                    else -> breath.await()?.let { Checkpoint.AddSilence(it, ms) } ?: Checkpoint.Append(meditationEntry(r, ms))
+                    breath == null -> Checkpoint.Append(meditation)
+                    else -> breath.await()?.let { Checkpoint.AddSilence(it, ms) } ?: Checkpoint.Append(meditation)
                 }
             }
-            checkpointLock.withLock { port.save(draft) }
+            port.save(draft)
         }
     }
 
-    private fun clearCheckpoint() {
-        val port = checkpoint ?: return
-        writes.launch { checkpointLock.withLock { port.save(null) } }
+    /**
+     * Löscht den Zwischenstand erst, wenn [entry] geschrieben ist (oder scheiterte): Ein Prozesstod
+     * dazwischen verliert so nichts. Offen bleibt das kurze Fenster zwischen Schreiben und Löschen; dort
+     * entstünde der Eintrag beim Nachtragen doppelt (E-9).
+     */
+    private fun clearCheckpoint(entry: Deferred<Long?>?) = checkpointOp { port ->
+        entry?.await()
+        port.save(null)
     }
 
     /** Der veränderliche Stand eines Laufs; lebt nur im Kern. */
@@ -659,6 +747,7 @@ class SessionEngine(
         var signal: CompletableDeferred<Unit>? = null
         var progress = SessionProgress(emptyList())
         var breathEndedAt: Long? = null
+        var breathTailMs = 0L
 
         // Stille
         var nextGongAtMs = Long.MAX_VALUE
@@ -666,9 +755,13 @@ class SessionEngine(
         var speechNotBefore = 0L
         var silenceMs = 0L
 
+        /** Stille unter einer Minute nach dem Atmen: nicht im Logbuch, also nicht in der Bilanz. */
+        var unloggedMs = 0L
+
         // Ende
         var lastLog: Deferred<Long?>? = null
         var lastEndGong: GongKind? = null
+        var lastTailMs = 0L
         var pendingAnswer: FeelingAnswer? = null
         var nextCheckpointAt = SessionTiming.MIN_LOG_MS
 

@@ -15,7 +15,9 @@ import app.atemkraft.playback.SpeechCue
 sealed interface Segment {
     /**
      * Eine Atemübung als fertige Phasenliste ([timeline] aus `Exercise.buildTimeline`). [activating]
-     * wählt die Antwortreihe „wacher · wie vorher · müder“ ([Feeling.scaleFor]).
+     * wählt die Antwortreihe „wacher · wie vorher · müder“ ([Feeling.scaleFor]). [finishGong]: der
+     * Abschluss-Gong ist hörbar (Ton-Modus nicht AUS); das ViewModel setzt es aus den Einstellungen wie
+     * die Gongs der Stille. Das Doppel-Muster der Vibration am Ende kommt unabhängig davon.
      */
     data class Breath(
         val exerciseId: String,
@@ -24,6 +26,7 @@ sealed interface Segment {
         val timeline: List<RuntimePhase>,
         val rounds: Int,
         val activating: Boolean = false,
+        val finishGong: Boolean = true,
     ) : Segment
 
     /**
@@ -44,8 +47,20 @@ sealed interface Segment {
 /** Ein Lauf: Atemübung `[Breath]`, Meditation `[Silence]`, „Danach in die Stille“ und „Vorher atmen“ `[Breath, Silence]`. */
 data class SessionPlan(val segments: List<Segment>, val countdown: Boolean = true)
 
-/** Warum ein Lauf endet; Fehler wirken wie ein Stopp der Person (Regel 4). */
-enum class EndReason { NATURAL, USER, REPLACED, ERROR }
+/**
+ * Warum ein Lauf mit Ende-Screen endet. Ersetzen ([SessionEngine.start]), Verwerfen und Fehler (Regel 4)
+ * schreiben nach der Logbuch-Regel und führen ohne Ende-Screen nach [EngineState.Idle]; dafür gibt es
+ * keinen eigenen Grund.
+ */
+enum class EndReason { NATURAL, USER }
+
+/**
+ * Warum gerade nichts klingt, obwohl der Lauf Ton haben kann (Entscheidung 2026-12-01: Tonverlust
+ * spürbar machen). [FOCUS]: eine andere App hält den Audio-Fokus (Anruf, Navigation); [UNPLUGGED]:
+ * Kopfhörer abgezogen, darum stumm (S-48); [MUTED]: Stummschalter der Person. Ob der Lauf überhaupt
+ * Ton hätte (Ton-Modus, Ansage), weiß die Oberfläche aus den Einstellungen.
+ */
+enum class SoundLoss { FOCUS, UNPLUGGED, MUTED }
 
 /** Gongs des Kerns; [BREATH_FINISH] ist der Abschluss-Gong einer Atemübung (heute `CueEvent.FINISH`). */
 enum class GongKind { START, INTERVAL, END, BREATH_FINISH }
@@ -59,7 +74,8 @@ sealed interface EngineState {
     /**
      * Ein Segment läuft. Atmen: [phase] mit [remainingMs] (feste Phase) bzw. [elapsedMs] (offene Phase,
      * [waiting]). Stille: [phase] null, [remainingMs] bis zum Ende (0 bei ∞), [elapsedMs] seit Beginn der
-     * Stille. [activeMs] ist die aktive Zeit des ganzen Laufs ohne Pausen.
+     * Stille. [activeMs] ist die aktive Zeit des ganzen Laufs ohne Pausen. [soundLoss]: warum gerade
+     * nichts klingt (null = Ton frei); Unfreiwilliges geht vor dem Stummschalter.
      */
     data class Active(
         val plan: SessionPlan,
@@ -73,16 +89,23 @@ sealed interface EngineState {
         val activeMs: Long,
         val progress: Float,
         val muted: Boolean,
+        val soundLoss: SoundLoss? = null,
     ) : EngineState {
         val current: Segment get() = plan.segments[segment]
     }
 
-    /** Ende erreicht, der Eintrag wird geschrieben; [endGong] klingt gerade aus (null = keiner). */
-    data class Finishing(val reason: EndReason, val endGong: GongKind?) : EngineState
+    /**
+     * Ende erreicht, der Eintrag wird geschrieben; [endGong] klingt gerade aus (null = keiner). [tailMs]:
+     * so lange klingt er ab dem Ende nach, 0 = nicht hörbar (keiner, Ton aus, stumm oder Fokus fort) –
+     * entschieden im Kern (Regel 6 und 9, B5, B12).
+     */
+    data class Finishing(val reason: EndReason, val endGong: GongKind?, val tailMs: Long = 0L) : EngineState
 
     /**
-     * Ende-Screen. [atMs] auf der Uhr des Kerns (Nachklang, B11); [feelingOptions] leer, wenn kein
-     * Eintrag entstand; [answer] die gewählte Antwort.
+     * Ende-Screen. [atMs] auf der Uhr des Kerns (Nachklang, B11); [activeMs] und [silenceMs] sind die
+     * Zeiten, die ins Logbuch gingen (Bilanz = Logbuch-Zeit, Stille unter einer Minute nach dem Atmen
+     * zählt nicht); [feelingOptions] leer, wenn kein Eintrag entstand; [answer] die gewählte Antwort;
+     * [endGong] und [tailMs] wie in [Finishing].
      */
     data class Finished(
         val reason: EndReason,
@@ -92,6 +115,7 @@ sealed interface EngineState {
         val silenceMs: Long,
         val feelingOptions: List<Feeling>,
         val endGong: GongKind?,
+        val tailMs: Long = 0L,
         val answer: FeelingAnswer? = null,
     ) : EngineState
 }

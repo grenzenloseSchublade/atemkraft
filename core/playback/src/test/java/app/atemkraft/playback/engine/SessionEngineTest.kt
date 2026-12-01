@@ -26,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.concurrent.thread
 
 /**
  * Der Ablauf-Kern in virtueller Zeit (docs/spec/ablauf-kern.md, Pflichtfälle): Uhr und Dispatcher vom
@@ -207,6 +208,93 @@ class SessionEngineTest {
     }
 
     @Test
+    fun ersetzen_stilleZugeschaltet_stoppUnterEinerMinute_bilanzGleichLogbuch_threadVertrag() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        // Regel 1: start ersetzt den laufenden Plan; ab einer Minute mit den vollständigen Runden, ohne Lücke im Halter.
+        engine.start(SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000), rounds = 10)), countdown = false))
+        advanceTimeBy(70_500)
+        val wake = breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000)).copy(activating = true, finishGong = false)
+        engine.start(SessionPlan(listOf(wake), countdown = false))
+        runCurrent()
+        assertEquals(70_500L, log.entries.single().durationMs)
+        assertEquals(7, log.entries.single().roundsCompleted)
+        assertEquals(listOf("hold"), foreground.calls)
+
+        // „Danach in die Stille“ während der Übung zugeschaltet; ohne hörbaren Abschluss-Gong eigener Start-Gong (Regel 6).
+        advanceTimeBy(5_000)
+        engine.setSilenceTail(silence(120_000))
+        advanceTimeBy(5_000 + 30_000)
+        engine.onFocusLost(true)
+        assertEquals(SoundLoss.FOCUS, (engine.state.value as EngineState.Active).soundLoss)
+        engine.stop()
+        runCurrent()
+        assertEquals(listOf(GongKind.BREATH_FINISH, GongKind.START, GongKind.END), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
+        val finished = engine.state.value as EngineState.Finished
+        assertEquals(EndReason.USER, finished.reason)
+        // Stille unter einer Minute: Eintrag unverändert, Bilanz gleich Logbuch.
+        assertEquals(10_000L, log.entries.last().durationMs)
+        assertNull(log.entries.last().silenceMs)
+        assertEquals(10_000L, finished.activeMs)
+        assertEquals(0L, finished.silenceMs)
+        // Ende in der Stille: ruhige Reihe wie heute, obwohl die Übung aktiviert.
+        assertEquals(Feeling.CALM_SCALE, finished.feelingOptions)
+        // Fokus fort: kein hörbarer End-Gong, der Halter fällt sofort (Regel 9 im Kern).
+        assertEquals(0L, finished.tailMs)
+        assertEquals(listOf("hold", "release"), foreground.calls)
+
+        // Thread-Vertrag: ein Aufruf von einem fremden Thread wird abgewiesen, bevor er etwas ändert.
+        var error: Throwable? = null
+        thread { error = runCatching { engine.again() }.exceptionOrNull() }.join()
+        assertTrue(error is IllegalStateException)
+        assertTrue(engine.state.value is EngineState.Finished)
+
+        // „Nochmal“ nimmt den Plan mit Stille; Stopp unter einer Minute: kein Eintrag, kein Ende-Screen.
+        engine.onFocusLost(false)
+        engine.again()
+        assertEquals(2, (engine.state.value as EngineState.Preparing).plan.segments.size)
+        advanceTimeBy(5_000)
+        engine.stop()
+        assertEquals(EngineState.Idle, engine.state.value)
+        assertEquals(2, log.entries.size)
+    }
+
+    @Test
+    fun stille_intervallGongEinschlafen_ruheNachWeiter_tonverlustSichtbar() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        val sleep = Segment.Silence(10 * 60_000L, startGong = true, endGong = true, gongEveryMs = 2 * 60_000L, speech = listOf(SpeechCue(5 * 60_000L, "Satz")), sleepEnding = true)
+        engine.start(SessionPlan(listOf(sleep), countdown = false))
+        advanceTimeBy(4 * 60_000L + 50_000)
+        engine.pause()
+        engine.resume()
+        // Der Satz wäre bei 5:00 fällig; nach dem Weiter bleibt es 15 s still.
+        advanceTimeBy(14_000)
+        assertTrue(events.none { it is EngineEvent.Speak })
+        advanceTimeBy(2_000)
+        assertEquals(listOf("Satz"), events.filterIsInstance<EngineEvent.Speak>().map { it.text })
+
+        // Tonverlust im Zustand: Unfreiwilliges vor dem Stummschalter.
+        fun loss() = (engine.state.value as EngineState.Active).soundLoss
+        engine.onUnplugged()
+        assertEquals(SoundLoss.UNPLUGGED, loss())
+        engine.onFocusLost(true)
+        assertEquals(SoundLoss.FOCUS, loss())
+        engine.onFocusLost(false)
+        assertEquals(SoundLoss.UNPLUGGED, loss())
+        engine.toggleMute()
+        assertNull(loss())
+        engine.toggleMute()
+        assertEquals(SoundLoss.MUTED, loss())
+
+        // „Zum Einschlafen“: Intervall-Gong bei 2, 4 und 6 min, die letzten 2 min still, kein End-Gong.
+        advanceTimeBy(5 * 60_000L)
+        assertEquals(listOf(GongKind.START, GongKind.INTERVAL, GongKind.INTERVAL, GongKind.INTERVAL), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
+        assertEquals(0L, (engine.state.value as EngineState.Finished).tailMs)
+        assertEquals(listOf("hold", "release"), foreground.calls)
+    }
+
+    @Test
     fun audioIntent_alsTabelle() {
         val breathPlan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000))))
         val breathActive = active(breathPlan)
@@ -225,9 +313,9 @@ class SessionEngineTest {
             Row("Ansage ohne Stimme: Wechselton", audioIntent(breathActive, cues.copy(speakPhases = true), muted = false, focusLost = false, AudioCapabilities(voiceReady = false)), AudioIntent(FocusIntent.HOLD, phaseTones = true, haptics = HapticIntent.PULSES, gongs = true, voiceLoaded = true, watchUnplug = true)),
             Row("Stille: Fokus je Klang", audioIntent(silenceActive, cues, muted = false, focusLost = false), AudioIntent(FocusIntent.PER_SOUND, gongs = true, guidance = true, watchUnplug = true)),
             Row("Stille stumm", audioIntent(silenceActive, cues, muted = true, focusLost = false), AudioIntent(watchUnplug = true)),
-            Row("End-Gong klingt aus", audioIntent(EngineState.Finishing(EndReason.NATURAL, GongKind.END), cues, muted = false, focusLost = false), AudioIntent(FocusIntent.UNTIL_TAIL, gongs = true)),
-            Row("End-Gong stumm", audioIntent(EngineState.Finishing(EndReason.USER, GongKind.END), cues, muted = true, focusLost = false), AudioIntent()),
-            Row("Abschluss Atmen ohne Ton", audioIntent(EngineState.Finishing(EndReason.NATURAL, GongKind.BREATH_FINISH), cues.copy(soundMode = SoundMode.OFF), muted = false, focusLost = false), AudioIntent(haptics = HapticIntent.PULSES)),
+            Row("End-Gong klingt aus", audioIntent(EngineState.Finishing(EndReason.NATURAL, GongKind.END, TAIL_MS), cues, muted = false, focusLost = false), AudioIntent(FocusIntent.UNTIL_TAIL, gongs = true)),
+            Row("End-Gong stumm", audioIntent(EngineState.Finishing(EndReason.USER, GongKind.END, 0L), cues, muted = true, focusLost = false), AudioIntent()),
+            Row("Abschluss Atmen ohne Ton", audioIntent(EngineState.Finishing(EndReason.NATURAL, GongKind.BREATH_FINISH, 0L), cues.copy(soundMode = SoundMode.OFF), muted = false, focusLost = false), AudioIntent(haptics = HapticIntent.PULSES)),
             Row("Einschlafen: kein End-Gong", audioIntent(EngineState.Finishing(EndReason.NATURAL, null), cues, muted = false, focusLost = false), AudioIntent()),
             Row("Countdown", audioIntent(EngineState.Preparing(3, breathPlan), continuous, muted = false, focusLost = false), AudioIntent(continuous = ToneIntent.SILENT, watchUnplug = true)),
         )
@@ -239,7 +327,7 @@ class SessionEngineTest {
     private fun TestScope.engine(
         checkpoint: CheckpointPort? = null,
         clock: MonotonicClock = MonotonicClock { testScheduler.currentTime },
-    ) = SessionEngine(clock, StandardTestDispatcher(testScheduler), log, foreground, { muted -> if (muted) 0L else TAIL_MS }, { 0L }, checkpoint)
+    ) = SessionEngine(clock, StandardTestDispatcher(testScheduler), log, foreground, { TAIL_MS }, { 0L }, checkpoint)
 
     private fun TestScope.record(engine: SessionEngine): MutableList<EngineEvent> {
         val events = mutableListOf<EngineEvent>()

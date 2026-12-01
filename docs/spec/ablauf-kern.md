@@ -30,7 +30,7 @@ data class SessionPlan(val segments: List<Segment>, val countdown: Boolean = tru
 ## Zustände und Ereignisse
 
 ```kotlin
-enum class EndReason { NATURAL, USER, REPLACED, ERROR }
+enum class EndReason { NATURAL, USER }      // Ersetzen, Verwerfen, Fehler: ohne Ende-Screen nach Idle
 sealed interface EngineState {
     data object Idle : EngineState
     data class Preparing(val secondsLeft: Int, val plan: SessionPlan) : EngineState
@@ -76,11 +76,11 @@ interface CheckpointPort {                                 // nur falls Entschei
 class SessionEngine(
     clock: MonotonicClock, dispatcher: CoroutineDispatcher,
     log: LogbookPort, foreground: ForegroundPort,
-    tailMs: (muted: Boolean) -> Long, epochMs: () -> Long,
+    gongTailMs: () -> Long, epochMs: () -> Long,   // Dauer eines hörbaren End-Gongs; ob er klingt, entscheidet der Kern
 ) {
     val state: StateFlow<EngineState>
     val events: SharedFlow<EngineEvent>
-    fun start(plan: SessionPlan)            // ersetzt einen laufenden Plan (REPLACED)
+    fun start(plan: SessionPlan)            // ersetzt einen laufenden Plan (Logbuch-Regel, ohne Ende-Screen)
     fun pause(); fun resume(); fun continueOpenPhase()
     fun stop()                              // Nutzer beendet
     fun discard()                           // ersetzt ohne Ende-Screen
@@ -100,7 +100,7 @@ fun audioIntent(state: EngineState, cues: CueSettings, muted: Boolean, focusLost
 3. **Logbuch:** natürliches Ende immer ein Eintrag; vorzeitiges Ende ab 60 s aktiver Zeit, mit den vollständigen Runden; leere Timeline schreibt nichts.
 4. **Fehler wirkt wie ein Stopp der Person:** gleiche Logbuch-Regel, dann `Idle`, Hinweis über `UncaughtErrors` – für beide Segmentarten gleich.
 5. **Geschrieben wird in einem eigenen Scope**, unabhängig vom laufenden Runner: Abbruch während `Finishing` verliert nichts.
-6. **Gong:** Der Start-Gong einer Stille klingt nur, wenn kein Ausklang der Atemübung mehr läuft (`tailMs == 0`); sonst ist der Gong der Atemübung der Beginn der Stille (ein Gong statt zwei).
+6. **Gong:** Der Start-Gong einer Stille klingt nur, wenn kein Ausklang der Atemübung mehr läuft (Ausklang 0: kein Abschluss-Gong mit Ton, stumm oder Fokus fort – entschieden im Kern); sonst ist der Gong der Atemübung der Beginn der Stille (ein Gong statt zwei).
 7. **Pause** in `Preparing` und im offenen Halten nicht möglich; die Restzeit wird beim Pausieren exakt aus der Uhr genommen, nicht vom letzten Tick.
 8. **Befinden:** `answerFeeling` wartet höchstens auf das Schreiben des Eintrags; schlägt das Schreiben fehl, ist die Frage beendet statt zu hängen.
 9. **Audio-Entscheidungen** (Ton, Haptik, Stimme, Fokus) nur über `audioIntent`; die Adapter führen sie aus und entscheiden nichts.
@@ -134,9 +134,15 @@ fun audioIntent(state: EngineState, cues: CueSettings, muted: Boolean, focusLost
 Code in `:core:playback`, Paket `app.atemkraft.playback.engine` (`EngineModel.kt`, `SessionEngine.kt`, `AudioIntent.kt`), ohne Android-Importe; Fakes `FakeLogbook`, `FakeForeground`, `FakeCheckpoint` in `:core:testing`, Tests in `SessionEngineTest`. Die Oberfläche nutzt den Kern noch nicht; `PlaybackFlowTest` wandert mit der Umschaltung. Abweichungen von der Skizze oben:
 
 - **Befinden als `FeelingAnswer`** (`:core:domain`) statt nacktem `Feeling`: `LogbookPort.setAnswer`, `answerFeeling(FeelingAnswer)`, `Finished.answer`. Die Körperzone (`FeltZone`, Kopf/Brust/Bauch) kommt später als optionales Feld dazu, ohne `Feeling` und seine eingefrorenen Namen zu ändern.
-- **Zusätzliche Felder:** `Active.plan`, `Active.phaseIndex`, `Breath.activating` (Antwortreihe), `Finishing.endGong` und `Finished.endGong` (für `audioIntent`), `muted` und `focusLost` als `StateFlow`; `again()` für „Nochmal“ mit dem zuletzt gelaufenen Plan.
+- **Zusätzliche Felder:** `Active.plan`, `Active.phaseIndex`, `Breath.activating` (Antwortreihe), `Breath.finishGong` (Abschluss-Gong mit Ton, aus dem Ton-Modus wie die Gongs der Stille), `Finishing.endGong`/`tailMs` und `Finished.endGong`/`tailMs` (für `audioIntent`), `Active.soundLoss`, `muted` und `focusLost` als `StateFlow`; `again()` für „Nochmal“ mit dem zuletzt gelaufenen Plan.
+- **Befinden-Reihe** nach dem Segment, in dem der Lauf endet: endet er in einer Stille (auch „Danach in die Stille“ und „Vorher atmen“), fragt der Kern wie heute der `MeditationController` mit `CALM_SCALE`, auch nach einer aktivierenden Übung – das Gefühl am Ende prägt die Stille, nicht die Übung davor. Endet er in der Atemübung, gilt die Reihe der Übung (`Feeling.scaleFor`).
+- **Ausklang im Kern (Regel 6 und 9):** Statt `tailMs(muted)` liefert der Adapter nur `gongTailMs()`, die Dauer eines hörbaren Gongs. Ob der End-Gong klingt (`Breath.finishGong`, Stummschalter, Fokusverlust), entscheidet der Kern beim Ende und legt es als `tailMs` in `Finishing`/`Finished` (0 = keiner); daran hängen Start-Gong der Stille, Fokus bis zum Ausklang (`audioIntent`) und Freigabe des Halters (B12).
+- **`EndReason`** hat nur `NATURAL` und `USER`: Ersetzen, Verwerfen und Fehler schreiben nach der Logbuch-Regel und führen ohne Ende-Screen nach `Idle`, ein `Finishing` dafür gibt es nicht.
+- **Bilanz = Logbuch-Zeit:** Stille unter einer Minute nach dem Atmen geht weder ins Logbuch noch in `Finished.activeMs`/`silenceMs`.
+- **Tonverlust (Entscheidung 2026-12-01):** `Active.soundLoss` sagt, warum gerade nichts klingt – `FOCUS` (andere App), `UNPLUGGED` (Kopfhörer abgezogen, stumm), `MUTED` (Stummschalter); Unfreiwilliges geht vor. Die v3-Oberfläche macht daraus einen spürbaren Hinweis; ob der Lauf überhaupt Ton hätte, weiß sie aus den Einstellungen.
+- **Thread-Vertrag:** Der Kern ist nicht synchronisiert. Alle öffentlichen Aufrufe kommen auf dem einen Thread des übergebenen Dispatchers (App: `Dispatchers.Main.immediate`, Test: `StandardTestDispatcher`). Der erste Aufruf legt den Thread fest; jeder Aufruf und jeder Takt von einem anderen Thread wirft `IllegalStateException`.
 - **Zeit:** Phasenenden, Restzeit und Gongs hängen an der aktiven Zeit des Laufs; Takt der Stille 200 ms statt 33 ms (ZT-19).
 - **Ende durch die Person:** mit Eintrag (ab einer Minute bzw. nach fertigem Atem-Segment) Ende-Screen `Finished(USER)` mit dem End-Gong des laufenden Segments, sonst `Idle` – für beide Segmentarten gleich (ZT-05; ob es so bleibt, entscheidet E-6).
 - **`audioIntent`** nimmt zusätzlich `AudioCapabilities` (Stimme bereit, Welle möglich), damit die Adapter auch dort nichts entscheiden; dazu `EngineState.keepsScreenOn` (B10).
-- **`CheckpointPort`** ist ein optionaler Parameter; ohne ihn (Stand bis E-9) speichert der Kern nichts. B5, B6 und B13 liegen bei den Adaptern, die mit der Umschaltung entstehen.
+- **`CheckpointPort`** ist ein optionaler Parameter; ohne ihn (Stand bis E-9) speichert der Kern nichts. Zwischenstände laufen streng nacheinander; gelöscht wird erst, wenn der Eintrag geschrieben ist. Stirbt der Prozess genau zwischen Schreiben und Löschen, entsteht der Eintrag beim Nachtragen doppelt – offen bis E-9. B5, B6 und B13 liegen bei den Adaptern, die mit der Umschaltung entstehen.
 
