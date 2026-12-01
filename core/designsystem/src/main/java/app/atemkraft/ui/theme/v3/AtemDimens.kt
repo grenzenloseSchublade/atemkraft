@@ -1,0 +1,117 @@
+package app.atemkraft.ui.theme.v3
+
+import androidx.compose.ui.unit.dp
+
+/**
+ * Abstände und Größen des Designsystems „Atemraum“ (designsystem-v3 §3), Raster 4 dp. Die Tafeln
+ * zeichnen 390 px breit; 1 px der Tafel = 1 dp. Ein Größentoken je Leiste (LAYOUT-04).
+ */
+object AtemDimens {
+    /** Rand freier Elemente: Knopfleisten, Wahlen, Schicht. */
+    val ScreenPadding = 16.dp
+
+    /** Innenrand eines Bands, waagrecht. */
+    val BandPaddingH = 20.dp
+
+    /** Innenrand eines Bands, senkrecht. */
+    val BandPaddingV = 16.dp
+
+    /** Wahl ↔ Wahl, Titel → Meta, Icon ↔ Wort. */
+    val GapSmall = 8.dp
+
+    /** Kleinster Abstand: Zeichen ↔ Wort in einer Marke. */
+    val GapTiny = 4.dp
+
+    /** Element ↔ Element in einer Spalte außerhalb von Bändern. */
+    val ListGap = 12.dp
+
+    /** Block ↔ Block verschiedenen Typs. */
+    val SectionGap = 16.dp
+
+    /** Jede Tippfläche: Icon-Knopf, Wahl, Text-Link, Griff (A11Y-05). */
+    val MinTouchTarget = 48.dp
+
+    /** Kopfzeile. */
+    val HeaderHeight = 56.dp
+
+    /** Tippbares Band über die ganze Zeile, Lasche „Unter der Form“. */
+    val BandRowHeight = 64.dp
+
+    /** Knopf (sichtbar = Tippfläche). */
+    val ButtonHeight = 48.dp
+
+    /** Knopf über die volle Breite. */
+    val ButtonFullHeight = 56.dp
+
+    /** Innenrand eines Knopfs, waagrecht. */
+    val ButtonPaddingH = 20.dp
+
+    /** Innenrand einer Wahl, waagrecht. */
+    val ChoicePaddingH = 18.dp
+
+    /** Icon in einem 48-dp-Knopf. */
+    val IconDefault = 24.dp
+
+    /** Icon neben einer Beschriftung im Knopf. */
+    val IconInButton = 20.dp
+
+    /** Zeichen in der Statuszeile und vor der Warnzeile. */
+    val IconMark = 18.dp
+
+    /** Linie über dem Band, Trenner. */
+    val BorderThin = 1.dp
+
+    /** Rand von Knopf und Wahl. */
+    val BorderControl = 1.5.dp
+
+    /** Linie links am Lehre- und Warn-Abschnitt. */
+    val BorderLore = 3.dp
+
+    /** Griff der Schicht und der Lasche: Breite. */
+    val GripWidth = 40.dp
+
+    /** Griff der Schicht und der Lasche: Höhe. */
+    val GripHeight = 4.dp
+
+    /** Radius der Schicht oben (wie `extraLarge`). */
+    val SheetCornerRadius = 24.dp
+
+    /** Lesebreite: Inhalt auf breiten Fenstern höchstens so breit, mittig. */
+    val ContentMaxWidth = 600.dp
+
+    /** Rhythmuskurve in Listen: Breite. */
+    val RhythmLineWidth = 48.dp
+
+    /** Rhythmuskurve in Listen: Höhe. */
+    val RhythmLineHeight = 28.dp
+
+    /** Strich der Rhythmuskurve. */
+    val RhythmLineStroke = 1.5.dp
+
+    /** Zeichen „Tut mir gut“ ◉ als Listenmarke neben dem Namen. */
+    val MarkInList = 14.dp
+
+    /** Atemfigur als Ausschnitt der Bühne (Mini-Leiste): Breite. */
+    val FormExcerptWidth = 56.dp
+
+    /** Atemfigur als Ausschnitt der Bühne (Mini-Leiste): Höhe. */
+    val FormExcerptHeight = 32.dp
+
+    /** Atemfigur klein (5 : 4), etwa in der Einstellung „Atemfigur“: Breite; die Höhe folgt dem Verhältnis. */
+    val FormSmallWidth = 80.dp
+
+    /** Rand der Glut-Welle auf der Bühne. */
+    val FormRimStage = 2.5.dp
+
+    /** Rand der Glut-Welle klein und im Ausschnitt. */
+    val FormRimSmall = 2.dp
+
+    /** Gestrichelte Linie „ganz voll“: Strich. */
+    val FormFullLineStroke = 1.5.dp
+
+    /** Gestrichelte Linie „ganz voll“: Strich- und Lückenlänge. */
+    val FormDashOn = 4.dp
+
+    /** Gestrichelte Linie „ganz voll“: Lücke. */
+    val FormDashOff = 5.dp
+}

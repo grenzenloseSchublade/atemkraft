@@ -11,8 +11,8 @@ data class ThirdPartyComponent(val name: String, val license: String, val holder
  * Alles, was in der APK steckt: Gradle-Abhängigkeiten (`releaseRuntimeClasspath`) und die
  * Native-Bibliotheken aus dem sherpa-onnx-AAR (statisch gelinkte Teile laut Build-Skripten von
  * sherpa-onnx v1.13.6 und der dort geladenen Bibliotheken sowie Zeichenketten in
- * `libsherpa-onnx-jni.so`). Die Stimmen stehen im
- * Stimmen-Katalog (`VoiceCatalog`), nicht hier.
+ * `libsherpa-onnx-jni.so`), dazu die gebündelte Schrift der neuen Oberfläche (`:core:designsystem`).
+ * Die Stimmen stehen im Stimmen-Katalog (`VoiceCatalog`), nicht hier.
  */
 object ThirdParty {
     val components: List<ThirdPartyComponent> = listOf(
@@ -38,5 +38,6 @@ object ThirdParty {
         ThirdPartyComponent("Okio", "Apache-2.0", "Square"),
         ThirdPartyComponent("Guava ListenableFuture", "Apache-2.0", "Google"),
         ThirdPartyComponent("JSpecify", "Apache-2.0", "The JSpecify Authors"),
+        ThirdPartyComponent("Schrift Atkinson Hyperlegible 1.006", "OFL-1.1", "Braille Institute of America"),
     )
 }

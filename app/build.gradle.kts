@@ -279,6 +279,8 @@ dependencies {
     implementation(project(":core:content"))
     implementation(project(":core:data"))
     implementation(project(":core:playback"))
+    // Designsystem der neuen Oberfläche (Tokens, Schrift, Bausteine); genutzt nur hinter V3_UI.
+    implementation(project(":core:designsystem"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

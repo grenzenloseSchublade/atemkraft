@@ -1,12 +1,12 @@
 # Dateibaum für den Self-Test (check_style.fixture_tree): je Datei „=== pfad“, darunter der Inhalt.
-# Eine Binärdatei, die nicht in der Allowlist steht.
+# Eine Schrift, die nicht in der Allowlist steht: Schriften zählen wie Bibliotheken (SEC-SUP-02).
 === gradle/wrapper/gradle-wrapper.properties
 distributionSha256Sum=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 === config/security/binaries.allow
 app/debug.keystore
 === app/debug.keystore
 x
+=== core/designsystem/src/main/res/font/fremd.ttf
+x
 === docs/SECURITY.md
 # Sicherheit
-=== libs/fremd.jar
-x

@@ -1,8 +1,15 @@
 # Eingecheckte Binärdateien (docs/SECURITY.md SEC-SUP-02, SEC-REPO-01), geprüft von sec-pinned-inputs.
-# <pfad> [sha256] – „sha256“: daneben liegt <pfad>.sha256, und derselbe Hash steht im
-# Herkunftsnachweis von SECURITY.md. Eine neue Zeile nur mit Herkunft und Grund im selben Commit.
+# <pfad> [sha256 [prüfsummen-datei]] – „sha256“: daneben liegt <pfad>.sha256 (oder die Datei im dritten Feld),
+# und derselbe Hash steht im Herkunftsnachweis von SECURITY.md. Eine neue Zeile nur mit Herkunft und Grund im selben Commit.
 # Bibliotheken kommen nicht als Datei ins Repo, sondern aus einem Repository mit Prüfsumme in
 # gradle/verification-metadata.xml (sherpa-onnx von JitPack, seit 2026-10-24).
 gradle/wrapper/gradle-wrapper.jar sha256
 # Öffentlicher Debug-Keystore (Passwort „android“); signiert nie ein verteiltes Artefakt (SEC-BUILD-01).
 app/debug.keystore
+# Schrift Atkinson Hyperlegible (OFL 1.1, Braille Institute), unverändert aus googlefonts/atkinson-hyperlegible
+# (Commit 1cb3116, 2021-04-30), Herkunft in SECURITY.md. aapt nimmt in res/font nur Schriften an: Die Prüfsumme
+# liegt deshalb unter core/designsystem/font-sha256/ (drittes Feld) und zeigt von dort auf die Schrift.
+core/designsystem/src/main/res/font/atkinson_hyperlegible_regular.ttf sha256 core/designsystem/font-sha256/atkinson_hyperlegible_regular.ttf.sha256
+core/designsystem/src/main/res/font/atkinson_hyperlegible_bold.ttf sha256 core/designsystem/font-sha256/atkinson_hyperlegible_bold.ttf.sha256
+core/designsystem/src/main/res/font/atkinson_hyperlegible_italic.ttf sha256 core/designsystem/font-sha256/atkinson_hyperlegible_italic.ttf.sha256
+core/designsystem/src/main/res/font/atkinson_hyperlegible_bold_italic.ttf sha256 core/designsystem/font-sha256/atkinson_hyperlegible_bold_italic.ttf.sha256

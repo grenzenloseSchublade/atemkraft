@@ -1,0 +1,193 @@
+package app.atemkraft.ui.components.v3
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import app.atemkraft.ui.theme.v3.AtemColors
+import app.atemkraft.ui.theme.v3.AtemDimens
+
+/** Titelzeile eines Bands oder einer Schicht (Anatomie wie `CardHeader`, Gate `ANATOMIE`). */
+const val BAND_HEADER_TAG = "anatomie-bandkopf"
+
+/** Titel in einer Band-Titelzeile. */
+const val BAND_TITLE_TAG = "anatomie-bandtitel"
+
+/** Aktionen am Ende einer Band-Titelzeile (Glyph bündig, mittig auf der ersten Titelzeile). */
+const val BAND_ACTIONS_TAG = "anatomie-bandaktionen"
+
+/** Nicht klickbares Zeichen am Ende einer Band-Titelzeile (Chevron). */
+const val BAND_INDICATOR_TAG = "anatomie-bandzeichen"
+
+/**
+ * Band (designsystem-v3 §4, Tafel `.rn-band`): volle Breite statt Karte, oben eine Linie
+ * [AtemColors.Line], Innenrand 20 × 16, Inhalt mit `GapSmall` untereinander; mit [filled] auf
+ * [AtemColors.Surface1]. Bänder stoßen ohne Abstand aneinander. Aktionen nur auf der Titelzeile
+ * ([BandHeader]); ein Band, das als Ganzes woandershin führt, ist eine [BandRow].
+ */
+@Composable
+fun Band(
+    modifier: Modifier = Modifier,
+    filled: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(if (filled) AtemColors.Surface1 else Color.Transparent)
+            .topLine()
+            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.BandPaddingV),
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        content = content,
+    )
+}
+
+/**
+ * Titelzeile eines Bands: [title] `titleMedium` in [AtemColors.Text] (Köpfe ohne Farbe, FARBE-07)
+ * als Überschrift, am Ende höchstens zwei Icon-Knöpfe ([actions], z. B. ◉ und ✎). Die Knöpfe stehen
+ * mit dem Glyph bündig an der Inhaltskante und mittig auf der ersten Titelzeile; ihre 48-dp-Tippfläche
+ * ragt ins Polster, das Band wird durch Aktionen nicht höher. Darunter läuft der Inhalt in voller
+ * Breite. Test-Tags für das Gate `ANATOMIE`.
+ */
+@Composable
+fun BandHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    TitleRow(title = title, style = MaterialTheme.typography.titleMedium, modifier = modifier, actions = actions)
+}
+
+/**
+ * Tippbares Band über die ganze Zeile (Tafel `a.rn-band-a`): mindestens [AtemDimens.BandRowHeight]
+ * hoch, Titel `titleMedium`, darunter optional [meta] (`bodyMedium`, [AtemColors.Text2]), vorn
+ * optional [leading] (etwa die [RhythmLine] einer Übung; ab Schrift 1,5 entfällt sie, damit der Name
+ * ganz bleibt – wie die Kurve der Übungszeile in 2.11), am Ende der Chevron in [AtemColors.Text3]
+ * auf der Mitte der ersten Titelzeile. Ein Fokus-Stopp mit Rolle Button; Titel und Meta bilden den
+ * Namen, [onClickLabel] sagt, wohin es geht.
+ */
+@Composable
+fun BandRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    meta: String? = null,
+    onClickLabel: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    val titleStyle = MaterialTheme.typography.titleMedium
+    val titleLine = rememberLineHeight(titleStyle)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = AtemDimens.BandRowHeight)
+            .topLine()
+            .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.BandPaddingV),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().testTag(BAND_HEADER_TAG),
+            horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+            verticalAlignment = Alignment.Top,
+        ) {
+            if (leading != null && LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE) {
+                Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { leading() }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                Text(title, style = titleStyle, color = AtemColors.Text, modifier = Modifier.testTag(BAND_TITLE_TAG))
+                if (meta != null) Text(meta, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+            }
+            Box(Modifier.size(AtemDimens.IconDefault, titleLine).testTag(BAND_INDICATOR_TAG), contentAlignment = Alignment.Center) {
+                Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3) // dekorativ: den Namen trägt die Zeile
+            }
+        }
+    }
+}
+
+/** Ab dieser Schriftgröße steht vor einer [BandRow] nichts mehr: Der Platz gehört dem Namen. */
+private const val LEADING_MAX_FONT_SCALE = 1.5f
+
+/** Titelzeile mit Aktionen, gemeinsam für [BandHeader] und den Kopf der [AtemSheet]. */
+@Composable
+internal fun TitleRow(
+    title: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val titleLine = rememberLineHeight(style)
+    Row(
+        modifier = modifier.fillMaxWidth().testTag(BAND_HEADER_TAG),
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = title,
+            style = style,
+            color = AtemColors.Text,
+            modifier = Modifier
+                .weight(1f)
+                .testTag(BAND_TITLE_TAG)
+                .semantics { heading() },
+        )
+        if (actions != null) {
+            Row(
+                modifier = Modifier
+                    .aroundFirstLine(titleLine)
+                    .testTag(BAND_ACTIONS_TAG),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        }
+    }
+}
+
+/** Linie [AtemColors.Line] oben über die ganze Breite (dekorativ, ohne Semantik). */
+internal fun Modifier.topLine(): Modifier = drawBehind {
+    val stroke = AtemDimens.BorderThin.toPx()
+    drawLine(AtemColors.Line, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), stroke)
+}
+
+/** Höhe einer Textzeile in [style] bei der aktuellen Schriftgröße (nichtlinear wie das Layout). */
+@Composable
+internal fun rememberLineHeight(style: TextStyle): Dp = with(LocalDensity.current) { style.lineHeight.toDp() }
+
+/**
+ * Stellt Icon-Knöpfe mit ihrer Mitte auf die Mitte der ersten Titelzeile ([line] hoch) und ihren
+ * Glyph bündig an die Inhaltskante: Gemeldet wird nur die Zeilenhöhe und die Breite ohne den
+ * unsichtbaren Rand am Ende; die 48-dp-Tippfläche ragt darüber hinaus (A11Y-05 bleibt).
+ */
+private fun Modifier.aroundFirstLine(line: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0))
+    val overhang = ((AtemDimens.MinTouchTarget - AtemDimens.IconDefault) / 2).roundToPx()
+    val height = line.roundToPx()
+    layout((placeable.width - overhang).coerceAtLeast(0), height) {
+        placeable.placeRelative(0, (height - placeable.height) / 2)
+    }
+}

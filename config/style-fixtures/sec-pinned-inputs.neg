@@ -1,10 +1,17 @@
 # Dateibaum für den Self-Test (check_style.fixture_tree): je Datei „=== pfad“, darunter der Inhalt.
-# Wrapper gepinnt, jede Binärdatei in der Allowlist.
+# Wrapper gepinnt, jede Binärdatei in der Allowlist; die Schrift in res/font mit Prüfsumme außerhalb
+# von res/ (drittes Feld der Allowlist), deren Hash im Herkunftsnachweis steht.
 === gradle/wrapper/gradle-wrapper.properties
 distributionSha256Sum=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 === config/security/binaries.allow
 app/debug.keystore
+core/designsystem/src/main/res/font/schrift.ttf sha256 core/designsystem/font-sha256/schrift.ttf.sha256
 === app/debug.keystore
 x
+=== core/designsystem/src/main/res/font/schrift.ttf
+x
+=== core/designsystem/font-sha256/schrift.ttf.sha256
+2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881  ../src/main/res/font/schrift.ttf
 === docs/SECURITY.md
 # Sicherheit
+| `core/designsystem/src/main/res/font/schrift.ttf` | `2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881` |

@@ -1,0 +1,150 @@
+package app.atemkraft.ui.components.v3
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import app.atemkraft.domain.BreathRhythm
+import app.atemkraft.ui.theme.v3.AtemColors
+import app.atemkraft.ui.theme.v3.AtemDimens
+
+/**
+ * Zeichen „Tut mir gut“ ◉ (Tafel `.rn-tmg`): Ring und Punkt als Linien-Icon, kein Glanz, kein
+ * Verlauf. [marked] färbt es Glut, sonst [AtemColors.Text2] (etwa in der Raum-Zeile „Tut mir gut ·
+ * 3 gemerkt“). Mit [inList] die kleine Listenmarke neben einem Namen (14 dp, immer Glut). Rein
+ * zeichnend: Die Bedeutung steht im Namen der Zeile („…, Tut mir gut“); als Knopf → [TutMirGutToggle].
+ */
+@Composable
+fun TutMirGutMark(
+    modifier: Modifier = Modifier,
+    marked: Boolean = false,
+    inList: Boolean = false,
+) {
+    Icon(
+        imageVector = if (inList) AtemIcons.TutMirGutSmall else AtemIcons.TutMirGut,
+        contentDescription = null, // dekorativ: die Zeile nennt „Tut mir gut“
+        tint = if (marked || inList) AtemColors.Ember else AtemColors.Text2,
+        modifier = modifier.size(if (inList) AtemDimens.MarkInList else AtemDimens.IconDefault),
+    )
+}
+
+/**
+ * Warnzeile (Tafel `.rn-warn-zeile`): Zeichen (Dreieck mit !) und ein ganzer Satz in
+ * [AtemColors.Caution], `labelMedium`; Farbe nie allein, nie Glut. Der Satz bricht zwischen Wörtern
+ * um, das Zeichen steht auf der ersten Zeile. Mit [onClick] führt die Zeile weiter (zu „Hinweise &
+ * Sicherheit“) und ist mindestens 48 dp hoch.
+ */
+@Composable
+fun CautionLine(
+    text: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val style = MaterialTheme.typography.labelMedium
+    val line = rememberLineHeight(style)
+    val action = if (onClick != null) {
+        Modifier
+            .heightIn(min = AtemDimens.MinTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.semantics(mergeDescendants = true) {}
+    }
+    Box(modifier = modifier.then(action), contentAlignment = Alignment.CenterStart) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall), verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(AtemDimens.IconInButton, line), contentAlignment = Alignment.Center) {
+                Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution) // dekorativ: der Satz trägt die Warnung
+            }
+            Text(text, style = style, color = AtemColors.Caution)
+        }
+    }
+}
+
+/**
+ * Rhythmuskurve (Tafel `svg.rn-rk`): statt der Atemfigur in Listen ein Atemzug aus den echten Werten
+ * ([rhythm]), 48 × 28 dp, Strich [AtemColors.Text2] 1,5 dp, runde Enden, keine Füllung, kein Glut
+ * (KOMP-04). Oben = eingeatmet, unten = ausgeatmet, die Breite ist ein Atemzug. Ohne Halten weich
+ * (waagrechte Tangenten in der Mitte jeder Phase), mit Halten gerade Linien und Halten waagrecht –
+ * so wie die Pfade in RN-NOTIZEN. Rein zeichnend, ohne Semantik; den Takt nennt der Text der Zeile.
+ */
+@Composable
+fun RhythmLine(rhythm: BreathRhythm, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(AtemDimens.RhythmLineWidth, AtemDimens.RhythmLineHeight)) {
+        val u = size.width / RHYTHM_W
+        val path = rhythmPath(
+            rhythm = rhythm,
+            left = RHYTHM_LEFT * u,
+            right = RHYTHM_RIGHT * u,
+            empty = RHYTHM_EMPTY * u,
+            full = RHYTHM_FULL * u,
+            smooth = rhythm.steps.none { it.hold },
+        )
+        drawPath(path, AtemColors.Text2, style = Stroke(AtemDimens.RhythmLineStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Rhythmuskurve der Stille (Tafel RN-44): eine flache Linie in derselben Größe wie [RhythmLine]. */
+@Composable
+fun StillnessLine(modifier: Modifier = Modifier) {
+    Canvas(modifier.size(AtemDimens.RhythmLineWidth, AtemDimens.RhythmLineHeight)) {
+        val u = size.width / RHYTHM_W
+        drawLine(
+            color = AtemColors.Text2,
+            start = Offset(RHYTHM_LEFT * u, STILLNESS_Y * u),
+            end = Offset(RHYTHM_RIGHT * u, STILLNESS_Y * u),
+            strokeWidth = AtemDimens.RhythmLineStroke.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/**
+ * Pfad eines Atemzugs in einem Rechteck: x von [left] bis [right] über die Zeit, y von [empty]
+ * (leer) bis [full] (voll). [smooth]: jede Phase als Bogen mit waagrechten Tangenten in ihrer Mitte;
+ * sonst gerade Linien. Gemeinsam für [RhythmLine] und die Kurve mit Stift ([BreathForm]).
+ */
+internal fun rhythmPath(rhythm: BreathRhythm, left: Float, right: Float, empty: Float, full: Float, smooth: Boolean): Path {
+    val cycle = rhythm.cycleMillis.coerceAtLeast(1L).toFloat()
+    fun x(millis: Long) = left + (right - left) * millis / cycle
+    fun y(level: Float) = empty + (full - empty) * level
+    val path = Path()
+    var t = 0L
+    rhythm.steps.forEachIndexed { i, step ->
+        val x0 = x(t)
+        val y0 = y(step.level.from)
+        t += step.millis
+        val x1 = x(t)
+        val y1 = y(step.level.to)
+        if (i == 0) path.moveTo(x0, y0)
+        if (smooth && y0 != y1) {
+            val mid = (x0 + x1) / 2
+            path.cubicTo(mid, y0, mid, y1, x1, y1)
+        } else {
+            path.lineTo(x1, y1)
+        }
+    }
+    return path
+}
+
+// Maße der Rhythmuskurve im Raster der Tafel (viewBox 48 × 28): x 3…45, voll oben 5, leer unten 23.
+private const val RHYTHM_W = 48f
+private const val RHYTHM_LEFT = 3f
+private const val RHYTHM_RIGHT = 45f
+private const val RHYTHM_FULL = 5f
+private const val RHYTHM_EMPTY = 23f
+private const val STILLNESS_Y = 18.5f

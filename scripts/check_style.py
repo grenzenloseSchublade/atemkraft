@@ -626,27 +626,37 @@ def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def sha256_target(path: str) -> Path | None:
+    """Datei, die eine .sha256-Datei (`<hash>  <name>`, wie `sha256sum`) beschreibt, relativ zu ihrem Ordner."""
+    entry = read(path).split()
+    return ((ROOT / path).parent / entry[1].lstrip("*")).resolve() if len(entry) >= 2 else None
+
+
 def sec_pinned_inputs(_: Check) -> dict[str, list[int]]:
-    """SEC-SUP-02, SEC-REPO-01: Wrapper gepinnt; Binärdateien nur laut Allowlist, mit gültiger
-    .sha256-Datei und demselben Hash im Herkunftsnachweis von SECURITY.md; ebenso jede in
-    gradle/verification-metadata.xml gepinnte Bibliothek (AAR/JAR)."""
+    """SEC-SUP-02, SEC-REPO-01: Wrapper gepinnt; Binärdateien (auch Schriften) nur laut Allowlist, mit
+    gültiger .sha256-Datei und demselben Hash im Herkunftsnachweis von SECURITY.md; ebenso jede in
+    gradle/verification-metadata.xml gepinnte Bibliothek (AAR/JAR). Die .sha256-Datei liegt neben der
+    Binärdatei oder, wo das nicht geht (aapt nimmt in res/font nur Schriften an), an dem Pfad im
+    dritten Feld der Allowlist und zeigt von dort auf die Binärdatei."""
     hits: dict[str, list[int]] = {}
     wrapper = "gradle/wrapper/gradle-wrapper.properties"
     if not re.search(r"^distributionSha256Sum=[0-9a-f]{64}$", read(wrapper), re.M):
         hits[wrapper] = [0]
-    allow: dict[str, bool] = {}
+    allow: dict[str, tuple[bool, str]] = {}
     for line in read(BINARIES_ALLOW).splitlines():
         if line.strip() and not line.startswith("#"):
             parts = line.split()
-            allow[parts[0]] = "sha256" in parts[1:]
-    binaries = files_for(["*." + ext for ext in ("aar", "jar", "so", "dex", "jks", "keystore", "p12", "apk", "aab")], [])
+            allow[parts[0]] = ("sha256" in parts[1:2], parts[2] if len(parts) >= 3 else parts[0] + ".sha256")
+    exts = ("aar", "jar", "so", "dex", "jks", "keystore", "p12", "apk", "aab", "ttf", "otf")
+    binaries = files_for(["*." + ext for ext in exts], [])
     security = read("docs/SECURITY.md")
     for f in binaries:
-        if f not in allow or (allow[f] and not (ROOT / (f + ".sha256")).is_file()):
+        pinned, pin = allow.get(f, (False, ""))
+        if f not in allow or (pinned and ((ROOT / pin).is_file() is False or sha256_target(pin) != (ROOT / f).resolve())):
             hits[f] = [0]
     for f in files_for(["*.sha256"], []):
         entry = read(f).split()
-        target = (ROOT / f).parent / entry[1].lstrip("*") if len(entry) >= 2 else None
+        target = sha256_target(f)
         if target is None or not target.is_file() or sha256_of(target) != entry[0] or f"`{entry[0]}`" not in security:
             hits[f] = [0]
     metadata = "gradle/verification-metadata.xml"
@@ -786,10 +796,10 @@ CHECKS: list[Check] = [
     # Layout-Grammatik (§4.5): Overlays nur in der Titelzeile einer Karte (CardHeader).
     Check("anatomy-overlay", "KOMP-02", src("ui/*.kt"), [r"\.align\(\s*Alignment\.(TopEnd|TopStart|BottomEnd|BottomStart)\s*\)"],
           exclude=src("ui/components/CardHeader.kt")),
-    # Bottom Sheet (MUSTER-11): Gerüst nur über AppBottomSheet, damit die Anatomie an einer Stelle lebt;
+    # Bottom Sheet (MUSTER-11): Gerüst nur über AppBottomSheet (v3: AtemSheet), damit die Anatomie an einer Stelle lebt;
     # auch der Zustand – geschlossen vor einer Aktion wird nur über AppBottomSheetScope.closeThen.
     Check("sheet-direct", "MUSTER-11", src("ui/*.kt"), [r"(?<![\w.])ModalBottomSheet\(", r"(?<![\w.])rememberModalBottomSheetState\("],
-          exclude=src("ui/components/AppBottomSheet.kt"), skip_imports=True),
+          exclude=src("ui/components/AppBottomSheet.kt", "ui/components/v3/AtemSheet.kt"), skip_imports=True),
     Check("catalog-sync", "KOMP-01", src("ui/components/*.kt"), custom=catalog_sync, fixture=catalog_fixture),
     # Doku-Lint (§0): Regelzellen (dritte Spalte jeder Zeile mit ID) höchstens 400 Zeichen; Spezifikation und
     # Historie wandern aus. Ein maskiertes `\|` gehört zur Zelle und beendet den Treffer nicht.

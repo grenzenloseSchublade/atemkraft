@@ -1,0 +1,107 @@
+package app.atemkraft.ui.components.v3
+
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import app.atemkraft.core.designsystem.R
+import app.atemkraft.ui.theme.v3.AtemColors
+import app.atemkraft.ui.theme.v3.AtemDimens
+
+/**
+ * Kopfzeile einer Seite (Tafel `.rn-kopf`): 56 dp, links Zurück ([onBack], Name [backDescription],
+ * etwa „Zurück zu Wissen“), Titel `titleLarge` in [AtemColors.Text] als Überschrift, rechts höchstens
+ * eine Icon-Aktion ([action]). Ein langer Titel läuft einmal als Laufschrift durch, statt umzubrechen;
+ * bei „Bewegung reduzieren“ bricht er stattdessen zwischen Wörtern um – nie gekürzt. Die Zeile ist
+ * ein Bereich mit `paneTitle` = Titel: TalkBack sagt den Seitenwechsel an (A11Y-07).
+ */
+@Composable
+fun PageHeader(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    backDescription: String = stringResource(R.string.v3_back),
+    action: (@Composable () -> Unit)? = null,
+) {
+    val reduceMotion = rememberReduceMotion()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = AtemDimens.HeaderHeight)
+            .padding(horizontal = AtemDimens.GapTiny)
+            .semantics { paneTitle = title },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+    ) {
+        AtemIconButton(icon = AtemIcons.Back, contentDescription = backDescription, onClick = onBack)
+        val titleModifier = Modifier
+            .weight(1f)
+            .padding(horizontal = AtemDimens.GapSmall)
+            .semantics { heading() }
+        if (reduceMotion) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = titleModifier)
+        } else {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = AtemColors.Text,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = titleModifier.basicMarquee(iterations = 1),
+            )
+        }
+        action?.invoke()
+    }
+}
+
+/**
+ * Kopf des Raums (Tafel `.raum-kopf`): 56 dp, links die Marke „atemkraft“ in [AtemColors.Text3],
+ * rechts „Mehr“ als Symbol und Wort ([onMore], öffnet die Schicht Mehr). Bereich mit `paneTitle`
+ * „Atemraum“; die Überschrift des Raums ist der Gruß darunter, nicht die Marke.
+ */
+@Composable
+fun RaumHeader(onMore: () -> Unit, modifier: Modifier = Modifier) {
+    val pane = stringResource(R.string.v3_raum_pane)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = AtemDimens.HeaderHeight)
+            .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.GapSmall)
+            .semantics { paneTitle = pane },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(stringResource(R.string.v3_brand), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text3)
+        Row(
+            modifier = Modifier
+                .heightIn(min = AtemDimens.MinTouchTarget)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.v3_more_action), onClick = onMore)
+                .padding(horizontal = AtemDimens.ListGap),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        ) {
+            Icon(AtemIcons.More, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
+            Text(stringResource(R.string.v3_more), style = MaterialTheme.typography.labelLarge, color = AtemColors.Text2)
+        }
+    }
+}

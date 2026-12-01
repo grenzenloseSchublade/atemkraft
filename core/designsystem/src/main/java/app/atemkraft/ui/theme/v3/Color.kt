@@ -1,0 +1,126 @@
+package app.atemkraft.ui.theme.v3
+
+import androidx.compose.ui.graphics.Color
+
+// Abweichung PRIN-01: Nacht und Glut statt Neon/Indigo (designsystem-v3 §1, Vorschau hinter V3_UI; Leitplanken v3 offen, E-2).
+// Abweichung PRIN-02: eine Glut-Fläche je Bildschirm statt einer Neon-Fläche (designsystem-v3 FARBE-04, E-2 offen).
+
+/**
+ * Farben des Designsystems „Atemraum“ (Look D, `docs/konzept/designsystem-v3.md` §1.1): ein dunkles Schema, **eine** Akzentfarbe (Glut), feste Textstufen statt Alpha. Die
+ * Kontrastwerte der Tabelle rechnet `ThemeV3ContrastTest` nach; ändert sich ein Wert hier, ändert
+ * sich die Tabelle im selben Commit.
+ */
+object AtemColors {
+    /** Grund jeder Seite (`background`, `surface`). */
+    val Night = Color(0xFF0C0A0E)
+
+    /** Grund beim Atmen und in der Stille, „Beim Atmen dunkel“ (`surfaceContainerLowest`, `scrim`). */
+    val Black = Color(0xFF050406)
+
+    /** Band mit Fläche, Schicht, Mini-Leiste, Lasche „Unter der Form“ (`surfaceContainer`). */
+    val Surface1 = Color(0xFF17141B)
+
+    /** Gewählte tonale Auswahl, Dialog (`surfaceContainerHigh`). */
+    val Surface2 = Color(0xFF211D26)
+
+    /** Linie über jedem Band, Trenner; dekorativ (`outlineVariant`). */
+    val Line = Color(0xFF3A3442)
+
+    /** Rand von Bedienelementen: sekundärer Knopf, ungewählte Wahl (`outline`, ≥ 3:1). */
+    val Edge = Color(0xFF746B7C)
+
+    /** Text, alle Köpfe (`onBackground`, `onSurface`). */
+    val Text = Color(0xFFF2ECE4)
+
+    /** Leiser Text, Metazeile, Icons im Kopf (`onSurfaceVariant`). */
+    val Text2 = Color(0xFFB8AFA6)
+
+    /** Leisester Text: Label, Statuszeile, Quelle, Griff, Chevron. */
+    val Text3 = Color(0xFF958C83)
+
+    /** Glut, die einzige Akzentfarbe: Hauptaktion, gewählte Wahl, Atemfigur, Fokusrahmen (`primary`). */
+    val Ember = Color(0xFFF5B27A)
+
+    /** Text und Icon auf Glut und auf Warnung (`onPrimary`, `onError`). */
+    val OnEmber = Color(0xFF1A0F08)
+
+    /** Warnung und Fehler, nie Glut, immer Zeichen und Wort (`error`, entschieden 2026-12-01). */
+    val Caution = Color(0xFFFF6B8B)
+
+    /** Studienlage „gut belegt“ (drei Punkte). */
+    val EvidenceGood = Color(0xFF8EDBAE)
+
+    /** Studienlage „in Studien geprüft“ (zwei Punkte). */
+    val EvidenceTested = Color(0xFF9DC7F5)
+
+    /** Studienlage „kaum untersucht“ (ein Punkt). */
+    val EvidenceLittle = Color(0xFFD8CBB4)
+
+    /** Yoga-Lehre und Energetik, nur mit Raute, nie Studienfarbe. */
+    val Lore = Color(0xFFD9B8F2)
+
+    /** Atemfigur in der Stille (entsättigt). */
+    val Still = Color(0xFFC9BFB4)
+
+    // Figur-Töne: nur im Lichtkiesel und im Lichtpunkt der Kurve, ohne Bedeutung und ohne Kontrastpflicht.
+
+    /** Hellster Ton des Lichtkiesels und Lichtpunkt der Kurve mit Stift. */
+    val FigureLight = Color(0xFFFFEEDD) // dekorativ: Atemfigur
+
+    /** Kern des Lichtkiesels, Mitte des Verlaufs. */
+    val FigureCoreMid = Color(0xFFF7BC8A) // dekorativ: Atemfigur
+
+    /** Kern des Lichtkiesels, Rand des Verlaufs. */
+    val FigureCoreEdge = Color(0xFFD98A5C) // dekorativ: Atemfigur
+
+    /** Mittlerer Kiesel, Mitte des Verlaufs. */
+    val FigureMantleMid = Color(0xFFC47A52) // dekorativ: Atemfigur
+
+    /** Mittlerer Kiesel, Rand des Verlaufs. */
+    val FigureMantleEdge = Color(0xFF5A3222) // dekorativ: Atemfigur
+}
+
+/**
+ * Die einzigen Alpha-Werte (FARBE-02 v3): Scrim, Lehre-Schicht und die Atemfigur. Text trägt nie
+ * Alpha; dafür gibt es die Stufen [AtemColors.Text], [AtemColors.Text2], [AtemColors.Text3].
+ */
+object AtemAlpha {
+    /** Scrim unter einer Schicht: Schwarz 0,66 über dem Raum. */
+    val Scrim = 0.66f
+
+    /** Lehre-Schicht im Körper (Lore über Nacht). */
+    val LoreLayer = 0.13f
+
+    /** Glut-Welle: Füllung innen am Rand (Verlauf 0 → [FormFillMid] → [FormFillRim]). */
+    val FormFillMid = 0.14f
+
+    /** Glut-Welle: Füllung direkt am Rand. */
+    val FormFillRim = 0.42f
+
+    /** Glut-Welle: Schein außen am Rand. */
+    val FormHalo = 0.18f
+
+    /** Gestrichelte Linie „ganz voll“. */
+    val FormFullLine = 0.35f
+
+    /** Glut-Welle in der Stille: Füllung halb. */
+    val FormStillFill = 0.5f
+
+    /** Lichtkiesel: Schein innen. */
+    val PebbleHaloInner = 0.34f
+
+    /** Lichtkiesel: Schein zur Mitte des Verlaufs. */
+    val PebbleHaloMid = 0.1f
+
+    /** Lichtkiesel: mittlerer Kiesel. */
+    val PebbleMantle = 0.75f
+
+    /** Kurve mit Stift: Spur des ganzen Atemzugs. */
+    val CurveTrack = 0.28f
+
+    /** Kurve mit Stift: Schein um den Lichtpunkt. */
+    val CurveDotHalo = 0.25f
+
+    /** Entsättigung der Figur in der Stille (Sättigung 0,25). */
+    val StillSaturation = 0.25f
+}

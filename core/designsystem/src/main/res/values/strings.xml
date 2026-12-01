@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte der Bausteine v3 (designsystem-v3.md, Tafeln RN-*): Namen für TalkBack und sichtbare Wörter. -->
+<resources>
+    <string name="v3_close">Schließen</string>
+    <string name="v3_back">Zurück</string>
+    <string name="v3_brand">atemkraft</string>
+    <string name="v3_raum_pane">Atemraum</string>
+    <string name="v3_more">Mehr</string>
+    <string name="v3_more_action">Meins, Wissen, Alle Übungen und Einstellungen öffnen</string>
+    <string name="v3_tut_mir_gut">Tut mir gut</string>
+    <string name="v3_marked">gemerkt</string>
+    <string name="v3_not_marked">nicht gemerkt</string>
+    <string name="v3_guidance">Führung: %1$s</string>
+</resources>

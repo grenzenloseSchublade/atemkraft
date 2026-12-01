@@ -469,6 +469,18 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         }) { MeditationTab(MeditationConfig(mode = MeditationMode.FREE, gongEveryMin = 15), gongIntervalMin = 15) }
     }
 
+    /** Bausteine v3 (STYLEGUIDE §5.3, `V3_UI`): alle Bausteine und die Atemfigur in einem hohen Bild ([V3BausteineScene]). */
+    @Test
+    fun v3Bausteine() {
+        snap("v3_bausteine") { V3BausteineScene() }
+    }
+
+    /** Schicht v3 offen („Mehr“, RN-12): eigenes Fenster in Gerätegröße ([setUp]), Aufnahme des ganzen Bildschirms. */
+    @Test
+    fun v3Schicht() {
+        snap("v3_schicht", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3SchichtScene() }
+    }
+
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */
     @Test
     fun patternEditorTemplates() {

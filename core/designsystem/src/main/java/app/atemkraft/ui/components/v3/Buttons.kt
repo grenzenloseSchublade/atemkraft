@@ -1,0 +1,175 @@
+package app.atemkraft.ui.components.v3
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import app.atemkraft.core.designsystem.R
+import app.atemkraft.ui.theme.v3.AtemColors
+import app.atemkraft.ui.theme.v3.AtemDimens
+
+/**
+ * Primärer Knopf (Tafel `.rn-btn-p`): Glut gefüllt, Text [AtemColors.OnEmber] `labelLarge`, Pille,
+ * mindestens 48 dp hoch; mit [full] über die ganze Breite und 56 dp (`.rn-voll`). **Höchstens einer
+ * je Bildschirm** und nie neben einer gewählten Glut-Wahl (FARBE-04 v3). [icon] steht vor dem Wort.
+ * Der Text bricht nur zwischen Wörtern um, nie im Wort.
+ */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    full: Boolean = false,
+    icon: ImageVector? = null,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.buttonSize(full),
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = AtemColors.Ember, contentColor = AtemColors.OnEmber),
+        contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
+    ) { ButtonContent(text, icon) }
+}
+
+/**
+ * Sekundärer Knopf (Tafel `.rn-btn-s`): Rand [AtemColors.Edge] 1,5 dp (≥ 3:1), Text [AtemColors.Text],
+ * sonst wie [PrimaryButton]. Für gleichrangige Aktionen neben oder unter dem primären Knopf.
+ */
+@Composable
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    full: Boolean = false,
+    icon: ImageVector? = null,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.buttonSize(full),
+        shape = CircleShape,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AtemColors.Text),
+        border = BorderStroke(AtemDimens.BorderControl, AtemColors.Edge),
+        contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
+    ) { ButtonContent(text, icon) }
+}
+
+/**
+ * Text-Link (Tafel `.rn-link`): 48 dp hoch, unterstrichen, [AtemColors.Text2], `bodyLarge`
+ * (Regular). Für leise Wege wie „Beenden“ oder „Alle Übungen“; nie die Hauptaktion.
+ */
+@Composable
+fun TextLink(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = AtemDimens.MinTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline),
+            color = AtemColors.Text2,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * Icon-Knopf (Tafel `.rn-ib`): 48 dp, Symbol 24 dp in [tint] ([AtemColors.Text2]), kein sichtbarer
+ * Kreis. Immer mit Namen ([contentDescription] am Symbol, ICON-02).
+ */
+@Composable
+fun AtemIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = AtemColors.Text2,
+) {
+    Box(
+        modifier = modifier
+            .size(AtemDimens.MinTouchTarget)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(AtemDimens.IconDefault))
+    }
+}
+
+/**
+ * Knopf „Tut mir gut“ ◉ (Tafel `button.rn-ib[aria-pressed]`): 48 dp, das Zeichen ([TutMirGutMark])
+ * gemerkt in Glut, sonst [AtemColors.Text2]. Name „Tut mir gut“, Zustand „gemerkt“/„nicht gemerkt“,
+ * Rolle Kontrollkästchen (A11Y-01).
+ */
+@Composable
+fun TutMirGutToggle(
+    marked: Boolean,
+    onMarkedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state = stringResource(if (marked) R.string.v3_marked else R.string.v3_not_marked)
+    Box(
+        modifier = modifier
+            .size(AtemDimens.MinTouchTarget)
+            .clip(CircleShape)
+            .toggleable(value = marked, role = Role.Checkbox, onValueChange = onMarkedChange)
+            .semantics { stateDescription = state },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            AtemIcons.TutMirGut,
+            contentDescription = stringResource(R.string.v3_tut_mir_gut),
+            tint = if (marked) AtemColors.Ember else AtemColors.Text2,
+            modifier = Modifier.size(AtemDimens.IconDefault),
+        )
+    }
+}
+
+private fun Modifier.buttonSize(full: Boolean): Modifier = if (full) {
+    fillMaxWidth().heightIn(min = AtemDimens.ButtonFullHeight)
+} else {
+    heightIn(min = AtemDimens.ButtonHeight)
+}
+
+@Composable
+private fun ButtonContent(text: String, icon: ImageVector?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
+            Spacer(Modifier.width(AtemDimens.GapSmall))
+        }
+        Text(text = text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+    }
+}

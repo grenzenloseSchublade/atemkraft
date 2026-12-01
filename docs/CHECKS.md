@@ -55,7 +55,7 @@ Erzeugt aus `scripts/check-style.sh --list` (`check-table` meldet Abweichungen; 
 | `head-color` | FARBE-07 | src/ui/*.kt ohne src/ui/components/SectionHeader.kt, src/ui/components/TextBlocks.kt, src/ui/components/CardHeader.kt, src/ui/components/ExpanderSection.kt, src/ui/components/NavCard.kt, src/ui/home/*.kt | MUSS |
 | `no-check-icon` | A11Y-03 | src/ui/*.kt | MUSS |
 | `anatomy-overlay` | KOMP-02 | src/ui/*.kt ohne src/ui/components/CardHeader.kt | MUSS |
-| `sheet-direct` | MUSTER-11 | src/ui/*.kt ohne src/ui/components/AppBottomSheet.kt | MUSS |
+| `sheet-direct` | MUSTER-11 | src/ui/*.kt ohne src/ui/components/AppBottomSheet.kt, src/ui/components/v3/AtemSheet.kt | MUSS |
 | `catalog-sync` | KOMP-01 | src/ui/components/*.kt | MUSS |
 | `rule-length` | §0 | docs/STYLEGUIDE.md, docs/SECURITY.md, docs/PROCESS.md, docs/BACKLOG.md | MUSS |
 | `check-table` | §13.3 | `docs/CHECKS.md` | MUSS |

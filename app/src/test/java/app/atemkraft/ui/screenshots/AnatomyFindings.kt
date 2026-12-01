@@ -13,6 +13,10 @@ import app.atemkraft.ui.components.TITLE_ROW_ACTIONS_TAG
 import app.atemkraft.ui.components.TITLE_ROW_INDICATOR_TAG
 import app.atemkraft.ui.components.TITLE_ROW_TAG
 import app.atemkraft.ui.components.TITLE_ROW_TITLE_TAG
+import app.atemkraft.ui.components.v3.BAND_ACTIONS_TAG
+import app.atemkraft.ui.components.v3.BAND_HEADER_TAG
+import app.atemkraft.ui.components.v3.BAND_INDICATOR_TAG
+import app.atemkraft.ui.components.v3.BAND_TITLE_TAG
 import app.atemkraft.ui.navigation.TAB_BAR_GRIP_TAG
 import app.atemkraft.ui.theme.Dimens
 import java.util.Locale
@@ -20,7 +24,8 @@ import kotlin.math.abs
 
 /**
  * Prüft die Layout-Grammatik (STYLEGUIDE §4.5) an jedem gerenderten Bild über die Test-Tags der
- * Bausteine (`CardHeader`, `SectionHeader`, `GroupLabel`, Steuerzeilen). Eine Prüfung über alle
+ * Bausteine (`CardHeader`, `SectionHeader`, `GroupLabel`, Steuerzeilen; v3: `BandHeader`, `BandRow`,
+ * Kopf der `AtemSheet` – ein Band gilt wie eine Karte, STYLEGUIDE §5.3). Eine Prüfung über alle
  * Szenen, kein Test je Karte. Jeder Befund `ANATOMIE` ist ein Testfehler:
  * - Glyph einer Aktion oder eines Zeichens nicht mittig auf der ersten Titelzeile (± 4 dp),
  * - Glyph nicht bündig mit der Inhaltskante (± 1 dp),
@@ -34,6 +39,12 @@ import kotlin.math.abs
  *   kann (Startleiste, „Anpassen ›“, Ende der Seite).
  */
 internal object AnatomyFindings {
+
+    /** Titelzeilen: Kartenkopf, Abschnittskopf, v3 Band-Titelzeile (auch Kopf der Schicht und `BandRow`). */
+    private val ROW_TAGS = setOf(CARD_HEADER_TAG, TITLE_ROW_TAG, BAND_HEADER_TAG)
+    private val TITLE_TAGS = setOf(TITLE_ROW_TITLE_TAG, BAND_TITLE_TAG)
+    private val ACTION_TAGS = setOf(TITLE_ROW_ACTIONS_TAG, BAND_ACTIONS_TAG)
+    private val INDICATOR_TAGS = setOf(TITLE_ROW_INDICATOR_TAG, BAND_INDICATOR_TAG)
 
     /** Toleranz der Glyph-Mitte zur Titelzeile, in dp. */
     private const val CENTER_TOLERANCE_DP = 4f
@@ -52,13 +63,13 @@ internal object AnatomyFindings {
             if (row.size.height < min) out += "ANATOMIE\t$screen\tSteuerzeile „${nameOf(row)}“ ${dp(row.size.height.toFloat())} dp hoch < 48"
         }
 
-        val rows = placed.filter { it.tag() == CARD_HEADER_TAG || it.tag() == TITLE_ROW_TAG }
+        val rows = placed.filter { it.tag() in ROW_TAGS }
         val allTexts = placed.filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }
         rows.forEach { row ->
             val where = "$screen\t${nameOf(row)}"
-            val inCard = row.tag() == CARD_HEADER_TAG
+            val inCard = row.tag() == CARD_HEADER_TAG || row.tag() == BAND_HEADER_TAG
             val below = row.descendants().filter { it.layoutInfo.isPlaced }.toList()
-            val title = below.firstOrNull { it.tag() == TITLE_ROW_TITLE_TAG }
+            val title = below.firstOrNull { it.tag() in TITLE_TAGS }
             val titleText = title?.let { t -> (sequenceOf(t) + t.descendants()).firstOrNull { it.config.contains(SemanticsActions.GetTextLayoutResult) } }
             if (title == null || titleText == null) {
                 out += "ANATOMIE\t$where\tTitelzeile ohne markierten Titel"
@@ -77,7 +88,7 @@ internal object AnatomyFindings {
             // dürfen oben ins Polster ragen.
             val nextTop = (rows + controlRows).map { it.positionInRoot.y }.filter { it > rowRect.top + density }.minOrNull() ?: Float.POSITIVE_INFINITY
             val window = Rect(rowRect.left, rowRect.top - Dimens.MinTouchTarget.value * density, rowRect.right, nextTop)
-            val end = below.firstOrNull { it.tag() == TITLE_ROW_ACTIONS_TAG } ?: below.firstOrNull { it.tag() == TITLE_ROW_INDICATOR_TAG }
+            val end = below.firstOrNull { it.tag() in ACTION_TAGS } ?: below.firstOrNull { it.tag() in INDICATOR_TAGS }
             if (end != null) {
                 val endNodes = end.descendants().filter { it.layoutInfo.isPlaced }.toList()
                 // Glyphen: Icons mit Namen; ein dekoratives Zeichen ohne Knoten vertritt seine Hülle.
@@ -106,7 +117,7 @@ internal object AnatomyFindings {
                 }
             }
             // Karte mit Aktionen: Mehrzeiliger Text unter der Titelzeile reicht bis zur Inhaltskante.
-            if (inCard && below.any { it.tag() == TITLE_ROW_ACTIONS_TAG }) {
+            if (inCard && below.any { it.tag() in ACTION_TAGS }) {
                 allTexts
                     .filter { it !in below && it.positionInRoot.y >= rowRect.bottom - density && it.positionInRoot.y < nextTop && it.rect().overlaps(window) }
                     .forEach { t ->

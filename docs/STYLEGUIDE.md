@@ -422,6 +422,22 @@ Auswahl für den Bau: welche Komponente wofür, was sie nicht ist (→ Alternati
 | KOMP-02 | MUSS | Klickbare Karten sind `Card(onClick)`, nie `Card(Modifier.clickable)`. Aktionen einer Karte stehen nur auf ihrer Titelzeile (`CardHeader`, §4.5): höchstens zwei, zerstörende außen, bestimmen nie die Kartenhöhe; ein `AppIconToggle` zeigt seinen Zustand gefüllt in `secondary`. | Ripple und Rolle stimmen; keine verschachtelten Ziele; eine Bausprache statt dreier Ausnahmen. | auto: `card-style`, `anatomy-overlay`, `ScreenshotTest` (`ANATOMIE`) |
 | KOMP-03 | MUSS | Karte: Default-Farbe, `shapes.medium`, `CardPadding`, Titel `titleMedium`, Text `bodySmall` nach §4.5 (Metazeile `BODY`, Kurztext `SECONDARY`); Rand (`accentBorder`) nur bei navigierenden Inhaltskarten. Trenner in Karten und Expandern nur `HorizontalDivider(color = DividerSubtle)`. Ausnahmen mit Marker `// Abweichung KOMP-03:`: Marken-Trenner über der Tab-Leiste, Bereichs-Trenner unter „Muster des Tages ›“. | Eine Trennlinie für alle Karten ([DECISIONS 2026-10-03](DECISIONS.md)). | auto: `card-style`; manuell: R-VISUAL |
 
+### <a id="bausteine-v3"></a>5.3 Bausteine v3 (Vorschau, hinter `V3_UI`)
+
+Die neue Oberfläche „Atemraum“ entsteht in `:core:designsystem` (Pakete `ui/theme/v3`, `ui/components/v3`) und läuft nur im Debug-Build hinter `BuildConfig.V3_UI`. Maße, Farben, Schrift und Anatomie regelt [designsystem-v3.md](konzept/designsystem-v3.md) (Entwurf); bis die Leitplanken v3 entschieden sind (E-2), gilt dieser Guide für die alte Oberfläche, und der Code von v3 trägt `// Abweichung PRIN-01/PRIN-02/TYPO-01`. Die Checks gelten für `ui/components/v3` wie für `ui/components`; Gerüst einer Schicht nur über `AtemSheet` (`sheet-direct`). Neue Seiten bekommen Szenen im `ScreenshotTest` (`v3_bausteine`, `v3_schicht`), `ANATOMIE` kennt die Band-Tags.
+
+| Baustein (Datei) | Wofür | A11y-Kern |
+|---|---|---|
+| `AtemColors` / `AtemAlpha` / `AtemTypography` / `AtkinsonHyperlegible` / `AtemDimens` / `AtemShapes` / `SheetShape` / `AtemMotion` / `AtemraumTheme` / `ChoiceSelection` / `ChoiceSelectionStyle` (`ui/theme/v3/`) | Tokens Look D (Nacht, Glut, eine Akzentfarbe, Textstufen ohne Alpha), Atkinson Hyperlegible auf den M3-Rollen (nie unter 15 sp), Abstände, Formen, Bewegung; `ChoiceSelectionStyle` ist die eine Stelle für E-11 (Glut oder tonal) | Kontrast `ThemeV3ContrastTest`, Glyphen `FontGlyphTest` |
+| `Band` / `BandHeader` / `BandRow` (`Band.kt`) | Band über die volle Breite statt Karte, Linie oben; Titelzeile mit höchstens zwei Aktionen; tippbare Zeile ≥ 64 dp mit Chevron | Titel `heading()`; `BandRow` ein Fokus-Stopp `Role.Button`; Tags für `ANATOMIE` |
+| `AtemSheet` / `AtemSheetScope` | Schicht von unten: Scrim 0,66, Griff als Knopf „Schließen“ und ✕, Titel, Inhalt scrollt, `closeThen` | `paneTitle`, Titel zuerst, Zurück schließt |
+| `PrimaryButton` / `SecondaryButton` / `TextLink` / `AtemIconButton` / `TutMirGutToggle` (`Buttons.kt`) | Glut-Knopf (höchstens einer je Bildschirm), Knopf mit Rand, leiser Text-Link, Icon-Knopf 48 dp, ◉ als Umschalter | Name am Wort bzw. am Symbol; ◉ `Role.Checkbox` mit Zustand |
+| `ChoiceRow` / `GuidanceStatusRow` / `GuidancePart` (`Choice.kt`) | Wort-Wahl, bricht zwischen Wörtern um, gewählt ohne Häkchen; Statuszeile der Führung (reine Anzeige) | `selectableGroup`, `Role.RadioButton`; Statuszeile ein Stopp „Führung: …“ |
+| `PageHeader` / `RaumHeader` (`Headers.kt`) | Kopfzeile 56 dp mit Zurück, Titel als Laufschrift, ≤ 1 Aktion; Kopf des Raums mit Marke und „Mehr“ | `paneTitle`, Titel `heading()` |
+| `TutMirGutMark` / `CautionLine` / `RhythmLine` / `StillnessLine` (`Marks.kt`) | Zeichen ◉, Warnzeile (Zeichen + Satz, nie Glut), Rhythmuskurve 48 × 28 statt der Figur in Listen, flache Linie der Stille | Zeichen und Kurven ohne Semantik, die Zeile trägt den Namen |
+| `BreathForm` / `BreathFormStyle` / `BreathFormSize` / `BreathFormState` / `rememberBreathLoop` / `formStateAt` (`BreathForm.kt`) | Atemfigur: Glut-Welle (Standard), Lichtkiesel, Kurve mit Stift; Bühne, klein, Ausschnitt; nur wo geatmet wird (KOMP-04 v3) | ohne Semantik (Phase sagt das Phasenwort); steht bei „Bewegung reduzieren“ |
+| `AtemIcons`, `rememberReduceMotion` / `rememberAssistanceActive` (`AtemIcons.kt`, `Assistance.kt`) | Linien-Symbole der Tafeln; Systemeinstellung „Animationen entfernen“; läuft eine Bedienhilfe | Symbole nur mit Namen oder Wort |
+
 ## <a id="muster"></a>6 Muster
 
 | ID | Stufe | Regel | Warum | Prüfung |
