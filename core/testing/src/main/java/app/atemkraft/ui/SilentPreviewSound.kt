@@ -6,7 +6,7 @@ import app.atemkraft.data.CueSettings
 import app.atemkraft.playback.PreviewSoundOutput
 
 /** Vorschau des Muster-Editors ohne Ton: Tests spielen sonst Töne über Robolectric. */
-internal object SilentPreviewSound : PreviewSoundOutput {
+object SilentPreviewSound : PreviewSoundOutput {
     override fun apply(settings: CueSettings) = Unit
 
     override fun cue(event: CueEvent) = Unit

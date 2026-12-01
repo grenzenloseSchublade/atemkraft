@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.toSize
  * eigene Pfad-Formen, `graphicsLayer { clip = true }` mit Block, Eingabefelder (ihr Text liegt
  * nicht am Ursprung des Knotens).
  */
-internal object TextClipFindings {
+object TextClipFindings {
     // Roboto: Ober-/Versalhöhe ≈ 0,73 em, Unterlänge ≈ 0,21 em; etwas Reserve nach außen.
     private const val INK_ASCENT = 0.75f
     private const val INK_DESCENT = 0.22f
