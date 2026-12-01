@@ -136,7 +136,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val MARKED_EXERCISES = stringSetPreferencesKey("marked_exercises") // Atemkreis „tut mir gut“
         val NOTIFICATION_ASKED = booleanPreferencesKey("notification_asked") // einmal gefragt (ab Android 13)
         val WELCOME_DISMISSED = booleanPreferencesKey("welcome_dismissed") // Willkommenskarte weggeklickt
-        val SHOW_STREAK = booleanPreferencesKey("show_streak") // „Serie zeigen“ (Tage in Folge), Standard an
+        val SHOW_STREAK = booleanPreferencesKey("show_streak") // „Serie zeigen“ (Tage in Folge), Standard aus (seit 2.12)
         val HISTORY_WEEKS_OPEN = booleanPreferencesKey("own_history_weeks_open") // Verlauf im Tab „Eigene“: vier Wochen statt einer
         val OWN_COLLECTION = stringPreferencesKey("own_collection") // Tab „Eigene“: gewählte Sammlung (Enum-Name)
         val FEELING_PROMPT = booleanPreferencesKey("feeling_prompt") // „Befinden am Ende fragen“; fehlt = noch nie angeboten
@@ -202,10 +202,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     /**
      * „Serie zeigen“ (Auswertung 2026-10-24): aus = Verlauf und Logbuch nennen keine „Tage in
-     * Folge“, nur Minuten und Sitzungen. Standard an; fehlt der Schlüssel, gilt der Standard – keine
-     * Migration nötig.
+     * Folge“, nur Minuten und Sitzungen. Standard aus seit 2.12 (AB-25, F-12: eine Serie ab Werk
+     * erzeugt Soll-Druck, Leitplanke 8); vorher an. Fehlt der Schlüssel, gilt der Standard – wer
+     * selbst gewählt hat, hat ihn gesetzt und behält seine Wahl, keine Migration nötig.
      */
-    val showStreak: Flow<Boolean> = data.map { it[Keys.SHOW_STREAK] ?: true }
+    val showStreak: Flow<Boolean> = data.map { it[Keys.SHOW_STREAK] ?: false }
 
     suspend fun setShowStreak(enabled: Boolean) {
         store.edit { it[Keys.SHOW_STREAK] = enabled }

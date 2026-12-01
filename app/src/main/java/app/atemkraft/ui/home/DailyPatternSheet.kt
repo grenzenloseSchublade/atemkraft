@@ -31,6 +31,7 @@ import app.atemkraft.ui.components.BreathMarkIcon
 import app.atemkraft.ui.components.NavCard
 import app.atemkraft.ui.components.PatternCard
 import app.atemkraft.ui.components.SectionHeader
+import app.atemkraft.ui.components.rememberArmedConfirm
 import app.atemkraft.ui.theme.Dimens
 import app.atemkraft.ui.theme.SECONDARY
 import app.atemkraft.ui.theme.Sizes
@@ -112,8 +113,9 @@ internal fun DailyPatternSheet(
 /**
  * Karte des generierten „Muster des Tages“ im Blatt: [PatternCard] mit zwei Aktionen auf der
  * Titelzeile (§4.5) – ↻ „Neu generieren“ ([onRegenerate], betrifft das Tagesmuster als Ganzes:
- * „gib mir ein anderes“) und der Atemkreis ◉ „In Eigene speichern“ (Speichern ↔ wieder entfernen),
- * beide in `onSurface` · `SECONDARY`, gespeichert gefüllt in `secondary`. Ohne Eyebrow: Der Titel
+ * „gib mir ein anderes“) und der Atemkreis ◉ „In Eigene speichern“ (Speichern mit einem Tipp,
+ * wieder entfernen zweistufig wie Löschen, MUSTER-05), beide in `onSurface` · `SECONDARY`,
+ * gespeichert gefüllt in `secondary`. Ohne Eyebrow: Der Titel
  * des Blatts sagt schon, was die Karte ist.
  *
  * Nach ↻ sagt TalkBack das neue Muster an (Eigentümer 2026-10-31, Recherche Blätter): Die Karte
@@ -150,13 +152,34 @@ private fun DailyPatternCard(
                 )
             }
             // Dasselbe Zeichen wie „Tut mir gut“: ◉ heißt „zu mir“ (Auswertung 2026-10-24, 3.2);
-            // gefüllt im Akzent = gespeichert (KOMP-02), erneutes Tippen nimmt es wieder heraus.
+            // gefüllt im Akzent = gespeichert (KOMP-02). Herausnehmen löscht das gespeicherte Muster
+            // samt Anpassungen, also zweistufig wie jedes Löschen (MUSTER-05, F-03): Der erste Tipp
+            // morpht ◉ in den Bestätigungszustand, erst der zweite nimmt es heraus. Wie
+            // ConfirmIconButton sagt eine eigene Live-Region den Bestätigungszustand an, und der
+            // Zustand heißt dann nicht mehr „gespeichert“, sondern „Löschen bestätigen“ (A11Y-04).
+            val confirm = rememberArmedConfirm()
+            val armed = saved && confirm.armed
             AppIconToggle(
                 checked = saved,
-                onCheckedChange = onSavedChange,
-                stateDescription = stringResource(if (saved) R.string.state_saved else R.string.state_not_saved),
+                onCheckedChange = { keep -> if (keep) onSavedChange(true) else confirm.tap { onSavedChange(false) } },
+                stateDescription = stringResource(
+                    when {
+                        armed -> R.string.state_delete_armed
+                        saved -> R.string.state_saved
+                        else -> R.string.state_not_saved
+                    },
+                ),
+                modifier = confirm.focusModifier.semantics { if (armed) liveRegion = LiveRegionMode.Polite },
             ) {
-                BreathMarkIcon(filled = saved, contentDescription = stringResource(R.string.cd_pattern_save))
+                if (armed) {
+                    Icon(
+                        painterResource(R.drawable.ic_delete_forever),
+                        contentDescription = stringResource(R.string.cd_delete_confirm, PatternTexts.savedDailyName(daily.spec)),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                } else {
+                    BreathMarkIcon(filled = saved, contentDescription = stringResource(R.string.cd_pattern_save))
+                }
             }
         }
     }

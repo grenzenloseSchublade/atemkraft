@@ -27,7 +27,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +59,6 @@ import app.atemkraft.ui.navigation.rememberTabBarAssistance
 import app.atemkraft.ui.navigation.rememberTabBarState
 import app.atemkraft.ui.navigation.switchTab
 import app.atemkraft.ui.navigation.tabOnStack
-import app.atemkraft.ui.navigation.tapTab
 import app.atemkraft.ui.settings.SettingsViewModel
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.Dimens
@@ -82,6 +83,13 @@ class MainActivity : ComponentActivity() {
                 AtemkraftApp(shortcut = shortcut)
             }
         }
+    }
+
+    override fun onDestroy() {
+        // Endgültig vorbei (Shortcut, Erinnerung mit CLEAR_TASK, Zurück auf der Startseite), nicht
+        // beim Drehen: Ein ungespeicherter Entwurf im Editor wird zur Nachfrage (F-01).
+        if (isFinishing) (application as AtemkraftApplication).container.editorDrafts.finished()
+        super.onDestroy()
     }
 }
 
@@ -108,6 +116,11 @@ private fun AtemkraftApp(
     // einem wiederhergestellten Stapel (Eigene › Editor, dann Meditation und zurück); ein erneuter
     // Tipp darauf führt zu seiner Startseite zurück (tapTab).
     val selectedTab = remember(navBackStackEntry) { navController.tabOnStack() }
+    // Re-Tap über einem ungespeicherten Entwurf: erst fragen (F-01); der Tab übersteht Drehen.
+    var leaveTab by rememberSaveable { mutableStateOf<TopTab?>(null) }
+    val onTabTap: (TopTab) -> Unit = { tab ->
+        if (navController.tapTabKeepingDraft(tab, selected = tab == selectedTab, container.editorDrafts)) leaveTab = tab
+    }
 
     // Tab-Leiste in der Tiefe: offen, wer von einem Tab kommt (E4, 2026-11-25); Griff oder Wischen
     // (Startleiste, Mini-Leiste, Band über den unteren Leisten, Griff) klappen sie ein und wieder auf,
@@ -178,7 +191,7 @@ private fun AtemkraftApp(
                         // Quer steht stattdessen die Rail links.
                         if (!compactHeight) {
                             HideableTabBar(visible = !inDepth || !tabBar.collapsed, state = tabBar, ready = entry != null) {
-                                AppTabBar(selected = selectedTab, onTap = { tab -> navController.tapTab(tab.route, selected = tab == selectedTab) })
+                                AppTabBar(selected = selectedTab, onTap = onTabTap)
                             }
                         }
                     }
@@ -187,7 +200,7 @@ private fun AtemkraftApp(
                 Row(Modifier.padding(innerPadding).fillMaxSize()) {
                     if (compactHeight) {
                         // Die Systemleisten zieht der Rahmen schon ab (innerPadding).
-                        AppTabRail(selected = selectedTab, onTap = { tab -> navController.tapTab(tab.route, selected = tab == selectedTab) }, windowInsets = WindowInsets(0))
+                        AppTabRail(selected = selectedTab, onTap = onTabTap, windowInsets = WindowInsets(0))
                     }
                     CompositionLocalProvider(LocalTabBarState provides tabBar.takeUnless { compactHeight }) {
                         // Push-Ziele (Detail/Settings/…) gleiten hierarchisch herein/heraus (pushComposable);
@@ -222,6 +235,15 @@ private fun AtemkraftApp(
             if (inDepth && !playback.overlayOpen && !compactHeight) TabBarToggle(tabBar, Modifier.align(Alignment.TopCenter))
 
             PlaybackOverlays(playback = playback)
+
+            EditorDraftDialogs(
+                navController = navController,
+                drafts = container.editorDrafts,
+                repository = container.savedPatternsRepository,
+                scope = container.appScope,
+                leaveTab = leaveTab,
+                onLeaveTabChange = { leaveTab = it },
+            )
         }
     }
 }

@@ -2,6 +2,7 @@ package app.atemkraft.ui.detail
 
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
@@ -83,12 +85,17 @@ internal fun WhatHappensSection(
                     groupLabel = stringResource(R.string.detail_view_group),
                 ) { stringResource(if (it == BreathFigureView.BODY) R.string.detail_view_body else R.string.detail_view_lore) }
             }
-            RhythmFigure(
-                rhythm = rhythm,
-                running = running,
-                view = if (lore == null) BreathFigureView.BODY else view,
-                modifier = Modifier.fillMaxWidth().height(Sizes.BreathFigureDetail),
-            )
+            // Feste Höhe, die Breite folgt dem Seitenverhältnis der Figur, mittig wie im Tab Lernen.
+            // Vorher volle Breite und feste Höhe: Die Figur zeichnete sich nach ihrem Seitenverhältnis
+            // größer und ragte über Umschalter und Text (SA-01; Gate UEBERDECKT).
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                RhythmFigure(
+                    rhythm = rhythm,
+                    running = running,
+                    view = if (lore == null) BreathFigureView.BODY else view,
+                    modifier = Modifier.height(Sizes.BreathFigureDetail),
+                )
+            }
             if (lore != null && view == BreathFigureView.LORE) {
                 LoreView(lore, onTerm = onTerm, onOpenLore = onOpenLore)
             } else {

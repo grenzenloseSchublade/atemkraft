@@ -49,7 +49,7 @@ import java.time.ZoneId
  * [resume] die Zeile „Weiter: Box-Atmung · 5 min ›“ des Wiederkommens.
  */
 @Composable
-internal fun BreatheTab(welcome: Boolean = false, resume: Boolean = false) {
+internal fun BreatheTab(welcome: Boolean = false, resume: Boolean = false, dailySaved: Boolean = false, onDailySavedChange: (Boolean) -> Unit = {}) {
     HomeScreen(
         catalog = HomeCatalog(
             exercisesByFamily = BreathingFamily.entries
@@ -62,8 +62,8 @@ internal fun BreatheTab(welcome: Boolean = false, resume: Boolean = false) {
             habits = BuiltInExercises.all.filter { !it.guided },
         ),
         daily = ScreenshotHarness.daily,
-        dailySaved = false,
-        actions = HomeActions(onRegenerateDaily = {}, onDailySavedChange = {}, onSelect = {}, onOpenSettings = {}),
+        dailySaved = dailySaved,
+        actions = HomeActions(onRegenerateDaily = {}, onDailySavedChange = onDailySavedChange, onSelect = {}, onOpenSettings = {}),
         welcome = if (welcome) BuiltInExercises.all.first { it.id == "resonanz" } else null,
         resume = if (resume) ResumeEntry(BuiltInExercises.all.first { it.id == "box-4-4-4-4" }, duration = 5, roundBased = false) else null,
     )

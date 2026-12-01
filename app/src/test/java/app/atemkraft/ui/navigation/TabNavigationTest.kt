@@ -41,10 +41,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.atemkraft.EditorDrafts
+import app.atemkraft.editorEntryId
+import app.atemkraft.tapTabKeepingDraft
 import app.atemkraft.ui.components.PinnedActionBar
 import app.atemkraft.ui.components.rememberCompactHeight
+import app.atemkraft.ui.patterns.PatternEditorState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -94,6 +100,48 @@ class TabNavigationTest {
             assertEquals(start, step { nav.tapTab(tab.route, selected = true) })
             assertTab(tab, root = true)
         }
+    }
+
+    /**
+     * Ein Entwurf im Muster-Editor geht nicht ohne Nachfrage verloren (F-01): Re-Tap auf den
+     * markierten Tab lässt den Stapel stehen, solange darin ein ungespeicherter Entwurf liegt – auch
+     * unter einer weiteren Seite –, und führt nach der Entscheidung zur Startseite. Endet die
+     * Activity (Shortcut, Erinnerung), wird der Entwurf zur Nachfrage, ein unveränderter nicht.
+     */
+    @Test
+    fun `Re-Tap und Ende der Activity verwerfen keinen ungespeicherten Entwurf`() {
+        rule.setContent {
+            nav = rememberNavController()
+            NavHost(nav, startDestination = TopTab.START.route) {
+                TopTab.entries.forEach { tab -> composable(tab.route::class) {} }
+                composable<PatternEditorRoute> {}
+                composable<GlossaryRoute> {}
+            }
+        }
+        val drafts = EditorDrafts()
+        val tab = TopTab.entries.last()
+        step { nav.tapTab(tab.route, selected = false) }
+        step { nav.navigate(PatternEditorRoute()) }
+        val draft = PatternEditorState.new("Eigenes Muster").apply { minutes = 7 }
+        rule.runOnIdle { drafts.track(nav.editorEntryId()!!, draft) }
+        val deep = step { nav.navigate(GlossaryRoute) }
+        assertTrue(rule.runOnIdle { nav.tapTabKeepingDraft(tab, selected = true, drafts) })
+        assertEquals(deep, step {})
+        rule.runOnIdle { drafts.release(nav.editorEntryId()!!) }
+        assertFalse(rule.runOnIdle { nav.tapTabKeepingDraft(tab, selected = true, drafts) })
+        assertTab(tab, root = true)
+
+        drafts.track("editor", PatternEditorState.new("Eigenes Muster"))
+        drafts.finished()
+        assertTrue(drafts.orphans.value.isEmpty())
+        // Je Tab-Stapel kann ein Entwurf liegen: Beide werden zur Nachfrage, einer nach dem anderen.
+        val other = PatternEditorState.new("Eigenes Muster").apply { minutes = 9 }
+        drafts.track("editor", draft)
+        drafts.track("editor-anderer-tab", other)
+        drafts.finished()
+        assertSame(draft, drafts.resolve())
+        assertSame(other, drafts.resolve())
+        assertNull(drafts.resolve())
     }
 
     /**

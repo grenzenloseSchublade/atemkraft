@@ -48,8 +48,8 @@ data class SettingsUiState(
     val settingsResetPending: Boolean = false,
     /** Einträge im Logbuch; bei 0 bietet die Daten-Karte kein Leeren an. */
     val logCount: Int = 0,
-    /** „Serie zeigen“: Tage in Folge in Verlauf und Logbuch (Standard an wie im Repository). */
-    val showStreak: Boolean = true,
+    /** „Serie zeigen“: Tage in Folge in Verlauf und Logbuch (Standard aus wie im Repository, seit 2.12). */
+    val showStreak: Boolean = false,
     /** „Befinden am Ende fragen“; an, solange die Reihe noch nie angeboten wurde (sie kommt dann einmal mit Hinweis). */
     val askFeeling: Boolean = true,
     /** Lokale Erinnerung (aus ab Werk). */

@@ -22,6 +22,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -88,9 +92,11 @@ internal fun OwnCollections(
     actions: OwnActions,
 ) {
     // Beide Sammlungen leer: „Tut mir gut“ vorn mit dem Satz zu ◉ (Seitenkonzept 2026-11-26) – der
-    // Weg in eine Sammlung führt über die Markierung; „+ Neu“ bleibt einen Tipp entfernt.
+    // Weg in eine Sammlung führt über die Markierung. „+ Neu“ bleibt einen Tipp entfernt: Ein Tipp
+    // auf „Eigene Kreationen“ gilt auch hier (SB-01, F-02; vorher blieb es bei „Tut mir gut“).
     val favoriteTotal = favorites.size + if (meditation != null) 1 else 0
-    val shown = if (patterns.isEmpty() && favoriteTotal == 0) OwnCollection.FAVORITES else selected
+    var emptyPick by rememberSaveable { mutableStateOf<OwnCollection?>(null) }
+    val shown = if (patterns.isEmpty() && favoriteTotal == 0) emptyPick ?: OwnCollection.FAVORITES else selected
     // Tabs und Karten sind zwei Blöcke verschiedenen Typs: SectionGap (§4.1), nicht HeaderGap.
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)) {
         val creationsName = stringResource(R.string.own_creations)
@@ -98,7 +104,10 @@ internal fun OwnCollections(
         PageTabs(
             items = OwnCollection.entries,
             selected = shown,
-            onSelect = onSelect,
+            onSelect = { collection ->
+                emptyPick = collection
+                onSelect(collection)
+            },
             label = { collection -> if (collection == OwnCollection.CREATIONS) creationsName else favoritesName },
         )
         // Beide Sammlungen stehen gleich hoch: Jede Reihe misst die Karten der anderen mit.

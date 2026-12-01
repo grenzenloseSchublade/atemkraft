@@ -251,6 +251,8 @@ class PatternBackupTest {
                 assertEquals(listOf(Feeling.CALMER, null, Feeling.SAME), logbook.map { it.feeling })
                 assertEquals(setOf("resonanz"), marked)
             }
+            // Serie ist ab Werk aus: angeschaltet, damit das „aus“ der Sicherung sichtbar ankommt.
+            settings.setShowStreak(true)
             assertEquals(PatternTransferService.ApplyResult(added = 5, duplicates = 0, settingsApplied = true), service.apply(plain.decoded, withSettings = true))
             assertEquals(ToneVolume.QUIET, settings.cueSettings.first().volume)
             assertEquals(7, settings.exerciseIntervals("resonanz").first()?.duration)

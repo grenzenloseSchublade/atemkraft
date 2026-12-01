@@ -44,6 +44,7 @@ import app.atemkraft.domain.GeneratedExercises
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.OwnCollection
+import app.atemkraft.domain.PatternTexts
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
@@ -226,6 +227,19 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
                 today = DAY,
             )
         }
+        // Leer und „Eigene Kreationen“ gewählt: Der Reiter schaltet um, „+ Neu“ ist erreichbar (SB-01, F-02).
+        snap("13_eigene_leer_kreationen", tab = Tab.EIGENE, prepare = {
+            compose.onNodeWithText(app.getString(R.string.own_creations)).performClick()
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription(app.getString(R.string.own_new_pattern)).assertExists()
+        }) {
+            OwnPatternsScreen(
+                savedPatterns = emptyList(),
+                actions = OwnActions(onNewPattern = {}, onSelect = {}, onDeletePattern = {}, onOpenSettings = {}),
+                history = OwnHistory(first = BuiltInExercises.all.first { it.id == "resonanz" }),
+                today = DAY,
+            )
+        }
         snap("03_meditation_fein", tab = Tab.MEDITATION, noScroll = true, measure = { meditationRing("03_meditation_fein") }, prepare = {
             // Die Mitte ist klickbar und meldet ihren Zustand als „Feinwahl aus“.
             val closed = app.getString(R.string.meditation_dial_fine_off)
@@ -338,6 +352,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             entries = logEntries(),
             onBack = {},
             today = DAY,
+            // Serie angeschaltet (ab Werk aus): die längste Kopfzeile der Statistik bleibt geprüft.
+            showStreak = true,
             actions = LogbookActions(canOpen = { id -> BuiltInExercises.all.any { it.id == id } }, onSetFeeling = { _, _ -> }, onDeleteEntry = {}),
         )
     }
@@ -408,6 +424,26 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             compose.waitForIdle()
             compose.onNodeWithText(app.getString(R.string.home_create_title)).assertExists()
         }) { BreatheTab() }
+    }
+
+    /**
+     * Gespeichertes Muster des Tages: Der erste Tipp auf ◉ nimmt es nicht heraus, sondern morpht in
+     * den Bestätigungszustand (MUSTER-05, F-03) – vorher löschte er das Muster samt Anpassungen.
+     */
+    @Test
+    fun dailyPatternSheetUnsave() {
+        val changes = mutableListOf<Boolean>()
+        snap("01_atmen_tagesmuster_entfernen", tab = Tab.ATMEN, screen = true, prepare = {
+            compose.onNodeWithContentDescription(app.getString(R.string.home_daily_pattern), substring = true).performClick()
+            compose.waitForIdle()
+            // Mit Fokus fällt die Bestätigung nicht nach 4 s zurück (Tastatur, D-Pad) – sonst liefe die Uhr des Tests sie ab.
+            val mark = compose.onNodeWithContentDescription(app.getString(R.string.cd_pattern_save))
+            mark.performSemanticsAction(SemanticsActions.RequestFocus)
+            mark.performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription(app.getString(R.string.cd_delete_confirm, PatternTexts.savedDailyName(daily.spec))).assertExists()
+            assertTrue("Der erste Tipp darf nichts herausnehmen", changes.isEmpty())
+        }) { BreatheTab(dailySaved = true, onDailySavedChange = { changes += it }) }
     }
 
     /**
