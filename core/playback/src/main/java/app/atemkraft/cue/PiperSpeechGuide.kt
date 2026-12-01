@@ -50,6 +50,11 @@ class PiperSpeechGuide(
     /** true, sobald die AKTIVE Stimme installiert ist (geladen wird ihr Modell erst mit [ensureInit]). */
     override val available: StateFlow<Boolean> = _available.asStateFlow()
 
+    private val _loaded = MutableStateFlow(false)
+
+    /** true, solange das Modell einer Stimme geladen ist; [available] ohne [loaded] heißt: Sie lädt noch. */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
     @Volatile private var tts: OfflineTts? = null
 
     @Volatile private var sampleRate: Int = 22050
@@ -171,6 +176,7 @@ class PiperSpeechGuide(
             sampleRate = engine.sampleRate()
             tts = engine
             loadedVoiceId = target
+            _loaded.value = true
         }
     }
 
@@ -179,6 +185,7 @@ class PiperSpeechGuide(
         tts?.let { runCatching { it.release() } }
         tts = null
         loadedVoiceId = null
+        _loaded.value = false
     }
 
     /**

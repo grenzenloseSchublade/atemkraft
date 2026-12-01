@@ -81,6 +81,9 @@ class RaumActions(
     val onOpen: (PlaceholderTarget, String?) -> Unit,
     val onConfirmSafety: () -> Unit,
     val onDismissSafety: () -> Unit,
+    val onConfirmConflict: () -> Unit = {},
+    val onContinueRunning: () -> Unit = {},
+    val onDismissConflict: () -> Unit = {},
 )
 
 /**
@@ -138,6 +141,7 @@ fun RaumScreen(
     if (state.mood != null) MoodSheet(state, actions)
     if (markedOpen) MarkedSheet(state.marked, actions) { markedOpen = false }
     state.safety?.let { SafetyQuestion(it, onConfirm = actions.onConfirmSafety, onDismiss = actions.onDismissSafety) }
+    state.conflict?.let { ConflictQuestion(it, actions) }
 }
 
 /** Anteil der Form an der Breite quer (navigation §7: etwa 40 %). */

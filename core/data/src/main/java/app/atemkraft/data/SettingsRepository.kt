@@ -118,6 +118,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val AUTO_CALM = booleanPreferencesKey("session_auto_calm")
         val SILENCE_AFTER = booleanPreferencesKey("session_silence_after")
         val AFTERGLOW = booleanPreferencesKey("session_afterglow")
+        val BREATH_FORM = stringPreferencesKey("breath_form_name") // Atemfigur der neuen Oberfläche (Enum-Name, seit v3-Vorschau)
+        val SESSION_DARK = booleanPreferencesKey("session_dark") // „Beim Atmen dunkel“, ab Werk aus (seit v3-Vorschau)
         val MED_AUTO_CALM = booleanPreferencesKey("med_auto_calm")
         val MED_SHOW_PROGRESS = booleanPreferencesKey("med_show_progress")
         val MED_SHOW_TIME = booleanPreferencesKey("med_show_time")
@@ -439,6 +441,28 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             silenceAfter = prefs[Keys.SILENCE_AFTER] ?: defaults.silenceAfter,
             afterglow = prefs[Keys.AFTERGLOW] ?: defaults.afterglow,
         )
+    }
+
+    /**
+     * Atemfigur der neuen Oberfläche (Mehr › Einstellungen › Atemfigur, Entscheidung 2026-12-01): der
+     * Enum-Name der Figur aus `:core:designsystem`, null = nie gewählt (dann die Glut-Welle). Die Daten
+     * kennen die Figuren nicht; ein unbekannter Name gilt in der Oberfläche als nicht gewählt. Noch
+     * nicht in der Sicherung (E-9, Sicherung v3 folgt).
+     */
+    val breathFormName: Flow<String?> = data.map { it[Keys.BREATH_FORM] }
+
+    suspend fun setBreathFormName(name: String) {
+        store.edit { it[Keys.BREATH_FORM] = name }
+    }
+
+    /**
+     * „Beim Atmen dunkel“ (neue Oberfläche, Entscheidung 2026-12-01): ab Werk aus. Noch nicht in der
+     * Sicherung (E-9, Sicherung v3 folgt).
+     */
+    val sessionDark: Flow<Boolean> = data.map { it[Keys.SESSION_DARK] ?: false }
+
+    suspend fun setSessionDark(enabled: Boolean) {
+        store.edit { it[Keys.SESSION_DARK] = enabled }
     }
 
     val cueSettings: Flow<CueSettings> = data.map { prefs ->

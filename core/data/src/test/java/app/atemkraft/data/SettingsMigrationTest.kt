@@ -91,12 +91,12 @@ class SettingsMigrationTest {
     private companion object {
         /** Alle Schlüssel der Datei `settings`, sortiert; dazu je Übung `iv_<id>_{dur,in,hold,ex,still}`. */
         val FROZEN_KEYS = listOf(
-            "cue_haptic_wave", "cue_haptics", "cue_sound", "cue_speak_phases", "feeling_prompt", "marked_exercises",
+            "breath_form_name", "cue_haptic_wave", "cue_haptics", "cue_sound", "cue_speak_phases", "feeling_prompt", "marked_exercises",
             "med_auto_calm", "med_body_scan", "med_breath_before", "med_gong_interval", "med_gong_long", "med_interval_on",
             "med_minutes", "med_mode", "med_mode_name", "med_neural_voice", "med_show_progress", "med_show_time",
             "med_sleep_ending", "med_speech", "med_start_end_gong", "notification_asked", "own_collection",
             "own_history_weeks_open", "reminder_days", "reminder_enabled", "reminder_minute", "safety_acknowledged",
-            "safety_acknowledged_ids", "session_afterglow", "session_auto_calm", "session_silence_after",
+            "safety_acknowledged_ids", "session_afterglow", "session_auto_calm", "session_dark", "session_silence_after",
             "settings_reset_at", "settings_reset_seen_at", "show_next_phase", "show_safety_warning",
             "show_session_progress", "show_session_seconds", "show_streak", "sound_mode", "sound_mode_name", "tone_volume",
             "tone_volume_name", "transition_emphasis", "transition_emphasis_name", "welcome_dismissed",

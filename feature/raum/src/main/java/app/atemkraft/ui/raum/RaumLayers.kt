@@ -213,6 +213,43 @@ internal fun SafetyQuestion(ask: SafetyAsk, onConfirm: () -> Unit, onDismiss: ()
 }
 
 /**
+ * Nachfrage bei laufender Übung (RN-22 #konflikt): „Resonanz-Atmung läuft noch“, was Beginnen mit ihr
+ * macht (Logbuch-Regel: ab 1 min ein Eintrag), dann „Box-Atmung beginnen“, „Weiter mit
+ * Resonanz-Atmung“ (öffnet sie) und „Abbrechen“ (beide bleiben, wie sie sind).
+ */
+@Composable
+internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
+    val silence = stringResource(R.string.raum_silence)
+    val running = ask.running.ifEmpty { silence }
+    val next = ask.next.ifEmpty { silence }
+    AlertDialog(
+        onDismissRequest = actions.onDismissConflict,
+        title = { Text(stringResource(R.string.raum_conflict_title, running), textAlign = TextAlign.Center) },
+        text = {
+            Text(
+                if (ask.loggedMinutes != null) {
+                    stringResource(R.string.raum_conflict_logged, next, ask.loggedMinutes)
+                } else {
+                    stringResource(R.string.raum_conflict_not_logged, next)
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = AtemColors.Text2,
+            )
+        },
+        confirmButton = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+                PrimaryButton(stringResource(R.string.raum_conflict_start, next), onClick = actions.onConfirmConflict, full = true)
+                SecondaryButton(stringResource(R.string.raum_conflict_continue, running), onClick = actions.onContinueRunning, full = true)
+                TextLink(stringResource(R.string.raum_conflict_cancel), onClick = actions.onDismissConflict, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        containerColor = AtemColors.Surface2,
+        titleContentColor = AtemColors.Text,
+        textContentColor = AtemColors.Text,
+    )
+}
+
+/**
  * Schicht „Mehr“ (RN-12): Meins, Wissen, Alle Übungen, Einstellungen (je Name und Satz), Über und unten
  * „Alles bleibt auf diesem Gerät. Kein Konto.“ Ein Tipp schließt erst, dann geht es weiter ([onOpen]).
  */

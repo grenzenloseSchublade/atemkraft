@@ -190,6 +190,9 @@ class RaumNavigationTest {
         assertTrue(engine.state.value is EngineState.Finished)
         assertEquals(1, log.entries.size)
         assertEquals("box-4-4-4-4", log.entries.single().exerciseId)
+        // Nachklang (ab Werk an wie 2.11): ein Tipp überspringt.
+        node(hasContentDescription(text(AblaufR.string.ablauf_afterglow_skip)) and hasClickAction()).performClick()
+        idle()
         // Nachspüren: Antwort am Eintrag, dann zurück in den Raum.
         node(hasText(text(AblaufR.string.ablauf_feeling_calmer)) and hasClickAction()).performScrollTo().performClick()
         idle()
@@ -199,6 +202,44 @@ class RaumNavigationTest {
         idle()
         assertTrue(engine.state.value is EngineState.Idle)
         assertEquals(1, log.entries.size)
+    }
+
+    /**
+     * RN-22 #konflikt: Läuft eine Übung minimiert, fragt Beginnen erst nach – „Abbrechen“ lässt sie,
+     * „Weiter mit …“ öffnet sie, „… beginnen“ ersetzt sie nach der Logbuch-Regel. „In die Stille“ per
+     * Kachel: Das Atmen kommt ab 1 min ins Logbuch, die Stille beginnt sofort (Regel 12).
+     */
+    @Test
+    fun `Beginnen bei laufender Uebung fragt, In die Stille per Knopf`() {
+        show()
+        node(hasContentDescription("Resonanz-Atmung beginnen", substring = true) and hasClickAction()).performClick()
+        idle()
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(RUN_MS)
+        back()
+        // Zuletzt (Box-Atmung) fragt; Abbrechen lässt die Resonanz-Atmung laufen.
+        node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_conflict_title, "Resonanz-Atmung"))).assertExists()
+        node(hasText(text(RaumR.string.raum_conflict_cancel)) and hasClickAction()).performClick()
+        idle()
+        assertEquals("resonanz", ((engine.state.value as EngineState.Active).current as Segment.Breath).exerciseId)
+        // „Weiter mit …“ öffnet das Vollbild; dort „In die Stille“ als Kachel.
+        node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_conflict_continue, "Resonanz-Atmung")) and hasClickAction()).performClick()
+        idle()
+        node(hasContentDescription(text(AblaufR.string.ablauf_to_silence_spoken)) and hasClickAction()).performClick()
+        idle()
+        assertTrue((engine.state.value as EngineState.Active).current is Segment.Silence)
+        assertEquals(1, log.entries.size)
+        // Aus der Stille: Box-Atmung beginnen ersetzt sie.
+        back()
+        node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_conflict_start, "Box-Atmung")) and hasClickAction()).performClick()
+        idle()
+        assertStarted("box-4-4-4-4")
     }
 
     @Test
@@ -274,5 +315,8 @@ class RaumNavigationTest {
         const val EVENING = 21
         const val COUNTDOWN_MS = 3_000L
         const val SLACK_MS = 2_000L
+
+        /** Länger als eine Minute geatmet: Das Ende kommt ins Logbuch. */
+        const val RUN_MS = 70_000L
     }
 }

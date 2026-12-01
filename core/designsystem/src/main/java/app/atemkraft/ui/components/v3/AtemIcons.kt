@@ -80,6 +80,9 @@ object AtemIcons {
     /** „In die Stille“: Pfeil nach unten auf den Boden. */
     val ToStillness: ImageVector by lazy { lineIcon("v3.toStillness", "M12 4v11", "M7 10l5 5 5-5", "M5 20h14") }
 
+    /** Pfeil „dann“ zwischen Übung und Stille (RN-5 „Resonanz-Atmung → Stille“); die Schrift hat kein „→“. */
+    val Then: ImageVector by lazy { lineIcon("v3.then", "M4 12h15", "M13 6l6 6-6 6") }
+
     /** „Unter der Form“: nach oben, darunter schauen. */
     val Up: ImageVector by lazy { lineIcon("v3.up", "M6 15l6-6 6 6") }
 

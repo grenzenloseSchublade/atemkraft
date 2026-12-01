@@ -40,7 +40,6 @@
     <string name="ablauf_pause_spoken">Pause. Geste: irgendwo tippen</string>
     <string name="ablauf_resume">Weiter</string>
     <string name="ablauf_resume_spoken">Weiter. Geste: irgendwo tippen</string>
-    <string name="ablauf_continue_spoken">Weiter, die nächste Phase beginnt</string>
     <string name="ablauf_where">Wo bin ich?</string>
     <string name="ablauf_where_spoken">Wo bin ich? Sagt Runde und Restzeit. Geste: lang drücken</string>
     <string name="ablauf_where_silence_spoken">Wo bin ich? Sagt die Zeit bis zum Ende. Geste: lang drücken</string>
@@ -69,6 +68,39 @@
     <string name="ablauf_left">verbleibend</string>
     <string name="ablauf_left_gong">verbleibend · Gong am Ende</string>
     <string name="ablauf_since">seit Beginn</string>
+    <!-- Offenes Halten (RN-20). -->
+    <string name="ablauf_wait_next">Danach: %1$s.</string>
+    <string name="ablauf_wait_last">Letzte Runde. Danach: %1$s.</string>
+    <string name="ablauf_wait_end">Danach nachspüren.</string>
+    <string name="ablauf_wait_last_end">Letzte Runde. Danach nachspüren.</string>
+    <string name="ablauf_wait_continue_hint">Tippen, wenn du weiteratmen willst</string>
+    <string name="ablauf_wait_continue_spoken">Weiter: tippen, wenn du weiteratmen willst. Geht auch irgendwo auf dem Bildschirm, mit der Kopfhörertaste und in der Benachrichtigung</string>
+    <string name="ablauf_wait_continue_last_spoken">Weiter: tippen, wenn du weiteratmen willst. Letzte Runde, danach das Ende. Geht auch irgendwo auf dem Bildschirm, mit der Kopfhörertaste und in der Benachrichtigung</string>
+    <string name="ablauf_wait_caution">Wird dir schwindlig, hör auf und atme normal weiter.</string>
+    <!-- Ruhe-Ansicht und „Beim Atmen dunkel“ (RN-19). -->
+    <string name="ablauf_calm_hint">Tippen zeigt die Knöpfe</string>
+    <string name="ablauf_calm_wake_spoken">Knöpfe wieder zeigen. %1$s</string>
+    <string name="ablauf_dark_wake_spoken">Bildschirm wecken und Knöpfe zeigen. %1$s läuft</string>
+    <string name="ablauf_dark_one">Bildschirm dunkel. %1$s führt weiter.</string>
+    <string name="ablauf_dark_many">Bildschirm dunkel. %1$s führen weiter.</string>
+    <string name="ablauf_and">und</string>
+    <!-- Ton fehlt (RN-43). -->
+    <string name="ablauf_sound_paused_spoken">Ton pausiert, tippen zum Fortsetzen</string>
+    <string name="ablauf_sound_lost_spoken">Ton pausiert. Tippen, um ihn fortzusetzen</string>
+    <string name="ablauf_gong_lost_spoken">Gong stumm. Tippen, um ihn zurückzuholen</string>
+    <string name="ablauf_sound_lost">Ton pausiert</string>
+    <string name="ablauf_gong_lost">Gong stumm</string>
+    <string name="ablauf_lost_call">Ein Anruf hat ihn unterbrochen. Tippen, um ihn fortzusetzen.</string>
+    <string name="ablauf_lost_app">Eine andere App spielt gerade. Tippen, um ihn zurückzuholen.</string>
+    <string name="ablauf_lost_unplugged">Kopfhörer getrennt. Tippen, um ihn am Handy fortzusetzen.</string>
+    <string name="ablauf_lost_spoken">%1$s. %2$s</string>
+    <string name="ablauf_voice_loading">Stimme lädt noch. Bis dahin führt der Ton.</string>
+    <string name="ablauf_voice_loading_silent">Stimme lädt noch.</string>
+    <!-- Nachklang (RN-21 #1). -->
+    <string name="ablauf_afterglow">atmet aus</string>
+    <string name="ablauf_afterglow_hint">Nachklang · Tippen überspringt</string>
+    <string name="ablauf_afterglow_skip">Nachklang überspringen</string>
+    <string name="ablauf_afterglow_spoken">Zu Ende. Die Form atmet noch aus. Tippen überspringt</string>
     <!-- Nachspüren (RN-5, RN-45b, RN-21). -->
     <string name="ablauf_end_minutes">Zu Ende · %1$d min</string>
     <string name="ablauf_end_under_minute">Zu Ende · unter 1 min</string>
@@ -76,6 +108,8 @@
     <string name="ablauf_end_silence">Zu Ende · %1$d min Stille</string>
     <string name="ablauf_end_early" tools:ignore="PluralsCandidate">Nach %1$d von %2$d min beendet</string>
     <string name="ablauf_end_early_open">Nach %1$d min beendet</string>
+    <string name="ablauf_end_title_spoken">%1$s, danach Stille</string>
+    <string name="ablauf_end_gong_faded">Der Gong ist verklungen. Bleib, so lange du magst.</string>
     <string name="ablauf_end_question">Wie ist dir jetzt?</string>
     <string name="ablauf_end_before">Vorher: %1$s</string>
     <string name="ablauf_end_intro">Nur auf diesem Gerät gespeichert. Abschalten kannst du die Frage in den Einstellungen.</string>

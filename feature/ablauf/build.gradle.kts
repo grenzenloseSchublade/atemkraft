@@ -24,4 +24,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
     ktlintRuleset(libs.compose.rules.ktlint)
+    // Nur die Drossel der Live-Region (reines Kotlin); die Wege prüft RaumNavigationTest in :app.
+    testImplementation(libs.junit)
 }

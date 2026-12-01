@@ -58,6 +58,12 @@ class EngineRuntime(
     /** „Tippen, um ihn fortzusetzen“: den Ton neu anfragen (RN-43). */
     fun reclaimSound() = audio.reclaim()
 
+    /** Die Stimme der Phasen lädt noch; bis dahin führt der Ton (RN-43 #3). */
+    val voiceLoading: StateFlow<Boolean> get() = audio.voiceLoading
+
+    /** Ein Satz mit der Stimme des Plans („Wo bin ich?“), wenn sie geladen ist und nichts den Ton nimmt; false = nicht gesprochen. */
+    fun say(text: String): Boolean = audio.say(text)
+
     /** Speicherdruck: ohne laufenden Lauf das Stimmenmodell freigeben (S-45). */
     fun trimMemory() = audio.trimMemory()
 }

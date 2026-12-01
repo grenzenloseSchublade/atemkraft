@@ -154,6 +154,9 @@ object AtemDimens {
     /** Niedriges Fenster (quer, Splitscreen): darunter gilt das Querformat-Layout (navigation §7, wie `Sizes.CompactHeightMax`). */
     val CompactHeightMax = 480.dp
 
-    /** So weit muss ein Wischen ziehen, bis es als Geste zählt („Unter der Form“ hoch, „In die Stille“ hinunter). */
+    /** So weit muss ein Wischen ziehen, bis es als Geste zählt („Unter der Form“ hoch, Mini-Leiste hoch). */
     val SwipeThreshold = 48.dp
+
+    /** „In die Stille“ beim Atmen: nach unten wischen, mindestens so weit (sinne §5; deutlicher als ein Versehen). */
+    val SwipeToStillness = 96.dp
 }

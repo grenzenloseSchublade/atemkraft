@@ -287,6 +287,7 @@ dependencies {
     // Raum und Ablauf der neuen Oberfläche (Scheibe 1); die Schale in :app verbindet sie, nur hinter V3_UI.
     implementation(project(":feature:raum"))
     implementation(project(":feature:ablauf"))
+    implementation(project(":feature:einstellungen"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

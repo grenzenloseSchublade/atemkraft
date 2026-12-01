@@ -127,6 +127,12 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         /** Laufende Kurven-Vorschau: 4,5 s nach Play, mitten in „Halten voll“ von 4·1·6. */
         private const val PREVIEW_AT_MS = 4_500L
 
+        /** Breiteste Breite der Matrix (dp): große Telefone in Standard-Anzeigegröße. */
+        private const val WIDE_DP = 412
+
+        /** Etwas mehr als die 5 s bis Ruhe-Ansicht bzw. „Beim Atmen dunkel“ (`AtemMotion.FlowIdle`). */
+        private const val IDLE_FLOW_MS = 6_000L
+
         /** „Mehr: …“: So nah (dp) unter der Oberkante der Liste steht der Familienkopf nach dem Sprung. */
         private const val JUMP_TOLERANCE_DP = 120
     }
@@ -536,13 +542,67 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     @Test
     fun v3Ablauf() {
         val h = windowDp.second
-        snap("v3_countdown", heightDp = h) { V3FlowScene(V3Raum.countdown) }
-        snap("v3_atmen", heightDp = h) { V3FlowScene(V3Raum.breathing) }
-        snap("v3_pause", heightDp = h) { V3FlowScene(V3Raum.paused) }
-        snap("v3_stille", heightDp = h) { V3FlowScene(V3Raum.silence) }
-        snap("v3_nachspueren", heightDp = h) { V3FlowScene(V3Raum.endCalm) }
-        snap("v3_nachspueren_aktivierend", heightDp = h) { V3FlowScene(V3Raum.endActivating) }
-        snap("v3_nachspueren_frueh", heightDp = h) { V3FlowScene(V3Raum.endEarly) }
+        // Bei Schrift 2,0 zusätzlich in der breitesten Breite der Matrix (412 dp, LAYOUT-03).
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { w ->
+            val x = if (w == device.widthDp) "" else "_$w"
+            snap("v3_countdown$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.countdown) }
+            snap("v3_atmen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.breathing) }
+            snap("v3_wo_bin_ich$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.where) }
+            snap("v3_pause$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.paused) }
+            snap("v3_halten_offen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.waiting) }
+            snap("v3_ton_fehlt_anruf$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.soundLostCall) }
+            snap("v3_ton_fehlt_kopfhoerer$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.soundLostUnplugged) }
+            snap("v3_stimme_laedt$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.voiceLoading) }
+            snap("v3_stille$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.silence) }
+            snap("v3_gong_stumm$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.gongLost) }
+            // Ruhe und dunkel kommen nach 5 s ohne Berührung; „Beenden“ bleibt.
+            snap("v3_ruhe$x", heightDp = h, widthDp = w, running = true, prepare = { idleFlow("Tippen zeigt die Knöpfe") }) { V3FlowScene(V3Raum.calm) }
+            snap("v3_dunkel$x", heightDp = h, widthDp = w, running = true, prepare = { idleFlow("Bildschirm dunkel. Welle, Ton und Stimme führen weiter.") }) { V3FlowScene(V3Raum.dark) }
+            snap("v3_nachklang$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.afterglow) }
+            snap("v3_nachspueren$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endCalm) }
+            snap("v3_nachspueren_aktivierend$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endActivating) }
+            snap("v3_nachspueren_frueh$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endEarly) }
+        }
+        // Quer (RN-40): Form mittig, Kacheln rechts untereinander.
+        if (worstCase) {
+            val (qw, qh) = windowDp.second to windowDp.first
+            snap("v3_atmen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.breathing) }
+            snap("v3_halten_offen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.waiting) }
+        }
+    }
+
+    /** Ruhe-Ansicht und „Beim Atmen dunkel“: 5 s ohne Berührung vergehen lassen, dann steht [hint] da. */
+    private fun idleFlow(hint: String) {
+        // Erst zusammensetzen, dann die Bild-Uhr vorstellen (die Wartezeit läuft im Effekt).
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(IDLE_FLOW_MS)
+        compose.waitForIdle()
+        compose.onNodeWithText(hint, useUnmergedTree = true).assertExists()
+    }
+
+    /** Nachfrage bei laufender Übung (RN-22 #konflikt) über dem minimierten Raum: eigenes Fenster in Gerätegröße. */
+    @Test
+    fun v3Konflikt() {
+        snap("v3_konflikt", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3RaumScene(V3Raum.conflict, minimized = true) }
+    }
+
+    /** Raum mit „Zu Ende · Wie ist dir jetzt? ›“ in der Mini-Leiste (RN-22 #4): Nachspüren öffnet nicht von selbst. */
+    @Test
+    fun v3RaumZuEnde() {
+        snap("v3_raum_zu_ende", heightDp = windowDp.second) { V3RaumEndedScene() }
+    }
+
+    /** Vorläufige Einstellungen (RN-11 Ausschnitt): Atemfigur, „Beim Atmen dunkel“, „Führen mit“. */
+    @Test
+    fun v3Einstellungen() {
+        snap("v3_einstellungen") { V3SettingsScene() }
+    }
+
+    /** Schicht „Ton und Welle“ (RN-50) über den Einstellungen: eigenes Fenster in Gerätegröße. */
+    @Test
+    fun v3TonUndWelle() {
+        snap("v3_ton_und_welle", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3SettingsScene(toneOpen = true) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

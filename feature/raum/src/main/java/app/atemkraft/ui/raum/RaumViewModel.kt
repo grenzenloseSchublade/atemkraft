@@ -33,6 +33,7 @@ import app.atemkraft.playback.engine.SessionEngine
 import app.atemkraft.playback.engine.SessionPlan
 import app.atemkraft.playback.engine.SessionPlanFactory
 import app.atemkraft.ui.components.v3.BreathFormStyle
+import app.atemkraft.ui.components.v3.breathFormStyleOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,6 +76,14 @@ data class StartOption(
 /** Woran die Form im Raum gerade hängt: am Vorschlag, an einer laufenden Übung oder an einer laufenden Stille (RN-22). */
 enum class LiveKind { NONE, BREATH, SILENCE }
 
+/**
+ * Nachfrage, wenn beim Beginnen noch etwas läuft (RN-22 #konflikt): [running] und [next] sind Namen,
+ * leer = die Stille; [loggedMinutes] die Minuten, mit denen die laufende ins Logbuch käme, null = unter
+ * 1 min (kein Eintrag, Logbuch-Regel wie 2.11).
+ */
+@Immutable
+data class ConflictAsk(val running: String, val next: String, val loggedMinutes: Int?)
+
 /** Sicherheitsfrage vor einer intensiven Übung (MUSTER-06, RN-17 folgt in Scheibe 3): Name und Hinweise. */
 @Immutable
 data class SafetyAsk(val name: String, val cautions: List<String>)
@@ -97,6 +106,7 @@ data class RaumUiState(
     val moodOptions: List<StartOption> = emptyList(),
     val live: LiveKind = LiveKind.NONE,
     val safety: SafetyAsk? = null,
+    val conflict: ConflictAsk? = null,
     val formStyle: BreathFormStyle = BreathFormStyle.EMBER_WAVE,
 )
 
@@ -123,6 +133,7 @@ class RaumViewModel(
     private val daypart = MutableStateFlow(daypartOf(hourNow()))
     private val mood = MutableStateFlow<MoodBefore?>(null)
     private val pending = MutableStateFlow<Pending?>(null)
+    private val conflict = MutableStateFlow<Pending?>(null)
 
     private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
     private val stillness: StateFlow<MeditationConfig> = settings.meditationSettings.stateIn(viewModelScope, SharingStarted.Eagerly, MeditationConfig())
@@ -161,8 +172,9 @@ class RaumViewModel(
         combine(daypart, suggestion, last, marked) { part, offer, recent, list -> Front(part, offer, recent, list) },
         combine(mood, moodOptions) { m, list -> m to list },
         live,
-        pending,
-    ) { front, (m, moodList), liveKind, ask ->
+        combine(pending, conflict) { ask, clash -> ask to clash },
+        settings.breathFormName,
+    ) { front, (m, moodList), liveKind, (ask, clash), form ->
         RaumUiState(
             daypart = front.daypart,
             suggestion = front.suggestion,
@@ -173,6 +185,8 @@ class RaumViewModel(
             moodOptions = moodList,
             live = liveKind,
             safety = ask?.option?.exercise?.let { SafetyAsk(it.name, it.cautions) },
+            conflict = clash?.let(::conflictOf),
+            formStyle = breathFormStyleOf(form),
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, RaumUiState(daypart = daypart.value))
 
@@ -197,6 +211,27 @@ class RaumViewModel(
      */
     fun start(option: StartOption, before: MoodBefore? = null) {
         mood.value = null
+        // RN-22 #konflikt: Läuft noch etwas, fragt Beginnen erst nach; nichts startet von selbst.
+        if (running(engine.state.value)) {
+            conflict.value = Pending(option, before)
+            return
+        }
+        startChecked(option, before)
+    }
+
+    /** Nachfrage bestätigt: Die laufende endet nach der Logbuch-Regel, die neue beginnt (ggf. nach der Sicherheitsfrage). */
+    fun confirmConflict() {
+        val ask = conflict.value ?: return
+        conflict.value = null
+        startChecked(ask.option, ask.mood)
+    }
+
+    /** „Weiter mit …“ oder „Abbrechen“: Beide bleiben, wie sie sind. */
+    fun dismissConflict() {
+        conflict.value = null
+    }
+
+    private fun startChecked(option: StartOption, before: MoodBefore?) {
         val exercise = option.exercise
         if (exercise != null && safetySettings.value.requiresConfirm(exercise)) {
             pending.value = Pending(option, before)
@@ -267,11 +302,29 @@ class RaumViewModel(
         stillness = config,
     )
 
+    private fun running(s: EngineState): Boolean = s is EngineState.Preparing || s is EngineState.Active
+
+    private fun conflictOf(ask: Pending): ConflictAsk {
+        val s = engine.state.value
+        val runningName = when (s) {
+            is EngineState.Preparing -> (s.plan.segments.firstOrNull() as? Segment.Breath)?.name.orEmpty()
+            is EngineState.Active -> (s.current as? Segment.Breath)?.name.orEmpty()
+            else -> ""
+        }
+        val activeMs = (s as? EngineState.Active)?.activeMs ?: 0L
+        return ConflictAsk(
+            running = runningName,
+            next = ask.option.exercise?.name.orEmpty(),
+            loggedMinutes = (activeMs / MINUTE_MS).toInt().takeIf { activeMs >= MINUTE_MS },
+        )
+    }
+
     private data class Front(val daypart: Daypart, val suggestion: StartOption?, val last: StartOption?, val marked: List<StartOption>)
 
     private data class Pending(val option: StartOption, val mood: MoodBefore?)
 
     private companion object {
         const val SECONDS_PER_MINUTE = 60
+        const val MINUTE_MS = 60_000L
     }
 }

@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.ExerciseRepository
+import app.atemkraft.data.SessionDisplay
 import app.atemkraft.data.SettingsRepository
+import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingPrompt
@@ -15,8 +17,10 @@ import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
+import app.atemkraft.domain.breathRhythm
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.EngineState
+import app.atemkraft.playback.engine.GongKind
 import app.atemkraft.playback.engine.Next
 import app.atemkraft.playback.engine.Position
 import app.atemkraft.playback.engine.RunNotes
@@ -24,9 +28,13 @@ import app.atemkraft.playback.engine.Segment
 import app.atemkraft.playback.engine.SessionEngine
 import app.atemkraft.playback.engine.SessionPlan
 import app.atemkraft.playback.engine.SessionPlanFactory
+import app.atemkraft.playback.engine.adapter.SoundLossNotice
+import app.atemkraft.playback.engine.darkAllowed
 import app.atemkraft.playback.engine.positionOf
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.BreathFormStyle
+import app.atemkraft.ui.components.v3.breathFormStyleOf
+import app.atemkraft.ui.theme.v3.AtemMotion
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +50,10 @@ import kotlinx.coroutines.launch
 /** Zustand des Ablaufs, grob (ohne den Füllstand der Form, der je Bild wechselt: [AblaufViewModel.form]). */
 enum class Stage { HIDDEN, COUNTDOWN, BREATH, SILENCE, ENDED }
 
-/** Was am Ende steht (RN-5, RN-45b, RN-21): Grund, Zeiten aus dem Logbuch, die Antwortreihe und die Antwort. */
+/**
+ * Was am Ende steht (RN-5, RN-45b, RN-21): Grund, Zeiten aus dem Logbuch, die Antwortreihe und die
+ * Antwort; [gongFaded]: Die Stille endete mit ihrem Gong („Der Gong ist verklungen.“, RN-5).
+ */
 @Immutable
 data class EndInfo(
     val reason: EndReason,
@@ -53,6 +64,7 @@ data class EndInfo(
     val answer: Feeling?,
     val logged: Boolean,
     val pending: Boolean,
+    val gongFaded: Boolean = false,
 )
 
 /** Die Führung, wie sie die Statuszeile zeigt: Vibration, Ton, Stimme (Atmen) bzw. Gong und Stimme (Stille). */
@@ -70,7 +82,11 @@ data class Guidance(
  * Zustand des Vollbilds und der Mini-Leiste (Tafeln RN-45, RN-22). Atmen: [phase], [phaseLabel] und
  * [note] der laufenden Phase, [silenceNext] („danach Stille“); Pause: [elapsedMs] von [plannedMs]
  * und [next]; Stille: [silenceLeftS] bzw. offen [silenceOpen]; [minutesLeft] für die Mini-Leiste;
- * Ende: [end]. [where] ist die Zeile „Wo bin ich?“, solange sie steht.
+ * Ende: [end]. [where] ist die Zeile „Wo bin ich?“, solange sie steht ([whereSeq] zählt jede Frage,
+ * damit die Stimme sie einmal spricht). Offenes Halten (RN-20): [waiting], [lastRound] und [next].
+ * Tonverlust (RN-43): [soundLoss]; [voiceLoading] „Stimme lädt noch“. Ruhe und dunkel (RN-19):
+ * [autoCalm] („Knöpfe ausblenden“), [dark] („Beim Atmen dunkel“ an und mindestens ein Kanal führt).
+ * Nachklang (RN-21 #1): [afterglow], solange die Form nach dem Ende noch ausatmet.
  */
 @Immutable
 data class AblaufUiState(
@@ -103,15 +119,59 @@ data class AblaufUiState(
     val feelingPrompt: FeelingPrompt = FeelingPrompt.OFF,
     val moodBefore: MoodBefore? = null,
     val where: Position? = null,
+    val whereSeq: Long = 0L,
+    val lastRound: Boolean = false,
+    val soundLoss: SoundLossNotice? = null,
+    val voiceLoading: Boolean = false,
+    val autoCalm: Boolean = false,
+    val dark: Boolean = false,
+    val afterglow: Boolean = false,
+    val rhythm: BreathRhythm? = null,
     val formStyle: BreathFormStyle = BreathFormStyle.EMBER_WAVE,
 )
 
 /**
  * Eine Ansage der einen Live-Region (RN-45 „Von außen, mit TalkBack“): [stage] und, beim Atmen, die
- * Phase. [seq] zählt, damit dieselbe Ansage zweimal hintereinander erkennbar bleibt.
+ * Phase. [seq] zählt, damit dieselbe Ansage zweimal hintereinander erkennbar bleibt. [text] steht
+ * für sich („Wo bin ich?“); [soundLoss] sagt den Tonverlust einmal an (RN-43); [afterglow] den Nachklang.
  */
 @Immutable
-data class Announcement(val seq: Long, val stage: Stage, val phase: PhaseType?, val label: String?, val paused: Boolean)
+data class Announcement(
+    val seq: Long,
+    val stage: Stage,
+    val phase: PhaseType?,
+    val label: String?,
+    val paused: Boolean,
+    val text: String? = null,
+    val soundLoss: SoundLossNotice? = null,
+    val afterglow: Boolean = false,
+)
+
+/**
+ * Ton des Ablaufs, soweit die Oberfläche ihn braucht (RN-43, „Wo bin ich?“): in der App der Adapter des
+ * Kerns (`EngineRuntime`), in Tests [None].
+ */
+interface FlowSound {
+    /** Tonverlust, den die Person spüren soll; null = nichts fehlt. */
+    val soundLoss: StateFlow<SoundLossNotice?>
+
+    /** Die Stimme der Phasen lädt noch; bis dahin führt der Ton. */
+    val voiceLoading: StateFlow<Boolean>
+
+    /** „Tippen, um ihn fortzusetzen“: den Ton neu anfragen. */
+    fun reclaim()
+
+    /** Ein Satz mit der Stimme des Plans, wenn sie geladen ist; false = nicht gesprochen. */
+    fun say(text: String): Boolean
+
+    /** Ohne Ton (Tests, Szenen). */
+    object None : FlowSound {
+        override val soundLoss: StateFlow<SoundLossNotice?> = MutableStateFlow(null)
+        override val voiceLoading: StateFlow<Boolean> = MutableStateFlow(false)
+        override fun reclaim() = Unit
+        override fun say(text: String) = false
+    }
+}
 
 /**
  * ViewModel des Ablaufs (adr-nachtrag §3): liest nur den Zustand des Kerns ([SessionEngine.state]) und
@@ -128,15 +188,21 @@ class AblaufViewModel(
     private val settings: SettingsRepository,
     private val exercises: ExerciseRepository,
     private val nowMs: () -> Long,
+    private val sound: FlowSound = FlowSound.None,
 ) : ViewModel() {
 
     private var plan: SessionPlan? = null
     private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
     private val stillness: StateFlow<MeditationConfig> = settings.meditationSettings.stateIn(viewModelScope, SharingStarted.Eagerly, MeditationConfig())
+    private val display: StateFlow<SessionDisplay> = settings.sessionDisplay.stateIn(viewModelScope, SharingStarted.Eagerly, SessionDisplay())
     private val where = MutableStateFlow<Position?>(null)
+    private val whereSeq = MutableStateFlow(0L)
     private var whereJob: Job? = null
+    private val afterglow = MutableStateFlow(false)
+    private var afterglowJob: Job? = null
     private val throttle = LiveRegionThrottle(MIN_GAP_MS)
     private var seq = 0L
+    private var lastLoss: SoundLossNotice? = null
 
     private val _announcement = MutableStateFlow<Announcement?>(null)
 
@@ -149,27 +215,93 @@ class AblaufViewModel(
     /** Füllstand der Form, je Bild aus dem Kern (Raum und Mini-Leiste lesen ihn als Lambda). */
     val form: StateFlow<BreathFormState> = engine.state.map(::formOf).stateIn(viewModelScope, SharingStarted.Eagerly, BreathFormState(fraction = 0f))
 
+    /** Einstellungen, die das Vollbild zeigt: Führung, Stille, Ruhe, dunkel, Nachklang, Atemfigur. */
+    private val prefs = combine(
+        cues,
+        stillness,
+        display,
+        settings.sessionDark,
+        settings.breathFormName,
+    ) { cue, still, shown, dark, form -> Prefs(cue, still, shown, dark, breathFormStyleOf(form)) }
+
+    private val extras = combine(notes.moodBefore, afterglow, sound.soundLoss, sound.voiceLoading) { mood, glow, loss, loading ->
+        Extras(mood, glow, loss, loading)
+    }
+
     val state: StateFlow<AblaufUiState> = combine(
         engine.state.map(::coarse).distinctUntilChanged(),
-        combine(cues, stillness) { c, s -> c to s },
+        prefs,
         combine(settings.markedExercises, settings.feelingPrompt) { m, f -> m to f },
-        notes.moodBefore,
-        where,
-    ) { base, (cue, still), (marked, prompt), mood, position ->
+        extras,
+        combine(where, whereSeq) { w, n -> w to n },
+    ) { base, p, (marked, prompt), x, (position, asked) ->
         val id = base.exerciseId ?: if (base.silenceOnly) ExerciseIds.MEDITATION else null
+        val running = base.stage == Stage.BREATH || base.stage == Stage.SILENCE
         base.copy(
-            guidance = guidanceOf(cue, base),
-            silenceNextMinutes = SessionPlanFactory.stillnessMinutes(still),
+            guidance = guidanceOf(p.cues, base),
+            silenceNextMinutes = SessionPlanFactory.stillnessMinutes(p.stillness),
             markable = id != null && exercises.isMarkable(id),
             marked = id != null && id in marked,
             feelingPrompt = prompt,
-            moodBefore = mood,
-            where = position.takeIf { base.stage == Stage.BREATH || base.stage == Stage.SILENCE },
+            moodBefore = x.mood,
+            where = position.takeIf { running },
+            whereSeq = asked,
+            soundLoss = x.soundLoss.takeIf { running },
+            voiceLoading = x.voiceLoading && base.stage == Stage.BREATH,
+            autoCalm = p.display.autoCalm,
+            dark = p.dark && darkAllowed(p.cues),
+            afterglow = x.afterglow && base.stage == Stage.ENDED,
+            rhythm = base.exerciseId?.let { exercises.byId(it)?.breathRhythm() },
+            formStyle = p.form,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AblaufUiState())
 
     init {
         viewModelScope.launch { state.collect(::announce) }
+        viewModelScope.launch { engine.state.collect(::watchAfterglow) }
+    }
+
+    /** War das zuletzt laufende Segment das letzte und ein Atmen? Dann klingt das Ende nach (RN-21 #1). */
+    private var breathLast = false
+
+    /**
+     * Nachklang (RN-21 #1, Einstellung `session_afterglow` wie 2.11): Endet ein Plan von selbst mit dem
+     * Atmen, atmet die Form noch 18 s aus ([AtemMotion.Afterglow]), bevor Nachspüren kommt; ein Tipp überspringt. Nach
+     * einer Stille nicht – dort ist der Gong das Ende.
+     */
+    private fun watchAfterglow(s: EngineState) {
+        when (s) {
+            is EngineState.Active -> {
+                breathLast = s.current is Segment.Breath && s.segment == s.plan.segments.lastIndex
+                stopAfterglow()
+            }
+
+            is EngineState.Finishing, is EngineState.Finished -> {
+                val reason = (s as? EngineState.Finishing)?.reason ?: (s as EngineState.Finished).reason
+                if (breathLast && reason == EndReason.NATURAL && display.value.afterglow) {
+                    afterglow.value = true
+                    afterglowJob?.cancel()
+                    afterglowJob = viewModelScope.launch {
+                        delay(AtemMotion.Afterglow.toLong())
+                        afterglow.value = false
+                    }
+                }
+                breathLast = false
+            }
+
+            else -> {
+                breathLast = false
+                stopAfterglow()
+            }
+        }
+    }
+
+    /** Nachklang überspringen (Tipp, Zurück, minimiert). */
+    fun skipAfterglow() = stopAfterglow()
+
+    private fun stopAfterglow() {
+        afterglowJob?.cancel()
+        afterglow.value = false
     }
 
     fun togglePause() {
@@ -180,8 +312,11 @@ class AblaufViewModel(
     /** Countdown: „Tippen beginnt sofort“ (RN-18). */
     fun skipCountdown() = engine.skipCountdown()
 
-    /** Offenes Halten: weiter (RN-20 folgt ganz in Paket P4). */
+    /** Offenes Halten: weiter (RN-20; auch Tippen irgendwo, Kopfhörertaste und Benachrichtigung). */
     fun continueOpen() = engine.continueOpenPhase()
+
+    /** Tonverlust: „Tippen, um ihn fortzusetzen“ (RN-43). */
+    fun reclaimSound() = sound.reclaim()
 
     /** Beenden (immer erreichbar), im Countdown Abbrechen ohne Eintrag, am Ende „Zurück in den Raum“. */
     fun stop() = engine.stop()
@@ -201,15 +336,30 @@ class AblaufViewModel(
         engine.toSilence(SessionPlanFactory.silenceAfterBreath(SessionPlanFactory.stillnessMinutes(stillness.value)))
     }
 
-    /** „Wo bin ich?“: die Zeile steht einige Sekunden und wird einmal angesagt. */
+    /**
+     * „Wo bin ich?“ (lang drücken, Kachel, eigene Aktion): die Zeile steht 4 s; die Oberfläche meldet
+     * ihren Text über [whereShown] zurück, damit er einmal gesagt wird.
+     */
     fun whereAmI() {
         val position = positionOf(engine.state.value) ?: return
         where.value = position
+        whereSeq.value += 1
         whereJob?.cancel()
         whereJob = viewModelScope.launch {
             delay(WHERE_SHOWN_MS)
             where.value = null
         }
+    }
+
+    /**
+     * Die Zeile „Wo bin ich?“ steht als [text]: Ist die Stimme an (und nichts nimmt den Ton), spricht sie
+     * den Satz; sonst sagt ihn die eine Live-Region einmal an (nie beides, KL-13).
+     */
+    fun whereShown(text: String) {
+        val s = state.value
+        if (cues.value.speakPhases && sound.say(text)) return
+        val last = _announcement.value
+        _announcement.value = Announcement(++seq, s.stage, last?.phase, last?.label, s.paused, text = text)
     }
 
     /** Antwort am Ende (Regel 8); beim ersten Anbieten gilt die Frage danach als angeboten (wie 2.11). */
@@ -270,6 +420,7 @@ class AblaufViewModel(
                     answer = s.answer?.feeling,
                     logged = s.logId != null,
                     pending = false,
+                    gongFaded = s.reason == EndReason.NATURAL && s.endGong == GongKind.END,
                 ),
             )
         }
@@ -295,7 +446,8 @@ class AblaufViewModel(
                     // Zeit nur in der Pause, sekundengenau; sonst stünde hier ein Wert, der jedes Bild wechselt.
                     elapsedMs = if (s.paused && total != null) ((total - remaining) / SECOND_MS) * SECOND_MS else 0L,
                     plannedMs = total,
-                    next = if (s.paused) position?.next else null,
+                    next = if (s.paused || s.waiting) position?.next else null,
+                    lastRound = s.waiting && position != null && position.roundCount > 1 && position.round == position.roundCount,
                     minutesLeft = minutesLeft,
                 )
             }
@@ -349,22 +501,37 @@ class AblaufViewModel(
         else -> BreathFormState(fraction = 0f)
     }
 
-    /** Eine Live-Region je Zustandswechsel; Phasen gedrosselt und still, wenn die Stimme spricht. */
+    /**
+     * Eine Live-Region je Zustandswechsel; Phasen gedrosselt und still, wenn die Stimme spricht. Ein
+     * neuer Tonverlust wird einmal angesagt (RN-43), der Nachklang beim Ende (RN-21).
+     */
     private fun announce(s: AblaufUiState) {
         if (s.stage == Stage.HIDDEN) {
             throttle.reset()
+            lastLoss = null
             return
         }
-        val key = Announcement(0L, s.stage, if (s.stage == Stage.BREATH && !s.paused) s.phase else null, s.phaseLabel, s.paused)
+        val loss = s.soundLoss
+        val lossNew = loss != null && loss != lastLoss
+        lastLoss = loss
+        val key = Announcement(0L, s.stage, if (s.stage == Stage.BREATH && !s.paused) s.phase else null, s.phaseLabel, s.paused, afterglow = s.afterglow)
         val last = _announcement.value
-        val stageChanged = last == null || last.stage != key.stage || last.paused != key.paused
+        val stageChanged = last == null || last.stage != key.stage || last.paused != key.paused || last.afterglow != key.afterglow
         val phaseChanged = !stageChanged && (last?.phase != key.phase || last?.label != key.label)
+        if (lossNew) {
+            _announcement.value = key.copy(seq = ++seq, soundLoss = loss)
+            return
+        }
         if (!stageChanged && !phaseChanged) return
         val voiceSpeaks = s.guidance.voice && s.guidance.tone && s.stage == Stage.BREATH
         if (throttle.offer(nowMs(), important = stageChanged, quiet = phaseChanged && voiceSpeaks)) {
             _announcement.value = key.copy(seq = ++seq)
         }
     }
+
+    private data class Prefs(val cues: CueSettings, val stillness: MeditationConfig, val display: SessionDisplay, val dark: Boolean, val form: BreathFormStyle)
+
+    private data class Extras(val mood: MoodBefore?, val afterglow: Boolean, val soundLoss: SoundLossNotice?, val voiceLoading: Boolean)
 
     private companion object {
         const val MINUTE_MS = 60_000L

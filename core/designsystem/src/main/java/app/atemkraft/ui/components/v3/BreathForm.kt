@@ -61,6 +61,9 @@ enum class BreathFormStyle {
     CURVE_PEN,
 }
 
+/** Die gespeicherte Atemfigur aus ihrem Namen (`breath_form_name`); fehlt er oder ist er unbekannt: die Glut-Welle (CODE-05). */
+fun breathFormStyleOf(name: String?): BreathFormStyle = BreathFormStyle.entries.firstOrNull { it.name == name } ?: BreathFormStyle.EMBER_WAVE
+
 /** Größen der Atemfigur; der Kreis bleibt ein Kreis, nie verzerrt (Ausschnitt statt Stauchen). */
 enum class BreathFormSize {
     /** Bühne 390 : 220 über die volle Breite (Raum, Atmen, Stille). */

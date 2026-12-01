@@ -105,6 +105,14 @@ class EngineAudioAdapter(
     /** Tonverlust, den die Person spüren soll; null = nichts fehlt. */
     val notice: StateFlow<SoundLossNotice?> = _notice.asStateFlow()
 
+    private val _voiceLoading = MutableStateFlow(false)
+
+    /**
+     * Die Stimme soll die Phasen ansagen, ihr Modell lädt aber noch (RN-43 #3): Bis dahin führt der
+     * Wechselton ([caps] meldet die Stimme erst geladen als bereit). Nur beim Atmen, nicht in der Pause.
+     */
+    val voiceLoading: StateFlow<Boolean> = _voiceLoading.asStateFlow()
+
     /** Zuletzt ausgeführte Absicht; nur Änderungen wirken (Fokus, Dauerton, Stimme, Wächter). */
     private var applied = AudioIntent()
 
@@ -129,6 +137,11 @@ class EngineAudioAdapter(
             }
         }
         scope.launch { engine.events.collect(::onEvent) }
+        scope.launch {
+            combine(engine.state, cues, voice.changes) { s, c, _ ->
+                s is EngineState.Active && s.current is Segment.Breath && !s.paused && c.speakPhases && voice.loading
+            }.collect { _voiceLoading.value = it }
+        }
         scope.launch {
             combine(engine.state, engine.muted, engine.focusLost, cues) { s, m, l, c -> Inputs(s, m, l, c) }
                 .collect(::onInputs)
@@ -174,6 +187,20 @@ class EngineAudioAdapter(
         }
     }
 
+    /**
+     * „Wo bin ich?“ mit der Stimme (sinne §4): ein Satz, der eine laufende Ansage verdrängt. Nur, wenn die
+     * Stimme für den Plan geladen ist und nichts den Ton nimmt (stumm, Anruf, andere App); false = nicht
+     * gesprochen (dann sagt die Oberfläche es an).
+     */
+    fun say(text: String): Boolean {
+        val e = engine ?: return false
+        if (!applied.voiceLoaded || !voice.available || voice.loading || e.muted.value || e.focusLost.value) return false
+        if (!focusForSound(SPEECH_FOCUS_MS)) return false
+        voice.stop()
+        voice.sayText(text)
+        return true
+    }
+
     /** Speicherdruck ohne laufenden Lauf: das Modell der neuronalen Stimme freigeben (S-45). */
     fun trimMemory() {
         if (!applied.voiceLoaded) voice.release()
@@ -181,7 +208,8 @@ class EngineAudioAdapter(
 
     private data class Inputs(val state: EngineState, val muted: Boolean, val lost: Boolean, val cues: CueSettings)
 
-    private fun caps() = AudioCapabilities(voiceReady = voice.available, waveSupported = hapticPlayer.waveSupported)
+    /** Eine Stimme, deren Modell noch lädt, gilt als nicht bereit: Bis dahin führt der Wechselton (RN-43 #3). */
+    private fun caps() = AudioCapabilities(voiceReady = voice.available && !voice.loading, waveSupported = hapticPlayer.waveSupported)
 
     private fun onInputs(i: Inputs) {
         val state = i.state

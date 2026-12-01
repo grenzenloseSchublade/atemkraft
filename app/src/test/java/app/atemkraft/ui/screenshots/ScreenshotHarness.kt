@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -57,6 +58,7 @@ import app.atemkraft.domain.PatternSpec
 import app.atemkraft.domain.RandomPatternGenerator
 import app.atemkraft.ui.SilentPreviewSound
 import app.atemkraft.ui.TestMatrix.Device
+import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
 import app.atemkraft.ui.components.CARD_HEADER_TAG
 import app.atemkraft.ui.components.CHIP_TEXT_TAG
 import app.atemkraft.ui.components.LocalCompactHeight
@@ -134,6 +136,9 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     companion object {
         internal const val SHOT = "screenshot"
 
+        /** Mindestgröße einer Tippfläche (dp), hier für „Beenden“ ([stopFindings]). */
+        private const val MIN_TOUCH_DP = 48
+
         /** Höhe für Listen-Screens bei fontScale 1,0; wächst mit der Schrift. */
         private const val TALL_DP = 4000
 
@@ -147,7 +152,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         private const val COMPACT_EDITOR_MAX_FONT_SCALE = 1.3f
 
         /** Bottom Sheets (Vorlagen, Klang & Stimme, Muster des Tages, Anpassen, v3 Schicht): eigenes Fenster, also Fenster in Gerätegröße wie die Dialoge ([setUp]). */
-        private val SHEET_TESTS = listOf("patternEditorTemplates", "meditationSoundSheet", "dailyPatternSheet", "detailAdjustSheet", "v3Schicht", "v3RaumWie", "v3Mehr", "v3TutMirGut")
+        private val SHEET_TESTS = listOf("patternEditorTemplates", "meditationSoundSheet", "dailyPatternSheet", "detailAdjustSheet", "v3Schicht", "v3RaumWie", "v3Mehr", "v3TutMirGut", "v3Konflikt", "v3TonUndWelle")
 
         /** Bis zu dieser Schriftgröße scrollt der Meditations-Tab nicht; bei 2,0 darf er (Notlösung). */
         private const val NO_SCROLL_MAX_FONT_SCALE = 1.3f
@@ -271,6 +276,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         measure: () -> List<String> = { emptyList() },
         export: ((ImageBitmap) -> Unit)? = null,
         reference: Boolean = false,
+        running: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         currentWidthDp = widthDp
@@ -291,7 +297,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         // Befunde neben dem Bild ablegen (überschreibt den letzten Lauf); Übersicht per
         // `cat app/build/outputs/roborazzi/*/*/*.tsv`.
         val findings = textBreaks(name)
-        val controls = controlFindings(name)
+        val controls = controlFindings(name) + if (running) stopFindings(name) else emptyList()
         val anatomy = anatomyFindings(name) + if (tab != null && tabBar) firstHeadFindings(name) else emptyList()
         val covers = coverFindings(name)
         val checked = fontScale <= NO_SCROLL_MAX_FONT_SCALE
@@ -475,7 +481,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     @After
     fun controlsWhole() {
         if (controlProblems.isNotEmpty()) {
-            fail("Bedienelement zu klein, ohne Klick-Aktion oder abgeschnitten (A11Y-05, A11Y-02, LAYOUT-05):\n" + controlProblems.joinToString("\n"))
+            fail("Bedienelement zu klein, ohne Klick-Aktion oder abgeschnitten, „Beenden“ fehlt (A11Y-05, A11Y-02, LAYOUT-05, BEENDEN):\n" + controlProblems.joinToString("\n"))
         }
     }
 
@@ -541,6 +547,20 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         if (!sectionHead || entry) return emptyList()
         val text = first.config[SemanticsProperties.Text].joinToString(" ")
         return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tERSTER_KOPF\t$screen\t„$text“ steht als Abschnittskopf direkt unter dem Seitentitel")
+    }
+
+    /**
+     * `BEENDEN` (RN-45, Entscheidung 2026-12-01): In jedem laufenden Zustand des Ablaufs steht „Beenden“
+     * bzw. im Countdown „Abbrechen“ ([FLOW_STOP_TAG]) da, mindestens 48 × 48 dp – auch in Ruhe-Ansicht
+     * und bei „Beim Atmen dunkel“. Mit `running` im [snap].
+     */
+    private fun stopFindings(screen: String): List<String> {
+        val prefix = "${device.name}\tfs${(fontScale * 100).toInt()}\tBEENDEN\t$screen"
+        val nodes = compose.onAllNodes(hasTestTag(FLOW_STOP_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (nodes.isEmpty()) return listOf("$prefix\t„Beenden“ fehlt")
+        val min = MIN_TOUCH_DP * compose.density.density - 0.5f
+        return nodes.filter { it.boundsInRoot.width < min || it.boundsInRoot.height < min }
+            .map { "$prefix\t„Beenden“ ist ${(it.boundsInRoot.width / compose.density.density).toInt()} × ${(it.boundsInRoot.height / compose.density.density).toInt()} dp" }
     }
 
     /** Bedienelemente des aktuellen Bildes prüfen ([ControlFindings]). */

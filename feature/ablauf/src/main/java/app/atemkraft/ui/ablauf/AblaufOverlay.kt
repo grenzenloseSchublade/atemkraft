@@ -1,17 +1,30 @@
 package app.atemkraft.ui.ablauf
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,40 +34,68 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.em
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingPrompt
+import app.atemkraft.domain.PhaseType
 import app.atemkraft.feature.ablauf.R
 import app.atemkraft.playback.engine.Position
+import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIconToggle
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormState
+import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.FlowTile
@@ -64,11 +105,16 @@ import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.TutMirGutToggle
+import app.atemkraft.ui.components.v3.rememberAssistanceActive
+import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.AtemShapes
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 /** Was das Vollbild auslöst; jede Geste hat hier ihren Knopf (N5). */
 @Immutable
@@ -85,15 +131,24 @@ class AblaufActions(
     val onWhere: () -> Unit,
     val onAnswer: (Feeling) -> Unit,
     val onMarked: (Boolean) -> Unit,
+    val onWhereShown: (String) -> Unit = {},
+    val onReclaimSound: () -> Unit = {},
+    val onSkipAfterglow: () -> Unit = {},
 )
+
+/** Testkennung von „Beenden“ bzw. „Abbrechen“ (Zone E): Der Harness prüft, dass es in jedem laufenden Zustand da ist. */
+const val FLOW_STOP_TAG = "ablauf-beenden"
 
 /**
  * Vollbild einer Sitzung (Seitentyp „Vollbild-Ablauf“, Anatomie RN-45): Grund Schwarz, Zonen A Kopf
- * (Minimieren · Name · Ton), B Mitte (Form, Phasenwort, Hinweis), C Führung (nur Anzeige), D drei
- * Kacheln, E „Beenden“ – an derselben Stelle in jedem laufenden Zustand. Darunter ist die App inert
- * (die Schale legt das Vollbild darüber). Zurück: im Countdown Abbrechen ohne Eintrag, im Lauf
- * minimieren (Predictive Back: das Vollbild schrumpft mit dem Finger), am Ende zurück in den Raum.
- * Die eine Live-Region sagt, was [announcement] meldet (gedrosselt im ViewModel).
+ * (Minimieren · Name · Ton), B Mitte (Form, Phasenwort, Hinweis), C Führung (nur Anzeige) oder die
+ * Hinweiszeile bei Tonverlust (RN-43), D drei Kacheln bzw. im offenen Halten „Weiter“ (RN-20), E
+ * „Beenden“ – an derselben Stelle in jedem laufenden Zustand, auch in der Ruhe-Ansicht und bei „Beim
+ * Atmen dunkel“ (RN-19). Darunter ist die App inert (die Schale legt das Vollbild darüber). Zurück: im
+ * Countdown Abbrechen ohne Eintrag, im Lauf minimieren (Predictive Back: das Vollbild schrumpft mit dem
+ * Finger), im Nachklang überspringen, am Ende zurück in den Raum. Quer (niedriges Fenster, RN-40): Form
+ * mittig, Führung und Kacheln rechts untereinander. Die eine Live-Region sagt, was [announcement]
+ * meldet (gedrosselt im ViewModel).
  */
 @Composable
 fun AblaufOverlay(
@@ -107,7 +162,7 @@ fun AblaufOverlay(
     when (state.stage) {
         Stage.COUNTDOWN -> BackHandler(onBack = actions.onStop)
 
-        Stage.ENDED -> BackHandler(onBack = actions.onStop)
+        Stage.ENDED -> BackHandler(onBack = if (state.afterglow) actions.onSkipAfterglow else actions.onStop)
 
         Stage.BREATH, Stage.SILENCE -> PredictiveBackHandler { progress ->
             try {
@@ -134,11 +189,16 @@ fun AblaufOverlay(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .semantics { paneTitle = pane },
     ) {
-        Column(Modifier.fillMaxSize().widthIn(max = AtemDimens.ContentMaxWidth).align(Alignment.TopCenter)) {
-            when (state.stage) {
-                Stage.ENDED -> EndContent(state, actions)
-                Stage.HIDDEN -> Unit
-                else -> RunningContent(state, form, actions)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // Quer (niedriges Fenster, RN-40): Form und Kacheln nebeneinander über die ganze Breite.
+            val landscape = maxWidth > maxHeight && maxHeight < AtemDimens.CompactHeightMax
+            Column(Modifier.fillMaxSize().widthIn(max = if (landscape) maxWidth else AtemDimens.ContentMaxWidth).align(Alignment.TopCenter)) {
+                when {
+                    state.stage == Stage.ENDED && state.afterglow -> AfterglowContent(state, actions)
+                    state.stage == Stage.ENDED -> EndContent(state, actions)
+                    state.stage == Stage.HIDDEN -> Unit
+                    else -> RunningContent(state, form, actions, landscape)
+                }
             }
         }
         if (announcement != null) {
@@ -158,22 +218,165 @@ fun AblaufOverlay(
 /** So weit schrumpft das Vollbild, wenn Zurück ganz gezogen ist (Predictive Back, Ziel Mini-Leiste). */
 private const val PREDICTIVE_SHRINK = 0.1f
 
-/** Countdown, Atmen, Pause und Stille: dieselben Zonen A bis E (RN-45). */
+/** Quer: Anteil der rechten Spalte (Führung, Kacheln, Beenden) an der Breite. */
+private const val SIDE_WEIGHT = 0.42f
+
+/** So hell bleibt das Fenster bei „Beim Atmen dunkel“ (0 … 1; ganz aus schaltete manches Gerät das Display ab). */
+private const val DARK_BRIGHTNESS = 0.01f
+
+/**
+ * Countdown, Atmen, Pause, offenes Halten und Stille: dieselben Zonen A bis E (RN-45). Nach 5 s ohne
+ * Berührung kommt beim Atmen und in der Stille die Ruhe-Ansicht (`session_auto_calm`), beim Atmen bei
+ * „Beim Atmen dunkel“ stattdessen der schwarze Schleier mit gedimmtem Fenster – nie mit Bedienhilfe,
+ * nie in Pause, Countdown oder offenem Halten. Ein Tipp auf den Schleier weckt (pausiert nicht), lang
+ * drücken fragt „Wo bin ich?“; ein Tonverlust weckt einmal. „Beenden“ (Zone E) bleibt immer sichtbar.
+ */
 @Composable
-private fun ColumnScope.RunningContent(state: AblaufUiState, form: () -> BreathFormState, actions: AblaufActions) {
-    FlowHeader(state, actions)
-    // Zone B: Tippen = Pause (im Countdown: sofort beginnen), lang drücken = „Wo bin ich?“; dieselben Wege als Kacheln.
-    Column(
+private fun ColumnScope.RunningContent(state: AblaufUiState, form: () -> BreathFormState, actions: AblaufActions, landscape: Boolean) {
+    val assistance = rememberAssistanceActive()
+    var wake by remember { mutableIntStateOf(0) }
+    var idle by remember { mutableStateOf(false) }
+    val running = (state.stage == Stage.BREATH || state.stage == Stage.SILENCE) && !state.paused && !state.waiting
+    val calmAllowed = running && state.autoCalm && !assistance
+    val darkAllowed = running && state.stage == Stage.BREATH && state.dark && !assistance
+    LaunchedEffect(wake, calmAllowed, darkAllowed, state.stage) {
+        idle = false
+        if (calmAllowed || darkAllowed) {
+            delay(AtemMotion.FlowIdle.toLong())
+            idle = true
+        }
+    }
+    // Ein Tonverlust und „Wo bin ich?“ wecken einmal (RN-43: der Bildschirm geht dafür an).
+    LaunchedEffect(state.soundLoss) { if (state.soundLoss != null) wake++ }
+    LaunchedEffect(state.whereSeq) { if (state.whereSeq > 0) wake++ }
+    val dark = idle && darkAllowed
+    val calm = idle && calmAllowed && !dark
+    DimWindow(dark)
+    val hidden by animateFloatAsState(if (calm || dark) 0f else 1f, tween(AtemMotion.CalmFade), label = "calm")
+    Box(
         Modifier
             .weight(1f)
             .fillMaxWidth()
-            .pointerInput(state.stage) {
-                detectTapGestures(
-                    onTap = { if (state.stage == Stage.COUNTDOWN) actions.onSkipCountdown() else actions.onTogglePause() },
-                    onLongPress = { if (state.stage != Stage.COUNTDOWN) actions.onWhere() },
-                )
+            .pointerInput(Unit) {
+                // Jede Berührung setzt die 5 s neu (sinne §7), ohne sie zu verbrauchen.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    wake++
+                }
+            },
+    ) {
+        if (landscape) {
+            Column(Modifier.fillMaxSize()) {
+                FlowHeader(state, actions, Modifier.alpha(hidden))
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    Middle(state, form, actions, gestures = !assistance, landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
+                    Column(
+                        Modifier.weight(SIDE_WEIGHT).fillMaxHeight().alpha(hidden).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+                    ) {
+                        GuidanceZone(state, actions)
+                        Tiles(state, actions, vertical = true)
+                    }
+                }
             }
-            .verticalScroll(rememberScrollState()),
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                FlowHeader(state, actions, Modifier.alpha(hidden))
+                Middle(state, form, actions, gestures = !assistance, landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
+                Column(Modifier.alpha(hidden)) {
+                    GuidanceZone(state, actions)
+                    Tiles(state, actions, vertical = false)
+                }
+            }
+        }
+        if (calm || dark) Veil(state, dark, onWake = { wake++ }, onWhere = actions.onWhere)
+    }
+    // Zone E: Beenden bzw. Abbrechen, immer an derselben Stelle – auch in Ruhe und dunkel.
+    Row(Modifier.fillMaxWidth().padding(bottom = AtemDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
+        if (landscape) Spacer(Modifier.weight(1f - SIDE_WEIGHT))
+        Box(Modifier.weight(if (landscape) SIDE_WEIGHT else 1f).heightIn(min = AtemDimens.MinTouchTarget), contentAlignment = Alignment.Center) {
+            StopLink(state, actions)
+        }
+    }
+}
+
+/** Zone E: „Abbrechen“ im Countdown, „Beenden“ beim Atmen; in der Stille steht „Beenden · nur hier“ als Kachel. */
+@Composable
+private fun StopLink(state: AblaufUiState, actions: AblaufActions) {
+    when (state.stage) {
+        Stage.COUNTDOWN -> {
+            val spoken = stringResource(R.string.ablauf_cancel_spoken)
+            TextLink(stringResource(R.string.ablauf_cancel), onClick = actions.onStop, modifier = Modifier.testTag(FLOW_STOP_TAG).semantics { contentDescription = spoken })
+        }
+
+        Stage.BREATH -> {
+            val spoken = stringResource(R.string.ablauf_stop_spoken)
+            TextLink(stringResource(R.string.ablauf_stop), onClick = actions.onStop, modifier = Modifier.testTag(FLOW_STOP_TAG).semantics { contentDescription = spoken })
+        }
+
+        // Stille: „Beenden · nur hier“ ist die dritte Kachel; in Ruhe-Ansicht bleibt sie hier sichtbar.
+        else -> Unit
+    }
+}
+
+/**
+ * Zone B (Mitte): Form, Phasenwort, Hinweis. Gesten (ohne Bedienhilfe; jede hat ihren Knopf): Tippen =
+ * Pause/Weiter (im Countdown sofort beginnen, im offenen Halten weiter), lang drücken = „Wo bin ich?“,
+ * beim Atmen nach unten wischen (≥ 96 dp) = „In die Stille“. Dieselben Wege stehen als eigene Aktionen
+ * für TalkBack an der Fläche.
+ */
+@Composable
+private fun Middle(
+    state: AblaufUiState,
+    form: () -> BreathFormState,
+    actions: AblaufActions,
+    gestures: Boolean,
+    landscape: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val swipe = with(LocalDensity.current) { AtemDimens.SwipeToStillness.toPx() }
+    val customActions = flowCustomActions(state, actions)
+    val scroll = rememberScrollState()
+    Column(
+        modifier
+            .then(
+                if (gestures) {
+                    Modifier
+                        .pointerInput(state.stage, state.waiting) {
+                            detectTapGestures(
+                                onTap = {
+                                    when {
+                                        state.stage == Stage.COUNTDOWN -> actions.onSkipCountdown()
+                                        state.waiting -> actions.onContinue()
+                                        else -> actions.onTogglePause()
+                                    }
+                                },
+                                onLongPress = { if (state.stage != Stage.COUNTDOWN) actions.onWhere() },
+                            )
+                        }
+                        .pointerInput(state.stage) {
+                            if (state.stage != Stage.BREATH) return@pointerInput
+                            // Vor der Scroll-Fläche lesen (Initial): Steht sie oben, gehört ein Ziehen nach unten der
+                            // Geste; sie verbraucht es dann (kein Tipp = Pause, kein Überscrollen). Sonst scrollt sie.
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                if (scroll.value > 0) return@awaitEachGesture
+                                var pulled = Offset.Zero
+                                while (true) {
+                                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                                    pulled += change.positionChange()
+                                    if (pulled.y > viewConfiguration.touchSlop && pulled.y > abs(pulled.x)) change.consume()
+                                    if (!change.pressed) break
+                                }
+                                if (pulled.y >= swipe && pulled.y > abs(pulled.x)) actions.onToSilence()
+                            }
+                        }
+                } else {
+                    Modifier
+                },
+            )
+            .semantics { this.customActions = customActions }
+            .verticalScroll(scroll),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val formAlpha = when {
@@ -183,43 +386,150 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, form: () -> BreathF
         }
         Spacer(Modifier.height(AtemDimens.SectionGap))
         Box(Modifier.fillMaxWidth().alpha(formAlpha), contentAlignment = Alignment.Center) {
-            BreathForm(state.formStyle, form(), Modifier.widthIn(max = AtemDimens.FormStageMaxWidth))
+            BreathForm(state.formStyle, form(), Modifier.widthIn(max = AtemDimens.FormStageMaxWidth), rhythm = state.rhythm)
         }
         when (state.stage) {
             Stage.COUNTDOWN -> CountdownMiddle(state)
             Stage.SILENCE -> SilenceMiddle(state)
-            else -> if (state.paused) PausedMiddle(state, actions) else BreathMiddle(state)
+            else -> if (state.paused) PausedMiddle(state, actions) else BreathMiddle(state, landscape)
         }
-        state.where?.let { WhereLine(it) }
+        state.where?.let { WhereLine(it, actions.onWhereShown) }
         Spacer(Modifier.height(AtemDimens.SectionGap))
-    }
-    // Zone C: Führung, nur Anzeige (N3, NF5).
-    GuidanceStatusRow(guidanceParts(state), Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding))
-    // Zone D: drei Kacheln; im Countdown bleibt ihre Stelle leer (nichts springt).
-    Tiles(state, actions)
-    // Zone E: Beenden bzw. Abbrechen, immer an derselben Stelle.
-    Box(Modifier.fillMaxWidth().heightIn(min = AtemDimens.MinTouchTarget).padding(bottom = AtemDimens.GapSmall), contentAlignment = Alignment.Center) {
-        when (state.stage) {
-            Stage.COUNTDOWN -> {
-                val spoken = stringResource(R.string.ablauf_cancel_spoken)
-                TextLink(stringResource(R.string.ablauf_cancel), onClick = actions.onStop, modifier = Modifier.semantics { contentDescription = spoken })
-            }
-
-            Stage.BREATH -> {
-                val spoken = stringResource(R.string.ablauf_stop_spoken)
-                TextLink(stringResource(R.string.ablauf_stop), onClick = actions.onStop, modifier = Modifier.semantics { contentDescription = spoken })
-            }
-
-            else -> Unit
-        }
     }
 }
 
-/** Zone A: Minimieren · Name · Ton (RN-4 `.atm-kopf`). */
+/** Die Gesten der Mitte als eigene Aktionen (sinne §5): Pause/Weiter, „Wo bin ich?“, „In die Stille“. */
 @Composable
-private fun FlowHeader(state: AblaufUiState, actions: AblaufActions) {
+private fun flowCustomActions(state: AblaufUiState, actions: AblaufActions): List<CustomAccessibilityAction> {
+    if (state.stage == Stage.COUNTDOWN) return emptyList()
+    val pause = stringResource(if (state.paused || state.waiting) R.string.ablauf_resume else R.string.ablauf_pause)
+    val where = stringResource(R.string.ablauf_where)
+    val toSilence = stringResource(R.string.ablauf_to_silence)
+    return listOfNotNull(
+        CustomAccessibilityAction(pause) {
+            if (state.waiting) actions.onContinue() else actions.onTogglePause()
+            true
+        },
+        CustomAccessibilityAction(where) {
+            actions.onWhere()
+            true
+        },
+        if (state.stage == Stage.BREATH) {
+            CustomAccessibilityAction(toSilence) {
+                actions.onToSilence()
+                true
+            }
+        } else {
+            null
+        },
+    )
+}
+
+/**
+ * Schleier der Ruhe-Ansicht (durchsichtig, „Tippen zeigt die Knöpfe“) bzw. bei „Beim Atmen dunkel“
+ * (schwarz, „Bildschirm dunkel. … führen weiter.“): liegt über den Zonen A bis D, nie über „Beenden“.
+ * Tippen weckt, lang drücken fragt „Wo bin ich?“.
+ */
+@Composable
+private fun BoxScope.Veil(state: AblaufUiState, dark: Boolean, onWake: () -> Unit, onWhere: () -> Unit) {
+    val word = state.phaseLabel ?: phaseWord(state.phase)
+    val spoken = if (dark) {
+        stringResource(R.string.ablauf_dark_wake_spoken, flowTitle(state))
+    } else {
+        stringResource(R.string.ablauf_calm_wake_spoken, listOf(flowTitle(state), word).filter { it.isNotBlank() }.joinToString(", "))
+    }
+    Box(
+        Modifier
+            .matchParentSize()
+            .then(if (dark) Modifier.background(AtemColors.Black) else Modifier)
+            .pointerInput(Unit) { detectTapGestures(onTap = { onWake() }, onLongPress = { onWhere() }) }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = spoken
+                onClick {
+                    onWake()
+                    true
+                }
+            },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Text(
+            if (dark) darkLine(state) else stringResource(R.string.ablauf_calm_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = AtemColors.Text3,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
+        )
+    }
+}
+
+/** „Beim Atmen dunkel“: nur die Fensterhelligkeit, solange der Schleier schwarz ist; danach wie vorher. */
+@Composable
+private fun DimWindow(dim: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(dim) {
+        val window = view.context.findActivity()?.window
+        if (!dim || window == null) return@DisposableEffect onDispose { }
+        val before = window.attributes.screenBrightness
+        window.attributes = window.attributes.apply { screenBrightness = DARK_BRIGHTNESS }
+        onDispose { window.attributes = window.attributes.apply { screenBrightness = before } }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+/** Zone C: Führung (nur Anzeige), bei Tonverlust die Hinweiszeile, solange die Stimme lädt ihr Satz. */
+@Composable
+private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
+    val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding)
+    val loss = state.soundLoss
+    when {
+        loss != null -> SoundLossLine(loss, actions.onReclaimSound, frame)
+
+        state.voiceLoading -> Text(
+            stringResource(if (state.guidance.tone) R.string.ablauf_voice_loading else R.string.ablauf_voice_loading_silent),
+            style = MaterialTheme.typography.bodyMedium,
+            color = AtemColors.Text3,
+            textAlign = TextAlign.Center,
+            modifier = frame.heightIn(min = AtemDimens.MinTouchTarget).wrapContentHeight(Alignment.CenterVertically),
+        )
+
+        else -> GuidanceStatusRow(guidanceParts(state), frame)
+    }
+}
+
+/**
+ * Tonverlust (RN-43): eine Zeile an der Stelle der Führung, Rand in Glut (eine Störung, keine Gefahr:
+ * keine Warnfarbe); ein Tipp fragt den Ton neu an.
+ */
+@Composable
+private fun SoundLossLine(loss: SoundLossNotice, onReclaim: () -> Unit, modifier: Modifier = Modifier) {
+    val (title, text) = soundLossTexts(loss)
+    val spoken = stringResource(if (loss.inSilence) R.string.ablauf_gong_lost_spoken else R.string.ablauf_sound_lost_spoken)
+    Column(
+        modifier
+            .heightIn(min = AtemDimens.MinTouchTarget)
+            .clip(AtemShapes.large)
+            .border(AtemDimens.BorderControl, AtemColors.Ember, AtemShapes.large)
+            .clickable(role = Role.Button, onClick = onReclaim)
+            .semantics(mergeDescendants = true) { contentDescription = spoken }
+            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall),
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+    }
+}
+
+/** Zone A: Minimieren · Name · Ton (RN-4 `.atm-kopf`); bei Tonverlust zeigt der Ton-Knopf „pausiert“ (RN-43). */
+@Composable
+private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, modifier: Modifier = Modifier) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemDimens.GapTiny),
+        modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemDimens.GapTiny),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AtemIconButton(
@@ -234,12 +544,21 @@ private fun FlowHeader(state: AblaufUiState, actions: AblaufActions) {
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall).semantics { heading() },
         )
-        AtemIconToggle(
-            checked = !state.muted,
-            onCheckedChange = { actions.onMute() },
-            icon = if (state.muted) AtemIcons.SoundOff else AtemIcons.Sound,
-            contentDescription = stringResource(R.string.ablauf_sound),
-        )
+        if (state.soundLoss != null) {
+            AtemIconButton(
+                icon = AtemIcons.SoundOff,
+                contentDescription = stringResource(R.string.ablauf_sound_paused_spoken),
+                onClick = actions.onReclaimSound,
+                tint = AtemColors.Ember,
+            )
+        } else {
+            AtemIconToggle(
+                checked = !state.muted,
+                onCheckedChange = { actions.onMute() },
+                icon = if (state.muted) AtemIcons.SoundOff else AtemIcons.Sound,
+                contentDescription = stringResource(R.string.ablauf_sound),
+            )
+        }
     }
 }
 
@@ -259,21 +578,26 @@ private fun CountdownMiddle(state: AblaufUiState) {
     }
 }
 
-/** Atmen (RN-4): Phasenwort groß, Hinweis der Phase, „danach Stille“; keine Sekunden (E-5). */
+/**
+ * Atmen (RN-4): Phasenwort groß, Hinweis der Phase, „danach Stille“; keine Sekunden (E-5). Quer darf
+ * das Phasenwort kleiner stehen (RN-40). Offenes Halten (RN-20): „Wartet auf dich“ und was danach kommt.
+ */
 @Composable
-private fun BreathMiddle(state: AblaufUiState) {
+private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
     MiddleColumn {
         Text(
             state.phaseLabel ?: phaseWord(state.phase),
-            style = MaterialTheme.typography.displayLarge,
+            style = if (landscape) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
             color = AtemColors.Text,
             textAlign = TextAlign.Center,
         )
-        if (state.waiting) {
-            Text(stringResource(R.string.ablauf_waiting), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, textAlign = TextAlign.Center)
-        }
         state.note?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center) }
-        if (state.silenceNext) Text(stringResource(R.string.ablauf_then_silence), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
+        if (state.waiting) {
+            Text(stringResource(R.string.ablauf_waiting), style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, textAlign = TextAlign.Center)
+            waitingNext(state)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center) }
+        } else if (state.silenceNext) {
+            Text(stringResource(R.string.ablauf_then_silence), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
+        }
     }
 }
 
@@ -313,10 +637,13 @@ private fun SilenceMiddle(state: AblaufUiState) {
     }
 }
 
-/** „Wo bin ich?“ (RN-19 #wo): Runde, Restzeit, als Nächstes – einige Sekunden lang. */
+/** „Wo bin ich?“ (RN-19 #wo): Runde, Restzeit, als Nächstes – 4 s lang; der Satz geht einmal an Stimme oder Ansage ([onShow]). */
 @Composable
-private fun WhereLine(position: Position) {
+private fun WhereLine(position: Position, onShow: (String) -> Unit) {
     val (head, next) = whereLines(position)
+    val spoken = listOfNotNull(head, next).joinToString(". ")
+    val shown by rememberUpdatedState(onShow)
+    LaunchedEffect(position) { shown(spoken) }
     Column(
         Modifier
             .padding(top = AtemDimens.SectionGap, start = AtemDimens.ScreenPadding, end = AtemDimens.ScreenPadding)
@@ -343,20 +670,57 @@ private fun MiddleColumn(content: @Composable ColumnScope.() -> Unit) {
 
 /**
  * Zone D (RN-4 `.atm-knoepfe`): Atmen Pause · Wo bin ich? · In die Stille, Pause mit Weiter in Glut,
- * offenes Halten Weiter in Glut, Stille Pause · Wo bin ich? · Beenden „nur hier“. Im Countdown leer.
+ * Stille Pause · Wo bin ich? · Beenden „nur hier“. Im offenen Halten (RN-20) ein großer „Weiter“ in
+ * Glut mit dem Warnsatz. Im Countdown leer. Quer ([vertical]) untereinander.
  */
 @Composable
-private fun Tiles(state: AblaufUiState, actions: AblaufActions) {
-    val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall).heightIn(min = AtemDimens.FlowTileHeight)
-    if (state.stage == Stage.COUNTDOWN) {
-        Spacer(frame)
-        return
+private fun Tiles(state: AblaufUiState, actions: AblaufActions, vertical: Boolean) {
+    val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall)
+    when {
+        state.stage == Stage.COUNTDOWN -> Spacer(frame.heightIn(min = AtemDimens.FlowTileHeight))
+
+        state.waiting -> WaitingContinue(state, actions, frame)
+
+        else -> {
+            val specs = tileSpecs(state, actions)
+            if (vertical) {
+                Column(frame, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+                    specs.forEach { FlowTile(it.icon, it.label, it.spoken, it.onClick, Modifier.fillMaxWidth().tagged(it.tag), gesture = it.gesture, primary = it.primary) }
+                }
+            } else {
+                // Nebeneinander; passt „Beenden“ oder „In die Stille“ nicht (große Schrift), untereinander (LAYOUT-03).
+                EvenRow(frame.heightIn(min = AtemDimens.FlowTileHeight), slots = specs.size) {
+                    specs.forEach { FlowTile(it.icon, it.label, it.spoken, it.onClick, Modifier.tagged(it.tag), gesture = it.gesture, primary = it.primary) }
+                }
+            }
+        }
     }
+}
+
+/** Offenes Halten (RN-20): großer „Weiter“ in Glut, darunter der Warnsatz. */
+@Composable
+private fun WaitingContinue(state: AblaufUiState, actions: AblaufActions, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        FlowTile(
+            AtemIcons.Play,
+            stringResource(R.string.ablauf_resume),
+            stringResource(if (state.lastRound) R.string.ablauf_wait_continue_last_spoken else R.string.ablauf_wait_continue_spoken),
+            actions.onContinue,
+            gesture = stringResource(R.string.ablauf_wait_continue_hint),
+            primary = true,
+        )
+        CautionLine(stringResource(R.string.ablauf_wait_caution))
+    }
+}
+
+/** Die drei Kacheln: Pause bzw. Weiter, „Wo bin ich?“, „In die Stille“ bzw. in der Stille „Beenden · nur hier“. */
+@Composable
+private fun tileSpecs(state: AblaufUiState, actions: AblaufActions): List<TileSpec> {
     val tap = stringResource(R.string.ablauf_gesture_tap)
-    val first = when {
-        state.waiting -> TileSpec(AtemIcons.Play, stringResource(R.string.ablauf_resume), stringResource(R.string.ablauf_continue_spoken), actions.onContinue, null, primary = true)
-        state.paused -> TileSpec(AtemIcons.Play, stringResource(R.string.ablauf_resume), stringResource(R.string.ablauf_resume_spoken), actions.onTogglePause, tap, primary = true)
-        else -> TileSpec(AtemIcons.Pause, stringResource(R.string.ablauf_pause), stringResource(R.string.ablauf_pause_spoken), actions.onTogglePause, tap)
+    val first = if (state.paused) {
+        TileSpec(AtemIcons.Play, stringResource(R.string.ablauf_resume), stringResource(R.string.ablauf_resume_spoken), actions.onTogglePause, tap, primary = true)
+    } else {
+        TileSpec(AtemIcons.Pause, stringResource(R.string.ablauf_pause), stringResource(R.string.ablauf_pause_spoken), actions.onTogglePause, tap)
     }
     val where = TileSpec(
         AtemIcons.WhereAmI,
@@ -366,18 +730,16 @@ private fun Tiles(state: AblaufUiState, actions: AblaufActions) {
         stringResource(R.string.ablauf_gesture_long),
     )
     val third = if (state.stage == Stage.SILENCE) {
-        TileSpec(AtemIcons.Close, stringResource(R.string.ablauf_stop), stringResource(R.string.ablauf_stop_silence_spoken), actions.onStop, stringResource(R.string.ablauf_stop_only_here))
+        TileSpec(AtemIcons.Close, stringResource(R.string.ablauf_stop), stringResource(R.string.ablauf_stop_silence_spoken), actions.onStop, stringResource(R.string.ablauf_stop_only_here), tag = FLOW_STOP_TAG)
     } else {
         TileSpec(AtemIcons.ToStillness, stringResource(R.string.ablauf_to_silence), stringResource(R.string.ablauf_to_silence_spoken), actions.onToSilence, stringResource(R.string.ablauf_gesture_down))
     }
-    val specs = listOf(first, where, third)
-    // Nebeneinander; passt „Beenden“ oder „In die Stille“ nicht (große Schrift), untereinander (LAYOUT-03).
-    EvenRow(frame, slots = specs.size) {
-        specs.forEach { FlowTile(it.icon, it.label, it.spoken, it.onClick, gesture = it.gesture, primary = it.primary) }
-    }
+    return listOf(first, where, third)
 }
 
-/** Eine Kachel der Zone D. */
+private fun Modifier.tagged(tag: String?): Modifier = if (tag == null) this else testTag(tag)
+
+/** Eine Kachel der Zone D; [tag] trägt „Beenden · nur hier“ für den Harness. */
 private class TileSpec(
     val icon: ImageVector,
     val label: String,
@@ -385,6 +747,7 @@ private class TileSpec(
     val onClick: () -> Unit,
     val gesture: String?,
     val primary: Boolean = false,
+    val tag: String? = null,
 )
 
 /** Ab dieser Schriftgröße zeigt die Mini-Leiste die Form nicht: Der Platz gehört dem Namen. */
@@ -409,13 +772,7 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions)
             icon = if (state.muted) AtemIcons.SoundOff else AtemIcons.Sound,
             contentDescription = stringResource(R.string.ablauf_sound),
         )
-        Text(
-            if (state.silenceOnly) stringResource(R.string.ablauf_silence) else state.name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = AtemColors.Text2,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall),
-        )
+        EndTitle(state, end, Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall))
         if (state.markable) TutMirGutToggle(marked = state.marked, onMarkedChange = actions.onMarked) else Spacer(Modifier.size(AtemDimens.MinTouchTarget))
     }
     Column(
@@ -431,6 +788,16 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions)
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
         )
+        // RN-5: Die Stille endete mit ihrem Gong.
+        if (end.gongFaded) {
+            Text(
+                stringResource(R.string.ablauf_end_gong_faded),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text3,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
+            )
+        }
         if (end.options.isNotEmpty() && state.feelingPrompt != FeelingPrompt.OFF) {
             FeelingQuestion(state, end, actions)
         }
@@ -453,6 +820,83 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions)
             Text(stringResource(R.string.ablauf_logged), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
         }
     }
+}
+
+/**
+ * Titel im Kopf des Endes: die Übung, „Stille“ oder nach „Atmen → Stille“ beide mit Pfeil (RN-5
+ * „Resonanz-Atmung → Stille“). Die Schrift hat kein „→“: Der Pfeil ist ein Zeichen im Text, TalkBack
+ * hört „…, danach Stille“.
+ */
+@Composable
+private fun EndTitle(state: AblaufUiState, end: EndInfo, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.bodyLarge
+    if (state.silenceOnly || end.silenceMs <= 0L) {
+        Text(if (state.silenceOnly) stringResource(R.string.ablauf_silence) else state.name, style = style, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = modifier)
+        return
+    }
+    val silence = stringResource(R.string.ablauf_silence)
+    val spoken = stringResource(R.string.ablauf_end_title_spoken, state.name)
+    val text = buildAnnotatedString {
+        append(state.name)
+        append(NO_BREAK_SPACE)
+        appendInlineContent(ARROW_ID, ARROW_ALT)
+        append(' ')
+        append(silence)
+    }
+    val arrow = mapOf(
+        ARROW_ID to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+            Icon(AtemIcons.Then, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.fillMaxSize()) // dekorativ: der Name sagt „danach Stille“
+        },
+    )
+    Text(text, style = style, color = AtemColors.Text2, textAlign = TextAlign.Center, inlineContent = arrow, modifier = modifier.semantics { contentDescription = spoken })
+}
+
+private const val ARROW_ID = "dann"
+private const val ARROW_ALT = "→"
+private const val NO_BREAK_SPACE = '\u00A0'
+
+/**
+ * Nachklang (RN-21 #1, Einstellung „Nachklang am Ende“): Die Form atmet nach dem Ende noch 18 s aus,
+ * ohne Knöpfe; ein Tipp überspringt. Bei „Bewegung reduzieren“ steht sie und der Nachklang dauert 5 s.
+ */
+@Composable
+private fun ColumnScope.AfterglowContent(state: AblaufUiState, actions: AblaufActions) {
+    val reduceMotion = rememberReduceMotion()
+    val fraction = remember { Animatable(1f) }
+    val skip by rememberUpdatedState(actions.onSkipAfterglow)
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            delay(AtemMotion.AfterglowStill.toLong())
+            skip()
+        } else {
+            fraction.animateTo(0f, tween(AtemMotion.Afterglow, easing = LinearOutSlowInEasing))
+        }
+    }
+    val spoken = stringResource(R.string.ablauf_afterglow_skip)
+    Column(
+        Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = actions.onSkipAfterglow)
+            .semantics { contentDescription = spoken },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap, Alignment.CenterVertically),
+    ) {
+        BreathForm(
+            state.formStyle,
+            BreathFormState(fraction = fraction.value, phase = PhaseType.EXHALE, cycleProgress = 1f - fraction.value / 2f),
+            Modifier.widthIn(max = AtemDimens.FormStageMaxWidth),
+            rhythm = state.rhythm,
+        )
+        Text(stringResource(R.string.ablauf_afterglow), style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center)
+    }
+    Text(
+        stringResource(R.string.ablauf_afterglow_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = AtemColors.Text3,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
+    )
 }
 
 @Composable

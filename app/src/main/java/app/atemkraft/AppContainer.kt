@@ -16,6 +16,7 @@ import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.lastPracticed
 import app.atemkraft.data.local.AtemkraftDatabase
 import app.atemkraft.domain.supervisedScope
+import app.atemkraft.playback.AppPreviewSoundOutput
 import app.atemkraft.playback.BreathSessionController
 import app.atemkraft.playback.EngineNotificationTexts
 import app.atemkraft.playback.GongPreview
@@ -23,11 +24,16 @@ import app.atemkraft.playback.MeditationAudioCoordinator
 import app.atemkraft.playback.MeditationController
 import app.atemkraft.playback.PlaybackResources
 import app.atemkraft.playback.PlaybackServiceLinks
+import app.atemkraft.playback.PreviewCuePlayer
 import app.atemkraft.playback.ReminderScheduler
 import app.atemkraft.playback.SessionAudioCoordinator
 import app.atemkraft.playback.SilenceAfterBreath
+import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.adapter.EngineRuntime
 import app.atemkraft.ui.ablauf.AblaufViewModel
+import app.atemkraft.ui.ablauf.FlowSound
+import app.atemkraft.ui.einstellungen.EinstellungenViewModel
+import app.atemkraft.ui.einstellungen.PlayerSoundPreview
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -203,12 +209,38 @@ class AppContainer(context: Context) {
 
     fun ablaufViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer {
+            val runtime = sessionEngine
             AblaufViewModel(
-                engine = sessionEngine.engine,
-                notes = sessionEngine.notes,
+                engine = runtime.engine,
+                notes = runtime.notes,
                 settings = settingsRepository,
                 exercises = exerciseRepository,
                 nowMs = SystemClock::elapsedRealtime,
+                sound = object : FlowSound {
+                    override val soundLoss = runtime.soundLoss
+                    override val voiceLoading = runtime.voiceLoading
+                    override fun reclaim() = runtime.reclaimSound()
+                    override fun say(text: String): Boolean = runtime.say(text)
+                },
+            )
+        }
+    }
+
+    /** Für die Vorhör-Spieler der Vorschau v3, die erst mit ihrem ViewModel entstehen. */
+    private val appContext: Context = context.applicationContext
+
+    /**
+     * Vorläufige Einstellungen der Vorschau v3 (RN-11, RN-50): Vorhören mit eigenen Spielern, still,
+     * solange der Kern eine Übung führt.
+     */
+    fun einstellungenViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            EinstellungenViewModel(
+                settings = settingsRepository,
+                preview = PlayerSoundPreview(PreviewCuePlayer(AppPreviewSoundOutput(appContext)), gongPreview),
+                waveSupported = hapticPlayer.waveSupported,
+                hasVibrator = hapticPlayer.hasVibrator,
+                busy = sessionEngine.engine.state.map { it is EngineState.Preparing || it is EngineState.Active },
             )
         }
     }

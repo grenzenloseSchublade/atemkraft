@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte der vorläufigen Einstellungen (Tafeln RN-11, RN-50; RN-NOTIZEN „Festgelegte Texte“). Geschützte
+     Leerzeichen zwischen Zahl und Einheit und vor „·“ (TEXT-10). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="einst_title">Einstellungen</string>
+    <string name="einst_back_more">Zurück zu Mehr</string>
+    <string name="einst_back_room">Zurück in den Raum</string>
+    <string name="einst_preliminary">Vorläufig, die ganze Seite kommt später.</string>
+    <!-- Atemfigur. -->
+    <string name="einst_form_title">Atemfigur</string>
+    <string name="einst_form_question">Wie sieht die Form aus? Eine Wahl, überall dieselbe.</string>
+    <string name="einst_form_ember">Glut-Welle</string>
+    <string name="einst_form_pebble">Lichtkiesel</string>
+    <string name="einst_form_curve">Kurve mit Stift</string>
+    <string name="einst_form_standard">Die Glut-Welle ist der Standard.</string>
+    <!-- Wie führt sie dich? -->
+    <string name="einst_guide_title">Wie führt sie dich?</string>
+    <string name="einst_dark">Beim Atmen dunkel</string>
+    <string name="einst_dark_meta">Nach 5 s schwarz, dann führen nur Welle, Ton, Stimme.</string>
+    <string name="einst_dark_none">Ohne Welle, Ton oder Stimme siehst du den Atem nicht mehr. Dann bleibt der Bildschirm hell.</string>
+    <string name="einst_lead_title">Führen mit</string>
+    <string name="einst_lead_vibration">Vibration</string>
+    <string name="einst_lead_vibration_wave">als Welle</string>
+    <string name="einst_lead_vibration_pulse">als Impuls</string>
+    <string name="einst_lead_tone">Ton</string>
+    <string name="einst_lead_voice">Stimme</string>
+    <string name="einst_lead_voice_meta">sagt ein, halten, aus</string>
+    <string name="einst_tone_row">Ton und Welle</string>
+    <string name="einst_tone_row_spoken">Ton und Welle: %1$s. Art des Tons, Lautstärke, Vibration</string>
+    <string name="einst_tone_off">Ton aus</string>
+    <!-- Ton und Welle (RN-50). -->
+    <!-- „tust“ ist Deutsch; die Rechtschreibprüfung von Lint kennt nur Englisch (Typos). -->
+    <string name="einst_tone_intro" tools:ignore="Typos">Gilt beim Atmen und in der Stille. Ein- und ausschalten tust du in „Führen mit“.</string>
+    <string name="einst_tone">Ton</string>
+    <string name="einst_tone_listen">Ton anhören</string>
+    <string name="einst_tone_cues">Töne</string>
+    <string name="einst_tone_continuous">Dauerton</string>
+    <string name="einst_tone_cues_text">Ein kurzer Ton bei jedem Wechsel, am Ende ein Gong.</string>
+    <string name="einst_tone_continuous_text">Ein leiser Ton begleitet den ganzen Atemzug: Er steigt beim Einatmen und sinkt beim Ausatmen.</string>
+    <string name="einst_tone_off_text" tools:ignore="Typos">Der Ton ist aus. Einschalten tust du in „Führen mit“.</string>
+    <string name="einst_tone_how">Wie funktioniert das?</string>
+    <string name="einst_tone_how_text">Der Ton gibt den Takt, damit du nicht hinsehen musst. Töne: ein kurzer Klang bei jedem Wechsel, beim Einatmen heller, beim Ausatmen tiefer. Dauerton: ein leiser Ton steigt beim Einatmen und sinkt beim Ausatmen. Eine eigene Wirkung der Tonhöhe ist nicht untersucht.</string>
+    <string name="einst_transition">Wechsel betonen</string>
+    <string name="einst_transition_soft">Sanft</string>
+    <string name="einst_transition_medium">Mittel</string>
+    <string name="einst_transition_strong">Stärker</string>
+    <string name="einst_transition_text">Wie deutlich der Ton zwischen Ein- und Ausatmen kurz leiser wird. Am Anfang hilft „Stärker“.</string>
+    <string name="einst_volume">Lautstärke</string>
+    <string name="einst_volume_quiet">Leise</string>
+    <string name="einst_volume_medium">Mittel</string>
+    <string name="einst_volume_loud">Laut</string>
+    <string name="einst_volume_text">Im Verhältnis zur Medienlautstärke deines Geräts.</string>
+    <string name="einst_gong">Gong-Nachhall</string>
+    <string name="einst_gong_listen">Gong anhören</string>
+    <string name="einst_gong_short">Kurz</string>
+    <string name="einst_gong_long">Lang</string>
+    <string name="einst_gong_text">„Lang“ hallt voller und länger nach.</string>
+    <string name="einst_vibration">Vibration</string>
+    <string name="einst_vibration_wave">als Welle</string>
+    <string name="einst_vibration_pulse">als Impuls</string>
+    <string name="einst_vibration_wave_text">Schwillt beim Einatmen an und klingt beim Ausatmen ab. Läuft auch bei dunklem Bildschirm.</string>
+    <string name="einst_vibration_pulse_text">Ein kurzer Impuls bei jedem Wechsel. Läuft auch bei dunklem Bildschirm.</string>
+    <string name="einst_vibration_no_wave">Dein Gerät kann die Stärke nicht regeln. Du spürst einen Impuls je Wechsel.</string>
+    <string name="einst_busy">Solange eine Übung läuft, bleibt das Anhören still.</string>
+</resources>

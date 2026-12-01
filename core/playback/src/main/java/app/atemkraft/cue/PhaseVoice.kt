@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.annotation.StringRes
 import app.atemkraft.cue.tts.VoiceModelManager
 import app.atemkraft.domain.PhaseType
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 
 /**
  * Sprachansage der Phasen in der Atemübung („ein“, „halten“, „aus“): ein dritter Kanal neben Ton
@@ -27,6 +29,12 @@ class PhaseVoice(context: Context, voiceModelManager: VoiceModelManager, private
 
     /** Spricht überhaupt eine Stimme? Ohne Stimme bleibt es beim Wechselton. */
     val available: Boolean get() = piper.available.value || system.available.value
+
+    /** Die gewählte Stimme ist installiert, ihr Modell lädt aber noch (nach [prepare]); bis dahin führt der Ton. */
+    val loading: Boolean get() = piper.available.value && !piper.loaded.value
+
+    /** Ändert sich, sobald die gewählte Stimme installiert ist oder ihr Modell geladen bzw. freigegeben wird. */
+    val changes: Flow<Unit> = combine(piper.available, piper.loaded) { _, _ -> }
 
     /** Die im Tab Meditation gewählte Stimme (null = System-TTS). */
     fun setActiveVoice(voiceId: String?) = piper.setActiveVoice(voiceId)

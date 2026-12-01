@@ -11,6 +11,8 @@ import app.atemkraft.feature.ablauf.R
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.Next
 import app.atemkraft.playback.engine.Position
+import app.atemkraft.playback.engine.SoundLoss
+import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.GuidancePart
 
@@ -148,12 +150,53 @@ internal fun moodWord(mood: MoodBefore): String = stringResource(
 /** Was die Live-Region zu einer Ansage sagt. */
 @Composable
 internal fun announcementText(announcement: Announcement, state: AblaufUiState): String = when {
+    announcement.text != null -> announcement.text
+    announcement.soundLoss != null -> soundLossTexts(announcement.soundLoss).let { (title, text) -> stringResource(R.string.ablauf_lost_spoken, title, text) }
+    announcement.afterglow -> stringResource(R.string.ablauf_afterglow_spoken)
     announcement.paused -> stringResource(R.string.ablauf_paused)
     announcement.stage == Stage.COUNTDOWN -> stringResource(R.string.ablauf_get_ready)
     announcement.stage == Stage.BREATH -> announcement.label ?: phaseWord(announcement.phase)
     announcement.stage == Stage.SILENCE -> stringResource(R.string.ablauf_silence)
     announcement.stage == Stage.ENDED -> endStatus(state)
     else -> ""
+}
+
+/**
+ * Tonverlust (RN-43): Überschrift und Satz. Beim Atmen „Ton pausiert“, in der Stille „Gong stumm“;
+ * der Satz nennt die Ursache (Anruf, andere App, Kopfhörer ab).
+ */
+@Composable
+internal fun soundLossTexts(loss: SoundLossNotice): Pair<String, String> {
+    val title = stringResource(if (loss.inSilence) R.string.ablauf_gong_lost else R.string.ablauf_sound_lost)
+    val text = when {
+        loss.loss == SoundLoss.UNPLUGGED -> stringResource(R.string.ablauf_lost_unplugged)
+        loss.call -> stringResource(R.string.ablauf_lost_call)
+        else -> stringResource(R.string.ablauf_lost_app)
+    }
+    return title to text
+}
+
+/** „Bildschirm dunkel. Welle, Ton und Stimme führen weiter.“ – mit den Kanälen, die wirklich führen (RN-19 #4). */
+@Composable
+internal fun darkLine(state: AblaufUiState): String {
+    val g = state.guidance
+    val channels = listOfNotNull(
+        if (g.haptics) stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration) else null,
+        if (g.tone) stringResource(R.string.ablauf_guide_tone) else null,
+        if (g.voice) stringResource(R.string.ablauf_guide_voice) else null,
+    )
+    val and = stringResource(R.string.ablauf_and)
+    val joined = if (channels.size <= 1) channels.joinToString() else channels.dropLast(1).joinToString(", ") + " $and " + channels.last()
+    return stringResource(if (channels.size > 1) R.string.ablauf_dark_many else R.string.ablauf_dark_one, joined)
+}
+
+/** Offenes Halten (RN-20): „Letzte Runde. Danach: ein.“ bzw. „Danach nachspüren.“ */
+@Composable
+internal fun waitingNext(state: AblaufUiState): String? {
+    val next = state.next ?: return null
+    if (next == Next.End) return stringResource(if (state.lastRound) R.string.ablauf_wait_last_end else R.string.ablauf_wait_end)
+    val word = nextWord(next) ?: return null
+    return stringResource(if (state.lastRound) R.string.ablauf_wait_last else R.string.ablauf_wait_next, word)
 }
 
 /** Zeit der Stille groß: Rest („3:12“) oder bei ∞ seit Beginn. */

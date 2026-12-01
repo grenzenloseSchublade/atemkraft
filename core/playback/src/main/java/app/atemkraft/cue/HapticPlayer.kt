@@ -110,6 +110,12 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
         runCatching { v.hasVibrator() && v.hasAmplitudeControl() }.getOrDefault(false)
     }
 
+    /** Hat das Gerät überhaupt einen Vibrationsmotor? Ohne ihn fehlt „Vibration“ in „Ton und Welle“ ganz (RN-50). */
+    val hasVibrator: Boolean by lazy {
+        val v = vibrator ?: return@lazy false
+        runCatching { v.hasVibrator() }.getOrDefault(false)
+    }
+
     /**
      * „Welle“ für eine Phase ([BreathWave]): Die Stärke folgt dem Füllstand des Kreises von [from]
      * nach [to] über [durationMs] (Restdauer, [elapsedMs] schon vergangen). Halten bleibt still. Nur

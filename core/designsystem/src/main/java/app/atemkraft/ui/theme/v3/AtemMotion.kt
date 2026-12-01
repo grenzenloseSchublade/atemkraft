@@ -10,4 +10,16 @@ object AtemMotion {
 
     /** Atemfigur: vom Atmen in die Stille und zurück (legt sich hin, richtet sich auf). */
     val FormSettle = 1_200
+
+    /** Ablauf: so lange ohne Berührung, bis Ruhe-Ansicht oder „Beim Atmen dunkel“ kommen (RN-19, sinne §7). */
+    val FlowIdle = 5_000
+
+    /** Ruhe-Ansicht: Kopf, Führung und Kacheln blenden langsam aus (wie `Motion.CalmFade` in 2.11). */
+    val CalmFade = 500
+
+    /** Nachklang: So lange atmet die Form nach dem Ende aus (RN-21, wie `Motion.Afterglow` in 2.11). */
+    val Afterglow = 18_000
+
+    /** Nachklang bei „Bewegung reduzieren“: Die Form steht so lange (wie `Motion.AfterglowStill`). */
+    val AfterglowStill = 5_000
 }

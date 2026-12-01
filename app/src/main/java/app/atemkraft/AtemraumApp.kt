@@ -47,6 +47,9 @@ import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.components.inertWhen
+import app.atemkraft.ui.einstellungen.EinstellungenActions
+import app.atemkraft.ui.einstellungen.EinstellungenScreen
+import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.raum.MehrSheet
 import app.atemkraft.ui.raum.PlaceholderScreen
 import app.atemkraft.ui.raum.PlaceholderTarget
@@ -69,6 +72,10 @@ object RaumRoute
  */
 @Serializable
 data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, val fromMore: Boolean = false)
+
+/** Vorläufige Einstellungen (RN-11 Ausschnitt, RN-50); [fromMore] wie bei [PlatzhalterRoute]. Die ganze Seite folgt in Scheibe 6. */
+@Serializable
+data class EinstellungenRoute(val fromMore: Boolean = true)
 
 /**
  * Schale der neuen Oberfläche „Atemraum“ (nur hinter `BuildConfig.V3_UI`, docs/konzept/navigation.md):
@@ -140,12 +147,19 @@ internal fun AtemraumApp(
             onWhere = ablaufViewModel::whereAmI,
             onAnswer = ablaufViewModel::answer,
             onMarked = ablaufViewModel::setMarked,
+            onWhereShown = ablaufViewModel::whereShown,
+            onReclaimSound = ablaufViewModel::reclaimSound,
+            onSkipAfterglow = ablaufViewModel::skipAfterglow,
         )
     }
     val openPage: (PlaceholderTarget, String?, Boolean) -> Unit = remember(navController) {
         { target, exerciseId, fromMore ->
             moreOnReturn = fromMore
-            navController.navigate(PlatzhalterRoute(target.name, exerciseId, fromMore))
+            if (target == PlaceholderTarget.SETTINGS) {
+                navController.navigate(EinstellungenRoute(fromMore))
+            } else {
+                navController.navigate(PlatzhalterRoute(target.name, exerciseId, fromMore))
+            }
         }
     }
     val raumActions = remember(raumViewModel, openPage) {
@@ -158,6 +172,12 @@ internal fun AtemraumApp(
             onOpen = { target, id -> openPage(target, id, false) },
             onConfirmSafety = raumViewModel::confirmSafety,
             onDismissSafety = raumViewModel::dismissSafety,
+            onConfirmConflict = raumViewModel::confirmConflict,
+            onContinueRunning = {
+                raumViewModel.dismissConflict()
+                expanded = true
+            },
+            onDismissConflict = raumViewModel::dismissConflict,
         )
     }
     val miniBar: @Composable () -> Unit = {
@@ -172,6 +192,10 @@ internal fun AtemraumApp(
         }
     }
     val live = flow.stage == Stage.COUNTDOWN || flow.stage == Stage.BREATH || flow.stage == Stage.SILENCE
+    // Nachklang nur im Vollbild: Minimiert gibt es nichts zu sehen, Nachspüren wartet in der Leiste (NF3).
+    LaunchedEffect(flow.afterglow, overlayOpen) {
+        if (flow.afterglow && !overlayOpen) ablaufViewModel.skipAfterglow()
+    }
 
     AtemraumTheme {
         Box(Modifier.fillMaxSize().background(AtemColors.Night)) {
@@ -196,6 +220,18 @@ internal fun AtemraumApp(
                         state = raum,
                         actions = raumActions,
                         liveForm = if (live) ({ form.value }) else null,
+                        miniBar = miniBar,
+                    )
+                }
+                composable<EinstellungenRoute> { entry ->
+                    val route = entry.toRoute<EinstellungenRoute>()
+                    val einstellungen: EinstellungenViewModel = viewModel(factory = v3Container().einstellungenViewModelFactory())
+                    val settingsState by einstellungen.state.collectAsStateWithLifecycle()
+                    val back: () -> Unit = { navController.popBackStack() }
+                    EinstellungenScreen(
+                        state = settingsState,
+                        actions = remember(einstellungen) { einstellungenActions(einstellungen, back) },
+                        fromMore = route.fromMore,
                         miniBar = miniBar,
                     )
                 }
@@ -237,6 +273,24 @@ internal fun AtemraumApp(
         }
     }
 }
+
+/** Was die vorläufigen Einstellungen auslösen, an ihr ViewModel gebunden. */
+private fun einstellungenActions(vm: EinstellungenViewModel, onBack: () -> Unit) = EinstellungenActions(
+    onBack = onBack,
+    onForm = vm::setForm,
+    onDark = vm::setDark,
+    onHaptics = vm::setHaptics,
+    onTone = vm::setTone,
+    onVoice = vm::setVoice,
+    onSoundMode = vm::setSoundMode,
+    onTransition = vm::setTransition,
+    onVolume = vm::setVolume,
+    onHapticWave = vm::setHapticWave,
+    onGongLong = vm::setGongLong,
+    onPreviewTone = vm::previewTone,
+    onPreviewGong = vm::previewGong,
+    onStopPreview = vm::stopPreview,
+)
 
 /** Seitenwechsel: die alte Seite gleitet nur ein Stück mit (wie M3 „shared axis“, ohne Überblenden). */
 private const val PARALLAX = 4

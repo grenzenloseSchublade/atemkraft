@@ -2,6 +2,7 @@ package app.atemkraft.ui.screenshots
 
 import androidx.compose.runtime.Composable
 import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.data.CueSettings
 import app.atemkraft.data.RaumContent
 import app.atemkraft.domain.Daypart
 import app.atemkraft.domain.ExerciseIds
@@ -10,12 +11,16 @@ import app.atemkraft.domain.FeelingPrompt
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.buildTimeline
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.Next
+import app.atemkraft.playback.engine.Position
+import app.atemkraft.playback.engine.SoundLoss
+import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.ablauf.AblaufActions
 import app.atemkraft.ui.ablauf.AblaufOverlay
 import app.atemkraft.ui.ablauf.AblaufUiState
@@ -24,6 +29,10 @@ import app.atemkraft.ui.ablauf.Guidance
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.components.v3.BreathFormState
+import app.atemkraft.ui.einstellungen.EinstellungenActions
+import app.atemkraft.ui.einstellungen.EinstellungenScreen
+import app.atemkraft.ui.einstellungen.EinstellungenUiState
+import app.atemkraft.ui.raum.ConflictAsk
 import app.atemkraft.ui.raum.LiveKind
 import app.atemkraft.ui.raum.MehrSheet
 import app.atemkraft.ui.raum.PlaceholderScreen
@@ -141,12 +150,94 @@ internal object V3Raum {
     /** Stille nach dem Atmen (RN-45a). */
     val silence = breathing.copy(stage = Stage.SILENCE, name = resonance.name, afterBreath = true, silenceLeftS = 192L, silenceMinutes = 5)
 
-    /** Nachspüren nach „Resonanz-Atmung → Stille“ (RN-5): vorher angespannt. */
+    private val fourSevenEight = BuiltInExercises.all.first { it.id == "4-7-8" }
+    private val wimHof = BuiltInExercises.all.first { it.id == "wim-hof" }
+
+    /** „Wo bin ich?“ (RN-19 #1): 4-7-8 hält, Runde 2 von 4, noch gut 1 min, als Nächstes aus. */
+    val where = breathing.copy(
+        name = fourSevenEight.name,
+        exerciseId = fourSevenEight.id,
+        phase = PhaseType.HOLD_FULL,
+        note = fourSevenEight.buildTimeline()[1].note,
+        silenceNext = false,
+        where = Position(
+            segment = 0,
+            phase = fourSevenEight.buildTimeline()[1],
+            round = 2,
+            roundCount = 4,
+            phaseRemainingMs = 4_000L,
+            segmentRemainingMs = 70_000L,
+            segmentOpen = false,
+            remainingMs = 70_000L,
+            remainingOpen = false,
+            next = Next.Phase(fourSevenEight.buildTimeline()[2]),
+            paused = false,
+            waiting = false,
+        ),
+        whereSeq = 1L,
+    )
+
+    /** Halten offen (RN-20): Wim Hof wartet in der letzten Runde, danach tief ein. */
+    val waiting = wimHof.buildTimeline().let { timeline ->
+        val hold = timeline.indexOfFirst { it.type == PhaseType.HOLD_EMPTY }
+        breathing.copy(
+            name = wimHof.name,
+            exerciseId = wimHof.id,
+            phase = PhaseType.HOLD_EMPTY,
+            note = timeline[hold].note,
+            silenceNext = false,
+            silenceAllowed = false,
+            waiting = true,
+            lastRound = true,
+            next = Next.Phase(timeline[hold + 1]),
+        )
+    }
+
+    /** Ton fehlt (RN-43 #1): ein Anruf hat den Ton genommen. */
+    val soundLostCall = breathing.copy(
+        name = resonance.name,
+        exerciseId = resonance.id,
+        phase = PhaseType.EXHALE,
+        note = resonance.buildTimeline()[1].note,
+        soundLoss = SoundLossNotice(SoundLoss.FOCUS, call = true, inSilence = false),
+    )
+
+    /** Ton fehlt (RN-43 #4): Kopfhörer ab. */
+    val soundLostUnplugged = soundLostCall.copy(soundLoss = SoundLossNotice(SoundLoss.UNPLUGGED, call = false, inSilence = false))
+
+    /** Gong stumm in der Stille (RN-43 #2): eine andere App spielt. */
+    val gongLost = AblaufUiState(
+        stage = Stage.SILENCE,
+        silenceOnly = true,
+        silenceLeftS = 768L,
+        silenceMinutes = 20,
+        guidance = guidance.copy(gongEveryMin = 10, voice = true),
+        soundLoss = SoundLossNotice(SoundLoss.FOCUS, call = false, inSilence = true),
+    )
+
+    /** Stimme lädt noch (RN-43 #3): Box-Atmung, die Stimme sagt die Phasen. */
+    val voiceLoading = breathing.copy(name = "Box-Atmung", exerciseId = "box-4-4-4-4", silenceNext = false, voiceLoading = true, guidance = guidance.copy(voice = true))
+
+    /** Ruhe-Ansicht (RN-19 #2) und „Beim Atmen dunkel“ (RN-19 #4) kommen nach 5 s ohne Berührung. */
+    val calm = breathing.copy(name = fourSevenEight.name, exerciseId = fourSevenEight.id, phase = PhaseType.HOLD_FULL, autoCalm = true)
+
+    val dark = breathing.copy(name = resonance.name, exerciseId = resonance.id, autoCalm = true, dark = true, guidance = guidance.copy(voice = true))
+
+    /** Nachklang (RN-21 #1): die Form atmet nach dem Ende aus. */
+    val afterglow = AblaufUiState(
+        stage = Stage.ENDED,
+        name = resonance.name,
+        exerciseId = resonance.id,
+        end = EndInfo(EndReason.NATURAL, 600_000L, 0L, 600_000L, Feeling.CALM_SCALE, null, logged = true, pending = false),
+        afterglow = true,
+    )
+
+    /** Nachspüren nach „Resonanz-Atmung → Stille“ (RN-5): vorher angespannt, der Gong ist verklungen. */
     val endCalm = AblaufUiState(
         stage = Stage.ENDED,
         name = resonance.name,
         exerciseId = resonance.id,
-        end = EndInfo(EndReason.NATURAL, 600_000L, 300_000L, 600_000L, Feeling.CALM_SCALE, null, logged = true, pending = false),
+        end = EndInfo(EndReason.NATURAL, 600_000L, 300_000L, 600_000L, Feeling.CALM_SCALE, null, logged = true, pending = false, gongFaded = true),
         markable = true,
         feelingPrompt = FeelingPrompt.ON,
         moodBefore = MoodBefore.TENSE,
@@ -186,6 +277,35 @@ internal object V3Raum {
     )
 
     val inhale = BreathFormState(fraction = 0.6f, phase = PhaseType.INHALE, cycleProgress = 0.15f)
+
+    /** Nachfrage bei laufender Übung (RN-22 #konflikt): Resonanz-Atmung läuft seit 4 min, Box-Atmung soll beginnen. */
+    val conflict = withQuick.copy(
+        last = option("box-4-4-4-4"),
+        live = LiveKind.BREATH,
+        conflict = ConflictAsk(running = resonance.name, next = "Box-Atmung", loggedMinutes = 4),
+    )
+
+    /** Zu Ende, minimiert (RN-22 #4): Die Leiste bietet Nachspüren an. */
+    val endedMini = endCalm
+
+    val settings = EinstellungenUiState(dark = true, cues = CueSettings(soundMode = SoundMode.CONTINUOUS, hapticWave = true))
+
+    val settingsActions = EinstellungenActions(
+        onBack = {},
+        onForm = {},
+        onDark = {},
+        onHaptics = {},
+        onTone = {},
+        onVoice = {},
+        onSoundMode = {},
+        onTransition = {},
+        onVolume = {},
+        onHapticWave = {},
+        onGongLong = {},
+        onPreviewTone = {},
+        onPreviewGong = {},
+        onStopPreview = {},
+    )
 }
 
 @Composable
@@ -217,6 +337,33 @@ internal fun V3PlaceholderScene() {
             fromMore = false,
             onBack = {},
             miniBar = { MiniFlowBar(V3Raum.breathing.copy(paused = true), { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
+        )
+    }
+}
+
+/** Raum mit der Mini-Leiste einer minimiert zu Ende gegangenen Übung (RN-22 #4). */
+@Composable
+internal fun V3RaumEndedScene() {
+    AtemraumTheme {
+        RaumScreen(
+            state = V3Raum.withQuick,
+            actions = V3Raum.actions,
+            liveForm = null,
+            miniBar = { MiniFlowBar(V3Raum.endedMini, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
+        )
+    }
+}
+
+/** Vorläufige Einstellungen (RN-11 Ausschnitt); mit [toneOpen] die Schicht „Ton und Welle“ (RN-50). */
+@Composable
+internal fun V3SettingsScene(toneOpen: Boolean = false) {
+    AtemraumTheme {
+        EinstellungenScreen(
+            state = V3Raum.settings,
+            actions = V3Raum.settingsActions,
+            fromMore = true,
+            miniBar = {},
+            toneOpenInitially = toneOpen,
         )
     }
 }

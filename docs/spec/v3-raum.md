@@ -36,7 +36,7 @@ Vorschläge (`RaumContent`, nie intensiv): Morgen Box-Atmung, Tag Cyclic Sighing
 | Countdown RN-18 | Minimieren · Name · Ton | Form (0,8), Zahl, „Gleich geht’s los“, „Erst ein, …“; Tippen beginnt sofort | Führung; Stelle der Kacheln leer | „Abbrechen“ (kein Eintrag) |
 | Atmen RN-4 | gleich | Form, Phasenwort, Hinweis der Phase, „danach Stille“; keine Sekunden (E-5) | Führung (nur Anzeige); Pause · Wo bin ich? · In die Stille | „Beenden“ |
 | Pause RN-45c | gleich | „Pausiert“, „4:10 von 10:00 min“, „Als Nächstes: …“; Schalter „Danach in die Stille“ | Weiter (Glut) · Wo bin ich? · In die Stille | „Beenden“ |
-| Halten offen | gleich | „halten“, „Wartet auf dich“ | Weiter (Glut) · … | „Beenden“ (RN-20 ganz in P4) |
+| Halten offen RN-20 | gleich | „halten“, Hinweis, „Wartet auf dich“, „Letzte Runde. Danach: …“ | großer „Weiter“ (Glut), Warnsatz | „Beenden“ ([v3-ablauf.md](v3-ablauf.md)) |
 | Stille | Minimieren · „Stille nach <Übung>“ bzw. „Stille · 20 min“ · Ton | Form flach, Zeit groß, „verbleibend · Gong am Ende“ | Pause · Wo bin ich? · Beenden „nur hier“ | – |
 | Nachspüren RN-5, -45b, -21 | Ton · Name · ◉ | ruhende Form, Status („Zu Ende · 10 min Atmen, 5 min Stille“, „Nach 4 von 10 min beendet“), „Wie ist dir jetzt?“ mit „Vorher: …“ | Nochmal; „Zurück in den Raum“ (Glut); „Kommt so ins Logbuch, nur auf diesem Gerät.“ | – |
 
@@ -46,6 +46,6 @@ Tippen in Zone B = Pause, lang drücken = „Wo bin ich?“ (Zeile für 4 s); je
 
 `RaumNavigationTest` (K1, „Zuletzt“, Wort → Band, Zurück je Ort, Tiefe ≤ 2, Neuerstellen, Eintrag samt Antwort wie 2.11); Szenen `v3_raum*`, `v3_mehr`, `v3_tut_mir_gut`, `v3_platzhalter`, `v3_countdown`, `v3_atmen`, `v3_pause`, `v3_stille`, `v3_nachspueren*` im `ScreenshotTest` (WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE, UEBERDECKT); Texte der v3-Module im `ContentRulesTest`.
 
-## Offen (spätere Pakete und Scheiben)
+## Offen (spätere Scheiben)
 
-Paket P4: Halten offen (RN-20) ganz, „Wo bin ich?“ mit Stimme, „In die Stille“ per Wischen, Ton fehlt (RN-43), Ruhe-Ansicht und „Beim Atmen dunkel“, Nachklang, Nachfrage bei laufender Übung (RN-22 #konflikt), Querformat des Ablaufs, vorläufige Einstellungen (Atemfigur, dunkel). Spätere Scheiben: Tafel (RN-3/15), „Anpassen“ (RN-16), Stille einrichten (RN-23), Meins, Wissen, Alle Übungen, Einstellungen, Sicherheitsdialog RN-17, Körperzone am Ende (E-9).
+Paket P4 (2026-12-02) hat den Ablauf vervollständigt: alle Zustände, Gesten und Knöpfe, Ton fehlt, Ruhe, dunkel, Nachklang, Nachfrage bei laufender Übung und die vorläufigen Einstellungen stehen in [v3-ablauf.md](v3-ablauf.md). Spätere Scheiben: Tafel (RN-3/15), „Anpassen“ (RN-16), Stille einrichten (RN-23), Meins, Wissen, Alle Übungen, Einstellungen, Sicherheitsdialog RN-17, Körperzone am Ende (E-9).
