@@ -25,7 +25,7 @@ Sitzung: SKY, Buteyko, Nasenatmung; 2 intensiv), dazu Muster des Tages und eigen
 | Gespeichert je Übung | DataStore: ◉ „Tut mir gut“ (`marked_exercises`), Anpassungen `iv_<id>_{dur,in,hold,ex,still}`, Sicherheits-Bestätigung (`safety_acknowledged_ids`, Schlüssel nach `SafetySettings.keyOf`) |
 | Beziehungen | hat 1 Studienlage und n Quellen; hat 0–1 Lehre; setzt an 1–3 Zonen an; erklärt n Begriffe; gehört zu 1 Familie und n Anlässen; erzeugt n Sitzungen und Einträge; Muster wird zur Übung (`muster-<id>`) |
 | Aktionen | **Beginnen** (Haupt), Anpassen, ◉ Tut mir gut, Unter der Form (Tafel), Am Körper, Als Muster duplizieren, „Wo bin ich?“ (während der Sitzung) |
-| Darstellungen | Form im Raum (RN-1), Zeile mit Studienlage (RN-2, RN-13, RN-14), Tafel (RN-3, RN-15), Kurz-Tafel als Blatt (Verweis aus Ebene 2, [navigation.md](navigation.md) §3), Zeile in Meins (RN-6) |
+| Darstellungen | Form im Raum (RN-1, Atemfigur), Zeile mit Studienlage und Rhythmuskurve (RN-2, RN-13, RN-14; Übungen ohne Sitzung ohne Kurve), Tafel mit Vorschau in der Atemfigur (RN-3, RN-15), Kurz-Tafel als Blatt (Verweis aus Ebene 2, [navigation.md](navigation.md) §3), Zeile in Meins mit Rhythmuskurve (RN-6). Die Atemfigur nur, wo geatmet wird oder ein Atemzug startet ([designsystem-v3](designsystem-v3.md) KOMP-04) |
 
 ### Muster
 Ein eigener Atemrhythmus: im Editor gebaut oder als Muster des Tages gespeichert. Das Muster des Tages selbst ist
@@ -36,7 +36,7 @@ deterministisch und nicht gespeichert (`domain/RandomPatternGenerator.kt`).
 | Eigenschaften (Room `saved_patterns`, 14 Felder) | `id`, Name (≤ 80 Zeichen), Ein/Halten voll/Aus/Halten leer (Zusammenfassung), aktivierend, angelegt am (Teil der Import-Identität), Herkunft `daily`/`custom`, Dauer in Minuten, freie Folge `phases` („in:4,hold:1,out:6“, 2–12 Phasen, je 1–30 s), Vorfassung (`previousPhases`, `previousMinutes`, `previousName`) |
 | Beziehungen | wird zu 1 Übung (`muster-<id>`); entsteht aus 1 Startpunkt (4·6, Box, 4-7-8, Seufzer, Viloma I, Wechsel) oder dem Muster des Tages; hat n Einträge |
 | Aktionen | **Neu** (Startpunkt), Bearbeiten (Auto-Speichern 800 ms + Vorfassung), Speichern (Diskette, nur bei Neu), Umbenennen, Duplizieren, Vorfassung wiederherstellen, Löschen (zweistufig), Würfeln (Tagesmuster), Vorschau mit Ton, Beginnen |
-| Darstellungen | Zeile „Abendwelle · 4 s ein · 8 s aus · 10 min“ (RN-6), Muster des Tages als Blatt (RN-26), Startpunkt-Blatt (RN-28), Editor (RN-27), Muster-Tafel (RN-31) |
+| Darstellungen | Zeile „Abendwelle · 4 s ein · 8 s aus · 10 min“ mit Rhythmuskurve (RN-6), Muster des Tages als Blatt (RN-26), Startpunkt-Blatt (RN-28), Editor (RN-27), Muster-Tafel (RN-31) |
 
 ### Sitzung
 Ein Lauf aus Segmenten: Atmen, Stille oder Atmen → Stille ([ablauf-kern.md](../spec/ablauf-kern.md)). Nicht gespeichert;
@@ -48,7 +48,7 @@ ihr Ende schreibt einen Eintrag.
 | Eigenschaften (neu) | Befinden vorher (Wort aus RN-2, wenn gewählt) – wandert in den Eintrag |
 | Beziehungen | gehört zu 1 Übung (oder nur Stille); erzeugt 0–1 Eintrag (auslaufend immer, vorzeitig ab 1 min, B); höchstens 1 Sitzung läuft (Ersetzen = `EndReason.REPLACED`) |
 | Aktionen | Pause/Weiter (tippen), „Wo bin ich?“ (lang drücken), In die Stille (nach unten), Beenden, Minimieren (Zurück), Von vorne, Stumm; außen: Benachrichtigung, Kopfhörertaste |
-| Darstellungen | Vollbild RN-18, RN-4, RN-19, RN-20, RN-25, RN-5, RN-21; Mini-Leiste RN-22; Benachrichtigung RN-39 (Sperrbildschirm ohne Übungsname) |
+| Darstellungen | Vollbild RN-18, RN-4, RN-19, RN-20, RN-25, RN-5, RN-21, jeweils mit der Atemfigur; Mini-Leiste RN-22 (kleine Atemfigur nach Einstellung); Benachrichtigung RN-39 (Sperrbildschirm ohne Übungsname) |
 
 ### Eintrag
 Ein Logbuch-Eintrag: was du wann wie lange geübt hast, und wie es dir danach ging.
@@ -59,7 +59,7 @@ Ein Logbuch-Eintrag: was du wann wie lange geübt hast, und wie es dir danach gi
 | Eigenschaften (neu, Lücke) | **Befinden vorher** („vorher angespannt“, RN-6) und **Körperzone** („gespürt im Bauch“, RN-5, RN-6) – fehlen in Room und Sicherung |
 | Beziehungen | gehört zu 1 Übung oder Muster (Name bleibt, auch wenn das Muster gelöscht ist); hat 0–1 Befinden danach, 0–1 vorher, 0–1 Zone |
 | Aktionen | ansehen, Befinden setzen/ändern/entfernen, Zone setzen, löschen; Übung öffnen; alle leeren (Einstellungen, zweistufig) |
-| Darstellungen | Woche mit Punkten und Minuten (RN-6), Zeile (RN-6, RN-29), Eintrag-Blatt (RN-30); Summe „An vier Tagen, zusammen etwa 50 min“ – zählen, nicht bewerten |
+| Darstellungen | Woche mit schlichten Punkten und Minuten (RN-6; ein Punkt je Sitzung, Strich für Tage ohne Übung, keine Figur), Zeile (RN-6, RN-29), Eintrag-Blatt (RN-30); Summe „An vier Tagen, zusammen etwa 50 min“ – zählen, nicht bewerten |
 
 ### Befinden
 Wie es dir geht, in Worten – nie als Zahl.
@@ -132,7 +132,7 @@ Eine Wahl, wie die App führt und was sie zeigt.
 | | |
 |---|---|
 | Eigenschaften (heute) | DataStore `settings`, 44 Schlüssel (38 aktiv): Klang (Lautstärke, Nachhall, Ton-Art, Wechsel betonen, Phasen ansagen, Vibration, Welle), Anzeige (ausblenden, Ring, Sekunden, nächste Phase, Nachklang), Meditation (Dauer, Gongs, Anleitung, Body-Scan, Vorher atmen, Zum Einschlafen, Stimme), Sicherheit, Befinden fragen, Serie, Willkommen, Erinnerung |
-| Eigenschaften (neu, RN-11) | **Atemfigur** (Lichtkiesel · Glut-Welle · Kurve mit Stift), **Beim Atmen dunkel**, Gesten beim Atmen, Bewegung reduzieren (zusätzlich zur Systemeinstellung), Vorschlag nach Tageszeit (O6) |
+| Eigenschaften (neu, RN-11) | **Atemfigur** (Glut-Welle · Lichtkiesel · Kurve mit Stift; Standard Glut-Welle, Entscheidung 2026-12-01), **Beim Atmen dunkel**, Gesten beim Atmen, Bewegung reduzieren (zusätzlich zur Systemeinstellung), Vorschlag nach Tageszeit (O6) |
 | Zuordnung | „Führen mit Welle · Ton · Stimme“ (RN-11) = `cue_haptic_wave` · `sound_mode_name` · `cue_speak_phases`; keine neuen Schlüssel |
 | Ohne Ort im Raum | `own_collection`, `own_history_weeks_open` (Pager und Wochen in „Meins“), `show_session_seconds` (RN-4 zeigt keine Sekunden), `show_streak` (F1) – Schlüssel bleiben lesbar (Golden-Liste, [v3-migration.md](../spec/v3-migration.md) §1) |
 | Aktionen | ändern, Vorschau (Gong, Figur), Logbuch leeren, Sicherung exportieren/importieren |

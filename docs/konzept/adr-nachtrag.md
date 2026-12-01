@@ -1,8 +1,8 @@
 # ADR-Nachtrag: Technik für die Richtung „Atemraum“
 
 Stand: 2026-12-01 · Status: **Entwurf** – der Eigentümer entscheidet; erst danach entsteht eine Zeile in DECISIONS.md
-(GEST-05). Ändert die Entscheidung „v3-Architektur“ ([DECISIONS.md:10](../DECISIONS.md)) dort, wo die Richtung
-„Atemraum“ ([DECISIONS.md:9](../DECISIONS.md), [vision.md](vision.md)) Tabs abschafft und Neues speichert; alles andere
+(GEST-05). Ändert die Entscheidung „v3-Architektur“ ([DECISIONS.md:12](../DECISIONS.md)) dort, wo die Richtung
+„Atemraum“ ([DECISIONS.md:11](../DECISIONS.md), [vision.md](vision.md)) Tabs abschafft und Neues speichert; alles andere
 an ihr gilt weiter (Module `:core:*`, ViewModel je Seite, `AppState`, `DataGraph`/`PlaybackGraph`, Vorschau hinter
 `v3Ui`, KMP erst nach F-Droid-Probe).
 
@@ -31,8 +31,9 @@ Die Module folgen nicht mehr den vier Tabs, sondern den Orten der Richtung: Raum
 - **Zusammengelegt:** Logbuch in Meins (Meins zeigt das Logbuch selbst, RN-6; sonst hinge ein Feature am anderen);
   Meditation im Ablauf (ohne Tab ist die Stille ein Ablauf mit zwei Blättern, kein eigener Ort).
 - **`:core:designsystem`** bekommt den Look D (Tokens Nacht, Glut, Studienlage, Lehre; Schrift Atkinson Hyperlegible als
-  Datei im Modul), Bänder statt Karten, den Baustein `BreathForm(style, state)` für alle drei Atemfiguren und die
-  Körperfigur. **Nicht übernommen:** `AppNavigationBar`, `AppNavigationRail`, `HideableTabBar`, `TabBarToggle`,
+  Datei im Modul), Bänder statt Karten, den Baustein `BreathForm(style, state)` für alle drei Atemfiguren (Glut-Welle als
+  Standard, Lichtkiesel, Kurve mit Stift; nur wo geatmet wird, [designsystem-v3](designsystem-v3.md) KOMP-04), die
+  Rhythmuskurve für Listen und die Körperfigur. **Nicht übernommen:** `AppNavigationBar`, `AppNavigationRail`, `HideableTabBar`, `TabBarToggle`,
   `TabBarState`, `TabListScaffold` – sie bleiben im Altbau bis Phase 5 (Abschnitt 5).
 - **`:core:content`** neu: Vorschläge je Tageszeit, die vier Wörter „Wie ist dir gerade?“ → Übungen, Tafel-Inhalte
   (Mechanik, „Siehe auch“), Körperregionen mit Anatomie und Energetik und die Zuordnung Übung → Region („setzt hier an“),
@@ -50,7 +51,7 @@ Die Module folgen nicht mehr den vier Tabs, sondern den Orten der Richtung: Raum
   gerade?“** ist ein Zustand des Raums (`SavedStateHandle`), keine Route.
 - **Der Ablauf** bleibt Vollbild-Overlay über dem NavHost (wie heute: `paneTitle`, App darunter inert), getrieben vom
   `EngineState` in `AppState`; keine Route, damit Benachrichtigung, Prozess-Tod und Minimieren gleich bleiben.
-- **Quer:** Das Kriterium Fensterhöhe unter `CompactHeightMax` 480 bleibt (DECISIONS.md:11), aber ohne Rail; Lesebreite
+- **Quer:** Das Kriterium Fensterhöhe unter `CompactHeightMax` 480 bleibt (DECISIONS.md:13), aber ohne Rail; Lesebreite
   600 bleibt. Quer-Layout je Typ nach RN-40.
 
 | Route | Parameter | Seitentyp (Vorschlag) | Modul | ViewModel | ersetzt (2.11) |
@@ -99,7 +100,7 @@ Befinden, Zone oder Vorher-Wort für einen Vorschlag** (SEC-LEGAL-04, I-012).
 
 | Wert | Ort | Schlüssel / Spalte | Typ, Standard | Sicherung | Löschweg | Sensitivität |
 |---|---|---|---|---|---|---|
-| Atemfigur | DataStore `settings` | `breath_form_name` | Enum-Name `PEBBLES`/`EMBER_WAVE`/`CURVE_PEN`, Standard `PEBBLES` (Lichtkiesel); unbekannt → Standard | `settings.breathForm` | Einstellung ändern; App-Speicher | keine |
+| Atemfigur | DataStore `settings` | `breath_form_name` | Enum-Name (S-14) `EMBER_WAVE` (Glut-Welle) / `PEBBLES` (Lichtkiesel) / `CURVE_PEN` (Kurve mit Stift), **Standard `EMBER_WAVE`** (Entscheidung 2026-12-01; die Glut-Welle ist jetzt als Kreisbogen gezeichnet, der Wert bleibt); unbekannt → Standard. Migration: keine, es gibt keinen Bestand (neu in 3.0) | `settings.breathForm` | Einstellung ändern; App-Speicher | keine |
 | Beim Atmen dunkel | DataStore | `session_dark` | Boolean, **Standard offen** (RN-11 zeigt an, Empfehlung aus) | `settings.sessionDark` | Einstellung | keine |
 | Gesten beim Atmen (RN-11) | DataStore | `session_gestures` | Boolean, Standard an | `settings.sessionGestures` | Einstellung | keine |
 | Körperzone fragen | DataStore | `feeling_zone_prompt` | Boolean, Standard an, folgt „Befinden am Ende fragen“ | `settings.askZone` | Einstellung | keine |

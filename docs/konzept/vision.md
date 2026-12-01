@@ -1,6 +1,6 @@
 # Atemkraft 3 – Vision und Richtung
 
-Stand: 2026-11-30 · Status: **Entwurf** (Tor G0 öffnet der Eigentümer, VORGEHEN.md §3).
+Stand: 2026-12-01 · Status: **Entwurf** (Tor G0 öffnet der Eigentümer, VORGEHEN.md §3).
 
 ## Vision
 
@@ -29,8 +29,10 @@ Regeln der Verbindung:
 
 1. Vorne bleibt es so leicht wie A; der Atlas liegt höchstens zwei Schritte tief und nie im Weg.
 2. Aufbau von C im Look von D – kein Papier.
-3. Atemfigur als Einstellung: Lichtkiesel (Standard), Glut-Welle, Kurve mit Stift – alle im selben Look. „Dunkel beim
-   Atmen“ ist eine eigene Einstellung.
+3. Atemfigur als Einstellung: **Glut-Welle** (Standard; neu als Kreisbogen: der Atemkreis von heute ganz nah, nur sein
+   oberer Bogen über die volle Breite), Lichtkiesel, Kurve mit Stift – alle im selben Look. Die Figur
+   steht nur, wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel und beim Anpassen,
+   die Einstellung selbst), sonst nirgends (Entscheidung 2026-12-01). „Dunkel beim Atmen“ ist eine eigene Einstellung.
 4. Während des Atmens keine Tiefe, kein Lesen.
 5. Körperkarte: „setzt hier an“, nie „wirkt hier“; Energetik immer als Lehre gekennzeichnet, nie in Studienfarbe.
 6. Aus B nur der Vorschlag nach Tageszeit, erklärt und ohne Soll.

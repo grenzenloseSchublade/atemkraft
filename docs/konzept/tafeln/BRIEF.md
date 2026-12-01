@@ -23,10 +23,14 @@ nicht untersucht“), nie in Studienfarbe. Aus B (Tagesbogen) nur: der Vorschlag
 Tageszeit, erklärt („Am Abend schlagen wir Ruhiges vor“) und ohne Soll.
 
 **Atemfigur als Einstellung (Wunsch des Eigentümers):** drei Varianten, alle im selben Look (Glut auf Nacht), überall
-gleich verwendet (Raum, Atmen, Stille, Vorschau auf der Tafel):
-1. **Lichtkiesel** (aus A, Standard): drei Kiesel aus Licht; Ein: höher, runder; Aus: breiter, flacher; Halten: steht;
-   Stille: legt sich auf eine Linie. Kein Kreis, kein Zeiger.
-2. **Glut-Welle** (aus D): eine Glut, die mit dem Atem anschwillt und abebbt, Welle über die Breite.
+gleich verwendet, aber **nur** wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel,
+Einstellung; Regel in RN-NOTIZEN.md „Wo die Figur vorkommt“). Listen zeigen stattdessen eine kleine Rhythmuskurve, Meins
+schlichte Punkte, leere Seiten nur Text.
+1. **Glut-Welle** (Standard, entschieden 2026-12-01; aus D, neu als Kreisbogen): der Atemkreis der App von heute, ganz nah: nur der obere Bogen einer
+   großen Glut-Scheibe über die volle Breite; hebt sich mit dem Ein bis zur gestrichelten Linie („ganz voll“), steht beim
+   Halten, sinkt beim Aus; Stille: liegt tief, fast flach.
+2. **Lichtkiesel** (aus A): drei Kiesel aus Licht; Ein: höher, runder; Aus: breiter, flacher; Halten: steht;
+   Stille: legt sich auf eine Linie. Kein Zeiger.
 3. **Kurve mit Stift** (aus C): die Kurve des Musters, ein Lichtpunkt zeichnet mit; Stille: Linie wird flach.
 Bei „Bewegung reduzieren“ steht die Figur, die Phase steht als Wort. Eigene Einstellung „Beim Atmen dunkel“ (aus D), **ab Werk aus**:
 an, wird der Bildschirm nach 5 s schwarz, nur Welle/Ton/Stimme führen; „Beenden“ bleibt immer erreichbar.
@@ -36,7 +40,7 @@ Offline, kein Konto, keine Cloud, kein Tracking. Keine Ziele, Scores, Serien, Be
 Wirkversprechen; Texte gegen `/home/hanshans/Entwicklung/atemkraft/config/health-claims.txt` prüfen. Barrierefrei:
 Tippflächen ≥ 48 px, Kontrast ≥ 4,5:1, alles mit echten button/a und aria-label bei Icons; jede Geste hat auch einen
 Knopf. Deutsch, „du“, Laiensprache, ruhig, „…“ statt „...“, Sanskrit *kursiv* mit Diakritika. Echte Übungsnamen und Werte
-aus dem Repo (z. B. Resonanz-Atmung 5,5/5,5 s, Box-Atmung 4-4-4-4, 4-7-8, Nadi Shodhana, Ujjayi, Summende Biene,
+aus dem Repo (z. B. Resonanz-Atmung 4 s ein, 6 s aus, Box-Atmung 4-4-4-4, 4-7-8, Nadi Shodhana, Ujjayi, Summende Biene,
 Seufzer-Atmung).
 
 ## Format jeder Datei (Canvas-Typ „Design“)

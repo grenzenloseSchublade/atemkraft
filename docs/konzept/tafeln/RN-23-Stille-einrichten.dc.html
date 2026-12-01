@@ -101,7 +101,9 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
 /* Nur für Vorleser sichtbar. */
 .rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Atemfigur (drei Varianten, Snippets in RN-NOTIZEN.md). Zustand per Attribut am Zug; .rn-lebt animiert. */
+/* Atemfigur (drei Varianten: Glut-Welle = Standard, Lichtkiesel, Kurve mit Stift; Snippets in RN-NOTIZEN.md).
+   Nur wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel, Einstellung). Zustand per
+   transform am Zug; .rn-lebt animiert. .rn-welle/.rn-w-zug = alte Zeichnung der Glut-Welle, nur Altbestand. */
 .rn-fig{display:block;overflow:visible}
 .rn-fig.rn-welle{overflow:hidden}
 .rn-k-zug{transform-box:fill-box;transform-origin:center}
@@ -112,16 +114,35 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
 .rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
 .rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+/* Glut-Welle: oberer Bogen eines großen Kreises (Mittelpunkt unter dem Bild), svg.rn-kreis schneidet ab. g.rn-a-zug
+   skaliert um den Kreismittelpunkt: ein .9 · halten 1 (an der gestrichelten Linie = ganz voll) · aus .78. */
+.rn-fig.rn-kreis{overflow:hidden}
+.rn-a-zug{transform-box:fill-box;transform-origin:center}
+@keyframes rn-kreis{0%,100%{transform:scale(.78)}40%{transform:scale(1)}}
+.rn-lebt .rn-a-zug{animation:rn-kreis 10s ease-in-out infinite}
 .rn-nur-ruhig{display:none}
 /* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
-@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-s-spur{animation:none}
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-a-zug,.rn-lebt .rn-s-spur{animation:none}
 .rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+/* Statt der Figur (überall sonst): Listen zeigen die Rhythmuskurve des echten Musters (48×28, Strich tx2, kein Glut);
+   Meins zeigt je Sitzung einen Punkt (.rn-pkt, 8 px), Tag ohne Übung einen kurzen Strich (.rn-pkt-0). */
+.rn-rk{display:block;flex:none;width:48px;height:28px;fill:none;stroke:var(--rn-tx2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rn-pkte{display:inline-flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.rn-pkt{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--rn-tx2)}
+.rn-pkt-0{display:block;flex:none;width:12px;height:2px;border-radius:1px;background:var(--rn-linie)}
+/* Zeichen „Tut mir gut“ ◉ wie in der App: Ring und Punkt als Linien-Icon, kein Glanz, kein Verlauf, kein Schein (Snippet in
+   RN-NOTIZEN.md „Zeichen“). Nicht gemerkt tx2; gemerkt (im Knopf mit aria-pressed="true", sonst .rn-tmg-an) Glut;
+   Listenmarke neben Namen .rn-tmg-mark 14 px Glut (Ring etwas kräftiger, damit er klein nicht zerfällt). */
+.rn-tmg{display:inline-block;flex:none;width:24px;height:24px;color:var(--rn-tx2)}
+[aria-pressed="true"] .rn-tmg,.rn-tmg.rn-tmg-an,.rn-tmg.rn-tmg-mark{color:var(--rn-glut)}
+.rn-tmg.rn-tmg-mark{width:14px;height:14px}
+.rn-tmg-mark circle:first-child{stroke-width:2.4}
 </style>
 <style>
 .ns-kopf{padding:0 4px}
 .ns-intro{text-align:center;padding:4px 32px 0;color:var(--rn-tx2)}
 .ns-form{height:110px;display:flex;justify-content:center;align-items:center;margin-top:22px}
-.ns-form .rn-fig{width:250px;height:200px}
+.ns-form .rn-fig{width:390px;height:110px;flex:none;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .ns-wert{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:22px}
 .ns-pm{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
 .ns-pm[aria-disabled="true"]{color:var(--rn-tx3);border-color:var(--rn-f2)}
@@ -146,13 +167,13 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <div class="rn-status" aria-hidden="true"><span>21:41</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
 <header class="rn-kopf ns-kopf"><a class="rn-ib" href="RN-1-Raum.dc.html" aria-label="Zurück in den Raum"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Stille</h1></header>
 <p class="rn-text ns-intro">Kein Takt, nichts zu tun. Die Form legt sich hin, du bleibst da.</p>
-<div class="ns-form"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug rn-still" transform="scale(1.3 .28)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g><line x1="-96" y1="17" x2="96" y2="17" stroke="#958C83" stroke-width="1.5" stroke-linecap="round"/></g></svg></div>
+<div class="ns-form"><svg class="rn-fig rn-kreis" viewBox="0 136 390 110" aria-hidden="true"><defs><radialGradient id="rnA"><stop offset=".72" stop-color="#F5B27A" stop-opacity="0"/><stop offset=".9" stop-color="#F5B27A" stop-opacity=".14"/><stop offset="1" stop-color="#F5B27A" stop-opacity=".42"/></radialGradient><radialGradient id="rnAh"><stop offset=".93" stop-color="#F5B27A" stop-opacity="0"/><stop offset=".944" stop-color="#F5B27A" stop-opacity=".18"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient></defs><g transform="translate(195 464) scale(4.2)"><circle r="100" fill="none" stroke="#F5B27A" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/><g class="rn-a-zug rn-still" transform="translate(0 92) scale(1.6)"><circle r="106" fill="url(#rnAh)"/><circle r="100" fill="url(#rnA)" fill-opacity=".5" stroke="#C9BFB4" stroke-width="2.5" vector-effect="non-scaling-stroke"/></g></g></svg></div>
 <div class="ns-wert" role="group" aria-label="Dauer">
 <button type="button" class="rn-ib ns-pm" aria-label="Eine Minute weniger, auf 19 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
 <p class="ns-zahl" aria-live="polite"><span class="ns-gross">20</span><span class="ns-einheit">Minuten</span></p>
 <button type="button" class="rn-ib ns-pm" aria-label="Eine Minute mehr, auf 21 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
-<div class="ns-lreihe"><div class="ns-lineal" role="slider" tabindex="0" aria-label="Dauer der Stille" aria-valuemin="1" aria-valuemax="60" aria-valuenow="20" aria-valuetext="20 Minuten"><svg class="ns-lin" viewBox="0 0 236 84" aria-hidden="true"><line x1="14" y1="38" x2="222" y2="38" stroke="#4A4352" stroke-width="3" stroke-linecap="round"/><line x1="14" y1="38" x2="81.0" y2="38" stroke="#F5B27A" stroke-width="3" stroke-linecap="round"/><line x1="14.0" y1="29" x2="14.0" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="14.0" y="74" text-anchor="middle" class="ns-sek">1</text><line x1="28.1" y1="33" x2="28.1" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="45.7" y1="33" x2="45.7" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="63.4" y1="29" x2="63.4" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="63.4" y="74" text-anchor="middle" class="ns-sek">15</text><line x1="81.0" y1="33" x2="81.0" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="98.6" y1="33" x2="98.6" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="116.2" y1="29" x2="116.2" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="116.2" y="74" text-anchor="middle" class="ns-sek">30</text><line x1="133.9" y1="33" x2="133.9" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="151.5" y1="33" x2="151.5" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="169.1" y1="29" x2="169.1" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="169.1" y="74" text-anchor="middle" class="ns-sek">45</text><line x1="186.7" y1="33" x2="186.7" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="204.4" y1="33" x2="204.4" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="222.0" y1="29" x2="222.0" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="222.0" y="74" text-anchor="middle" class="ns-sek">60</text><g transform="translate(81.0 38)"><ellipse rx="26" ry="16" fill="url(#rnKh)"/><ellipse rx="16" ry="9.5" fill="url(#rnKm)" opacity=".9"/><ellipse cx="-1" cy="-2" rx="10" ry="5.5" fill="url(#rnKc)"/></g></svg></div><button type="button" class="rn-wahl ns-offen" aria-pressed="false" aria-label="Offen: ohne Ende, die Zeit zählt hoch">∞ offen</button></div>
+<div class="ns-lreihe"><div class="ns-lineal" role="slider" tabindex="0" aria-label="Dauer der Stille" aria-valuemin="1" aria-valuemax="60" aria-valuenow="20" aria-valuetext="20 Minuten"><svg class="ns-lin" viewBox="0 0 236 84" aria-hidden="true"><line x1="14" y1="38" x2="222" y2="38" stroke="#4A4352" stroke-width="3" stroke-linecap="round"/><line x1="14" y1="38" x2="81.0" y2="38" stroke="#F5B27A" stroke-width="3" stroke-linecap="round"/><line x1="14.0" y1="29" x2="14.0" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="14.0" y="74" text-anchor="middle" class="ns-sek">1</text><line x1="28.1" y1="33" x2="28.1" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="45.7" y1="33" x2="45.7" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="63.4" y1="29" x2="63.4" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="63.4" y="74" text-anchor="middle" class="ns-sek">15</text><line x1="81.0" y1="33" x2="81.0" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="98.6" y1="33" x2="98.6" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="116.2" y1="29" x2="116.2" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="116.2" y="74" text-anchor="middle" class="ns-sek">30</text><line x1="133.9" y1="33" x2="133.9" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="151.5" y1="33" x2="151.5" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="169.1" y1="29" x2="169.1" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="169.1" y="74" text-anchor="middle" class="ns-sek">45</text><line x1="186.7" y1="33" x2="186.7" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="204.4" y1="33" x2="204.4" y2="43" stroke="#958C83" stroke-width="1.5"/><line x1="222.0" y1="29" x2="222.0" y2="47" stroke="#958C83" stroke-width="1.5"/><text x="222.0" y="74" text-anchor="middle" class="ns-sek">60</text><circle cx="81.0" cy="38" r="10" fill="#F5B27A"/></svg></div><button type="button" class="rn-wahl ns-offen" aria-pressed="false" aria-label="Offen: ohne Ende, die Zeit zählt hoch">∞ offen</button></div>
 <p class="rn-klein rn-leise ns-hinweis">Ziehen rastet alle 5&nbsp;min ein, − und + gehen minutenweise. Mit „∞&nbsp;offen“ zählt die Zeit hoch, bis du endest.</p>
 <a class="rn-band rn-band-a rn-band-fl ns-klang" href="RN-24-Klang-Stimme.dc.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span><b>Klang &amp; Stimme</b><span class="rn-klein">Gong alle 10&nbsp;min · Body-Scan mit Stimme</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
 <div class="ns-unten">

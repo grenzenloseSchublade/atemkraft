@@ -52,7 +52,7 @@ in den Daten.
 | 14 | Raum | 4 Familien als Abschnitte (Beruhigen, Aktivieren, Ausgleichen, Atem schulen) | RN-13 Register Atemform; Familie als Wort auf RN-3 („Tafel · Ausgleichen“) | offen (F6) | Familienfarbe hat im Look D keinen Platz |
 | 15 | Raum | Abschnitt Gewohnheiten | RN-13 Gruppe Gewohnheiten | neu gezeigt | |
 | 16 | Raum | Übungskarte: Name, ein Satz, Dauer | RN-2 Band, RN-13 Zeile | neu gezeigt | Band über die volle Breite statt Karte (D) |
-| 17 | Raum | Übungskarte: Mini-Kurve | RN-13 Zeile (in RN-2 nicht gezeigt) | geändert | Kurve sitzt auf der Tafel (RN-3); in RN-13 prüfen |
+| 17 | Raum | Übungskarte: Mini-Kurve | Rhythmuskurve in jeder Übungs- und Musterzeile (RN-13, RN-14, RN-44, RN-46, RN-6, RN-26, RN-28) | neu gezeigt | statische Kurve des echten Musters, 48 × 28, einfarbig, ohne Glut; Übungen ohne Sitzung ohne Kurve (Entscheidung 2026-12-01, KOMP-04) |
 | 18 | Raum | Chip „nur gesund & ausgeruht“ | RN-2, RN-13 Warn-Marke (#FF6B8B, Zeichen + Wort), RN-3 | neu gezeigt | |
 | 19 | Raum | Chip „zum Nachlesen“ (Programme) | RN-13, RN-3 Tafel ohne „Beginnen“ | neu gezeigt | |
 | 20 | Raum | ◉ „Tut mir gut“ auf der Karte | RN-3 Kopf; RN-13 nennt „Tut mir gut“ in der Zeile | geändert | ◉ nur noch auf der Tafel und am Ende (RN-5, RN-21) |
@@ -83,7 +83,7 @@ in den Daten.
 | 45 | Editor | Warnkarte „intensiv“ (Halten > 10 s voll/> 8 s leer, > 20/min) | RN-27, Regeln RN-17 | übernommen | |
 | 46 | Editor | „Aus der Yoga-Lehre“, „<Muster> in der Yoga-Lehre ›“ | RN-27 → RN-38 | übernommen | |
 | 47 | Editor | Startleiste mit Dauer | RN-27 | übernommen | |
-| 48 | Editor | Vorschau mit Ton (abspielen, anhalten, Ton) | RN-27 in der gewählten Atemfigur | neu gezeigt | Atemfigur statt Kreis |
+| 48 | Editor | Vorschau mit Ton (abspielen, anhalten, Ton) | RN-27 in der gewählten Atemfigur | neu gezeigt | Atemfigur statt Kreis (Standard Glut-Welle = der Kreis ganz nah, nur sein oberer Bogen) |
 | 49 | Editor | Startpunkte 4·6, Box, 4-7-8, Seufzer, Viloma I, Wechsel | RN-28 Startpunkt | übernommen | |
 | 50 | Editor | Umbenennen (≤ 80 Zeichen, „Fertig“) | RN-27 | übernommen | |
 | 51 | Editor | Dialog „Muster speichern?“ Speichern/Verwerfen | RN-27 | übernommen | |
@@ -119,11 +119,11 @@ in den Daten.
 | 81 | Übung läuft | Kopf: Umschalter „Danach in die Stille“ | RN-4 „danach Stille“ + „In die Stille“; Umschalter in der Pause RN-19 | offen (F8) | RN-4 zeigt den Sprung „jetzt in die Stille“, RN-19 stellt „Danach in die Stille“ um (Vorschlag) |
 | 82 | Übung läuft | Kopf: Ton an/aus | RN-4 Kopf „Ton“, RN-43 „Ton pausiert“ | offen (F8) | RN-4 zeigt den Ton-Knopf im Kopf wieder (Vorschlag) |
 | 83 | Übung läuft | „Name · Runde x von y“ | RN-4 Name; Runde per „Wo bin ich?“ | offen (F4) | RN-4 zeigt keine Zahlen; RN-11 schlägt „Zahlen beim Atmen“ als Schalter vor (ab Werk aus) |
-| 84 | Übung läuft | Kreis mit Phasenwort | RN-4 Atemfigur + Phasenwort (live) | neu gezeigt | Atemfigur nach Einstellung |
+| 84 | Übung läuft | Kreis mit Phasenwort | RN-4 Atemfigur + Phasenwort (live) | neu gezeigt | Atemfigur nach Einstellung; Standard Glut-Welle: der Atemkreis von heute ganz nah, nur sein oberer Bogen über die volle Breite |
 | 85 | Übung läuft | Sekunden im Kreis | RN-4: keine Sekunden; „Wo bin ich?“ | offen (F4) | RN-11 „Zahlen beim Atmen“ (Vorschlag, ab Werk aus) |
 | 86 | Übung läuft | Leitsatz | RN-4 Hinweis („durch die Nase, ohne Eile“) | übernommen | |
 | 87 | Übung läuft | „Als Nächstes“ | RN-19 Pause „Als Nächstes: aus“ | offen (F4) | nur in der Pause (Vorschlag) |
-| 88 | Übung läuft | Fortschrittsring | RN-11 „Fortschritt als Ring“ | offen (F4) | Vorschlag, ab Werk aus; Lichtkiesel selbst bleibt „kein Kreis, kein Zeiger“ |
+| 88 | Übung läuft | Fortschrittsring | RN-11 „Fortschritt als Ring“ | offen (F4) | Vorschlag, ab Werk aus; die Atemfigur selbst (Glut-Welle, Lichtkiesel) zeigt keinen Fortschritt und keinen Zeiger |
 | 89 | Übung läuft | Phasenwörter halten voll/leer, „noch ein“ (Nachatmen), „locker“ | RN-4 Phasenwort | übernommen | RN-4 nennt nur ein/halten/aus – ergänzen |
 | 90 | Übung läuft | Pause/Weiter, auch Tipp auf den Kreis | RN-4 „Pause · tippen“, RN-19 Pause | übernommen | |
 | 91 | Übung läuft | Von vorne | RN-19 Pause | offen (F7) | RN-19: entfällt (Vorschlag nach E-6), „Nochmal“ am Ende |
@@ -158,8 +158,8 @@ in den Daten.
 | 120 | Ende | einmaliger Hinweis „nur auf dem Gerät“ | RN-5 „Kommt so ins Logbuch, nur auf diesem Gerät.“ | übernommen | |
 | 121 | Ende | Eintrag: auslaufend immer, vorzeitig ab 1 min; Stille ab 1 min | Fundament (Ablauf-Kern) | übernommen | Stille unter 1 min nach dem Atmen zählt nicht mit (Kern, Bilanz = Logbuch-Zeit) |
 | 122 | Ende | Benachrichtigungs-Erlaubnis einmal nach der ersten Sitzung | RN-32, RN-39 | übernommen | |
-| 123 | Meins | Woche mit Punkten und Minuten | RN-6 „Letzte sieben Tage“ | übernommen | |
-| 124 | Meins | aufklappbar auf 4 Wochen | RN-6 „Vier Wochen“ | übernommen | |
+| 123 | Meins | Woche mit Punkten und Minuten | RN-6 „Letzte sieben Tage“ | übernommen | schlichte Punkte je Sitzung, Strich für Tage ohne Übung; keine Figur, kein Kiesel (KOMP-04) |
+| 124 | Meins | aufklappbar auf 4 Wochen | RN-6 „Vier Wochen“ | übernommen | Punkte wie in der Woche |
 | 125 | Meins | „Zuletzt geübt“ | RN-6 Abschnitt Logbuch | neu gezeigt | |
 | 126 | Meins | „Logbuch ›“ | RN-6 „Ganzes Logbuch“ → RN-29 | übernommen | |
 | 127 | Meins | Serie „N Tage in Folge“ | RN-6 zeigt „An sechs Tagen, zusammen 65 min.“ | offen (F1) | Vision: „nie Serien“; 2.12 ab Werk aus (Entscheidung 2026-12-01, f695ab7); Streichen in v3 offen (E-3) |
@@ -243,7 +243,7 @@ in den Daten.
 | Nr | Neu | Ort | Hinweis |
 |---|---|---|---|
 | N1 | Vorschlag beim Öffnen nach Tageszeit, erklärt („Am Abend schlagen wir Ruhiges vor.“) | RN-1 | aus B, ohne Soll |
-| N2 | Atemfigur als Einstellung: Lichtkiesel, Glut-Welle, Kurve mit Stift | RN-11, RN-Atemfigur | neues gespeichertes Feld (F12) |
+| N2 | Atemfigur als Einstellung: Glut-Welle (Standard, neu als Kreisbogen: der Atemkreis von heute ganz nah), Lichtkiesel, Kurve mit Stift. Die Figur steht nur, wo geatmet wird | RN-11, RN-Atemfigur | neues gespeichertes Feld (F12), Standard `EMBER_WAVE` (Glut-Welle); Entscheidung 2026-12-01 |
 | N3 | „Beim Atmen dunkel“ (nach 5 s schwarz) | RN-11, RN-19 #dunkel | ab Werk aus (Entscheidung 2026-12-01); „Beenden“ bleibt leise sichtbar; gespeichert (F12) |
 | N4 | Gesten beim Atmen (tippen, lang drücken, wischen), jede auch als Knopf | RN-4, RN-11 | gespeichert (F12) |
 | N5 | „Wo bin ich?“ sagt Phase und Restzeit | RN-4 | ersetzt Zahlen (F4) |

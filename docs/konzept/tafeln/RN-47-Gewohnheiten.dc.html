@@ -101,7 +101,9 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
 /* Nur für Vorleser sichtbar. */
 .rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Atemfigur (drei Varianten, Snippets in RN-NOTIZEN.md). Zustand per Attribut am Zug; .rn-lebt animiert. */
+/* Atemfigur (drei Varianten: Glut-Welle = Standard, Lichtkiesel, Kurve mit Stift; Snippets in RN-NOTIZEN.md).
+   Nur wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel, Einstellung). Zustand per
+   transform am Zug; .rn-lebt animiert. .rn-welle/.rn-w-zug = alte Zeichnung der Glut-Welle, nur Altbestand. */
 .rn-fig{display:block;overflow:visible}
 .rn-fig.rn-welle{overflow:hidden}
 .rn-k-zug{transform-box:fill-box;transform-origin:center}
@@ -112,10 +114,29 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
 .rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
 .rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+/* Glut-Welle: oberer Bogen eines großen Kreises (Mittelpunkt unter dem Bild), svg.rn-kreis schneidet ab. g.rn-a-zug
+   skaliert um den Kreismittelpunkt: ein .9 · halten 1 (an der gestrichelten Linie = ganz voll) · aus .78. */
+.rn-fig.rn-kreis{overflow:hidden}
+.rn-a-zug{transform-box:fill-box;transform-origin:center}
+@keyframes rn-kreis{0%,100%{transform:scale(.78)}40%{transform:scale(1)}}
+.rn-lebt .rn-a-zug{animation:rn-kreis 10s ease-in-out infinite}
 .rn-nur-ruhig{display:none}
 /* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
-@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-s-spur{animation:none}
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-a-zug,.rn-lebt .rn-s-spur{animation:none}
 .rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+/* Statt der Figur (überall sonst): Listen zeigen die Rhythmuskurve des echten Musters (48×28, Strich tx2, kein Glut);
+   Meins zeigt je Sitzung einen Punkt (.rn-pkt, 8 px), Tag ohne Übung einen kurzen Strich (.rn-pkt-0). */
+.rn-rk{display:block;flex:none;width:48px;height:28px;fill:none;stroke:var(--rn-tx2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rn-pkte{display:inline-flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.rn-pkt{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--rn-tx2)}
+.rn-pkt-0{display:block;flex:none;width:12px;height:2px;border-radius:1px;background:var(--rn-linie)}
+/* Zeichen „Tut mir gut“ ◉ wie in der App: Ring und Punkt als Linien-Icon, kein Glanz, kein Verlauf, kein Schein (Snippet in
+   RN-NOTIZEN.md „Zeichen“). Nicht gemerkt tx2; gemerkt (im Knopf mit aria-pressed="true", sonst .rn-tmg-an) Glut;
+   Listenmarke neben Namen .rn-tmg-mark 14 px Glut (Ring etwas kräftiger, damit er klein nicht zerfällt). */
+.rn-tmg{display:inline-block;flex:none;width:24px;height:24px;color:var(--rn-tx2)}
+[aria-pressed="true"] .rn-tmg,.rn-tmg.rn-tmg-an,.rn-tmg.rn-tmg-mark{color:var(--rn-glut)}
+.rn-tmg.rn-tmg-mark{width:14px;height:14px}
+.rn-tmg-mark circle:first-child{stroke-width:2.4}
 </style>
 <style>
 /* Sammeltafel: Telefone 1:1 (390×844), ohne Skalierung; Notizen darunter oder daneben. */
@@ -176,7 +197,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .tv-anp a b{font-weight:700}
 .tv-anp a span{color:var(--rn-tx2)}
 .tv-anp a svg{width:22px;height:22px;color:var(--rn-tx3)}
-.tv-kopf .rn-ib.tv-tmg svg{width:26px;height:26px}
+
 .tv-siehe{gap:8px}
 .tv-siehe .rn-wahlen{gap:8px}
 .tv-siehe .rn-wahl{padding:0 14px}
@@ -216,7 +237,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <div class="gw-raster">
 <div class="bd-tel" id="nasenatmung"><h2>1 · Nasenatmung (Basis) <span>für Alltag und Schlaf</span></h2><div class="ph gw-lang"><section class="rn rn-scr" aria-label="Tafel: Nasenatmung (Basis), Gewohnheit">
 <div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
-<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-gew" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="false" aria-label="Tut mir gut"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/></svg></button></div>
+<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-gew" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="false" aria-label="Tut mir gut"><svg class="rn-tmg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button></div>
 <header class="tv-name"><div><p class="rn-label">Tafel · Gewohnheit</p><h1 class="rn-h1">Nasenatmung (Basis)</h1><p class="tv-meta">zum Lesen · ohne Takt</p></div></header>
 <p class="rn-text tv-kurz">Tagsüber und nachts durch die Nase atmen – eine Gewohnheit, keine eigene Sitzung.</p>
 <p class="gw-info"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span>Eine Gewohnheit für den ganzen Tag, kein getakteter Ablauf in der App.</span></p>
@@ -229,7 +250,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 </section></div></div>
 <div class="bd-tel" id="buteyko"><h2>2 · Buteyko <span>Training über Wochen</span></h2><div class="ph gw-lang"><section class="rn rn-scr" aria-label="Tafel: Buteyko, Gewohnheit">
 <div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
-<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-gew" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="false" aria-label="Tut mir gut"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/></svg></button></div>
+<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-gew" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="false" aria-label="Tut mir gut"><svg class="rn-tmg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button></div>
 <header class="tv-name"><div><p class="rn-label">Tafel · Gewohnheit</p><h1 class="rn-h1">Buteyko</h1><p class="tv-meta">zum Lesen · ohne Takt</p></div></header>
 <p class="rn-text tv-kurz">Leiser und weniger durch die Nase atmen – ein Training über Wochen, kein Akut-Trick.</p>
 <p class="gw-info"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span>Ein Training über Wochen, kein getakteter Ablauf in der App und keine Hilfe für den akuten Moment.</span></p>
@@ -243,7 +264,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 </section></div></div>
 <div class="bd-tel" id="sky"><h2>3 · Sudarshan Kriya (SKY) <span>Programm mit Kurs</span></h2><div class="ph gw-lang"><section class="rn rn-scr" aria-label="Tafel: Sudarshan Kriya (SKY), Gewohnheit">
 <div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
-<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-gew" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="false" aria-label="Tut mir gut"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/></svg></button></div>
+<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-gew" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="false" aria-label="Tut mir gut"><svg class="rn-tmg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button></div>
 <header class="tv-name"><div><p class="rn-label">Tafel · Gewohnheit</p><h1 class="rn-h1">Sudarshan Kriya (SKY)</h1><p class="tv-meta">zum Lesen · ohne Takt</p></div></header>
 <p class="rn-text tv-kurz">Ein Atemprogramm aus mehreren Mustern, das in Kursen mit geführter Audio gelehrt wird.</p>
 <p class="gw-info"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span>Ein Programm aus einem Kurs mit <span style="white-space:nowrap">Audio-Anleitung.</span> Sein Rhythmus lässt sich nicht in einen einfachen Takt übersetzen.</span></p>

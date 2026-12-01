@@ -23,7 +23,7 @@ Zeichen in der Spalte **Abgleich**: = wie heute · **Δ** Abweichung zum Ist (Vo
 | Ton | Wechselton oder Dauerton, wie heute | „Ton aus / Töne / Dauerton“, Zäsur, Lautstärke (`ToneCuePlayer`, `ContinuousTonePlayer`) | = |
 | Stimme | sagt die Phase an; zusätzlich Antwort auf „Wo bin ich?“ | „Phasen ansagen“, aus ab Werk (`PhaseVoice`, `PhaseWord`) | = / **neu** (Antwort) |
 | Gesten | tippen = Pause/Weiter, lang drücken = „Wo bin ich?“, nach unten wischen = „In die Stille“ – je mit Knopf | Kreis-Tipp = Pause/Weiter, Tipp daneben = Ruhe-Ansicht; keine weiteren Gesten | **neu** (2 Gesten) |
-| Bewegung | Atemfigur nach Wahl (Lichtkiesel, Glut-Welle, Kurve mit Stift); „Bewegung reduzieren“ | ein Kreis (`BreathingCircle`), Animator-Skala 0 lässt ihn stehen (MOTION-02) | **Δ** Figur, **neu** App-Schalter |
+| Bewegung | Atemfigur nach Wahl (Glut-Welle als Standard, Lichtkiesel, Kurve mit Stift), nur wo geatmet wird; „Bewegung reduzieren“ | ein Kreis (`BreathingCircle`), Animator-Skala 0 lässt ihn stehen (MOTION-02) | **Δ** Figur (Standard Glut-Welle: der Kreis von heute, ganz nah), **neu** App-Schalter |
 | Bildschirm | „Beim Atmen dunkel“: nach 5 s schwarz | Ruhe-Ansicht blendet Bedienung nach 5 s aus, Kreis bleibt (`CalmHost`, `AUTO_CALM_DELAY_MS`) | **neu** |
 | Audio-Fokus, Kopfhörer | wie heute | `AudioFocusController`, `UnplugWatcher`, MediaSession | = |
 
@@ -98,18 +98,24 @@ Randband bleibt frei, damit das Herunterziehen der Systemleiste nicht „In die 
 
 ## 6. Bewegung: die Atemfigur
 
-Einstellung „Atemfigur“ (RN-11, RN-Atemfigur), gilt überall gleich: Raum, Atmen, Stille, Vorschau auf der Tafel
-(Wiederverwendung = gleiches Verhalten). Takt aus der Session-Uhr (MOTION-01), stetig über die Phasengrenzen (MOTION-03).
+Einstellung „Atemfigur“ (RN-11, RN-Atemfigur): **Glut-Welle** (Standard) · Lichtkiesel · Kurve mit Stift. Sie gilt
+überall gleich, wo geatmet wird oder ein Atemzug startet: Raum (die „Form“), Atmen (alle Zustände), Stille, Vorschau auf
+der Tafel und im Blatt „Anpassen“, die Einstellung „Atemfigur“ selbst (Wiederverwendung = gleiches Verhalten). Sonst nirgends: Listen zeigen eine kleine
+Rhythmuskurve, Meins schlichte Punkte, leere Seiten nur Text (Entscheidung 2026-12-01, [designsystem-v3](designsystem-v3.md)
+KOMP-04). Takt aus der Session-Uhr (MOTION-01), stetig über die Phasengrenzen (MOTION-03).
+
+Die **Glut-Welle** ist neu als Kreisbogen gezeichnet: der Atemkreis von heute, ganz nah gesehen, nur sein oberer Bogen als
+große Glut-Scheibe über die volle Breite; sie hebt und senkt sich mit dem Atem. Eine gestrichelte Linie zeigt „ganz voll“.
 
 | Figur | Ein | Halten | Aus | Stille | „Bewegung reduzieren“ |
 |---|---|---|---|---|---|
-| **Lichtkiesel** (Standard) | höher, runder (`scale .96 / 1.06`) | steht | breiter, flacher (`scale 1.15 / .8`) | legt sich auf eine Linie | steht in „halten“-Form; Phasenwort darunter |
-| **Glut-Welle** | Glut steigt | steht an der Linie | sinkt | ruht unten, kaum gewölbt | steht an der Linie; Phasenwort |
+| **Glut-Welle** (Standard) | Bogen hebt sich bis zur gestrichelten Linie (Standbild `scale .9`) | steht an der gestrichelten Linie (`scale 1`) | Bogen senkt sich (Standbild `scale .78`) | liegt tief und fast flach, entsättigt (`Still`) | steht an der gestrichelten Linie („halten“); Phasenwort |
+| **Lichtkiesel** | höher, runder (`scale .96 / 1.06`) | steht | breiter, flacher (`scale 1.15 / .8`) | legt sich auf eine Linie | steht in „halten“-Form; Phasenwort darunter |
 | **Kurve mit Stift** | Lichtpunkt zeichnet die Kurve des Musters | Punkt läuft waagrecht | Punkt fällt | Linie wird flach | Kurve steht, Abschnitt der Phase leuchtet, Punkt springt |
 
 | Thema | Ziel v3.0 | Ist | Abgleich |
 |---|---|---|---|
-| Form | drei Figuren nach Wahl | Kreis von 0,42 bis 0,97 (`BreathingCircle`) | **Δ** |
+| Form | drei Figuren nach Wahl; Standard Glut-Welle (der Kreis ganz nah, oberer Bogen) | Kreis von 0,42 bis 0,97 (`BreathingCircle`) | **Δ** Ausschnitt statt ganzer Kreis; Lichtkiesel und Kurve **neu** |
 | Sekunden, Bogen | keine Sekunden beim Atmen (RN-4); Fortschritt nur leise im Kopf | Sekunden und Cyan-Bogen, abschaltbar (`SessionDisplay`) | **Δ**, offen (Frage 5) |
 | Phasenwort | „ein“ / „halten“ / „aus“, groß, `aria-live="polite"` | Phasenwort im Kreis, Live-Region | = |
 | „Bewegung reduzieren“ | eigener App-Schalter **und** System (Animator-Skala 0) – eines genügt | nur System (`rememberAnimationsEnabled`, `Motion.AfterglowStill` 5 s) | **neu** App-Schalter |
@@ -150,7 +156,7 @@ Bildschirm schwarz (`#050406`, OLED-Pixel aus); Welle, Ton und Stimme führen. E
 | SI-A2 | Stiller Rückfall auf Impulse | Hinweissatz in den Einstellungen (Abschnitt 2) |
 | SI-A3 | Tipp nur auf den Kreis, daneben Ruhe-Ansicht | ganze Fläche = Pause; Ruhe kommt automatisch nach 5 s |
 | SI-A4 | „Danach in die Stille“ als Schalter im Kopf | bleibt als Schalter; dazu Knopf/Geste „In die Stille“ für jetzt sofort |
-| SI-A5 | Kreis mit Sekunden und Bogen | drei Atemfiguren ohne Sekunden; Sekunden nur auf der Tafel |
+| SI-A5 | Kreis mit Sekunden und Bogen | drei Atemfiguren ohne Sekunden (Standard: Glut-Welle, der Kreis ganz nah); Sekunden nur auf der Tafel |
 | SI-A6 | „Bewegung reduzieren“ nur über System | zusätzlicher App-Schalter |
 | SI-A7 | Stimme wird im Tab Meditation gewählt | Seite „Stimmen“ für beides |
 

@@ -101,7 +101,9 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
 /* Nur für Vorleser sichtbar. */
 .rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Atemfigur (drei Varianten, Snippets in RN-NOTIZEN.md). Zustand per Attribut am Zug; .rn-lebt animiert. */
+/* Atemfigur (drei Varianten: Glut-Welle = Standard, Lichtkiesel, Kurve mit Stift; Snippets in RN-NOTIZEN.md).
+   Nur wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel, Einstellung). Zustand per
+   transform am Zug; .rn-lebt animiert. .rn-welle/.rn-w-zug = alte Zeichnung der Glut-Welle, nur Altbestand. */
 .rn-fig{display:block;overflow:visible}
 .rn-fig.rn-welle{overflow:hidden}
 .rn-k-zug{transform-box:fill-box;transform-origin:center}
@@ -112,10 +114,29 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
 .rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
 .rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+/* Glut-Welle: oberer Bogen eines großen Kreises (Mittelpunkt unter dem Bild), svg.rn-kreis schneidet ab. g.rn-a-zug
+   skaliert um den Kreismittelpunkt: ein .9 · halten 1 (an der gestrichelten Linie = ganz voll) · aus .78. */
+.rn-fig.rn-kreis{overflow:hidden}
+.rn-a-zug{transform-box:fill-box;transform-origin:center}
+@keyframes rn-kreis{0%,100%{transform:scale(.78)}40%{transform:scale(1)}}
+.rn-lebt .rn-a-zug{animation:rn-kreis 10s ease-in-out infinite}
 .rn-nur-ruhig{display:none}
 /* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
-@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-s-spur{animation:none}
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-a-zug,.rn-lebt .rn-s-spur{animation:none}
 .rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+/* Statt der Figur (überall sonst): Listen zeigen die Rhythmuskurve des echten Musters (48×28, Strich tx2, kein Glut);
+   Meins zeigt je Sitzung einen Punkt (.rn-pkt, 8 px), Tag ohne Übung einen kurzen Strich (.rn-pkt-0). */
+.rn-rk{display:block;flex:none;width:48px;height:28px;fill:none;stroke:var(--rn-tx2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rn-pkte{display:inline-flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.rn-pkt{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--rn-tx2)}
+.rn-pkt-0{display:block;flex:none;width:12px;height:2px;border-radius:1px;background:var(--rn-linie)}
+/* Zeichen „Tut mir gut“ ◉ wie in der App: Ring und Punkt als Linien-Icon, kein Glanz, kein Verlauf, kein Schein (Snippet in
+   RN-NOTIZEN.md „Zeichen“). Nicht gemerkt tx2; gemerkt (im Knopf mit aria-pressed="true", sonst .rn-tmg-an) Glut;
+   Listenmarke neben Namen .rn-tmg-mark 14 px Glut (Ring etwas kräftiger, damit er klein nicht zerfällt). */
+.rn-tmg{display:inline-block;flex:none;width:24px;height:24px;color:var(--rn-tx2)}
+[aria-pressed="true"] .rn-tmg,.rn-tmg.rn-tmg-an,.rn-tmg.rn-tmg-mark{color:var(--rn-glut)}
+.rn-tmg.rn-tmg-mark{width:14px;height:14px}
+.rn-tmg-mark circle:first-child{stroke-width:2.4}
 </style>
 <style>
 /* RN-42 Sammeltafel: leere Zustände und Fehler. Je ein Ausschnitt in echter Größe (390 breit). */
@@ -149,7 +170,8 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .lf-hinweis p{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx)}
 .lf-hinweis .rn-btn{align-self:flex-start;min-height:48px;padding:0 18px}
 .lf-gruss{text-align:center;padding:10px 24px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
-.lf-gruss .rn-fig{width:110px;height:88px;margin-top:0}
+/* Raum im Kleinen: Bühne über die volle Zellenbreite, unten weich ausgeblendet (wie RN-1); stehendes Bild „ein“; der Ausschnitt beginnt 24 Einheiten tiefer, damit der Bogen in die niedrige Zelle passt. */
+.lf-gruss .rn-fig{width:390px;height:104px;margin:0 0 -6px;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
 .lf-wieder{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px;margin-top:8px}
 .lf-w{min-height:56px;display:flex;align-items:center;gap:10px;padding:4px 12px;border:1.5px solid var(--rn-edge);border-radius:20px}
 .lf-w>svg{width:24px;height:24px;flex:none;color:var(--rn-tx2)}
@@ -157,7 +179,6 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .lf-w small{font-size:var(--rn-s4);color:var(--rn-tx3);white-space:nowrap}
 .lf-w b{font-size:var(--rn-s3);white-space:nowrap}
 .lf-weg{color:var(--rn-tx);text-align:center;padding:8px 20px 0}
-.lf-gruss .rn-k-zug{animation-delay:-3.6s}
 .lf-raumkopf{justify-content:space-between;padding:0 8px 0 20px;height:48px}
 .lf-marke{font-size:var(--rn-s3);color:var(--rn-tx3)}
 .lf-mehr{min-height:48px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;color:var(--rn-tx2);font-size:var(--rn-s3);font-weight:700}
@@ -237,7 +258,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <div class="lf-zelle">
 <header class="rn-kopf"><a class="rn-ib" href="RN-12-Mehr.dc.html" aria-label="Zurück zu Mehr"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h3 class="rn-titel">Einstellungen</h3></header>
 <div class="lf-hinweis" role="status"><p>Deine Einstellungen wurden zurückgesetzt, weil ihre Datei beschädigt war. Logbuch, eigene Muster und geladene Stimmen sind noch da; wähle hier neu, was du anders hattest.</p><button type="button" class="rn-btn rn-btn-s">Verstanden</button></div>
-<a class="lf-weiter" href="RN-11-Einstellungen.dc.html" style="margin-top:auto"><span>Atemfigur <span class="rn-klein" style="font-weight:400">· Lichtkiesel</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+<a class="lf-weiter" href="RN-11-Einstellungen.dc.html" style="margin-top:auto"><span>Atemfigur <span class="rn-klein" style="font-weight:400">· Glut-Welle</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
 </div>
 <p><b>Nur hier, nicht im Raum:</b> Wer atmen will, atmet mit den Grundwerten. Der Hinweis bleibt, bis du „Verstanden“ tippst.</p>
 </section>
@@ -245,9 +266,9 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 <section class="lf-fall" aria-labelledby="lf6"><h2 id="lf6">Muster fehlt <span>zuletzt geübt, dann gelöscht</span></h2>
 <div class="lf-zelle">
 <header class="rn-kopf lf-raumkopf"><span class="lf-marke">atemkraft</span><a class="lf-mehr" href="RN-12-Mehr.dc.html" aria-label="Mehr"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8c3-2 13-2 16 0"/><path d="M4 13c3-2 13-2 16 0"/><path d="M4 18c3-2 13-2 16 0"/></svg>Mehr</a></header>
-<div class="lf-gruss"><a href="RN-4-Atmen.dc.html" aria-label="Resonanz-Atmung beginnen, 10 Minuten, danach Stille" style="display:flex;flex-direction:column;align-items:center"><svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="rn-klein">Resonanz-Atmung · 10&nbsp;min · danach Stille</span></a>
+<div class="lf-gruss"><a href="RN-4-Atmen.dc.html" aria-label="Resonanz-Atmung beginnen, 10 Minuten, danach Stille" style="display:flex;flex-direction:column;align-items:center"><svg class="rn-fig rn-kreis" viewBox="0 24 390 220" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><radialGradient id="rnA"><stop offset=".72" stop-color="#F5B27A" stop-opacity="0"/><stop offset=".9" stop-color="#F5B27A" stop-opacity=".14"/><stop offset="1" stop-color="#F5B27A" stop-opacity=".42"/></radialGradient><radialGradient id="rnAh"><stop offset=".93" stop-color="#F5B27A" stop-opacity="0"/><stop offset=".944" stop-color="#F5B27A" stop-opacity=".18"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient></defs><g transform="translate(195 464) scale(4.2)"><circle r="100" fill="none" stroke="#F5B27A" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/><g class="rn-a-zug" transform="scale(.9)"><circle r="106" fill="url(#rnAh)"/><circle r="100" fill="url(#rnA)" stroke="#F5B27A" stroke-width="2.5" vector-effect="non-scaling-stroke"/></g></g></svg><span class="rn-klein">Resonanz-Atmung · 10&nbsp;min · danach Stille</span></a>
 </div>
-<nav class="lf-wieder" aria-label="Schnell wieder"><a class="lf-w" href="RN-18-Countdown.dc.html" aria-label="Zuletzt geübt: Box-Atmung, gleich beginnen, etwa 2 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 102.2-5.3"/><path d="M4.5 4.5v4h4"/><path d="M12 8.5V12l2.5 1.8"/></svg><span><small>Zuletzt</small><b><span class="nb">Box-Atmung</span></b></span></a><a class="lf-w" href="RN-44-Tut-mir-gut.dc.html" aria-label="Tut mir gut: 3 gemerkt, zeigen"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#F5B27A" stroke="#F5B27A" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/><path fill="#FFEEDD" d="M15 11.3c0 1.3-1.4 2.2-3.4 2.2-1.7 0-3-.9-3-2.2 0-1.3 1.3-2.2 3.2-2.2 1.8 0 3.2.9 3.2 2.2z"/></svg><span><small>Tut mir gut</small><b>3 gemerkt</b></span></a></nav>
+<nav class="lf-wieder" aria-label="Schnell wieder"><a class="lf-w" href="RN-18-Countdown.dc.html" aria-label="Zuletzt geübt: Box-Atmung, gleich beginnen, etwa 2 Minuten"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 102.2-5.3"/><path d="M4.5 4.5v4h4"/><path d="M12 8.5V12l2.5 1.8"/></svg><span><small>Zuletzt</small><b><span class="nb">Box-Atmung</span></b></span></a><a class="lf-w" href="RN-44-Tut-mir-gut.dc.html" aria-label="Tut mir gut: 3 gemerkt, zeigen"><svg class="rn-tmg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span><small>Tut mir gut</small><b>3 gemerkt</b></span></a></nav>
 <p class="rn-klein lf-weg" aria-live="polite">„Abendwelle“ gibt es nicht mehr. Unter „Zuletzt“ steht jetzt, was du davor geübt hast.</p>
 </div>
 <p><b>Statt leerer Seite der Raum.</b> „Zuletzt“ (Zeile und Shortcut) rückt auf die Übung davor; gibt es keine, fehlt die Zeile. Im Logbuch bleibt „Abendwelle · gelöscht“ ohne Pfeil stehen.</p>

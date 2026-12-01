@@ -1,7 +1,7 @@
 # Abgelöst durch die Richtung „Atemraum“
 
 Stand: 2026-12-01 · Status: **Entwurf** (der Eigentümer bestätigt; erst dann werden die Stellen geändert oder mit
-„abgelöst durch …“ markiert, VORGEHEN.md §4). Grundlage: [DECISIONS.md:9](../DECISIONS.md) (Richtung „Atemraum“,
+„abgelöst durch …“ markiert, VORGEHEN.md §4). Grundlage: [DECISIONS.md:11](../DECISIONS.md) (Richtung „Atemraum“,
 2026-11-30), [vision.md](vision.md), [adr-nachtrag.md](adr-nachtrag.md). Zeilen nach dem Stand dieses Worktrees.
 
 Lesehilfe: **ganz** = gilt für v3 nicht mehr; **teils** = ein Teil bleibt (genannt); **prüfen** = hängt an einer noch
@@ -13,7 +13,7 @@ offenen Entscheidung zum Look D. Für den Altbau gilt alles bis zur Umschaltung 
 |---|---|---|---|
 | docs/spec/navigation.md:1 | Titel „Tabs, Zurück und Tab-Leiste“ | ganz | [navigation.md](navigation.md) (Entwurf, Raum, Mehr, Tiefe ≤ 2) und adr-nachtrag §2 |
 | docs/spec/navigation.md:3 | Regel MUSTER-08, Anatomie Tab-Leiste | ganz | Raum als Wurzel, ein Stapel |
-| docs/spec/navigation.md:7 | vier Tabs mit Symbolen | ganz | „Mehr“: Meins, Wissen, Alle Übungen, Einstellungen (DECISIONS.md:9) |
+| docs/spec/navigation.md:7 | vier Tabs mit Symbolen | ganz | „Mehr“: Meins, Wissen, Alle Übungen, Einstellungen (DECISIONS.md:11) |
 | docs/spec/navigation.md:8 | Re-Tap, `switchTab`, `tabOnStack` | ganz | Zurück führt schrittweise in den Raum |
 | docs/spec/navigation.md:9 | Logbuch und Listen im Stapel des Tabs | teils | ein Stapel ab Raum; Einstellungen bleiben eine Route |
 | docs/spec/navigation.md:10 | `@Serializable`-Routen, CODE-05, `Motion.NavTab` | teils | Routen und CODE-05 bleiben; `NavTab` entfällt |
@@ -41,14 +41,15 @@ offenen Entscheidung zum Look D. Für den Altbau gilt alles bis zur Umschaltung 
 | docs/STYLEGUIDE.md:341 | Sammlung: Tut mir gut, Kreationen, Logbuch, Stimmen | teils | dazu Alle Übungen, Meins (RN-6, RN-13) |
 | docs/STYLEGUIDE.md:342 | Objekt-Detail: Kopf · was es ist · Form · … | teils | „Tafel“: „Unter der Form“ mit Mechanik, Studienlage, Lehre, Siehe auch (RN-3) |
 | docs/STYLEGUIDE.md:344 | Lesen: Yoga-Lehre, Begriffe, Über | teils | dazu Wissen und Körperfigur mit Anatomie/Energetik (RN-7–RN-10) |
-| docs/STYLEGUIDE.md:347 | Vollbild-Ablauf: „Kreis“ | teils | Atemfigur nach Einstellung (Lichtkiesel, Glut-Welle, Kurve mit Stift); Stille und Nachspüren (RN-4, RN-5) |
+| docs/STYLEGUIDE.md:347 | Vollbild-Ablauf: „Kreis“ | teils | Atemfigur nach Einstellung: Glut-Welle (Standard, neu als Kreisbogen: der Atemkreis von heute ganz nah, nur sein oberer Bogen über die volle Breite), Lichtkiesel, Kurve mit Stift; Stille und Nachspüren (RN-4, RN-5) |
+| docs/DECISIONS.md:25, :17 | 2026-11-26 Übungskarte: Form statt Sekunden; 2026-11-27 Farbkonzept C – Kurve eines Atemzugs (`ExerciseCurve`, `MiniCurve`) in Phasenfarben, Rand der Atemkreis-Scheibe in Phasenfarben | teils | Kurve bleibt als Rhythmuskurve in Listen, einfarbig `Text2`, ohne Glut; Atemfigur nur wo geatmet wird (designsystem-v3 KOMP-04, Entscheidung 2026-12-01) |
 | docs/STYLEGUIDE.md:353 | SEITE-02: erster Bildschirm „mit Tab-Leiste“, Hauptaufgabe einer Tab-Startseite | teils | Raum: der erste Atemzug mit einem Tipp (Erfolgsmaß ≤ 2 Tipps, vision.md) |
 | docs/STYLEGUIDE.md:354 | SEITE-03: „feste Leiste“ quer | teils | gilt für feste Startleisten weiter; Tab-Leiste und Rail entfallen |
 | docs/STYLEGUIDE.md:357 | SEITE-06: Einstiegszeilen „Weiter“, „Zuletzt“, „Muster des Tages“ | prüfen | Bänder über die volle Breite (Look D) |
 | docs/STYLEGUIDE.md:359 | SEITE-08: „jeder Zustand der Tab-Startseiten“ | teils | jeder Zustand des Raums |
 | docs/STYLEGUIDE.md:39 | Leitplanke 1: eine Neon-Fläche, Icon-only | prüfen | eine Fläche in Glut; RN zeigt Knöpfe mit Wort („Pause“, „Wo bin ich?“) |
 | docs/STYLEGUIDE.md:40 | Leitplanke 2: Köpfe weiß, Atemphase in Farbe | prüfen | Text #F2ECE4 auf Nacht; ob Atemphasen Farbe behalten (Farbkonzept C), ist offen |
-| docs/STYLEGUIDE.md:43 | Leitplanke 5: Material-Schrift ohne eigene Größen | ganz | Atkinson Hyperlegible 30/20/17, Text nie unter 15 (DECISIONS.md:9, BRIEF) |
+| docs/STYLEGUIDE.md:43 | Leitplanke 5: Material-Schrift ohne eigene Größen | ganz | Atkinson Hyperlegible 30/20/17, Text nie unter 15 (DECISIONS.md:11, BRIEF) |
 | docs/STYLEGUIDE.md:57 | PRIN-02: Neon-Fläche in `primary` … | teils | Regel bleibt, Farbe Glut |
 | docs/STYLEGUIDE.md:62–101 | §2.1 Tokens (NeonMagenta, Violett-Grund #160F2E) | prüfen | Palette Nacht und Glut (BRIEF „Look und Gefühl“) |
 | docs/STYLEGUIDE.md:128 | §3 Roboto, M3-Rollen | ganz | Atkinson Hyperlegible mit eigener Rollen-Tabelle |
@@ -72,19 +73,19 @@ offenen Entscheidung zum Look D. Für den Altbau gilt alles bis zur Umschaltung 
 
 | Datei:Zeile | Entscheidung | Art | abgelöst durch … |
 |---|---|---|---|
-| docs/DECISIONS.md:11 | 2026-11-27 Querformat-Rahmen: Rail links, Kopf klappt weg | teils | Höhenkriterium bleibt; Rail entfällt |
-| docs/DECISIONS.md:31 | 2026-11-25 Tab-Leiste in der Tiefe ab Werk offen, einklappbar (E4) | ganz | DECISIONS.md:9 (ohne Tabs) |
-| docs/DECISIONS.md:39 | 2026-11-25 Tab-Leiste öffnen nur am unteren Rand: Streifen 32 | ganz | dito |
-| docs/DECISIONS.md:47 | 2026-11-24 Wischen symmetrisch und 1:1, Band quer schmaler | ganz | dito |
-| docs/DECISIONS.md:59 | 2026-10-31 Wischband ohne Startleiste 96 | ganz | dito |
-| docs/DECISIONS.md:60 | 2026-10-31 Tab-Leiste folgt dem Finger, Blätter mit Impuls | teils | Teil „Blätter mit Impuls“ bleibt |
-| docs/DECISIONS.md:61 | 2026-10-31 Pink und Gold gezielt zurück (gewählter Tab, Heute, Serie) | ganz | Look D; Serie offen (Vision „nie Serien“) |
-| docs/DECISIONS.md:63 | 2026-10-31 Tab „Eigene“ heißt „Meins“ | teils | Name „Meins“ bleibt, als Eintrag in „Mehr“ |
-| docs/DECISIONS.md:65 | 2026-10-31 Ein Tab beginnt mit Inhalt (Gate `ERSTER_KOPF`) | teils | gilt für den Raum sinngemäß |
-| docs/DECISIONS.md:66 | 2026-10-31 Keine Linien an Kopf und Tab-Leiste | teils | Teil Kopf bleibt; Bänder in Look D haben eine Linie oben (RN-stil) – prüfen |
-| docs/DECISIONS.md:75 | 2026-10-30 Griff und Wischen statt Lasche | ganz | DECISIONS.md:9 |
-| docs/DECISIONS.md:103 | 2026-10-23 Vier Tabs | ganz | dito |
-| docs/DECISIONS.md:104 | 2026-10-23 Rahmen fest, Inhalt scrollt; Tab-Leiste auf den vier Tabs | teils | „Kopf fest“ prüfen mit RN-40; Tab-Leiste entfällt |
+| docs/DECISIONS.md:13 | 2026-11-27 Querformat-Rahmen: Rail links, Kopf klappt weg | teils | Höhenkriterium bleibt; Rail entfällt |
+| docs/DECISIONS.md:33 | 2026-11-25 Tab-Leiste in der Tiefe ab Werk offen, einklappbar (E4) | ganz | DECISIONS.md:11 (ohne Tabs) |
+| docs/DECISIONS.md:41 | 2026-11-25 Tab-Leiste öffnen nur am unteren Rand: Streifen 32 | ganz | dito |
+| docs/DECISIONS.md:49 | 2026-11-24 Wischen symmetrisch und 1:1, Band quer schmaler | ganz | dito |
+| docs/DECISIONS.md:61 | 2026-10-31 Wischband ohne Startleiste 96 | ganz | dito |
+| docs/DECISIONS.md:62 | 2026-10-31 Tab-Leiste folgt dem Finger, Blätter mit Impuls | teils | Teil „Blätter mit Impuls“ bleibt |
+| docs/DECISIONS.md:63 | 2026-10-31 Pink und Gold gezielt zurück (gewählter Tab, Heute, Serie) | ganz | Look D; Serie offen (Vision „nie Serien“) |
+| docs/DECISIONS.md:65 | 2026-10-31 Tab „Eigene“ heißt „Meins“ | teils | Name „Meins“ bleibt, als Eintrag in „Mehr“ |
+| docs/DECISIONS.md:67 | 2026-10-31 Ein Tab beginnt mit Inhalt (Gate `ERSTER_KOPF`) | teils | gilt für den Raum sinngemäß |
+| docs/DECISIONS.md:68 | 2026-10-31 Keine Linien an Kopf und Tab-Leiste | teils | Teil Kopf bleibt; Bänder in Look D haben eine Linie oben (RN-stil) – prüfen |
+| docs/DECISIONS.md:77 | 2026-10-30 Griff und Wischen statt Lasche | ganz | DECISIONS.md:11 |
+| docs/DECISIONS.md:105 | 2026-10-23 Vier Tabs | ganz | dito |
+| docs/DECISIONS.md:106 | 2026-10-23 Rahmen fest, Inhalt scrollt; Tab-Leiste auf den vier Tabs | teils | „Kopf fest“ prüfen mit RN-40; Tab-Leiste entfällt |
 
 ## Tab-Specs (docs/spec/*-tab.md, meditation.md, lernen.md, suche.md)
 
@@ -98,6 +99,7 @@ offenen Entscheidung zum Look D. Für den Altbau gilt alles bis zur Umschaltung 
 | docs/spec/atmen-tab.md:52–59 | Filterreihe | teils | in Alle Übungen |
 | docs/spec/atmen-tab.md:61–63 | Erste Bildschirmhöhe im Atmen-Tab | ganz | Raum: Form und Start im ersten Bild |
 | docs/spec/eigene-tab.md:1–18 | Tab „Meins“: Woche, Zuletzt, Tabs in der Seite, Karteikarten, „+ Neu“ | ganz | Meins als Seite: sieben Tage, Logbuch-Auszug, Tut mir gut, Eigene Muster (RN-6) |
+| docs/spec/eigene-tab.md:10–11 | Kalenderwoche `WeekCalendar` mit Kreisen je Tag | teils | Wochenpunkte: Punkt 8 dp `Text2` je Sitzung, Strich für Tage ohne Übung; keine Figur, kein Kiesel (KOMP-04) |
 | docs/spec/eigene-tab.md:22–24 | Listen „Eigene Kreationen“, „Tut mir gut“ | prüfen | RN-6 zeigt die Sammlungen in der Seite |
 | docs/spec/eigene-tab.md:39 | Serie „N Tage in Folge“ | prüfen | Vision: „nie Serien“; RN-6 zeigt „An vier Tagen, zusammen etwa 50 min“ |
 | docs/spec/eigene-tab.md:40 | „Logbuch leeren“ unter Einstellungen › Daten | teils | Ort nach RN-11/RN-35 |

@@ -101,7 +101,9 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
 /* Nur für Vorleser sichtbar. */
 .rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Atemfigur (drei Varianten, Snippets in RN-NOTIZEN.md). Zustand per Attribut am Zug; .rn-lebt animiert. */
+/* Atemfigur (drei Varianten: Glut-Welle = Standard, Lichtkiesel, Kurve mit Stift; Snippets in RN-NOTIZEN.md).
+   Nur wo geatmet wird oder ein Atemzug startet (Raum, Atmen, Stille, Vorschau auf der Tafel, Einstellung). Zustand per
+   transform am Zug; .rn-lebt animiert. .rn-welle/.rn-w-zug = alte Zeichnung der Glut-Welle, nur Altbestand. */
 .rn-fig{display:block;overflow:visible}
 .rn-fig.rn-welle{overflow:hidden}
 .rn-k-zug{transform-box:fill-box;transform-origin:center}
@@ -112,10 +114,29 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
 .rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
 .rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+/* Glut-Welle: oberer Bogen eines großen Kreises (Mittelpunkt unter dem Bild), svg.rn-kreis schneidet ab. g.rn-a-zug
+   skaliert um den Kreismittelpunkt: ein .9 · halten 1 (an der gestrichelten Linie = ganz voll) · aus .78. */
+.rn-fig.rn-kreis{overflow:hidden}
+.rn-a-zug{transform-box:fill-box;transform-origin:center}
+@keyframes rn-kreis{0%,100%{transform:scale(.78)}40%{transform:scale(1)}}
+.rn-lebt .rn-a-zug{animation:rn-kreis 10s ease-in-out infinite}
 .rn-nur-ruhig{display:none}
 /* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
-@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-s-spur{animation:none}
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-a-zug,.rn-lebt .rn-s-spur{animation:none}
 .rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+/* Statt der Figur (überall sonst): Listen zeigen die Rhythmuskurve des echten Musters (48×28, Strich tx2, kein Glut);
+   Meins zeigt je Sitzung einen Punkt (.rn-pkt, 8 px), Tag ohne Übung einen kurzen Strich (.rn-pkt-0). */
+.rn-rk{display:block;flex:none;width:48px;height:28px;fill:none;stroke:var(--rn-tx2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rn-pkte{display:inline-flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.rn-pkt{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--rn-tx2)}
+.rn-pkt-0{display:block;flex:none;width:12px;height:2px;border-radius:1px;background:var(--rn-linie)}
+/* Zeichen „Tut mir gut“ ◉ wie in der App: Ring und Punkt als Linien-Icon, kein Glanz, kein Verlauf, kein Schein (Snippet in
+   RN-NOTIZEN.md „Zeichen“). Nicht gemerkt tx2; gemerkt (im Knopf mit aria-pressed="true", sonst .rn-tmg-an) Glut;
+   Listenmarke neben Namen .rn-tmg-mark 14 px Glut (Ring etwas kräftiger, damit er klein nicht zerfällt). */
+.rn-tmg{display:inline-block;flex:none;width:24px;height:24px;color:var(--rn-tx2)}
+[aria-pressed="true"] .rn-tmg,.rn-tmg.rn-tmg-an,.rn-tmg.rn-tmg-mark{color:var(--rn-glut)}
+.rn-tmg.rn-tmg-mark{width:14px;height:14px}
+.rn-tmg-mark circle:first-child{stroke-width:2.4}
 </style>
 <style>
 /* Sammeltafel: Telefone 1:1 (390×844), ohne Skalierung; Notizen darunter oder daneben. */
@@ -142,6 +163,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .tv-rechts{display:flex;flex-direction:column;align-items:flex-end;gap:0;flex:none}
 .tv-name>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .tv-name .rn-fig{width:84px;height:67px;flex:none}
+.tv-name .rn-a-zug{animation-delay:-2s}
 .tv-meta{font-size:var(--rn-s4);color:var(--rn-tx2)}
 .tv-kurz{padding:0 20px 16px;color:var(--rn-tx2)}
 .tv-teil{padding:12px 20px 13px;gap:6px}
@@ -176,7 +198,7 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 .tv-anp a b{font-weight:700}
 .tv-anp a span{color:var(--rn-tx2)}
 .tv-anp a svg{width:22px;height:22px;color:var(--rn-tx3)}
-.tv-kopf .rn-ib.tv-tmg svg{width:26px;height:26px}
+
 .tv-siehe{gap:8px}
 .tv-siehe .rn-wahlen{gap:8px}
 .tv-siehe .rn-wahl{padding:0 14px}
@@ -212,8 +234,8 @@ display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
 </helmet>
 <main class="rn rn-scr taf-lang" aria-label="Tafel: Box-Atmung">
 <div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
-<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-aus" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="false" aria-label="Tut mir gut"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/></svg></button></div>
-<header class="tv-name"><div><p class="rn-label">Tafel · Ausgleichen</p><h1 class="rn-h1">Box-Atmung</h1><p class="tv-meta"><span style="white-space:nowrap">4-4-4-4</span> · mit Halten</p></div><svg class="rn-fig rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1 1)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg></header>
+<div class="rn-kopf tv-kopf"><a class="rn-ib" href="RN-13-Alle-Uebungen.dc.html#f-aus" aria-label="Zurück zu Alle Übungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="rn-ib tv-tmg" aria-pressed="false" aria-label="Tut mir gut"><svg class="rn-tmg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button></div>
+<header class="tv-name"><div><p class="rn-label">Tafel · Ausgleichen</p><h1 class="rn-h1">Box-Atmung</h1><p class="tv-meta"><span style="white-space:nowrap">4-4-4-4</span> · mit Halten</p></div><svg class="rn-fig rn-kreis rn-lebt" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnA"><stop offset=".72" stop-color="#F5B27A" stop-opacity="0"/><stop offset=".9" stop-color="#F5B27A" stop-opacity=".14"/><stop offset="1" stop-color="#F5B27A" stop-opacity=".42"/></radialGradient><radialGradient id="rnAh"><stop offset=".93" stop-color="#F5B27A" stop-opacity="0"/><stop offset=".944" stop-color="#F5B27A" stop-opacity=".18"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient></defs><g transform="translate(100 236) scale(2)"><circle r="100" fill="none" stroke="#F5B27A" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/><g class="rn-a-zug" transform="scale(1)"><circle r="106" fill="url(#rnAh)"/><circle r="100" fill="url(#rnA)" stroke="#F5B27A" stroke-width="2" vector-effect="non-scaling-stroke"/></g></g></svg></header>
 <p class="rn-text tv-kurz">Vier gleich lange Phasen – ein, halten, aus, halten – für „ruhig, aber wach“.</p>
 <section class="rn-band tv-teil" aria-labelledby="t-mech"><h2 id="t-mech" class="rn-label">Mechanik</h2><svg class="taf-kurve" viewBox="0 0 350 128" role="img" aria-label="Eine Runde, 16 Sekunden: 4 Sekunden ein, 4 Sekunden voll halten, 4 Sekunden aus, 4 Sekunden leer halten."><line x1="100" y1="22" x2="100" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="180" y1="22" x2="180" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="260" y1="22" x2="260" y2="86" stroke="#3A3442" stroke-width="1" stroke-dasharray="3 4"/><line x1="12" y1="86" x2="342" y2="86" stroke="#3A3442" stroke-width="1.5"/><line x1="20" y1="86" x2="20" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="16" y="107" text-anchor="start" class="taf-sek">0</text><line x1="100" y1="86" x2="100" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="100" y="107" text-anchor="middle" class="taf-sek">4</text><line x1="180" y1="86" x2="180" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="180" y="107" text-anchor="middle" class="taf-sek">8</text><line x1="260" y1="86" x2="260" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="260" y="107" text-anchor="middle" class="taf-sek">12</text><line x1="340" y1="86" x2="340" y2="92" stroke="#958C83" stroke-width="1.5"/><text x="344" y="107" text-anchor="end" class="taf-sek">16&#160;s</text><path d="M20 80C60 80 60 28 100 28H180C220 28 220 80 260 80H340" fill="none" stroke="#F5B27A" stroke-width="3" stroke-linecap="round"/><text x="60" y="15" text-anchor="middle" class="taf-ph">ein</text><text x="140" y="15" text-anchor="middle" class="taf-ph">halten</text><text x="220" y="15" text-anchor="middle" class="taf-ph">aus</text><text x="300" y="15" text-anchor="middle" class="taf-ph">halten</text><text x="140" y="124" text-anchor="middle" class="taf-sei">voll</text><text x="300" y="124" text-anchor="middle" class="taf-sei">leer</text></svg>
 <p class="rn-klein">Eine Runde: 16&nbsp;s · 8 Runden, etwa&nbsp;2&nbsp;min</p></section>
