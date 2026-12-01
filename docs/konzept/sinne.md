@@ -1,0 +1,164 @@
+# Atemkraft 3 – Sinne: Ton, Vibration, Bewegung, Stimme, Gesten
+
+Stand: 2026-12-01 · Status: **Entwurf** (P3 „Ton/Vibration/Bewegung“, VORGEHEN.md §3; entscheidet der Eigentümer).
+
+Grundlage: [vision.md](vision.md) (Richtung „Atemraum“, Regeln 3 und 4), DECISIONS.md 2026-11-30, Konzept-Tafeln RN-4
+(Atmen), RN-5 (Stille), RN-11 (Einstellungen), RN-Atemfigur; Ist-Stand: `app/src/main/java/app/atemkraft/cue/`,
+[spec/session.md](../spec/session.md) (Abschnitte „Klang und Haptik“, „Audio-Fokus“, „Ruhe-Ansicht“, „Ende“),
+`ui/theme/Motion.kt`, `PlaybackHost.kt`.
+
+Leitsatz: **Die Form führt, die Sinne tragen.** Wer die Augen schließt oder den Bildschirm dunkel hat, wird von Welle,
+Ton oder Stimme geführt. Alles ist abschaltbar; nichts davon ist der einzige Weg (Entscheidung 2026-11-30: „Gesten als
+einziger Weg“ nicht gewählt).
+
+Zeichen in der Spalte **Abgleich**: = wie heute · **Δ** Abweichung zum Ist (Vorschlag, muss entschieden werden) ·
+**neu** gibt es heute nicht.
+
+## 1. Kanäle im Überblick
+
+| Kanal | Ziel v3.0 | Ist v2.11 (Quelle) | Abgleich |
+|---|---|---|---|
+| Vibration als Welle | Stärke folgt dem Füllstand der Form; Standard, wo der Motor die Stärke regeln kann | Option „Vibration als Welle“, aus ab Werk (`BreathWave`, `HapticPlayer.wave`; session.md) | **Δ** Standard |
+| Vibration als Impuls | Rückfall ohne Stärkeregelung, und Wahl für alle, die Impulse lieber mögen | Impuls je Wechsel, immer wenn „Vibration“ an (`HapticPlayer.play`) | = |
+| Ton | Wechselton oder Dauerton, wie heute | „Ton aus / Töne / Dauerton“, Zäsur, Lautstärke (`ToneCuePlayer`, `ContinuousTonePlayer`) | = |
+| Stimme | sagt die Phase an; zusätzlich Antwort auf „Wo bin ich?“ | „Phasen ansagen“, aus ab Werk (`PhaseVoice`, `PhaseWord`) | = / **neu** (Antwort) |
+| Gesten | tippen = Pause/Weiter, lang drücken = „Wo bin ich?“, nach unten wischen = „In die Stille“ – je mit Knopf | Kreis-Tipp = Pause/Weiter, Tipp daneben = Ruhe-Ansicht; keine weiteren Gesten | **neu** (2 Gesten) |
+| Bewegung | Atemfigur nach Wahl (Lichtkiesel, Glut-Welle, Kurve mit Stift); „Bewegung reduzieren“ | ein Kreis (`BreathingCircle`), Animator-Skala 0 lässt ihn stehen (MOTION-02) | **Δ** Figur, **neu** App-Schalter |
+| Bildschirm | „Beim Atmen dunkel“: nach 5 s schwarz | Ruhe-Ansicht blendet Bedienung nach 5 s aus, Kreis bleibt (`CalmHost`, `AUTO_CALM_DELAY_MS`) | **neu** |
+| Audio-Fokus, Kopfhörer | wie heute | `AudioFocusController`, `UnplugWatcher`, MediaSession | = |
+
+Einstellungen (RN-11): „Führen mit“ als Mehrfachwahl **Welle · Ton · Stimme** (Wort-Chips, ohne Häkchen, STYLEGUIDE §1
+Nr. 4), darunter „Gesten beim Atmen“, „Bewegung reduzieren“, „Beim Atmen dunkel“, „Atemfigur“. Heute stehen die Schalter
+einzeln unter „Während der Übung“ (BESTAND-2.11 „Einstellungen“). **Δ** Gruppierung, Begriffe gleich halten (TEXT-02).
+
+## 2. Vibration
+
+| Zustand | Ziel v3.0 | Ist (Wert, Ort) | Abgleich |
+|---|---|---|---|
+| Einatmen | Welle schwillt an, Stärke 30 → 200 von 255, Schritte 50 ms, höchstens 400 je Phase | genau so (`BreathWave.MIN/MAX_AMPLITUDE`, `STEP_MS`, `MAX_STEPS`) | = |
+| Ausatmen | Welle klingt ab 200 → 30 | genau so | = |
+| Halten | still, markiert durch Halte-Impuls 70 ms | genau so (`CueEvent.HOLD`) | = |
+| Offenes Halten | still bis zum Tipp; dann Einatmen-Welle | genau so | = |
+| Ende | Doppel-Muster 200/120/280 ms | genau so (`CueEvent.FINISH`) | = |
+| Pause, Abbruch, Countdown | Welle hält sofort an; Fortsetzen dort, wo die Form steht | genau so (`stopWave`, `elapsedMs`) | = |
+| Bildschirm aus | läuft weiter (Alarm-Vibration) | `USAGE_ALARM`, ab API 33 `VibrationAttributes` | = |
+| Tipp auf die Form | kurzer Tick | `tick()` als Alarm-Vibration | = |
+| „Wo bin ich?“ | Antwort auch fühlbar: je ein kurzer Impuls je Phase der Runde bis zur jetzigen (z. B. 2 Impulse = „halten“ in Box) | – | **neu**, offen (Frage 4) |
+
+**Rückfall ohne Stärkeregelung** (`Vibrator.hasAmplitudeControl() == false`): Impulse je Wechsel wie heute (Ein/Aus
+110 ms, Halten 70 ms, volle Stärke). Primitive-Folgen sind weiterhin kein Ersatz (Höchstzahl je Auftrag nicht abfragbar,
+Kommentar `HapticPlayer.waveSupported`). Ziel-Text in den Einstellungen statt stillem Rückfall:
+„Dein Gerät kann die Stärke nicht regeln. Du spürst einen Impuls je Wechsel.“ – **Δ** heute zeigt der Schalter „Vibration
+als Welle“ auch auf solchen Geräten und fällt still zurück (`SessionAudioCoordinator.waveOn`).
+
+Ohne Vibrator (`hasVibrator() == false`): „Welle“ erscheint nicht in „Führen mit“. **neu**
+
+## 3. Ton
+
+| Thema | Ziel v3.0 | Ist | Abgleich |
+|---|---|---|---|
+| Wechselton | 528/396/440 Hz (Ein/Aus/Halten), 180 ms, Attack 12, Release 60 ms | session.md „Klang und Haptik“ | = |
+| Dauerton | 196 ↔ 294 Hz (reine Quinte), Tonhöhe folgt dem Füllstand der Form, Fortsetzen an der Tonhöhe der Pause | `ContinuousTonePlayer`, `PhaseAudio.elapsedMs` | = |
+| Gong | Teiltöne 330/331,6/894/1698 Hz, lang 11,5 s, kurz 6 s; Abschluss-Gong als Beginn der Stille | `ToneCuePlayer`, `ON_BREATH_GONG` | = |
+| Lautstärke | leise/mittel/laut | = | = |
+| Kopf-Schalter Ton | Ton an/aus im Kopf der laufenden Übung, schaltet nur Töne, nicht Stimme | `SoundSwitch` | = |
+| Name | „Ton“ in „Führen mit“; Modus Töne/Dauerton als Unterwahl | „Ton aus / Töne / Dauerton“ | **Δ** Ort, nicht Klang |
+
+Alle Töne synthetisch zur Laufzeit (44,1 kHz, PCM16 mono), keine Audiodateien, kein Netz (vision „privat“).
+
+## 4. Stimme
+
+| Thema | Ziel v3.0 | Ist | Abgleich |
+|---|---|---|---|
+| Phasenwort | „ein“, „noch ein“, „aus“, „halten“, „locker“ zu Beginn jeder Phase | `PhaseWord` | = |
+| Kurze Phasen | unter 1,5 s Ton statt Wort | `PhaseWord.MIN_SPOKEN_MS` | = |
+| Stimme | gewählte Piper-Stimme (offline nach Download per Tipp), sonst System-Sprachausgabe | `PhaseVoice`, `PiperSpeechGuide`, `SpeechGuide` | = |
+| Verdrängen | jede Ansage verdrängt die vorige; nie in die nächste Phase | `PhaseVoice.say` | = |
+| Schweigen | in der Pause, stumm, bei Fokusverlust, vor dem Abschluss-Gong | AUDIO-03 | = |
+| „Wo bin ich?“ | spricht „Runde 3 von 10, ausatmen, noch 6 Minuten“ (nur Zählen, keine Bewertung) | – | **neu** |
+| Wahl der Stimme | eigene Seite „Stimmen“ (RN-33), gilt für Atmen und Stille | heute im Tab Meditation gewählt | **Δ** Ort (Commit 6f22766: eigene Seite) |
+| Ohne Stimme | „Stimme“ in „Führen mit“ zeigt „Systemstimme“ oder, wenn keine deutsche Sprachausgabe da ist, „Keine Stimme auf diesem Gerät.“ | `PhaseVoice.available` still | **Δ** sichtbarer Hinweis |
+
+## 5. Gesten
+
+Gesten gelten nur im Bild „Atmen“ (RN-4) und „Stille läuft“ (RN-25), nie in Listen. Jede Geste hat einen benannten Knopf
+und eine TalkBack-Aktion (STYLEGUIDE §1 Nr. 6; DECISIONS 2026-11-30: Gesten nie als einziger Weg).
+
+| Geste | Wirkung | Knopf-Ersatz (sichtbar) | TalkBack | Ist | Abgleich |
+|---|---|---|---|---|---|
+| Tippen (irgendwo) | Pause / Weiter; im offenen Halten „weiter atmen“ | „Pause“ / „Weiter“ (48 dp, Hauptknopf) | Knopf „Pause“; Zustand über Live-Region („Pausiert, ein“) | Tipp nur auf den Kreis; Tipp daneben = Ruhe-Ansicht (`CircleTapTarget`, `CalmHost`) | **Δ** ganze Fläche |
+| Lang drücken (≥ 500 ms) | „Wo bin ich?“: Bildschirm hellt 3 s auf (Phase, Runde, Restzeit), Stimme sagt es, wenn „Stimme“ an; Tick zur Bestätigung | „Wo bin ich?“ | eigene Aktion „Wo bin ich?“ (`CustomAccessibilityAction`), Antwort einmal als Ansage | – | **neu** |
+| Nach unten wischen (≥ 96 dp, Start nicht im oberen Rand 48 dp) | „In die Stille“: Übung endet, Stille beginnt ohne Countdown (wie „Danach in die Stille“) | „In die Stille“ | eigene Aktion „In die Stille“ | Schalter „Danach in die Stille“ im Kopf; kein Wischen | **neu**, Konflikt (Frage 2) |
+| Schalter „Gesten beim Atmen“ aus | nur Knöpfe; Tippen auf die Form bleibt Pause | – | – | – | **neu** |
+
+Regeln: Mit TalkBack oder Switch Access sind die Gesten aus, die Knöpfe bleiben (heute: `rememberAccessibilityActive`
+verhindert die Ruhe-Ansicht – gleicher Weg). Im Countdown wirkt keine Geste außer „Beenden“ (heute `swallowWhenIdle`).
+Jede ausgelöste Geste gibt einen Tick (Vibration an) und eine Live-Region-Meldung (eine je Zustandswechsel). Das obere
+Randband bleibt frei, damit das Herunterziehen der Systemleiste nicht „In die Stille“ auslöst.
+
+## 6. Bewegung: die Atemfigur
+
+Einstellung „Atemfigur“ (RN-11, RN-Atemfigur), gilt überall gleich: Raum, Atmen, Stille, Vorschau auf der Tafel
+(Wiederverwendung = gleiches Verhalten). Takt aus der Session-Uhr (MOTION-01), stetig über die Phasengrenzen (MOTION-03).
+
+| Figur | Ein | Halten | Aus | Stille | „Bewegung reduzieren“ |
+|---|---|---|---|---|---|
+| **Lichtkiesel** (Standard) | höher, runder (`scale .96 / 1.06`) | steht | breiter, flacher (`scale 1.15 / .8`) | legt sich auf eine Linie | steht in „halten“-Form; Phasenwort darunter |
+| **Glut-Welle** | Glut steigt | steht an der Linie | sinkt | ruht unten, kaum gewölbt | steht an der Linie; Phasenwort |
+| **Kurve mit Stift** | Lichtpunkt zeichnet die Kurve des Musters | Punkt läuft waagrecht | Punkt fällt | Linie wird flach | Kurve steht, Abschnitt der Phase leuchtet, Punkt springt |
+
+| Thema | Ziel v3.0 | Ist | Abgleich |
+|---|---|---|---|
+| Form | drei Figuren nach Wahl | Kreis von 0,42 bis 0,97 (`BreathingCircle`) | **Δ** |
+| Sekunden, Bogen | keine Sekunden beim Atmen (RN-4); Fortschritt nur leise im Kopf | Sekunden und Cyan-Bogen, abschaltbar (`SessionDisplay`) | **Δ**, offen (Frage 5) |
+| Phasenwort | „ein“ / „halten“ / „aus“, groß, `aria-live="polite"` | Phasenwort im Kreis, Live-Region | = |
+| „Bewegung reduzieren“ | eigener App-Schalter **und** System (Animator-Skala 0) – eines genügt | nur System (`rememberAnimationsEnabled`, `Motion.AfterglowStill` 5 s) | **neu** App-Schalter |
+| Nachklang | Figur atmet 18 s still aus; reduziert: steht 5 s | `Motion.Afterglow`, `AfterglowStill` | = |
+| Übergänge | Ruhe-Ausblendung 500 ms (`Motion.CalmFade`), langsamer als UI-Bewegung | = | = |
+
+## 7. „Beim Atmen dunkel“
+
+Eigene Einstellung (vision Regel 3), aus ab Werk. 5 s nach Beginn der ersten Phase und nach jeder Berührung wird der
+Bildschirm schwarz (`#050406`, OLED-Pixel aus); Welle, Ton und Stimme führen. Ein Tipp hellt ihn auf und pausiert
+**nicht** (erst der zweite Tipp pausiert), lang drücken antwortet wie „Wo bin ich?“.
+
+| Thema | Ziel | Ist | Abgleich |
+|---|---|---|---|
+| Abdunkeln | schwarze Fläche über allem, Systemleisten aus | Ruhe-Ansicht: Bedienung und Leisten aus, Kreis bleibt sichtbar | **neu** (baut auf `CalmHost`) |
+| Bildschirm an | bleibt an (schwarz), damit Gesten wirken | `KeepScreenOn` während der Übung | = |
+| Voraussetzung | mindestens ein Kanal in „Führen mit“ an; sonst Hinweis „Ohne Welle, Ton oder Stimme siehst du den Atem nicht mehr.“ und kein Abdunkeln | – | **neu** |
+| TalkBack, Switch Access | nie dunkel (wie Ruhe-Ansicht heute) | `rememberAccessibilityActive` | = |
+| Pause, Ende | hellen auf | Pause und Ende blenden ein | = |
+
+## 8. Audio-Fokus, Kopfhörer, Hintergrund (bleibt)
+
+| Thema | Verhalten (Ist = Ziel) | Ort |
+|---|---|---|
+| Fokus | transient mit Ducken (`GAIN_TRANSIENT_MAY_DUCK`, `USAGE_MEDIA`), erst wenn etwas klingt; nicht im Countdown, nicht in der Pause, nicht stumm | `AudioFocusController`, `SessionAudioCoordinator` |
+| Anruf, andere App | Ton, Gong, Stimme schweigen; Ablauf und Vibration laufen weiter, nichts pausiert von selbst | Listener `onLostChange` |
+| Fokus zurück | klingt wieder; nach dauerhaftem Verlust erst nach Pause/Weiter oder Ton aus/an | `held`/`lost` |
+| Kopfhörer ab | wirkt wie „Ton aus“: Ton, Gong, Stimme schweigen, Vibration läuft, Schalter steht auf stumm | `UnplugWatcher` (nur während des Laufs registriert, nie im Manifest, SEC-PLAT-01) |
+| Kopfhörer-Taste | Pause/Weiter über Plattform-`MediaSession`; im Countdown und offenen Halten ohne Wirkung | `PlaybackService` |
+| Gong-Ende | Fokus und Dienst enden nach Gong + 500 ms | `ToneCuePlayer.GONG_END_RESERVE_MS` |
+| „Beim Atmen dunkel“ + Bildschirm-Sperre | Übung läuft weiter (Vordergrund-Dienst), Vibration als Alarm auch bei Bildschirm aus | `PlaybackService`, `USAGE_ALARM` |
+
+## 9. Abweichungen zum Ist (Vorschläge für die Abweichungsliste, GEST-02)
+
+| ID | Was | Vorschlag |
+|---|---|---|
+| SI-A1 | Welle ist heute aus ab Werk (Eigentümer 2026-11-25: „erst Option“) | Standard an, wo `hasAmplitudeControl`; sonst Impulse – Eigentümer entscheidet |
+| SI-A2 | Stiller Rückfall auf Impulse | Hinweissatz in den Einstellungen (Abschnitt 2) |
+| SI-A3 | Tipp nur auf den Kreis, daneben Ruhe-Ansicht | ganze Fläche = Pause; Ruhe kommt automatisch nach 5 s |
+| SI-A4 | „Danach in die Stille“ als Schalter im Kopf | bleibt als Schalter; dazu Knopf/Geste „In die Stille“ für jetzt sofort |
+| SI-A5 | Kreis mit Sekunden und Bogen | drei Atemfiguren ohne Sekunden; Sekunden nur auf der Tafel |
+| SI-A6 | „Bewegung reduzieren“ nur über System | zusätzlicher App-Schalter |
+| SI-A7 | Stimme wird im Tab Meditation gewählt | Seite „Stimmen“ für beides |
+
+## 10. Offene Fragen an den Eigentümer
+
+1. Welle als Standard (SI-A1) oder weiter erst als Option?
+2. Nach unten wischen heißt in Android oft „schließen/minimieren“ – soll es „In die Stille“ bleiben (RN-4) oder minimieren (heute Zurück/Pfeil)?
+3. Tippen auf die ganze Fläche pausiert: zu leicht versehentlich im Bett? Alternative: Pause nur über Knopf und Form.
+4. „Wo bin ich?“ ohne Stimme und bei dunklem Bildschirm: nur aufhellen, oder zusätzlich fühlbare Impulse?
+5. Sekunden ganz weg beim Atmen oder als Schalter (heute `SessionDisplay.showSeconds`)?
+6. Gilt „Beim Atmen dunkel“ auch für die Stille (RN-25), oder dort wie heute „Bildschirm darf aus“?

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Energetik</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
+<style>
+/* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+:root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
+--rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
+--rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
+/* Grundregeln ohne Spezifität: Knöpfe und Links erben, Abstände weg. */
+:where(body){margin:0;background:var(--rn-nacht)}
+:where(a){color:inherit;text-decoration:none}
+:where(button){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+:where(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0}
+:where(ul,ol){padding:0;list-style:none}
+:where(a,button):focus-visible{outline:2px solid var(--rn-glut);outline-offset:2px}
+/* Wurzel jeder Datei: Schrift, Textfarbe, Kastenmodell. */
+.rn{font-family:var(--rn-schrift);color:var(--rn-tx);box-sizing:border-box;line-height:1.4;font-size:var(--rn-s3);
+hyphens:manual;overflow-wrap:normal;word-break:normal}
+.rn *{box-sizing:border-box}
+/* Bildschirmrahmen 390×844; .rn-schwarz für Atmen und Stille. */
+.rn-scr{width:390px;height:844px;background:var(--rn-nacht);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.rn-scr.rn-schwarz{background:var(--rn-schwarz)}
+/* Statusleiste 40 px: Uhrzeit links, Zeichen rechts (aria-hidden setzen). */
+.rn-status{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:15px;color:var(--rn-tx3)}
+.rn-status svg{width:44px;height:14px}
+/* Kopfzeile 56 px: Icon-Knöpfe am Rand, Titel 20 px in der Mitte. */
+.rn-kopf{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.rn-kopf h1,.rn-kopf .rn-titel{flex:1;min-width:0;font-size:var(--rn-s2);font-weight:700;line-height:1.2;white-space:nowrap;padding:0 8px}
+/* Schrift: Kopf 30, Abschnitt 20, Text 17, klein 15 (nie kleiner). */
+.rn-h1{font-size:var(--rn-s1);font-weight:700;line-height:1.15}
+.rn-h2{font-size:var(--rn-s2);font-weight:700;line-height:1.25}
+.rn-text{font-size:var(--rn-s3);line-height:1.45}
+.rn-klein{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.rn-leise{color:var(--rn-tx3)}
+.rn-sk{font-style:italic}
+/* Abschnittslabel: 15 px, Versalien, leise. */
+.rn-label{font-size:var(--rn-s4);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rn-tx3);line-height:1.3}
+/* Band: volle Breite statt Karte, Linie oben; .rn-band-fl mit Fläche; a.rn-band-a ist eine ganze Zeile zum Tippen. */
+.rn-band{width:100%;padding:16px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:8px}
+.rn-band-fl{background:var(--rn-f1)}
+.rn-band-a{min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.rn-band-a svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+/* Knöpfe: primär in Glut (höchstens einer je Bildschirm), sekundär mit Linie; .rn-voll = ganze Breite, 56 px. */
+.rn-btn{min-height:var(--rn-tipp);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;
+border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
+.rn-btn svg{width:22px;height:22px;flex:none}
+.rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
+.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-voll{width:100%;min-height:56px;border-radius:28px}
+/* Text-Link: 48 px hoch, unterstrichen, leise. */
+.rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
+text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;white-space:nowrap}
+/* Icon-Knopf 48 px; immer mit aria-label, das SVG aria-hidden. */
+.rn-ib{width:var(--rn-tipp);height:var(--rn-tipp);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;color:var(--rn-tx2)}
+.rn-ib svg{width:24px;height:24px}
+/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
+.rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
+.rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
+/* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
+.rn-studie{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;white-space:nowrap}
+.rn-studie .rn-punkte{display:inline-flex;gap:3px}
+.rn-studie .rn-punkte i{width:9px;height:9px;border-radius:5px;border:1.5px solid currentColor;display:block}
+.rn-gut{color:var(--rn-gut)}.rn-gep{color:var(--rn-gep)}.rn-kaum{color:var(--rn-kaum)}
+.rn-gut .rn-punkte i,.rn-gep .rn-punkte i:nth-child(-n+2),.rn-kaum .rn-punkte i:first-child{background:currentColor}
+/* Lehre-Marke: eigenes Zeichen (offene Raute) + Lehre-Farbe, nie Studienfarbe. Text: „Lehre · nicht untersucht“. */
+.rn-lehre{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;color:var(--rn-lehre);white-space:nowrap}
+.rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
+/* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
+.rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Vorsicht-Zeile (nur bei intensiven Übungen). */
+.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
+.rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
+.rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
+display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
+.rn-griff{height:var(--rn-tipp);width:100%;display:flex;align-items:center;justify-content:center;flex:none}
+.rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
+/* Nur für Vorleser sichtbar. */
+.rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Atemfigur (drei Varianten, Snippets in RN-NOTIZEN.md). Zustand per Attribut am Zug; .rn-lebt animiert. */
+.rn-fig{display:block;overflow:visible}
+.rn-fig.rn-welle{overflow:hidden}
+.rn-k-zug{transform-box:fill-box;transform-origin:center}
+.rn-still{filter:saturate(.25) brightness(.9)}
+@keyframes rn-kiesel{0%,100%{transform:scale(1.15,.8)}40%{transform:scale(.96,1.06)}}
+@keyframes rn-welle{0%,100%{transform:translateY(68px)}40%{transform:translateY(0)}}
+@keyframes rn-spur{0%{stroke-dashoffset:100}25%{stroke-dashoffset:64.9}50%{stroke-dashoffset:50}75%{stroke-dashoffset:14.9}100%{stroke-dashoffset:0}}
+.rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
+.rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
+.rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+.rn-nur-ruhig{display:none}
+/* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-s-spur{animation:none}
+.rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+</style>
+<style>
+.ene-platz{width:48px;flex:none}
+.ene-kopf .rn-titel{text-align:center}
+
+.ene-schicht{flex:none;display:flex;margin:0 16px;border:1.5px solid var(--rn-linie);border-radius:26px}
+.ene-schicht a{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:24px;color:var(--rn-tx2);font-size:var(--rn-s3);white-space:nowrap}
+.ene-schicht a[aria-current="page"]{background:var(--rn-f2);color:var(--rn-tx);font-weight:700}
+.ene-schicht .ene-ener::after{content:"";width:8px;height:8px;border:1.5px solid var(--rn-lehre);transform:rotate(45deg);flex:none}
+.ene-schicht .ene-ener[aria-current="page"]{background:rgba(217,184,242,.13);color:var(--rn-lehre)}
+
+.ene-hinweis{flex:none;margin:12px 16px 0;padding:12px 14px;border:1.5px solid rgba(217,184,242,.45);border-radius:16px;display:flex;flex-direction:column;gap:6px;font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx)}
+.ene-bild{flex:none;position:relative;display:grid;grid-template-columns:1fr 150px 1fr;column-gap:4px;align-items:center;padding:8px 12px 0}
+.ene-fig{width:150px;height:237px;display:block;overflow:visible}
+.ene-seite{display:flex;flex-direction:column;gap:2px;font-size:var(--rn-s4);line-height:1.3;color:var(--rn-tx2)}
+.ene-links{align-items:flex-end;text-align:right}
+.ene-rechts{align-items:flex-start}
+.ene-name{display:inline-flex;align-items:center;gap:6px;color:var(--rn-lehre);font-size:var(--rn-s3);font-weight:700}
+.ene-name svg{width:20px;height:20px;flex:none}
+.ene-strich{width:28px;height:6px;margin:2px 0}
+.ene-bild figcaption{grid-column:1/-1;text-align:center;font-size:var(--rn-s4);color:var(--rn-tx2);padding-top:2px}
+.ene-bild figcaption i{color:var(--rn-lehre);font-weight:700}
+.ene-teil{margin:12px 16px 0}
+.ene-teil .rn-klein{color:var(--rn-tx)}
+.ene-h{font-size:var(--rn-s3);font-weight:700;line-height:1.3;color:var(--rn-lehre)}
+.ene-quelle{font-size:var(--rn-s4);color:var(--rn-tx3);font-style:italic}
+.ene-zwei{display:flex;flex-direction:column;gap:2px}
+.ene-ueben{margin-top:auto;border-bottom:1px solid var(--rn-linie)}
+</style>
+</helmet>
+<main class="rn rn-scr" aria-label="Energetik: Bild der Yoga-Lehre">
+<div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf ene-kopf"><a class="rn-ib" href="RN-8-Koerper.dc.html" aria-label="Zurück zu Körper"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1 class="rn-titel">Energetik</h1><span class="ene-platz" aria-hidden="true"></span></header>
+<nav class="ene-schicht" aria-label="Schicht der Figur"><a href="RN-8-Koerper.dc.html" >Anatomie</a><a class="ene-ener" href="RN-10-Energetik.dc.html" aria-current="page">Energetik</a></nav>
+<p class="ene-hinweis"><span class="rn-lehre">Lehre · nicht untersucht</span><span>Das ist Yoga-Lehre, kein anatomischer Befund. Studien dazu gibt es kaum.</span></p>
+<figure class="ene-bild" aria-label="Figur mit drei Kanälen der Lehre: iḍā links, piṅgalā rechts, suṣumṇā in der Mitte. Wie im Spiegel: links im Bild ist deine linke Seite.">
+<div class="ene-seite ene-links"><span class="ene-name"><i>iḍā</i><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M15 4a8 8 0 100 16 6.5 6.5 0 010-16z"/></svg></span><svg class="ene-strich" aria-hidden="true" viewBox="0 0 28 6"><path d="M2 3H26" stroke="#D9B8F2" stroke-width="2" stroke-dasharray="4 3.5" stroke-linecap="round"/></svg><span>links</span><span>Mond, gilt als kühlend</span></div>
+<svg class="ene-fig" viewBox="38 8 124 196" aria-hidden="true"><defs><linearGradient id="eF" x1="0" y1="0" x2="0" y2="1"><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="eFM" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="210"><rect width="200" height="210" fill="url(#eF)"/></mask></defs><g mask="url(#eFM)" fill="none" stroke="#C9BFB4" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="100" cy="34" rx="16" ry="21"/><path d="M92 54C92 60 92 63 91 65C84 69 70 72 62 75C53 78 49 86 48 98L45 198"/><path d="M92 54C92 60 92 63 91 65C84 69 70 72 62 75C53 78 49 86 48 98L45 198" transform="translate(200 0) scale(-1 1)"/><path d="M59 198C60 162 61 132 63 112C64 104 68 103 69 108C72 120 75 132 75 144C75 158 69 172 68 198"/><path d="M59 198C60 162 61 132 63 112C64 104 68 103 69 108C72 120 75 132 75 144C75 158 69 172 68 198" transform="translate(200 0) scale(-1 1)"/></g>
+<path d="M100 196V27" fill="none" stroke="#D9B8F2" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M100 196C120 193.6 120 168.4 100 166C80 163.44 80 136.56 100 134C120 131.44 120 104.56 100 102C80 99.44 80 72.56 100 70C110 62 106 46 103.5 41" fill="none" stroke="#D9B8F2" stroke-width="1.6" stroke-dasharray="4 3.5" stroke-linecap="round"/>
+<path d="M100 196C80 193.6 80 168.4 100 166C120 163.44 120 136.56 100 134C80 131.44 80 104.56 100 102C120 99.44 120 72.56 100 70C90 62 94 46 96.5 41" fill="none" stroke="#D9B8F2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="100" cy="27" r="2.6" fill="#D9B8F2"/>
+</svg>
+<div class="ene-seite ene-rechts"><span class="ene-name"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><i>piṅgalā</i></span><svg class="ene-strich" aria-hidden="true" viewBox="0 0 28 6"><path d="M2 3H26" stroke="#D9B8F2" stroke-width="2"  stroke-linecap="round"/></svg><span>rechts</span><span>Sonne, gilt als wärmend</span></div>
+<figcaption><i>suṣumṇā</i> in der Mitte · wie im Spiegel gezeichnet</figcaption>
+</figure>
+<section class="rn-lehre-teil ene-teil" aria-labelledby="ene-n">
+<h2 id="ene-n" class="ene-h">Kanäle, <i>nāḍīs</i></h2>
+<p class="rn-klein">Nach der Lehre fließt <i>prāṇa</i> durch <i>iḍā</i> und <i>piṅgalā</i>; die Wechselatmung soll beide ausgleichen. Dazu kommen die fünf Strömungen, die <i>vāyus</i>.</p>
+<p class="ene-quelle">Hatha Yoga Pradipika 2,7–2,10 · Praśna-Upaniṣad 3</p>
+</section>
+<section class="rn-lehre-teil ene-teil" aria-labelledby="ene-b">
+<h2 id="ene-b" class="ene-h">Verschlüsse, <i>bandhas</i></h2>
+<p class="rn-klein">Beim Halten senkt die Lehre das Kinn (<i>jālandhara</i>). Bei Ujjayi wird die Kehle nur ein wenig eng, ohne Verschluss. Die App übt Bandhas bewusst nicht.</p>
+<p class="ene-quelle">Hatha Yoga Pradipika 2,45–2,46; 2,51–2,53</p>
+</section>
+<a class="rn-band rn-band-a ene-ueben" href="RN-3-Tafel.dc.html"><span class="ene-zwei"><b>Nadi Shodhana</b><span class="rn-klein">Wechselatmung · setzt an der Nase an</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

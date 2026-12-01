@@ -1483,3 +1483,89 @@ Frühere Festlegungen, die ersetzt sind und nicht wieder auftauchen sollen. Verw
 | AB-66 | Eigene einklappbar | Abschnitte in „Eigene“ immer offen (10/22), dann einklappbar | Meins mit Woche, Zuletzt geübt und festen Tabs | 2026-10-31 | memory/atemkraft-v220-plan.md; git:89cf887; memory/atemkraft-stand-2026-10-30.md |
 | AB-67 | Roadmap 10 24 | 2.8 Guardrails, 2.9 Befinden, 2.10 Kapitel, 3.0 Animation | Konzeptphasen 0–5 und Neubau v3 | 2026-11-25 | memory/atemkraft-recherche-plan.md; memory/atemkraft-konzept-2026-11-25.md; memory/atemkraft-neubau-v3.md |
 | AB-68 | Tab beschriftung schrumpfen | Tab-Beschriftungen dürfen bis 40 % schrumpfen | Bei großer Schrift nur Symbole, Beschriftung eine Stufe größer | 2026-10-30 | memory/atemkraft-pranayama-plan.md; git:a9ee4cd; git:cb7ebaf |
+
+## Nachtrag 2026-11-30/12-01
+
+Stand: 2026-12-01 · Status: **Entwurf**. Neue Entscheidungen seit dem Inventar (Richtung „Atemraum“ und drei
+Entscheidungen vom 2026-12-01) und was sie an bestehenden W- und I-Einträgen erledigen oder neu öffnen. Technik dazu:
+[adr-nachtrag.md](adr-nachtrag.md); abgelöste Stellen in docs/: [abgeloest.md](abgeloest.md).
+
+### Neue Einträge
+
+| ID | Art | Inhalt | Ort | Status | Quelle |
+|---|---|---|---|---|---|
+| I-1252 | Entscheidung | Richtung „Atemraum“: Ablauf und Inhalt aus A (ein Raum ohne Tabs, „Wie ist dir gerade?“, ein Tipp und du atmest, „Mehr“), Look aus D (Nacht und Glut, Atkinson Hyperlegible, Bänder), Tiefe aus C (Tafel „Unter der Form“, Körperfigur Anatomie/Energetik); nicht B, nicht Papier, nicht Pflicht-Dunkel. | App | entschieden | docs/DECISIONS.md:9; docs/konzept/vision.md |
+| I-1253 | Entscheidung | Atemfigur als Einstellung: Lichtkiesel (Standard), Glut-Welle, Kurve mit Stift, überall gleich verwendet; bei „Bewegung reduzieren“ steht sie, die Phase steht als Wort. | Einstellungen | entschieden | docs/DECISIONS.md:9; vision.md Regel 3 |
+| I-1254 | Entscheidung | „Beim Atmen dunkel“ ist eine eigene Einstellung (nach 5 s schwarz, Welle, Ton, Stimme führen); Standardwert offen. | Übung läuft | entschieden | docs/DECISIONS.md:9; RN-11 |
+| I-1255 | Entscheidung | Befinden per Körperzone (Kopf, Brust, Bauch) als abschaltbares Angebot neben dem Wort. | Übung läuft | entschieden | docs/DECISIONS.md:9; RN-5 |
+| I-1256 | Entscheidung | Aus B nur: Vorschlag beim Öffnen nach Tageszeit, erklärt, ohne Soll. | Atmen (Raum) | entschieden | docs/DECISIONS.md:9; vision.md Regel 6 |
+| I-1257 | Entscheidung | Regeln der Verbindung: Atlas höchstens zwei Schritte tief und nie im Weg; während des Atmens keine Tiefe, kein Lesen; Körperkarte „setzt hier an“, nie „wirkt hier“; Energetik immer als Lehre, nie in Studienfarbe. | App | entschieden | vision.md Regeln 1–5 |
+| I-1258 | Entscheidung | v3.0 = alles von heute + Atlas; nichts geht verloren (Grundlage: Bestand 2.11). | App | entschieden | Eigentümer 2026-12-01 (Auftrag); Zeile in DECISIONS.md fehlt noch |
+| I-1259 | Entscheidung | Zweigleisig: Das Fundament (Phase 2) wird parallel zur Gestaltung gebaut. | Build | entschieden | Eigentümer 2026-12-01; Zeile in DECISIONS.md fehlt noch |
+| I-1260 | Entscheidung | Den Klicktest macht der Eigentümer selbst; Claude bereitet Aufgaben und Prototyp vor. | App | entschieden | Eigentümer 2026-12-01; Zeile in DECISIONS.md fehlt noch |
+| I-1261 | Artefakt | Konzept-Tafeln RN-1…RN-12, RN-Idee, RN-Atemfigur fertig, RN-13…RN-42 in Arbeit; liegen nur im Scratchpad (GEST-13 verlangt Werkzeuge und Quellen im Repo). | App | offen | Scratchpad richtungen/RN/project |
+| I-1262 | Artefakt | Bestand 2.11: alle Funktionen aus der Code-Prüfung vom 2026-12-01, Prüfliste für „nichts geht verloren“; liegt nur im Scratchpad. | App | offen | Scratchpad richtungen/RN/BESTAND-2.11.md |
+| I-1263 | Artefakt | Technik-Entwurf zur Richtung: Module nach Orten statt Tabs, Routen, ViewModels, neue gespeicherte Werte, Room 9, Körperzonen-Antwort im Kern, Textvorschläge SECURITY/PRIVACY. | App | offen | docs/konzept/adr-nachtrag.md |
+| I-1264 | Offene Frage | Vorher-Wort aus „Wie ist dir gerade?“ speichern? RN-6 zeigt „vorher angespannt · danach ruhiger“ (neue Spalte, gesundheitsnah). | Daten | offen | adr-nachtrag.md §4, §9 |
+| I-1265 | Offene Frage | Room-Schema 9 (Körperzone) vor der Umschaltung, entgegen „bis zur Umschaltung keine Schemaänderung“ (I-359)? | Daten | offen | adr-nachtrag.md §5 |
+| I-1266 | Offene Frage | Serie in v3 (Vision: „heißt nie: Serien“) gegen „Serie zeigen“ und DECISIONS 2026-10-24 „Wiederkommen ohne Druck“. | Meins | offen | vision.md; docs/spec/eigene-tab.md:39 |
+| I-1267 | Offene Frage | Farbkonzept C (Atemphasen Cyan/Gold/Koralle) unter Look D mit einer Akzentfarbe Glut: bleibt die Phasenfarbe? | App | offen | docs/DECISIONS.md:15; BRIEF RN |
+| I-1268 | Offene Frage | Verhältnis der vier Wörter „Wie ist dir gerade?“ zu den sieben Anlässen (bleiben als Register in Alle Übungen?). | Atmen (Raum) | offen | RN-2; RN-7; docs/spec/suche.md |
+| I-1269 | Offene Frage | Aus RN-11 ohne Entscheidung: Schalter „Gesten beim Atmen“ und eigener Schalter „Bewegung reduzieren“ oder nur die Systemeinstellung. | Einstellungen | offen | RN-11; adr-nachtrag.md §4 |
+
+### Wirkung auf bestehende W-Einträge
+
+| ID | Thema | jetzt | Grund |
+|---|---|---|---|
+| W-01 | Tab-Leiste in der Tiefe | erledigt (gegenstandslos) | keine Tabs (I-1252) |
+| W-03 | Zahl der Seitentypen | neu offen | Typen neu ableiten: Raum, Tafel, Lesen mit Figur |
+| W-04 | Farbe des Haltens | neu offen | hängt an I-1267 |
+| W-05 | Yoga-Lehre und „Was passiert“ | erledigt (Entwurf) | Tafel trennt Studienlage und Lehre; Lehre-Seiten in Wissen |
+| W-06 | Gold: „heute“ oder „Halten“ | gegenstandslos, sobald Look D gilt | Palette Nacht und Glut ohne `TodayGold` |
+| W-07 | „Tut mir gut“ vorn in Meins | neu offen | RN-6: sieben Tage, Logbuch, Tut mir gut, Eigene Muster |
+| W-08 | Detailseite quer bei 2,0 | verschoben | auf die Tafel (RN-40, RN-41) |
+| W-11 | Release vor v3.0 | teils erledigt | Umfang „alles + Atlas“ entschieden (I-1258); v2.12 bleibt offen, zweigleisig spricht dafür |
+| W-12 | Position „Muster des Tages“ | neu offen | Raum zeigt den Vorschlag nach Tageszeit; Tagesmuster in RN-26 |
+| W-14 | Kein Lesetext in Lernen | erledigt | Atlas in Bildern, Lesen auf Wunsch, Vorlesen (RN-7) |
+| W-15 | Köpfe in Lernen reihum | gegenstandslos | Look D |
+| W-21 | Ein Zeichen „zu mir“ | neu offen | RN-6 zeigt „Tut mir gut“ ohne ◉; Zeichen im Look D klären |
+| W-23 | Befinden nachher | erledigt, erweitert | Wort und Körperzone, beides abschaltbar (I-1255) |
+| W-24 | Animation „Ein Atemzug“ | erledigt | Körperfigur mit drei Zonen im Atlas, abstrakte Form vorne |
+| W-25 | Tab-Name „Eigene“ | erledigt | „Meins“ als Eintrag in „Mehr“ |
+| W-33 | Theorie am Ort des Übens | erledigt | „Unter der Form“ an jedem Vorschlag, nie während des Atmens |
+| W-36 | Einstiegszeile als Baustein | neu offen | Bänder im Look D |
+| W-43 | Tagesmuster landet oben | neu offen | mit RN-6 und RN-26 |
+| W-44 | Titel der Stille | neu offen | RN-5 „Stille · 5 min“ |
+| W-45 | Ende: Kreis, Knöpfe unten | abgelöst | Nachspüren in der Stille (RN-5), Ende aktivierend RN-21 |
+| W-46 | Zeitring mittig | neu offen | RN-23 „Stille einrichten“ |
+| W-54 | Farbe der Tab-Pille | gegenstandslos | keine Tabs |
+| W-56 | Kopf fest gegen quer | neu offen | ohne Rail; RN-40 |
+| W-58 | E3/E4/E5 offen | E4 gegenstandslos | keine Tab-Leiste |
+
+### Wirkung auf bestehende I-Einträge
+
+| ID | Thema | jetzt | Grund |
+|---|---|---|---|
+| I-071, I-158 | Theorie nur in Lernen | erledigt (Entwurf) | Tafel „Unter der Form“ |
+| I-079 | Quer: Tab-Leiste nimmt ein Drittel | erledigt | keine Leiste, keine Rail; quer neu (RN-40) |
+| I-082, I-085, I-251 | Seitentypen | neu offen | Typen aus Raum, Tafel, Atlas neu ableiten (W-03) |
+| I-108, I-109, I-566, I-567, I-579 | erster Bildschirm des Atmen-Tabs | gegenstandslos | Raum: ein Tipp zum ersten Atemzug; Maß neu (vision.md: ≤ 2 Tipps) |
+| I-129 | Meins schärfen | neu offen | RN-6 |
+| I-134 | Meditations-Tab erklärt sich nicht | gegenstandslos | kein Tab; „Lieber nur Stille“ |
+| I-143 | Figur ohne Zustand „gewählt“ | übertragen | gilt für die Körperfigur (RN-8) |
+| I-146, I-735 | Begriffe schwer zu finden | teils erledigt | Register A–Z in Wissen, „Siehe auch“ auf der Tafel |
+| I-153 | Lernen neu ordnen | erledigt (Entwurf) | Wissen mit Registern (RN-7) |
+| I-197, I-199 | tote Routen (Atemlehre, Pranayama, Programme) | erledigt (Entwurf) | neue Routentabelle (adr-nachtrag §2) |
+| I-265 | Klicktest vor dem Bau | entschieden | der Eigentümer macht ihn selbst (I-1260) |
+| I-317, I-318, I-322 | Entscheidungen zur Tab-Leiste | abgelöst | I-1252 |
+| I-328 | Höhe als Kriterium quer | bleibt | ohne Rail |
+| I-359 | keine Schemaänderung bis zur Umschaltung | neu offen | I-1265 |
+| I-396 | Modulbaum | teils abgelöst | Module nach Orten (adr-nachtrag §1) |
+| I-397, I-1224, I-1250 | v2.12 zwischendurch | weiter offen | zweigleisig klärt nur die Parallelität |
+| I-484 | Wischgeste zur Tab-Leiste nicht erklärt | gegenstandslos | keine Tab-Leiste; neu gilt: jede Geste beim Atmen hat Knopf und Wort (RN-4) |
+| I-485 | Farbkonzept später | erledigt (Entwurf) | Look D „Nacht und Glut“; Rest I-1267 |
+| I-738, I-739 | Lernen: SEITE-02, bunte Kapitelkarten | gegenstandslos | kein Tab „Lernen“ |
+| I-872 | „ⓘ Anleitung“ im Vollbild | beantwortet: nein | vision.md Regel 4 (keine Tiefe beim Atmen) |
+| I-916, I-918, I-919, I-920 | Tab-Leiste und Tab-Namen | gegenstandslos | keine Tabs |
+| I-1235 | Befinden am Ende: Standard | weiter offen | jetzt mit Körperzone (I-1255) |
+| I-236, I-295 | Kern-Loop, keine Lehre in der Übung | bestätigt | Raum → Atmen → Stille → Nachspüren → Raum; Regel 4 |

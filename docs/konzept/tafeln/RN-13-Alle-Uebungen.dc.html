@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Alle Übungen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
+<style>
+/* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+:root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
+--rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
+--rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
+/* Grundregeln ohne Spezifität: Knöpfe und Links erben, Abstände weg. */
+:where(body){margin:0;background:var(--rn-nacht)}
+:where(a){color:inherit;text-decoration:none}
+:where(button){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+:where(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0}
+:where(ul,ol){padding:0;list-style:none}
+:where(a,button):focus-visible{outline:2px solid var(--rn-glut);outline-offset:2px}
+/* Wurzel jeder Datei: Schrift, Textfarbe, Kastenmodell. */
+.rn{font-family:var(--rn-schrift);color:var(--rn-tx);box-sizing:border-box;line-height:1.4;font-size:var(--rn-s3);
+hyphens:manual;overflow-wrap:normal;word-break:normal}
+.rn *{box-sizing:border-box}
+/* Bildschirmrahmen 390×844; .rn-schwarz für Atmen und Stille. */
+.rn-scr{width:390px;height:844px;background:var(--rn-nacht);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.rn-scr.rn-schwarz{background:var(--rn-schwarz)}
+/* Statusleiste 40 px: Uhrzeit links, Zeichen rechts (aria-hidden setzen). */
+.rn-status{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:15px;color:var(--rn-tx3)}
+.rn-status svg{width:44px;height:14px}
+/* Kopfzeile 56 px: Icon-Knöpfe am Rand, Titel 20 px in der Mitte. */
+.rn-kopf{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.rn-kopf h1,.rn-kopf .rn-titel{flex:1;min-width:0;font-size:var(--rn-s2);font-weight:700;line-height:1.2;white-space:nowrap;padding:0 8px}
+/* Schrift: Kopf 30, Abschnitt 20, Text 17, klein 15 (nie kleiner). */
+.rn-h1{font-size:var(--rn-s1);font-weight:700;line-height:1.15}
+.rn-h2{font-size:var(--rn-s2);font-weight:700;line-height:1.25}
+.rn-text{font-size:var(--rn-s3);line-height:1.45}
+.rn-klein{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.rn-leise{color:var(--rn-tx3)}
+.rn-sk{font-style:italic}
+/* Abschnittslabel: 15 px, Versalien, leise. */
+.rn-label{font-size:var(--rn-s4);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rn-tx3);line-height:1.3}
+/* Band: volle Breite statt Karte, Linie oben; .rn-band-fl mit Fläche; a.rn-band-a ist eine ganze Zeile zum Tippen. */
+.rn-band{width:100%;padding:16px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:8px}
+.rn-band-fl{background:var(--rn-f1)}
+.rn-band-a{min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.rn-band-a svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+/* Knöpfe: primär in Glut (höchstens einer je Bildschirm), sekundär mit Linie; .rn-voll = ganze Breite, 56 px. */
+.rn-btn{min-height:var(--rn-tipp);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;
+border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
+.rn-btn svg{width:22px;height:22px;flex:none}
+.rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
+.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-voll{width:100%;min-height:56px;border-radius:28px}
+/* Text-Link: 48 px hoch, unterstrichen, leise. */
+.rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
+text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;white-space:nowrap}
+/* Icon-Knopf 48 px; immer mit aria-label, das SVG aria-hidden. */
+.rn-ib{width:var(--rn-tipp);height:var(--rn-tipp);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;color:var(--rn-tx2)}
+.rn-ib svg{width:24px;height:24px}
+/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
+.rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
+.rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
+/* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
+.rn-studie{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;white-space:nowrap}
+.rn-studie .rn-punkte{display:inline-flex;gap:3px}
+.rn-studie .rn-punkte i{width:9px;height:9px;border-radius:5px;border:1.5px solid currentColor;display:block}
+.rn-gut{color:var(--rn-gut)}.rn-gep{color:var(--rn-gep)}.rn-kaum{color:var(--rn-kaum)}
+.rn-gut .rn-punkte i,.rn-gep .rn-punkte i:nth-child(-n+2),.rn-kaum .rn-punkte i:first-child{background:currentColor}
+/* Lehre-Marke: eigenes Zeichen (offene Raute) + Lehre-Farbe, nie Studienfarbe. Text: „Lehre · nicht untersucht“. */
+.rn-lehre{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;color:var(--rn-lehre);white-space:nowrap}
+.rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
+/* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
+.rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Vorsicht-Zeile (nur bei intensiven Übungen). */
+.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
+.rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
+.rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
+display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
+.rn-griff{height:var(--rn-tipp);width:100%;display:flex;align-items:center;justify-content:center;flex:none}
+.rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
+/* Nur für Vorleser sichtbar. */
+.rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Atemfigur (drei Varianten, Snippets in RN-NOTIZEN.md). Zustand per Attribut am Zug; .rn-lebt animiert. */
+.rn-fig{display:block;overflow:visible}
+.rn-fig.rn-welle{overflow:hidden}
+.rn-k-zug{transform-box:fill-box;transform-origin:center}
+.rn-still{filter:saturate(.25) brightness(.9)}
+@keyframes rn-kiesel{0%,100%{transform:scale(1.15,.8)}40%{transform:scale(.96,1.06)}}
+@keyframes rn-welle{0%,100%{transform:translateY(68px)}40%{transform:translateY(0)}}
+@keyframes rn-spur{0%{stroke-dashoffset:100}25%{stroke-dashoffset:64.9}50%{stroke-dashoffset:50}75%{stroke-dashoffset:14.9}100%{stroke-dashoffset:0}}
+.rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
+.rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
+.rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+.rn-nur-ruhig{display:none}
+/* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-s-spur{animation:none}
+.rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+</style>
+<style>
+.au-scr{height:auto;min-height:844px}
+/* Liste „Alle Übungen“ (au-): Suche, Anlässe, Filter, Ordnen, Familien als Bänder. */
+.au-kopf{padding:0 8px 0 4px}
+.au-suchrahmen{margin:2px 16px 0}
+.au-suche{min-height:52px;display:flex;align-items:center;gap:12px;padding:0 18px;border-radius:26px;background:var(--rn-f2);color:var(--rn-tx3);font-size:var(--rn-s3)}
+.au-suche svg{width:22px;height:22px;flex:none;color:var(--rn-tx2)}
+.au-teil{padding:18px 16px 0;display:flex;flex-direction:column;gap:10px}
+.au-teil>.rn-label,.au-zeile{padding-left:4px}
+.au-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.au-filter{gap:6px;flex-wrap:nowrap}
+.au-filter .rn-wahl{padding:0 12px;font-size:var(--rn-s4)}
+/* Gewählt = Glut-Rand statt Glut-Fläche: die eine Glut-Fläche bleibt dem Hauptknopf; dazu fett. */
+.rn-wahl.au-rand[aria-pressed="true"],.rn-wahl.au-rand[aria-current="true"]{background:transparent;border-color:var(--rn-glut);color:var(--rn-glut);font-weight:700;box-shadow:inset 0 0 0 1px var(--rn-glut)}
+.au-zahl{font-size:var(--rn-s4);color:var(--rn-tx3);white-space:nowrap}
+.au-tag{margin-top:18px;padding:10px 12px 10px 20px}
+.au-tag span{display:flex;flex-direction:column;gap:2px}
+.au-tag b{font-size:var(--rn-s3)}
+.au-fam{padding:16px 0 6px;gap:0}
+.au-fam-kopf{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 20px 6px}
+.au-fam-kopf span{font-size:var(--rn-s4);color:var(--rn-tx3);white-space:nowrap}
+.au-warn{display:flex;align-items:flex-start;gap:10px;padding:2px 20px 8px;color:var(--rn-vorsicht);font-size:var(--rn-s4);line-height:1.4}
+.au-warn svg{width:20px;height:20px;flex:none;margin-top:1px}
+.au-ueb{display:flex;align-items:flex-start;gap:8px;padding:0 14px 0 8px}
+.au-start{flex:1;min-width:0;min-height:64px;display:flex;align-items:flex-start;gap:10px;border-radius:16px;padding:8px 0}
+.au-start .rn-fig{width:56px;height:45px;flex:none;margin-top:2px}
+.au-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.au-name{font-size:var(--rn-s3);font-weight:700;line-height:1.25}
+.au-name .au-tmg{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-left:6px}
+.au-name .au-tmg svg{width:18px;height:18px;display:block}
+.au-meta{display:flex;align-items:center;gap:10px;font-size:var(--rn-s4);color:var(--rn-tx2);white-space:nowrap}
+.au-kurz{font-size:var(--rn-s4);color:var(--rn-tx3);line-height:1.4}
+.au-vor{display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s4);font-weight:700;color:var(--rn-vorsicht);white-space:nowrap}
+.au-vor svg{width:18px;height:18px;flex:none}
+.au-play{width:48px;height:48px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;border:1.5px solid var(--rn-linie);color:var(--rn-tx);margin-top:10px}
+.au-play svg{width:20px;height:20px}
+.au-mehr{padding:2px 20px 4px 82px;display:flex;flex-direction:column;gap:0}
+.au-mehr p{font-size:var(--rn-s4);color:var(--rn-tx3);line-height:1.4}
+.au-mehr .rn-link{align-self:flex-start}
+.au-mehr .rn-link svg{width:18px;height:18px}
+.au-gew{padding:16px 0 4px;gap:0}
+.au-gew>p{padding:0 20px 6px;font-size:var(--rn-s4);color:var(--rn-tx2)}
+.au-gew a{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px 8px 20px}
+.au-gew a>span{display:flex;flex-direction:column;gap:3px}
+.au-gew a>svg{width:24px;height:24px;color:var(--rn-tx3);flex:none}
+.au-fuss{padding:16px 20px 22px;border-top:1px solid var(--rn-linie);display:flex;align-items:center;gap:8px;font-size:var(--rn-s4);color:var(--rn-tx2)}
+.au-fuss svg{width:20px;height:20px;flex:none}
+</style>
+</helmet>
+<main class="rn rn-scr au-scr" aria-label="Alle Übungen">
+<div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf au-kopf"><a class="rn-ib" href="RN-12-Mehr.dc.html" aria-label="Zurück zu Mehr"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Alle Übungen</h1></header>
+<div class="au-suchrahmen" role="search"><a class="au-suche" href="RN-14-Suche.dc.html#s-478" aria-label="Suchen: Wie fühlst du dich?"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><span>Wie fühlst du dich?</span></a></div>
+<section class="au-teil" aria-labelledby="t-anlass"><h2 id="t-anlass" class="rn-label">Anlass</h2>
+<div class="rn-wahlen"><a class="rn-wahl" href="RN-14-Suche.dc.html#anlass" aria-label="Anlass: Akuter Stress">Stress</a><a class="rn-wahl" href="RN-14-Suche.dc.html#anlass" aria-label="Anlass: Kurzatmig oder aufgeregt">Kurzatmig</a><a class="rn-wahl" href="RN-14-Suche.dc.html#anlass" aria-label="Anlass: Vor dem Einschlafen">Schlafen</a><a class="rn-wahl" href="RN-14-Suche.dc.html#anlass" aria-label="Anlass: Konzentration &amp; Fokus">Fokus</a><a class="rn-wahl" href="RN-14-Suche.dc.html#anlass" aria-label="Anlass: Wach &amp; energiegeladen werden">Wach</a><a class="rn-wahl" href="RN-14-Suche.dc.html#anlass" aria-label="Anlass: Erschöpft oder ausgelaugt">Erschöpft</a><a class="rn-wahl" href="RN-14-Suche.dc.html#anlass" aria-label="Anlass: Ankommen">Ankommen</a></div></section>
+<section class="au-teil" aria-labelledby="t-filter"><div class="au-zeile"><h2 id="t-filter" class="rn-label">Filter</h2><p class="au-zahl" role="status">17 Übungen</p></div>
+<div class="rn-wahlen au-filter" role="group" aria-labelledby="t-filter"><a class="rn-wahl au-rand" role="button" aria-pressed="false" href="RN-14-Suche.dc.html#filter">Bis 3&nbsp;min</a><a class="rn-wahl au-rand" role="button" aria-pressed="false" href="RN-14-Suche.dc.html#filter">Ohne Halten</a><a class="rn-wahl au-rand" role="button" aria-pressed="false" href="RN-14-Suche.dc.html#filter">Aus dem Yoga</a></div></section>
+<section class="au-teil" aria-labelledby="t-ord"><h2 id="t-ord" class="rn-label">Ordnen nach</h2>
+<div class="rn-wahlen au-filter"><a class="rn-wahl au-rand" href="#f-ber" aria-current="true">Familie</a><a class="rn-wahl au-rand" href="RN-8-Koerper.dc.html">Körper</a><a class="rn-wahl au-rand" href="RN-7-Wissen.dc.html">Atemform</a><a class="rn-wahl au-rand" href="RN-14-Suche.dc.html#az">A–Z</a></div></section>
+<a class="rn-band rn-band-a au-tag" href="RN-26-Muster-des-Tages.dc.html"><span><b>Muster des Tages</b><span class="rn-klein">Heute ruhig&nbsp;· oder selbst gestalten</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+<section class="rn-band au-fam" aria-labelledby="f-ber"><div class="au-fam-kopf"><h2 id="f-ber" class="rn-h2">Beruhigen</h2><span>9 Übungen</span></div><ul>
+<li class="au-ueb"><a class="au-start" href="RN-15-Tafel-voll.dc.html" aria-label="Tafel: Resonanz-Atmung, 10 Minuten, gut belegt"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="au-txt"><span class="au-name">Resonanz-Atmung</span><span class="au-meta"><span>10&nbsp;min</span><span class="rn-studie rn-gut"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>gut belegt</span></span><span class="au-kurz">Langsam und gleichmäßig atmen, etwa sechs Atemzüge pro Minute, ohne Halten.</span></span></a><a class="au-play" href="RN-18-Countdown.dc.html" aria-label="Resonanz-Atmung beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></a></li>
+<li class="au-ueb"><a class="au-start" href="RN-3-Tafel.dc.html" aria-label="Tafel: Cyclic Sighing, 5 Minuten, in Studien geprüft, Tut mir gut"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="au-txt"><span class="au-name">Cyclic Sighing<span class="au-tmg"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#F5B27A" stroke="#F5B27A" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/><path fill="#FFEEDD" d="M15 11.3c0 1.3-1.4 2.2-3.4 2.2-1.7 0-3-.9-3-2.2 0-1.3 1.3-2.2 3.2-2.2 1.8 0 3.2.9 3.2 2.2z"/></svg></span><span class="rn-sr">, Tut mir gut</span></span><span class="au-meta"><span>5&nbsp;min</span><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><span class="au-kurz">Der Doppel-Seufzer als ruhige Praxis: zweimal durch die Nase ein, lang durch den Mund aus.</span></span></a><a class="au-play" href="RN-18-Countdown.dc.html" aria-label="Cyclic Sighing beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></a></li>
+<li class="au-ueb"><a class="au-start" href="RN-3-Tafel.dc.html" aria-label="Tafel: Physiological Sigh, 24 Sekunden, in Studien geprüft"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="au-txt"><span class="au-name">Physiological Sigh</span><span class="au-meta"><span>24&nbsp;s</span><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><span class="au-kurz">Der Doppel-Seufzer für den Moment: zweimal durch die Nase ein, dann lang durch den Mund aus.</span></span></a><a class="au-play" href="RN-18-Countdown.dc.html" aria-label="Physiological Sigh beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></a></li>
+</ul><div class="au-mehr"><p>Dazu: 4-7-8-Atmung, Bhramari (Summen), Zwerchfellatmung, Sitali (Kühlatmung), Ujjayi (Siegesatem), Viloma&nbsp;II (Ausatmen in Stufen)</p><button type="button" class="rn-link" aria-expanded="false">Alle 9 zeigen<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div></section>
+<section class="rn-band au-fam" aria-labelledby="f-akt"><div class="au-fam-kopf"><h2 id="f-akt" class="rn-h2">Aktivieren</h2><span>2 Übungen</span></div><p class="au-warn"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L2.8 19.5h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg><span>Nur üben, wenn du dich gesund und ausgeruht fühlst – im Sitzen, nie beim Fahren oder im/am Wasser.</span></p><ul>
+<li class="au-ueb"><a class="au-start" href="RN-17-Sicherheit.dc.html" aria-label="Tafel: Wim Hof, 3 Runden, in Studien geprüft, nur gesund und ausgeruht"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="au-txt"><span class="au-name">Wim Hof</span><span class="au-meta"><span>3 Runden</span><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><span class="au-vor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L2.8 19.5h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>nur gesund &amp; ausgeruht</span><span class="au-kurz">Schnell und tief atmen, dann leer halten – nur, wenn du dich gesund und ausgeruht fühlst.</span></span></a><a class="au-play" href="RN-17-Sicherheit.dc.html#dialog" aria-label="Wim Hof beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></a></li>
+<li class="au-ueb"><a class="au-start" href="RN-17-Sicherheit.dc.html" aria-label="Tafel: Feueratmung (Kapalabhati), etwa 4 Minuten, kaum untersucht, nur gesund und ausgeruht"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="au-txt"><span class="au-name">Feueratmung (Kapalabhati)</span><span class="au-meta"><span>ca. 4&nbsp;min</span><span class="rn-studie rn-kaum"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>kaum untersucht</span></span><span class="au-vor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L2.8 19.5h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>nur gesund &amp; ausgeruht</span><span class="au-kurz">Kräftige, schnelle Ausatemstöße aus dem Bauch zum Wachwerden, nicht zur Beruhigung.</span></span></a><a class="au-play" href="RN-17-Sicherheit.dc.html#dialog" aria-label="Feueratmung (Kapalabhati) beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></a></li>
+</ul></section>
+<section class="rn-band au-fam" aria-labelledby="f-aus"><div class="au-fam-kopf"><h2 id="f-aus" class="rn-h2">Ausgleichen</h2><span>4 Übungen</span></div><ul>
+<li class="au-ueb"><a class="au-start" href="RN-3-Tafel.dc.html" aria-label="Tafel: Box-Atmung, etwa 2 Minuten, in Studien geprüft"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="au-txt"><span class="au-name">Box-Atmung</span><span class="au-meta"><span>ca. 2&nbsp;min</span><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><span class="au-kurz">Vier gleich lange Phasen – ein, halten, aus, halten – für „ruhig, aber wach“.</span></span></a><a class="au-play" href="RN-18-Countdown.dc.html" aria-label="Box-Atmung beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></a></li>
+<li class="au-ueb"><a class="au-start" href="RN-3-Tafel.dc.html" aria-label="Tafel: Nadi Shodhana (Wechselatmung), 5,5 Minuten, in Studien geprüft, Tut mir gut"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="au-txt"><span class="au-name">Nadi Shodhana (Wechselatmung)<span class="au-tmg"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#F5B27A" stroke="#F5B27A" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/><path fill="#FFEEDD" d="M15 11.3c0 1.3-1.4 2.2-3.4 2.2-1.7 0-3-.9-3-2.2 0-1.3 1.3-2.2 3.2-2.2 1.8 0 3.2.9 3.2 2.2z"/></svg></span><span class="rn-sr">, Tut mir gut</span></span><span class="au-meta"><span>5,5&nbsp;min</span><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><span class="au-kurz">Abwechselnd durch je ein Nasenloch atmen, langsam und mit dem Finger gelenkt.</span></span></a><a class="au-play" href="RN-18-Countdown.dc.html" aria-label="Nadi Shodhana (Wechselatmung) beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></a></li>
+</ul><div class="au-mehr"><p>Dazu: Dirgha (dreiteilige Atmung), Viloma&nbsp;I (Einatmen in Stufen)</p><button type="button" class="rn-link" aria-expanded="false">Alle 4 zeigen<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div></section>
+<section class="rn-band au-fam" aria-labelledby="f-sch"><div class="au-fam-kopf"><h2 id="f-sch" class="rn-h2">Atem schulen</h2><span>2 Übungen</span></div><ul>
+<li class="au-ueb"><a class="au-start" href="RN-3-Tafel.dc.html" aria-label="Tafel: Lippenbremse, 4 Minuten, in Studien geprüft"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="au-txt"><span class="au-name">Lippenbremse</span><span class="au-meta"><span>4&nbsp;min</span><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span></span><span class="au-kurz">Gegen leicht gespitzte Lippen langsam ausatmen, wenn der Atem hektisch wird.</span></span></a><a class="au-play" href="RN-18-Countdown.dc.html" aria-label="Lippenbremse beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></a></li>
+<li class="au-ueb"><a class="au-start" href="RN-3-Tafel.dc.html" aria-label="Tafel: Atmen im Gehen, 4,5 Minuten, kaum untersucht"><svg class="rn-fig" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="rnKh"><stop offset="0" stop-color="#F5B27A" stop-opacity=".34"/><stop offset=".7" stop-color="#F5B27A" stop-opacity=".1"/><stop offset="1" stop-color="#F5B27A" stop-opacity="0"/></radialGradient><radialGradient id="rnKm" cx=".44" cy=".4" r=".62"><stop offset="0" stop-color="#F5B27A"/><stop offset=".55" stop-color="#C47A52"/><stop offset="1" stop-color="#5A3222"/></radialGradient><radialGradient id="rnKc" cx=".4" cy=".34" r=".7"><stop offset="0" stop-color="#FFEEDD"/><stop offset=".5" stop-color="#F7BC8A"/><stop offset="1" stop-color="#D98A5C"/></radialGradient></defs><g transform="translate(100 80)"><g class="rn-k-zug" transform="scale(1.15 .8)"><path fill="url(#rnKh)" d="M87 0C87 35 52 58 -8 58C-48 58 -80 28 -80 -5C-80 -39 -51 -64 8 -64C52 -64 87 -35 87 0Z"/><path fill="url(#rnKm)" opacity=".75" transform="rotate(-8)" d="M62 3C62 34 36 54 -9 54C-38 54 -61 27 -61 -1C-61 -23 -40 -41 3 -41C36 -41 62 -21 62 3Z"/><path fill="url(#rnKc)" transform="rotate(6)" d="M45 -4C45 13 29 25 0 25C-17 25 -31 10 -31 -6C-31 -23 -18 -36 8 -36C29 -36 45 -21 45 -4Z"/></g></g></svg><span class="au-txt"><span class="au-name">Atmen im Gehen</span><span class="au-meta"><span>4,5&nbsp;min</span><span class="rn-studie rn-kaum"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>kaum untersucht</span></span><span class="au-kurz">Im Takt der Schritte atmen: wenige Schritte ein, etwa doppelt so viele aus.</span></span></a><a class="au-play" href="RN-18-Countdown.dc.html" aria-label="Atmen im Gehen beginnen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg></a></li>
+</ul></section>
+<section class="rn-band au-gew" aria-labelledby="f-gew"><div class="au-fam-kopf"><h2 id="f-gew" class="rn-h2">Gewohnheiten</h2><span>3 zum Lesen</span></div><p>Ohne Takt in der App – du übst sie im Alltag, die Seite erklärt wie.</p><ul>
+<li><a href="RN-15-Tafel-voll.dc.html#gewohnheit"><span><b>Nasenatmung (Basis)</b><span class="rn-studie rn-kaum"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>kaum untersucht</span><span class="au-kurz">Tagsüber und nachts durch die Nase atmen – eine Gewohnheit, keine eigene Sitzung.</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+<li><a href="RN-15-Tafel-voll.dc.html#gewohnheit"><span><b>Buteyko</b><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span><span class="au-kurz">Leiser und weniger durch die Nase atmen – ein Training über Wochen, kein Akut-Trick.</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+<li><a href="RN-15-Tafel-voll.dc.html#gewohnheit"><span><b>Sudarshan Kriya (SKY)</b><span class="rn-studie rn-gep"><span class="rn-punkte" aria-hidden="true"><i></i><i></i><i></i></span>in Studien geprüft</span><span class="au-kurz">Ein Atemprogramm aus mehreren Mustern, das in Kursen mit geführter Audio gelehrt wird.</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li></ul></section>
+<a class="rn-band rn-band-a au-tag" href="RN-6-Meins.dc.html" style="margin-top:0"><span><b>Deine eigenen Muster</b><span class="rn-klein">stehen in Meins, zusammen mit „Tut mir gut“</span></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+<p class="au-fuss"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#F5B27A" stroke="#F5B27A" stroke-width="1.8" d="M20 13c0 3.6-3.6 6-8.6 6C7 19 4 16.4 4 12.8 4 9.3 7 7 11.8 7 16.6 7 20 9.5 20 13z"/><path fill="#FFEEDD" d="M15 11.3c0 1.3-1.4 2.2-3.4 2.2-1.7 0-3-.9-3-2.2 0-1.3 1.3-2.2 3.2-2.2 1.8 0 3.2.9 3.2 2.2z"/></svg><span>hinter dem Namen: <b style="color:var(--rn-tx)">Tut mir gut</b> – deine Markierung, keine Bewertung</span></p>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2940}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

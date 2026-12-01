@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Sicherung</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
+<style>
+/* RN „Atemraum“ – gemeinsamer Stil (Look aus D „Augen zu“). Wörtlich als ersten <style>-Block kopieren. */
+/* Tokens: Nacht, Schwarz beim Atmen, zwei Flächen, Linie, Text in drei Stufen, eine Akzentfarbe (Glut). */
+:root{--rn-nacht:#0C0A0E;--rn-schwarz:#050406;--rn-f1:#17141B;--rn-f2:#211D26;--rn-linie:#3A3442;
+--rn-tx:#F2ECE4;--rn-tx2:#B8AFA6;--rn-tx3:#958C83;--rn-glut:#F5B27A;--rn-auf-glut:#1A0F08;--rn-vorsicht:#FF9F80;
+--rn-gut:#8EDBAE;--rn-gep:#9DC7F5;--rn-kaum:#D8CBB4;--rn-lehre:#D9B8F2;--rn-still:#C9BFB4;
+--rn-schrift:'Atkinson Hyperlegible',system-ui,'Segoe UI',Roboto,sans-serif;
+--rn-s1:30px;--rn-s2:20px;--rn-s3:17px;--rn-s4:15px;--rn-tipp:48px}
+/* Grundregeln ohne Spezifität: Knöpfe und Links erben, Abstände weg. */
+:where(body){margin:0;background:var(--rn-nacht)}
+:where(a){color:inherit;text-decoration:none}
+:where(button){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+:where(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0}
+:where(ul,ol){padding:0;list-style:none}
+:where(a,button):focus-visible{outline:2px solid var(--rn-glut);outline-offset:2px}
+/* Wurzel jeder Datei: Schrift, Textfarbe, Kastenmodell. */
+.rn{font-family:var(--rn-schrift);color:var(--rn-tx);box-sizing:border-box;line-height:1.4;font-size:var(--rn-s3);
+hyphens:manual;overflow-wrap:normal;word-break:normal}
+.rn *{box-sizing:border-box}
+/* Bildschirmrahmen 390×844; .rn-schwarz für Atmen und Stille. */
+.rn-scr{width:390px;height:844px;background:var(--rn-nacht);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.rn-scr.rn-schwarz{background:var(--rn-schwarz)}
+/* Statusleiste 40 px: Uhrzeit links, Zeichen rechts (aria-hidden setzen). */
+.rn-status{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:15px;color:var(--rn-tx3)}
+.rn-status svg{width:44px;height:14px}
+/* Kopfzeile 56 px: Icon-Knöpfe am Rand, Titel 20 px in der Mitte. */
+.rn-kopf{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px}
+.rn-kopf h1,.rn-kopf .rn-titel{flex:1;min-width:0;font-size:var(--rn-s2);font-weight:700;line-height:1.2;white-space:nowrap;padding:0 8px}
+/* Schrift: Kopf 30, Abschnitt 20, Text 17, klein 15 (nie kleiner). */
+.rn-h1{font-size:var(--rn-s1);font-weight:700;line-height:1.15}
+.rn-h2{font-size:var(--rn-s2);font-weight:700;line-height:1.25}
+.rn-text{font-size:var(--rn-s3);line-height:1.45}
+.rn-klein{font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.rn-leise{color:var(--rn-tx3)}
+.rn-sk{font-style:italic}
+/* Abschnittslabel: 15 px, Versalien, leise. */
+.rn-label{font-size:var(--rn-s4);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rn-tx3);line-height:1.3}
+/* Band: volle Breite statt Karte, Linie oben; .rn-band-fl mit Fläche; a.rn-band-a ist eine ganze Zeile zum Tippen. */
+.rn-band{width:100%;padding:16px 20px;border-top:1px solid var(--rn-linie);display:flex;flex-direction:column;gap:8px}
+.rn-band-fl{background:var(--rn-f1)}
+.rn-band-a{min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.rn-band-a svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+/* Knöpfe: primär in Glut (höchstens einer je Bildschirm), sekundär mit Linie; .rn-voll = ganze Breite, 56 px. */
+.rn-btn{min-height:var(--rn-tipp);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;
+border-radius:24px;font-size:var(--rn-s3);font-weight:700;white-space:nowrap}
+.rn-btn svg{width:22px;height:22px;flex:none}
+.rn-btn-p{background:var(--rn-glut);color:var(--rn-auf-glut)}
+.rn-btn-s{border:1.5px solid var(--rn-linie);color:var(--rn-tx)}
+.rn-voll{width:100%;min-height:56px;border-radius:28px}
+/* Text-Link: 48 px hoch, unterstrichen, leise. */
+.rn-link{min-height:var(--rn-tipp);display:inline-flex;align-items:center;gap:6px;font-size:var(--rn-s3);color:var(--rn-tx2);
+text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;white-space:nowrap}
+/* Icon-Knopf 48 px; immer mit aria-label, das SVG aria-hidden. */
+.rn-ib{width:var(--rn-tipp);height:var(--rn-tipp);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;color:var(--rn-tx2)}
+.rn-ib svg{width:24px;height:24px}
+/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
+.rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
+.rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-linie);
+font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
+.rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
+/* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
+.rn-studie{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;white-space:nowrap}
+.rn-studie .rn-punkte{display:inline-flex;gap:3px}
+.rn-studie .rn-punkte i{width:9px;height:9px;border-radius:5px;border:1.5px solid currentColor;display:block}
+.rn-gut{color:var(--rn-gut)}.rn-gep{color:var(--rn-gep)}.rn-kaum{color:var(--rn-kaum)}
+.rn-gut .rn-punkte i,.rn-gep .rn-punkte i:nth-child(-n+2),.rn-kaum .rn-punkte i:first-child{background:currentColor}
+/* Lehre-Marke: eigenes Zeichen (offene Raute) + Lehre-Farbe, nie Studienfarbe. Text: „Lehre · nicht untersucht“. */
+.rn-lehre{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;color:var(--rn-lehre);white-space:nowrap}
+.rn-lehre::before{content:"";width:9px;height:9px;border:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin:0 2px}
+/* Lehre-Abschnitt: Linie links in Lehre-Farbe, damit Lehre auch im Fließtext getrennt bleibt. */
+.rn-lehre-teil{border-left:3px solid var(--rn-lehre);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+/* Vorsicht-Zeile (nur bei intensiven Übungen). */
+.rn-vorsicht{color:var(--rn-vorsicht);font-size:var(--rn-s4);font-weight:700}
+/* Schicht von unten: .rn-dimm dunkelt den Raum ab, .rn-sheet liegt unten, .rn-griff ist der Zieh-Griff (Knopf mit Name). */
+.rn-dimm{position:absolute;inset:0;background:rgba(5,4,6,.66)}
+.rn-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rn-f1);border-radius:24px 24px 0 0;border-top:1px solid var(--rn-linie);
+display:flex;flex-direction:column;box-shadow:0 -16px 40px rgba(0,0,0,.5)}
+.rn-griff{height:var(--rn-tipp);width:100%;display:flex;align-items:center;justify-content:center;flex:none}
+.rn-griff::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--rn-tx3)}
+/* Nur für Vorleser sichtbar. */
+.rn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Atemfigur (drei Varianten, Snippets in RN-NOTIZEN.md). Zustand per Attribut am Zug; .rn-lebt animiert. */
+.rn-fig{display:block;overflow:visible}
+.rn-fig.rn-welle{overflow:hidden}
+.rn-k-zug{transform-box:fill-box;transform-origin:center}
+.rn-still{filter:saturate(.25) brightness(.9)}
+@keyframes rn-kiesel{0%,100%{transform:scale(1.15,.8)}40%{transform:scale(.96,1.06)}}
+@keyframes rn-welle{0%,100%{transform:translateY(68px)}40%{transform:translateY(0)}}
+@keyframes rn-spur{0%{stroke-dashoffset:100}25%{stroke-dashoffset:64.9}50%{stroke-dashoffset:50}75%{stroke-dashoffset:14.9}100%{stroke-dashoffset:0}}
+.rn-lebt .rn-k-zug{animation:rn-kiesel 10s ease-in-out infinite}
+.rn-lebt .rn-w-zug{animation:rn-welle 10s ease-in-out infinite}
+.rn-lebt .rn-s-spur{stroke-dasharray:100 100;animation:rn-spur 16s linear infinite}
+.rn-nur-ruhig{display:none}
+/* Bewegung reduzieren: Figur steht, die Phase steht als Wort daneben. */
+@media (prefers-reduced-motion:reduce){.rn-lebt .rn-k-zug,.rn-lebt .rn-w-zug,.rn-lebt .rn-s-spur{animation:none}
+.rn-nur-bewegt{display:none}.rn-nur-ruhig{display:inline}}
+</style>
+<style>
+.tf{width:1400px;height:900px;background:#08070A;display:flex;justify-content:center;gap:28px;padding:10px 0 0}
+.tf-sp{width:390px;display:flex;flex-direction:column;gap:6px;flex:none}
+.tf-cap{height:40px;display:flex;align-items:center;gap:10px;font-size:var(--rn-s3);font-weight:700;color:var(--rn-tx);white-space:nowrap}
+.tf-cap span{font-weight:400;color:var(--rn-tx3);font-size:var(--rn-s4)}
+.tf-nr{width:28px;height:28px;border-radius:14px;border:1.5px solid var(--rn-tx3);display:inline-flex;align-items:center;justify-content:center;font-size:var(--rn-s4);flex:none}
+.tf .rn-scr{border-radius:0;box-shadow:0 0 0 1px #1F1B24}
+
+.sw{min-height:48px;display:inline-flex;align-items:center;gap:10px;flex:none;padding-left:8px;font-size:var(--rn-s4);color:var(--rn-tx2)}
+.sw-w{min-width:26px;text-align:right}
+.sw-bahn{position:relative;width:52px;height:32px;border-radius:16px;border:1.5px solid var(--rn-tx3);background:transparent}
+.sw-bahn::after{content:"";position:absolute;top:5px;left:5px;width:19px;height:19px;border-radius:50%;background:var(--rn-tx3)}
+.sw[aria-checked="true"] .sw-w{color:var(--rn-tx);font-weight:700}
+.sw[aria-checked="true"] .sw-bahn{background:var(--rn-tx2);border-color:var(--rn-tx2)}
+.sw[aria-checked="true"] .sw-bahn::after{left:auto;right:5px;background:var(--rn-nacht)}
+
+.sg-inhalt{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.sg-intro{padding:0 20px 14px;display:flex;gap:10px;align-items:flex-start;font-size:var(--rn-s3);line-height:1.45;color:var(--rn-tx2)}
+.sg-intro svg{width:20px;height:20px;flex:none;margin-top:3px;color:var(--rn-tx3)}
+.sg-band{padding:16px 20px 18px;gap:10px}
+.sg-band .rn-btn{align-self:flex-start}
+.sg-ok{display:flex;flex-direction:column;gap:2px;font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx2)}
+.sg-ok b{font-size:var(--rn-s3);color:var(--rn-tx)}
+.sg-datei{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sg-datei svg{width:16px;height:16px;flex:none;color:var(--rn-tx3)}
+.sg-auf{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;font-size:var(--rn-s3);font-weight:700}
+.sg-auf svg{width:24px;height:24px;flex:none;color:var(--rn-tx3)}
+.sg-auf-band{padding:0 20px;border-top:1px solid var(--rn-linie);border-bottom:1px solid var(--rn-linie)}
+.sg-auf-text{padding:0 0 18px;font-size:var(--rn-s4);line-height:1.45;color:var(--rn-tx2)}
+.sg-fehler{display:flex;gap:10px;align-items:flex-start;border-left:3px solid var(--rn-vorsicht);padding:2px 0 2px 12px;font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx)}
+.sg-fehler svg{width:20px;height:20px;flex:none;margin-top:1px;color:var(--rn-vorsicht)}
+.sg-fuss{margin-top:auto;padding:14px 20px 20px;font-size:var(--rn-s4);line-height:1.4;color:var(--rn-tx3)}
+/* Vorschau-Schicht */
+.sg-sheet{padding:0 20px 22px;gap:0}
+.sg-sheet h2{margin-bottom:2px}
+.sg-zahlen{margin:12px 0 10px;border-top:1px solid var(--rn-linie)}
+.sg-zahlen li{min-height:48px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--rn-linie);font-size:var(--rn-s3)}
+.sg-zahlen li b{margin-left:auto;min-width:34px;text-align:right;font-size:var(--rn-s2);font-variant-numeric:tabular-nums}
+.sg-zahlen li b.sg-dabei{font-size:var(--rn-s4);color:var(--rn-tx2)}
+.sg-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin-top:6px}
+.sg-zeile>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sg-zeile b{font-size:var(--rn-s3)}
+.sg-knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.sg-knoepfe .rn-btn{min-height:56px;border-radius:28px}
+</style>
+</helmet>
+<main class="rn tf" aria-label="Sicherung: drei Zustände">
+<section class="tf-sp" aria-label="1: Gesichert und zurückgeholt"><p class="tf-cap"><span class="tf-nr" aria-hidden="true">1</span>Gesichert und zurückgeholt<span></span></p><div class="rn rn-scr" role="region" aria-label="Sicherung">
+<div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf"><a class="rn-ib" href="RN-11-Einstellungen.dc.html" aria-label="Zurück zu Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Sicherung</h1></header>
+<div class="sg-inhalt">
+<p class="sg-intro"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Alles bleibt auf deinem Gerät; die App hat kein Konto, keine Cloud und kein <span style="white-space:nowrap">Auto-Backup</span>.</span></p>
+<section class="rn-band sg-band" aria-labelledby="sg-ex1">
+<h2 class="rn-h2" id="sg-ex1">In eine Datei sichern</h2>
+<p class="rn-klein">Eigene Kreationen, Logbuch mit Befinden, „Tut mir gut“ und Einstellungen samt Anpassungen in einer Datei; den Speicherort wählst du selbst.</p>
+<button type="button" class="rn-btn rn-btn-p"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>Exportieren</button>
+<p class="sg-ok" role="status"><b>✓ Gesichert</b><span class="sg-datei"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>atemkraft-sicherung-2026-12-01.json</span></p>
+</section>
+<section class="rn-band sg-band" aria-labelledby="sg-im1">
+<h2 class="rn-h2" id="sg-im1">Aus einer Datei zurückholen</h2>
+<p class="rn-klein">Du siehst zuerst, was in der Datei steht, und entscheidest dann.</p>
+<button type="button" class="rn-btn rn-btn-s"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Importieren</button>
+<p class="sg-ok" role="status"><b>✓ 12 neu&nbsp;· 41 vorhanden</b><span>Einstellungen übernommen.</span><span>2 Einträge lagen außerhalb der Grenzen und wurden übersprungen.</span></p>
+</section>
+<div class="sg-auf-band"><button type="button" class="sg-auf" aria-expanded="false">Beim Handywechsel?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
+</div>
+</div></section>
+<section class="tf-sp" aria-label="2: Vorschau vor dem Übernehmen"><p class="tf-cap"><span class="tf-nr" aria-hidden="true">2</span>Vorschau vor dem Übernehmen<span></span></p><div class="rn rn-scr" role="region" aria-label="Sicherung">
+<div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf"><a class="rn-ib" href="RN-11-Einstellungen.dc.html" aria-label="Zurück zu Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Sicherung</h1></header>
+<div class="sg-inhalt">
+<p class="sg-intro"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Alles bleibt auf deinem Gerät; die App hat kein Konto, keine Cloud und kein <span style="white-space:nowrap">Auto-Backup</span>.</span></p>
+<section class="rn-band sg-band" aria-labelledby="sg-ex2">
+<h2 class="rn-h2" id="sg-ex2">In eine Datei sichern</h2>
+<p class="rn-klein">Eigene Kreationen, Logbuch mit Befinden, „Tut mir gut“ und Einstellungen samt Anpassungen in einer Datei; den Speicherort wählst du selbst.</p>
+<button type="button" class="rn-btn rn-btn-s"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>Exportieren</button>
+
+</section>
+<section class="rn-band sg-band" aria-labelledby="sg-im2">
+<h2 class="rn-h2" id="sg-im2">Aus einer Datei zurückholen</h2>
+<p class="rn-klein">Du siehst zuerst, was in der Datei steht, und entscheidest dann.</p>
+<button type="button" class="rn-btn rn-btn-s"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Importieren</button>
+
+</section>
+<div class="sg-auf-band"><button type="button" class="sg-auf" aria-expanded="false">Beim Handywechsel?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
+</div>
+<div class="rn-dimm" aria-hidden="true"></div>
+<section class="rn-sheet sg-sheet" role="dialog" aria-modal="true" aria-labelledby="sg-idd">
+<button type="button" class="rn-griff" aria-label="Schließen"></button>
+<h2 class="rn-h2" id="sg-idd">In der Datei</h2>
+<span class="sg-datei"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>atemkraft-sicherung-2026-11-14.json</span>
+<ul class="sg-zahlen">
+<li><span>Eigene Kreationen</span><b>4</b></li>
+<li><span>Logbuch-Einträge mit Befinden</span><b>44</b></li>
+<li><span>Markiert mit „Tut mir gut“</span><b>7</b></li>
+<li><span>Einstellungen und Anpassungen</span><b class="sg-dabei">dabei</b></li>
+</ul>
+<p class="rn-klein">Kommt zu dem dazu, was hier schon ist; Doppeltes bleibt einmal.</p>
+<div class="sg-zeile"><div><b id="sg-ers">Einstellungen ersetzen</b><span class="rn-klein">Klang, Anzeige, Meditation und Anpassungen wie in der Datei. Stimme und Erinnerung bleiben, wie sie auf diesem Gerät sind.</span></div><button type="button" role="switch" aria-checked="true" aria-labelledby="sg-ers" class="sw"><span class="sw-w" aria-hidden="true">an</span><span class="sw-bahn" aria-hidden="true"></span></button></div>
+<div class="sg-knoepfe"><button type="button" class="rn-btn rn-btn-s">Abbrechen</button><button type="button" class="rn-btn rn-btn-p">Übernehmen</button></div>
+</section>
+</div></section>
+<section class="tf-sp" aria-label="3: Fehler und Handywechsel"><p class="tf-cap"><span class="tf-nr" aria-hidden="true">3</span>Fehler und Handywechsel<span></span></p><div class="rn rn-scr" role="region" aria-label="Sicherung">
+<div class="rn-status" aria-hidden="true"><span>21:40</span><svg viewBox="0 0 44 14" fill="currentColor"><path d="M2 12h2v-2H2zM6 12h2V7H6zM10 12h2V4h-2zM14 12h2V1h-2z"/><rect x="24" y="2" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="26" y="4" width="10" height="6" rx="1"/><rect x="41" y="5" width="2" height="4" rx="1"/></svg></div>
+<header class="rn-kopf"><a class="rn-ib" href="RN-11-Einstellungen.dc.html" aria-label="Zurück zu Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Sicherung</h1></header>
+<div class="sg-inhalt">
+<p class="sg-intro"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Alles bleibt auf deinem Gerät; die App hat kein Konto, keine Cloud und kein <span style="white-space:nowrap">Auto-Backup</span>.</span></p>
+<section class="rn-band sg-band" aria-labelledby="sg-ex3">
+<h2 class="rn-h2" id="sg-ex3">In eine Datei sichern</h2>
+<p class="rn-klein">Eigene Kreationen, Logbuch mit Befinden, „Tut mir gut“ und Einstellungen samt Anpassungen in einer Datei; den Speicherort wählst du selbst.</p>
+<button type="button" class="rn-btn rn-btn-p"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>Exportieren</button>
+
+</section>
+<section class="rn-band sg-band" aria-labelledby="sg-im3">
+<h2 class="rn-h2" id="sg-im3">Aus einer Datei zurückholen</h2>
+<p class="rn-klein">Du siehst zuerst, was in der Datei steht, und entscheidest dann.</p>
+<button type="button" class="rn-btn rn-btn-s"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Importieren</button>
+<p class="sg-fehler" role="alert"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.2"/></svg><span>Das ist keine Atemkraft-Sicherung. Bitte eine exportierte .json-Datei wählen.</span></p>
+</section>
+<div class="sg-auf-band"><button type="button" class="sg-auf" aria-expanded="true" aria-controls="sg-hw3">Beim Handywechsel?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><p id="sg-hw3" class="sg-auf-text">Ab Android 12 kann die direkte Übertragung von Gerät zu Gerät (z.&nbsp;B. Smart Switch per Kabel) Logbuch, eigene Kreationen und Einstellungen ohne Cloud mitnehmen, je nach Hersteller. Stimmen lädst du neu. Sicher mitnehmen kannst du alles mit „Exportieren“.</p></div>
+</div>
+</div></section>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
