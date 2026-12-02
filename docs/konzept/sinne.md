@@ -74,7 +74,7 @@ Alle Töne synthetisch zur Laufzeit (44,1 kHz, PCM16 mono), keine Audiodateien, 
 | Kurze Phasen | unter 1,5 s Ton statt Wort | `PhaseWord.MIN_SPOKEN_MS` | = |
 | Stimme | gewählte Piper-Stimme (offline nach Download per Tipp), sonst System-Sprachausgabe | `PhaseVoice`, `PiperSpeechGuide`, `SpeechGuide` | = |
 | Verdrängen | jede Ansage verdrängt die vorige; nie in die nächste Phase | `PhaseVoice.say` | = |
-| Schweigen | in der Pause, stumm, bei Fokusverlust, vor dem Abschluss-Gong | AUDIO-03 | = |
+| Schweigen | in der Pause, bei Fokusverlust, bei abgezogenen Kopfhörern, vor dem Abschluss-Gong; der Kopf-Schalter „Ton“ nimmt beim Atmen nur die Töne (§3), in der Stille Gong und Sätze (Nachtrag §11) | AUDIO-03 | = |
 | „Wo bin ich?“ | spricht „Runde 3 von 10, ausatmen, noch 6 Minuten“ (nur Zählen, keine Bewertung) | – | **neu** |
 | Wahl der Stimme | eigene Seite „Stimmen“ (RN-33), gilt für Atmen und Stille | heute im Tab Meditation gewählt | **Δ** Ort (Commit 6f22766: eigene Seite) |
 | Ohne Stimme | „Stimme“ in „Führen mit“ zeigt „Systemstimme“ oder, wenn keine deutsche Sprachausgabe da ist, „Keine Stimme auf diesem Gerät.“ | `PhaseVoice.available` still | **Δ** sichtbarer Hinweis |
@@ -86,7 +86,7 @@ und eine TalkBack-Aktion (STYLEGUIDE §1 Nr. 6; DECISIONS 2026-11-30: Gesten nie
 
 | Geste | Wirkung | Knopf-Ersatz (sichtbar) | TalkBack | Ist | Abgleich |
 |---|---|---|---|---|---|
-| Tippen (irgendwo) | Pause / Weiter; im offenen Halten „weiter atmen“ | „Pause“ / „Weiter“ (48 dp, Hauptknopf) | Knopf „Pause“; Zustand über Live-Region („Pausiert, ein“) | Tipp nur auf den Kreis; Tipp daneben = Ruhe-Ansicht (`CircleTapTarget`, `CalmHost`) | **Δ** ganze Fläche |
+| Tippen (irgendwo) | ~~Pause / Weiter~~ **seit 2026-12-02 gemischt (§11):** auf freie Fläche Knöpfe zeigen/verbergen, auf die Form Pause / Weiter; bei „Beim Atmen dunkel“ irgendwo Pause / Weiter (der erste Tipp weckt); im offenen Halten „weiter atmen“ | „Pause“ / „Weiter“ (48 dp, Hauptknopf) | Knopf „Pause“; Zustand über Live-Region („Pausiert, ein“) | Tipp nur auf den Kreis; Tipp daneben = Ruhe-Ansicht (`CalmHost`) | wie 2.11, dazu „dunkel“ |
 | Lang drücken (≥ 500 ms) | „Wo bin ich?“: Bildschirm hellt 3 s auf (Phase, Runde, Restzeit), Stimme sagt es, wenn „Stimme“ an; Tick zur Bestätigung | „Wo bin ich?“ | eigene Aktion „Wo bin ich?“ (`CustomAccessibilityAction`), Antwort einmal als Ansage | – | **neu** |
 | Nach unten wischen (≥ 96 dp, Start nicht im oberen Rand 48 dp) | „In die Stille“: Übung endet, Stille beginnt ohne Countdown (wie „Danach in die Stille“) | „In die Stille“ | eigene Aktion „In die Stille“ | Schalter „Danach in die Stille“ im Kopf; kein Wischen | **neu**, Konflikt (Frage 2) |
 | Schalter „Gesten beim Atmen“ aus | nur Knöpfe; Tippen auf die Form bleibt Pause | – | – | – | **neu** |
@@ -154,7 +154,7 @@ Bildschirm schwarz (`#050406`, OLED-Pixel aus); Welle, Ton und Stimme führen. E
 |---|---|---|
 | SI-A1 | Welle ist heute aus ab Werk (Eigentümer 2026-11-25: „erst Option“) | Standard an, wo `hasAmplitudeControl`; sonst Impulse – Eigentümer entscheidet |
 | SI-A2 | Stiller Rückfall auf Impulse | Hinweissatz in den Einstellungen (Abschnitt 2) |
-| SI-A3 | Tipp nur auf den Kreis, daneben Ruhe-Ansicht | ganze Fläche = Pause; Ruhe kommt automatisch nach 5 s |
+| SI-A3 | Tipp nur auf den Kreis, daneben Ruhe-Ansicht | ~~ganze Fläche = Pause~~ **zurückgenommen 2026-12-02 (§11):** wie 2.11 – freie Fläche zeigt/verbirgt, die Form pausiert; nur „Beim Atmen dunkel“ pausiert ein Tipp irgendwo. Ruhe kommt weiter automatisch nach 5 s |
 | SI-A4 | „Danach in die Stille“ als Schalter im Kopf | bleibt als Schalter; dazu Knopf/Geste „In die Stille“ für jetzt sofort |
 | SI-A5 | Kreis mit Sekunden und Bogen | drei Atemfiguren ohne Sekunden (Standard: Glut-Welle, der Kreis ganz nah); Sekunden nur auf der Tafel |
 | SI-A6 | „Bewegung reduzieren“ nur über System | zusätzlicher App-Schalter |
@@ -164,7 +164,19 @@ Bildschirm schwarz (`#050406`, OLED-Pixel aus); Welle, Ton und Stimme führen. E
 
 1. Welle als Standard (SI-A1) oder weiter erst als Option?
 2. Nach unten wischen heißt in Android oft „schließen/minimieren“ – soll es „In die Stille“ bleiben (RN-4) oder minimieren (heute Zurück/Pfeil)?
-3. Tippen auf die ganze Fläche pausiert: zu leicht versehentlich im Bett? Alternative: Pause nur über Knopf und Form.
+3. ~~Tippen auf die ganze Fläche pausiert: zu leicht versehentlich im Bett? Alternative: Pause nur über Knopf und Form.~~ Beantwortet 2026-12-02 (§11): Pause über Knopf und Form; nur „Beim Atmen dunkel“ pausiert ein Tipp irgendwo.
 4. „Wo bin ich?“ ohne Stimme und bei dunklem Bildschirm: nur aufhellen, oder zusätzlich fühlbare Impulse?
 5. Sekunden ganz weg beim Atmen oder als Schalter (heute `SessionDisplay.showSeconds`)?
 6. Gilt „Beim Atmen dunkel“ auch für die Stille (RN-25), oder dort wie heute „Bildschirm darf aus“?
+
+## 11. Nachtrag 2026-12-02: Test am S24 (Bedienung, Paket R1)
+
+Entscheidung des Eigentümers 2026-12-02 ([DECISIONS.md](../DECISIONS.md)); Befunde im Analysebericht zur Sitzung.
+
+| Thema | Gilt jetzt | Ersetzt |
+|---|---|---|
+| Tippen beim Atmen | **gemischt:** Beim Hinschauen zeigt und verbirgt ein Tipp auf freie Fläche die Bedienschicht (symmetrisch wie 2.11, ohne zu pausieren; Hinweis „Tippen zeigt und verbirgt die Knöpfe“), ein Tipp auf die Form heißt Pause/Weiter, ebenso der Knopf. Nur bei „Beim Atmen dunkel“ heißt ein Tipp auf freie Fläche Pause/Weiter; der erste Tipp auf den dunklen Schirm weckt nur (§7). In Ruhe und dunkel sind Status- und Navigationsleiste aus. Lang drücken und Wischen bleiben. | §5 Zeile „Tippen“, SI-A3 |
+| Beenden | pausiert sofort und fragt „Wirklich beenden?“ („Weiter atmen“ ist die Vorgabe); gilt auch für ✕ der Mini-Leiste und die Benachrichtigung; ein Stopp über die MediaSession pausiert nur. | – |
+| Führung in der Sitzung (NF5/N3) | Beim Atmen Wort-Schalter „Welle · Ton · Stimme“ statt der Anzeige: Sie zeigen, was wirklich vibriert und klingt (Welle nur, wo das Gerät sie kann, sonst „Vibration“; „Ton“ nicht, wenn stumm; „Stimme“ nur, wenn eine spricht) und schalten an Ort und Stelle. Vibration und Stimme schalten die bestehenden Einstellungen (`haptics`, `speak_phases`), „Ton“ macht den Lauf stumm bzw. schaltet „Töne“ ein. Spricht keine Stimme, sagt ein Satz das ehrlich, „Stimme laden“ führt zu „Stimmen“ (die Übung läuft minimiert weiter, Zurück öffnet sie). In der Stille bleibt die Statuszeile Anzeige. | NF5 (Statuszeile nur Anzeige), §1 „Führen mit“ nur in den Einstellungen |
+| Kopf-Schalter „Ton“ (Widerspruch §3 :64 gegen §4 :73) | **§3 gilt:** „Ton“ nimmt beim Atmen nur die Töne (Wechselton, Dauerton, Abschluss-Gong), nie die Stimme. Die Stimme schweigt bei Fokusverlust und abgezogenen Kopfhörern. In der Stille nimmt „Ton“ weiter Gong und Sätze – dort gibt es keinen eigenen Schalter für die Stimme. | §4 „Schweigen … stumm“ |
+
