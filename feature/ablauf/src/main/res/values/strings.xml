@@ -39,9 +39,11 @@
     <string name="ablauf_guide_no_gong">ohne Gong</string>
     <!-- Kacheln (Zone D) und Beenden (Zone E). -->
     <string name="ablauf_pause">Pause</string>
-    <string name="ablauf_pause_spoken">Pause. Geste: irgendwo tippen</string>
+    <string name="ablauf_pause_spoken">Pause. Geste: auf die Form tippen</string>
+    <string name="ablauf_pause_dark_spoken">Pause. Geste: irgendwo tippen</string>
     <string name="ablauf_resume">Weiter</string>
-    <string name="ablauf_resume_spoken">Weiter. Geste: irgendwo tippen</string>
+    <string name="ablauf_resume_spoken">Weiter. Geste: auf die Form tippen</string>
+    <string name="ablauf_resume_dark_spoken">Weiter. Geste: irgendwo tippen</string>
     <string name="ablauf_where">Wo bin ich?</string>
     <string name="ablauf_where_spoken">Wo bin ich? Sagt Runde und Restzeit. Geste: lang drücken</string>
     <string name="ablauf_where_silence_spoken">Wo bin ich? Sagt die Zeit bis zum Ende. Geste: lang drücken</string>
@@ -53,6 +55,7 @@
     <string name="ablauf_to_silence">In die Stille</string>
     <string name="ablauf_to_silence_spoken">In die Stille. Geste: nach unten wischen</string>
     <string name="ablauf_gesture_tap">tippen</string>
+    <string name="ablauf_gesture_tap_form">Form tippen</string>
     <string name="ablauf_gesture_long">lang drücken</string>
     <string name="ablauf_gesture_down">nach unten</string>
     <string name="ablauf_stop">Beenden</string>
@@ -145,7 +148,7 @@
     <string name="ablauf_wait_continue_last_plain_spoken">Weiter, wenn du weiteratmen willst. Letzte Runde, danach das Ende. Geht auch mit der Kopfhörertaste und in der Benachrichtigung</string>
     <string name="ablauf_wait_caution">Wird dir schwindlig, hör auf und atme normal weiter.</string>
     <!-- Ruhe-Ansicht und „Beim Atmen dunkel“ (RN-19). -->
-    <string name="ablauf_calm_hint">Tippen zeigt die Knöpfe</string>
+    <string name="ablauf_calm_hint">Tippen zeigt und verbirgt die Knöpfe</string>
     <string name="ablauf_calm_wake_spoken">Knöpfe wieder zeigen. %1$s</string>
     <string name="ablauf_dark_wake_spoken">Bildschirm wecken und Knöpfe zeigen. %1$s läuft</string>
     <string name="ablauf_dark_one">Bildschirm dunkel. %1$s führt weiter.</string>

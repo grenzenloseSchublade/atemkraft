@@ -99,7 +99,9 @@ import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FLOW_ASK_CONTINUE_TAG
 import app.atemkraft.ui.ablauf.FLOW_ASK_STOP_TAG
+import app.atemkraft.ui.ablauf.FLOW_FORM_TAG
 import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
+import app.atemkraft.ui.ablauf.FLOW_VEIL_TAG
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
@@ -1791,6 +1793,65 @@ class RaumNavigationTest {
     }
 
     /**
+     * Ruhe-Zyklus (G5, Entscheidung 2026-12-02 „gemischt“): Beim Hinschauen kommt die Ruhe nach 5 s ohne Berührung; ein Tipp
+     * auf den Schleier zeigt die Knöpfe, ein Tipp auf freie Fläche verbirgt sie wieder – beides pausiert nicht. Pause geht über
+     * einen Tipp auf die Form; in der Pause kommt keine Ruhe. In der Ruhe weckt ein Tipp auf „Beenden“ nur. Bei „Beim Atmen
+     * dunkel“ wird es nach 5 s dunkel; der erste Tipp weckt, erst der zweite auf freie Fläche pausiert.
+     */
+    @Test
+    fun `Ruhe-Zyklus - Tipp zeigt und verbirgt, Form pausiert, dunkel pausiert der zweite Tipp`() {
+        show()
+        breatheBriefly()
+        val veil = hasTestTag(FLOW_VEIL_TAG)
+        fun running() = !(engine.state.value as EngineState.Active).paused
+        rule.mainClock.advanceTimeBy(CALM_MS)
+        idle()
+        node(veil).assertExists()
+        node(hasText(text(AblaufR.string.ablauf_calm_hint))).assertExists()
+        // In der Ruhe weckt ein Tipp auf „Beenden“ nur: keine Frage, keine Pause.
+        node(hasTestTag(FLOW_STOP_TAG)).performClick()
+        idle()
+        node(veil).assertDoesNotExist()
+        node(hasText(text(AblaufR.string.ablauf_ask_stop_title))).assertDoesNotExist()
+        assertTrue(running())
+        // Tipp auf freie Fläche (der Name der Übung im Kopf) verbirgt, Tipp auf den Schleier zeigt wieder.
+        node(hasText("Resonanz-Atmung") and isHeading()).performClick()
+        idle()
+        node(veil).assertExists()
+        assertTrue(running())
+        node(veil).performClick()
+        idle()
+        node(veil).assertDoesNotExist()
+        assertTrue(running())
+        // Tipp auf die Form: Pause; in der Pause keine Ruhe. Noch ein Tipp auf die Form: weiter.
+        node(hasTestTag(FLOW_FORM_TAG)).performClick()
+        idle()
+        assertFalse(running())
+        rule.mainClock.advanceTimeBy(CALM_MS)
+        idle()
+        node(veil).assertDoesNotExist()
+        node(hasTestTag(FLOW_FORM_TAG)).performClick()
+        idle()
+        assertTrue(running())
+
+        // „Beim Atmen dunkel“: nach 5 s dunkel; der erste Tipp weckt nur, der zweite auf freie Fläche pausiert.
+        runBlocking { settings.setSessionDark(true) }
+        awaitMain { ablauf.state.value.dark }
+        idle()
+        rule.mainClock.advanceTimeBy(CALM_MS)
+        idle()
+        node(veil).assertExists()
+        node(veil).performClick()
+        idle()
+        node(veil).assertDoesNotExist()
+        assertTrue(running())
+        node(hasText("Resonanz-Atmung") and isHeading()).performClick()
+        idle()
+        assertFalse(running())
+        stopBreathing()
+    }
+
+    /**
      * Bewegungstest (G1, Test am S24): Die Atemfigur im Vollbild ändert ihren gezeichneten Füllstand zwischen zwei Bildern
      * 100 ms auseinander – auch mit Sekunden, „Als Nächstes“ und Fortschritt aus, wenn sich sonst nichts im Bild ändert.
      * Vorher las die Schale den Füllstand als `{ form.value }` (kein Compose-Zustand): Die Figur stand eine Phase lang
@@ -2030,6 +2091,17 @@ class RaumNavigationTest {
         idle()
         confirmStop()
         assertTrue(engine.state.value is EngineState.Idle)
+    }
+
+    /** Wartet auf Werte aus DataStore (eigener Thread) und lässt dazwischen den Main-Looper laufen (wie im EinstiegeTest). */
+    private fun awaitMain(condition: () -> Boolean) {
+        val until = System.currentTimeMillis() + WAIT_MS
+        while (!condition()) {
+            check(System.currentTimeMillis() < until) { "Zustand nicht erreicht" }
+            rule.runOnUiThread { shadowOf(Looper.getMainLooper()).idle() }
+            rule.waitForIdle()
+            Thread.sleep(POLL_MS)
+        }
     }
 
     /** „Beenden“ in der Frage „Wirklich beenden?“ (G4). */
@@ -2293,6 +2365,11 @@ class RaumNavigationTest {
     private companion object {
         const val EVENING = 21
         const val COUNTDOWN_MS = 3_000L
+
+        const val POLL_MS = 10L
+
+        /** Etwas mehr als die 5 s ohne Berührung, nach denen die Ruhe kommt (`AtemMotion.FlowIdle`). */
+        const val CALM_MS = 5_500L
         const val SLACK_MS = 2_000L
 
         const val MINUTE_MS = 60_000L

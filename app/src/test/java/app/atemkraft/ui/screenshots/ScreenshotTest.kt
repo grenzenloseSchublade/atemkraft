@@ -191,8 +191,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_stille$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.silence) }
             snap("v3_gong_stumm$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.gongLost) }
             // Ruhe und dunkel kommen nach 5 s ohne Berührung; „Beenden“ bleibt.
-            snap("v3_ruhe$x", heightDp = h, widthDp = w, running = true, prepare = { idleFlow("Tippen zeigt die Knöpfe") }) { V3FlowScene(V3Raum.calm) }
-            snap("v3_ruhe_stille$x", heightDp = h, widthDp = w, running = true, prepare = { idleFlow("Tippen zeigt die Knöpfe") }) { V3FlowScene(V3Raum.calmSilence) }
+            snap("v3_ruhe$x", heightDp = h, widthDp = w, running = true, prepare = { idleFlow("Tippen zeigt und verbirgt die Knöpfe") }) { V3FlowScene(V3Raum.calm) }
+            snap("v3_ruhe_stille$x", heightDp = h, widthDp = w, running = true, prepare = { idleFlow("Tippen zeigt und verbirgt die Knöpfe") }) { V3FlowScene(V3Raum.calmSilence) }
             snap("v3_dunkel$x", heightDp = h, widthDp = w, running = true, prepare = { idleFlow("Bildschirm dunkel. Welle, Ton und Stimme führen weiter.") }) { V3FlowScene(V3Raum.dark) }
             snap("v3_nachklang$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.afterglow) }
             snap("v3_nachspueren$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endCalm) }

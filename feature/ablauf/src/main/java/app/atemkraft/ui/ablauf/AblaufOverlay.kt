@@ -22,17 +22,21 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -93,6 +97,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingPrompt
@@ -169,6 +176,9 @@ const val FLOW_PROGRESS_TAG = "ablauf-fortschritt"
 /** Testkennung von „Beenden“ bzw. „Abbrechen“ (Zone E): Der Harness prüft, dass es in jedem laufenden Zustand da ist. */
 const val FLOW_STOP_TAG = "ablauf-beenden"
 
+/** Testkennung der Form beim Atmen: Ein Tipp auf sie heißt Pause/Weiter (Verhaltenstest Ruhe-Zyklus). */
+const val FLOW_FORM_TAG = "ablauf-form"
+
 /** Testkennung des Schleiers (Ruhe, dunkel): „Beenden“ liegt nie darunter (Harness `BEENDEN`). */
 const val FLOW_VEIL_TAG = "ablauf-schleier"
 
@@ -234,7 +244,7 @@ fun AblaufOverlay(
                 scaleY = scale // Abweichung LAYOUT-04: wie scaleX
             }
             .background(AtemColors.Black)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .windowInsetsPadding(FlowInsets)
             .semantics { paneTitle = pane },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -263,6 +273,11 @@ fun AblaufOverlay(
     }
 }
 
+/** Ränder des Vollbilds: mit den Systemleisten, auch wenn die Ruhe sie verbirgt (sonst spränge alles beim Aus- und Einblenden). */
+@OptIn(ExperimentalLayoutApi::class)
+private val FlowInsets: WindowInsets
+    @Composable get() = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout).union(WindowInsets.ime)
+
 /** So weit schrumpft das Vollbild, wenn Zurück ganz gezogen ist (Predictive Back, Ziel Mini-Leiste). */
 private const val PREDICTIVE_SHRINK = 0.1f
 
@@ -273,33 +288,55 @@ private const val SIDE_WEIGHT = 0.42f
 private const val DARK_BRIGHTNESS = 0.01f
 
 /**
- * Countdown, Atmen, Pause, offenes Halten und Stille: dieselben Zonen A bis E (RN-45). Nach 5 s ohne
- * Berührung kommt beim Atmen und in der Stille die Ruhe-Ansicht (`session_auto_calm`), beim Atmen bei
- * „Beim Atmen dunkel“ stattdessen der schwarze Schleier mit gedimmtem Fenster – nie mit Bedienhilfe,
- * nie in Pause, Countdown oder offenem Halten. Ein Tipp auf den Schleier weckt (pausiert nicht), lang
- * drücken fragt „Wo bin ich?“; ein Tonverlust weckt einmal. „Beenden“ (Zone E) bleibt immer sichtbar.
+ * Countdown, Atmen, Pause, offenes Halten und Stille: dieselben Zonen A bis E (RN-45).
+ *
+ * Tippen beim Atmen (Entscheidung 2026-12-02, „gemischt“): Beim Hinschauen zeigt und verbirgt ein Tipp auf freie Fläche die
+ * Bedienschicht – symmetrisch wie 2.11; Pause und Weiter gehen über den Knopf und einen Tipp auf die Form (sinne §5, §10
+ * Nr. 3). Nur bei „Beim Atmen dunkel“ heißt ein Tipp auf freie Fläche Pause/Weiter (R2: es gibt dort nichts auszublenden).
+ * Nach 5 s ohne Berührung kommt die Ruhe-Ansicht (`session_auto_calm`, in der Stille `med_auto_calm`), bei „Beim Atmen
+ * dunkel“ stattdessen der schwarze Schleier mit gedimmtem Fenster. Verborgen ist die Schicht nie mit Bedienhilfe, nie in
+ * Pause, Countdown oder offenem Halten; dann sind auch Status- und Navigationsleiste aus (wie 2.11). Ein Tipp auf den
+ * Schleier weckt nur (auch auf „Beenden“), lang drücken fragt „Wo bin ich?“; ein Tonverlust weckt einmal.
  */
 @Composable
 private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> PhaseAnchor, actions: AblaufActions, landscape: Boolean) {
     val assistance = rememberAssistanceActive()
-    var wake by remember { mutableIntStateOf(0) }
-    var idle by remember { mutableStateOf(false) }
+    // Jede Berührung schiebt die automatische Ruhe auf (sinne §7); verborgen wird nur durch Warten oder einen Tipp.
+    var touches by remember { mutableIntStateOf(0) }
+    var hiddenWish by remember { mutableStateOf(false) }
     val running = (state.stage == Stage.BREATH || state.stage == Stage.SILENCE) && !state.paused && !state.waiting
-    val calmAllowed = running && state.autoCalm && !assistance
-    val darkAllowed = running && state.stage == Stage.BREATH && state.dark && !assistance
-    LaunchedEffect(wake, calmAllowed, darkAllowed, state.stage) {
-        idle = false
-        if (calmAllowed || darkAllowed) {
+    val hideable = running && !assistance
+    val darkMode = state.stage == Stage.BREATH && state.dark && !assistance
+    val autoHide = hideable && (state.autoCalm || darkMode)
+    LaunchedEffect(hideable) { if (!hideable) hiddenWish = false }
+    LaunchedEffect(touches, autoHide, hiddenWish, state.stage) {
+        if (autoHide && !hiddenWish) {
             delay(AtemMotion.FlowIdle.toLong())
-            idle = true
+            hiddenWish = true
         }
     }
+    val wakeUp: () -> Unit = {
+        hiddenWish = false
+        touches++
+    }
     // Ein Tonverlust und „Wo bin ich?“ wecken einmal (RN-43: der Bildschirm geht dafür an).
-    LaunchedEffect(state.soundLoss) { if (state.soundLoss != null) wake++ }
-    LaunchedEffect(state.whereSeq) { if (state.whereSeq > 0) wake++ }
-    val dark = idle && darkAllowed
-    val calm = idle && calmAllowed && !dark
-    val veiled = calm || dark
+    LaunchedEffect(state.soundLoss) { if (state.soundLoss != null) wakeUp() }
+    LaunchedEffect(state.whereSeq) { if (state.whereSeq > 0) wakeUp() }
+    val veiled = hiddenWish && hideable
+    val dark = veiled && darkMode
+    val calm = veiled && !dark
+    // Tipp auf freie Fläche (nicht auf Knopf oder Form): im Countdown beginnen, im offenen Halten weiter, dunkel
+    // Pause/Weiter, sonst die Schicht verbergen (zeigen tut der Schleier).
+    val onFreeTap: () -> Unit = {
+        when {
+            state.stage == Stage.COUNTDOWN -> actions.onSkipCountdown()
+            state.waiting -> actions.onContinue()
+            darkMode -> actions.onTogglePause()
+            hideable -> hiddenWish = true
+        }
+    }
+    val freeTap by rememberUpdatedState(onFreeTap)
+    HideSystemBars(veiled)
     // A11Y-07: Nach „Weiter“ im offenen Halten verschwindet der Knopf; der Fokus geht an „Pause“.
     val pauseFocus = remember { FocusRequester() }
     var refocus by remember { mutableStateOf(false) }
@@ -314,7 +351,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
         }
     }
     DimWindow(dark)
-    val hidden by animateFloatAsState(if (calm || dark) 0f else 1f, tween(AtemMotion.CalmFade), label = "calm")
+    val hidden by animateFloatAsState(if (veiled) 0f else 1f, tween(AtemMotion.CalmFade), label = "calm")
     Box(
         Modifier
             .weight(1f)
@@ -323,35 +360,37 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
                 // Jede Berührung setzt die 5 s neu (sinne §7), ohne sie zu verbrauchen.
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    wake++
+                    touches++
                 }
-            },
+            }
+            // Freie Fläche außerhalb der Mitte (Kopf, zwischen den Kacheln): Knöpfe und die Mitte nehmen ihren Tipp selbst.
+            .then(if (assistance) Modifier else Modifier.pointerInput(Unit) { detectTapGestures(onTap = { freeTap() }) }),
     ) {
         if (landscape) {
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden))
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Middle(state, anchor, actions, gestures = !assistance, landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
+                    Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode), landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
                     Column(
                         Modifier.weight(SIDE_WEIGHT).fillMaxHeight().alpha(hidden).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
                     ) {
                         GuidanceZone(state, actions)
-                        Tiles(state, actions, TileOptions(vertical = true, veiled = veiled, assistance = assistance, pauseFocus = pauseFocus, onContinue = onContinue))
+                        Tiles(state, actions, TileOptions(vertical = true, veiled = veiled, assistance = assistance, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
                     }
                 }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden))
-                Middle(state, anchor, actions, gestures = !assistance, landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
+                Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode), landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.alpha(hidden)) {
                     GuidanceZone(state, actions)
-                    Tiles(state, actions, TileOptions(vertical = false, veiled = veiled, assistance = assistance, pauseFocus = pauseFocus, onContinue = onContinue))
+                    Tiles(state, actions, TileOptions(vertical = false, veiled = veiled, assistance = assistance, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
                 }
             }
         }
-        if (veiled) Veil(state, dark, onWake = { wake++ }, onWhere = actions.onWhere)
+        if (veiled) Veil(state, dark, onWake = wakeUp, onWhere = actions.onWhere)
     }
     // Zone E: Beenden bzw. Abbrechen, immer an derselben Stelle – auch in Ruhe und dunkel.
     Row(Modifier.fillMaxWidth().padding(bottom = AtemDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
@@ -359,7 +398,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
         Box(Modifier.weight(if (landscape) SIDE_WEIGHT else 1f).heightIn(min = AtemDimens.MinTouchTarget), contentAlignment = Alignment.Center) {
             // Quer steht „Beenden“ der Stille hier statt als Kachel: Die rechte Spalte scrollt bei großer Schrift.
             // In Ruhe und dunkel weckt der erste Tipp nur – auch auf „Beenden“ (G4).
-            StopLink(state, actions, silenceHere = veiled || landscape, asleep = veiled, onWake = { wake++ })
+            StopLink(state, actions, silenceHere = veiled || landscape, asleep = veiled, onWake = wakeUp)
         }
     }
     // „Wirklich beenden?“ (G4): Nach „Weiter atmen“ geht der Fokus an „Pause“ zurück (A11Y-07).
@@ -410,11 +449,15 @@ private fun requestFocusSafely(requester: FocusRequester) {
     }
 }
 
+/** Gesten der Mitte: [enabled] ohne Bedienhilfe; [onFreeTap] ist der Tipp auf freie Fläche (RunningContent); [darkMode] „Beim Atmen dunkel“. */
+private class MiddleGestures(val enabled: Boolean, val onFreeTap: () -> Unit, val darkMode: Boolean)
+
 /**
- * Zone B (Mitte): Form, Phasenwort, Hinweis. Gesten (ohne Bedienhilfe; jede hat ihren Knopf): Tippen =
- * Pause/Weiter (im Countdown sofort beginnen, im offenen Halten weiter), lang drücken = „Wo bin ich?“,
- * beim Atmen nach unten wischen (≥ 96 dp) = „In die Stille“ (nur, wo die Übung Stille danach erlaubt).
- * Dieselben Wege stehen als eigene Aktionen für TalkBack an den Worten der Mitte (ein Fokus-Stopp).
+ * Zone B (Mitte): Form, Phasenwort, Hinweis. Gesten (ohne Bedienhilfe; jede hat ihren Knopf): Tippen auf die Form =
+ * Pause/Weiter (im Countdown sofort beginnen, im offenen Halten weiter), Tippen auf freie Fläche = Schicht verbergen (bei
+ * „Beim Atmen dunkel“ Pause/Weiter; [MiddleGestures.onFreeTap]), lang drücken = „Wo bin ich?“, beim Atmen nach unten wischen
+ * (≥ 96 dp) = „In die Stille“ (nur, wo die Übung Stille danach erlaubt). Dieselben Wege stehen als eigene Aktionen für
+ * TalkBack an den Worten der Mitte (ein Fokus-Stopp).
  *
  * Die Form schrumpft mit dem Platz ([FormAndWords]): Phasenwort, „Wartet auf dich“, „Pausiert“ und die
  * Zeit der Stille stehen immer ohne Scrollen im Bild – beim Atmen kann man nicht scrollen, ohne zu
@@ -425,7 +468,7 @@ private fun Middle(
     state: AblaufUiState,
     anchor: () -> PhaseAnchor,
     actions: AblaufActions,
-    gestures: Boolean,
+    gestures: MiddleGestures,
     landscape: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -433,30 +476,30 @@ private fun Middle(
     val customActions = flowCustomActions(state, actions)
     val scroll = rememberScrollState()
     val swipeAllowed = state.stage == Stage.BREATH && state.silenceAllowed
+    val freeTap by rememberUpdatedState(gestures.onFreeTap)
+    val figureTap: () -> Unit = {
+        when {
+            state.stage == Stage.COUNTDOWN -> actions.onSkipCountdown()
+            state.waiting -> actions.onContinue()
+            else -> actions.onTogglePause()
+        }
+    }
+    val longPress: (Offset) -> Unit = { if (state.stage != Stage.COUNTDOWN) actions.onWhere() }
     BoxWithConstraints(modifier) {
         val viewport = maxHeight
         Column(
             Modifier
                 .fillMaxSize()
                 .then(
-                    if (gestures) {
+                    if (gestures.enabled) {
                         Modifier
                             .pointerInput(state.stage, state.waiting) {
-                                detectTapGestures(
-                                    onTap = {
-                                        when {
-                                            state.stage == Stage.COUNTDOWN -> actions.onSkipCountdown()
-                                            state.waiting -> actions.onContinue()
-                                            else -> actions.onTogglePause()
-                                        }
-                                    },
-                                    onLongPress = { if (state.stage != Stage.COUNTDOWN) actions.onWhere() },
-                                )
+                                detectTapGestures(onTap = { freeTap() }, onLongPress = longPress)
                             }
                             .pointerInput(swipeAllowed) {
                                 if (!swipeAllowed) return@pointerInput
                                 // Vor der Scroll-Fläche lesen (Initial): Steht sie oben, gehört ein Ziehen nach unten der
-                                // Geste; sie verbraucht es dann (kein Tipp = Pause, kein Überscrollen). Sonst scrollt sie.
+                                // Geste; sie verbraucht es dann (kein Tipp, kein Überscrollen). Sonst scrollt sie.
                                 awaitEachGesture {
                                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                                     if (scroll.value > 0) return@awaitEachGesture
@@ -488,7 +531,13 @@ private fun Middle(
                     // „Fortschritt als Ring“ (RN-11) nur in einer Stille mit Ende (`med_show_progress`): Dort liegt die Figur flach.
                     // Beim Atmen nie auf der Figur (G3): dort die Haarlinie darunter.
                     val ring = state.silenceProgress.takeIf { state.stage == Stage.SILENCE && state.showRing }
-                    Box(Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha), contentAlignment = Alignment.Center) {
+                    // Tipp auf die Form = Pause/Weiter (sinne §5): Die Form nimmt ihren Tipp selbst, die freie Fläche bekommt ihn nicht.
+                    val formTap = if (gestures.enabled) {
+                        Modifier.pointerInput(state.stage, state.waiting) { detectTapGestures(onTap = { figureTap() }, onLongPress = longPress) }
+                    } else {
+                        Modifier
+                    }
+                    Box(Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha).testTag(FLOW_FORM_TAG).then(formTap), contentAlignment = Alignment.Center) {
                         BreathForm(state.formStyle, anchor(), rhythm = state.rhythm)
                         ring?.let { SilenceRing(it, Modifier.matchParentSize()) }
                     }
@@ -625,6 +674,25 @@ private fun DimWindow(dim: Boolean) {
         val before = window.attributes.screenBrightness
         window.attributes = window.attributes.apply { screenBrightness = DARK_BRIGHTNESS }
         onDispose { window.attributes = window.attributes.apply { screenBrightness = before } }
+    }
+}
+
+/**
+ * Status- und Navigationsleiste aus, solange die Schicht verborgen ist (Ruhe, dunkel; wie 2.11 `HideSystemBars`): keine Uhr,
+ * keine Symbole. Ein Wisch vom Rand holt sie kurz zurück. Das Vollbild rechnet mit den Leisten, auch wenn sie fehlen
+ * ([FlowInsets]) – so springt nichts.
+ */
+@Composable
+private fun HideSystemBars(hidden: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(hidden) {
+        val window = view.context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        if (hidden && controller != null) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { if (hidden) controller?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 }
 
@@ -973,7 +1041,8 @@ private fun MiddleColumn(content: @Composable ColumnScope.() -> Unit) {
 /**
  * Wie Zone D steht: quer untereinander ([vertical]); [veiled] = der Schleier liegt darüber („Beenden“
  * steht dann in Zone E); [assistance] = Bedienhilfe an, die Gesten sind aus – ihre Namen nennen sie dann
- * nicht; [pauseFocus] hängt an „Pause“, [onContinue] ist „Weiter“ im offenen Halten.
+ * nicht; [pauseFocus] hängt an „Pause“, [onContinue] ist „Weiter“ im offenen Halten; [darkMode]: „Beim Atmen dunkel“,
+ * Pause/Weiter geht dann mit einem Tipp irgendwo, sonst mit einem Tipp auf die Form.
  */
 private class TileOptions(
     val vertical: Boolean,
@@ -981,6 +1050,7 @@ private class TileOptions(
     val assistance: Boolean,
     val pauseFocus: FocusRequester,
     val onContinue: () -> Unit,
+    val darkMode: Boolean = false,
 )
 
 /**
@@ -1045,11 +1115,23 @@ private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: Til
     val plain = options.assistance
     // Ab Schrift 1,5 entfällt der Gestenhinweis unter den Kacheln (Platz für die Mitte); die Geste bleibt.
     val hints = LocalDensity.current.fontScale < LARGE_FONT
-    val tap = stringResource(R.string.ablauf_gesture_tap).takeIf { hints }
+    // Pause/Weiter: beim Hinschauen ein Tipp auf die Form, bei „Beim Atmen dunkel“ irgendwo (Entscheidung 2026-12-02).
+    val dark = options.darkMode
+    val tap = stringResource(if (dark) R.string.ablauf_gesture_tap else R.string.ablauf_gesture_tap_form).takeIf { hints }
+    val resumeName = when {
+        plain -> R.string.ablauf_resume
+        dark -> R.string.ablauf_resume_dark_spoken
+        else -> R.string.ablauf_resume_spoken
+    }
+    val pauseName = when {
+        plain -> R.string.ablauf_pause
+        dark -> R.string.ablauf_pause_dark_spoken
+        else -> R.string.ablauf_pause_spoken
+    }
     val first = if (state.paused) {
-        TileSpec(AtemIcons.Play, stringResource(R.string.ablauf_resume), stringResource(if (plain) R.string.ablauf_resume else R.string.ablauf_resume_spoken), actions.onTogglePause, tap, primary = true)
+        TileSpec(AtemIcons.Play, stringResource(R.string.ablauf_resume), stringResource(resumeName), actions.onTogglePause, tap, primary = true)
     } else {
-        TileSpec(AtemIcons.Pause, stringResource(R.string.ablauf_pause), stringResource(if (plain) R.string.ablauf_pause else R.string.ablauf_pause_spoken), actions.onTogglePause, tap)
+        TileSpec(AtemIcons.Pause, stringResource(R.string.ablauf_pause), stringResource(pauseName), actions.onTogglePause, tap)
     }.withModifier(Modifier.focusRequester(options.pauseFocus))
     val whereName = when {
         state.stage == Stage.SILENCE && state.ownStillness && plain -> R.string.ablauf_where_since_plain_spoken
