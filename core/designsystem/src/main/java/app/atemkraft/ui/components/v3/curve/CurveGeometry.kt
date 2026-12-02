@@ -12,9 +12,8 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 // Geometrie der Atemkurve des Muster-Editors (MUSTER-10), rein und ohne Tokens: Lagen, Griffe, Treffer, Zeitleiste und
-// Beschriftungslagen in px. Der Editor 2.11 (`ui/patterns/curve`) und der Editor der Vorschau v3 (`:feature:editor`)
-// rechnen damit; ihre Maße geben sie über [CurveMetrics] herein (Scheibe 5, Paket P3: aus `:app` verschoben,
-// verhaltensgleich).
+// Beschriftungslagen in px. Der Editor (`:feature:editor`) rechnet damit und gibt seine Maße über [CurveMetrics]
+// herein (Scheibe 5, Paket P3: aus `:app` verschoben, verhaltensgleich; der Editor von 2.11 ist mit Phase 5 entfallen).
 
 /**
  * Schrittweiten der Zahlen an der Zeitleiste in Sekunden: Es gilt die kleinste, bei der zwei

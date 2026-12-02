@@ -1,84 +1,23 @@
 package app.atemkraft.ui.screenshots
 
 import android.animation.ValueAnimator
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
 import app.atemkraft.R
-import app.atemkraft.cue.tts.VoiceDownloadState
 import app.atemkraft.data.BuiltInExercises
-import app.atemkraft.data.IntervalOverrides
-import app.atemkraft.data.ReminderSettings
-import app.atemkraft.data.Situations
 import app.atemkraft.data.YogaLehre
-import app.atemkraft.domain.Exercise
-import app.atemkraft.domain.ExerciseFilters
-import app.atemkraft.domain.ExerciseIds
-import app.atemkraft.domain.Feeling
-import app.atemkraft.domain.FreePattern
-import app.atemkraft.domain.FreePhase
-import app.atemkraft.domain.FreePhaseType
-import app.atemkraft.domain.GeneratedExercises
-import app.atemkraft.domain.MeditationConfig
-import app.atemkraft.domain.MeditationMode
-import app.atemkraft.domain.OwnCollection
-import app.atemkraft.domain.PatternTexts
-import app.atemkraft.domain.PhaseDuration
-import app.atemkraft.domain.PhaseType
-import app.atemkraft.domain.SoundMode
-import app.atemkraft.domain.ToneVolume
-import app.atemkraft.domain.TransitionEmphasis
 import app.atemkraft.domain.Vayu
-import app.atemkraft.domain.VoiceCatalog
-import app.atemkraft.domain.buildTimeline
-import app.atemkraft.domain.estimatedTotalSeconds
-import app.atemkraft.domain.sessionSummary
 import app.atemkraft.domain.withoutMarks
-import app.atemkraft.playback.MeditationStatus
-import app.atemkraft.playback.MeditationUiState
-import app.atemkraft.playback.SessionStatus
-import app.atemkraft.playback.SessionUiState
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.TestMatrix.Device
 import app.atemkraft.ui.ablauf.StilleSheet
-import app.atemkraft.ui.about.AboutScreen
 import app.atemkraft.ui.atemlehre.AtemlehreScreen
 import app.atemkraft.ui.atemlehre.PranayamaScreen
-import app.atemkraft.ui.atemlehre.YogaLehreScreen
-import app.atemkraft.ui.components.CHOICE_CHIPS_TAG
-import app.atemkraft.ui.components.FILTER_CHIPS_TAG
-import app.atemkraft.ui.components.FeelingAsk
-import app.atemkraft.ui.components.MiniNowPlayingBar
-import app.atemkraft.ui.components.SafetyDialog
-import app.atemkraft.ui.detail.DetailActions
-import app.atemkraft.ui.detail.DetailAdjustInputs
-import app.atemkraft.ui.detail.DetailPersonal
-import app.atemkraft.ui.detail.ExerciseDetailScreen
-import app.atemkraft.ui.detail.LastPractice
 import app.atemkraft.ui.editor.EditorInitial
 import app.atemkraft.ui.editor.EditorUiState
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
@@ -86,31 +25,12 @@ import app.atemkraft.ui.einstellungen.ErinnerungSystem
 import app.atemkraft.ui.einstellungen.SicherungBack
 import app.atemkraft.ui.einstellungen.StimmenBack
 import app.atemkraft.ui.einstellungen.UeberBack
-import app.atemkraft.ui.glossary.GlossaryScreen
-import app.atemkraft.ui.learn.LearnActions
-import app.atemkraft.ui.learn.LearnScreen
-import app.atemkraft.ui.learn.ProgramsScreen
-import app.atemkraft.ui.log.LogbookActions
-import app.atemkraft.ui.log.LogbookScreen
 import app.atemkraft.ui.meins.DailyStatus
 import app.atemkraft.ui.meins.LogbuchInitial
 import app.atemkraft.ui.meins.LogbuchStatus
-import app.atemkraft.ui.navigation.TAB_BAR_GRIP_TAG
-import app.atemkraft.ui.own.OwnActions
-import app.atemkraft.ui.own.OwnCreationsScreen
-import app.atemkraft.ui.own.OwnHistory
-import app.atemkraft.ui.own.OwnPatternsScreen
-import app.atemkraft.ui.own.OwnView
-import app.atemkraft.ui.patterns.PatternEditorState
-import app.atemkraft.ui.settings.BackupPreview
-import app.atemkraft.ui.settings.NoOpSettingsActions
-import app.atemkraft.ui.settings.PatternTransfer
-import app.atemkraft.ui.settings.SettingsScreen
-import app.atemkraft.ui.settings.SettingsUiState
-import app.atemkraft.ui.settings.VoicesScreen
+import app.atemkraft.ui.raum.SafetyAsk
 import app.atemkraft.ui.tafel.ResetNote
 import app.atemkraft.ui.tafel.TafelSheets
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -119,15 +39,14 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.DayOfWeek
 import kotlin.math.roundToInt
 
 /**
  * Alle Screens durch die Gates des [ScreenshotHarness] (Wortbruch, Abschneiden, Tippflächen) auf
  * der Breiten-Matrix ([TestMatrix.WIDTH_CONFIGS]): 360 dp bei Schrift 1,0 und 2,0, der
- * ungünstigste Fall für Wortbruch und Abschneiden. Seltene und teure Bilder (Detailseiten,
- * Sicherheitsdialog, Vorlagen-Sheet, Querformat) nur bei 2,0 ([worstCase]). Die höhenabhängigen
- * Gates des Muster-Editors laufen in [DeviceFitTest].
+ * ungünstigste Fall für Wortbruch und Abschneiden. Seltene und teure Bilder (die Tafel jeder Übung,
+ * die Sicherheitsfrage jeder Übung mit Hinweisen, 412 dp breit, Querformat) nur bei 2,0 ([worstCase]).
+ * „Stille einrichten“ in Gerätehöhe prüft [DeviceFitTest], die Referenzbilder [RaumMatrixTest].
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -140,9 +59,6 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}_fs{1}")
         fun params(): List<Array<Any>> = TestMatrix.WIDTH_CONFIGS.map { (d, fs) -> arrayOf<Any>(d, fs) }
 
-        /** Laufende Kurven-Vorschau: 4,5 s nach Play, mitten in „Halten voll“ von 4·1·6. */
-        private const val PREVIEW_AT_MS = 4_500L
-
         /** Vorschau v3 im Editor (RN-27): 6 s im Atemzug 4 · 12 · 8, mitten in „Halten voll“. */
         private const val PREVIEW_AT_S = 6f
 
@@ -154,347 +70,25 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
         /** Etwas mehr als die 5 s bis Ruhe-Ansicht bzw. „Beim Atmen dunkel“ (`AtemMotion.FlowIdle`). */
         private const val IDLE_FLOW_MS = 6_000L
-
-        /** „Mehr: …“: So nah (dp) unter der Oberkante der Liste steht der Familienkopf nach dem Sprung. */
-        private const val JUMP_TOLERANCE_DP = 120
     }
 
     private val worstCase get() = fontScale == TestMatrix.MAX_FONT_SCALE
 
-    /** 4-7-8 mit gespeicherter Anpassung ([DetailPage]): Runden, alle drei Phasen, Reset am Start. */
-    private val fourSevenEight get() = BuiltInExercises.all.first { it.id == "4-7-8" }
-
     private val app get() = RuntimeEnvironment.getApplication()
 
     /**
-     * Die vier Tabs: Atmen als Liste, mit zwei Filtern (eine Zeile, [filterRow]), mit dem Anlass mit
-     * den meisten Übungen gewählt (samt Verweis auf seinen Bereich), mit diesem Bereich gewählt, mit Suchtreffern und mit einem reinen
-     * Bereichstreffer – dabei misst [chipLayout], dass kein Anlass-Chip verrutscht, und [chipRows],
-     * dass es genau zwei Zeilen sind; „Eigene“ mit
-     * Verlauf (Beispieleinträge), „Tut mir gut“ und vier Mustern (eines mit langem Namen) und leer;
-     * Meditation mit offener Feinwahl auf 12 min (scrollt bis 1,3 nicht, LAYOUT-08; „Klang & Stimme“
-     * mit offenem Blatt: [meditationSoundSheet]).
+     * Geparkte Lese-Seiten von 2.11 (Eigentümer-Frage Q1, Phase 5): Atemlehre mit aufgeklappten Köpfen (samt den
+     * fünf vāyus) und der Karte „Feuer“, Pranayama mit allen Karten aufgeklappt. In keinem Build erreichbar; sie
+     * laufen durch die Gates, solange es sie gibt.
      */
     @Test
-    fun tabs() {
-        var chips: List<String>? = null
-        val sameChips = {
-            val now = chipLayout()
-            val first = chips ?: now.also { chips = it }
-            assertEquals("Anlass-Chips verrutscht (Größe oder Zeile geändert)", first, now)
-            (now + chipRows()).map { "${device.name}\tfs${(fontScale * 100).toInt()}\tCHIP\t$it" }
-        }
-        snap("01_atmen", measure = sameChips) { BreatheTab() }
-        // Erster Start: Willkommenskarte über dem Block (Nutzer 2026-10-24).
-        snap("01_atmen_willkommen", measure = sameChips) { BreatheTab(welcome = true) }
-        // Zwei Filter gewählt (MUSTER-12): Familien ohne Treffer fallen weg, die Reihe bleibt eine Zeile.
-        snap("01_atmen_filter", prepare = {
-            compose.onNodeWithText(app.getString(R.string.filter_short, ExerciseFilters.SHORT_MAX_MINUTES)).performClick()
-            compose.onNodeWithText(app.getString(R.string.filter_no_hold)).performClick()
-        }, measure = { sameChips() + filterRow() }) { BreatheTab() }
-        val widest = Situations.all.maxBy { it.exerciseIds.size }
-        snap("01_atmen_anlass_offen", prepare = { compose.onNodeWithText(widest.shortLabel).performClick() }, measure = sameChips) { BreatheTab() }
-        snap("01_atmen_suche_treffer", prepare = {
-            compose.onNode(hasSetTextAction()).performTextInput("Angst vor der Prüfung")
-        }, measure = sameChips) { BreatheTab() }
-        // Ohne Treffer: „Nichts gefunden“, „Alle zeigen“ und der Satz, was die Suche kennt.
-        snap("01_atmen_suche_leer", prepare = {
-            compose.onNode(hasSetTextAction()).performTextInput("Kopfschmerzen")
-        }, measure = sameChips) { BreatheTab() }
-        // „Mehr: … ›“ unter dem Anlass: wieder die ganze Liste, an die Familie gesprungen (kein Zustand
-        // „Bereich“ mehr, Konzept 2026-11-25 A5); ihr Kopf klebt oben. In Gerätehöhe, sonst gäbe es nichts zu springen.
-        snap("01_atmen_mehr", tab = Tab.ATMEN, screen = true, prepare = {
-            compose.onNodeWithText(widest.shortLabel).performClick()
-            val more = hasText(app.getString(R.string.situations_area_link, ""), substring = true)
-            val list = compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            list.performScrollToNode(more)
-            val family = compose.onNode(more).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString().substringAfter(": ")
-            compose.onNode(more).performClick()
-            compose.waitForIdle()
-            // Wieder die ganze Liste, und ihr Kopf der Familie steht oben (Original oder klebende Kopie).
-            assertEquals(0, compose.onAllNodesWithText(app.getString(R.string.home_results)).fetchSemanticsNodes().size)
-            val top = list.fetchSemanticsNode().boundsInRoot.top
-            val heads = compose.onAllNodesWithText(family, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.top - top }
-            assertTrue("„Mehr: $family“ springt nicht zur Familie: $heads", heads.any { it >= -1f && it < JUMP_TOLERANCE_DP * compose.density.density })
-        }) { BreatheTab() }
-        // Wiederkommen in Gerätehöhe mit Tab-Leiste (SEITE-02): Steht die erste Übungskarte ganz im Bild?
-        snap("01_atmen_weiter", tab = Tab.ATMEN, screen = true, measure = { firstCard("01_atmen_weiter", "Resonanz-Atmung") }) { BreatheTab(resume = true) }
-        // Reiner Bereichstreffer: „aktivieren“ trifft nur „Aktivieren“, samt ⚠-Zeile.
-        snap("01_atmen_suche_bereich", prepare = {
-            compose.onNode(hasSetTextAction()).performTextInput("aktivieren")
-        }, measure = sameChips) { BreatheTab() }
-        snap("13_eigene", tab = Tab.EIGENE) { OwnTab() }
-        // Gerätehöhe mit Tab-Leiste (SEITE-02): Steht die erste Sammlungskarte ganz im Bild?
-        snap("13_eigene_erste_karte", tab = Tab.EIGENE, screen = true, measure = { firstCard("13_eigene_erste_karte", saved.first().exercise.name) }) { OwnTab() }
-        // Zu den Sammlungen gescrollt, „Tut mir gut“ gewählt: Umschalter, Karteikarten mit ◉, „1 / 2“ und
-        // „Alle 2 ›“ (Gates TIPPFLAECHE, WORTBRUCH); in Gerätehöhe liegen sie sonst außerhalb.
-        snap("13_eigene_tut_mir_gut", tab = Tab.EIGENE, prepare = {
-            // Die Liste, nicht der Pager darin (der scrollt auch, aber seitlich).
-            compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-                .performScrollToNode(hasText(app.getString(R.string.own_all_count, 2)))
-        }) {
-            OwnPatternsScreen(
-                savedPatterns = saved,
-                actions = OwnActions(onNewPattern = {}, onSelect = {}, onDeletePattern = {}, onOpenSettings = {}),
-                favorites = BuiltInExercises.all.sortedByDescending { it.name.length }.take(2),
-                history = OwnHistory(entries = logEntries()),
-                view = OwnView(collection = OwnCollection.FAVORITES),
-                today = DAY,
-            )
-        }
-        // Alle Kreationen als Liste: „Muster gestalten ›“ oben, Zeilen mit Mini-Kurve, Stift und Mülleimer.
-        snap("13_eigene_kreationen_alle") {
-            OwnCreationsScreen(patterns = saved, onBack = {}, onSelect = {}, onEdit = {}, onDelete = {}, onNewPattern = {})
-        }
-        // Leer: Verlauf mit dem Satz und „Erste Übung: … ›“; beide Sammlungen leer, also „Tut mir gut“ vorn mit dem Satz zu ◉.
-        snap("13_eigene_leer", tab = Tab.EIGENE) {
-            OwnPatternsScreen(
-                savedPatterns = emptyList(),
-                actions = OwnActions(onNewPattern = {}, onSelect = {}, onDeletePattern = {}, onOpenSettings = {}),
-                history = OwnHistory(first = BuiltInExercises.all.first { it.id == "resonanz" }),
-                today = DAY,
-            )
-        }
-        // Leer und „Eigene Kreationen“ gewählt: Der Reiter schaltet um, „+ Neu“ ist erreichbar (SB-01, F-02).
-        snap("13_eigene_leer_kreationen", tab = Tab.EIGENE, prepare = {
-            compose.onNodeWithText(app.getString(R.string.own_creations)).performClick()
-            compose.waitForIdle()
-            compose.onNodeWithContentDescription(app.getString(R.string.own_new_pattern)).assertExists()
-        }) {
-            OwnPatternsScreen(
-                savedPatterns = emptyList(),
-                actions = OwnActions(onNewPattern = {}, onSelect = {}, onDeletePattern = {}, onOpenSettings = {}),
-                history = OwnHistory(first = BuiltInExercises.all.first { it.id == "resonanz" }),
-                today = DAY,
-            )
-        }
-        snap("03_meditation_fein", tab = Tab.MEDITATION, noScroll = true, measure = { meditationRing("03_meditation_fein") }, prepare = {
-            // Die Mitte ist klickbar und meldet ihren Zustand als „Feinwahl aus“.
-            val closed = app.getString(R.string.meditation_dial_fine_off)
-            compose.onNode(
-                SemanticsMatcher("Mitte des Zeitrings") { node ->
-                    node.config.getOrNull(SemanticsActions.OnClick) != null &&
-                        node.config.getOrNull(SemanticsProperties.StateDescription) == closed
-                },
-            ).performClick()
-        }) { MeditationTab(MeditationConfig(minutes = 12)) }
-    }
-
-    /**
-     * Lage und Größe jedes Anlass-Chips relativ zu seiner Reihe ([CHOICE_CHIPS_TAG]), in dp: Sie
-     * sind in jedem Zustand gleich (markiert, blass, nichts), sonst verrutschten die Chips.
-     */
-    private fun chipLayout(): List<String> {
-        val row = compose.onNodeWithTag(CHOICE_CHIPS_TAG, useUnmergedTree = true).fetchSemanticsNode()
-        val density = compose.density.density
-        fun dp(px: Float) = (px / density).roundToInt()
-        return row.children.map { chip ->
-            val x = chip.positionInRoot.x - row.positionInRoot.x
-            val y = chip.positionInRoot.y - row.positionInRoot.y
-            val name = chip.children.firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() } ?: "?"
-            "$name\t${dp(x)},${dp(y)}\t${dp(chip.size.width.toFloat())} × ${dp(chip.size.height.toFloat())} dp"
-        }
-    }
-
-    /**
-     * MUSTER-09: Die Anlass-Chips stehen immer in genau zwei Zeilen; auf 360 dp bei Schrift 1,0
-     * passen sie, ohne zu scrollen, sonst scrollen beide Zeilen gemeinsam (Nutzer 2026-10-23); die
-     * Fokusfolge bleibt die der Daten. Ergebnis: Zeilen und Scroll-Weg in dp.
-     */
-    private fun chipRows(): String {
-        val row = compose.onNodeWithTag(CHOICE_CHIPS_TAG, useUnmergedTree = true).fetchSemanticsNode()
-        val lines = row.children.map { it.positionInRoot.y.roundToInt() }.distinct().size
-        val scroller = generateSequence(row.parent) { it.parent }.first { SemanticsProperties.HorizontalScrollAxisRange in it.config }
-        val scroll = (scroller.config[SemanticsProperties.HorizontalScrollAxisRange].maxValue() / compose.density.density).roundToInt()
-        assertEquals("Anlass-Chips nicht in genau zwei Zeilen (MUSTER-09)", 2, lines)
-        // Platzierfolge = Tastatur-Fokusfolge: auch im Scrollfall (abwechselnd) die der Daten.
-        val order = row.children.map { chip -> chip.children.firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() } }
-        assertEquals("Anlass-Chips nicht in Datenreihenfolge platziert (Fokusfolge, MUSTER-09)", Situations.all.map { it.shortLabel }, order)
-        if (fontScale == 1f) assertEquals("Anlass-Chips scrollen bei Schrift 1,0 auf ${device.widthDp} dp (MUSTER-09)", 0, scroll)
-        return "$lines Zeilen, Scroll-Weg $scroll dp"
-    }
-
-    /** MUSTER-12: Die Filterreihe ([FILTER_CHIPS_TAG]) steht immer in einer Zeile. Ergebnis: Scroll-Weg in dp. */
-    private fun filterRow(): List<String> {
-        val row = compose.onNodeWithTag(FILTER_CHIPS_TAG, useUnmergedTree = true).fetchSemanticsNode()
-        val lines = row.children.map { it.positionInRoot.y.roundToInt() }.distinct().size
-        assertEquals("Filterreihe nicht in einer Zeile (MUSTER-12)", 1, lines)
-        val scroller = generateSequence(row.parent) { it.parent }.first { SemanticsProperties.HorizontalScrollAxisRange in it.config }
-        val scroll = (scroller.config[SemanticsProperties.HorizontalScrollAxisRange].maxValue() / compose.density.density).roundToInt()
-        return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tFILTER\t1 Zeile, Scroll-Weg $scroll dp")
-    }
-
-    /**
-     * Weitergeführte Seiten: Logbuch mit allen Gruppen; Einstellungen mit allen längsten Varianten
-     * (Hinweis nach zurückgesetzten Einstellungen, „Keine Stimme gewählt“, Stimmen-Katalog offen
-     * samt Quelle, „Beim Handywechsel?“ offen, längste Daten-Rückmeldungen, leeres Logbuch);
-     * Glossar; Über mit Lizenzen; Atemlehre mit aufgeklappten Köpfen (samt den fünf vāyus) und der Karte „Feuer“;
-     * Tab „Lernen“ mit vier Kapiteln, die Programme als eigene Seite und Pranayama mit allen Karten
-     * aufgeklappt;
-     * Mini-Leiste mit längstem Namen und längstem Phasenwort.
-     */
-    @Test
-    fun pages() {
-        snap("04_logbuch") { Logbook() }
-        snap("05_einstellungen_daten", prepare = {
-            // Beide Anzeige-Karten aufgeklappt, damit die Gates jeden Schalter sehen.
-            compose.onAllNodesWithText(app.getString(R.string.settings_display_more)).fetchSemanticsNodes().indices.forEach {
-                compose.onAllNodesWithText(app.getString(R.string.settings_display_more))[it].performClick()
-            }
-            compose.onNodeWithText(app.getString(R.string.settings_data_transfer_more)).performClick()
-        }) { Settings() }
-        // Seite „Stimmen“: eine Stimme geladen, die übrigen zum Laden (längste Zeilen).
-        snap("05_stimmen") { VoicesScreen(state = settingsState(ReminderSettings()), actions = NoOpSettingsActions, onBack = {}) }
-        // Erinnerung an: Uhrzeit (breiteste Ziffern) und alle Wochentage als Chips, einer abgewählt.
-        snap("05_einstellungen_erinnerung") {
-            Settings(ReminderSettings(enabled = true, minuteOfDay = 20 * 60 + 45, days = DayOfWeek.entries.toSet() - DayOfWeek.SUNDAY))
-        }
-        snap("06_glossar") { GlossaryScreen(onBack = {}) }
-        snap("07_ueber_lizenzen") { AboutScreen(onBack = {}, licensesExpanded = true) }
+    fun parked() {
         snap("12_atemlehre_offen", prepare = {
             listOf(R.string.atemlehre_vayus, R.string.atemlehre_rules, R.string.atemlehre_influences, R.string.atemlehre_sources).forEach {
                 compose.onNodeWithText(app.getString(it).withoutMarks()).performClick()
             }
         }) { AtemlehreScreen(onBack = {}, onOpenExercise = {}, focus = "feuer") }
-        snap("15_lernen", tab = Tab.LERNEN) {
-            LearnScreen(LearnActions({}, {}, {}, {}, {}))
-        }
-        snap("17_programme") {
-            ProgramsScreen(programs = BuiltInExercises.all.filter { !it.guided }, onBack = {}, onOpenExercise = {}, markedIds = setOf("buteyko"))
-        }
         snap("16_pranayama_offen") { PranayamaScreen(onBack = {}, onOpenExercise = {}, expanded = true) }
-        snap("18_yogalehre_offen") { YogaLehreScreen(onBack = {}, onOpenExercise = {}, focus = "feuer", expanded = true) }
-        snap("06_glossar_offen") { GlossaryScreen(onBack = {}, expanded = true) }
-        snap("11_mini_leiste", heightDp = 160) {
-            val longestPhase = listOf(R.string.phase_inhale, R.string.phase_exhale, R.string.phase_hold_full, R.string.session_paused)
-                .map(app::getString)
-                .maxBy { it.length }
-            MiniNowPlayingBar(title = BuiltInExercises.all.maxBy { it.name.length }.name, statusText = longestPhase, onClick = {})
-        }
-    }
-
-    @Composable
-    private fun Logbook() {
-        // Atemübungen antippbar wie in der App, die Meditation nicht.
-        LogbookScreen(
-            entries = logEntries(),
-            onBack = {},
-            today = DAY,
-            // Serie angeschaltet (ab Werk aus): die längste Kopfzeile der Statistik bleibt geprüft.
-            showStreak = true,
-            actions = LogbookActions(canOpen = { id -> BuiltInExercises.all.any { it.id == id } }, onSetFeeling = { _, _ -> }, onDeleteEntry = {}),
-        )
-    }
-
-    private fun settingsState(reminder: ReminderSettings) = SettingsUiState(
-        reminder = reminder,
-        soundMode = SoundMode.entries.first(),
-        transition = TransitionEmphasis.entries.first(),
-        volume = ToneVolume.entries.first(),
-        haptics = true,
-        showSafetyWarning = true,
-        gongLong = false,
-        voiceStates = VoiceCatalog.all.mapIndexed { i, v -> v.id to if (i == 0) VoiceDownloadState.Downloaded else VoiceDownloadState.NotDownloaded }.toMap(),
-        activeVoiceId = null,
-        piperEngineReady = true,
-        settingsResetPending = true,
-        logCount = 0,
-    )
-
-    @Composable
-    private fun Settings(reminder: ReminderSettings = ReminderSettings()) {
-        SettingsScreen(
-            state = settingsState(reminder),
-            actions = NoOpSettingsActions,
-            onOpenAbout = {},
-            onBack = {},
-            transfer = PatternTransfer(
-                exportLabel = stringResource(R.string.data_export_done),
-                importLabel = pluralStringResource(R.plurals.data_import_done, 120, 120, 380),
-                note = stringResource(R.string.data_import_not_backup),
-                // Vorschau einer gelesenen Sicherung mit allen Teilen und „Einstellungen ersetzen“.
-                preview = BackupPreview(patterns = 120, logbook = 4_000, marked = 12, hasSettings = true),
-                withSettings = true,
-            ),
-        )
-    }
-
-    /**
-     * Muster-Editor in Listenhöhe: Vorlage „Viloma I“ (sieben Phasen), zweite Phase gewählt,
-     * „Ablauf“ und „Aus der Yoga-Lehre“ aufgeklappt; dann laufende Vorschau (Uhr fest, Punkt in
-     * „Halten voll“) mit Phase und Restsekunden in den Werten über der Kurve.
-     */
-    @Test
-    fun patternEditor() {
-        snap("14_muster_editor_auswahl", prepare = {
-            compose.onNodeWithText(app.getString(R.string.pattern_editor_sequence)).performClick()
-            compose.onNodeWithText(app.getString(R.string.detail_lore)).performClick()
-        }) {
-            Editor { PatternEditorState.new(it, template("Viloma I")).apply { select(1) } }
-        }
-        snap("14_muster_editor_vorschau", prepare = {
-            // Uhr erst anhalten, dann den Klick direkt auslösen: Die Vorschau läuft endlos.
-            compose.waitForIdle()
-            compose.mainClock.autoAdvance = false
-            compose.onNodeWithContentDescription(app.getString(R.string.cd_preview_play)).performSemanticsAction(SemanticsActions.OnClick)
-            compose.waitForIdle()
-            compose.mainClock.advanceTimeBy(PREVIEW_AT_MS)
-        }) {
-            Editor { PatternEditorState.new(it, FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.HOLD, 1), FreePhase(FreePhaseType.OUT, 6)))) }
-        }
-    }
-
-    /** Blatt „Muster des Tages“ mit Tagesmuster und „Selbst gestalten“ (Nutzer 2026-10-30): eigenes Fenster, Aufnahme des ganzen Bildschirms. */
-    @Test
-    fun dailyPatternSheet() {
-        snap("01_atmen_tagesmuster_offen", tab = Tab.ATMEN, screen = true, prepare = {
-            compose.onNodeWithContentDescription(app.getString(R.string.home_daily_pattern), substring = true).performClick()
-            compose.waitForIdle()
-            compose.onNodeWithText(app.getString(R.string.home_create_title)).assertExists()
-        }) { BreatheTab() }
-    }
-
-    /**
-     * Gespeichertes Muster des Tages: Der erste Tipp auf ◉ nimmt es nicht heraus, sondern morpht in
-     * den Bestätigungszustand (MUSTER-05, F-03) – vorher löschte er das Muster samt Anpassungen.
-     */
-    @Test
-    fun dailyPatternSheetUnsave() {
-        val changes = mutableListOf<Boolean>()
-        snap("01_atmen_tagesmuster_entfernen", tab = Tab.ATMEN, screen = true, prepare = {
-            compose.onNodeWithContentDescription(app.getString(R.string.home_daily_pattern), substring = true).performClick()
-            compose.waitForIdle()
-            // Mit Fokus fällt die Bestätigung nicht nach 4 s zurück (Tastatur, D-Pad) – sonst liefe die Uhr des Tests sie ab.
-            val mark = compose.onNodeWithContentDescription(app.getString(R.string.cd_pattern_save))
-            mark.performSemanticsAction(SemanticsActions.RequestFocus)
-            mark.performSemanticsAction(SemanticsActions.OnClick)
-            compose.waitForIdle()
-            compose.onNodeWithContentDescription(app.getString(R.string.cd_delete_confirm, PatternTexts.savedDailyName(daily.spec))).assertExists()
-            assertTrue("Der erste Tipp darf nichts herausnehmen", changes.isEmpty())
-        }) { BreatheTab(dailySaved = true, onDailySavedChange = { changes += it }) }
-    }
-
-    /**
-     * „Klang & Stimme“ als offenes Blatt über dem Tab (MUSTER-11): ∞ mit Gong alle 15 min, die
-     * längste Wahl. Eigenes Fenster wie das Startpunkt-Sheet, also Aufnahme des ganzen Bildschirms.
-     */
-    @Test
-    fun meditationSoundSheet() {
-        snap("03_meditation_klang_offen", tab = Tab.MEDITATION, screen = true, prepare = {
-            // TalkBack liest die Einstellzeile der Startleiste als eine Schaltfläche: Gong, Stimme, Ablauf –
-            // Kommas statt Punkt (S5, 2026-11-26). Knapp in der Höhe nennt die Ansage dasselbe.
-            val spoken = listOf(
-                "Gong " + app.getString(R.string.meditation_interval_minutes, 15),
-                app.getString(R.string.meditation_voice_off),
-                app.getString(R.string.meditation_flow_direct),
-            ).joinToString(", ")
-            compose.onNodeWithContentDescription(spoken, substring = true)
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-                .performClick()
-            compose.waitForIdle()
-            // Das Blatt ist offen: die Anleitung steht darin.
-            compose.onNodeWithText(app.getString(R.string.meditation_guide_label)).assertExists()
-        }) { MeditationTab(MeditationConfig(mode = MeditationMode.FREE, gongEveryMin = 15), gongIntervalMin = 15) }
     }
 
     /**
@@ -923,6 +517,31 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
+     * Die Tafel jeder eingebauten Übung als hohes Bild, bei Schrift 2,0: So laufen alle Texte der Übungen (Mechanik,
+     * Hinweise, Lehre, Studienlage) durch die Gates. Löst die Detailseiten jeder Übung von 2.11 (`08_detail_*`) ab
+     * (Phase 5, P5-4); die Muster-Tafel steht in [v3Tafel].
+     */
+    @Test
+    fun v3TafelAlle() {
+        assumeTrue(worstCase)
+        BuiltInExercises.all.forEach { exercise -> snap("v3_tafel_alle_${exercise.id}") { V3TafelScene(V3Tafel.state(exercise.id)) } }
+    }
+
+    /**
+     * Sicherheitsfrage (MUSTER-06) vor jeder Übung mit Hinweisen (`caution`), bei Schrift 2,0: eigenes Fenster in
+     * Gerätegröße ([setUp]), Aufnahme des ganzen Bildschirms; bei großer Schrift scrollen die Hinweise, statt still
+     * abzuschneiden. Löst den Sicherheitsdialog von 2.11 (`08_sicherheitsdialog_*`) ab (Phase 5, P5-4).
+     */
+    @Test
+    fun safetyDialogV3Alle() {
+        assumeTrue(worstCase)
+        BuiltInExercises.all.filter { it.caution }.forEach { exercise ->
+            val ask = V3Raum.withQuick.copy(last = V3Raum.option(exercise.id), safety = SafetyAsk(exercise.name, exercise.cautions))
+            snap("v3_sicherheit_${exercise.id}", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3RaumScene(ask) }
+        }
+    }
+
+    /**
      * Wissen, Körper, Yoga-Lehre und Begriffe (Scheibe 6, RN-7, RN-8, RN-8b, RN-10, RN-38, RN-56) als hohes Bild: Wissen
      * aus „Mehr“, der Körper bei Brust & Zwerchfell, Nase & Hals und Bauch (Figur mit Zonen-Knöpfen daneben oder darunter), die Energetik
      * (Kanäle mit Beschriftung beidseits oder untereinander), in Gerätehöhe mit der Mini-Leiste; die Yoga-Lehre ganz offen,
@@ -1189,259 +808,5 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         val visible = (nodes.maxOf { it.boundsInRoot.height } / compose.density.density).roundToInt()
         assertTrue("SEITE-03: $screen zeigt quer nur $visible dp Inhalt (mindestens $MIN_VISIBLE_DP)", visible >= MIN_VISIBLE_DP)
         return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tSICHT\t$screen\t$visible dp")
-    }
-
-    /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */
-    @Test
-    fun patternEditorTemplates() {
-        assumeTrue(worstCase)
-        snap("14_muster_editor_startpunkt_offen", tab = Tab.EIGENE, tabBar = false, screen = true, prepare = {
-            compose.onNodeWithContentDescription(app.getString(R.string.cd_pattern_editor_start, "Box")).performClick()
-            compose.waitForIdle()
-        }) {
-            Editor { PatternEditorState.new(it, template("Box")) }
-        }
-    }
-
-    /**
-     * Jede eingebaute Übung, das Muster des Tages und zwei eigene Muster (langer Name; intensiv mit
-     * Stufen): „Was passiert“ aufgeklappt (Figur, Begriffe als Links), bei Übungen mit Yoga-Lehre in
-     * der Sicht „Lehre“, sonst „Körper“; 4-7-8 mit gespeicherter Anpassung (Reset am Start).
-     */
-    @Test
-    fun details() {
-        assumeTrue(worstCase)
-        val intense = template("Viloma I").let { p -> FreePattern(p.phases.mapIndexed { i, phase -> if (i == 5) phase.copy(seconds = 12) else phase }) }
-        val pages = (BuiltInExercises.all + daily.exercise).map { it.id to it } + listOf(
-            "eigenes_muster" to saved.last().exercise,
-            "eigenes_muster_intensiv" to GeneratedExercises.exerciseFrom(intense, "muster-5", "Stufen mit langem Halten", minutes = 5),
-        )
-        pages.forEach { (name, exercise) ->
-            snap("08_detail_$name", prepare = {
-                // Per Aktion, nicht per Tipp (weiter unten läge der Tipp auf der festen Startleiste); nur
-                // zugeklappt: Der Zustand des Abschnitts bleibt beim Wechsel der Seite im Test stehen.
-                val head = compose.onNodeWithText(app.getString(R.string.detail_what_happens))
-                if (head.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription) == app.getString(R.string.state_collapsed)) {
-                    head.performSemanticsAction(SemanticsActions.OnClick)
-                }
-                compose.waitForIdle()
-                if (exercise.lore != null) {
-                    // Das Segment „Lehre“; SegmentedChoiceRow misst ihre Beschriftungen in ungeplatzten Proben.
-                    val lore = compose.onAllNodes(hasText(app.getString(R.string.detail_view_lore)) and hasClickAction())
-                    lore[lore.fetchSemanticsNodes().indexOfFirst { it.layoutInfo.isPlaced }].performSemanticsAction(SemanticsActions.OnClick)
-                }
-            }) { DetailPage(exercise) }
-        }
-    }
-
-    /**
-     * Blatt „Anpassen“ offen über der Detailseite (MUSTER-11): 4-7-8 mit gespeicherter Anpassung und
-     * aufgeklappten Phasen, die längste Fassung. Die Zeile in der Start-Leiste ist eine Schaltfläche
-     * mit „Anpassen öffnen“, ihr Status in Worten („Anpassen, 6 Runden, danach 10 Minuten Stille,
-     * angepasst“). Eigenes Fenster in Gerätegröße, Aufnahme des ganzen Bildschirms.
-     */
-    @Test
-    fun detailAdjustSheet() {
-        val rounds = app.resources.getQuantityString(R.plurals.detail_meta_rounds, 6, 6)
-        val silence = app.getString(R.string.cd_adjust_status_with_silence, rounds, app.resources.getQuantityString(R.plurals.cd_duration_minutes, 10, 10))
-        val row = listOf(app.getString(R.string.adjust_title), silence, app.getString(R.string.adjust_modified)).joinToString(", ")
-        snap("08_detail_anpassen_offen", heightDp = device.heightDp, screen = true, prepare = {
-            compose.onNodeWithContentDescription(row)
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-                .assert(SemanticsMatcher("onClickLabel") { it.config.getOrNull(SemanticsActions.OnClick)?.label == app.getString(R.string.cd_adjust_open) })
-                .performClick()
-            compose.waitForIdle()
-            compose.onNodeWithText(app.getString(R.string.adjust_intervals)).performClick()
-            compose.waitForIdle()
-            // Das Blatt ist offen und zeigt „Danach Stille“ und die Phasen.
-            compose.onNodeWithText(app.getString(R.string.adjust_silence)).assertExists()
-            compose.onNodeWithText(app.getString(R.string.adjust_exhale)).assertExists()
-        }) { DetailPage(fourSevenEight) }
-    }
-
-    /**
-     * Detailseite in der Tiefe wie in der App ([TabFrame] ohne Tab-Leiste, Gerätehöhe): der Griff
-     * der Tab-Leiste über der Startleiste mit „Anpassen ›“, ab Werk mit offener Tab-Leiste (E4,
-     * 2026-11-25) und nach einem Tipp auf den Griff eingeklappt. `ANATOMIE` prüft, dass seine Tippfläche weder „Anpassen ›“ noch
-     * Start überdeckt.
-     */
-    @Test
-    fun detailDepth() {
-        snap("08_detail_tiefe", tab = Tab.START, tabBar = false, measure = { gripAbove("08_detail_tiefe") }) { DetailPage(fourSevenEight) }
-        snap("08_detail_tiefe_eingeklappt", tab = Tab.START, tabBar = false, prepare = {
-            compose.onNodeWithTag(TAB_BAR_GRIP_TAG).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
-            compose.waitForIdle()
-        }, measure = { gripAbove("08_detail_tiefe_eingeklappt") }) { DetailPage(fourSevenEight) }
-    }
-
-    /** Abstand der Tippfläche des Griffs über „Anpassen ›“ in der Startleiste, nur gemessen (`GRIFF`). */
-    private fun gripAbove(screen: String): List<String> {
-        val grip = compose.onNodeWithTag(TAB_BAR_GRIP_TAG).fetchSemanticsNode()
-        val adjust = compose.onNodeWithContentDescription(app.getString(R.string.adjust_title), substring = true).fetchSemanticsNode()
-        val gap = (adjust.positionInRoot.y - (grip.positionInRoot.y + grip.size.height)) / compose.density.density
-        return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tGRIFF\t$screen\t${gap.roundToInt()} dp über „Anpassen ›“")
-    }
-
-    /**
-     * Sicherheitsdialog (MUSTER-06) für die Übungen mit `caution`: eigenes Fenster in Gerätegröße
-     * ([setUp]), Aufnahme des ganzen Bildschirms; bei großer Schrift scrollt die Hinweisliste,
-     * statt still abzuschneiden.
-     */
-    @Test
-    fun safetyDialog() {
-        assumeTrue(worstCase)
-        BuiltInExercises.all.filter { it.caution }.forEach { exercise ->
-            snap("08_sicherheitsdialog_${exercise.id}", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                SafetyDialog(cautions = exercise.cautions, onConfirm = {}, onDismiss = {})
-            }
-        }
-    }
-
-    /**
-     * Vollbild-Session in Gerätehöhe: Vorbereitung, Einatmen, Viloma-Pause, offenes Halten (Wim Hof),
-     * Pause, Ende mit Bilanz; dann die Meditation in allen Zuständen. Die Session-Zustände kommen
-     * aus den Daten der Übung ([sessionAt]), so wie der BreathSessionController sie setzt; laufend
-     * steht „Danach in die Stille“ (an) neben dem Ton in der Kopfzeile, die nie überläuft.
-     */
-    @Test
-    fun session() {
-        val exercise = BuiltInExercises.all.first { it.id == "4-7-8" }
-        val inhale = sessionAt(exercise, elapsedMs = 1_600) { it.roundIndex == 2 && it.type == PhaseType.INHALE }
-        val states = mapOf(
-            "vorbereitung" to SessionUiState(
-                exerciseName = exercise.name,
-                status = SessionStatus.PREPARING,
-                roundCount = exercise.rounds,
-                countdown = 3,
-                patternHint = exercise.instructionHint,
-            ),
-            "einatmen" to inhale,
-            "viloma_pause" to sessionAt(BuiltInExercises.all.first { it.id == "viloma-ein" }, elapsedMs = 800) { it.type == PhaseType.HOLD_FULL },
-            "warten" to sessionAt(BuiltInExercises.all.first { it.id == "wim-hof" }, elapsedMs = 23_000) { it.roundIndex == 1 && it.duration !is PhaseDuration.Fixed },
-            "pause" to inhale.copy(status = SessionStatus.PAUSED),
-            "ende" to inhale.copy(
-                status = SessionStatus.FINISHED,
-                phaseType = null,
-                remainingMs = 0L,
-                progress = 1f,
-                summary = sessionSummary(exercise.buildTimeline(), exercise.estimatedTotalSeconds() * 1_000L),
-            ),
-        )
-        states.forEach { (name, state) -> snap("09_session_$name", heightDp = device.heightDp) { SessionShot(state) } }
-        // Ende mit Antwortreihe zum Befinden (SEC-LEGAL-04): erstes Mal mit Hinweis und ohne Wahl
-        // (ruhige Reihe, längste Beschriftungen), danach mit gewählter Antwort (aktivierende Reihe).
-        val end = states.getValue("ende")
-        snap("09_session_ende_befinden", heightDp = device.heightDp) {
-            SessionShot(end.copy(feelingOptions = Feeling.CALM_SCALE), FeelingAsk(onAnswer = {}, intro = true))
-        }
-        snap("09_session_ende_befinden_gewaehlt", heightDp = device.heightDp) {
-            SessionShot(end.copy(feelingOptions = Feeling.ACTIVATING_SCALE, feeling = Feeling.MORE_AWAKE), FeelingAsk(onAnswer = {}))
-        }
-        val meditation = mapOf(
-            "vorbereitung" to MeditationUiState(status = MeditationStatus.PREPARING, countdown = 3),
-            "laeuft" to MeditationUiState(status = MeditationStatus.RUNNING, remainingMs = 7 * 60_000L + 12_000L, elapsedMs = 2 * 60_000L + 48_000L),
-            "pause" to MeditationUiState(status = MeditationStatus.PAUSED, remainingMs = 7 * 60_000L + 12_000L, elapsedMs = 2 * 60_000L + 48_000L),
-            "ende" to MeditationUiState(status = MeditationStatus.FINISHED, elapsedMs = 10 * 60_000L),
-        )
-        meditation.forEach { (name, state) -> snap("10_meditation_$name", heightDp = device.heightDp) { MeditationShot(state) } }
-        snap("10_meditation_ende_befinden", heightDp = device.heightDp) {
-            MeditationShot(meditation.getValue("ende").copy(feelingOptions = Feeling.CALM_SCALE, feeling = Feeling.SAME), FeelingAsk(onAnswer = {}, intro = true))
-        }
-    }
-
-    /**
-     * Querformat: Steuerung rechts neben dem Kreis, Breite und Höhe getauscht (Statusleiste
-     * vernachlässigt); die Detailseite mit festem Kopf und fester Start-Leiste samt „Anpassen ›“
-     * wie in der App im Rahmen ([TabFrame] ohne Tab-Leiste, Tiefe): 360 dp hoch abzüglich Status-
-     * und Navigationsleiste, also 288 dp – enger als das A54 quer (384 dp, 312 dp). Gemessen wird
-     * die sichtbare Höhe des scrollenden Inhalts (`SICHT`).
-     */
-    @Test
-    @Config(qualifiers = "w920dp-h8000dp-xhdpi")
-    fun landscape() {
-        assumeTrue(worstCase)
-        val box = BuiltInExercises.all.first { it.id == "box-4-4-4-4" }
-        val state = sessionAt(box, elapsedMs = 1_600) { it.roundIndex == 2 && it.type == PhaseType.INHALE }
-        snap("09_session_quer", heightDp = device.widthDp, widthDp = device.heightDp) { SessionShot(state) }
-        snap("10_meditation_quer", heightDp = device.widthDp, widthDp = device.heightDp) {
-            MeditationShot(MeditationUiState(status = MeditationStatus.RUNNING, remainingMs = 7 * 60_000L + 12_000L, elapsedMs = 2 * 60_000L + 48_000L))
-        }
-        snap(
-            "08_detail_quer",
-            widthDp = device.heightDp,
-            tab = Tab.START,
-            tabBar = false,
-            frameHeightDp = device.widthDp,
-            measure = { detailViewport("08_detail_quer") },
-        ) { DetailPage(fourSevenEight) }
-    }
-
-    /**
-     * Erste Bildschirmhöhe einer Tab-Startseite (Seitenkonzept 2026-11-26, SEITE-02), nur gemessen
-     * (`ERSTE_KARTE`): Unterkante der Karte [card] gegen die Unterkante der Liste über der Tab-Leiste;
-     * liegt die Karte ganz darunter, ist sie nicht einmal komponiert („nicht im Bild“).
-     */
-    private fun firstCard(screen: String, card: String): List<String> {
-        val list = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode().boundsInRoot
-        // Ungeschnittene Lage (positionInRoot + Größe): boundsInRoot schnitte die Karte an der Liste ab
-        // und meldete eine angeschnittene Karte als „ganz“.
-        val node = compose.onAllNodes(hasText(card) and hasClickAction()).fetchSemanticsNodes().firstOrNull()
-        val top = node?.positionInRoot?.y
-        val bottom = node?.let { it.positionInRoot.y + it.size.height }
-        val density = compose.density.density
-        fun dp(px: Float) = (px / density).roundToInt()
-        val verdict = when {
-            top == null || bottom == null || top >= list.bottom -> "nicht im Bild"
-            bottom <= list.bottom + 0.5f -> "ganz, Karte bis ${dp(bottom)} dp"
-            else -> "angeschnitten, Karte bis ${dp(bottom)} dp"
-        }
-        return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tERSTE_KARTE\t$screen\t$verdict\tListe bis ${dp(list.bottom)} dp")
-    }
-
-    /** Sichtbare Höhe des scrollenden Inhalts zwischen festem Kopf und fester Leiste, nur gemessen (`SICHT`). */
-    private fun detailViewport(screen: String): List<String> {
-        val viewport = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode()
-        val visible = (viewport.size.height / compose.density.density).roundToInt()
-        return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tSICHT\t$screen\t$visible dp")
-    }
-
-    /**
-     * Detailseite wie in der App; 4-7-8 mit gespeicherter Anpassung (Dauer, alle drei Phasen, 10 min
-     * Stille gegen die Vorgabe 5 – der längste Status „6 Runden + 10 min Stille · angepasst“), die
-     * anderen mit „Danach Stille“ aus.
-     * Eingebaute Übungen tragen die Markierung, Muster den Stift; gespeicherte Muster dazu ◉, Löschen,
-     * Duplizieren und „Vorherige Fassung wiederherstellen“. Übungen aus dem Logbuch der Szenen zeigen
-     * „Zuletzt geübt: … · danach …“ (die längste Zeile unter den Chips).
-     */
-    @Composable
-    private fun DetailPage(exercise: Exercise) {
-        val builtIn = exercise in BuiltInExercises.all
-        val pattern = exercise.generated && exercise.id != ExerciseIds.DAILY
-        ExerciseDetailScreen(
-            exercise = exercise,
-            requireSafetyConfirm = false,
-            adjustInputs = if (exercise.id == "4-7-8") {
-                DetailAdjustInputs(IntervalOverrides(duration = 6, inhale = 5, hold = 8, exhale = 9, silence = 10), silenceDefault = 5)
-            } else {
-                DetailAdjustInputs(silenceDefault = 0)
-            },
-            actions = DetailActions(
-                onIntervalsChange = {},
-                onIntervalsReset = {},
-                onConfirmedSafety = {},
-                onStart = {},
-                onBack = {},
-                onOpenLore = {},
-                // Gespeicherte Muster tragen ◉ vor Stift und Löschen (drei Aktionen im Kopf).
-                onMarkedChange = if (builtIn || pattern) ({ _: Boolean -> }) else null,
-                onEditPattern = if (builtIn) null else ({}),
-                // Gespeicherte Muster: Löschen im Kopf, Duplizieren und Wiederherstellen am Ende.
-                onDeletePattern = if (pattern) ({}) else null,
-                onDuplicate = if (pattern) ({}) else null,
-                onRestorePrevious = if (pattern) ({}) else null,
-            ),
-            personal = DetailPersonal(marked = builtIn, last = logEntries().firstOrNull { it.exerciseId == exercise.id }?.let { LastPractice("Di 27.10.\u00A0· abends\u00A0· danach ruhiger", "Dienstag, 27. Oktober, abends, danach ruhiger") }),
-        )
     }
 }

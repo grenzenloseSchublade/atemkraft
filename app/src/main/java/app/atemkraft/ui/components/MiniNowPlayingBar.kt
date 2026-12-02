@@ -26,8 +26,8 @@ import app.atemkraft.ui.theme.Sizes
 
 /**
  * Geteilte „Now-Playing“-Leiste über der NavigationBar (Titel + Status + ˄), tippen öffnet die
- * jeweilige Vollbild-Ansicht. App-weit genutzt von Atem-Session ([app.atemkraft.ui.session.MiniSessionBar])
- * und Meditation ([app.atemkraft.ui.meditation.MiniMeditationBar]).
+ * jeweilige Vollbild-Ansicht. Genutzt von der Atem-Session und der Meditation von 2.11; seit deren Seiten
+ * entfallen sind (Phase 5, P5-4), ohne Nutzer – fällt mit dem Designsystem von 2.11 (P5-5).
  *
  * Nichts wird gekürzt (LAYOUT-03): Ein langer Übungsname bricht an Wortgrenzen um, statt auf
  * eine unleserliche Größe zu schrumpfen – die Leiste wird dann höher. Der kurze Status („Läuft ·

@@ -1,0 +1,44 @@
+package app.atemkraft.data
+
+import app.atemkraft.domain.ExerciseIds
+import app.atemkraft.domain.FreePatternTemplates
+import app.atemkraft.domain.GeneratedExercises
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * MUSTER-06, Schlüssel der Bestätigung ([SafetySettings.keyOf]): Eine Bestätigung gilt für die Übung und ihren
+ * Inhalt (Eigentümer 2026-11-07). Übernommen aus dem `PatternEditorSafetyTest` von 2.11, der mit dem alten Editor und
+ * der alten Detailseite entfallen ist (Phase 5, P5-4); den Dialog vor dem Start prüft seither der `RaumNavigationTest`.
+ */
+class SafetySettingsTest {
+
+    /**
+     * Eingebaute Übungen je Id, Muster und Entwürfe je Id und Folge: Ein umgebautes Muster fragt wieder, ein anderer
+     * Entwurf auch; eine alte Bestätigung nur mit der Id verfällt.
+     */
+    @Test
+    fun `Bestätigung gilt nur für die bestätigte Übung mit ihrem Inhalt`() {
+        val wimHof = BuiltInExercises.all.single { it.id == "wim-hof" }
+        val fire = BuiltInExercises.all.single { it.id == "feueratmung" }
+        val safety = SafetySettings(showWarning = false, acknowledgedIds = setOf(SafetySettings.keyOf(wimHof)))
+        assertEquals(wimHof.id, SafetySettings.keyOf(wimHof))
+        assertFalse(safety.requiresConfirm(wimHof))
+        assertTrue(safety.requiresConfirm(fire))
+        // Mit „Sicherheitshinweis immer zeigen“ (Standard an) fragt auch die bestätigte Übung jedes Mal.
+        assertTrue(safety.copy(showWarning = true).requiresConfirm(wimHof))
+
+        val sigh = FreePatternTemplates.all.single { it.label == "4-7-8" }.pattern
+        fun pattern(id: String, holdSeconds: Int) = GeneratedExercises.exerciseFrom(sigh.withSeconds(1, holdSeconds), id, "Lang halten", 5)
+        val saved = pattern(ExerciseIds.saved(7), 12)
+        assertTrue(saved.caution)
+        val confirmed = SafetySettings(showWarning = false, acknowledgedIds = setOf(SafetySettings.keyOf(saved), ExerciseIds.DRAFT))
+        assertFalse(confirmed.requiresConfirm(saved))
+        // Dasselbe Muster, länger gehalten: fragt wieder.
+        assertTrue(confirmed.requiresConfirm(pattern(ExerciseIds.saved(7), 14)))
+        // Ein Entwurf: Die alte Bestätigung nur mit der Id („muster-entwurf“) gilt nicht mehr.
+        assertTrue(confirmed.requiresConfirm(pattern(ExerciseIds.DRAFT, 12)))
+    }
+}

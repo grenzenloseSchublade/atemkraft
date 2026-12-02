@@ -33,27 +33,13 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.test.hasScrollToKeyAction
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import app.atemkraft.R
-import app.atemkraft.data.BuiltInExercises
-import app.atemkraft.domain.MeditationConfig
-import app.atemkraft.domain.PhaseType
 import app.atemkraft.ui.TestMatrix.Device
-import app.atemkraft.ui.detail.DetailActions
-import app.atemkraft.ui.detail.DetailAdjustInputs
-import app.atemkraft.ui.detail.DetailPersonal
-import app.atemkraft.ui.detail.ExerciseDetailScreen
-import app.atemkraft.ui.learn.LearnActions
-import app.atemkraft.ui.learn.LearnScreen
-import app.atemkraft.ui.patterns.PatternEditorState
 import app.atemkraft.ui.theme.DarkBackground
 import app.atemkraft.ui.theme.DarkOnBackground
 import app.atemkraft.ui.theme.NeonCyan
@@ -118,47 +104,22 @@ class StoreScreenshotTest : ScreenshotHarness(STORE, 1f) {
     fun onlyOnRequest() = assumeTrue("Store-Bilder nur mit -PstoreScreenshots", out != null)
 
     /**
-     * Sechs Zustände, die zeigen, was die App ausmacht: laufende Sitzung, Tab „Atmen“, Detailseite
-     * mit Studienlage, Meditation mit Zeitring, Muster-Editor mit Atemkurve, Tab „Lernen“.
+     * Sechs Zustände, die zeigen, was die App ausmacht – seit 3.0 aus dem Atemraum, die Nutzensätze unverändert
+     * (Phase 5, P5-4; neue Store-Bilder und -Texte sind Eigentümer-Frage Q2): laufendes Atmen mit der Form, der
+     * Anlass „Akuter Stress“ in „Alle Übungen“ mit seinen Vorschlägen, die Tafel der Resonanz-Atmung mit
+     * Studienlage, „Stille einrichten“ mit Gong, der Editor mit der Atemkurve und Wissen.
      */
     @Test
     fun phoneScreenshots() {
-        val resonance = BuiltInExercises.all.first { it.id == "resonanz" }
-        var inhales = 0
-        val session = sessionAt(resonance, elapsedMs = 2_000) { it.type == PhaseType.INHALE && ++inhales == 12 }
         // Geschützte Leerzeichen vor dem Gedankenstrich: Keine Zeile beginnt mit „–“ (badBreakAt).
-        shot(1, Caption("Ein Kreis atmet mit dir", "A circle breathes with you")) { SessionShot(session) }
-        // Anlass „Schlafen“ (Vor dem Einschlafen) gewählt, Liste bis zum Block „Wie fühlst du dich?“ gescrollt.
-        shot(2, Caption("Sag, wie es dir geht\u00A0– die App schlägt vor", "Say how you feel\u00A0– the app suggests an exercise"), tab = Tab.ATMEN, prepare = {
-            compose.onNode(hasScrollToKeyAction()).performScrollToKey("feeling")
-            compose.onNodeWithText("Schlafen").performClick()
-        }) { BreatheTab() }
-        shot(3, Caption("Zu jeder Übung die Studienlage", "The state of research for every exercise")) {
-            WithStatusBar {
-                ExerciseDetailScreen(
-                    exercise = resonance,
-                    requireSafetyConfirm = false,
-                    adjustInputs = DetailAdjustInputs(),
-                    actions = DetailActions(
-                        onIntervalsChange = {},
-                        onIntervalsReset = {},
-                        onConfirmedSafety = {},
-                        onStart = {},
-                        onBack = {},
-                        onOpenLore = {},
-                        onMarkedChange = {},
-                    ),
-                    personal = DetailPersonal(marked = true),
-                )
-            }
+        shot(1, Caption("Ein Kreis atmet mit dir", "A circle breathes with you")) { V3FlowScene(V3Raum.breathing) }
+        shot(2, Caption("Sag, wie es dir geht\u00A0– die App schlägt vor", "Say how you feel\u00A0– the app suggests an exercise")) {
+            V3UebungenScene(V3Uebungen.stress)
         }
-        shot(4, Caption("Stille Meditation mit Gong", "Silent meditation with a gong"), tab = Tab.MEDITATION) { MeditationTab(MeditationConfig(minutes = 10)) }
-        shot(5, Caption("Eigene Muster an der Kurve formen", "Shape your own patterns on the curve"), tab = Tab.EIGENE, tabBar = false) {
-            Editor { PatternEditorState.forEdit(it, 5L, template("Viloma I"), 5, "Stufen am Abend").apply { select(1) } }
-        }
-        shot(6, Caption("Yoga-Lehre und Wissen, offline", "Yoga teachings and background, offline"), tab = Tab.LERNEN) {
-            LearnScreen(LearnActions({}, {}, {}, {}, {}))
-        }
+        shot(3, Caption("Zu jeder Übung die Studienlage", "The state of research for every exercise")) { V3TafelScene(V3Tafel.resonanz) }
+        shot(4, Caption("Stille Meditation mit Gong", "Silent meditation with a gong")) { V3StilleScene(V3Stille.chosen) }
+        shot(5, Caption("Eigene Muster an der Kurve formen", "Shape your own patterns on the curve")) { V3EditorScene(V3Editor.editing, plate = true) }
+        shot(6, Caption("Yoga-Lehre und Wissen, offline", "Yoga teachings and background, offline")) { V3WissenScene() }
     }
 
     /**
@@ -189,12 +150,12 @@ class StoreScreenshotTest : ScreenshotHarness(STORE, 1f) {
     }
 
     /**
-     * Ein Screenshot: erst der Bildschirm in Gerätehöhe ([tab] wie in der App mit Status-, Tab- und
-     * Systemleiste), dann je Sprache das fertige Bild mit [caption] darüber ([CaptionedShot]).
+     * Ein Screenshot: erst der Bildschirm in Gerätehöhe unter der Statusleiste ([WithStatusBar]), dann je Sprache das
+     * fertige Bild mit [caption] darüber ([CaptionedShot]).
      */
-    private fun shot(n: Int, caption: Caption, tab: Tab? = null, tabBar: Boolean = true, prepare: () -> Unit = {}, content: @Composable () -> Unit) {
+    private fun shot(n: Int, caption: Caption, prepare: () -> Unit = {}, content: @Composable () -> Unit) {
         var screen: ImageBitmap? = null
-        snap("store_$n", heightDp = device.heightDp, tab = tab, tabBar = tabBar, prepare = prepare, export = { screen = crop(it) }, content = content)
+        snap("store_$n", heightDp = device.heightDp, prepare = prepare, export = { screen = crop(it) }) { WithStatusBar(content) }
         val shown = checkNotNull(screen)
         LOCALES.forEach { locale ->
             snap("store_${n}_$locale", heightDp = device.heightDp, export = { write(crop(it).asAndroidBitmap(), "phoneScreenshots/$n.png", listOf(locale)) }) {
@@ -254,7 +215,7 @@ class StoreScreenshotTest : ScreenshotHarness(STORE, 1f) {
         }
     }
 
-    /** Seiten der Tiefe liegen in der App unter der Statusleiste. */
+    /** Die Seiten liegen in der App unter der Statusleiste. */
     @Composable
     private fun WithStatusBar(content: @Composable () -> Unit) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

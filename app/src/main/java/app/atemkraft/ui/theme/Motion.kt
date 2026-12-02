@@ -28,9 +28,6 @@ object Motion {
     /** Push-Ziele (Detail, Einstellungen, …): Hinein-/Hinausgleiten samt Blende. */
     val NavPush = 300
 
-    /** Tab-Wechsel: nur dezentes Überblenden, kein Gleiten. */
-    val NavTab = 180
-
     /**
      * Ruhe-Ansicht der Atem-Session: Bedienelemente blenden sanft aus und ein (`HideableSlot`).
      * Bewusst langsamer als neue UI-Bewegung (MOTION-04): Das Ausblenden soll nicht auffallen.
@@ -87,9 +84,6 @@ object Motion {
 
     /** vāyu-Bild: ein Pulsieren der gewählten Fläche, hin und zurück. */
     val VayuPulse = 2600
-
-    /** Figur „Ein Atemzug“ im Tab Lernen: ein ganzer Atemzug (5 s ein, 5 s aus, Resonanz-Atmung). */
-    val LearnBreath = 10_000
 
     /**
      * Auf- und Zuklappen: Höhe bzw. Breite von Expandern und Abschnitten

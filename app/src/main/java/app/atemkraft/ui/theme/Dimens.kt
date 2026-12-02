@@ -63,13 +63,6 @@ object Dimens {
     val GapHairline = 2.dp
 
     /**
-     * Mindestkante des Dauer-Reglers im Meditations-Tab (Zeitring). Kleiner wird er nie – reicht
-     * der Platz nicht, scrollt die Seite als Notlösung. Bei großer Schrift liegt die Mindestkante
-     * höher (`timeDialMinSide`), damit Zahl und Einheit innerhalb der Spur bleiben.
-     */
-    val DurationPickerMin = 200.dp
-
-    /**
      * Höchstbreite der Inhalte auf Tablets und Foldables (600, `MainActivity`): Sie stehen mittig,
      * die Ränder zeigen den Fenstergrund – Zeilen bleiben lesbar lang.
      */

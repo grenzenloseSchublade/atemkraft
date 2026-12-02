@@ -107,12 +107,6 @@ object Sizes {
      */
     val IconSmall = 16.dp
 
-    /** Inline-Fortschrittskreis neben einer Zeile (20). */
-    val ProgressInline = 20.dp
-
-    /** Strichstärke des Inline-Fortschrittskreises ([ProgressInline]) (2). */
-    val ProgressStroke = 2.dp
-
     /**
      * Tagespunkt der Kalenderwoche (`WeekCalendar`, 24): im Tab „Eigene“ unter „Verlauf“ und auf der
      * Logbuch-Seite dieselbe Größe – eine Komponente, ein Maß (Nutzer 2026-10-30: größer, lebendiger).
@@ -175,9 +169,6 @@ object Sizes {
     /** Sichtbarer Griff an einem Phasenende (18); die Tippfläche ist [Dimens.MinTouchTarget]. */
     val CurveHandle = 18.dp
 
-    /** Griff der gewählten Phase, etwas größer als [CurveHandle] (22). */
-    val CurveHandleSelected = 22.dp
-
     /** Mindestabstand zweier Zahlen an der Zeitleiste; danach richtet sich ihr Schritt (30, Schwelle der Vorlage). */
     val CurveLabelMinSpacing = 30.dp
 
@@ -186,12 +177,6 @@ object Sizes {
 
     /** Strich von Ein- und Ausatmen (4). */
     val CurveStroke = 4.dp
-
-    /** Strich der gewählten Phase, dicker als [CurveStroke] (6). */
-    val CurveStrokeSelected = 6.dp
-
-    /** Strich der gestrichelten Halten-Phasen und Ring der Griffe (3, Raster-Ausnahme). */
-    val CurveHoldStroke = 3.dp
 
     /** Strichlänge der Halten-Phasen (6; die Lücke ist 5/6 davon, wie in der Vorlage). */
     val CurveDash = 6.dp
@@ -223,9 +208,6 @@ object Sizes {
      */
     val RhythmCurveHeight = 56.dp
 
-    /** Höhe der Figur „Ein Atemzug“ in „Was passiert“ auf der Detailseite (BreathFigure). */
-    val BreathFigureDetail = 176.dp
-
     /** Strich der Rhythmuskurve und der Mini-Kurven (2), halb so stark wie die Kurve des Editors ([CurveStroke]). */
     val RhythmCurveStroke = 2.dp
 
@@ -234,10 +216,4 @@ object Sizes {
 
     /** Höchstbreite des vāyu-Bilds der Atemlehre (280, ein Fünftel unter der Breite der Vorlage); schmaler skaliert es mit. */
     val VayuFigureMaxWidth = 280.dp
-
-    /**
-     * Breite der Figur „Ein Atemzug“ im Tab Lernen (200): ab hier liegen die 48-dp-Tippflächen der
-     * Körperpunkte (Zwerchfell, Herz) nebeneinander statt übereinander.
-     */
-    val LearnFigureWidth = 200.dp
 }

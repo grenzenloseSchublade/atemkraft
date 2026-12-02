@@ -1,32 +1,16 @@
 package app.atemkraft.ui.screenshots
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.InfiniteAnimationPolicy
 import androidx.compose.ui.platform.testTag
@@ -39,56 +23,22 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
-import app.atemkraft.R
-import app.atemkraft.data.SavedPattern
-import app.atemkraft.domain.FreePattern
-import app.atemkraft.domain.FreePatternTemplates
-import app.atemkraft.domain.FreePhase
-import app.atemkraft.domain.FreePhaseType
-import app.atemkraft.domain.GeneratedExercises
-import app.atemkraft.domain.MeditationConfig
-import app.atemkraft.domain.PatternOrigin
-import app.atemkraft.domain.PatternSpec
-import app.atemkraft.domain.RandomPatternGenerator
-import app.atemkraft.ui.SilentPreviewSound
 import app.atemkraft.ui.TestMatrix.Device
 import app.atemkraft.ui.ablauf.FLOW_DETAIL_TAG
 import app.atemkraft.ui.ablauf.FLOW_KEY_TAG
 import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
 import app.atemkraft.ui.ablauf.FLOW_VEIL_TAG
-import app.atemkraft.ui.components.CARD_HEADER_TAG
 import app.atemkraft.ui.components.CHIP_TEXT_TAG
 import app.atemkraft.ui.components.LocalCompactHeight
 import app.atemkraft.ui.components.MARQUEE_TEXT_TAG
-import app.atemkraft.ui.components.TITLE_ROW_TITLE_TAG
 import app.atemkraft.ui.components.badBreakAt
 import app.atemkraft.ui.components.v3.MARQUEE_TITLE_TAG
-import app.atemkraft.ui.meditation.MeditationHeader
-import app.atemkraft.ui.meditation.MeditationScreen
-import app.atemkraft.ui.navigation.AppTabBar
-import app.atemkraft.ui.navigation.AppTabRail
-import app.atemkraft.ui.navigation.HideableTabBar
-import app.atemkraft.ui.navigation.LocalTabBarState
-import app.atemkraft.ui.navigation.TabBarState
-import app.atemkraft.ui.navigation.TabBarToggle
-import app.atemkraft.ui.navigation.TopTab
-import app.atemkraft.ui.patterns.PATTERN_INFO_TAG
-import app.atemkraft.ui.patterns.PATTERN_TOOLBAR_TAG
-import app.atemkraft.ui.patterns.PatternEditorActions
-import app.atemkraft.ui.patterns.PatternEditorScreen
-import app.atemkraft.ui.patterns.PatternEditorState
-import app.atemkraft.ui.patterns.curve.CurveAxisSeconds
-import app.atemkraft.ui.patterns.curve.CurveHeightRange
-import app.atemkraft.ui.patterns.rememberPatternEditorState
 import app.atemkraft.ui.theme.AtemkraftTheme
-import app.atemkraft.ui.theme.DarkSurface
-import app.atemkraft.ui.theme.Dimens
 import app.atemkraft.ui.theme.Sizes
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -102,31 +52,23 @@ import org.junit.After
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
-import org.junit.Test
 import org.junit.rules.TestName
 import org.robolectric.RuntimeEnvironment
 import java.io.File
-import java.time.LocalDate
-import kotlin.math.abs
-import kotlin.math.roundToInt
-
-/** Tabs der unteren Leiste: dieselbe Liste wie in der App ([TopTab]). */
-internal typealias Tab = TopTab
 
 /**
  * Gemeinsamer Rahmen der Screenshot-Gates ([ScreenshotTest] über die Breiten, [DeviceFitTest]
- * über die Gerätehöhen): Aufnahme, [TabFrame] und die Prüfungen, die bei jedem Befund fehlschlagen.
+ * über die Gerätehöhen, [RaumMatrixTest] mit den Referenzbildern): Aufnahme und die Prüfungen, die
+ * bei jedem Befund fehlschlagen.
  *
  * Screenshots aller Screens auf typischen Gerätebreiten und Schriftgrößen (A-12, LAYOUT-03).
  * Läuft auf der JVM (Robolectric), kein Gerät nötig. Listen-Screens werden mit großer Höhe
- * gerendert, damit der gesamte Scroll-Inhalt auf einem Bild steht; Vollbild-Sessions in
- * echter Gerätehöhe. Screens in Gerätehöhe, die in der App im Scaffold liegen, bekommen die
- * Leisten der App mit ([TabFrame]): Statusleiste, Tab-Leiste und Systemnavigation – sonst
- * überschätzt das Bild den Platz um rund 150 dp.
+ * gerendert, damit der gesamte Scroll-Inhalt auf einem Bild steht; Vollbild-Seiten in
+ * echter Gerätehöhe. Die Seiten des Atemraums haben keine Tab-Leiste; die Tab-Seiten von 2.11 und
+ * ihr Rahmen (`TabFrame`) sind mit dem Umschalten entfallen (Phase 5, P5-4).
  *
- * Der Meditations-Tab scrollt bis fontScale 1,3 nicht (LAYOUT-08, `SCROLLT`); „Klang & Stimme“
- * liegt im Bottom Sheet und ändert die Seite nicht. Die Layout-Grammatik der Bausteine prüft
- * [AnatomyFindings] (`ANATOMIE`, STYLEGUIDE §4.5).
+ * Mit `noScroll` scrollt eine Seite bis fontScale 1,3 nicht (LAYOUT-08, `SCROLLT`). Die
+ * Layout-Grammatik der Bausteine prüft [AnatomyFindings] (`ANATOMIE`, STYLEGUIDE §4.5).
  *
  * Endlos-Animationen stehen still (FrozenInfiniteAnimations).
  *
@@ -146,23 +88,14 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         /** Höhe für Listen-Screens bei fontScale 1,0; wächst mit der Schrift. */
         private const val TALL_DP = 4000
 
-        // Leisten um den Scaffold-Inhalt (Robolectric liefert keine echten Insets, daher Annahmen
-        // für den ungünstigen Fall): Statusleiste und 3-Tasten-Navigation, wie oft bei Samsung.
-        // Tab-Leiste (80 dp) und Trennlinie rendert TabFrame echt.
-        private const val STATUS_BAR_DP = 24
-        private const val SYSTEM_NAV_DP = 48
-
-        /** Bis zu dieser Schriftgröße prüft der Muster-Editor hart, dass Kurve und Werkzeugleiste ohne Scrollen dastehen. */
-        private const val COMPACT_EDITOR_MAX_FONT_SCALE = 1.3f
-
         /** Bottom Sheets (Vorlagen, Klang & Stimme, Muster des Tages, Anpassen, v3 Schicht): eigenes Fenster, also Fenster in Gerätegröße wie die Dialoge ([setUp]). */
-        private val SHEET_TESTS = listOf("patternEditorTemplates", "meditationSoundSheet", "dailyPatternSheet", "detailAdjustSheet", "v3Schicht", "v3RaumWie", "v3Mehr", "v3TutMirGut", "v3Konflikt", "v3TonUndWelle", "v3EinstellungenLeeren", "v3Uhrzeit", "v3KlangStimme", "v3TafelBlaetter", "v3Anpassen", "v3Eintrag", "v3MusterDesTages", "v3EditorSpeichern", "v3WissenBlaetter", "v3SicherungVorschau")
+        private val SHEET_TESTS = listOf("v3Schicht", "v3RaumWie", "v3Mehr", "v3TutMirGut", "v3Konflikt", "v3TonUndWelle", "v3EinstellungenLeeren", "v3Uhrzeit", "v3KlangStimme", "v3TafelBlaetter", "v3Anpassen", "v3Eintrag", "v3MusterDesTages", "v3EditorSpeichern", "v3WissenBlaetter", "v3SicherungVorschau")
 
         /** Blätter im breitesten Fenster der Matrix (412 dp, Gerätehöhe): Tests, deren Name so beginnt (v3 Anpassen bei Schrift 2,0). */
         private const val WIDE_SHEET_TEST = "wideSheet"
         internal const val WIDE_SHEET_DP = 412
 
-        /** Bis zu dieser Schriftgröße scrollt der Meditations-Tab nicht; bei 2,0 darf er (Notlösung). */
+        /** Bis zu dieser Schriftgröße scrollt eine Seite mit `noScroll` nicht; bei 2,0 darf sie (Notlösung). */
         private const val NO_SCROLL_MAX_FONT_SCALE = 1.3f
 
         /** Szenen der Vorschau v3 und ihr Trennpunkt (Zeile endet mit „·“, nur dort geprüft). */
@@ -188,30 +121,6 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         private val gateOptions by lazy {
             RoborazziOptions(taskType = if (roborazziSystemPropertyTaskType().isRecording()) RoborazziTaskType.Record else RoborazziTaskType.None)
         }
-
-        // Feste Werte statt „heute“, damit die Bilder reproduzierbar sind.
-        internal val DAY = LocalDate.of(2026, 10, 3)
-        internal val daily = RandomPatternGenerator.forEpochDay(DAY.toEpochDay())
-        internal val saved = listOf(11L, 42L, 7L).map(RandomPatternGenerator::forSeed)
-            .mapIndexed { i, p -> SavedPattern(id = i + 1L, exercise = p.exercise, spec = p.spec) } +
-            customPattern(id = 4L)
-
-        /** Ein im Editor frei gestaltetes Muster (Ein 4, Halten 1, Aus 6) mit langem, frei gewähltem Namen. */
-        private fun customPattern(id: Long): SavedPattern {
-            val pattern = FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.HOLD, 1), FreePhase(FreePhaseType.OUT, 6)))
-            val name = "Abendruhe nach dem Spaziergang am See"
-            return SavedPattern(
-                id = id,
-                exercise = GeneratedExercises.exerciseFrom(pattern, "muster-$id", name, minutes = 5),
-                spec = PatternSpec(4.0, 1.0, 6.0, null, activating = false),
-                origin = PatternOrigin.CUSTOM,
-                minutes = 5,
-                pattern = pattern,
-            )
-        }
-
-        /** Vorlage „Startpunkt“ nach ihrer Beschriftung. */
-        internal fun template(label: String) = FreePatternTemplates.all.single { it.label == label }.pattern
     }
 
     protected val tallDp get() = (TALL_DP * fontScale).toInt()
@@ -269,9 +178,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
 
     /**
      * [prepare] läuft nach dem Setzen des Inhalts und vor der Aufnahme (z. B. etwas aufklappen).
-     * Mit [tab] liegt der Inhalt wie in der App über Tab-Leiste und Systemleisten ([TabFrame],
-     * dann in Gerätehöhe bzw. [frameHeightDp]); [noScroll] prüft, dass die Seite bis
-     * [NO_SCROLL_MAX_FONT_SCALE] nicht scrollt.
+     * [noScroll] prüft, dass die Seite bis [NO_SCROLL_MAX_FONT_SCALE] nicht scrollt.
      * [screen] nimmt den ganzen Bildschirm samt eigener Fenster auf (Dialoge); das Fenster muss
      * dafür Gerätegröße haben ([deviceWindow]).
      * [export] bekommt das Bild des Testknotens unabhängig vom Roborazzi-Modus (Store-Bilder,
@@ -284,9 +191,6 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         name: String,
         heightDp: Int = tallDp,
         widthDp: Int = device.widthDp,
-        tab: Tab? = null,
-        tabBar: Boolean = true,
-        frameHeightDp: Int = device.heightDp,
         noScroll: Boolean = false,
         screen: Boolean = false,
         prepare: () -> Unit = {},
@@ -297,8 +201,8 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         content: @Composable () -> Unit,
     ) {
         currentWidthDp = widthDp
-        currentHeightDp = if (tab == null) heightDp else frameHeightDp
-        current = if (tab == null) content else ({ TabFrame(tab, tabBar, content) })
+        currentHeightDp = heightDp
+        current = content
         prepare()
         val scale = (fontScale * 100).toInt()
         val dir = "${roborazziSystemPropertyOutputDirectory()}/${device.name}/fs$scale"
@@ -315,7 +219,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         // `cat app/build/outputs/roborazzi/*/*/*.tsv`.
         val findings = textBreaks(name)
         val controls = controlFindings(name) + if (running) stopFindings(name) else emptyList()
-        val anatomy = anatomyFindings(name) + if (tab != null && tabBar) firstHeadFindings(name) else emptyList()
+        val anatomy = anatomyFindings(name)
         val covers = coverFindings(name)
         val checked = fontScale <= NO_SCROLL_MAX_FONT_SCALE
         val scrolls = if (noScroll && checked) scrollFindings(name) else emptyList()
@@ -331,144 +235,13 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         current = null
     }
 
-    /**
-     * Rahmen wie im Scaffold der App: Statusleiste oben, darunter der Inhalt im Rest, unten
-     * Trennlinie und [AppTabBar] mit [selected] markiert – ohne [tabBar] eine Seite der Tiefe wie
-     * in der App: Leiste ab Werk offen ([HideableTabBar], E4 2026-11-25; im niedrigen Fenster
-     * eingeklappt, [TabBarState.compact]), darüber der Griff
-     * ([TabBarToggle]) auf der Oberkante der Startleiste bzw. der unteren Leisten; ein Tipp darauf
-     * klappt die Leiste ein –,
-     * darunter die Systemnavigation (in der App reicht die Leistenfläche bis dorthin).
-     */
-    @Composable
-    private fun TabFrame(selected: Tab, tabBar: Boolean, content: @Composable () -> Unit) {
-        // Wie die App: im niedrigen Fenster (360 × 640, quer) in der Tiefe ab Werk eingeklappt.
-        val state = remember {
-            TabBarState().apply {
-                compact = currentHeightDp < Sizes.TabBarOpenMinHeight.value
-                enter(onTab = tabBar, tab = selected)
-            }
-        }
-        // Ein Inhalt für beide Rahmen (der Zustand des Inhalts bleibt erhalten).
-        val slot = remember(content) { movableContentOf(content) }
-        // Quer (niedriges Fenster): Rail links, immer sichtbar, kein Griff – wie der App-Rahmen.
-        if (LocalCompactHeight.current) {
-            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                Spacer(Modifier.height(STATUS_BAR_DP.dp))
-                Row(Modifier.weight(1f).fillMaxWidth()) {
-                    AppTabRail(selected = selected, onTap = {}, windowInsets = WindowInsets(0))
-                    Box(Modifier.weight(1f).fillMaxHeight().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = Dimens.ContentMaxWidth)) { slot() }
-                }
-                Spacer(Modifier.fillMaxWidth().height(SYSTEM_NAV_DP.dp).background(DarkSurface))
-            }
-            return
-        }
-        Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                Spacer(Modifier.height(STATUS_BAR_DP.dp))
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    CompositionLocalProvider(LocalTabBarState provides state.takeUnless { tabBar }) { slot() }
-                }
-                // Wie der Rahmen der App (Scaffold-bottomBar); die Systemnavigation steht hier darunter.
-                Column(Modifier.onGloballyPositioned { state.bottomBarTop = it.positionInRoot().y }) {
-                    HideableTabBar(visible = tabBar || !state.collapsed, systemInsets = WindowInsets(0)) { TabNavigation(selected) }
-                    Spacer(Modifier.fillMaxWidth().height(SYSTEM_NAV_DP.dp).background(DarkSurface))
-                }
-            }
-            if (!tabBar) TabBarToggle(state, Modifier.align(Alignment.TopCenter))
-        }
-    }
-
-    /** Die Tab-Leiste der App ([AppTabBar] aus [TopTab]: Icons, Beschriftungen, Reihenfolge). */
-    @Composable
-    private fun TabNavigation(selected: Tab) {
-        AppTabBar(selected = selected, onTap = {})
-    }
-
     private val wordBreaks = mutableListOf<String>()
     private val controlProblems = mutableListOf<String>()
     private val anatomyProblems = mutableListOf<String>()
     private val coverProblems = mutableListOf<String>()
     private val scrollProblems = mutableListOf<String>()
-    private val compactProblems = mutableListOf<String>()
 
-    /**
-     * MUSTER-10 (Nachtrag 5): Im Muster-Editor stehen Kopf, Werte, Kurve, Vorschau und Werkzeugleiste
-     * (gewählte Phase mit Stepper und Papierkorb, + Ein / + Halten / + Aus) ohne Scrollen ganz im
-     * Bild – auf jedem Gerät der Matrix bis fontScale [COMPACT_EDITOR_MAX_FONT_SCALE] hart geprüft,
-     * ohne Tab-Leiste (Tiefe, Nutzer 2026-10-23); bei 2,0 nur gemessen. Überall ein Fehler: Die
-     * Seite scrollt, obwohl die Mindesthöhe der Kurve gepasst hätte, oder die Kurve ist nicht so
-     * hoch, wie der Platz erlaubt.
-     */
-    @After
-    fun editorCompact() {
-        if (compactProblems.isNotEmpty()) {
-            fail("Muster-Editor: Kurve oder Werkzeugleiste nicht ohne Scrollen sichtbar (MUSTER-10):\n" + compactProblems.joinToString("\n"))
-        }
-    }
-
-    /**
-     * Misst im Muster-Editor, wie weit Kurve und Werkzeugleiste in den sichtbaren Teil der
-     * Scroll-Fläche reichen, und die Höhe der Kurve gegen ihre Spanne (Mindest- bis volle Höhe):
-     * Befund `KOMPAKT` (passt), `KOMPAKT_FEHLT` als Fehler ([compactProblems]) oder
-     * `KOMPAKT_SCROLLT` (nur gemessen). Fehler, wo [hard]: Es passt nicht, oder die Kurve ist nicht
-     * so hoch wie der freie Platz erlaubt (geklemmt auf ihre Spanne). Ohne [hard] ist es immer noch
-     * ein Fehler, wenn die Seite scrollt, obwohl die Mindesthöhe der Kurve gepasst hätte. Die Zeile
-     * nennt die gezeigte Fassung der Werte über der Kurve (MUSTER-10: kürzer statt umbrochen).
-     * Alle Werte ab Oberkante der Scroll-Fläche, in dp.
-     */
-    protected fun editorFit(
-        screen: String,
-        hard: Boolean = fontScale <= COMPACT_EDITOR_MAX_FONT_SCALE,
-    ): List<String> {
-        // Ungeschnittene Lage (boundsInRoot wäre auf den sichtbaren Teil beschnitten).
-        fun SemanticsNode.unclipped() = Rect(positionInRoot, size.toSize())
-        val viewport = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode().unclipped()
-        val curveNode = compose.onNode(SemanticsMatcher.keyIsDefined(CurveAxisSeconds)).fetchSemanticsNode()
-        val curve = curveNode.unclipped()
-        val range = curveNode.config[CurveHeightRange]
-        val toolbar = compose.onNodeWithTag(PATTERN_TOOLBAR_TAG).fetchSemanticsNode().unclipped()
-        // Gezeigte Fassung der Werte über der Kurve.
-        val info = compose.onNodeWithTag(PATTERN_INFO_TAG, useUnmergedTree = true).fetchSemanticsNode()
-            .config[SemanticsProperties.Text].joinToString { it.text.replace('\u00A0', ' ').replace("\u2060", "") }
-        val density = compose.density.density
-        fun dp(px: Float) = (px / density).roundToInt()
-        // Platz für die Kurve: sichtbare Höhe minus alles darüber und Werkzeugleiste darunter; dazu
-        // die Tippfläche des Griffs der Tab-Leiste über der Startleiste, wo die Kurve dann noch ihre
-        // Mindesthöhe hat (der Editor gibt diese Reserve als Erstes her).
-        val grip = Dimens.TabBarGripClearance.value * compose.density.density
-        val room = viewport.height - (curve.top - viewport.top) - (toolbar.bottom - curve.bottom)
-        val reserved = room - grip >= range.start - 0.5f
-        val free = if (reserved) room - grip else room
-        val expected = free.coerceIn(range.start, range.endInclusive)
-        val heightRight = abs(curve.height - expected) <= 1f
-        val fits = curve.top >= viewport.top && toolbar.bottom <= viewport.bottom - (if (reserved) grip else 0f) + 0.5f
-        val minWouldFit = free >= range.start - 0.5f
-        val kind = when {
-            fits && heightRight -> "KOMPAKT"
-            (minWouldFit && !fits) || !heightRight -> "KOMPAKT_FEHLT"
-            hard -> "KOMPAKT_FEHLT"
-            else -> "KOMPAKT_SCROLLT"
-        }
-        val line = "${device.name}\tfs${(fontScale * 100).toInt()}\t$kind\t$screen\tKurve ${dp(curve.top - viewport.top)}–${dp(curve.bottom - viewport.top)} dp " +
-            "(Höhe ${dp(curve.height)} dp, Spanne ${dp(range.start)}–${dp(range.endInclusive)} dp, frei ${dp(free)} dp), " +
-            "Werkzeugleiste bis ${dp(toolbar.bottom - viewport.top)} dp von ${dp(viewport.height)} dp (Rest ${dp(viewport.bottom - toolbar.bottom)} dp, Griff ${if (reserved) "frei" else "über der Leiste"}), " +
-            "Werte „$info“"
-        if (kind == "KOMPAKT_FEHLT") compactProblems += line
-        return listOf(line)
-    }
-
-    /**
-     * Kantenlänge des Zeitrings (der Regler mit `SetProgress`) in dp, als Befund `RING` – zum
-     * Vergleich der Ringgröße über Geräte und Schriftgrößen.
-     */
-    protected fun meditationRing(screen: String): List<String> {
-        val ring = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).fetchSemanticsNode()
-        val side = (ring.size.width / compose.density.density).roundToInt()
-        return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tRING\t$screen\t$side dp")
-    }
-
-    /** LAYOUT-08: Der Meditations-Tab scrollt bis fontScale 1,3 nicht. */
+    /** LAYOUT-08: Eine Seite mit `noScroll` scrollt bis fontScale 1,3 nicht. */
     @After
     fun noScroll() {
         if (scrollProblems.isNotEmpty()) {
@@ -506,7 +279,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     @After
     fun anatomy() {
         if (anatomyProblems.isNotEmpty()) {
-            fail("Baustein verletzt die Layout-Grammatik (STYLEGUIDE §4.5, ANATOMIE; §4.3, ERSTER_KOPF):\n" + anatomyProblems.joinToString("\n"))
+            fail("Baustein verletzt die Layout-Grammatik (STYLEGUIDE §4.5, ANATOMIE):\n" + anatomyProblems.joinToString("\n"))
         }
     }
 
@@ -534,36 +307,6 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         return nodes.groupBy { node -> generateSequence(node) { it.parent }.last().id }.values
             .flatMap { window -> AnatomyFindings.findings(window, compose.density.density, screen) }
             .map { "${device.name}\tfs${(fontScale * 100).toInt()}\t$it" }
-    }
-
-    /**
-     * `ERSTER_KOPF` (STYLEGUIDE §4.3, Tab): Auf einer Tab-Seite ist der erste Eintrag unter dem
-     * Seitentitel Inhalt, nie ein Abschnittskopf (`SectionHeader`/`GroupLabel`, Titel mit
-     * [TITLE_ROW_TITLE_TAG] außerhalb einer Karte [CARD_HEADER_TAG]) – der Seitentitel benennt
-     * schon. Erster Eintrag ist der oberste Text unter der Kopfzeile (Knoten mit `paneTitle`).
-     * Eine tippbare Einstiegszeile in Kopf-Bauart („Weiter: Box-Atmung ›“, `SectionHeader` mit
-     * `onClick`) ist Inhalt, kein Abschnittskopf (Seitenkonzept 2026-11-26, SEITE-06). Gilt für den
-     * Anfang der Seite: Ist die Liste gescrollt (etwa nach „Mehr: … ›“), steht oben zu Recht eine
-     * klebende Überschrift.
-     */
-    private fun firstHeadFindings(screen: String): List<String> {
-        val nodes = compose.onAllNodes(SemanticsMatcher("alle") { true }, useUnmergedTree = true).fetchSemanticsNodes()
-        if (nodes.any { (it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke() ?: 0f) > 0f }) return emptyList()
-        val header = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.PaneTitle) != null } ?: return emptyList()
-        val headerIds = generateSequence(listOf(header)) { level -> level.flatMap { it.children }.takeIf { it.isNotEmpty() } }.flatten().map { it.id }.toSet()
-        val below = header.boundsInRoot.bottom - 1f
-        // Nur das Fenster der Seite: Ein offenes Blatt ist ein eigenes Fenster, sein Titel kein Kopf der Seite.
-        val pageRoot = generateSequence(header) { it.parent }.last().id
-        val first = nodes
-            .filter { generateSequence(it) { n -> n.parent }.last().id == pageRoot }
-            .filter { it.id !in headerIds && it.layoutInfo.isPlaced && it.config.getOrNull(SemanticsProperties.Text) != null && it.boundsInRoot.top >= below }
-            .minByOrNull { it.boundsInRoot.top } ?: return emptyList()
-        val tags = generateSequence(first) { it.parent }.mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.toList()
-        val sectionHead = TITLE_ROW_TITLE_TAG in tags && CARD_HEADER_TAG !in tags
-        val entry = generateSequence(first) { it.parent }.any { SemanticsActions.OnClick in it.config }
-        if (!sectionHead || entry) return emptyList()
-        val text = first.config[SemanticsProperties.Text].joinToString(" ")
-        return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tERSTER_KOPF\t$screen\t„$text“ steht als Abschnittskopf direkt unter dem Seitentitel")
     }
 
     /**
@@ -670,33 +413,5 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         if (full <= 0f || shown >= full - 1f) return null
         val chars = (shown / (full / text.length)).toInt()
         return chars.takeIf { it < minOf(text.length, MARQUEE_MIN_CHARS) }
-    }
-
-    @Composable
-    protected fun EditSaved() {
-        val custom = saved.last()
-        Editor { PatternEditorState.forEdit(it, custom.id, custom.pattern, custom.minutes, custom.exercise.name) }
-    }
-
-    @Composable
-    protected fun Editor(create: (namePrefix: String) -> PatternEditorState) {
-        PatternEditorScreen(
-            state = rememberPatternEditorState(create = create),
-            actions = PatternEditorActions(onSave = {}, onStart = { _, _ -> }, onOpenLore = {}, onBack = {}),
-            // Ohne echten Ton: Die Vorschau-Aufnahme spielt sonst Töne über Robolectric.
-            soundOutput = { SilentPreviewSound },
-        )
-    }
-
-    @Composable
-    protected fun MeditationTab(config: MeditationConfig, gongIntervalMin: Int = 5) {
-        MeditationScreen(
-            initialConfig = config,
-            speechAvailable = true,
-            gongIntervalMin = gongIntervalMin,
-            header = MeditationHeader(onOpenSettings = {}, onMarkedChange = {}),
-            onDurationTick = {},
-            onStart = {},
-        )
     }
 }

@@ -2,6 +2,13 @@
 
 Stand: 2026-12-01 · Status: **Entwurf** (entscheidet der Eigentümer, GESTALTUNG.md §2).
 
+**Nachtrag 2026-12-02 (Phase 5, P5-4, lokal):** Die Seiten von 2.11 (`ui/home`, `detail`, `patterns`, `session`,
+`meditation`, `settings`, `own`, `log`, `learn`, `glossary`, `about`, `atemlehre/YogaLehreScreen`) sind gelöscht. Jede Zeile
+dieser Tabelle behält ihren Ort im Atemraum oder ihre Frage; nichts ist ohne Zeile weggefallen. Zwei Zeilen betreffen
+gelöschten Code unmittelbar: Nr. 5 (Seite „Programme & Gewohnheiten“, mit `ui/learn` gelöscht, Inhalt über Nr. 132 in
+„Alle Übungen“, F11 bleibt offen) und Nr. 47a („Zurücksetzen“ im Editor, mit dem Editor von 2.11 gelöscht, F16 bleibt
+offen). Atemlehre und Pranayama (Nr. 6) bleiben als Code geparkt, bis der Eigentümer über sie entscheidet (Q1, F11).
+
 Zweck: Entscheidung 2026-12-01 „v3.0 = alles von heute + Atlas, nichts geht verloren“. Jede Funktion von 2.11 bekommt
 einen Ort in der Richtung „Atemraum“ (DECISIONS.md 2026-11-30, [vision.md](vision.md)). Was wegfallen oder sich ändern
 würde, steht mit Grund da; was der Eigentümer entscheiden muss, ist als Frage F-n markiert und **nicht** vorentschieden.

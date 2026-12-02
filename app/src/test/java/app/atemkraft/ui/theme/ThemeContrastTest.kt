@@ -51,7 +51,6 @@ class ThemeContrastTest {
         textRow("`DarkOnSurfaceVariant`", listOf(DarkOnSurfaceVariant)),
         textRow("`FamilyVagal` / `Sympathetic` / `Balance` / `Functional`", listOf(FamilyVagal, FamilySympathetic, FamilyBalance, FamilyFunctional)),
         textRow("`EvidenceBest`", listOf(EvidenceBest)),
-        textRow("`TodayGold`", listOf(TodayGold)),
         textRow("`EvidenceStudied`", listOf(EvidenceStudied)),
         textRow("`EvidenceLittle`", listOf(EvidenceLittle)),
         textRow("`EvidenceCaution`", listOf(EvidenceCaution)),
@@ -63,20 +62,16 @@ class ThemeContrastTest {
             "`SynthCircleCenter` / `Edge`",
             listOf(graphic(SynthCircleCenter, background), surface(SynthCircleEdge.copy(alpha = ALPHA_CIRCLE_EDGE), background)),
         ),
-        Row(
-            "`SessionTextYellow` / `SessionNoteAmber`",
-            listOf(text(SessionTextYellow, background), text(SessionNoteAmber.copy(alpha = SECONDARY), background)),
-        ),
+        Row("`SessionTextYellow`", listOf(text(SessionTextYellow, background))),
         Row("`SessionButtonCyan`", listOf(text(SessionButtonCyan, background))),
     )
 
-    /** §2.2: Textstufen auf Grund und Karte; „Flächen“ ist die leiseste Stufe der Logbuch-Wochenzeile. */
+    /** §2.2: Textstufen auf Grund und Karte (die Stufen der Logbuch-Wochenzeile von 2.11 sind mit Phase 5 entfallen). */
     private val alphaRows = listOf(
         textRow("Primär", listOf(DarkOnSurface)),
         textRow("Fließtext", listOf(DarkOnSurface.copy(alpha = BODY))),
         textRow("Sekundär", listOf(DarkOnSurface.copy(alpha = SECONDARY))),
         textRow("Tertiär", listOf(DarkOnSurface.copy(alpha = TERTIARY))),
-        Row("Flächen", listOf(graphic(OutlineIndigo.copy(alpha = ALPHA_HEAT_LOW), background)), listOf(graphic(OutlineIndigo.copy(alpha = ALPHA_HEAT_LOW), card))),
     )
 
     @Test
@@ -90,7 +85,7 @@ class ThemeContrastTest {
                 compare("§2.1 ${row.cell} vs Card", row.vsCard, numbers(cells.last()))
         } + alphaRows.flatMap { row ->
             val cells = cellsOf(alphas, row.cell) ?: return@flatMap listOf("§2.2 ${row.cell}: Zeile fehlt")
-            // „BG / Card“ in einer Zelle; bei „Flächen“ steht davor, für welche Farbe („`outline` 0,70: …“).
+            // „BG / Card“ in einer Zelle; steht davor, für welche Farbe („`outline` 0,70: …“), zählt nur der Teil danach.
             val values = numbers(cells[3].substringAfter(": "))
             val half = values.size / 2
             compare("§2.2 ${row.cell} BG", row.vsBg, values.take(half)) +

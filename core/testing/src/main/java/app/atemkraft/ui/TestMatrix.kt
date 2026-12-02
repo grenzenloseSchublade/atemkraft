@@ -28,8 +28,8 @@ object TestMatrix {
     val WIDTH_CONFIGS: List<Pair<Device, Float>> = listOf(COMPACT to 1.0f, COMPACT to MAX_FONT_SCALE)
 
     /**
-     * Gerätehöhen-Matrix des DeviceFitTest (Muster-Editor ohne Scrollen bis Schrift 1,3, ohne
-     * Tab-Leiste): 360 × 640 bei 1,3 (engster Fall), das A54 bei seiner Voreinstellung 1,1 und bei 1,3.
+     * Gerätehöhen-Matrix des DeviceFitTest („Stille einrichten“ ohne Scrollen bis Schrift 1,3):
+     * 360 × 640 bei 1,3 (engster Fall), das A54 bei seiner Voreinstellung 1,1 und bei 1,3.
      */
     val DEVICE_CONFIGS: List<Pair<Device, Float>> = listOf(COMPACT to 1.3f, A54 to A54_FONT_SCALE, A54 to 1.3f)
 
@@ -43,11 +43,11 @@ object TestMatrix {
     val TABLET_LANDSCAPE = Device("tabletquer", TABLET.heightDp, TABLET.widthDp)
 
     /**
-     * Matrix der Referenzbilder ([app.atemkraft.ui.screenshots.TabMatrixTest], A-12, S-07): die vier
-     * Tabs und die laufenden Sitzungen auf dem A54 hoch und quer bei seiner Schrift 1,1 und auf dem
-     * Tablet hoch und quer bei 1,0.
+     * Matrix der Referenzbilder ([app.atemkraft.ui.screenshots.RaumMatrixTest], A-12, S-07): die
+     * Hauptseiten des Atemraums und die laufenden Abläufe auf dem A54 hoch und quer bei seiner
+     * Schrift 1,1 und auf dem Tablet hoch und quer bei 1,0.
      */
-    val TAB_CONFIGS: List<Pair<Device, Float>> = listOf(
+    val RAUM_CONFIGS: List<Pair<Device, Float>> = listOf(
         A54 to A54_FONT_SCALE,
         A54_LANDSCAPE to A54_FONT_SCALE,
         TABLET to 1.0f,

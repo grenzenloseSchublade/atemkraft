@@ -7,13 +7,8 @@
          abweisbar mit ✕. Der Einstieg selbst ist ein Verweis mit dem Namen der Übung. -->
     <string name="welcome_title">Neu hier?</string>
     <string name="welcome_body">Fang mit einer ruhigen Übung an: gleichmäßig ein und aus, ohne Halten, ein paar Minuten lang.</string>
-    <string name="welcome_health">Atemkraft ist kein Medizinprodukt. Bei Erkrankungen kläre vorher ärztlich ab, ob eine Übung für dich passt. Wird dir schwindlig, hör auf und atme normal weiter.</string>
-    <string name="cd_welcome_dismiss">Hinweis schließen</string>
     <!-- ✕ oben rechts in jedem Bottom Sheet (AppBottomSheet). -->
     <string name="cd_sheet_close">Schließen</string>
-    <!-- Zeile oben im Atmen-Tab für Wiederkehrer: die zuletzt geübte Übung (%1$s = Name), dahinter klein die Dauer. -->
-    <string name="home_resume_title">Weiter: %1$s</string>
-    <string name="cd_resume_open">Übung öffnen</string>
     <!-- App-Shortcuts (Long-Press auf das Icon, res/xml/shortcuts.xml). Abweichung TEXT-01: Statische
          Shortcuts brauchen eine String-Ressource, daher steht der Übungsname hier wie in BuiltInExercises. -->
     <string name="shortcut_resonance_short">Resonanz</string>
@@ -39,8 +34,6 @@
     <string name="family_upregulate">Aktivieren</string>
     <string name="family_balance">Ausgleichen</string>
     <string name="family_functional">Atem schulen</string>
-    <!-- Statt der Familie auf der Detailseite generierter Muster (Tagesmuster, Eigene Kreationen) -->
-    <string name="family_pattern">Muster</string>
 
     <!-- Tags: Studienlage (EvidenceLevel, TEXT-07), Vorsicht, Programm („zum Nachlesen“: Infoseite ohne Start) -->
     <string name="tag_well_supported">gut belegt</string>
@@ -51,21 +44,8 @@
     <string name="tag_info">zum Nachlesen</string>
 
     <!-- Detailseite -->
-    <string name="detail_instruction">Anleitung</string>
-    <string name="detail_cautions">Hinweise &amp; Sicherheit</string>
-    <string name="detail_references">Quellen</string>
-    <string name="detail_info_only">Diese Technik ist ein Programm bzw. eine Gewohnheit – kein getakteter Ablauf in der App.</string>
-    <string name="detail_safety_appetizer">Intensiv – bitte zuerst die Sicherheitshinweise lesen.</string>
-    <plurals name="detail_meta_rounds">
-        <item quantity="one">%1$d Runde</item>
-        <item quantity="other">%1$d Runden</item>
-    </plurals>
     <string name="detail_intense">intensiv</string>
     <string name="detail_calm">ruhig</string>
-    <plurals name="detail_sources_count">
-        <item quantity="one">%1$d Quelle</item>
-        <item quantity="other">%1$d Quellen</item>
-    </plurals>
     <!-- Geschützte Leerzeichen: „ca. 4 min“ bricht nie zwischen Zahl und Einheit um (TEXT-10). -->
     <string name="duration_approx">ca.\u00A0%1$d\u00A0min</string>
     <string name="duration_approx_from">ab ca.\u00A0%1$d\u00A0min</string>
@@ -87,9 +67,6 @@
     </plurals>
     <string name="cd_rhythm_repeat" tools:ignore="PluralsCandidate">%1$d-mal %2$s</string>
     <string name="cd_rhythm_first_part">Atemkurve zu Beginn jeder Runde: %1$s</string>
-    <!-- „Starten · ca. 10 min“ – Gesamtdauer direkt am Start. Geschütztes Leerzeichen vor „·“:
-         Eine Zeile beginnt nie mit dem Trennpunkt (LAYOUT-03). -->
-    <string name="action_start_duration">%1$s\u00A0· %2$s</string>
 
     <!-- Tabs -->
     <string name="tab_breathe">Atmen</string>
@@ -105,45 +82,7 @@
     <string name="tab_bar_state_shown">sichtbar</string>
     <string name="cd_search">Suche</string>
     <string name="cd_search_clear">Eingabe löschen</string>
-    <!-- Trefferstatus der Suche: Anlässe und Bereiche, verbunden mit „, “ („1 Anlass, 1 Bereich“). -->
-    <plurals name="situations_search_situations">
-        <item quantity="one">%1$d Anlass</item>
-        <item quantity="other">%1$d Anlässe</item>
-    </plurals>
-    <plurals name="situations_search_areas">
-        <item quantity="one">%1$d Bereich</item>
-        <item quantity="other">%1$d Bereiche</item>
-    </plurals>
-    <!-- Verweis unter einer Empfehlung auf ihren Bereich: „Mehr: Beruhigen“. -->
-    <string name="situations_area_link">Mehr: %1$s</string>
-    <string name="situations_all_link">Alle Übungen</string>
-    <!-- Gruppe am Ende der Übungsliste im Atmen-Tab und unter „Kurzatmig“ (Konzept 2026-11-26,
-         3.0-C): Programme ohne Start. Der Satz sagt, warum hier kein Start steht. -->
-    <string name="home_habits_title">Gewohnheiten</string>
-    <string name="home_habits_intro">Ohne Takt in der App – du übst sie im Alltag, die Seite erklärt wie.</string>
-    <!-- Verweis unter dem Filter „Aus dem Yoga“ (Konzept 2026-11-25 A5): die Theorie am Ort der Übungen. -->
-    <string name="home_yoga_what_link">Was ist Pranayama?</string>
-    <string name="situations_search_none">Nichts gefunden</string>
-    <!-- Titel der Übungen, deren Name die Suche trifft („Box“, „Ujjayi“), bei mehreren Ergebnisgruppen. -->
-    <string name="situations_search_by_name">Nach Name</string>
-    <!-- Unter „Nichts gefunden“ (MUSTER-09, Nutzer 2026-10-24): was die Suche kennt und was bewusst nicht. -->
-    <string name="situations_search_none_hint">Die Suche kennt Alltagswörter wie ‚nervös‘, ‚müde‘ oder ‚Bett‘ und die Namen der Übungen – keine Beschwerden.</string>
     <string name="action_show_all">Alle zeigen</string>
-
-    <!-- Abschnittskopf „Übungen“ über Filterreihe, Tagesmuster und Familien (Nutzer 2026-10-24) und die
-         Filterreihe (MUSTER-12): Name der Gruppe für TalkBack, die Filter (quer zu den Familien, sachlich,
-         kein Versprechen), Trefferstatus. Die Chips stehen in einer Zeile und brechen nie um. -->
-    <string name="home_all_exercises">Übungen</string>
-    <string name="filter_group">Übungen filtern</string>
-    <string name="filter_short">Bis %1$d\u00A0min</string>
-    <string name="filter_no_hold">Ohne Halten</string>
-    <string name="filter_yoga">Aus dem Yoga</string>
-    <plurals name="filter_count">
-        <item quantity="one">%1$d Übung</item>
-        <item quantity="other">%1$d Übungen</item>
-    </plurals>
-    <string name="filter_none">Keine Übung passt zu allen Filtern</string>
-    <string name="action_filter_reset">Filter zurücksetzen</string>
 
     <!-- Mini-Player / Overlay -->
     <string name="action_minimize">Minimieren</string>
@@ -153,25 +92,10 @@
     <string name="state_switch_off">Aus</string>
     <string name="mini_open">Öffnen</string>
     <string name="session_paused">Pausiert</string>
-    <string name="meditation_running">Läuft</string>
 
-    <!-- Titel der Kopfzeile „Muster des Tages ›“ im Atmen-Tab und ihres Blatts. -->
-    <string name="home_daily_pattern">Muster des Tages</string>
-    <!-- Teaser der Kopfzeile „Muster des Tages ›“: %1$s Charakter von heute („ruhig“); Ziffern erst im Blatt. -->
-    <string name="home_daily_teaser">Heute %1$s\u00A0· oder selbst gestalten</string>
-    <string name="cd_daily_open">Muster des Tages öffnen</string>
-    <string name="home_daily_sheet_intro">Jeden Tag ein neues Muster zum Ausprobieren – gefällt es dir, speicherst du es in „Meins“.</string>
-    <string name="home_create_title">Selbst gestalten</string>
-    <!-- Kopf über den Treffern bei Anlass, Suche oder Bereich (statt „Übungen“). -->
-    <string name="home_results">Passende Übungen</string>
-    <string name="home_create_intro">Fang mit dem Muster von heute an und forme es an der Kurve, wie es dir guttut. Gespeichert findest du es in „Meins“.</string>
     <string name="daily_pattern_gentle_up">sanft aktivierend</string>
-    <string name="cd_pattern_regenerate">Muster neu generieren</string>
     <string name="cd_pattern_save">In „Meins“ speichern</string>
     <string name="state_saved">In „Meins“ gespeichert</string>
-    <string name="state_not_saved">Nicht gespeichert</string>
-    <!-- Zustand des ◉ am Muster des Tages nach dem ersten Tipp auf „entfernen“ (MUSTER-05, A11Y-04). -->
-    <string name="state_delete_armed">Löschen bestätigen</string>
     <!-- Persönliche Markierung (Atemkreis): eigene Einschätzung, keine Studienlage. Karte zeigt
          sie nur, wenn gesetzt; gesetzt wird sie auf der Detailseite. -->
     <string name="cd_personal_mark">Tut mir gut</string>
@@ -184,173 +108,30 @@
     <string name="own_creations">Eigene Kreationen</string>
     <!-- Anzahl als Status-Suffix an einem Kopf (Abschnitte im Tab „Meins“, Vorschau des SectionHeader). -->
     <string name="situations_my_patterns_count">· %1$d</string>
-    <string name="cd_pattern_delete">Muster %1$s löschen</string>
-    <!-- Stift auf der Karte einer Kreation (Tab „Meins“): öffnet den Muster-Editor, mit Namen (A11Y-06). -->
-    <string name="cd_pattern_edit_named">Muster %1$s bearbeiten</string>
     <!-- Bestätigungszustand des zweistufigen Löschens (MUSTER-05), per liveRegion angesagt. -->
     <string name="cd_delete_confirm">‚%1$s‘ wirklich löschen?</string>
 
-    <!-- Tab „Meins“: Kopf wie die anderen Tabs (ohne Untertitel, Nutzer 2026-10-24), darunter „Verlauf“ (Einstieg
-         ins Logbuch) und die Abschnitte „Tut mir gut“ und „Eigene Kreationen“ (mit „+“ für ein neues Muster im Kopf). -->
-    <string name="own_title">Meins</string>
     <!-- „Neues Muster“: die erste Kachel im Regal „Eigene Kreationen“ (öffnet den Muster-Editor). -->
     <string name="own_new_pattern">Neues Muster</string>
-    <!-- Verweis oben in der Liste „Eigene Kreationen“ (statt „+“ im Kopf) und ihr einziger Weg im Leerzustand. -->
-    <string name="own_design_pattern">Muster gestalten</string>
-    <!-- Schmale Kachel links vor den Kreationen (Tab „Meins“); TalkBack hört own_new_pattern. -->
-    <string name="own_new_short">Neu</string>
     <!-- Leerzustand (MUSTER-04): „Noch keine …“ plus sanfte Einladung über dem Regal, das dann nur die
          Kachel „Neues Muster“ zeigt. -->
     <string name="own_empty">Noch keine eigenen Kreationen. Gespeicherte Tagesmuster aus dem Tab „Atmen“ erscheinen auch hier.</string>
-    <!-- „Tut mir gut“ ohne Markierung: ruhige Karte unter dem Umschalter und auf der Seite „Tut mir gut“. -->
-    <string name="own_favorites_empty">Noch nichts markiert. Markiere eine Übung, ein Muster oder die Meditation mit dem Atemkreis, dann steht es hier.</string>
-    <!-- Die Meditation in „Tut mir gut“ (Karte und Zeile): die zuletzt im Tab gewählte Dauer. -->
-    <string name="own_meditation_hint">Stille\u00A0· %1$d\u00A0min</string>
-    <string name="own_meditation_hint_free">Stille\u00A0· offen</string>
     <!-- Ganze Sammlung als Liste: Verweis unter den Karteikarten („Alle 4 ›“) und letzte Karteikarte. -->
-    <string name="own_all_count">Alle %1$d</string>
     <string name="own_all_card">Alle ansehen</string>
     <!-- Lage in den Karteikarten: sichtbar „2 / 7“, TalkBack „Karte 2 von 7“. -->
     <string name="card_position">%1$d\u00A0/ %2$d</string>
     <string name="cd_card_position" tools:ignore="PluralsCandidate">Karte %1$d von %2$d</string>
-    <!-- Hinweis in einer Zeile des Verlaufs (bis zu zwei, direkt unter der Woche): wann und wie lange, „Di 27.10. · nachmittags · 2 min“
-         (Eigentümer 2026-10-31: das Datum verknüpft die Zeile mit dem Punkt der Woche darüber; Dauer auf
-         ganze Minuten gerundet, mindestens 1). Wann: Tag wie die Tageszeilen im Logbuch (log_day_label),
-         dann die Tageszeit als Adverb. Die Stunden 0–4 zählen zur Nacht des Vortags (Do 01:30 → „Mi … ·
-         nachts“). Geschütztes Leerzeichen vor „·“: Der Punkt bricht nie an den Zeilenanfang (TEXT-10).
-         TalkBack: ausgeschrieben, „Dienstag, 27. Oktober, nachmittags, 2 Minuten“ (A11Y-06). -->
-    <string name="own_last_hint">%1$s\u00A0· %2$d\u00A0min</string>
-    <string name="cd_own_last_hint">%1$s, %2$s</string>
-    <!-- Das Befinden der neuesten Sitzung hinter dem Hinweis („Di 27.10. · abends · 10 min · danach ruhiger“), nur das Wort. -->
-    <string name="last_feeling">%1$s\u00A0· danach %2$s</string>
-    <string name="cd_last_feeling">%1$s, danach %2$s</string>
-    <!-- Detailseite: wann zuletzt geübt, ggf. mit dem Befinden danach. -->
-    <string name="detail_last_practice">Zuletzt geübt: %1$s</string>
-    <string name="own_recent_when">%1$s\u00A0· %2$s</string>
-    <string name="cd_own_recent_when">%1$s, %2$s</string>
-    <!-- Tageszeiten als Adverb in der Reihenfolge von DayPart: Morgen 5–10, Mittag 11–13, Nachmittag
-         14–17, Abend 18–22, Nacht 23–4 Uhr. -->
-    <string-array name="own_day_parts">
-        <item>morgens</item>
-        <item>mittags</item>
-        <item>nachmittags</item>
-        <item>abends</item>
-        <item>nachts</item>
-    </string-array>
-    <string name="own_history_empty">Noch keine Sitzung – nach deiner ersten Übung steht hier dein Verlauf.</string>
-    <!-- Leerzustand des Verlaufs im Tab „Meins“: genau ein Weg weiter, derselbe Einstieg wie die Willkommenskarte; %1$s = Übungsname. -->
-    <string name="own_first_exercise">Erste Übung: %1$s</string>
 
-    <!-- Einstiege in den Muster-Editor: Link unter dem Muster des Tages, Stift auf der Detailseite. -->
-    <string name="cd_pattern_edit">Muster bearbeiten</string>
-    <string name="cd_pattern_adapt_daily">Als eigenes Muster anpassen</string>
-    <!-- Detailseite eigener und gespeicherter Muster, am Ende des Inhalts (Eigentümer 2026-11-07):
-         Duplizieren legt eine Kopie an und öffnet sie; Wiederherstellen tauscht den Stand mit der
-         vorherigen Fassung (umkehrbar), angesagt im Knopf selbst. -->
-    <string name="detail_pattern_duplicate">Duplizieren</string>
-    <string name="cd_pattern_duplicate">Muster %1$s duplizieren</string>
-    <string name="pattern_copy_name">%1$s (Kopie)</string>
-    <string name="detail_pattern_restore">Vorherige Fassung wiederherstellen</string>
-    <string name="state_pattern_restored">wiederhergestellt</string>
-
-    <!-- Muster-Editor „Eigenes Muster“: frei gestaltete Phasenfolge (MUSTER-10, Nachtrag 4). -->
-    <string name="pattern_editor_title">Eigenes Muster</string>
-    <!-- Startpunkt: Raster-Symbol im Kopf (öffnet die Vorlagen als Bottom Sheet, gesprochen
-         „Startpunkt wählen, derzeit Box“ bzw. „… angepasst“); feste Leiste unten (Nachtrag 6):
-         Dauer „− 5 min +“ (geschütztes Leerzeichen: Zahl und Einheit bleiben beisammen) und der
-         große Play-Knopf „Übung starten, ca. 5 Minuten“ (%1$s = cd_duration_minutes). -->
-    <!-- Speichern im Editor (MUSTER-14, Eigentümer 2026-11-07): Ein Entwurf zeigt die Diskette, ein
-         bestehendes Muster speichert jede Änderung selbst und sagt das im Kopf („Eigenes Muster ·
-         gespeichert“). Beim Verlassen eines geänderten Entwurfs fragt ein Dialog nach; die Knöpfe
-         heißen nach ihrer Wirkung. -->
-    <string name="cd_pattern_editor_save">In „Meins“ speichern</string>
-    <string name="pattern_editor_saved_status">· gespeichert</string>
-    <string name="state_pattern_saved">gespeichert</string>
-    <string name="pattern_editor_leave_title">Muster speichern?</string>
-    <string name="pattern_editor_leave_text">Dein Muster ist noch nicht in „Meins“. Ohne Speichern geht es verloren.</string>
-    <string name="action_save">Speichern</string>
-    <string name="action_discard">Verwerfen</string>
-    <string name="pattern_editor_start">Startpunkt</string>
-    <string name="cd_pattern_editor_start">Startpunkt wählen, derzeit %1$s</string>
-    <!-- Satz unter dem Titel des Startpunkt-Blatts: was die Wahl tut (Nutzer 2026-10-24). -->
-    <string name="pattern_editor_start_hint">Womit fängst du an? Die Wahl ersetzt den Ablauf, danach formst du ihn an der Kurve.</string>
-    <string name="pattern_editor_duration">Dauer</string>
     <!-- StartBar in knapper Höhe: links nur „10 min ›“, gesprochen wie die lange Zeile („Anpassen, 10 Minuten“). -->
     <string name="cd_start_bar_adjust">%1$s, %2$s</string>
-    <!-- Werte über der Kurve (InfoLine, keine Tippfläche): „Box · 16 s je Atemzug · 3,8/min“, bei
-         Platzmangel „Box · 16 s · 3,8/min“, dann „16 s · 3,8/min“; während der Vorschau die Phase
-         und „noch 3 s“. Die Rate (pattern_editor_rate_short, für TalkBack cd_pattern_editor_rate
-         bzw. _one): Atemzüge pro Minute mit deutschem Komma, gesprochen genau „1“ in der Einzahl;
-         „6/min“ bricht nicht am Schrägstrich (Wortverbinder U+2060). TalkBack: cd_pattern_editor_info
-         mit %1$s = Startpunkt, %2$s = die Plural-Form cd_pattern_editor_cycle. -->
-    <string name="pattern_editor_info_breath" tools:ignore="PluralsCandidate">%1$d\u00A0s je\u00A0Atemzug</string>
-    <string name="pattern_editor_info_seconds">%1$d\u00A0s</string>
-    <string name="pattern_editor_info_remaining" tools:ignore="PluralsCandidate">noch %1$d\u00A0s</string>
-    <string name="pattern_editor_rate_short">%1$s\u2060/\u2060min</string>
-    <string name="cd_pattern_editor_info">%1$s, %2$s</string>
-    <string name="cd_pattern_editor_rate" tools:ignore="PluralsCandidate">%1$s Atemzüge pro Minute</string>
-    <string name="cd_pattern_editor_rate_one">1 Atemzug pro Minute</string>
-    <plurals name="cd_pattern_editor_cycle">
-        <item quantity="one">%1$d Sekunde je Atemzug, %2$s</item>
-        <item quantity="other">%1$d Sekunden je Atemzug, %2$s</item>
-    </plurals>
-    <!-- Beschriftung in der Kurve: Linien „voll“/„leer“, je Phase „4 s“ in Phasenfarbe. -->
-    <string name="pattern_editor_curve_full">voll</string>
-    <string name="pattern_editor_curve_empty">leer</string>
-    <string name="pattern_editor_curve_seconds">%1$d\u00A0s</string>
-    <!-- Gelbes Band auf der Zeitleiste beim Ziehen: erlaubte Dauer der Phase (%1$d = 1, %2$d = 30);
-         „_beyond“, wenn das Ende des Bereichs rechts außerhalb der Achse liegt. -->
-    <string name="pattern_editor_curve_band" tools:ignore="PluralsCandidate">%1$d bis %2$d\u00A0s</string>
-    <string name="pattern_editor_curve_band_beyond" tools:ignore="PluralsCandidate">%1$d bis %2$d\u00A0s, Ende rechts außerhalb</string>
     <!-- TalkBack: die Kurve ist ein Knoten. %1$s = die Folge in Worten (FreePattern.spokenDescription):
          „Atemkurve: Einatmen 4 Sekunden, Halten voll 1 Sekunde, Ausatmen 6 Sekunden“. -->
     <string name="cd_breath_curve">Atemkurve: %1$s</string>
-    <!-- Vorschau am unteren Rand der Kurvenkarte: Play/Pause links, Ton-Schalter rechts, ohne Beschriftung. -->
-    <string name="cd_preview_play">Vorschau abspielen</string>
-    <string name="cd_preview_pause">Vorschau anhalten</string>
     <!-- Lautsprecher-Schalter der Editor-Vorschau (Role.Switch, Zustand „An“/„Aus“). -->
     <string name="cd_preview_sound">Ton der Vorschau</string>
-    <!-- Ablauf-Liste (eingeklappt): Status „· 3 von 12 Phasen“; je Zeile Nummer, Name und Sekunden. -->
-    <string name="pattern_editor_sequence">Ablauf</string>
-    <string name="pattern_editor_sequence_count" tools:ignore="PluralsCandidate">· %1$d von %2$d Phasen</string>
-    <string name="cd_pattern_editor_sequence_count" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen</string>
-    <!-- Werkzeugleiste: gewählte Phase (gesprochen „Gewählte Phase: 2. Halten voll“) mit Stepper
-         „− 4 s +“ (gesprochen „2. Halten voll“) und Papierkorb. -->
-    <string name="pattern_editor_phase_spoken">%1$d. %2$s</string>
-    <string name="cd_pattern_selected">Gewählte Phase: %1$s</string>
-    <string name="cd_pattern_phase_remove" tools:ignore="PluralsCandidate">Phase %1$d entfernen</string>
-    <!-- TalkBack nach „+ Ein/+ Halten/+ Aus“ bzw. dem Papierkorb, einmal als Live-Region an der
-         gewählten Phase: %1$s = Name der neuen Phase, %2$d = ihre Nummer, %3$d/%4$d = Phasen von höchstens. -->
-    <string name="cd_pattern_phase_added" tools:ignore="PluralsCandidate">%1$s als Phase %2$d eingefügt, %3$d von %4$d Phasen</string>
-    <string name="cd_pattern_phase_removed" tools:ignore="PluralsCandidate">Phase %1$d entfernt, %2$d von %3$d Phasen</string>
-    <!-- Zusatz zur Ansage nach Einfügen/Entfernen, wenn das Muster dadurch nicht mehr intensiv ist (Gegenstück: detail_intense). -->
-    <string name="cd_pattern_not_intense">nicht mehr intensiv</string>
-    <!-- Zweite Zeile der Werkzeugleiste: „Nach Phase 2:“ (gesprochen „Neue Phase kommt hinter Phase 2,
-         Halten voll“) mit drei Knöpfen. -->
-    <string name="pattern_editor_add_after_short" tools:ignore="PluralsCandidate">Nach Phase %1$d:</string>
-    <string name="cd_pattern_add_after" tools:ignore="PluralsCandidate">Neue Phase kommt hinter Phase %1$d, %2$s</string>
-    <string name="pattern_editor_add_in">+ Ein</string>
-    <string name="pattern_editor_add_hold">+ Halten</string>
-    <string name="pattern_editor_add_out">+ Aus</string>
-    <string name="cd_pattern_add_in">Einatmen hinzufügen</string>
-    <string name="cd_pattern_add_hold">Halten hinzufügen</string>
-    <string name="cd_pattern_add_out">Ausatmen hinzufügen</string>
-    <string name="pattern_editor_add_hint">Neue Phasen kommen hinter die gewählte. Jede Phase 1 bis 30\u00A0s, bis zu 12 Phasen; mehrere Ein- oder Ausatmen hintereinander werden zu Stufen.</string>
-    <!-- Name frei wählbar (höchstens 80 Zeichen), vorausgefüllt mit dem Vorschlagsnamen. -->
-    <string name="pattern_editor_name">Name</string>
-    <string name="pattern_editor_name_label">Name des Musters</string>
-    <string name="pattern_editor_name_done">Fertig</string>
-    <string name="cd_pattern_name_rename">Name: %1$s, umbenennen</string>
 
     <!-- Erweiterte Einstellungen -->
-    <string name="settings_safety">Sicherheitshinweis immer zeigen</string>
-    <string name="settings_safety_hint">Aus: je Übung nur, bis du ihn einmal bestätigt hast.</string>
     <string name="glossary_title">Begriffe</string>
-    <string name="glossary_intro">Fachwörter aus den Übungen, kurz erklärt; ein Tipp öffnet die ganze Erklärung.</string>
-    <!-- Tab „Lernen“: je Kapitel ein Satz, was drin steht. -->
-    <string name="learn_glossary_hint">Studien, HRV und Yoga-Begriffe</string>
-    <!-- Infoseiten ohne Startknopf (SKY, Buteyko, Nasenatmung): gelesen statt geübt; Kapitel und eigene Seite. -->
-    <string name="learn_programs">Programme &amp; Gewohnheiten</string>
     <string name="pranayama_title">Pranayama</string>
     <string name="pranayama_basics">Grundlagen</string>
     <string name="pranayama_techniques">Techniken</string>
@@ -362,18 +143,6 @@
     <string name="atemlehre_title">Atemlehre</string>
     <string name="yoga_lehre_title">Yoga-Lehre</string>
     <string name="learn_yoga_hint">Phasen, vāyus, Techniken und Muster, mit Übungen zum Ausprobieren</string>
-    <string name="learn_breath_title">Ein Atemzug</string>
-    <string name="learn_breath_view">Sicht</string>
-    <string name="learn_view_body">Körper</string>
-    <string name="learn_view_lore">Lehre</string>
-    <string name="learn_breath_hint">Tippe auf eine Stelle am Körper.</string>
-    <string name="learn_feel_with">Spüren mit: %1$s</string>
-    <string name="learn_more_lore">Mehr in der Yoga-Lehre</string>
-    <string name="learn_history_title">Woher das Atmen kommt</string>
-    <string name="learn_about_hint">Gesundheitshinweis, Datenschutz und Lizenzen</string>
-    <string name="settings_dev_hint">Nur im Debug-Build: die früheren Einzelseiten der Lehre, vollständig.</string>
-    <string name="settings_dev_atemlehre">Atemlehre (alt)</string>
-    <string name="settings_dev_pranayama">Pranayama (alt)</string>
     <string name="atemlehre_phases">Die vier Phasen</string>
     <!-- Sanskrit zwischen Sternchen wird kursiv gesetzt (TEXT-14, sanskritText). -->
     <string name="atemlehre_vayus">Die fünf *vāyus*</string>
@@ -401,51 +170,7 @@
     <string name="atemlehre_sources_texts">Lehre</string>
     <string name="atemlehre_sources_studies">Studien</string>
     <string name="atemlehre_daily_pattern">Muster des Tages</string>
-    <string name="detail_lore">Aus der Yoga-Lehre</string>
-    <string name="detail_what_happens">Was passiert</string>
-    <string name="detail_view_group">Sicht</string>
-    <string name="detail_view_body">Körper</string>
-    <string name="detail_view_lore">Lehre</string>
-    <string name="detail_lore_tag">Lehre, keine Studienlage</string>
-    <string name="detail_term_all">Alle Begriffe</string>
-    <string name="detail_evidence_title">Studienlage: %1$s</string>
-    <string name="detail_evidence_sources">Quellen dieser Übung</string>
-    <string name="cd_evidence_open">Studienlage erklären</string>
-    <string name="cd_safety_open">Hinweise &amp; Sicherheit öffnen</string>
-    <string name="detail_lore_link">%1$s in der Yoga-Lehre</string>
-    <string name="glossary_group_body">Körper &amp; Studien</string>
-    <string name="glossary_group_yoga">Aus der Yoga-Lehre</string>
-    <string name="settings_about_entry">Über Atemkraft</string>
-    <string name="about_title">Über</string>
-    <string name="about_version">Version %1$s\u00A0· von grenzenloseSchublade</string>
-    <!-- Stiller Hinweis, wenn ein Hintergrundvorgang fehlschlug (UncaughtErrors, A-05); %1$s = Fehlerart. -->
-    <string name="about_last_error">Ein Vorgang im Hintergrund ist fehlgeschlagen (%1$s). Die App läuft weiter; eine Änderung wurde womöglich nicht gespeichert. Sieh nach, ob deine letzte Änderung da ist, und mach sie sonst noch einmal.</string>
-    <!-- Die Zahl kommt aus dem Übungskatalog (BuiltInExercises.all), nie fest im Text. -->
-    <plurals name="about_body">
-        <item quantity="one">%1$d Atemtechnik mit Quellen und Einordnung der Studienlage, Logbuch und konfigurierbaren Tönen. Läuft offline – ohne Konto, ohne Werbung, ohne Tracking. Nur Stimmen lädst du auf Wunsch aus dem Netz.</item>
-        <item quantity="other">%1$d Atemtechniken mit Quellen und Einordnung der Studienlage, Logbuch und konfigurierbaren Tönen. Läuft offline – ohne Konto, ohne Werbung, ohne Tracking. Nur Stimmen lädst du auf Wunsch aus dem Netz.</item>
-    </plurals>
-    <string name="about_disclaimer">Mit Quellen, aber keine ärztliche Empfehlung: Quellen stehen je Übung im Detail, Fachbegriffe unter „Begriffe“.</string>
-    <string name="settings_next_phase">Nächste Phase</string>
-    <string name="settings_next_phase_hint">Nennt unter dem Kreis die kommende Phase.</string>
     <string name="settings_silence_after">Danach in die Stille</string>
-    <string name="settings_silence_after_hint">Startwert für jede Übung; je Übung wählst du die Stille unter „Anpassen“.</string>
-    <string name="settings_afterglow">Nachklang</string>
-    <string name="settings_afterglow_hint">Der Kreis atmet nach dem Ende still aus; ein Tipp überspringt ihn.</string>
-    <!-- Nachklang am Ende einer Atemübung: Name für TalkBack und Aktion des Tipps (überspringt). -->
-    <string name="session_afterglow">Nachklang</string>
-    <string name="session_afterglow_skip">überspringen</string>
-    <string name="settings_auto_calm">Automatisch ausblenden</string>
-    <string name="settings_auto_calm_hint">Titel und Knöpfe treten nach wenigen Sekunden zurück.</string>
-    <!-- Meditation: dieselbe Wirkung wie bei der Atemübung, dort erklärt (nichts doppelt). -->
-    <string name="settings_med_auto_calm_hint">Wie bei der Atemübung.</string>
-    <string name="settings_progress">Fortschrittsring</string>
-    <string name="settings_progress_hint">Zeigt am Rand des Kreises, wie weit die Übung ist.</string>
-    <string name="settings_seconds">Sekunden im Kreis</string>
-    <string name="settings_med_time">Zeit im Kreis</string>
-    <string name="settings_med_time_hint">Restzeit, bei offener Meditation die verstrichene Zeit. Aus: nur der stille Kreis.</string>
-    <string name="settings_seconds_hint">Aus: nur das Phasenwort, den Takt gibt der Kreis.</string>
-    <string name="settings_about">Mit Quellen, aber keine ärztliche Empfehlung.</string>
 
     <!-- Sicherheits-Dialog -->
     <string name="safety_title">Intensive Übung</string>
@@ -454,7 +179,6 @@
 
     <!-- Anpassung -->
     <string name="adjust_rounds">Runden</string>
-    <string name="adjust_minutes">Dauer</string>
     <string name="adjust_decrease">Verringern</string>
     <string name="adjust_increase">Erhöhen</string>
     <string name="adjust_intervals">Phasen anpassen</string>
@@ -483,40 +207,11 @@
          der Punkt hängt am Wert davor. TalkBack: Minuten ausgeschrieben (cd_duration_minutes),
          Teile mit Komma (cd_adjust_status_modified). -->
     <string name="adjust_status">· %1$s</string>
-    <string name="adjust_status_minutes">%1$d min</string>
-    <string name="cd_adjust_status_modified">%1$s, %2$s</string>
-    <!-- Status mit Stille danach: „4 min + 5 min Stille“ (%1$s = Minuten bzw. Runden, %2$d = Minuten
-         Stille); TalkBack „4 Minuten, danach 5 Minuten Stille“ (%2$s = cd_duration_minutes). -->
-    <string name="adjust_status_with_silence">%1$s + %2$d min Stille</string>
-    <string name="cd_adjust_status_with_silence">%1$s, danach %2$s Stille</string>
-
-    <!-- Logbuch-Statistik -->
-    <plurals name="log_streak">
-        <item quantity="one">%d Tag in Folge</item>
-        <item quantity="other">%d Tage in Folge</item>
-    </plurals>
-    <string name="log_sessions_none">Noch keine Sitzung</string>
-    <string name="log_empty_invite">Deine Sitzungen aus Atmen und Meditation erscheinen hier.</string>
-    <!-- Unter dem Verlauf: Leeren liegt bewusst nicht hier, sondern in den Einstellungen (Nutzer 2026-10-24: sagen, wo). -->
-    <string name="log_clear_hint">Leeren kannst du das Logbuch in den Einstellungen unter „Daten“.</string>
-    <!-- Stift an einer Logbuch-Zeile und Blatt „Eintrag“ (Befinden nachtragen, Eintrag löschen). -->
-    <string name="cd_log_entry_edit">Eintrag %1$s um %2$s bearbeiten</string>
-    <string name="log_entry_feeling">Befinden danach</string>
-    <string name="log_entry_feeling_clear">Befinden entfernen</string>
-    <string name="log_entry_delete">Eintrag löschen</string>
-    <string name="cd_log_entry_delete">Eintrag %1$s löschen</string>
-    <string name="cd_log_entry_delete_confirm">Eintrag wirklich löschen?</string>
-    <!-- TalkBack: ein Eintrag öffnet die Übung (Detailseite), um sie noch einmal zu machen. -->
-    <string name="log_open_exercise">Übung öffnen</string>
 
     <!-- Session -->
     <!-- „Runde 3 von 8“ ist eine Ordnungsangabe, kein Mengenwort: kein plurals nötig. -->
     <string name="session_round" tools:ignore="PluralsCandidate">Runde %1$d von %2$d</string>
-    <string name="session_tap_to_continue">Tippen, wenn du weiteratmen willst</string>
     <string name="session_done_title">Geschafft</string>
-    <!-- Ende-Screen: eine Einladung zum Nachspüren, keine Frage ohne Antwortmöglichkeit und nicht
-         derselbe Satz wie das Suchfeld im Atmen-Tab (Nutzer 2026-10-24). -->
-    <string name="session_done_prompt">Spür kurz nach, wie es dir geht.</string>
     <!-- Befinden danach (SEC-LEGAL-04): relativ zu vorher, ein Tipp, überspringbar; Wörter statt
          Zeichen. Ruhige Reihe nach beruhigenden Übungen und der Meditation, aktivierende nach
          „Aktivieren“ und sanft aktivierenden Mustern. -->
@@ -529,14 +224,7 @@
     <string name="feeling_group">Befinden</string>
     <!-- Steht nur beim ersten Erscheinen der Reihe darunter. -->
     <string name="feeling_intro">Nur auf diesem Gerät gespeichert. Abschalten kannst du die Frage in den Einstellungen.</string>
-    <!-- Logbuch: TalkBack hört das Befinden mit Bezug („danach ruhiger“), sichtbar steht nur das Wort. -->
-    <string name="log_feeling_spoken">danach %1$s</string>
-    <!-- Logbuch: eine Atemübung, die in die Stille mündete, ist ein Eintrag („Resonanz-Atmung → Stille“);
-         TalkBack hört statt des Pfeils „danach Stille“. -->
-    <string name="log_then_silence">%1$s → Stille</string>
-    <string name="log_then_silence_spoken">%1$s, danach Stille</string>
     <string name="session_get_ready">Gleich geht’s los</string>
-    <string name="session_next">Als Nächstes</string>
     <!-- Dauer im Logbuch: „6:24 min“. Geschütztes Leerzeichen: Zahl und Einheit brechen nie
          auseinander (TEXT-10). -->
     <string name="session_summary_duration">%1$d:%2$02d\u00A0min</string>
@@ -555,48 +243,6 @@
     <string name="action_again">Nochmal</string>
     <string name="action_end">Ende</string>
 
-    <!-- Logbuch -->
-    <plurals name="log_sessions">
-        <item quantity="one">%d Sitzung</item>
-        <item quantity="other">%d Sitzungen</item>
-    </plurals>
-    <string name="log_minutes_total">%1$d\u00A0min gesamt</string>
-    <!-- Spanne der gezeigten Kalenderwochen über den Punkten: „27. Okt – 2. Nov“ (Beginn Montag, Ende Sonntag). -->
-    <string name="log_weeks_range">%1$s – %2$s</string>
-    <!-- Spanne mit den Minuten genau dieses Zeitraums: „27. Okt – 2. Nov · 45 min“ (Eigentümer 2026-10-31). -->
-    <string name="log_weeks_range_minutes">%1$s\u00A0· %2$d\u00A0min</string>
-    <!-- TalkBack: „27. Oktober bis 2. November“. -->
-    <string name="cd_log_weeks_range">%1$s bis %2$s</string>
-    <plurals name="log_rounds">
-        <item quantity="one">%d Runde</item>
-        <item quantity="other">%d Runden</item>
-    </plurals>
-    <!-- Verlauf nach Tagen gruppiert; ältere Einträge je Monat („September 2026“). -->
-    <string name="log_group_today">Heute</string>
-    <string name="log_group_yesterday">Gestern</string>
-    <!-- Dieselben sieben Tage wie die Wochenpunkte, ohne Heute und Gestern. -->
-    <string name="log_group_recent">Letzte 7\u00A0Tage</string>
-    <string name="log_group_month">%1$s %2$d</string>
-    <!-- Tageszeile über den Sitzungen eines Tages in „Letzte 7 Tage“ und den Monaten: „Mi 15.10.“ -->
-    <string name="log_day_label">%1$s %2$s</string>
-    <!-- Wochentage Montag … Sonntag, kurz (7-Tage-Übersicht, Tageszeilen im Verlauf). -->
-    <string-array name="log_weekday_short">
-        <item>Mo</item>
-        <item>Di</item>
-        <item>Mi</item>
-        <item>Do</item>
-        <item>Fr</item>
-        <item>Sa</item>
-        <item>So</item>
-    </string-array>
-    <!-- TalkBack-Text je Tag der 7-Tage-Übersicht. -->
-    <plurals name="cd_log_day_minutes">
-        <item quantity="one">%1$s: %2$d Minute geübt</item>
-        <item quantity="other">%1$s: %2$d Minuten geübt</item>
-    </plurals>
-    <string name="cd_log_day_none">%1$s: keine Übung</string>
-    <string name="cd_log_day_today">Heute, %1$s</string>
-
     <!-- Steuerung -->
     <string name="action_start">Starten</string>
     <string name="action_pause">Pause</string>
@@ -606,259 +252,32 @@
 
     <!-- Einstellungen / Cues -->
     <string name="settings_title">Einstellungen</string>
-    <string name="settings_group_session">Während der Übung</string>
-    <string name="settings_group_log">Logbuch &amp; Befinden</string>
-    <string name="settings_voice_downloading_short">Eine Stimme lädt\u00A0…</string>
-    <string name="voices_title">Stimmen</string>
-    <string name="settings_display_more">Einzeln einstellen</string>
-    <plurals name="settings_display_count">
-        <item quantity="one">%1$d von %2$d an</item>
-        <item quantity="other">%1$d von %2$d an</item>
-    </plurals>
-    <string name="settings_med_display_title">Anzeige der Meditation</string>
-    <string name="settings_sound_title">Ton</string>
-    <string name="sound_mode_off">Aus</string>
-    <string name="sound_mode_cues">Töne</string>
-    <string name="sound_mode_continuous">Dauerton</string>
     <!-- Satz unter „Ton“ zur gewählten Option (Einstellungs-Muster, TEXT-15). -->
-    <string name="sound_mode_off_hint">Kein Ton und kein Gong am Ende; dich führen der Kreis und, wenn du magst, die Vibration.</string>
-    <string name="sound_mode_cues_hint">Ein kurzer Ton bei jedem Phasenwechsel, am Ende ein Gong.</string>
-    <string name="sound_mode_continuous_hint">Ein leiser Ton begleitet den ganzen Atemzug: Er steigt beim Einatmen und sinkt beim Ausatmen.</string>
-    <string name="settings_sound_more">Wie funktioniert das?</string>
-    <string name="settings_sound_hint">Atemgeräte mit Ton-Führung arbeiten nach demselben Prinzip. Langsames, gleichmäßiges Atmen erhöht in Studien die HRV, die Schwankung zwischen den Herzschlägen (Zaccaro 2018). Eine eigene Wirkung der Tonhöhe ist nicht belegt.</string>
-    <string name="emphasis_title">Wechsel betonen</string>
-    <string name="emphasis_soft">Sanft</string>
-    <string name="emphasis_medium">Mittel</string>
-    <string name="emphasis_strong">Stärker</string>
-    <string name="emphasis_hint">Wie deutlich der Ton zwischen Ein- und Ausatmen kurz leiser wird. Am Anfang hilft „Stärker“, mit Übung reicht „Sanft“.</string>
-    <string name="volume_title">Lautstärke</string>
-    <string name="volume_quiet">Leise</string>
-    <string name="volume_medium">Mittel</string>
-    <string name="volume_loud">Laut</string>
     <string name="volume_hint">Im Verhältnis zur Medienlautstärke deines Geräts.</string>
-    <string name="settings_haptics">Vibration</string>
-    <string name="settings_haptics_hint">Bei jedem Phasenwechsel, auch ohne Ton.</string>
-    <string name="settings_speak_phases">Phasen ansagen</string>
-    <string name="settings_speak_phases_hint">Eine Stimme sagt „ein“, „halten“, „aus“ statt des Wechseltons.</string>
     <!-- Ansage der Phasen in der Atemübung (PhaseWord): kurz, ruhig, ohne Satzzeichen gesprochen. -->
     <string name="say_inhale">ein</string>
     <string name="say_inhale_more">noch ein</string>
     <string name="say_exhale">aus</string>
     <string name="say_hold">halten</string>
     <string name="say_rest">locker</string>
-    <string name="settings_haptic_wave">Vibration als Welle</string>
-    <string name="settings_haptic_wave_hint">Schwillt beim Einatmen an und klingt beim Ausatmen ab.</string>
 
     <!-- Einstellungen · Abschnitts-Titel -->
-    <string name="settings_tone_title">Klang</string>
-    <string name="settings_tone_intro">Gilt für Atemübungen und Meditation.</string>
-    <string name="settings_breathing_title">Atemübung</string>
-    <string name="settings_display_title">Anzeige der Atemübung</string>
-    <string name="settings_meditation_title">Meditation</string>
-    <string name="settings_meditation_intro">Gilt im Tab „Meditation“ und für die Stille nach einer Atemübung.</string>
-    <string name="settings_reset_notice">Einstellungen wurden zurückgesetzt, weil ihre Datei beschädigt war. Logbuch, eigene Kreationen und geladene Stimmen sind noch da; wähle hier neu, was du anders hattest.</string>
-    <string name="settings_data_intro">Alles bleibt auf deinem Gerät; die App hat kein Konto und keine Cloud.</string>
-    <string name="settings_data_backup">Sicherung</string>
-    <string name="settings_data_hint">Eigene Kreationen, Logbuch, „Tut mir gut“ und Einstellungen in einer Datei; den Speicherort wählst du selbst.</string>
     <string name="settings_data_export">Exportieren</string>
-    <string name="settings_data_import">Importieren</string>
-    <string name="settings_data_transfer_more">Beim Handywechsel?</string>
-    <string name="settings_data_transfer_hint">Ab Android 12 kann die direkte Übertragung von Gerät zu Gerät (z. B. Smart Switch per Kabel) Logbuch, eigene Kreationen und Einstellungen ohne Cloud mitnehmen, je nach Hersteller. Stimmen lädst du neu. Sicher mitnehmen kannst du alles mit „Exportieren“.</string>
-    <string name="settings_log_title">Logbuch</string>
-    <string name="settings_log_empty">Noch keine Sitzung</string>
-    <string name="settings_show_streak">Serie zeigen</string>
-    <string name="settings_show_streak_hint">Aus: Verlauf und Logbuch nennen keine Tage in Folge, nur Minuten und Sitzungen.</string>
-    <string name="settings_data_clear_log">Logbuch leeren</string>
-    <string name="settings_reminder_title">Erinnerung</string>
-    <string name="settings_reminder_toggle">Ans Atmen erinnern</string>
-    <string name="settings_reminder_hint">„Zeit für ein paar Atemzüge?“ zur gewählten Zeit; nichts wird gezählt.</string>
-    <!-- Erinnerung an, aber Benachrichtigungen abgelehnt oder in Android ausgeschaltet. -->
-    <string name="settings_reminder_blocked">Benachrichtigungen sind für Atemkraft aus. Einschalten kannst du sie in den Android-Einstellungen der App.</string>
-    <string name="settings_reminder_time">Uhrzeit</string>
-    <string name="settings_reminder_days">Tage</string>
-    <!-- Sichtbare Uhrzeit im Stepper, gesprochen mit „Uhr“. -->
-    <string name="reminder_time_value">%1$02d:%2$02d</string>
-    <string name="cd_reminder_time">%1$d:%2$02d Uhr</string>
-    <!-- Ganze Namen der Tage für TalkBack; sichtbar stehen die Kürzel aus log_weekday_short. -->
-    <string-array name="reminder_weekday_long">
-        <item>Montag</item>
-        <item>Dienstag</item>
-        <item>Mittwoch</item>
-        <item>Donnerstag</item>
-        <item>Freitag</item>
-        <item>Samstag</item>
-        <item>Sonntag</item>
-    </string-array>
-    <string name="settings_ask_feeling">Befinden am Ende fragen</string>
-    <string name="settings_ask_feeling_hint">Ein Tipp wie „ruhiger“; steht als Wort im Logbuch, nie ausgewertet.</string>
-    <!-- Bestätigungszustand von „Logbuch leeren“ (MUSTER-05), per liveRegion angesagt. -->
-    <string name="cd_log_clear_confirm">Logbuch wirklich leeren?</string>
-    <string name="data_export_done">✓ Gesichert</string>
-    <!-- Vorschau vor dem Übernehmen einer Sicherung: Teile mit „ · “ verbunden. -->
-    <string name="data_preview_title">In der Datei</string>
-    <plurals name="data_preview_patterns">
-        <item quantity="one">%1$d Kreation</item>
-        <item quantity="other">%1$d Kreationen</item>
-    </plurals>
-    <plurals name="data_preview_logbook">
-        <item quantity="one">%1$d Logbuch-Eintrag</item>
-        <item quantity="other">%1$d Logbuch-Einträge</item>
-    </plurals>
-    <plurals name="data_preview_marked">
-        <item quantity="one">%1$d-mal „Tut mir gut“</item>
-        <item quantity="other">%1$d-mal „Tut mir gut“</item>
-    </plurals>
-    <string name="data_preview_settings">Einstellungen</string>
-    <string name="data_preview_merge">Kommt zu dem dazu, was hier schon ist; Doppeltes bleibt einmal.</string>
-    <string name="data_import_settings">Einstellungen ersetzen</string>
-    <string name="data_import_settings_hint">Klang, Anzeige, Meditation und Anpassungen wie in der Datei. Stimme und Erinnerung bleiben, wie sie auf diesem Gerät sind.</string>
-    <string name="data_import_apply">Übernehmen</string>
-    <string name="data_import_cancel">Abbrechen</string>
-    <string name="data_import_settings_done">Einstellungen übernommen.</string>
-    <plurals name="data_import_done">
-        <item quantity="one">✓ %1$d neu\u00A0· %2$d vorhanden</item>
-        <item quantity="other">✓ %1$d neu\u00A0· %2$d vorhanden</item>
-    </plurals>
-    <string name="data_import_nothing">In der Datei war nichts, das sich übernehmen lässt. Bitte eine andere Sicherung wählen.</string>
-    <plurals name="data_import_invalid_entries">
-        <item quantity="one">%1$d Eintrag lag außerhalb der Grenzen und wurde übersprungen.</item>
-        <item quantity="other">%1$d Einträge lagen außerhalb der Grenzen und wurden übersprungen.</item>
-    </plurals>
-    <plurals name="data_import_truncated">
-        <item quantity="one">Nur das erste Muster wurde gelesen.</item>
-        <item quantity="other">Nur die ersten %1$d Muster wurden gelesen.</item>
-    </plurals>
-    <plurals name="data_import_log_truncated">
-        <item quantity="one">Nur der erste Logbuch-Eintrag wurde gelesen.</item>
-        <item quantity="other">Nur die ersten %1$d Logbuch-Einträge wurden gelesen.</item>
-    </plurals>
-    <string name="data_import_not_backup">Das ist keine Atemkraft-Sicherung. Bitte eine exportierte .json-Datei wählen.</string>
-    <string name="data_import_too_large">Die Datei ist zu groß für eine Atemkraft-Sicherung. Bitte eine in Atemkraft exportierte .json-Datei wählen.</string>
-    <string name="data_io_error">Die Datei ließ sich nicht lesen oder schreiben. Bitte einen anderen Speicherort wählen.</string>
-    <string name="cd_voice_preview">Stimme %1$s anhören</string>
     <string name="cd_gong_preview">Gong anhören</string>
-    <string name="settings_gong_interval">Gong-Abstand</string>
-    <string name="settings_gong_length">Gong-Nachhall</string>
-    <string name="gong_length_short">Kurz</string>
-    <string name="gong_length_long">Lang</string>
-    <string name="settings_gong_length_hint">„Lang“ hallt voller und länger nach.</string>
-    <string name="settings_voice">Stimme der Sprachanleitung</string>
-
-    <!-- Zustände beim Nachladen einer Katalog-Stimme: klein wie jeder Status (§11.1), geschützte
-         Leerzeichen halten „lädt … 40 %“ in einer Zeile zusammen. -->
-    <string name="settings_speech_pack_downloading">lädt\u00A0…\u00A0%1$d\u00A0%%</string>
-    <string name="settings_speech_pack_extracting">wird entpackt …</string>
-    <string name="settings_speech_pack_preparing">wird vorbereitet …</string>
 
     <!-- Stimmen-Katalog -->
-    <string name="settings_voice_catalog_hint">Erst anhören, dann laden und wählen; behalten kannst du mehrere. Ohne gewählte Stimme spricht die Sprachausgabe deines Geräts, sofern sie Deutsch kann. Die Stimmen kommen von GitHub (sherpa-onnx); lade sie am besten im WLAN.</string>
-    <string name="settings_voice_none_installed">Noch keine Stimme geladen</string>
-    <string name="settings_voice_none_chosen">Keine Stimme gewählt</string>
-    <string name="settings_voice_active">✓ Aktiv</string>
-    <string name="settings_voice_choose">Wählen</string>
     <string name="settings_voice_download">Laden</string>
     <string name="cd_voice_delete">Stimme %1$s löschen</string>
-    <string name="cd_voice_cancel">Laden abbrechen</string>
-    <string name="voice_gender_male">männlich</string>
-    <string name="voice_gender_female">weiblich</string>
-    <string name="voice_size_mb">ca.\u00A0%1$d\u00A0MB</string>
-    <string name="voice_loading">lädt …</string>
-    <string name="voice_non_commercial">nur nicht kommerziell</string>
-    <string name="voice_state_downloaded">geladen</string>
-    <!-- Laden fehlgeschlagen, mit Ursache (MUSTER-04, Nutzer 2026-10-24): kein Netz, zu wenig
-         Speicher, Datei beschädigt; sonst allgemein. -->
-    <string name="voice_failed_short">fehlgeschlagen – erneut laden</string>
-    <string name="voice_failed_network">kein Netz – später erneut laden</string>
-    <string name="voice_failed_storage">zu wenig Speicher – Platz schaffen, dann laden</string>
-    <string name="voice_failed_damaged">Datei beschädigt – erneut laden</string>
-    <!-- Qualität einer Katalog-Stimme (VoiceQuality), klein wie der übrige Untertitel. -->
-    <string name="voice_quality_studio_clear">Studio, sehr klar</string>
-    <string name="voice_quality_studio">Studio</string>
-    <string name="voice_quality_simple">einfach</string>
-    <string name="voice_quality_simple_compact">einfach, kompakt</string>
 
     <!-- Herkunft, Lizenzen, Datenschutz (Über-Screen) -->
-    <string name="about_source_title">Quellcode</string>
-    <string name="about_privacy_link">Datenschutzerklärung</string>
-    <string name="about_privacy_hint">Was die App speichert und was nicht</string>
     <string name="about_open_link">im Browser öffnen</string>
-    <!-- Kein Browser installiert: steht unter dem angetippten Link (MUSTER-04). -->
-    <string name="about_no_browser">Kein Browser gefunden, der den Link öffnen kann.</string>
     <string name="about_licenses_title">Lizenzen</string>
     <string name="about_licenses_teaser">Atemkraft steht unter MIT-Lizenz und nutzt freie Bausteine; Stimmen haben eigene Lizenzen.</string>
-    <string name="about_licenses_app">In der App</string>
-    <string name="about_licenses_gpl">Über sherpa-onnx enthält die App eSpeak NG (GPL-3.0); für die Weitergabe der App gelten daher auch deren Bedingungen. Den Quellcode aller Bestandteile nennt die vollständige Liste.</string>
-    <string name="about_licenses_voices">Stimmen</string>
-    <string name="about_licenses_voices_note">Die Stimmen lädst du auf Wunsch direkt von GitHub (Projekt sherpa-onnx); Atemkraft enthält nur kurze Hörproben. Stimmen mit dem Hinweis „nur nicht kommerziell“ sind nur für nicht kommerzielle Nutzung freigegeben.</string>
-    <string name="about_license_line">%1$s\u00A0· %2$s</string>
-    <string name="about_licenses_link">Vollständige Liste und Lizenztexte</string>
-
-    <!-- Barrierefreiheit -->
-    <string name="cd_breathing_circle">Atemkreis</string>
-    <!-- Was ein Doppeltipp auf Atemkreis bzw. Meditationsring tut (TalkBack: „Zum … doppeltippen“). -->
-    <string name="circle_action_pause">Pausieren</string>
-    <string name="circle_action_resume">Fortsetzen</string>
-    <string name="circle_action_continue">Weiteratmen</string>
 
     <!-- Meditation -->
     <string name="tab_meditation">Meditation</string>
-    <string name="meditation_title">Meditation</string>
-    <string name="meditation_gong_label">Gong</string>
-    <string name="meditation_sound_voice_label">Klang &amp; Stimme</string>
-    <string name="meditation_gong_startstop">Start &amp; Ende</string>
-    <string name="meditation_interval_minutes">alle %1$d\u00A0min</string>
-    <string name="meditation_off">Aus</string>
     <string name="meditation_speech_label">Sprachanleitung</string>
     <string name="meditation_speech_hint">Kurze Sätze zum Ankommen, sparsam in der Mitte und einer zum Ausklang.</string>
-    <string name="meditation_speech_unavailable">Keine deutsche Sprachausgabe auf dem Gerät verfügbar.</string>
-    <!-- Verweis darunter: öffnet die Einstellungen mit aufgeklapptem Stimmen-Katalog (Nutzer 2026-10-24). -->
-    <string name="meditation_voice_get">Stimme laden</string>
-    <string name="meditation_minutes">%1$d\u00A0min</string>
-    <string name="meditation_free_symbol">∞</string>
-    <!-- Zusammenfassung unter dem zugeklappten Kopf „Klang & Stimme“: Gong-Wahl · Stimme. -->
-    <string name="meditation_gong_off_short">aus</string>
-    <!-- „Vorher atmen“ im Blatt „Klang & Stimme“: Resonanz-Atmung vor der Stille (Eigentümer 2026-11-25). -->
-    <string name="meditation_breath_before">Vorher atmen</string>
-    <string name="meditation_breath_before_hint">Erst Resonanz-Atmung, dann geht es ohne Bruch in die Stille.</string>
-    <!-- Zeile „Klang & Stimme“ mit „Vorher atmen“: „Gong Start & Ende · ohne Stimme · vorher 3 min atmen“. -->
-    <string name="meditation_voice_on">mit Stimme</string>
-    <string name="meditation_voice_off">ohne Stimme</string>
-    <!-- Status von „Klang & Stimme“ in der Startleiste der Meditation (S5, 2026-11-26): Gong · Stimme · Ablauf. -->
-    <string name="meditation_sound_status">Gong %1$s\u00A0· %2$s\u00A0· %3$s</string>
-    <string name="cd_meditation_sound_status">Gong %1$s, %2$s, %3$s</string>
-    <string name="meditation_flow_direct">direkt still</string>
-    <string name="meditation_flow_breath">vorher %1$d\u00A0min atmen</string>
-    <string name="cd_meditation_flow_breath">vorher %1$s atmen</string>
-    <string name="cd_meditation_sound_open">Klang und Stimme öffnen</string>
-    <!-- Blatt „Klang & Stimme“: Anleitung und Ende (Seitenkonzept 2026-11-26). -->
-    <string name="meditation_guide_label">Anleitung</string>
-    <string name="meditation_guide_still">Stille</string>
-    <string name="meditation_guide_body_scan">Body-Scan</string>
-    <string name="meditation_body_scan_hint">Die Aufmerksamkeit wandert von den Füßen zum Kopf, verteilt über die Zeit.</string>
-    <string name="meditation_ending_label">Ende</string>
-    <string name="meditation_ending_gong">Mit Gong</string>
-    <string name="meditation_ending_sleep">Zum Einschlafen</string>
-    <string name="meditation_ending_sleep_hint">Ohne End-Gong; die letzten 2\u00A0Minuten bleiben still, der Bildschirm darf ausgehen.</string>
-    <string name="meditation_voice_body_scan">Body-Scan</string>
-    <!-- Zeitring (Dauer-Regler): Einheit unter der Zeit in der Mitte, TalkBack als Schieberegler. -->
-    <plurals name="meditation_dial_unit">
-        <item quantity="one">Minute</item>
-        <item quantity="other">Minuten</item>
-    </plurals>
-    <string name="meditation_dial_free_unit">offen</string>
-    <string name="cd_meditation_dial">Dauer</string>
-    <plurals name="meditation_dial_state">
-        <item quantity="one">%1$d Minute</item>
-        <item quantity="other">%1$d Minuten</item>
-    </plurals>
-    <string name="meditation_dial_state_free">offene Sitzung</string>
-    <string name="cd_meditation_dial_free">Offene Sitzung</string>
-    <string name="meditation_dial_fine_on">Feinwahl an</string>
-    <string name="meditation_dial_fine_off">Feinwahl aus</string>
-    <string name="cd_meditation_dial_fine">Feinwahl</string>
-    <string name="cd_meditation_dial_less">Eine Minute weniger</string>
-    <string name="cd_meditation_dial_more">Eine Minute mehr</string>
-    <string name="cd_meditation_ring">Meditations-Ring</string>
     <!-- Ein Kanal für beide Sitzungsarten (Meditation und Atemübung, PlaybackService). -->
     <string name="session_notification_channel">Laufende Sitzung</string>
     <!-- Beschreibung des Kanals in den Systemeinstellungen: wofür die Erlaubnis gebraucht wird (ARC-6). -->

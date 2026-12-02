@@ -98,8 +98,6 @@ const val ALPHA_CIRCLE_EDGE = 0.72f
 // passt zur kühlen Cyan/Lila-Palette, ohne den Bildschirm zu „brechen“. Zusatzinfo dezenter.
 val SessionTextYellow = Color(0xFFEBDCB0)
 
-// Anleitungszeile unter dem Kreis, mit α SECONDARY auf background (früher im Kreis, daher so hell).
-val SessionNoteAmber = Color(0xFFF0E4C0)
 val SessionTextGlow = Color(0xFF160B22)
 
 // Session-Buttons: entsättigtes, „cremiges“ Cyan (kein Vollneon) – präsent, aber dezent,
@@ -133,17 +131,6 @@ const val ALPHA_BORDER = 0.35f
  */
 val DividerSubtle = DarkOnSurface.copy(alpha = 0.08f)
 
-// Stufen der Logbuch-Wochenzeile (Zustandsgrafik, FARBE-03/-05): wenig / mittel geübt (`outline`,
-// tonal; seit 2026-11-26 nicht mehr Pink); viel geübt = voller Ton. Auch die leiseste Stufe hält
-// ≥ 3:1 auf Karte und Grund (3,14 / 3,65);
-// ein Tag ohne Eintrag ist ein leerer Ring in TERTIARY, kein schwacher Punkt – so trennt die Form
-// „nichts“ von „wenig“, nicht nur der Farbton.
-const val ALPHA_HEAT_LOW = 0.70f
-const val ALPHA_HEAT_MID = 0.85f
-
-/** Zarte Füllung unter der Atemkurve des Muster-Editors (`secondary`, dekorativ). */
-const val ALPHA_CURVE_FILL = 0.08f
-
 /**
  * Ausatmen (Koralle) – Farbkonzept C „Der Atem trägt Farbe“ (Eigentümer 2026-11-26): Einatmen
  * Cyan (`secondary`), Halten [BreathHold], Ausatmen dieser Ton, überall gleich: Kurven, Ring des
@@ -158,15 +145,6 @@ val BreathExhale = Color(0xFFFF9E7A)
  * Ring der Woche und Zählzeile, beide nie nebeneinander mit anderer Bedeutung.
  */
 val BreathHold = FamilySympathetic
-
-/**
- * Warmes Gold für „heute“ und die Serie (Heute-Ring der Woche, „3 Tage in Folge“; Eigentümer
- * 2026-10-31: „das richtige Gelb“). Derselbe Ton wie [FamilySympathetic] und [BreathHold]; hier
- * trägt er keine Familie (Ausnahme FARBE-04) – er steht nur als Ring und kleine Zählzeile, nie als
- * Gruppenlabel oder Rand.
- * Nicht [NeonYellow]: Das grelle Gelb bleibt der Warnung.
- */
-val TodayGold = FamilySympathetic
 
 // Die fünf vāyus im Bild der Atemlehre (`VayuFigure`, Design Vayus.dc.html, Nutzer 2026-10-22).
 // Je vāyu ein vorhandener Ton; die Farbe gilt nur im Bild und in seiner Liste, jede Fläche trägt
