@@ -340,6 +340,8 @@ class RaumNavigationTest {
     }
 
     @Test
+    // S-56: der kritische Lauf auch auf API 28 (nur dieser Fall, nicht die ganze Klasse).
+    @Config(sdk = [28, 35])
     fun `Raum - Countdown - Atmen - Nachspueren - Raum schreibt den Eintrag`() {
         show()
         node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()

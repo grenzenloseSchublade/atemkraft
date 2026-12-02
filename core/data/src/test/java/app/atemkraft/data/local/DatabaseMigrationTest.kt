@@ -32,7 +32,8 @@ import java.io.File
  * Eigene [Application], damit der App-Start nicht nebenher die echte Datenbank öffnet.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class)
+// S-56: auch auf der untersten lokal vorhandenen Plattform (API 28); API 26 erst nach Q3 (Download außerhalb der Prüfsummen).
+@Config(application = Application::class, sdk = [28, 35])
 class DatabaseMigrationTest {
 
     @get:Rule

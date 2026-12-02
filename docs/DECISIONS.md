@@ -139,6 +139,7 @@ Datierte Entscheidungen des Eigentümers und Befunde, die eine Regel geprägt ha
 
 | ID | Erledigt | Was |
 |---|---|---|
+| S-56 (Teil) | 2026-12-02 | Robolectric-Teil (Phase 5, P5-7): `UpgradeFromV211Test`, `EinstiegeTest`, `DatabaseMigrationTest` und der Lauf-Fall „Raum – Countdown – Atmen – Nachspüren – Raum“ im `RaumNavigationTest` laufen mit `@Config(sdk = [28, 35])`, auf beiden Stufen ohne Befund. API 28 statt 26, weil Robolectric das SDK 26 außerhalb der Gradle-Prüfsummen nachladen müsste (Q3); `SettingsMigrationTest` und `ReminderScheduleTest` sind reine JVM-Tests ohne Plattformbezug. Offen in S-56: API 26 und der Emulator-Smoke-Test. |
 | S-59 | 2026-10-30 | Rhythmuskurve und Mini-Kurve zeichnen über `drawLevelSegments`, die Farbregel steht nur in `breathSideColor` (auch `phaseColor` des Editors); `MiniCurve` in `ui/components/` (0c52b5d). |
 | S-45 | 2026-10-30 | Sprachmodell lädt erst mit `MeditationController.start` (Sprachanleitung), frei nach Ende, Abbruch und bei `onTrimMemory`; `setActiveVoice` merkt sich nur die Stimme (942bf46). |
 | S-46 | 2026-10-30 | „Letzte 7 Tage“ als eine Definition (`isRecentDay`) für Wochenpunkte, Minuten und Logbuch-Gruppe; Minuten über alle Sitzungen summiert, erst am Ende abgerundet (3b8ab22). |

@@ -16,7 +16,7 @@ Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefund
 | S-53 | SEC-SUP-02 | Dependency Verification auf Gradle-Plugins ausweiten, langfristig auf alle Gruppen. | M |
 | S-54 | LAYOUT-03, -05 | Querformat bei Schrift 2,0: Mindesthöhe des Inhalts (z. B. ≥ 120 dp, Detailseite heute 94 dp) im `ScreenshotTest` prüfen; Kopf und Leiste mitscrollen lassen oder einklappen. | M |
 | S-55 | CODE-02 | Lange Composables aufteilen (`SettingsScreen` nach Karten, `ExerciseDetailScreen` in Abschnitte), dazu Check `composable-length` (> 120 Zeilen) mit Baseline; überschneidet sich mit S-41. | M |
-| S-56 | – (Kompatibilität) | minSdk 26–32 absichern: kritische Robolectric-Tests mit `@Config(sdk = [26, 35])`, einmal ein Smoke-Test im Emulator – oder minSdk bewusst anheben. | M |
+| S-56 | – (Kompatibilität) | minSdk 26 absichern, Rest: Die kritischen Wege laufen seit P5-7 in Robolectric auf API 28 und 35. Offen: API 26 in Robolectric (Q3: Download außerhalb der Gradle-Prüfsummen) und ein Smoke-Test im Emulator mit Android 8 (Abnahme v3.0) – oder minSdk bewusst anheben. | S |
 | S-57 | PROZ-04, SEC-BUILD-04 | **Push und Tag nur nach Bestätigung:** Tag v2.10.0 mit grünem `release-verify`, F-Droid-Probebau im fdroidserver-Container. | S/M |
 | S-58 | LAYOUT-03, -05 | Splitscreen (320 × 640) und Tablet bei Schrift 2,0 in die `TestMatrix` (nur Gates); R-VISUAL bekommt einen Splitscreen-Schritt. | S |
 | S-60 | – (Interaktion) | Laut-Denken-Test mit 3–5 Personen: erste Übung, eigenes Muster, Logbuch finden. | M |

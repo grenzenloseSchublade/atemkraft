@@ -45,7 +45,8 @@ import app.atemkraft.feature.raum.R as RaumR
  * Ersetzt für die Einstiege, was `TabNavigationTest` für 2.11 prüfte (navigation §6).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = TestMatrix.A54_QUALIFIERS)
+// S-56: auch auf der untersten lokal vorhandenen Plattform (API 28); API 26 erst nach Q3 (Download außerhalb der Prüfsummen).
+@Config(qualifiers = TestMatrix.A54_QUALIFIERS, sdk = [28, 35])
 class EinstiegeTest {
 
     @get:Rule
