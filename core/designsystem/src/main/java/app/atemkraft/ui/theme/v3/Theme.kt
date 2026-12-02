@@ -56,6 +56,12 @@ enum class ChoiceSelection {
 
     /** Fläche [AtemColors.Surface2], Rand Glut, Text hell (Vorschlag E-11). */
     TONAL,
+
+    /**
+     * Glut-Rand statt Glut-Fläche, Wort in Glut, keine Fläche (Tafel `.rn-wahl.au-rand`, RN-13, RN-46):
+     * In Listen bleibt die eine Glut-Fläche dem Hauptknopf.
+     */
+    EMBER_RIM,
 }
 
 /**
@@ -63,6 +69,12 @@ enum class ChoiceSelection {
  * wegen „eine Glut-Fläche je Bildschirm“). Bis zur Entscheidung gilt die Zeichnung der Tafeln.
  */
 val ChoiceSelectionStyle = ChoiceSelection.EMBER_FILL
+
+/**
+ * Gewählte Chips in Listen (Anlässe, Filter, „Ordnen nach“; RN-13, RN-46): die eine Stelle, an der E-11
+ * für Listen umschaltet. Bis zur Entscheidung gilt die Zeichnung der Tafeln (Glut-Rand).
+ */
+val ListChoiceSelection = ChoiceSelection.EMBER_RIM
 
 /** Thema der neuen Oberfläche „Atemraum“ (nur hinter `BuildConfig.V3_UI`). */
 @Composable

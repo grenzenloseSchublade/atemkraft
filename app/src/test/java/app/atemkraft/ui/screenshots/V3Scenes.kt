@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +17,8 @@ import androidx.compose.ui.Modifier
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.breathRhythm
+import app.atemkraft.domain.estimatedTotalSeconds
+import app.atemkraft.domain.hasOpenPhases
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
@@ -27,21 +30,30 @@ import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.CautionLine
+import app.atemkraft.ui.components.v3.CautionMark
 import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.ExerciseRow
+import app.atemkraft.ui.components.v3.GroupHeader
 import app.atemkraft.ui.components.v3.GuidancePart
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.RaumHeader
 import app.atemkraft.ui.components.v3.RhythmLine
+import app.atemkraft.ui.components.v3.SearchPill
 import app.atemkraft.ui.components.v3.SecondaryButton
+import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.StillnessLine
 import app.atemkraft.ui.components.v3.TextLink
+import app.atemkraft.ui.components.v3.ToggleChipRow
 import app.atemkraft.ui.components.v3.TutMirGutMark
 import app.atemkraft.ui.components.v3.TutMirGutToggle
+import app.atemkraft.ui.components.v3.durationLabel
+import app.atemkraft.ui.components.v3.durationSpoken
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemraumTheme
+import app.atemkraft.ui.theme.v3.ListChoiceSelection
 
 /**
  * Szenen der Bausteine v3 (STYLEGUIDE §5.3) für die Gates des [ScreenshotHarness]: jeder Baustein
@@ -116,6 +128,7 @@ internal fun V3BausteineScene() {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            V3ListBausteine()
             Column(
                 Modifier.fillMaxWidth().padding(AtemDimens.ScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
@@ -131,6 +144,104 @@ internal fun V3BausteineScene() {
                 }
             }
         }
+    }
+}
+
+/**
+ * Bausteine der Übungsliste (RN-13, RN-14, RN-46): Suchpille leer und mit Eingabe, Abschnittslabel mit
+ * Zahl, Anlässe und Filter als umschaltbare Chips (Glut-Rand), „Ordnen nach“, Familienkopf, Warnmarke
+ * und Übungszeilen – mit ▶, intensiv, markiert, eigenes Muster, Gewohnheit ohne ▶. Die längsten Namen
+ * der Tafeln, Dauer mit derselben Regel wie im Raum.
+ */
+@Composable
+private fun V3ListBausteine() {
+    val byId = BuiltInExercises.all.associateBy { it.id }
+    val wimHof = checkNotNull(byId["wim-hof"])
+    val nadi = checkNotNull(byId["nadi-shodhana"])
+    val viloma = checkNotNull(byId["viloma-aus"])
+    val bhramari = checkNotNull(byId["bhramari"])
+    val buteyko = checkNotNull(byId["buteyko"])
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().padding(AtemDimens.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        ) {
+            SearchPill(rememberTextFieldState(), placeholder = "Name, Anlass oder Wort")
+            SearchPill(rememberTextFieldState("478"), placeholder = "Name, Anlass oder Wort")
+            SectionLabel("Anlässe")
+            ToggleChipRow(
+                options = listOf("Stress", "Kurzatmig", "Schlafen", "Fokus", "Wach", "Erschöpft", "Ankommen"),
+                isOn = { it == "Kurzatmig" },
+                onToggle = { _, _ -> },
+                label = { it },
+                groupName = "Anlässe",
+            )
+            SectionLabel("Filter", status = "17 Übungen")
+            ToggleChipRow(
+                options = listOf("Bis 3 min", "Ohne Halten", "Aus dem Yoga"),
+                isOn = { it == "Ohne Halten" },
+                onToggle = { _, _ -> },
+                label = { it },
+                groupName = "Filter",
+                compact = true,
+            )
+            SectionLabel("Ordnen nach")
+            ChoiceRow(
+                options = listOf("Familie", "Atemform", "A–Z"),
+                selected = "Familie",
+                onSelect = {},
+                label = { it },
+                groupName = "Ordnen nach",
+                selection = ListChoiceSelection,
+                compact = true,
+            )
+            CautionMark("intensiv")
+        }
+        GroupHeader("Aktivieren", count = "2 Übungen")
+        ExerciseRow(
+            title = wimHof.name,
+            onOpen = {},
+            sentence = wimHof.shortDescription,
+            duration = durationLabel(wimHof.estimatedTotalSeconds(), wimHof.hasOpenPhases),
+            durationSpoken = durationSpoken(wimHof.estimatedTotalSeconds(), wimHof.hasOpenPhases),
+            evidence = wimHof.evidence,
+            intense = true,
+            rhythm = wimHof.breathRhythm(),
+            onStart = {},
+        )
+        GroupHeader("Ausgleichen", count = "4 Übungen")
+        ExerciseRow(
+            title = nadi.name,
+            onOpen = {},
+            sentence = nadi.shortDescription,
+            duration = durationLabel(nadi.estimatedTotalSeconds()),
+            evidence = nadi.evidence,
+            marked = true,
+            rhythm = nadi.breathRhythm(),
+            onStart = {},
+        )
+        ExerciseRow(
+            title = viloma.name,
+            onOpen = {},
+            sentence = viloma.shortDescription,
+            duration = durationLabel(viloma.estimatedTotalSeconds()),
+            evidence = viloma.evidence,
+            rhythm = viloma.breathRhythm(),
+            onStart = {},
+        )
+        GroupHeader("Eigene Muster", count = "2 Muster")
+        ExerciseRow(
+            title = "Abendwelle",
+            onOpen = {},
+            sentence = "Von dir gestaltet: ein langer Ausatem, ohne Halten.",
+            duration = "15 min",
+            ownPattern = true,
+            marked = true,
+            rhythm = bhramari.breathRhythm(),
+            onStart = {},
+        )
+        GroupHeader("Gewohnheiten", count = "3 zum Lesen")
+        ExerciseRow(title = buteyko.name, onOpen = {}, sentence = buteyko.shortDescription, evidence = buteyko.evidence)
     }
 }
 

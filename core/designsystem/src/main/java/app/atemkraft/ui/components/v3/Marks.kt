@@ -18,10 +18,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -79,16 +77,35 @@ fun CautionLine(
 }
 
 /**
+ * Warnmarke (Tafel `.rn-warn`): Zeichen (Dreieck mit !) und ein kurzes Wort in [AtemColors.Caution],
+ * `labelMedium`, etwa „nur gesund & ausgeruht“ an einer intensiven Übung in Listen (RN-13). Farbe nie
+ * allein, nie Glut. Die Marke steht in einer Zeile; nur wenn sie bei großer Schrift nicht passt,
+ * bricht sie zwischen Wörtern um (nie gekürzt), das Zeichen bleibt auf der ersten Zeile. Rein
+ * zeichnend: In einer Zeile trägt deren Name die Warnung („…, nur gesund und ausgeruht“).
+ */
+@Composable
+fun CautionMark(text: String, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.labelMedium
+    val line = rememberLineHeight(style)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny), verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(AtemDimens.IconMark, line), contentAlignment = Alignment.Center) {
+            Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: das Wort trägt die Warnung
+        }
+        Text(text, style = style, color = AtemColors.Caution)
+    }
+}
+
+/**
  * Studienlage (Tafel `.rn-studie`): drei Punkte und das Wort, „gut belegt“ (drei voll, Grün), „in
  * Studien geprüft“ (zwei, Blau) oder „kaum untersucht“ (einer, Sand), `labelMedium`. Farbe nie allein:
  * das Wort trägt die Stufe, die Punkte sind Zeichnung.
  */
 @Composable
 fun EvidenceMark(level: EvidenceLevel, modifier: Modifier = Modifier) {
-    val (color, filled, word) = when (level) {
-        EvidenceLevel.WELL_SUPPORTED -> Triple(AtemColors.EvidenceGood, EVIDENCE_DOTS, R.string.v3_evidence_well)
-        EvidenceLevel.STUDIED -> Triple(AtemColors.EvidenceTested, EVIDENCE_DOTS - 1, R.string.v3_evidence_studied)
-        EvidenceLevel.LITTLE_STUDIED -> Triple(AtemColors.EvidenceLittle, 1, R.string.v3_evidence_little)
+    val (color, filled) = when (level) {
+        EvidenceLevel.WELL_SUPPORTED -> AtemColors.EvidenceGood to EVIDENCE_DOTS
+        EvidenceLevel.STUDIED -> AtemColors.EvidenceTested to EVIDENCE_DOTS - 1
+        EvidenceLevel.LITTLE_STUDIED -> AtemColors.EvidenceLittle to 1
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
         Canvas(Modifier.size(AtemDimens.EvidenceDotsWidth, AtemDimens.EvidenceDot)) {
@@ -101,7 +118,7 @@ fun EvidenceMark(level: EvidenceLevel, modifier: Modifier = Modifier) {
                 drawCircle(color, radius = (dot - stroke) / 2, center = center, style = Stroke(stroke))
             }
         }
-        Text(stringResource(word), style = MaterialTheme.typography.labelMedium, color = color)
+        Text(evidenceWord(level), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 

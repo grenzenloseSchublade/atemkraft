@@ -1,7 +1,5 @@
 package app.atemkraft.ui.components
 
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputConnection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -29,18 +27,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.PlatformTextInputInterceptor
-import androidx.compose.ui.platform.PlatformTextInputMethodRequest
-import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -48,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import app.atemkraft.R
+import app.atemkraft.ui.components.v3.NoPersonalizedLearning
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.Dimens
 import app.atemkraft.ui.theme.SECONDARY
@@ -164,35 +158,6 @@ fun SearchField(
                 Spacer(Modifier.size(Dimens.MinTouchTarget))
             }
         }
-    }
-}
-
-/**
- * Setzt für alle Textfelder in [content] `IME_FLAG_NO_PERSONALIZED_LEARNING`: Die Tastatur
- * merkt sich die Eingaben nicht (Gboard, SwiftKey u. a. halten sich daran). Compose bietet
- * dafür keine `KeyboardOptions`, nur diesen Eingriff in die Eingabe-Sitzung. Auch das Namensfeld
- * des Muster-Editors nutzt ihn.
- */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-internal fun NoPersonalizedLearning(content: @Composable () -> Unit) {
-    InterceptPlatformTextInput(interceptor = NoLearningInterceptor, content = content)
-}
-
-@OptIn(ExperimentalComposeUiApi::class)
-private object NoLearningInterceptor : PlatformTextInputInterceptor {
-    override suspend fun interceptStartInputMethod(
-        request: PlatformTextInputMethodRequest,
-        nextHandler: PlatformTextInputSession,
-    ): Nothing {
-        val withoutLearning = object : PlatformTextInputMethodRequest {
-            override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
-                val connection = request.createInputConnection(outAttributes)
-                outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-                return connection
-            }
-        }
-        nextHandler.startInputMethod(withoutLearning)
     }
 }
 

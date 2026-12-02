@@ -136,7 +136,7 @@ fun BandRow(
 }
 
 /** Ab dieser Schriftgröße steht vor einer [BandRow] nichts mehr: Der Platz gehört dem Namen. */
-private const val LEADING_MAX_FONT_SCALE = 1.5f
+internal const val LEADING_MAX_FONT_SCALE = 1.5f
 
 /** Titelzeile mit Aktionen, gemeinsam für [BandHeader] und den Kopf der [AtemSheet]. */
 @Composable
@@ -188,7 +188,7 @@ internal fun rememberLineHeight(style: TextStyle): Dp = with(LocalDensity.curren
  * Glyph bündig an die Inhaltskante: Gemeldet wird nur die Zeilenhöhe und die Breite ohne den
  * unsichtbaren Rand am Ende; die 48-dp-Tippfläche ragt darüber hinaus (A11Y-05 bleibt).
  */
-private fun Modifier.aroundFirstLine(line: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.aroundFirstLine(line: Dp): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minHeight = 0))
     val overhang = ((AtemDimens.MinTouchTarget - AtemDimens.IconDefault) / 2).roundToPx()
     val height = line.roundToPx()

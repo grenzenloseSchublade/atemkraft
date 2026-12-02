@@ -49,6 +49,9 @@ object AtemDimens {
     /** Innenrand einer Wahl, waagrecht. */
     val ChoicePaddingH = 18.dp
 
+    /** Innenrand einer kleinen Wahl (Filter, „Ordnen nach“; Tafel `.au-filter .rn-wahl`), waagrecht. */
+    val ChoiceCompactPaddingH = 12.dp
+
     /** Icon in einem 48-dp-Knopf. */
     val IconDefault = 24.dp
 
@@ -63,6 +66,9 @@ object AtemDimens {
 
     /** Rand von Knopf und Wahl. */
     val BorderControl = 1.5.dp
+
+    /** Rand einer gewählten Wahl mit Glut-Rand (Tafel `.au-rand`: Rand 1,5 und 1 innen). */
+    val BorderChosen = 2.5.dp
 
     /** Linie links am Lehre- und Warn-Abschnitt. */
     val BorderLore = 3.dp
@@ -147,6 +153,15 @@ object AtemDimens {
 
     /** Schalter: Abstand des Knopfs zum Rand der Bahn. */
     val SwitchThumbInset = 6.dp
+
+    /** Suchpille (Tafel `.au-suche`, `.su-feld`): Mindesthöhe. */
+    val SearchPillHeight = 52.dp
+
+    /** Lupe in der Suchpille. */
+    val SearchIcon = 22.dp
+
+    /** Übungszeile in einer Liste (Tafel `.au-ueb`): Innenrand senkrecht; die 48-dp-Fläche von ▶ passt hinein. */
+    val ExerciseRowPaddingV = 12.dp
 
     /** Studienlage: ein Punkt (Tafel `.rn-punkte i`, 9 px). */
     val EvidenceDot = 9.dp

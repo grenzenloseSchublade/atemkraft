@@ -3,6 +3,8 @@ package app.atemkraft.ui.components.v3
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -103,5 +106,77 @@ fun RaumHeader(onMore: () -> Unit, modifier: Modifier = Modifier) {
             Icon(AtemIcons.More, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
             Text(stringResource(R.string.v3_more), style = MaterialTheme.typography.labelLarge, color = AtemColors.Text2)
         }
+    }
+}
+
+/**
+ * Abschnittslabel (Tafel `.rn-label`): kleines Wort in Versalien, `labelSmall` (fett, gesperrt) in
+ * [AtemColors.Text3], als Überschrift – „Anlässe“, „Filter“, „Ordnen nach“, „Nach Name“ (RN-13, RN-14).
+ * Rechts optional [status] (`bodyMedium`, [AtemColors.Text3]), etwa die Trefferzahl „17 Übungen“; passt
+ * beides nicht in eine Zeile, rutscht der Status unter das Label. Eine Live-Region setzt der Aufrufer
+ * über [statusModifier] (eine je Zustandswechsel, entprellt). Die Versalien sind nur Zeichnung:
+ * TalkBack liest das Wort, wie [text] es schreibt.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+    statusModifier: Modifier = Modifier,
+    status: String? = null,
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = AtemColors.Text3,
+            modifier = Modifier
+                .padding(end = AtemDimens.ListGap)
+                .semantics {
+                    heading()
+                    contentDescription = text
+                },
+        )
+        if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = statusModifier)
+    }
+}
+
+/**
+ * Kopf einer Gruppe von Zeilen (Tafel `.au-fam-kopf`, RN-13): Linie oben wie ein [Band], Titel
+ * `titleLarge` in [AtemColors.Text] als Überschrift (Köpfe ohne Farbe, auch die Familien: E-2 offen),
+ * rechts [count] (`bodyMedium`, [AtemColors.Text3]), etwa „9 Übungen“ oder „3 zum Lesen“. Passt beides
+ * nicht in eine Zeile, rutscht die Zahl unter den Titel. Die Zeilen der Gruppe ([ExerciseRow]) folgen
+ * ohne eigene Linie.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GroupHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    count: String? = null,
+) {
+    FlowRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .topLine()
+            .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, top = AtemDimens.BandPaddingV, bottom = AtemDimens.GapSmall),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        itemVerticalAlignment = Alignment.Bottom,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = AtemColors.Text,
+            modifier = Modifier
+                .padding(end = AtemDimens.ListGap)
+                .semantics { heading() },
+        )
+        if (count != null) Text(count, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
     }
 }

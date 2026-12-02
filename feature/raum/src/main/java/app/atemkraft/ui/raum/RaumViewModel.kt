@@ -21,7 +21,6 @@ import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.MoodBefore
-import app.atemkraft.domain.adjusted
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.daypartOf
 import app.atemkraft.domain.estimatedTotalSeconds
@@ -316,7 +315,7 @@ class RaumViewModel(
     }
 
     private fun breathOption(exercise: Exercise, overrides: IntervalOverrides?, silenceDefault: Boolean, still: MeditationConfig): StartOption {
-        val adjusted = exercise.adjusted(SessionPlanFactory.sessionConfigOf(exercise, overrides))
+        val adjusted = SessionPlanFactory.adjusted(exercise, overrides)
         return StartOption(
             key = exercise.id,
             name = exercise.name,

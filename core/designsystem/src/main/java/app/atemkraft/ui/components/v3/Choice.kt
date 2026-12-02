@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,12 +28,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.ChoiceSelection
 import app.atemkraft.ui.theme.v3.ChoiceSelectionStyle
+import app.atemkraft.ui.theme.v3.ListChoiceSelection
 
 /**
  * Wort-Wahl (Tafel `.rn-wahlen`/`.rn-wahl`): „Wie ist dir gerade?“, Befinden nach dem Atmen,
@@ -46,6 +49,9 @@ import app.atemkraft.ui.theme.v3.ChoiceSelectionStyle
  * Was gerade nicht geht ([enabled] false, RN-24 „Klang & Stimme“), bleibt sichtbar: Rand
  * [AtemColors.Surface2], Wort [AtemColors.Text3], nicht wählbar, für TalkBack „deaktiviert“; als
  * gewählt zeigt es sich nie. Den Grund sagt der Aufrufer als Satz darunter.
+ *
+ * In Listen („Ordnen nach“, RN-13) wählt [selection] den Glut-Rand ([ListChoiceSelection]) und
+ * [compact] die kleine Wahl der Tafel (`.au-filter`: `labelMedium`, Innenrand 12).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -58,6 +64,8 @@ fun <T> ChoiceRow(
     modifier: Modifier = Modifier,
     centered: Boolean = false,
     enabled: (T) -> Boolean = { true },
+    selection: ChoiceSelection = ChoiceSelectionStyle,
+    compact: Boolean = false,
 ) {
     FlowRow(
         modifier = modifier
@@ -72,6 +80,8 @@ fun <T> ChoiceRow(
                 text = label(option),
                 selected = active && option == selected,
                 enabled = active,
+                selection = selection,
+                compact = compact,
                 interactionModifier = Modifier.selectable(selected = active && option == selected, enabled = active, role = Role.RadioButton, onClick = { onSelect(option) }),
             )
         }
@@ -79,9 +89,56 @@ fun <T> ChoiceRow(
 }
 
 /**
- * Eine Wahl als Pille (Tafel `.rn-wahl`), gemeinsam für [ChoiceRow] und den Umschalter „∞ offen“
- * ([DurationChooser]): mindestens 48 dp hoch, Rand 1,5 dp, `labelLarge`; gewählt nach
- * [ChoiceSelectionStyle], gesperrt leise. [interactionModifier] macht sie wählbar (selectable, toggleable).
+ * Umschaltbare Wort-Chips (Tafel `.rn-wahlen` mit `.au-rand`, RN-13, RN-46): Anlässe (eine Wahl, ein
+ * zweiter Tipp hebt sie auf) und Filter (mehrere, UND). Jedes Wort eine Pille wie in [ChoiceRow],
+ * mindestens 48 dp hoch; die Reihe bricht zwischen ganzen Chips um, nie seitwärts scrollen (SA-09,
+ * KL-16). Gewählt nach [selection], in Listen der Glut-Rand ([ListChoiceSelection]), kein Häkchen.
+ * TalkBack: Gruppe [groupName], jeder Chip ein Kontrollkästchen (`toggleable`, `Role.Checkbox`) mit
+ * Zustand – „gewählt“/„nicht gewählt“ oder, was [stateDescription] sagt (etwa „gewählt, tippen hebt
+ * den Anlass auf“). [isOn] sagt, ob ein Chip gewählt ist, [onToggle] bekommt den neuen Wert.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> ToggleChipRow(
+    options: List<T>,
+    isOn: (T) -> Boolean,
+    onToggle: (T, Boolean) -> Unit,
+    label: (T) -> String,
+    groupName: String,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    selection: ChoiceSelection = ListChoiceSelection,
+    stateDescription: ((T, Boolean) -> String)? = null,
+) {
+    val chosen = stringResource(R.string.v3_chosen)
+    val notChosen = stringResource(R.string.v3_not_chosen)
+    FlowRow(
+        modifier = modifier.semantics { contentDescription = groupName },
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+    ) {
+        options.forEach { option ->
+            val on = isOn(option)
+            val state = stateDescription?.invoke(option, on) ?: if (on) chosen else notChosen
+            ChoicePill(
+                text = label(option),
+                selected = on,
+                selection = selection,
+                compact = compact,
+                interactionModifier = Modifier
+                    .toggleable(value = on, role = Role.Checkbox, onValueChange = { onToggle(option, it) })
+                    .semantics { this.stateDescription = state },
+            )
+        }
+    }
+}
+
+/**
+ * Eine Wahl als Pille (Tafel `.rn-wahl`), gemeinsam für [ChoiceRow], [ToggleChipRow] und den Umschalter
+ * „∞ offen“ ([DurationChooser]): mindestens 48 dp hoch, Rand 1,5 dp, `labelLarge` (mit [compact]
+ * `labelMedium` und Innenrand 12, Tafel `.au-filter`); gewählt nach [selection] – Glut-Fläche, tonal oder
+ * Glut-Rand (2,5 dp, Wort in Glut) –, gesperrt leise. [interactionModifier] macht sie wählbar
+ * (selectable, toggleable).
  */
 @Composable
 internal fun ChoicePill(
@@ -90,12 +147,14 @@ internal fun ChoicePill(
     modifier: Modifier = Modifier,
     interactionModifier: Modifier = Modifier,
     enabled: Boolean = true,
+    selection: ChoiceSelection = ChoiceSelectionStyle,
+    compact: Boolean = false,
 ) {
-    val tonal = ChoiceSelectionStyle == ChoiceSelection.TONAL
     val container = when {
         !selected -> Color.Transparent
-        tonal -> AtemColors.Surface2
-        else -> AtemColors.Ember
+        selection == ChoiceSelection.TONAL -> AtemColors.Surface2
+        selection == ChoiceSelection.EMBER_FILL -> AtemColors.Ember
+        else -> Color.Transparent
     }
     val edge = when {
         !enabled -> AtemColors.Surface2
@@ -104,20 +163,23 @@ internal fun ChoicePill(
     }
     val color = when {
         !enabled -> AtemColors.Text3
-        selected && !tonal -> AtemColors.OnEmber
+        selected && selection == ChoiceSelection.EMBER_FILL -> AtemColors.OnEmber
+        selected && selection == ChoiceSelection.EMBER_RIM -> AtemColors.Ember
         else -> AtemColors.Text
     }
+    val border = if (selected && selection == ChoiceSelection.EMBER_RIM) AtemDimens.BorderChosen else AtemDimens.BorderControl
     Box(
         modifier = modifier
             .heightIn(min = AtemDimens.MinTouchTarget)
             .clip(CircleShape)
             .background(container)
-            .border(AtemDimens.BorderControl, edge, CircleShape)
+            .border(border, edge, CircleShape)
             .then(interactionModifier)
-            .padding(horizontal = AtemDimens.ChoicePaddingH),
+            .padding(horizontal = if (compact) AtemDimens.ChoiceCompactPaddingH else AtemDimens.ChoicePaddingH),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center)
+        val style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+        Text(text, style = style, color = color, textAlign = TextAlign.Center)
     }
 }
 

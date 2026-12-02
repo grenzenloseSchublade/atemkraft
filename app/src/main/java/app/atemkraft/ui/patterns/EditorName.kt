@@ -50,8 +50,8 @@ import app.atemkraft.data.PatternBackup
 import app.atemkraft.ui.components.AppIconButton
 import app.atemkraft.ui.components.AppTextButton
 import app.atemkraft.ui.components.MarqueeText
-import app.atemkraft.ui.components.NoPersonalizedLearning
 import app.atemkraft.ui.components.TitleWithStatus
+import app.atemkraft.ui.components.v3.NoPersonalizedLearning
 import app.atemkraft.ui.theme.Dimens
 import app.atemkraft.ui.theme.SECONDARY
 import app.atemkraft.ui.theme.Sizes

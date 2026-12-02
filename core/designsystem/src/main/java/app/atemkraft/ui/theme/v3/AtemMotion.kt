@@ -22,4 +22,10 @@ object AtemMotion {
 
     /** Nachklang bei „Bewegung reduzieren“: Die Form steht so lange (wie `Motion.AfterglowStill`). */
     val AfterglowStill = 5_000
+
+    /**
+     * Suche: So lange muss die Eingabe stehen, bis die Trefferzahl sich ansagt (eine Ansage je
+     * Zustandswechsel, nicht je Buchstabe; wie `Motion.SearchStatusSettle` in 2.11).
+     */
+    val SearchStatusSettle = 600
 }

@@ -63,4 +63,31 @@
         <item quantity="one">vorher %1$d Minute atmen</item>
         <item quantity="other">vorher %1$d Minuten atmen</item>
     </plurals>
+    <!-- Dauer einer Übung oder Stille in Bändern und Listen (RN-1, RN-2, RN-13): sichtbar und gesprochen. -->
+    <string name="v3_duration_minutes">%1$d min</string>
+    <string name="v3_duration_from">ab %1$d min</string>
+    <string name="v3_duration_under">unter 1 min</string>
+    <string name="v3_duration_open">offen</string>
+    <plurals name="v3_duration_from_spoken">
+        <item quantity="one">mindestens %1$d Minute</item>
+        <item quantity="other">mindestens %1$d Minuten</item>
+    </plurals>
+    <string name="v3_duration_under_spoken">unter einer Minute</string>
+    <string name="v3_duration_open_spoken">ohne festes Ende</string>
+    <!-- Familien (Wort ohne Farbe, E-2/F6 offen). -->
+    <string name="v3_family_downregulate">Beruhigen</string>
+    <string name="v3_family_upregulate">Aktivieren</string>
+    <string name="v3_family_balance">Ausgleichen</string>
+    <string name="v3_family_functional">Atem schulen</string>
+    <!-- Übungszeile in Listen (RN-13 `.au-ueb`): eine Zeile zur Tafel, ▶ beginnt. -->
+    <string name="v3_row_open">Tafel: %1$s</string>
+    <string name="v3_row_start">%1$s beginnen</string>
+    <string name="v3_own_pattern">eigenes Muster</string>
+    <string name="v3_caution_healthy">nur gesund &amp; ausgeruht</string>
+    <string name="v3_caution_healthy_spoken">nur gesund und ausgeruht</string>
+    <!-- Wort-Chips zum Umschalten (Anlässe, Filter). -->
+    <string name="v3_chosen">gewählt</string>
+    <string name="v3_not_chosen">nicht gewählt</string>
+    <!-- Suchpille (RN-13, RN-14). -->
+    <string name="v3_search_clear">Eingabe löschen</string>
 </resources>

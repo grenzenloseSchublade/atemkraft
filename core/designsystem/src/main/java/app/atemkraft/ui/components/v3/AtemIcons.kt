@@ -20,6 +20,9 @@ object AtemIcons {
     /** Führt weiter (Chevron am Ende eines Bands). */
     val Chevron: ImageVector by lazy { lineIcon("v3.chevron", "M9 5l7 7-7 7", stroke = CHEVRON_STROKE) }
 
+    /** Suchen (Lupe der Suchpille, RN-13): Kreis r 6,5 um (10,5 | 10,5) und Stiel. */
+    val Search: ImageVector by lazy { lineIcon("v3.search", "M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0z", "M15.5 15.5L20 20") }
+
     /** Schließen (✕ der Schicht). */
     val Close: ImageVector by lazy { lineIcon("v3.close", "M6 6l12 12M18 6L6 18") }
 

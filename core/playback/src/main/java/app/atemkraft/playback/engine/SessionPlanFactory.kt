@@ -56,7 +56,7 @@ object SessionPlanFactory {
         stillness: MeditationConfig,
         countdown: Boolean = true,
     ): SessionPlan {
-        val adjusted = exercise.adjusted(sessionConfigOf(exercise, overrides))
+        val adjusted = this.adjusted(exercise, overrides)
         val breath = breathSegment(exercise.id, adjusted, cues)
         val minutes = silenceAfterMinutes(adjusted, overrides, silenceAfterByDefault, stillness)
         return SessionPlan(listOfNotNull(breath, minutes.takeIf { it > 0 }?.let(::silenceAfterBreath)), countdown)
@@ -145,6 +145,12 @@ object SessionPlanFactory {
         val breath = before?.takeIf { minutesBefore > 0 }?.let { breathSegment(it.id, it.adjusted(SessionConfig(minutes = minutesBefore)), cues) }
         return SessionPlan(listOfNotNull(breath, silence), countdown, PlanOrigin.STILLNESS)
     }
+
+    /**
+     * [exercise] mit ihrer gespeicherten Anpassung ([sessionConfigOf]): Dauer, Takt und Kurve so, wie
+     * ein Tipp sie startet. Eine Stelle für den Plan, den Raum und die Listen (Was dasteht, ist, was läuft).
+     */
+    fun adjusted(exercise: Exercise, overrides: IntervalOverrides?): Exercise = exercise.adjusted(sessionConfigOf(exercise, overrides))
 
     /**
      * Die gespeicherte Anpassung als [SessionConfig], nach derselben Regel wie die Detailseite von 2.11

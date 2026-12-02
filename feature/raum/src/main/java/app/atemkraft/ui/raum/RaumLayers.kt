@@ -29,7 +29,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.window.DialogProperties
 import app.atemkraft.data.RaumContent
-import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.feature.raum.R
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
@@ -41,9 +40,9 @@ import app.atemkraft.ui.components.v3.RhythmLine
 import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.StillnessLine
 import app.atemkraft.ui.components.v3.TextLink
+import app.atemkraft.ui.components.v3.evidenceWord
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
-import app.atemkraft.core.designsystem.R as DesignR
 
 /**
  * „Wie ist dir gerade?“ entfaltet (RN-2): Schicht über dem Raum mit dem gewählten Wort im Titel, dem
@@ -177,15 +176,6 @@ private fun StartBand(option: StartOption, onStart: () -> Unit, onUnder: () -> U
         }
     }
 }
-
-@Composable
-private fun evidenceWord(level: EvidenceLevel): String = stringResource(
-    when (level) {
-        EvidenceLevel.WELL_SUPPORTED -> DesignR.string.v3_evidence_well
-        EvidenceLevel.STUDIED -> DesignR.string.v3_evidence_studied
-        EvidenceLevel.LITTLE_STUDIED -> DesignR.string.v3_evidence_little
-    },
-)
 
 /**
  * Sicherheitsfrage vor einer intensiven Übung (MUSTER-06 mit den Texten aus 2.11; RN-17 kommt in

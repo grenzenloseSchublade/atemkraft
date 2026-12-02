@@ -18,21 +18,6 @@
     <string name="raum_form_begin">%1$s beginnen, %2$s</string>
     <string name="raum_form_begin_silence">%1$s beginnen, %2$s, danach Stille</string>
     <string name="raum_sentence">%1$s. %2$s</string>
-    <!-- Dauer sichtbar und gesprochen. -->
-    <string name="raum_minutes">%1$d min</string>
-    <string name="raum_minutes_from">ab %1$d min</string>
-    <string name="raum_under_minute">unter 1 min</string>
-    <string name="raum_open">offen</string>
-    <plurals name="raum_minutes_spoken">
-        <item quantity="one">%1$d Minute</item>
-        <item quantity="other">%1$d Minuten</item>
-    </plurals>
-    <plurals name="raum_minutes_from_spoken">
-        <item quantity="one">mindestens %1$d Minute</item>
-        <item quantity="other">mindestens %1$d Minuten</item>
-    </plurals>
-    <string name="raum_under_minute_spoken">unter einer Minute</string>
-    <string name="raum_open_spoken">ohne festes Ende</string>
     <!-- Wiederkehrer-Zeile (RN-1 „Schnell wieder“). -->
     <string name="raum_quick_group">Schnell wieder</string>
     <string name="raum_last">Zuletzt</string>

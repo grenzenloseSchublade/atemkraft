@@ -1,14 +1,14 @@
 package app.atemkraft.ui.raum
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.Daypart
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.formatDecimal
-import app.atemkraft.domain.minutesRounded
 import app.atemkraft.feature.raum.R
+import app.atemkraft.ui.components.v3.durationLabel
+import app.atemkraft.ui.components.v3.durationSpoken
 import app.atemkraft.ui.components.v3.stillnessSummary
 
 /** Gruß zur Tageszeit, die Überschrift des Raums (RN-1). */
@@ -26,29 +26,13 @@ internal fun greeting(daypart: Daypart): String = stringResource(
 @Composable
 internal fun optionName(option: StartOption): String = if (option.exercise == null) stringResource(R.string.raum_silence) else option.name
 
-/** Dauer wie auf den Tafeln: „10 min“, „ab 3 min“ (offenes Halten), „unter 1 min“, Stille ∞ „offen“. */
+/** Dauer wie auf den Tafeln: „10 min“, „ab 3 min“ (offenes Halten), „unter 1 min“, Stille ∞ „offen“ (eine Regel mit den Listen). */
 @Composable
-internal fun durationLabel(option: StartOption): String {
-    val minutes = minutesRounded(option.seconds)
-    return when {
-        option.exercise == null && option.openEnded -> stringResource(R.string.raum_open)
-        option.openEnded -> stringResource(R.string.raum_minutes_from, minutes)
-        option.seconds < SECONDS_PER_MINUTE -> stringResource(R.string.raum_under_minute)
-        else -> stringResource(R.string.raum_minutes, minutes)
-    }
-}
+internal fun durationLabel(option: StartOption): String = durationLabel(option.seconds, openEnded = option.openEnded, stillness = option.exercise == null)
 
 /** Dieselbe Dauer für TalkBack, ausgeschrieben („10 Minuten“). */
 @Composable
-internal fun durationSpoken(option: StartOption): String {
-    val minutes = minutesRounded(option.seconds)
-    return when {
-        option.exercise == null && option.openEnded -> stringResource(R.string.raum_open_spoken)
-        option.openEnded -> pluralStringResource(R.plurals.raum_minutes_from_spoken, minutes, minutes)
-        option.seconds < SECONDS_PER_MINUTE -> stringResource(R.string.raum_under_minute_spoken)
-        else -> pluralStringResource(R.plurals.raum_minutes_spoken, minutes, minutes)
-    }
-}
+internal fun durationSpoken(option: StartOption): String = durationSpoken(option.seconds, openEnded = option.openEnded, stillness = option.exercise == null)
 
 /** Zeile unter der Form: „Resonanz-Atmung · 10 min · danach Stille“. */
 @Composable
@@ -114,5 +98,4 @@ private fun rhythmWords(rhythm: BreathRhythm): String = rhythm.steps.map { step 
     stringResource(R.string.raum_step, (step.millis / MILLIS_PER_SECOND).formatDecimal(), word)
 }.joinToString(", ")
 
-private const val SECONDS_PER_MINUTE = 60
 private const val MILLIS_PER_SECOND = 1000.0
