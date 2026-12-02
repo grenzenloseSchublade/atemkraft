@@ -8,6 +8,15 @@
     <string name="raum_greeting_evening">Guten Abend.</string>
     <string name="raum_greeting_night">Gute Nacht.</string>
     <string name="raum_breathes">Die Form atmet schon. Atme einfach mit.</string>
+    <!-- Erststart (RN-32): Gruß und Band „Neu hier?“; der Gesundheitshinweis im Wortlaut von „Über“ (RN-36). -->
+    <string name="raum_welcome_greeting">Schön, dass du da bist.</string>
+    <string name="raum_welcome_title">Neu hier?</string>
+    <string name="raum_welcome_health">Atemkraft ist kein Medizinprodukt. Bei Erkrankungen kläre vorher ärztlich ab, ob eine Übung für dich passt. Wird dir schwindlig, hör auf und atme normal weiter.</string>
+    <string name="raum_welcome_device_strong">Nur auf diesem Gerät.</string>
+    <string name="raum_welcome_device">Kein Konto, keine Cloud, kein Tracking.</string>
+    <string name="raum_welcome_ok">Verstanden</string>
+    <!-- RN-42 „Muster fehlt“: zuletzt geübt, dann gelöscht; „Zuletzt“ rückt auf die Übung davor. -->
+    <string name="raum_last_gone">„%1$s“ gibt es nicht mehr. Unter „Zuletzt“ steht jetzt, was du davor geübt hast.</string>
     <string name="raum_breathes_with">Die Form atmet mit deiner Übung.</string>
     <string name="raum_rests_with">Die Form ruht mit deiner Stille.</string>
     <string name="raum_breathes_still">Die Form ruht, solange Bewegung reduziert ist.</string>
@@ -72,18 +81,8 @@
     <string name="raum_more_settings_meta">Atemfigur, Führung, Anzeige und Sicherung.</string>
     <string name="raum_more_about">Über Atemkraft</string>
     <string name="raum_more_device">Alles bleibt auf diesem Gerät. Kein Konto.</string>
-    <!-- Ehrliche Platzhalter für Seiten späterer Scheiben. -->
-    <string name="raum_placeholder_text">Diese Seite kommt mit einer späteren Vorschau. Bis dahin findest du sie in der Atemkraft-App, die du kennst.</string>
-    <string name="raum_placeholder_plate">Die Tafel zu %1$s kommt mit einer späteren Vorschau: Mechanik, Studienlage und Lehre getrennt.</string>
-    <string name="raum_back_more">Zurück zu Mehr</string>
-    <string name="raum_back_room">Zurück in den Raum</string>
-    <string name="raum_back_all">Zurück zu Alle Übungen</string>
-    <string name="raum_plate_title">Tafel</string>
-    <string name="raum_backup_title">Als Datei sichern</string>
-    <string name="raum_placeholder_backup">Die Sicherung als Datei kommt mit einer späteren Vorschau. Bis dahin sicherst du Logbuch, Muster und „Tut mir gut“ in den Einstellungen der Atemkraft-App, die du kennst.</string>
     <string name="raum_back_mine">Zurück zu Meins</string>
     <string name="raum_back_log">Zurück zum Logbuch</string>
-    <string name="raum_back_settings">Zurück zu Einstellungen</string>
     <string name="raum_stillness_title">Stille einrichten</string>
     <!-- Sicherheitsfrage vor intensiven Übungen (wie 2.11, MUSTER-06; RN-17 folgt in Scheibe 3). -->
     <string name="raum_safety_title">Intensive Übung</string>

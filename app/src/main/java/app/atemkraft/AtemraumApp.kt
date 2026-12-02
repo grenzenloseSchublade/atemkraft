@@ -46,7 +46,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
@@ -82,7 +81,6 @@ import app.atemkraft.ui.meins.logbuchBackOf
 import app.atemkraft.ui.meins.meinsBackOf
 import app.atemkraft.ui.raum.MehrSheet
 import app.atemkraft.ui.raum.PlaceholderBack
-import app.atemkraft.ui.raum.PlaceholderScreen
 import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.raum.RaumActions
 import app.atemkraft.ui.raum.RaumQuestions
@@ -301,8 +299,6 @@ internal fun AtemraumApp(
 
                 // „Unter der Form“ (Lasche, RN-2, RN-44): die Tafel dieser Übung, mit 1 Tipp (K5).
                 PlaceholderTarget.PLATE -> exerciseId?.let { id -> navController.openTafel(id, TafelBack.ROOM.name, raumViewModel.nameOf(id)) }
-
-                else -> navController.navigate(PlatzhalterRoute(target.name, exerciseId, back = (if (fromMore) PlaceholderBack.MORE else PlaceholderBack.ROOM).name))
             }
         }
     }
@@ -322,6 +318,7 @@ internal fun AtemraumApp(
                 expanded = true
             },
             onDismissConflict = raumViewModel::dismissConflict,
+            onDismissWelcome = raumViewModel::dismissWelcome,
         )
     }
     val miniBar: @Composable () -> Unit = {
@@ -517,22 +514,6 @@ internal fun AtemraumApp(
                         miniBar = miniBar,
                         // Die Vorschau schweigt neben einem laufenden Ablauf und hält unter dem Vollbild an.
                         previewInputs = EditorPreviewInputs(cueSettings, otherAudioActive = live, covered = overlayOpen),
-                    )
-                }
-                composable<PlatzhalterRoute> { entry ->
-                    val route = entry.toRoute<PlatzhalterRoute>()
-                    // Unbekanntes Ziel (CODE-05): zurück, statt etwas Falsches zu zeigen.
-                    val target = PlaceholderTarget.entries.firstOrNull { it.name == route.target }
-                    if (target == null) {
-                        LaunchedEffect(Unit) { navController.popBackStack() }
-                        return@composable
-                    }
-                    PlaceholderScreen(
-                        target = target,
-                        exerciseName = route.title ?: route.exerciseId?.let { id -> BuiltInExercises.all.firstOrNull { it.id == id }?.name },
-                        back = PlaceholderBack.entries.firstOrNull { it.name == route.back } ?: PlaceholderBack.ROOM,
-                        onBack = { navController.popBackStack() },
-                        miniBar = miniBar,
                     )
                 }
             }

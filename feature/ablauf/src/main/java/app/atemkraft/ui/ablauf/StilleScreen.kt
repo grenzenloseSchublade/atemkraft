@@ -78,7 +78,8 @@ class StilleActions(
  *
  * Die Form nimmt, was übrig bleibt, und entfällt, wenn es zu wenig ist ([SetupContent]); quer (Fenster
  * unter [AtemDimens.CompactHeightMax]) entfällt sie immer. Der Inhalt scrollt nur als Notlösung (große
- * Schrift); dann und quer scrollt auch der Satz zum Logbuch mit, fest bleibt nur der Knopf. Darunter die
+ * Schrift); dann und quer scrollt auch der Satz zum Logbuch mit, fest bleibt nur der Knopf; quer scrollt auch „Klang &
+ * Stimme“ mit (SEITE-03: sonst blieben bei Schrift 2,0 unter 120 dp Inhalt). Darunter die
  * Mini-Leiste eines laufenden Laufs. [initialSheet] öffnet eine Schicht gleich (Szenen); sonst merkt sich
  * die Seite die offene Schicht, auch über den Weg zu den Stimmen. [backDescription] nennt Zurück, wenn die Seite
  * weder aus dem Raum noch aus „Mehr“ kam („Zurück zu Meins“, „Zurück zum Logbuch“).
@@ -116,11 +117,17 @@ fun StilleScreen(
                 state = state,
                 actions = actions,
                 withForm = !compact,
-                sentence = { if (!sentenceFixed) LogbookSentence() },
+                sentence = {
+                    Column {
+                        // Quer scrollt „Klang & Stimme“ mit: Fest blieben sonst bei Schrift 2,0 unter 120 dp Inhalt (SEITE-03).
+                        if (compact) SoundBand(state) { sheet = StilleSheet.SOUND }
+                        if (!sentenceFixed) LogbookSentence()
+                    }
+                },
                 modifier = Modifier.weight(1f),
             )
             // „Klang & Stimme“ steht fest über dem Knopf (RN-23): der einzige Weg zu Gong, Anleitung und Ende.
-            SoundBand(state) { sheet = StilleSheet.SOUND }
+            if (!compact) SoundBand(state) { sheet = StilleSheet.SOUND }
             StartBar(state, actions.onBegin, sentence = sentenceFixed)
             miniBar()
         }

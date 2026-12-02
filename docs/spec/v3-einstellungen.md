@@ -1,6 +1,6 @@
 # Spezifikation: Einstellungen und Rand (v3, Scheibe 7)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 7, Pakete P1 (Einstellungen vollständig, Anzeige beim Atmen, „Logbuch leeren“), P2 (Stimmen, Erinnerung) und P3 (Sicherung, Über). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-ablauf.md](v3-ablauf.md), [v3-stille.md](v3-stille.md) und [v3-meins.md](v3-meins.md) auf. Grundlage: Tafeln RN-11, RN-50, RN-57, RN-33, RN-33b, RN-34, RN-54, RN-35, RN-55, RN-55b, RN-55c, RN-36, RN-42 („Keine deutsche Sprachausgabe“, „Einstellungen zurückgesetzt“, „Stimme lädt nicht“, „Benachrichtigungen aus“, „Sicherung klappt nicht“, „Über, nach einem Fehler“), Abdeckung Nr. 151–188, Entscheidungen 2026-11-27 (S7 „Einstellungen nach der Frage der Person“) und 2026-12-01 („Beim Atmen dunkel“ ab Werk aus, Serie ab Werk aus). Erststart und Rand folgen in P4.
+Stand 2026-12-02, Neubau v3.0 Scheibe 7, Pakete P1 (Einstellungen vollständig, Anzeige beim Atmen, „Logbuch leeren“), P2 (Stimmen, Erinnerung), P3 (Sicherung, Über) und P4 (Erststart, Rand, Leer und Fehler). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-ablauf.md](v3-ablauf.md), [v3-stille.md](v3-stille.md) und [v3-meins.md](v3-meins.md) auf. Grundlage: Tafeln RN-11, RN-50, RN-57, RN-33, RN-33b, RN-34, RN-54, RN-35, RN-55, RN-55b, RN-55c, RN-36, RN-42 („Keine deutsche Sprachausgabe“, „Einstellungen zurückgesetzt“, „Stimme lädt nicht“, „Benachrichtigungen aus“, „Sicherung klappt nicht“, „Über, nach einem Fehler“), Abdeckung Nr. 151–188, Entscheidungen 2026-11-27 (S7 „Einstellungen nach der Frage der Person“) und 2026-12-01 („Beim Atmen dunkel“ ab Werk aus, Serie ab Werk aus). Erststart und Rand folgen in P4.
 
 ## Bau
 
@@ -81,6 +81,63 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 7, Pakete P1 (Einstellungen vollständig, 
 | Links | Bänder „Quellcode“ (Adresse bricht nur nach „/“) und „Datenschutz“ („Was die App speichert und was nicht“), am Ende ↗, gesprochen „im Browser öffnen“; ohne Browser darunter „Kein Browser gefunden, der den Link öffnen kann.“ (Warnzeile, eine Ansage). |
 | Lizenzen | Aufklapper (zu) mit „Atemkraft steht unter MIT-Lizenz …“: „In der App“ mit allen Bausteinen aus `ThirdParty` (darunter Schrift Atkinson Hyperlegible 1.006, OFL-1.1), eSpeak-Satz, „Stimmen“ mit den Stimmen des Katalogs (Lizenz, „nur nicht kommerziell“, Rechteinhaber) und ihrem Satz, „Vollständige Liste und Lizenztexte“ ↗. |
 
+## Erststart (RN-32)
+
+Kein Onboarding, keine Strecke, kein Blatt. Solange `welcome_dismissed` fehlt (der Schlüssel der Willkommenskarte von 2.11, kein neuer Wert), grüßt der Raum mit „Schön, dass du da bist.“ statt mit dem Gruß der Tageszeit, und die Form schlägt die Resonanz-Atmung mit 3 min vor (wie die Willkommenskarte von 2.11: Dauer nur für diesen Vorschlag, nicht gespeichert; am Abend mit „danach Stille“ und dem Grund der Tageszeit, sonst ohne Grund, weil er zu einer anderen Übung gehört). Unter „Lieber nur Stille“ steht das Band „Neu hier?“ mit Fläche: Gesundheitshinweis im Wortlaut von „Über“, „**Nur auf diesem Gerät.** Kein Konto, keine Cloud, kein Tracking.“ und „Verstanden“ (`RaumViewModel.dismissWelcome`, schreibt den Schlüssel von 2.11). Danach kommt der Gruß der Tageszeit (der Gruß ist eine Live-Region: eine Ansage), der Fokus geht an die Form. Hochkant, quer (rechte Spalte) und bei Schrift 2,0 scrollt das Band mit dem Raum; unter dem Vollbild ist der Raum stumm, das Band also nie darüber. Erlaubnis für Benachrichtigungen einmal nach der ersten Sitzung (RN-39) und der einmalige Befinden-Hinweis am Ende (RN-5) bleiben wie gebaut.
+
+**Abweichung:** „Verstanden“ steht unter dem Text statt neben „Neu hier?“ – daneben bräche es bei Schrift 2,0 und 360 dp, und gelesen wird vor dem Bestätigen.
+
+## Rand (RN-39, RN-40, RN-41)
+
+- **Benachrichtigung und Sperrbildschirm (RN-39):** abgeglichen, keine Lücke. Ohne Übungsnamen: „Atemübung läuft / pausiert / wartet“, „Stille läuft“, „4 min verbleibend“, „Halten, so lange du magst“; Pause/Weiter und Beenden; „Ton pausiert“ mit „Ein Anruf hat ihn unterbrochen. Tippen, um ihn fortzusetzen.“; ein Tipp öffnet das Vollbild (`PlaybackService.ACTION_OPEN_SESSION`); die Kopfhörertaste über die MediaSession (im offenen Halten „Weiter“). Erinnerung „Zeit für ein paar Atemzüge?“ öffnet den Raum mit „Zuletzt“ und bleibt während einer Sitzung still (P2).
+- **Shortcuts:** „Resonanz-Atmung“ legt sie als Form in den Raum, „Meditation“ öffnet „Stille einrichten“ (Wort bleibt, E-8), „Zuletzt: X“ öffnet den Raum mit „Zuletzt“ (ein Tipp; den Countdown direkt aus dem Shortcut gibt es nicht, E-4).
+- **Quer (RN-40):** Jede Seite der Vorschau hat eine Quer-Szene in `ScreenshotTest.v3Quer` bei Schrift 2,0. Dort misst `pageView` die sichtbare Höhe des scrollenden Inhalts und verlangt mindestens 120 dp (SEITE-03, `SICHT`); sie lag zwischen 220 und 360 dp. „Stille einrichten“ verfehlte das (115 dp): Quer scrollt dort jetzt auch „Klang & Stimme“ mit, fest bleibt nur der Knopf. Einen wegklappenden Kopf (2.11, abdeckung 191) braucht damit keine Seite; v3 behält den festen Kopf (Abweichung zu 2.11). Nicht gebaut aus RN-40: Atmen quer mit der Tafel darunter und „Stille einrichten“ mit Form links (die Form entfällt quer).
+- **Schrift 2,0 (RN-41):** Jede Seite und jedes Blatt läuft bei Schrift 1,0 und 2,0 durch die Gates (WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE, UEBERDECKT); bei 2,0 kamen 412 dp für den Raum mit „Zuletzt“ und den Erststart dazu (`v3_raum_zuletzt_412`, `v3_erststart_412`). „Alle Übungen“ und „Klang & Stimme“ hatten ihre 2,0-Szenen schon (360 dp; „Alle Übungen“ auch 412 dp).
+
+## Leer und Fehler (RN-42)
+
+Ein ruhiger Satz und ein Weg weiter, kein Toast, kein „!“, keine Schuld.
+
+| Zustand | Ort | Szene | Ansage |
+|---|---|---|---|
+| Meins leer, „Tut mir gut“ leer, keine eigenen Muster | Meins | `v3_meins_leer` | – (beim Öffnen so) |
+| Logbuch leer | Logbuch | `v3_logbuch_leer` | „Logbuch geleert.“ nach dem Leeren (Live-Region) |
+| Muster fehlt (zuletzt geübt, dann gelöscht) | Raum unter „Zuletzt“: „„Abendwelle“ gibt es nicht mehr. Unter „Zuletzt“ steht jetzt, was du davor geübt hast.“; ohne Übung davor fehlt die Zeile; die Tafel eines fehlenden Musters geht zurück | `v3_raum_muster_fehlt` | – (beim Öffnen so) |
+| Filter ohne Treffer | Alle Übungen: Satz und „Filter zurücksetzen“ | `v3_filter_leer` | eine Ansage des Ergebnisses (Live-Region) |
+| Suche ohne Treffer | Alle Übungen | `v3_suche_leer` | eine Ansage des Ergebnisses (Live-Region) |
+| Keine deutsche Sprachausgabe | Einstellungen, Stimmen, „Klang & Stimme“ | `v3_einstellungen_ohne_sprache`, `v3_stimmen_ohne_sprache`, `v3_klang_stimme_ohne` | – (beim Öffnen so) |
+| Stimme lädt nicht (kein Netz, Speicher, beschädigt, fehlgeschlagen) | Stimmen | `v3_stimmen_fehler` | je Zustandswechsel einer Stimme (Live-Region) |
+| Sicherung klappt nicht (keine Sicherung, zu groß, nichts, Lese-/Schreibfehler, gekürzt) | Sicherung, Zeile unter dem Knopf | `v3_sicherung_fehler`, `_zu_gross`, `_nichts`, `_gekuerzt` | die Zeile (Live-Region) |
+| Einstellungen zurückgesetzt | Einstellungen oben, bis „Verstanden“ | `v3_einstellungen_zurueckgesetzt` | der Hinweis (Live-Region) |
+| Hintergrundfehler, kein Browser | Über oben bzw. unter dem Link | `v3_ueber_fehler` | „Kein Browser …“ (Live-Region) |
+| Benachrichtigungen aus | Erinnerung, ohne Warnfarbe | `v3_erinnerung_gesperrt` | die Statuszeile |
+| Ton fehlt (Anruf, Kopfhörer, Stimme lädt, Gong stumm) | Ablauf | `v3_ton_fehlt_anruf`, `_kopfhoerer`, `v3_stimme_laedt`, `v3_gong_stumm` | Live-Region des Ablaufs |
+
+## Abdeckung 151–199
+
+| Nr. | Ort in v3 | Stand |
+|---|---|---|
+| 151 | Mehr › Über, Einstellungen › Über (RN-36) | da |
+| 152–158 | „Ton und Welle“ (RN-50), „Führen mit“ | da; 157 Vibration als Impuls oder Welle: F5 offen |
+| 159, 160 | „Was gilt für jede Übung?“ | da |
+| 161–164 | „Was siehst du beim Atmen?“, „In der Stille“ | da mit den Vorgaben von 2.11; E-5/F4 offen (Zahlen ab Werk an, nicht zusammengelegt), F15 Nachklang an |
+| 165–167 | Stimmen ›, Erinnerung › mit Zeitwähler | da; 167 im Raster von 15 min (R-3 offen) |
+| 168, 170–172 | Logbuch und Befinden, „Logbuch leeren …“, Sicherung ›, Hinweis „zurückgesetzt“ | da |
+| 169 | „Serie zeigen“ | da, ab Werk aus; E-3 offen |
+| 173–177 | Stimmen | da |
+| 178 | Erinnerung → Raum mit „Zuletzt“, still während einer Sitzung | da (E-4 offen) |
+| 179, 180 | Sitzungs-Benachrichtigung, MediaSession | da (seit Scheibe 1) |
+| 181–185 | Sicherung | da; „wann zuletzt gesichert“ fehlt (E-9/F12) |
+| 186–188 | Über | da |
+| 189, 190 | Erststart, Befinden-Hinweis | da |
+| 191 | quer | Inhalt mittig ≤ 600 dp, SEITE-03 geprüft; Kopf fest statt wegklappend (Abweichung) |
+| 192 | Schrift 1,0–2,0 | da (Gates) |
+| 193 | Shortcut „Resonanz-Atmung“ | da |
+| 194 | Shortcut „Meditation“ | da; Wort offen (E-8/F14) |
+| 195 | Shortcut „Zuletzt: X“ | Raum mit „Zuletzt“, ohne Countdown (E-4 offen) |
+| 196, 197 | Medien | da (Fundament, Tonverlust RN-43) |
+| 198, 199 | Leer, fehlendes Muster | da (Tabelle oben) |
+
 ## Schalter → Schlüssel → Vorgabe
 
 Alle Schlüssel sind die von 2.11 (eine Wahl gilt in beiden Oberflächen) bzw. die zwei der neuen Oberfläche; kein neuer Schlüssel. `EinstellungenViewModelTest` prüft, dass jeder Schalter genau seinen Schlüssel schreibt.
@@ -133,4 +190,4 @@ Mit „Sekunden“ steht der Rest der Phase in ganzen Sekunden als ruhige Zahl u
 
 ## Prüfung
 
-`PatternBackupTest` (Atemfigur und dunkel nur, wenn gesetzt; ohne sie bleibt die Datei der 2.12 Zeichen für Zeichen; Hin- und Rückweg nur mit „Einstellungen ersetzen“; unbekannter Name verworfen; Fixture `v2-3.0.0`), `SicherungViewModelTest` (keine Sicherung, zu groß, nichts, Lese-/Schreibfehler werden Zustände; Abbrechen schreibt nichts; ohne „Einstellungen ersetzen“ bleiben die Einstellungen), `RaumNavigationTest` (Meins › Sicherung › Zurück zu Meins; Logbuch › „Vorher als Datei sichern ›“ obenauf › Zurück zum Logbuch, nichts geleert; Mehr › Über › Zurück öffnet Mehr; Einstellungen › Über › Begriffe mit Tiefe ≤ 2). Szenen `v3_sicherung`, `_ok`, `_fehler`, `_zu_gross`, `_nichts`, `_gekuerzt`, `_meins`, `_logbuch`, `v3_ueber`, `_lizenzen`, `_fehler` (bei Schrift 2,0 auch 412 dp), Blatt `v3_sicherung_vorschau`, `_ohne` (bei Schrift 2,0 auch 412 dp), quer `v3_sicherung_quer`, `v3_ueber_quer`. `EinstellungenViewModelTest` (jeder Schalter genau sein Schlüssel; Hinweis bis „Verstanden“; Leeren leert nur das Logbuch), `RaumNavigationTest` („Was als Nächstes kommt“ wirkt beim Atmen; Mehr › Einstellungen › Zurück öffnet Mehr; „Logbuch leeren …“ fragt erst nach, „Vorher in eine Datei sichern“ leert nichts und führt mit „Zurück zu Einstellungen“ zurück, erst „Leeren“ leert). `StimmenViewModelTest` (aus der Stille geladen ist gewählt, aus den Einstellungen nicht, auch nicht nach Fehlschlag; Löschen der gewählten → Stimme des Geräts; Abbrechen wählt nichts; gewählt nur geladen), `RaumNavigationTest` (Einstellungen → Stimmen → Zurück; Stille → Klang & Stimme → Stimme laden → Laden wählt → Zurück öffnet das Blatt; Erinnerung 21:00 in fünf Tipps ab den Einstellungen, vorher gesperrt). Szenen `v3_stimmen`, `v3_stimmen_fehler`, `v3_stimmen_ohne_sprache`, `v3_stimmen_aus_stille`, `v3_erinnerung_aus`, `v3_erinnerung_an`, `v3_erinnerung_gesperrt` (bei Schrift 2,0 auch 412 dp), `v3_uhrzeit` (Blatt), quer `v3_stimmen_quer`, `v3_erinnerung_quer`. Szenen `v3_einstellungen`, `v3_einstellungen_zurueckgesetzt`, `v3_einstellungen_ohne_sprache` (bei Schrift 2,0 auch 412 dp), `v3_einstellungen_leeren`, `v3_ton_und_welle`, `v3_atmen_zahlen` (alle Breiten des Ablaufs), quer `v3_einstellungen_quer`, `v3_atmen_zahlen_quer`.
+`PatternBackupTest` (Atemfigur und dunkel nur, wenn gesetzt; ohne sie bleibt die Datei der 2.12 Zeichen für Zeichen; Hin- und Rückweg nur mit „Einstellungen ersetzen“; unbekannter Name verworfen; Fixture `v2-3.0.0`), `SicherungViewModelTest` (keine Sicherung, zu groß, nichts, Lese-/Schreibfehler werden Zustände; Abbrechen schreibt nichts; ohne „Einstellungen ersetzen“ bleiben die Einstellungen), `RaumNavigationTest` (Meins › Sicherung › Zurück zu Meins; Logbuch › „Vorher als Datei sichern ›“ obenauf › Zurück zum Logbuch, nichts geleert; Mehr › Über › Zurück öffnet Mehr; Einstellungen › Über › Begriffe mit Tiefe ≤ 2). Szenen `v3_sicherung`, `_ok`, `_fehler`, `_zu_gross`, `_nichts`, `_gekuerzt`, `_meins`, `_logbuch`, `v3_ueber`, `_lizenzen`, `_fehler` (bei Schrift 2,0 auch 412 dp), Blatt `v3_sicherung_vorschau`, `_ohne` (bei Schrift 2,0 auch 412 dp), quer `v3_sicherung_quer`, `v3_ueber_quer`. `EinstellungenViewModelTest` (jeder Schalter genau sein Schlüssel; Hinweis bis „Verstanden“; Leeren leert nur das Logbuch), `RaumNavigationTest` („Was als Nächstes kommt“ wirkt beim Atmen; Mehr › Einstellungen › Zurück öffnet Mehr; „Logbuch leeren …“ fragt erst nach, „Vorher in eine Datei sichern“ leert nichts und führt mit „Zurück zu Einstellungen“ zurück, erst „Leeren“ leert). `StimmenViewModelTest` (aus der Stille geladen ist gewählt, aus den Einstellungen nicht, auch nicht nach Fehlschlag; Löschen der gewählten → Stimme des Geräts; Abbrechen wählt nichts; gewählt nur geladen), `RaumNavigationTest` (Einstellungen → Stimmen → Zurück; Stille → Klang & Stimme → Stimme laden → Laden wählt → Zurück öffnet das Blatt; Erinnerung 21:00 in fünf Tipps ab den Einstellungen, vorher gesperrt). Szenen `v3_stimmen`, `v3_stimmen_fehler`, `v3_stimmen_ohne_sprache`, `v3_stimmen_aus_stille`, `v3_erinnerung_aus`, `v3_erinnerung_an`, `v3_erinnerung_gesperrt` (bei Schrift 2,0 auch 412 dp), `v3_uhrzeit` (Blatt), quer `v3_stimmen_quer`, `v3_erinnerung_quer`. Szenen `v3_einstellungen`, `v3_einstellungen_zurueckgesetzt`, `v3_einstellungen_ohne_sprache` (bei Schrift 2,0 auch 412 dp), `v3_einstellungen_leeren`, `v3_ton_und_welle`, `v3_atmen_zahlen` (alle Breiten des Ablaufs), quer `v3_einstellungen_quer`, `v3_atmen_zahlen_quer`. Erststart, Rand und Leer/Fehler (P4): `RaumNavigationTest` „Erststart – Neu hier einmal …“ (erscheint ohne `welcome_dismissed`, 3 min ohne gespeicherte Anpassung, unter dem Vollbild stumm, nach der ersten Sitzung einmal die Frage nach Benachrichtigungen, „Verstanden“ speichert, ein neuer Raum zeigt das Band nicht mehr); Szenen `v3_erststart` (bei Schrift 2,0 auch 412 dp), `v3_erststart_quer`, `v3_raum_muster_fehlt`, `v3_raum_zuletzt_412`; SEITE-03 in allen Quer-Szenen (`pageView`).

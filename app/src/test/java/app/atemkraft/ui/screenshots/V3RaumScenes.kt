@@ -37,9 +37,6 @@ import app.atemkraft.ui.einstellungen.EinstellungenUiState
 import app.atemkraft.ui.raum.ConflictAsk
 import app.atemkraft.ui.raum.LiveKind
 import app.atemkraft.ui.raum.MehrSheet
-import app.atemkraft.ui.raum.PlaceholderBack
-import app.atemkraft.ui.raum.PlaceholderScreen
-import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.raum.RaumActions
 import app.atemkraft.ui.raum.RaumQuestions
 import app.atemkraft.ui.raum.RaumScreen
@@ -49,7 +46,7 @@ import app.atemkraft.ui.raum.StartOption
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 
 /**
- * Szenen der Scheibe 1 (Raum, Mehr, „Tut mir gut“, Platzhalter, Ablauf) für die Gates des
+ * Szenen der Scheibe 1 (Raum, Mehr, „Tut mir gut“, Ablauf) und des Erststarts (Scheibe 7) für die Gates des
  * [ScreenshotHarness]: Zustände aus den Prototyp-Daten der Tafeln (RN-NOTIZEN), wo es geht mit den
  * längsten Namen („Nadi Shodhana (Wechselatmung)“). Kein Referenzbild: Die Vorschau ändert sich bis
  * zur Abnahme.
@@ -95,11 +92,20 @@ internal object V3Raum {
         reason = RaumContent.suggestionFor(Daypart.EVENING).reason,
     )
 
+    /**
+     * Erststart (RN-32): Resonanz-Atmung 3 min, danach Stille, Band „Neu hier?“; noch kein „Zuletzt“ und kein „Tut mir
+     * gut“ (darum fehlt die Wiederkehrer-Zeile).
+     */
+    val firstStart = evening.copy(suggestion = option("resonanz", silenceMinutes = 5).copy(seconds = 3 * 60), welcome = true)
+
     /** Mit „Zuletzt“ (längster Name) und drei gemerkten (RN-44). */
     val withQuick = evening.copy(
         last = option("nadi-shodhana"),
         marked = listOf(option("nadi-shodhana"), option("box-4-4-4-4"), stillnessOption),
     )
+
+    /** RN-42 „Muster fehlt“: zuletzt „Abendwelle“ geübt und gelöscht; „Zuletzt“ zeigt die Übung davor. */
+    val patternGone = withQuick.copy(lastGone = "Abendwelle")
 
     /** „Wie ist dir gerade?“ → angespannt (RN-2). */
     val tense = withQuick.copy(
@@ -371,19 +377,6 @@ internal fun V3MehrScene() {
     AtemraumTheme {
         RaumScreen(V3Raum.evening, V3Raum.actions, liveForm = null, miniBar = {})
         MehrSheet(onDismiss = {}, onOpen = {})
-    }
-}
-
-@Composable
-internal fun V3PlaceholderScene() {
-    AtemraumTheme {
-        PlaceholderScreen(
-            target = PlaceholderTarget.PLATE,
-            exerciseName = "Nadi Shodhana (Wechselatmung)",
-            back = PlaceholderBack.LIST,
-            onBack = {},
-            miniBar = { MiniFlowBar(V3Raum.breathing.copy(paused = true), { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
-        )
     }
 }
 

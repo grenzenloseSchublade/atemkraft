@@ -8,7 +8,6 @@ import app.atemkraft.ui.einstellungen.UeberBack
 import app.atemkraft.ui.meins.LogbuchBack
 import app.atemkraft.ui.meins.MeinsBack
 import app.atemkraft.ui.raum.PlaceholderBack
-import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.tafel.TafelBack
 import app.atemkraft.ui.wissen.WissenBack
 import kotlinx.serialization.Serializable
@@ -20,16 +19,6 @@ import kotlinx.serialization.Serializable
 /** Start und Ziel jedes Wegs (N1): der Raum. */
 @Serializable
 object RaumRoute
-
-/**
- * Ehrlicher Platzhalter einer Seite, die eine spätere Scheibe baut: [target] ist der Name eines
- * [PlaceholderTarget] (als Text, damit kein Enum-Serializer in die Routen muss). [back]: Name eines
- * [PlaceholderBack], woher die Seite kam und wie Zurück heißt – aus „Mehr“ führt es zu offenem Mehr (NF6), aus
- * „Alle Übungen“ dorthin, aus dem Editor (✎) zur Tafel; unbekannt gilt der Raum (CODE-05). [exerciseId] beim
- * Editor, [title] der Name (auch eines eigenen Musters, das die eingebauten Übungen nicht kennen).
- */
-@Serializable
-data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, val back: String = PlaceholderBack.ROOM.name, val title: String? = null)
 
 /**
  * „Alle Übungen“ (RN-13, Ebene 1): aus „Mehr“ ([fromMore], Zurück öffnet Mehr wieder, NF6) und aus dem Fuß von
@@ -88,8 +77,8 @@ data class TafelRoute(val exerciseId: String, val back: String = TafelBack.ROOM.
 /**
  * „Stille einrichten“ (RN-23): aus „Lieber nur Stille“ im Raum, dem Fuß von RN-2, „Stille einrichten“
  * in RN-44, dem Shortcut „Meditation“, aus „Tut mir gut“ in Meins und aus dem Eintrag einer Stille im Logbuch;
- * „Stille beginnen“ führt zurück in den Raum und beginnt dort. [fromMore] wie bei [PlatzhalterRoute]; [back] (Name
- * eines [PlaceholderBack], nur MINE und LOG) nennt Zurück „Zurück zu Meins“ bzw. „Zurück zum Logbuch“.
+ * „Stille beginnen“ führt zurück in den Raum und beginnt dort. [fromMore]: aus „Mehr“, Zurück öffnet Mehr wieder (NF6);
+ * [back] (Name eines [PlaceholderBack]) nennt Zurück „Zurück zu Meins“ bzw. „Zurück zum Logbuch“.
  */
 @Serializable
 data class StilleRoute(val fromMore: Boolean = false, val back: String? = null)
@@ -123,7 +112,7 @@ data class SicherungRoute(val back: String = SicherungBack.SETTINGS.name)
 data class UeberRoute(val back: String = UeberBack.SETTINGS.name)
 
 /**
- * Einstellungen (RN-11, RN-50, RN-57, Ebene 1 aus „Mehr“); [fromMore] wie bei [PlatzhalterRoute]: Zurück öffnet Mehr wieder
+ * Einstellungen (RN-11, RN-50, RN-57, Ebene 1 aus „Mehr“); [fromMore]: Zurück öffnet Mehr wieder
  * (NF6). Ziel und Wege in `EinstellungenWege.kt`.
  */
 @Serializable

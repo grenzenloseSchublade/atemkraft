@@ -25,6 +25,7 @@ import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.daypartOf
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
+import app.atemkraft.domain.isRoundBased
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.Segment
@@ -97,7 +98,9 @@ data class SafetyAsk(val name: String, val cautions: List<String>)
  * zuletzt geübte Übung („Zuletzt“, RN-1 „Schnell wieder“), [marked] die gemerkten („Tut mir gut“);
  * [mood] das gewählte Wort „Wie ist dir gerade?“ mit seinen [moodOptions] (RN-2, offen, solange es
  * gewählt ist); [live] eine laufende Sitzung, mit der die Form atmet (RN-22); [safety] die offene
- * Sicherheitsfrage.
+ * Sicherheitsfrage. [welcome]: Erststart (RN-32), das Band „Neu hier?“ steht, bis „Verstanden“ getippt ist
+ * (`welcome_dismissed` wie die Willkommenskarte von 2.11). [lastGone]: Name eines Musters, das zuletzt geübt und
+ * dann gelöscht wurde (RN-42 „Muster fehlt“); „Zuletzt“ zeigt dann, was davor geübt wurde.
  */
 @Immutable
 data class RaumUiState(
@@ -112,6 +115,8 @@ data class RaumUiState(
     val safety: SafetyAsk? = null,
     val conflict: ConflictAsk? = null,
     val formStyle: BreathFormStyle = BreathFormStyle.EMBER_WAVE,
+    val welcome: Boolean = false,
+    val lastGone: String? = null,
 )
 
 /**
@@ -149,18 +154,40 @@ class RaumViewModel(
     /** Von außen gewählte Übung als Form (Shortcut „Resonanz-Atmung“, navigation §6); null = Vorschlag nach Tageszeit. */
     private val featured = MutableStateFlow<String?>(null)
 
+    /** „Verstanden“ getippt: Das Band geht sofort, auch bevor der Speicher den Schlüssel zurückmeldet. */
+    private val welcomeClosed = MutableStateFlow(false)
+
     private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
     private val stillness: StateFlow<MeditationConfig> = settings.meditationSettings.stateIn(viewModelScope, SharingStarted.Eagerly, MeditationConfig())
     private val silenceAfter: StateFlow<Boolean> = settings.sessionDisplay.map { it.silenceAfter }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private val safetySettings: StateFlow<SafetySettings> = settings.safetySettings.stateIn(viewModelScope, SharingStarted.Eagerly, SafetySettings())
 
-    private val suggestion: Flow<StartOption?> = combine(daypart, featured) { part, id -> part to id }.flatMapLatest { (part, id) ->
+    /** Erststart (RN-32): ungeschlossen, solange `welcome_dismissed` fehlt; bis zum Lesen gilt er als geschlossen (nichts springt). */
+    private val welcomeOpen: StateFlow<Boolean> = combine(settings.welcomeDismissed, welcomeClosed) { dismissed, closed -> !dismissed && !closed }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val suggestion: Flow<StartOption?> = combine(daypart, featured, welcomeOpen) { part, id, welcome -> Triple(part, id, welcome) }.flatMapLatest { (part, id, welcome) ->
         val content = RaumContent.suggestionFor(part)
         val chosen = id?.let { featuredId -> BuiltInExercises.all.firstOrNull { it.id == featuredId } }
-        val exercise = chosen ?: BuiltInExercises.all.firstOrNull { it.id == content.exerciseId }
-        val forceSilence = chosen == null && content.silenceAfter
-        if (exercise == null) flowOf(null) else options(listOf(exercise), forceSilence = forceSilence).map { it.firstOrNull() }
+        // Erststart: die Resonanz-Atmung mit kurzer Dauer wie die Willkommenskarte von 2.11, nicht gespeichert.
+        val first = if (chosen == null && welcome) BuiltInExercises.all.firstOrNull { it.id == WELCOME_EXERCISE_ID } else null
+        val exercise = chosen ?: first ?: BuiltInExercises.all.firstOrNull { it.id == content.exerciseId }
+        // Die Stille danach gilt nur für den Vorschlag der Tageszeit selbst (am Abend die Resonanz-Atmung).
+        val forceSilence = chosen == null && content.silenceAfter && exercise?.id == content.exerciseId
+        when {
+            exercise == null -> flowOf(null)
+            first != null -> options(listOf(exercise), forceSilence = forceSilence, minutes = WELCOME_MINUTES).map { it.firstOrNull() }
+            else -> options(listOf(exercise), forceSilence = forceSilence).map { it.firstOrNull() }
+        }
     }
+
+    /** RN-42 „Muster fehlt“: der neueste Eintrag ist ein Muster, das es nicht mehr gibt. */
+    private val lastGone: Flow<String?> = combine(logbook.entries, patterns.patterns) { entries, saved ->
+        entries.firstOrNull()?.takeIf { entry ->
+            val savedId = ExerciseIds.savedIdOf(entry.exerciseId)
+            savedId != null && entry.exerciseId != ExerciseIds.DAILY && entry.exerciseId != ExerciseIds.DRAFT && saved.none { it.id == savedId }
+        }?.exerciseName
+    }.distinctUntilChanged()
 
     /** Minuten, mit denen die laufende Übung jetzt ins Logbuch käme (für die Nachfrage, die offen stehen kann). */
     private val liveMinutes: Flow<Long> = engine.state.map { s -> ((s as? EngineState.Active)?.activeMs ?: 0L) / MINUTE_MS }.distinctUntilChanged()
@@ -192,13 +219,13 @@ class RaumViewModel(
         combine(mood, moodOptions) { m, list -> m to list },
         live,
         combine(pending, conflict, liveMinutes, featured) { ask, clash, minutes, chosen -> Asks(ask, clash, minutes, chosen != null) },
-        settings.breathFormName,
-    ) { front, (m, moodList), liveKind, asks, form ->
+        combine(settings.breathFormName, welcomeOpen, lastGone) { form, welcome, gone -> Triple(form, welcome, gone) },
+    ) { front, (m, moodList), liveKind, asks, (form, welcome, gone) ->
         RaumUiState(
             daypart = front.daypart,
             suggestion = front.suggestion,
-            // Von außen gewählt: kein Grund der Tageszeit (der passte nicht zur Übung).
-            reason = if (asks.featured) "" else RaumContent.suggestionFor(front.daypart).reason,
+            // Von außen gewählt oder beim Erststart eine andere Übung als die der Tageszeit: kein Grund (der passte nicht).
+            reason = RaumContent.suggestionFor(front.daypart).takeIf { !asks.featured && it.exerciseId == front.suggestion?.key }?.reason.orEmpty(),
             last = front.last,
             marked = front.marked,
             mood = m,
@@ -207,6 +234,9 @@ class RaumViewModel(
             safety = asks.safety?.option?.exercise?.let { SafetyAsk(it.name, it.cautions) },
             conflict = asks.conflict?.let { conflictOf(it, asks.liveMinutes) },
             formStyle = breathFormStyleOf(form),
+            welcome = welcome,
+            // Nur mit „Zuletzt“: Der Satz sagt, dass dort jetzt die Übung davor steht (sonst fehlt die Zeile).
+            lastGone = gone?.takeIf { front.last != null },
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, RaumUiState(daypart = daypart.value))
 
@@ -225,6 +255,12 @@ class RaumViewModel(
      */
     fun feature(exerciseId: String) {
         featured.value = exerciseId
+    }
+
+    /** „Verstanden“ im Band „Neu hier?“ (RN-32): Es kommt nicht wieder (Schlüssel von 2.11, kein neuer Wert). */
+    fun dismissWelcome() {
+        welcomeClosed.value = true
+        viewModelScope.launch { settings.dismissWelcome() }
     }
 
     /** Ein Wort „Wie ist dir gerade?“ wählen (öffnet RN-2); dasselbe Wort noch einmal schließt. */
@@ -337,10 +373,17 @@ class RaumViewModel(
         return SessionPlanFactory.breath(exercise, option.overrides, cues.value, option.silenceAfterDefault, stillness.value)
     }
 
-    /** Übungen mit ihrer gespeicherten Anpassung; [forceSilence] beim Vorschlag am Abend. */
-    private fun options(list: List<Exercise>, forceSilence: Boolean = false): Flow<List<StartOption>> {
+    /**
+     * Übungen mit ihrer gespeicherten Anpassung; [forceSilence] beim Vorschlag am Abend. [minutes]: Dauer nur für diesen
+     * Vorschlag (Erststart), über die gespeicherte Anpassung gelegt und nicht gespeichert; Übungen nach Runden behalten ihre.
+     */
+    private fun options(list: List<Exercise>, forceSilence: Boolean = false, minutes: Int? = null): Flow<List<StartOption>> {
         if (list.isEmpty()) return flowOf(emptyList())
-        val perExercise = list.map { exercise -> settings.exerciseIntervals(exercise.id).map { exercise to it } }
+        val perExercise = list.map { exercise ->
+            settings.exerciseIntervals(exercise.id).map { stored ->
+                exercise to if (minutes == null || exercise.isRoundBased) stored else (stored ?: IntervalOverrides()).copy(duration = minutes)
+            }
+        }
         return combine(combine(perExercise) { it.toList() }, silenceAfter, stillness) { pairs, setting, still ->
             pairs.map { (exercise, overrides) -> breathOption(exercise, overrides, forceSilence || setting, still) }
         }
@@ -403,5 +446,9 @@ class RaumViewModel(
     private companion object {
         const val SECONDS_PER_MINUTE = 60
         const val MINUTE_MS = 60_000L
+
+        /** Erststart wie die Willkommenskarte von 2.11: Resonanz-Atmung, 3 min. */
+        const val WELCOME_EXERCISE_ID = "resonanz"
+        const val WELCOME_MINUTES = 3
     }
 }

@@ -222,13 +222,54 @@ class RaumNavigationTest {
             gongTailMs = { 0L },
             epochMs = { scheduler.currentTime },
         )
+        // Der Erststart (RN-32) hat seinen eigenen Fall; die übrigen Wege beginnen in einem Raum, der ihn hinter sich hat.
+        runBlocking { settings.dismissWelcome() }
         raum = RaumViewModel(settings, logbook, patterns, ExerciseRepository(patterns), engine, notes, hourNow = { EVENING })
         ablauf = AblaufViewModel(engine, notes, settings, ExerciseRepository(patterns), nowMs = { scheduler.currentTime })
     }
 
-    @After
-    fun tearDown() {
-        storeScope.cancel()
+    /**
+     * Erststart (RN-32): ohne `welcome_dismissed` grüßt der Raum mit „Schön, dass du da bist.“, schlägt die Resonanz-Atmung mit
+     * 3 min vor (wie die Willkommenskarte von 2.11, nicht gespeichert) und zeigt „Neu hier?“ – nie über dem Vollbild. Nach der
+     * ersten Sitzung fragt die App einmal nach der Benachrichtigung (RN-39), die erste Antwort am Ende stellt „Befinden fragen“
+     * an (RN-5). „Verstanden“ schreibt den Schlüssel von 2.11; ein neuer Raum zeigt das Band nicht mehr.
+     */
+    @Test
+    fun `Erststart - Neu hier einmal, Verstanden speichert, nie ueber dem Vollbild`() {
+        settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "first.preferences_pb") })
+        logDao.rows.clear()
+        raum = RaumViewModel(settings, logbook, patterns, ExerciseRepository(patterns), engine, notes, hourNow = { EVENING })
+        ablauf = newAblauf()
+        show()
+        rule.waitUntil(WAIT_MS) { raum.state.value.welcome && raum.state.value.suggestion?.overrides?.duration == 3 }
+        idle()
+        node(hasText(text(RaumR.string.raum_welcome_greeting)) and isHeading()).assertExists()
+        node(hasText(text(RaumR.string.raum_welcome_title)) and isHeading()).performScrollTo().assertIsDisplayed()
+        // Die kurze Dauer gilt nur für diesen Vorschlag; gespeichert wird keine Anpassung.
+        assertNull(runBlocking { settings.exerciseIntervals("resonanz").first() })
+        assertFalse(runBlocking { settings.notificationAsked.first() })
+        // Ein Tipp auf die Form beginnt; unter dem Vollbild ist der Raum stumm, das Band also nicht da.
+        node(hasContentDescription("Resonanz-Atmung beginnen, 3 Minuten", substring = true) and hasClickAction()).performClick()
+        idle()
+        assertStarted("resonanz")
+        node(hasText(text(RaumR.string.raum_welcome_title))).assertDoesNotExist()
+        // Ende nach dem Atmen: Danach fragt die App einmal nach der Benachrichtigung (RN-39, wie 2.11).
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(RUN_MS)
+        rule.runOnUiThread { engine.stop() }
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { settings.notificationAsked.first() } }
+        node(hasText(text(AblaufR.string.ablauf_back_room)) and hasClickAction()).performClick()
+        idle()
+        // „Verstanden“: gespeichert, das Band geht, der Gruß der Tageszeit kommt; ein neuer Raum zeigt es nicht mehr.
+        node(hasText(text(RaumR.string.raum_welcome_ok)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { settings.welcomeDismissed.first() } }
+        node(hasText(text(RaumR.string.raum_welcome_title))).assertDoesNotExist()
+        node(hasText(text(RaumR.string.raum_greeting_evening)) and isHeading()).assertExists()
+        val again = RaumViewModel(settings, logbook, patterns, ExerciseRepository(patterns), engine, notes, hourNow = { EVENING })
+        rule.waitUntil(WAIT_MS) { again.state.value.suggestion != null }
+        assertFalse(again.state.value.welcome)
     }
 
     @Test

@@ -146,6 +146,9 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         /** Vorschau v3 im Editor (RN-27): 6 s im Atemzug 4 · 12 · 8, mitten in „Halten voll“. */
         private const val PREVIEW_AT_S = 6f
 
+        /** SEITE-03: so viel scrollender Inhalt (dp) bleibt quer mindestens sichtbar. */
+        private const val MIN_VISIBLE_DP = 120
+
         /** Breiteste Breite der Matrix (dp): große Telefone in Standard-Anzeigegröße. */
         private const val WIDE_DP = 412
 
@@ -523,6 +526,20 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_raum", heightDp = h) { V3RaumScene(V3Raum.evening) }
         snap("v3_raum_zuletzt", heightDp = h) { V3RaumScene(V3Raum.withQuick) }
         snap("v3_raum_minimiert", heightDp = h) { V3RaumScene(V3Raum.withQuick, minimized = true) }
+        snap("v3_raum_muster_fehlt", heightDp = h) { V3RaumScene(V3Raum.patternGone) }
+        // RN-41: Schrift 2,0 auch in der breitesten Breite (Kacheln nebeneinander oder untereinander).
+        if (worstCase) snap("v3_raum_zuletzt_$WIDE_DP", heightDp = h, widthDp = WIDE_DP) { V3RaumScene(V3Raum.withQuick) }
+    }
+
+    /**
+     * Erststart (RN-32): Gruß „Schön, dass du da bist.“, Resonanz-Atmung 3 min und das Band „Neu hier?“ unter „Lieber nur
+     * Stille“; der Raum scrollt bei großer Schrift. Bei Schrift 2,0 auch 412 dp breit, quer in [v3Quer].
+     */
+    @Test
+    fun v3Erststart() {
+        val h = windowDp.second
+        snap("v3_erststart", heightDp = h) { V3RaumScene(V3Raum.firstStart) }
+        if (worstCase) snap("v3_erststart_$WIDE_DP", heightDp = h, widthDp = WIDE_DP) { V3RaumScene(V3Raum.firstStart) }
     }
 
     /** „Wie ist dir gerade?“ entfaltet (RN-2, angespannt): Schicht über dem Raum, eigenes Fenster. */
@@ -552,12 +569,6 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     fun safetyDialogV3() {
         assumeTrue(worstCase)
         snap("v3_sicherheit", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3RaumScene(V3Raum.safety) }
-    }
-
-    /** Ehrlicher Platzhalter einer späteren Seite (Tafel), mit pausierter Mini-Leiste. */
-    @Test
-    fun v3Platzhalter() {
-        snap("v3_platzhalter", heightDp = windowDp.second) { V3PlaceholderScene() }
     }
 
     /**
@@ -1130,7 +1141,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
      * Form), laufende Stille („Beenden“ in Zone E), „Alle Übungen“ (eine Spalte, mittig), die Suche „beruhigen“ und die
      * Tafel Nadi Shodhana (links Kopf und Mechanik, rechts die Abschnitte und die Startleiste), die Muster-Tafel mit der
      * Nachfrage vor dem Löschen oben in der linken Spalte, Meins, Logbuch, der Editor (links Kurve, rechts Werkzeug), Wissen
-     * und der Körper (links Figur, rechts Text) in Anatomie und Energetik. Eigenes,
+     * und der Körper (links Figur, rechts Text) in Anatomie und Energetik, dazu Erststart, Einstellungen, Stimmen, Erinnerung,
+     * Sicherung und Über. Jede Seite mit scrollendem Inhalt zeigt davon mindestens 120 dp (SEITE-03, [pageView]). Eigenes,
      * breites Fenster wie [landscape]: Im schmalen Fenster der übrigen Szenen sähe das Bild nur die Mitte
      * der Szene, die Gates aber alles.
      */
@@ -1139,30 +1151,43 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     fun v3Quer() {
         assumeTrue(worstCase)
         val (qw, qh) = windowDp.second to windowDp.first
-        snap("v3_raum_quer", heightDp = qh, widthDp = qw) { V3RaumScene(V3Raum.withQuick) }
-        snap("v3_atmen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.breathing) }
-        snap("v3_atmen_zahlen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.breathingNumbers) }
-        snap("v3_einstellungen_quer", heightDp = qh, widthDp = qw) { V3SettingsScene() }
-        snap("v3_stimmen_quer", heightDp = qh, widthDp = qw) { V3StimmenScene(V3Stimmen.tafel) }
-        snap("v3_erinnerung_quer", heightDp = qh, widthDp = qw) { V3ErinnerungScene(V3Stimmen.an) }
-        snap("v3_sicherung_quer", heightDp = qh, widthDp = qw) { V3SicherungScene(V3Sicherung.ok) }
-        snap("v3_ueber_quer", heightDp = qh, widthDp = qw) { V3UeberScene() }
-        snap("v3_halten_offen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.waiting) }
-        snap("v3_stille_einrichten_quer", heightDp = qh, widthDp = qw) { V3StilleScene(V3Stille.chosen) }
-        snap("v3_stille_laeuft_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Stille.running) }
-        snap("v3_alle_uebungen_quer", heightDp = qh, widthDp = qw) { V3UebungenScene(V3Uebungen.all) }
-        snap("v3_suche_quer", heightDp = qh, widthDp = qw) { V3UebungenScene(V3Uebungen.search(V3Uebungen.Q_CALM), query = V3Uebungen.Q_CALM) }
-        snap("v3_tafel_quer", heightDp = qh, widthDp = qw) { V3TafelScene(V3Tafel.nadi) }
-        snap("v3_tafel_muster_quer", heightDp = qh, widthDp = qw) { V3TafelScene(V3Tafel.wave, deleteAsk = true) }
-        snap("v3_meins_quer", heightDp = qh, widthDp = qw) { V3MeinsScene(V3Meins.full) }
-        snap("v3_logbuch_quer", heightDp = qh, widthDp = qw) { V3LogbuchScene(V3Meins.logbuch) }
-        snap("v3_editor_quer", heightDp = qh, widthDp = qw) { V3EditorScene(V3Editor.fresh) }
-        snap("v3_editor_bearbeiten_quer", heightDp = qh, widthDp = qw) { V3EditorScene(V3Editor.editing, plate = true) }
-        snap("v3_wissen_quer", heightDp = qh, widthDp = qw) { V3WissenScene() }
-        snap("v3_koerper_quer", heightDp = qh, widthDp = qw) { V3KoerperScene(V3Wissen.chest) }
-        snap("v3_energetik_quer", heightDp = qh, widthDp = qw) { V3KoerperScene(V3Wissen.energetics) }
-        snap("v3_lehre_quer", heightDp = qh, widthDp = qw) { V3LehreScene(focus = V3Wissen.FOCUS) }
-        snap("v3_begriffe_quer", heightDp = qh, widthDp = qw) { V3BegriffeScene(focus = V3Wissen.TERM_FOCUS) }
+        snap("v3_raum_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_raum_quer") }) { V3RaumScene(V3Raum.withQuick) }
+        snap("v3_erststart_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_erststart_quer") }) { V3RaumScene(V3Raum.firstStart) }
+        snap("v3_atmen_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_atmen_quer") }, running = true) { V3FlowScene(V3Raum.breathing) }
+        snap("v3_atmen_zahlen_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_atmen_zahlen_quer") }, running = true) { V3FlowScene(V3Raum.breathingNumbers) }
+        snap("v3_einstellungen_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_einstellungen_quer") }) { V3SettingsScene() }
+        snap("v3_stimmen_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_stimmen_quer") }) { V3StimmenScene(V3Stimmen.tafel) }
+        snap("v3_erinnerung_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_erinnerung_quer") }) { V3ErinnerungScene(V3Stimmen.an) }
+        snap("v3_sicherung_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_sicherung_quer") }) { V3SicherungScene(V3Sicherung.ok) }
+        snap("v3_ueber_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_ueber_quer") }) { V3UeberScene() }
+        snap("v3_halten_offen_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_halten_offen_quer") }, running = true) { V3FlowScene(V3Raum.waiting) }
+        snap("v3_stille_einrichten_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_stille_einrichten_quer") }) { V3StilleScene(V3Stille.chosen) }
+        snap("v3_stille_laeuft_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_stille_laeuft_quer") }, running = true) { V3FlowScene(V3Stille.running) }
+        snap("v3_alle_uebungen_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_alle_uebungen_quer") }) { V3UebungenScene(V3Uebungen.all) }
+        snap("v3_suche_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_suche_quer") }) { V3UebungenScene(V3Uebungen.search(V3Uebungen.Q_CALM), query = V3Uebungen.Q_CALM) }
+        snap("v3_tafel_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_tafel_quer") }) { V3TafelScene(V3Tafel.nadi) }
+        snap("v3_tafel_muster_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_tafel_muster_quer") }) { V3TafelScene(V3Tafel.wave, deleteAsk = true) }
+        snap("v3_meins_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_meins_quer") }) { V3MeinsScene(V3Meins.full) }
+        snap("v3_logbuch_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_logbuch_quer") }) { V3LogbuchScene(V3Meins.logbuch) }
+        snap("v3_editor_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_editor_quer") }) { V3EditorScene(V3Editor.fresh) }
+        snap("v3_editor_bearbeiten_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_editor_bearbeiten_quer") }) { V3EditorScene(V3Editor.editing, plate = true) }
+        snap("v3_wissen_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_wissen_quer") }) { V3WissenScene() }
+        snap("v3_koerper_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_koerper_quer") }) { V3KoerperScene(V3Wissen.chest) }
+        snap("v3_energetik_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_energetik_quer") }) { V3KoerperScene(V3Wissen.energetics) }
+        snap("v3_lehre_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_lehre_quer") }) { V3LehreScene(focus = V3Wissen.FOCUS) }
+        snap("v3_begriffe_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_begriffe_quer") }) { V3BegriffeScene(focus = V3Wissen.TERM_FOCUS) }
+    }
+
+    /**
+     * SEITE-03 (RN-40): Quer bleibt auf jeder Seite mit festem Kopf oder fester Leiste mindestens [MIN_VISIBLE_DP] scrollender
+     * Inhalt sichtbar (`SICHT`); der größte scrollende Bereich zählt. Szenen ohne scrollenden Bereich (Atmen) messen nichts.
+     */
+    private fun pageView(screen: String): List<String> {
+        val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes()
+        if (nodes.isEmpty()) return emptyList()
+        val visible = (nodes.maxOf { it.boundsInRoot.height } / compose.density.density).roundToInt()
+        assertTrue("SEITE-03: $screen zeigt quer nur $visible dp Inhalt (mindestens $MIN_VISIBLE_DP)", visible >= MIN_VISIBLE_DP)
+        return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tSICHT\t$screen\t$visible dp")
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */
