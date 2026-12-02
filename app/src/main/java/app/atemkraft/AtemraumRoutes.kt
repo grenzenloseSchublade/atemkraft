@@ -85,10 +85,11 @@ data class TafelRoute(
  * „Stille einrichten“ (RN-23): aus „Lieber nur Stille“ im Raum, dem Fuß von RN-2, „Stille einrichten“
  * in RN-44, dem Shortcut „Meditation“, aus „Tut mir gut“ in Meins und aus dem Eintrag einer Stille im Logbuch;
  * „Stille beginnen“ führt zurück in den Raum und beginnt dort. [fromMore]: aus „Mehr“, Zurück öffnet Mehr wieder (NF6);
- * [back] (Name eines [PlaceholderBack]) nennt Zurück „Zurück zu Meins“ bzw. „Zurück zum Logbuch“.
+ * [back] (Name eines [PlaceholderBack]) nennt Zurück „Zurück zu Meins“ bzw. „Zurück zum Logbuch“. [fromBelow]: aus „Lieber nur
+ * Stille“ (unter der Form, im Blatt „Wie ist dir gerade?“) – die Seite kommt von unten und geht nach unten weg (G9).
  */
 @Serializable
-data class StilleRoute(val fromMore: Boolean = false, val back: String? = null)
+data class StilleRoute(val fromMore: Boolean = false, val back: String? = null, val fromBelow: Boolean = false)
 
 /**
  * Stimmen (RN-33, Ebene 2): aus den Einstellungen („Stimmen ›“) und aus „Klang & Stimme“ der Stille (RN-33b, „Stimme laden ›“).

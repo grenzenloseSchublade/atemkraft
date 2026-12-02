@@ -7,11 +7,14 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -35,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -226,6 +230,13 @@ internal fun AtemraumApp(
             navController.navigate(StilleRoute()) { launchSingleTop = true }
         }
     }
+    // „Lieber nur Stille“ unter der Form und im Blatt „Wie ist dir gerade?“: Stille einrichten kommt von unten (G9).
+    val openStilleFromBelow: () -> Unit = remember(navController) {
+        {
+            moreOnReturn = false
+            navController.navigate(StilleRoute(fromBelow = true)) { launchSingleTop = true }
+        }
+    }
     // „Stille einrichten“ aus Meins und dem Logbuch: Zurück führt dorthin und sagt es.
     val openStilleFrom: (PlaceholderBack) -> Unit = remember(navController) {
         { back -> navController.navigate(StilleRoute(back = back.name)) { launchSingleTop = true } }
@@ -333,11 +344,11 @@ internal fun AtemraumApp(
             }
         }
     }
-    val raumActions = remember(raumViewModel, openPage, openStille) {
+    val raumActions = remember(raumViewModel, openPage, openStilleFromBelow) {
         RaumActions(
             onMore = { moreOpen = true },
             onStart = raumViewModel::start,
-            onStillness = openStille,
+            onStillness = openStilleFromBelow,
             onMood = raumViewModel::chooseMood,
             onCloseMood = raumViewModel::closeMood,
             onOpen = { target, id -> openPage(target, id, false) },
@@ -619,7 +630,25 @@ internal fun AtemraumApp(
                     onOpen = { target -> openPage(target, null, true) },
                 )
             }
-            if (overlayOpen) {
+            // Übergänge mit Herkunft (G9): Aus der Mini-Leiste wächst das Vollbild von unten und schrumpft beim Minimieren dorthin
+            // zurück; der Countdown nach „Beginnen“ und das Ende blenden über. Bei „Bewegung reduzieren“ blendet alles nur über.
+            AnimatedVisibility(
+                visible = overlayOpen,
+                enter = when {
+                    reduceMotion || flow.stage == Stage.COUNTDOWN -> fadeIn(tween(AtemMotion.NavPush))
+
+                    else -> slideInVertically(tween(AtemMotion.NavPush)) { it / GROW_SHARE } +
+                        scaleIn(tween(AtemMotion.NavPush), initialScale = GROW_FROM, transformOrigin = FROM_BAR) +
+                        fadeIn(tween(AtemMotion.NavPush))
+                },
+                exit = when {
+                    reduceMotion || flow.stage == Stage.HIDDEN -> fadeOut(tween(AtemMotion.NavPush))
+
+                    else -> slideOutVertically(tween(AtemMotion.NavPush)) { it / GROW_SHARE } +
+                        scaleOut(tween(AtemMotion.NavPush), targetScale = GROW_FROM, transformOrigin = FROM_BAR) +
+                        fadeOut(tween(AtemMotion.NavPush))
+                },
+            ) {
                 AblaufOverlay(
                     state = flow,
                     anchor = { anchor },
@@ -695,8 +724,20 @@ private fun DraftQuestion(drafts: EditorDrafts, saver: EditorDraftSaver, onConti
 /** Seitenwechsel: die alte Seite gleitet nur ein Stück mit (wie M3 „shared axis“, ohne Überblenden). */
 private const val PARALLAX = 4
 
-/** Tafel aus „Unter der Form“ (Lasche, Blätter des Raums): kommt von unten, geht nach unten weg (G9). */
-private fun NavBackStackEntry.fromBelow(): Boolean = destination.hasRoute<TafelRoute>() && toRoute<TafelRoute>().fromBelow
+/**
+ * Tafel aus „Unter der Form“ (Lasche, Blätter des Raums) und Stille einrichten aus „Lieber nur Stille“: kommen von unten, gehen
+ * nach unten weg (G9).
+ */
+private fun NavBackStackEntry.fromBelow(): Boolean = when {
+    destination.hasRoute<TafelRoute>() -> toRoute<TafelRoute>().fromBelow
+    destination.hasRoute<StilleRoute>() -> toRoute<StilleRoute>().fromBelow
+    else -> false
+}
+
+/** Vollbild aus der Mini-Leiste (G9): Es wächst von unten aus diesem Maßstab und kommt um ein Drittel seiner Höhe herauf. */
+private const val GROW_FROM = 0.9f
+private const val GROW_SHARE = 3
+private val FROM_BAR = TransformOrigin(0.5f, 1f)
 
 /**
  * Einmal nach der ersten Sitzung nach der Benachrichtigung fragen (wie 2.11, `rememberNotificationAsk`
