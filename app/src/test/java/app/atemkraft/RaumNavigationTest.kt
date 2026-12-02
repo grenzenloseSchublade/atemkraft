@@ -63,6 +63,7 @@ import app.atemkraft.domain.FreePatternTemplates
 import app.atemkraft.domain.FreePhase
 import app.atemkraft.domain.FreePhaseType
 import app.atemkraft.domain.GeneratedExercises
+import app.atemkraft.domain.LoreIds
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PatternOrigin
@@ -1423,9 +1424,11 @@ class RaumNavigationTest {
         rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
         assertEquals(2, depth())
         node(hasContentDescription(text(TafelR.string.tafel_back_knowledge)) and hasClickAction()).assertExists()
-        back()
+        // Studienlage › „Wie sicher ist das Wissen? ›“: Wissen liegt schon darunter – zurück dorthin, kein zweites Wissen.
+        openKnowledgeFromEvidence()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
         assertEquals(1, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_more)) and hasClickAction()).assertExists()
         // A–Z: „Alle Übungen“ (Ebene 1) an Stelle von Wissen; Zurück öffnet Mehr wieder.
         node(hasText(text(WissenR.string.wissen_az)) and hasClickAction()).performScrollTo().performClick()
         idle()
@@ -1468,11 +1471,7 @@ class RaumNavigationTest {
         assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
         // Studienlage → „Wie sicher ist das Wissen? ›“: Wissen an Stelle der Tafel.
         openRow("Resonanz-Atmung")
-        node(hasText(text(TafelR.string.tafel_studies_what, "").substringBefore("„"), substring = true) and hasClickAction()).performScrollTo().performClick()
-        idle()
-        node(hasText(text(TafelR.string.tafel_evidence_knowledge)) and hasClickAction()).performScrollTo().performClick()
-        idle()
-        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("WissenRoute") }
+        openKnowledgeFromEvidence()
         assertEquals(2, depth())
         node(hasContentDescription(text(WissenR.string.wissen_back_list)) and hasClickAction()).assertExists()
         // A–Z ersetzt die Liste darunter: wieder Ebene 1.
@@ -1610,6 +1609,66 @@ class RaumNavigationTest {
         back()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
         assertEquals(1, depth())
+    }
+
+    /**
+     * Editor und Lese-Seiten (F-01, N2): Über dem Editor mit ungespeichertem Entwurf (Meins › Editor) kommt die Yoga-Lehre
+     * obenauf – die Ausnahme von Tiefe ≤ 2, die bleibt, bis der Eigentümer entscheidet (v3-wissen.md, NF-Editor); Begriffe aus
+     * ihr treten an ihre Stelle, der Editor bleibt. Eine Übung der Lehre: Tafel an ihrer Stelle, Zurück heißt „Zurück zum
+     * Muster-Editor“. Studienlage › Wissen › A–Z räumt bis zum Raum ab: Der Entwurf geht nicht still verloren, die Nachfrage
+     * „Muster speichern?“ kommt, „Speichern“ legt genau ihn an.
+     */
+    @Test
+    fun `Editor - Lese-Seiten darueber, Tiefe der Ausnahme, Entwurf geht ueber Wissen nicht verloren`() {
+        show()
+        openMeins()
+        openNewPattern()
+        stepSeconds(more = true)
+        val loreLink = hasText(text(EditorR.string.editor_lore_link, "").trim(), substring = true) and hasClickAction()
+        rule.onAllNodes(loreLink).onFirst().performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("LehreRoute") }
+        assertEquals("Meins › Editor › Lehre", 3, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_editor)) and hasClickAction()).assertExists()
+        // Begriffe treten an die Stelle der Lehre; der Editor bleibt darunter.
+        node(hasText(text(WissenR.string.wissen_terms)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("BegriffeRoute") }
+        assertEquals(3, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_editor)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EditorRoute"))
+        // Eine Übung der Karte: Tafel an Stelle der Lehre, Zurück nennt den Editor.
+        rule.onAllNodes(loreLink).onFirst().performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("LehreRoute") }
+        val card = Atemlehre.pattern(LoreIds.LANGHANA)!!
+        val first = card.exerciseIds.first { it != ExerciseIds.DAILY }
+        rule.onAllNodes(hasContentDescription(text(WissenR.string.koerper_exercise_open, BuiltInExercises.all.first { it.id == first }.name)) and hasClickAction())
+            .onFirst().performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
+        assertEquals(3, depth())
+        node(hasContentDescription(text(TafelR.string.tafel_back_editor)) and hasClickAction()).assertExists()
+        // Studienlage › Wissen › A–Z: Der Editor geht mit, sein Entwurf wartet auf die Nachfrage.
+        openKnowledgeFromEvidence()
+        node(hasText(text(WissenR.string.wissen_az)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+        node(hasText(text(EditorR.string.editor_leave_title))).assertExists()
+        node(hasText(text(EditorR.string.editor_leave_save)) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.isNotEmpty() }
+        assertEquals(longerExhale, runBlocking { patterns.patterns.first() }.single().pattern)
+    }
+
+    /** Blatt Studienlage der offenen Tafel › „Wie sicher ist das Wissen? ›“ (schließt erst das Blatt). */
+    private fun openKnowledgeFromEvidence() {
+        node(hasText(text(TafelR.string.tafel_studies_what, "").substringBefore("„"), substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(text(TafelR.string.tafel_evidence_knowledge)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("WissenRoute") }
     }
 
     /** Mehr › Wissen (zwei Tipps ab dem Raum). */

@@ -60,9 +60,11 @@ import app.atemkraft.core.designsystem.R as DesignR
  * Aufklappbare Zeile über die volle Breite (RN-38 `.yl-zeile`): Linie oben, vorn optional [leading] (Raute der Lehre oder
  * Rhythmuskurve; ab Schrift 1,5 entfällt sie, der Platz gehört dem Namen), [title] `titleSmall` in `Text` (Sanskrit kursiv, bricht nur an seinen Punkten), darunter [meta]
  * (Sanskrit kursiv, bricht nur an seinen Punkten) und bei [intense] die Warnmarke „intensiv“; am Ende der Pfeil, aufgeklappt
- * gedreht. Mindestens [AtemDimens.BandRowHeight] hoch, Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“ und Namen [spoken]
- * (alles, was dasteht, ohne „·“). [trailing] steht rechts neben dem Kopf (Knopf „Üben ›“), [headModifier] erreicht den Knopf
- * (Fokus-Ziel eines Sprungs). Aufgeklappt folgt [content] mit dem Innenrand der Seite.
+ * gedreht. Mit Meta oder Warnmarke mindestens [AtemDimens.BandRowHeight] hoch und oben ausgerichtet; nur mit Namen (Begriffe,
+ * RN-56 `.bg-z`) kompakt wie `Disclosure`: mindestens 48 dp, Name mittig. Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“
+ * und Namen [spoken] (alles, was dasteht, ohne „·“). [trailing] steht rechts neben dem Kopf (Knopf „Üben ›“), [below]
+ * direkt unter dem Kopf, vor dem aufgeklappten Inhalt (dieselben Knöpfe bei großer Schrift); [headModifier] erreicht den
+ * Knopf (Fokus-Ziel eines Sprungs). Aufgeklappt folgt [content] mit dem Innenrand der Seite.
  */
 @Composable
 internal fun ExpandRow(
@@ -76,6 +78,7 @@ internal fun ExpandRow(
     intense: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    below: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val state = stringResource(if (expanded) DesignR.string.v3_expanded else DesignR.string.v3_collapsed)
@@ -88,12 +91,13 @@ internal fun ExpandRow(
     val titleStyle = MaterialTheme.typography.titleSmall
     val titleLine = lineHeightOf(titleStyle)
     val showLeading = leading != null && LocalDensity.current.fontScale < LEADING_FONT_SCALE
+    val nameOnly = meta == null && !intense
     Column(modifier.fillMaxWidth().topLine()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = headModifier
                     .weight(1f)
-                    .heightIn(min = AtemDimens.BandRowHeight)
+                    .heightIn(min = if (nameOnly) AtemDimens.MinTouchTarget else AtemDimens.BandRowHeight)
                     .clickable(role = Role.Button) { onExpandedChange(!expanded) }
                     .semantics {
                         contentDescription = spoken
@@ -102,7 +106,7 @@ internal fun ExpandRow(
                     .padding(start = AtemDimens.BandPaddingH, end = if (trailing == null) AtemDimens.ListGap else AtemDimens.GapTiny)
                     .padding(vertical = AtemDimens.GapSmall),
                 horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = if (nameOnly) Alignment.CenterVertically else Alignment.Top,
             ) {
                 if (showLeading) Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { leading?.invoke() }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
@@ -116,6 +120,7 @@ internal fun ExpandRow(
             }
             trailing?.invoke()
         }
+        below?.invoke()
         if (expanded) {
             Column(
                 Modifier.fillMaxWidth().padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.BandPaddingV),

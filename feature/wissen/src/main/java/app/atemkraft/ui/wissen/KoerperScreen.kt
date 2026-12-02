@@ -395,11 +395,11 @@ private fun EnergeticsText(actions: KoerperActions) {
     )
 }
 
-/** Ein Abschnitt der Lehre: Kopf in `Lore` (Überschrift), Text, Textstelle in `Text3`. */
+/** Ein Abschnitt der Lehre: Kopf weiß (Überschrift, FARBE-07; Lore trägt die Linie links), Text, Textstelle in `Text3`. */
 @Composable
 private fun LorePart(title: String, text: String, source: String) {
     LoreSection(Modifier.padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall)) {
-        Text(italicSanskrit(title), style = MaterialTheme.typography.titleMedium, color = AtemColors.Lore, modifier = Modifier.semantics { heading() })
+        Text(italicSanskrit(title), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, modifier = Modifier.semantics { heading() })
         Text(italicSanskrit(text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
         DotText(source, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
     }

@@ -236,9 +236,11 @@ internal fun ChoicePill(
 /**
  * Umschalter aus zwei Teilen (Tafel `.kor-schicht`, RN-8/RN-10: „Anatomie | Energetik ◇“): eine Pille mit Rand
  * [AtemColors.Edge] 1,5 dp, die Teile gleich breit und mindestens 48 dp hoch, `labelLarge` (immer fett, Auswahl wechselt
- * nie das Gewicht, TYPO-01). Gewählt: Fläche [AtemColors.Surface2] und Wort [AtemColors.Text], sonst nur das Wort in
- * [AtemColors.Text2]. Ein Teil der Lehre ([lore]) trägt hinter dem Wort die offene Raute und, gewählt, die Lehre-Fläche
- * ([AtemColors.Lore] mit [AtemAlpha.LoreLayer]) mit dem Wort in Lore – nie eine Farbe der Studienlage. Passt ein Wort
+ * nie das Gewicht, TYPO-01). Gewählt: Fläche [AtemColors.Surface2], Rand in Glut ([AtemColors.Ember], 1,5 dp, wie
+ * [ChoicePill] tonal) und Wort [AtemColors.Text], sonst nur das Wort in [AtemColors.Text2] – Fläche und Wortfarbe allein
+ * hätten weniger als 3:1 zum anderen Teil, der Rand trägt den Zustand (FARBE-05). Ein Teil der Lehre ([lore]) trägt hinter
+ * dem Wort die offene Raute und, gewählt, die Lehre-Fläche ([AtemColors.Lore] mit [AtemAlpha.LoreLayer]) mit Rand und Wort
+ * in Lore – nie eine Farbe der Studienlage. Passt ein Wort
  * nicht in seine Hälfte (große Schrift), stehen die Teile untereinander ([EvenRow]); kein Wort bricht.
  *
  * TalkBack: Gruppe [groupName] (null, wenn eine Überschrift sie nennt), jeder Teil ein Tab mit Zustand „ausgewählt“; der
@@ -277,11 +279,17 @@ fun <T> SegmentedChoice(
                 isLore -> AtemColors.Lore
                 else -> AtemColors.Text
             }
+            val edge = when {
+                !on -> Color.Transparent
+                isLore -> AtemColors.Lore
+                else -> AtemColors.Ember
+            }
             Row(
                 modifier = Modifier
                     .heightIn(min = AtemDimens.MinTouchTarget)
                     .clip(CircleShape)
                     .background(container)
+                    .border(AtemDimens.BorderControl, edge, CircleShape)
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(option) })
                     .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
                     .padding(horizontal = AtemDimens.ChoiceCompactPaddingH),

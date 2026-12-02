@@ -198,11 +198,12 @@ internal fun TechniquesPart(page: LehrePage) {
                     spoken = spokenOf(row.title, row.meta, if (row.intense) stringResource(R.string.lehre_intense) else null),
                     intense = row.intense,
                     trailing = if (stacked) null else buttons,
+                    // Bei großer Schrift direkt unter dem Namen, vor dem aufgeklappten Text (nah an der Technik, auch für TalkBack).
+                    below = if (stacked) ({ Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { buttons() } }) else null,
                 ) {
                     TechniqueLore(row)
                     Text(stringResource(R.string.lehre_on_plate), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
                 }
-                if (stacked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { buttons() }
             }
         }
         Text(
@@ -402,7 +403,7 @@ private fun Legend(mark: TocMark, text: String) {
 @Composable
 private fun HistoryItem(point: HistoryPoint, page: LehrePage) {
     val eraStyle = MaterialTheme.typography.bodyMedium
-    val era = stringResource(if (point.research) R.string.lehre_era_research else R.string.lehre_era_lore, point.era)
+    val era = stringResource(if (point.research) R.string.lehre_era_research else R.string.lehre_era_lore, point.eraSpoken ?: point.era)
     Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
         Box(Modifier.heightIn(min = lineHeightOf(eraStyle)), contentAlignment = Alignment.Center) {
             Mark(if (point.research) TocMark.CIRCLE else TocMark.DIAMOND)

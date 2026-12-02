@@ -14,7 +14,8 @@ data class BodyTopic(val id: String, val title: String, val text: String, val ex
  *
  * Für die Yoga-Lehre v3 (RN-38, liest 2.11 nicht): [research] – der Punkt ist Forschung (Marke der Studienlage der Übung)
  * statt Lehre (Raute); [loreAnchor] – ein Abschnitt der Yoga-Lehre ([YogaLehre.anchors]), zu dem der Punkt ohne Übung
- * springt. Die Vorgaben lassen das Verhalten von 2.11 unverändert.
+ * springt; [eraSpoken] – die Zeit für TalkBack ausgeschrieben, wo [era] abkürzt (A11Y-06), sonst null. Die Vorgaben lassen
+ * das Verhalten von 2.11 unverändert.
  */
 data class HistoryPoint(
     val era: String,
@@ -23,6 +24,7 @@ data class HistoryPoint(
     val exerciseId: String? = null,
     val research: Boolean = false,
     val loreAnchor: String? = null,
+    val eraSpoken: String? = null,
 )
 
 /**
@@ -82,12 +84,14 @@ object LearnContent {
             title = "Upaniṣaden: der Atem als *prāṇa*, noch keine Übung",
             source = "Chāndogya-Upaniṣad 5,1; Praśna-Upaniṣad 3",
             loreAnchor = YogaLehre.VAYUS,
+            eraSpoken = "etwa 7. bis 6. Jahrhundert vor Christus",
         ),
         HistoryPoint(
             era = "etwa 4.–5. Jh. n. Chr.",
             title = "Patañjali: *prāṇāyāma* als viertes von acht Gliedern",
             source = "Yoga-Sutra 2,29; 2,49–2,53; Datierung nach Maas 2013",
             loreAnchor = YogaLehre.PHASES,
+            eraSpoken = "etwa 4. bis 5. Jahrhundert nach Christus",
         ),
         HistoryPoint(
             era = "um 1450",

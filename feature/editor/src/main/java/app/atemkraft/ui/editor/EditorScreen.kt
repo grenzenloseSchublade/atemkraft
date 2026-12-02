@@ -384,14 +384,15 @@ private fun ChoosingEditor(actions: EditorActions, back: EditorBack, plateName: 
     StartSheet(fresh = true, current = null, onPick = actions.onPickStart, onDismiss = actions.onBack)
 }
 
-/** Name von Zurück je Herkunft (ohne Nachfrage). */
+/** Name von Zurück je Herkunft (ohne Nachfrage); eine Tafel ohne bekannten Namen heißt nur „Zurück zur Tafel“. */
 @Composable
 private fun backDescriptionOf(back: EditorBack, plateName: String?): String = when (back) {
-    EditorBack.PLATE -> stringResource(R.string.editor_back_plate, plateName.orEmpty())
+    EditorBack.PLATE -> if (plateName.isNullOrBlank()) stringResource(R.string.editor_back_plate_unnamed) else stringResource(R.string.editor_back_plate, plateName)
     EditorBack.LIST -> stringResource(R.string.editor_back_list)
     EditorBack.MINE -> stringResource(R.string.editor_back_mine)
     EditorBack.ROOM -> stringResource(R.string.editor_back_room)
     EditorBack.KNOWLEDGE -> stringResource(R.string.editor_back_knowledge)
+    EditorBack.LOG -> stringResource(R.string.editor_back_log)
 }
 
 /**

@@ -41,10 +41,10 @@ Kein „anhören“ und kein Satz „Jedes Kapitel kannst du dir auch vorlesen l
 | Zone | Inhalt | Regel |
 |---|---|---|
 | Kopf | „Körper“, Zurück nennt die Seite darunter | `paneTitle` „Körper“ in beiden Schichten |
-| Schicht | `SegmentedChoice` „Anatomie \| Energetik ◇“ | je Teil `Role.Tab` mit Zustand; Energetik mit Raute, gewählt Lehre-Fläche |
+| Schicht | `SegmentedChoice` „Anatomie \| Energetik ◇“ | je Teil `Role.Tab` mit Zustand; gewählt mit Rand (Glut, bei Energetik `Lore`; FARBE-05 ≥ 3:1), Energetik mit Raute und Lehre-Fläche |
 | Anatomie: Figur | Silhouette, gewählte Zone mit Glut-Schein und kräftiger Linie (Luftröhre, Zwerchfell-Bogen, Bauchlinie); Zonen-Knöpfe rechts, ab Schrift 1,5 oder bei zu wenig Breite darunter | Knöpfe tonal (`ChoiceSelection.TONAL`, RN-8 `.kor-zone`; E-11 offen), Einzelwahl „Zone wählen“; Figur `Role.Image` „Figur mit drei Zonen. Gewählt: …“ mit Live-Region (eine Ansage je Wechsel) |
 | Anatomie: Text | „Spüren“, „Setzt hier an“ (Pillen, Feueratmung mit Warnmarke „Feueratmung: intensiv“), Band „Was hier passiert ›“ mit dem Kurzsatz | „setzt hier an“, nie „wirkt hier“ |
-| Energetik | Kasten „Lehre · nicht untersucht“ + „Ein Bild der Yoga-Lehre, kein Befund am Körper.“; Figur der Kanäle mit *iḍā* links (Mond, durchgezogen) und *piṅgalā* rechts (Sonne, gestrichelt), ab Schrift 1,5 untereinander; „*suṣumṇā* in der Mitte“, „wie im Spiegel gezeichnet“; Abschnitte *suṣumṇā*, „Kanäle, *nāḍīs*“, „Verschlüsse, *bandhas*“ mit Linie der Lehre und Quelle in `Text3`; „Üben: Nadi Shodhana ›“, „Mehr in der Yoga-Lehre ›“ | alles in `Lore`, nie Studienfarbe; jede Aussage mit Textstelle |
+| Energetik | Kasten „Lehre · nicht untersucht“ + „Ein Bild der Yoga-Lehre, kein Befund am Körper.“; Figur der Kanäle mit *iḍā* links (Mond, durchgezogen) und *piṅgalā* rechts (Sonne, gestrichelt), ab Schrift 1,5 untereinander; „*suṣumṇā* in der Mitte“, „wie im Spiegel gezeichnet“; Abschnitte *suṣumṇā*, „Kanäle, *nāḍīs*“, „Verschlüsse, *bandhas*“ mit Linie der Lehre und Quelle in `Text3`; „Üben: Nadi Shodhana ›“, „Mehr in der Yoga-Lehre ›“ | Lehre in `Lore` (Figur, Marke, Linie), Köpfe weiß (FARBE-07), nie Studienfarbe; jede Aussage mit Textstelle |
 | Quer | links Kopf, Schicht und Figur, rechts der Text; beide Spalten scrollen | RN-40 |
 
 ## Zonen-Blatt „Was hier passiert“ (RN-9)
@@ -62,7 +62,7 @@ Text, Textstelle), „Setzt hier an“ (schließt erst das Blatt, dann die Tafel
 | Einleitung | `YogaLehre.intro`; „Wo die Raute steht, ist es Lehre · nicht untersucht; was Studien sagen, steht getrennt darunter.“ (Marke in `Lore`) | – |
 | Inhalt | neun Sprünge (≥ 48 dp, Linie oben), Raute bei Lehre, leer bei Grundlagen und Quellen, Kreis beim Zeitstrahl (volle Breite); zwei Spalten, ab Schrift 1,5 oder zu schmal eine | Knopf „…, Lehre“; der Sprung scrollt den Abschnitt nach oben und setzt den Fokus auf seinen Kopf (`FocusMove`) |
 | Vier Phasen | `PhaseCurve` in `Lore` (Ziffern ohne Schriftskalierung, dekorativ), vier Phasen mit Ziffer, Sanskrit in `Lore`, Bedeutung; zwei Spalten, ab 1,5 eine | Linie der Lehre je Phase |
-| Fünf *vāyus* | Satz der Lehre; `VayuFigure` einfarbig `Lore` (Silhouette `Still`, Aura gestrichelt, Orte als Flächen, gewählter mit Rand bzw. Aura dicht, Pfeile der Richtung); fünf Wahlknöpfe (Name kursiv `Lore`, Richtung), links *udāna*, *prāṇa*, *samāna*, rechts *vyāna*, *apāna* auf Höhe ihres Orts; ab Schrift 1,5 oder wenn die Figur kleiner als drei Viertel würde, unter der Figur; Kasten mit Ort und Satz; Textstelle | Einzelwahl (`selectableGroup`, `Role.RadioButton`), Vorgabe *prāṇa*; Figur `Role.Image` mit Textalternative; der Kasten ist die eine Live-Region |
+| Fünf *vāyus* | Satz der Lehre; `VayuFigure` einfarbig `Lore` (Silhouette `Still`, Aura gestrichelt, Orte als Flächen, gewählter mit Rand bzw. Aura dicht, Pfeile der Richtung); fünf Wahlknöpfe (Name kursiv `Lore`, Richtung), links *udāna*, *prāṇa*, *samāna*, rechts *vyāna*, *apāna* auf Höhe ihres Orts; ab Schrift 1,5 oder wenn die Figur kleiner als drei Viertel würde, unter der Figur in derselben Reihenfolge (*udāna*, *prāṇa*, *samāna*, *vyāna*, *apāna*); ungewählt mit Rand `Edge`; Kasten mit Ort und Satz; Textstelle | Einzelwahl (`selectableGroup`, `Role.RadioButton`), Vorgabe *prāṇa*; Figur `Role.Image` mit Textalternative; der Kasten ist die eine Live-Region |
 | Grundregeln | je Regel graue `RhythmLine` (ab 1,5 ohne) und Satz mit fettem Kern; *samāna*; Prüfstein als Abschnitt der Lehre | Reihenfolge der Inhalte |
 | Grundlagen | sieben aufklappbare Zeilen mit Satz; Raute, wo eine Textstelle ist; aufgeklappt die Absätze (Lehre mit Linie und Textstelle); Sicherheit vollständig, ohne Link auf RN-17 | Zeile `Role.Button` mit Zustand |
 | Techniken | sieben Zeilen (Name, Sanskrit · Klammerwort, Feueratmung mit Warnmarke) mit „Üben ›“ (Viloma „I ›“ und „II ›“ mit Rand) zur Tafel; aufgeklappt Lehre mit Textstelle, Aussprache, „Anleitung, Studienlage und Sicherheit stehen auf der Tafel.“; „Zum Verstehen, ohne Übung“ (Überschrift) mit drei Zeilen: Lehre, So geht’s, Kasten Studien, Sicherheit; Band „Kanäle und Verschlüsse am Körper ›“ (Energetik) | ab 1,5 steht „Üben ›“ unter der Zeile |
@@ -98,10 +98,21 @@ Text, Textstelle), „Setzt hier an“ (schließt erst das Blatt, dann die Tafel
 | Begriffe › „<Übung> üben ›“ | Tafel an Stelle der Begriffe (`openFromReading`) |
 | Begriffe › „Im Körper zeigen ›“, „Mehr in der Yoga-Lehre ›“ | Körper in der Schicht des Begriffs bzw. Yoga-Lehre an Stelle der Begriffe, wenn diese auf Ebene 2 liegen |
 | Körper › Übung (Seite, Zonen-Blatt, „Üben: Nadi Shodhana“) | Tafel an Stelle des Körpers, Zurück nennt die Seite darunter (`TafelBack.KNOWLEDGE` …); liegt eine Tafel im Stapel, ersetzt die neue jene |
-| Tafel › „Am Körper“, Blatt Studienlage › „Wie sicher ist das Wissen? ›“ | Körper bzw. Wissen: aus dem Raum obenauf, auf Ebene 2 an Stelle der Tafel |
+| Tafel › „Am Körper“, Blatt Studienlage › „Wie sicher ist das Wissen? ›“ | Körper bzw. Wissen: aus dem Raum obenauf, auf Ebene 2 an Stelle der Tafel; liegt Wissen direkt unter der Tafel (Wissen › Körper/Lehre/Begriffe › Übung), führt „Wie sicher ist das Wissen? ›“ dorthin zurück (`openKnowledge`), kein zweites Wissen |
 
 `openReading`: Liegen schon zwei Seiten über dem Raum, tritt die Lese-Seite an die Stelle der obersten und Zurück nennt die
-Seite darunter; ein Editor wird nie ersetzt (F-01). Blätter zählen nicht.
+Seite darunter; ein Editor wird nie ersetzt (F-01). Blätter zählen nicht. Zurück nennt immer die Seite, zu der es führt:
+eine Tafel über dem Editor „Zurück zum Muster-Editor“ (`TafelBack.EDITOR`), ein Editor über dem Logbuch „Zurück zum
+Logbuch“ (`EditorBack.LOG`), ein Editor über einer Tafel ohne bekannten Namen „Zurück zur Tafel“.
+
+**Ausnahme über dem Editor (offene Eigentümer-Frage NF-Editor):** „… in der Yoga-Lehre ›“ im Editor legt die Lehre obenauf
+(so seit Scheibe 5, damals der Übergang auf die alte Lehre). Liegt der Editor selbst auf Ebene 2 (Meins › Editor, Tafel ›
+Editor), liegt die Lehre auf Ebene 3, und was aus ihr öffnet (Begriffe, Energetik, Tafel, darüber Wissen), tritt an ihre
+Stelle – die Tiefe bleibt 3. navigation.md N2 zählt Vollbilder (der Editor ist ein Vollbild-Werkzeug) nicht, sagt aber auch
+„öffnen keine weitere Seite“. Konservativ gebaut: Der Editor wird nie ersetzt (F-01), die Tiefe 3 ist begrenzt (nie 4) und
+im `RaumNavigationTest` festgehalten. Zu entscheiden: Lehre über dem Editor als Blatt bzw. ohne eigene Route, oder die
+Ausnahme so lassen. Räumt ein Weg den Editor ab (Wissen › Atemform, Anlass, A–Z über dem Editor), wartet ein ungespeicherter
+Entwurf auf die Nachfrage „Muster speichern?“ wie nach „Zurück in den Raum“ (`listFromWissen`, F-01).
 
 ## Prüfung
 
@@ -109,7 +120,8 @@ Seite darunter; ein Editor wird nie ersetzt (F-01). Blätter zählen nicht.
 `TermLinks` löst auf); `RaumNavigationTest` „Begriffe - …“ (Raum › Tafel Resonanz-Atmung › Begriff HRV › „Alle Begriffe ›“:
 Begriffe auf Ebene 2 mit HRV offen und im Fokus, Zurück zur Tafel; Wissen › Begriffe › *iḍā* · *piṅgalā* › „Im Körper
 zeigen ›“: Energetik an Stelle der Begriffe, Tiefe 2, Zurück zu Wissen). Szenen `v3_begriffe` (alles offen), `v3_begriffe_oben`
-(Gerätehöhe, Mini-Leiste), `v3_begriffe_fokus` (Sprung zu HRV), je bei Schrift 2,0 auch 412 dp, `v3_begriffe_quer`.
+(Gerätehöhe, Mini-Leiste), `v3_begriffe_fokus` (Sprung zu HRV), `v3_begriffe_lehre` (ganz offen nach dem Sprung in die
+Gruppe der Lehre, bis zum Ende), je bei Schrift 2,0 auch 412 dp, `v3_begriffe_quer`.
 
 `LehreContentTest` (Reihenfolge der Abschnitte wie RN-38, Sprünge lösen auf, unbekannt von oben; sieben Techniken zum Üben,
 drei zum Verstehen, Viloma „I“/„II“; Muster ohne „z. B.“ und ohne verlorene Verweise; je Regel eine Kurve; Zeitstrahl mit
@@ -118,14 +130,18 @@ Yoga-Lehre ›“: Lehre an Stelle der Tafel, Karte *samāna* offen; Übung dara
 aus Wissen *apāna* wählen, „Inhalt“ › „Die Muster“ mit Fokus auf dem Kopf, „Muster des Tages“ als Blatt über der Lehre,
 „Unter der Form ›“ an Stelle der Lehre, Zurück zu Wissen). Szenen `v3_lehre` (alles offen), `v3_lehre_oben` (Gerätehöhe,
 Mini-Leiste), `v3_lehre_vayus` (*apāna*), `v3_lehre_fokus` (Sprung zur Karte *laṅghana*), je bei Schrift 2,0 auch 412 dp,
-`v3_lehre_vayus_412` bei Schrift 1,0 (Knöpfe neben der Figur), `v3_lehre_quer`; die Figuren der *vāyus* und die Kurve der
+`v3_lehre_vayus_412` bei Schrift 1,0 (Knöpfe neben der Figur), `v3_lehre_quer`, `v3_lehre_quellen` und `v3_lehre_zeit`
+(ganz offen nach dem Sprung zu Einflüsse bzw. Zeitstrahl: das Ende der Seite liegt im Bild, je bei 2,0 auch 412 dp); die Figuren der *vāyus* und die Kurve der
 Phasen in `v3_koerper_figuren`. `KoerperContentTest` (Zonen mit Inhalten und auflösbaren Übungen, Vorsicht nur im Bauch, Vorgaben aus der Route, Energetik
 nur mit Textstelle); `ContentRulesTest` (Atlas-Texte gegen health-claims und Typografie, Verweise); `TafelContentTest`
 (Abschnitt „body“ nach der Lehre); `RaumNavigationTest` (Mehr › Wissen › Zurück öffnet Mehr; Wissen › Körper › Bauch ›
-Zonen-Blatt › Zwerchfellatmung: Tafel auf Ebene 2, Zurück zu Wissen; A–Z an Stelle von Wissen; Tafel aus dem Raum › Am
-Körper › Zurück zur Tafel; „Alle Übungen“ › Tafel › Am Körper und › Studienlage › Wissen mit Tiefe ≤ 2). Szenen `v3_wissen`,
-`v3_koerper`, `v3_koerper_nase`, `v3_koerper_bauch`, `v3_energetik`, `v3_wissen_minimiert`, `v3_koerper_minimiert` (bei
-Schrift 2,0 auch 412 dp), `v3_koerper_figuren`, `v3_zonen_blatt`, `_nase`, `_bauch`, `v3_wissen_studienlage` (Fenster in
+Zonen-Blatt › Zwerchfellatmung: Tafel auf Ebene 2, Zurück zu Wissen, › Studienlage › „Wie sicher …“ zurück zu Wissen
+(Ebene 1); A–Z an Stelle von Wissen; Tafel aus dem Raum › Am Körper › Zurück zur Tafel; „Alle Übungen“ › Tafel › Am Körper
+und › Studienlage › Wissen mit Tiefe ≤ 2; „Editor - …“: Meins › Editor mit Entwurf › Lehre (Tiefe 3, Ausnahme NF-Editor) ›
+Begriffe an ihrer Stelle; Lehre › Übung: Tafel „Zurück zum Muster-Editor“ › Studienlage › Wissen › A–Z fragt „Muster
+speichern?“, Speichern legt den Entwurf an). Szenen `v3_wissen`, `v3_koerper`, `v3_koerper_nase`, `v3_koerper_bauch`,
+`v3_energetik`, `v3_wissen_minimiert`, `v3_koerper_minimiert` (bei Schrift 2,0 auch 412 dp), bei Schrift 1,0 auch
+`v3_koerper_384`, `_nase_384`, `_bauch_384`, `v3_energetik_384` und dieselben mit 412 (Zonen-Knöpfe neben der Figur), `v3_koerper_figuren`, `v3_zonen_blatt`, `_nase`, `_bauch`, `v3_wissen_studienlage` (Fenster in
 Gerätegröße, auch 412 dp: `wideSheetWissen`), `v3_wissen_quer`, `v3_koerper_quer`, `v3_energetik_quer`.
 
 ## Abweichungen und offene Fragen
@@ -165,12 +181,14 @@ Gerätegröße, auch 412 dp: `wideSheetWissen`), `v3_wissen_quer`, `v3_koerper_q
   - Kein Link „Hinweise bei intensiven Übungen ›“ (RN-17 ist der Dialog vor dem Beginnen, keine Seite).
   - Keine Führungslinien von den Knöpfen der *vāyus* zur Figur (wie beim Körper): Die Knöpfe stehen auf Höhe ihres Orts; bei
     360 dp und ab Schrift 1,5 stehen sie unter der Figur.
+  - Ab Schrift 1,5 stehen „Üben ›“ bzw. „I ›“/„II ›“ direkt unter dem Namen der Technik, vor dem aufgeklappten Text.
 - **F10, F11 offen:** Der Zeitstrahl steht als letzter Abschnitt der Yoga-Lehre (Vorschlag RN-38); Atemlehre und Pranayama
   sind Kapitel der Lehre, die alten Einzelseiten sind in der Vorschau v3 nicht verlinkt (Debug-Zugang über 2.11 bleibt).
 - **F6/E-2 offen:** Die Figur der *vāyus* ist einfarbig `Lore` (2.11: fünf Farben); der gewählte steht kräftiger, die
   Richtung zeigt der Pfeil, der Name steht als Wort daneben.
 - **Begriffe, Abweichungen von RN-37/RN-56:**
-  - Zugeklappt steht nur der Name wie auf RN-56; 2.11 zeigte den ersten Satz als Teaser. Aufgeklappt steht die ganze
+  - Zugeklappt steht nur der Name wie auf RN-56, in einer kompakten Zeile (mindestens 48 dp, Name mittig, RN-56 `.bg-z`);
+    2.11 zeigte den ersten Satz als Teaser. Aufgeklappt steht die ganze
     Erklärung aus `Glossary` – auch bei HRV, das RN-56 kürzt („… Zeichen für Erholung.“), weil 2.11 denselben Text teilt.
   - Der Name ist immer fett (`titleSmall`, Zeile wie die Yoga-Lehre); RN-56 setzt ihn erst aufgeklappt fett (TYPO-01 v3:
     kein Wechsel des Gewichts). Die Zahl in der Sprungpille steht in `Text3`, ebenfalls ohne Wechsel des Gewichts.

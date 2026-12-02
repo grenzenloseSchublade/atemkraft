@@ -316,7 +316,8 @@ internal enum class TocMark {
 /** Ein Eintrag von „Inhalt“: ein Knopf, Name ist der Titel (bei Lehre „…, Lehre“). */
 @Composable
 private fun TocItem(label: String, mark: TocMark, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val spoken = if (mark == TocMark.DIAMOND) stringResource(R.string.lehre_toc_lore, label.withoutMarks()) else label.withoutMarks()
+    // Ohne „·“ (A11Y-06): „Woher das Atmen kommt, Lehre und Forschung“.
+    val spoken = if (mark == TocMark.DIAMOND) stringResource(R.string.lehre_toc_lore, spokenOf(label)) else spokenOf(label)
     Row(
         modifier
             .heightIn(min = AtemDimens.MinTouchTarget)

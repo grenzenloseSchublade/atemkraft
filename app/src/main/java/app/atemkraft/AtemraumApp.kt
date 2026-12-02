@@ -447,7 +447,7 @@ internal fun AtemraumApp(
                 composable<WissenRoute> { entry ->
                     val back = wissenBackOf(entry.toRoute<WissenRoute>().back)
                     WissenScreen(
-                        actions = remember(entry) { wissenActions(navController, entry, back) },
+                        actions = remember(entry) { wissenActions(navController, entry, back, editorDrafts) },
                         back = back,
                         miniBar = miniBar,
                     )

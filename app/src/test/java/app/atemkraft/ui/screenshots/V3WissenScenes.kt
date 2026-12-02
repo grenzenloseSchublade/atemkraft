@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.atemkraft.data.Glossary
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.LoreIds
@@ -74,6 +75,9 @@ internal object V3Wissen {
 
     /** Sprung aus dem Begriff-Blatt einer Tafel („Alle Begriffe ›“ bei HRV, RN-56 zeigt ihn offen). */
     const val TERM_FOCUS = "HRV – Herzratenvariabilität"
+
+    /** Der erste Begriff der Lehre (Sprung in die Gruppe „Aus der Yoga-Lehre“, ganz offen bis zum Ende der Seite). */
+    val LORE_TERM_FOCUS: String get() = Glossary.yogaTerms.first().name
 
     /** Sprung aus der Lehre einer Tafel (Resonanz-Atmung: „Mehr in der Yoga-Lehre ›“). */
     const val FOCUS = LoreIds.LANGHANA

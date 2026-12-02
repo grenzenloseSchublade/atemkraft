@@ -103,10 +103,10 @@ class TafelActions(
 
 /**
  * Woher die Tafel kam und wie Zurück heißt (Name in `TafelRoute.back`; unbekannt = der Raum, CODE-05): Raum, „Alle
- * Übungen“, Meins (Tut mir gut, Eigene Muster), das Logbuch („Übung öffnen ›“ im Eintrag) oder Wissen (eine Übung aus
- * dem Körper tritt an dessen Stelle).
+ * Übungen“, Meins (Tut mir gut, Eigene Muster), das Logbuch („Übung öffnen ›“ im Eintrag), Wissen (eine Übung aus
+ * dem Körper tritt an dessen Stelle) oder der Muster-Editor (eine Übung aus der Yoga-Lehre über dem Editor).
  */
-enum class TafelBack { ROOM, LIST, MINE, LOG, KNOWLEDGE }
+enum class TafelBack { ROOM, LIST, MINE, LOG, KNOWLEDGE, EDITOR }
 
 /** [TafelBack] aus seinem Namen; unbekannt oder leer: der Raum (CODE-05). */
 fun tafelBackOf(name: String?): TafelBack = TafelBack.entries.firstOrNull { it.name == name } ?: TafelBack.ROOM
@@ -199,6 +199,7 @@ fun TafelScreen(
                     TafelBack.MINE -> R.string.tafel_back_mine
                     TafelBack.LOG -> R.string.tafel_back_log
                     TafelBack.KNOWLEDGE -> R.string.tafel_back_knowledge
+                    TafelBack.EDITOR -> R.string.tafel_back_editor
                 },
             ),
             showTitle = false,

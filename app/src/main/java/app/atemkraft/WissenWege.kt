@@ -4,6 +4,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
+import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
 import app.atemkraft.ui.editor.EditorBack
@@ -26,12 +27,12 @@ import app.atemkraft.ui.wissen.WissenBack
  * Anlass und A–Z führen zu „Alle Übungen“ an Stelle von Wissen ([listFromWissen], Ebene 1). Yoga-Lehre und Begriffe sind
  * Lese-Seiten.
  */
-internal fun wissenActions(nav: NavHostController, entry: NavBackStackEntry, back: WissenBack): WissenActions {
+internal fun wissenActions(nav: NavHostController, entry: NavBackStackEntry, back: WissenBack, drafts: EditorDrafts): WissenActions {
     fun read(route: (WissenBack) -> Any) {
         if (entry.resumed()) nav.openReading(route)
     }
     fun list(anlass: String? = null, order: String? = null) {
-        if (entry.resumed()) nav.listFromWissen(back, anlass, order)
+        if (entry.resumed()) nav.listFromWissen(back, anlass, order, drafts)
     }
     return WissenActions(
         onBack = { if (entry.resumed()) nav.popBackStack() },
@@ -97,7 +98,8 @@ internal fun NavHostController.openFromLore(exerciseId: String, title: String?) 
 /**
  * „Selbst anpassen“ im Blatt Muster des Tages über der Yoga-Lehre: Der Editor tritt an die Stelle der Lehre (Tiefe ≤ 2), sein
  * Zurück nennt die Seite darunter ([route] bekommt Herkunft und Namen der Tafel). Liegt schon ein Editor im Stapel oder die
- * Lehre nicht oben, öffnet er wie sonst ([openEditor]).
+ * Lehre nicht oben, öffnet er wie sonst ([openEditor]). Hat die Tafel darunter keinen Namen im Weg (aus dem Raum, Übung dort
+ * nicht gezeigt), nimmt er den der Übung; fehlt auch der, heißt Zurück nur „Zurück zur Tafel“ (EditorScreen).
  */
 internal fun NavHostController.openEditorFromLore(route: (EditorBack, String?) -> EditorRoute) {
     val top = currentBackStackEntry
@@ -112,9 +114,12 @@ internal fun NavHostController.openEditorFromLore(route: (EditorBack, String?) -
         under.hasRoute<MeinsRoute>() -> EditorBack.MINE
         under.hasRoute<TafelRoute>() -> EditorBack.PLATE
         under.hasRoute<WissenRoute>() -> EditorBack.KNOWLEDGE
+        under.hasRoute<LogbuchRoute>() -> EditorBack.LOG
         else -> EditorBack.ROOM
     }
-    val title = previousBackStackEntry?.takeIf { back == EditorBack.PLATE }?.toRoute<TafelRoute>()?.title
+    val title = previousBackStackEntry?.takeIf { back == EditorBack.PLATE }?.toRoute<TafelRoute>()?.let { tafel ->
+        tafel.title ?: BuiltInExercises.all.firstOrNull { it.id == tafel.exerciseId }?.name
+    }
     navigate(route(back, title)) { popUpTo(top.destination.id) { inclusive = true } }
 }
 
@@ -151,9 +156,12 @@ internal fun NavHostController.openFromReading(entry: NavBackStackEntry, exercis
 /**
  * „Alle Übungen“ aus Wissen ([order], [anlass]): Liegt die Liste schon im Stapel, ersetzt die neue sie (gleicher Zurück-Weg,
  * wie [toList]); sonst ist sie Ebene 1 (navigation §3) und tritt an die Stelle von allem über dem Raum – aus „Mehr“
- * ([back]) öffnet Zurück Mehr wieder (NF6).
+ * ([back]) öffnet Zurück Mehr wieder (NF6). Geht dabei ein Editor mit (Wissen lag über ihm, etwa Editor › Lehre › Tafel ›
+ * Studienlage › Wissen), wartet sein ungespeicherter Entwurf auf die Nachfrage wie nach „Zurück in den Raum“ (F-01, [drafts]).
  */
-internal fun NavHostController.listFromWissen(back: WissenBack, anlass: String?, order: String?) {
+internal fun NavHostController.listFromWissen(back: WissenBack, anlass: String?, order: String?, drafts: EditorDrafts) {
+    val editor = entryOf<EditorRoute>()
+    val draft = editor?.let { drafts.unsaved(it.id) }
     val list = entryOf<UebungenRoute>()
     if (list != null) {
         val fromMore = list.toRoute<UebungenRoute>().fromMore
@@ -161,6 +169,19 @@ internal fun NavHostController.listFromWissen(back: WissenBack, anlass: String?,
     } else {
         navigate(UebungenRoute(fromMore = back == WissenBack.MORE, anlass = anlass, order = order)) { popUpTo<RaumRoute> { inclusive = false } }
     }
+    // Erst danach: Nur wenn der Editor wirklich ging (lag er unter der Liste, bleibt er).
+    if (editor != null && entryOf<EditorRoute>()?.id != editor.id) {
+        draft?.let(drafts::keep)
+        drafts.release(editor.id)
+    }
+}
+
+/**
+ * „Wie sicher ist das Wissen? ›“ (Blatt Studienlage der Tafel, RN-48): Liegt Wissen direkt unter der Tafel (Wissen › Körper
+ * oder Lehre › Übung), führt der Weg dorthin zurück statt ein zweites Wissen zu öffnen; sonst eine Lese-Seite ([openReading]).
+ */
+internal fun NavHostController.openKnowledge() {
+    if (previousBackStackEntry?.destination?.hasRoute<WissenRoute>() == true) popBackStack() else openReading { WissenRoute(it.name) }
 }
 
 /** Wie Zurück einer Lese-Seite heißt, die über [entry] liegt. */
@@ -177,11 +198,12 @@ private fun wissenBackOf(entry: NavBackStackEntry): WissenBack {
     }
 }
 
-/** Wie Zurück einer Tafel heißt, die über [entry] liegt (Wissen, „Alle Übungen“, Meins, Logbuch; sonst der Raum). */
+/** Wie Zurück einer Tafel heißt, die über [entry] liegt (Wissen, „Alle Übungen“, Meins, Logbuch, Editor; sonst der Raum). */
 private fun tafelBackFor(entry: NavBackStackEntry?): TafelBack {
     val destination = entry?.destination ?: return TafelBack.ROOM
     return when {
         destination.hasRoute<WissenRoute>() -> TafelBack.KNOWLEDGE
+        destination.hasRoute<EditorRoute>() -> TafelBack.EDITOR
         destination.hasRoute<UebungenRoute>() -> TafelBack.LIST
         destination.hasRoute<MeinsRoute>() -> TafelBack.MINE
         destination.hasRoute<LogbuchRoute>() -> TafelBack.LOG

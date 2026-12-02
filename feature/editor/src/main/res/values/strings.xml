@@ -8,6 +8,8 @@
     <string name="editor_back_room">Zurück in den Raum</string>
     <string name="editor_back_knowledge">Zurück zu Wissen</string>
     <string name="editor_back_plate">Zurück zur Tafel von %1$s</string>
+    <string name="editor_back_plate_unnamed">Zurück zur Tafel</string>
+    <string name="editor_back_log">Zurück zum Logbuch</string>
     <string name="editor_back_ask">Zurück. Fragt, ob du das Muster speichern willst</string>
     <string name="editor_saved">gespeichert</string>
     <string name="editor_save">In „Meins“ speichern</string>

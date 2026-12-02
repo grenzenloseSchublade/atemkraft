@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -17,7 +19,7 @@ import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
-/** Ein Weg am Ende eines Blatts („Wie sicher ist das Wissen? ›“): [text] als leiser Link, [onClick] nach dem Schließen. */
+/** Ein Weg am Ende eines Blatts („Wie sicher ist das Wissen? ›“): [text] als leiser Link, [onClick] nach dem Schließen; TalkBack hört ihn ohne „›“. */
 @Immutable
 data class SheetLink(val text: String, val onClick: () -> Unit)
 
@@ -72,7 +74,14 @@ fun EvidenceLevelsSheet(
                     sources.forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AtemColors.Text) }
                 }
             }
-            if (link != null) TextLink(link.text, onClick = { sheet.closeThen(link.onClick) })
+            if (link != null) {
+                // Das „›“ ist Zeichen, kein Wort (A11Y-06): TalkBack hört nur den Weg.
+                val spoken = link.text.removeSuffix(LINK_MARK).trimEnd()
+                TextLink(link.text, onClick = { sheet.closeThen(link.onClick) }, modifier = Modifier.semantics { contentDescription = spoken })
+            }
         }
     }
 }
+
+/** Das Zeichen am Ende eines Wegs (dekorativ). */
+private const val LINK_MARK = "›"

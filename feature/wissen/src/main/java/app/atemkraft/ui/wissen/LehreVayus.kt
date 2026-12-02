@@ -146,8 +146,9 @@ private fun VayuPicker(selected: Vayu, onSelect: (Vayu) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
                 ) {
-                    Atemlehre.vayus.forEach { v ->
-                        VayuChoice(v, directions.getValue(v.vayu), v.vayu == selected, { onSelect(v.vayu) }, alignEnd = false)
+                    // In der Reihenfolge neben der Figur (RN-38: links von oben, dann rechts), nicht in der der Inhalte.
+                    (LEFT + RIGHT).forEach { v ->
+                        VayuChoice(names.getValue(v), directions.getValue(v), v == selected, { onSelect(v) }, alignEnd = false)
                     }
                 }
             }
@@ -193,8 +194,9 @@ private fun SideLayout(figure: Dp, choice: Dp, content: @Composable () -> Unit) 
 }
 
 /**
- * Ein Wahlknopf (RN-38 `.yl-v`): Name kursiv in `Lore`, darunter die Richtung; gewählt mit Fläche und Rand der Lehre (nicht
- * nur Farbe), Gewicht gleich. Rolle Optionsfeld mit Zustand, mindestens 48 dp hoch. [alignEnd] links der Figur: bündig zu ihr.
+ * Ein Wahlknopf (RN-38 `.yl-v`): Name kursiv in `Lore`, darunter die Richtung; ungewählt mit Rand `Edge` wie jede Wahl-Pille
+ * (die Grenze des Knopfs bleibt sichtbar), gewählt mit Fläche und Rand der Lehre (nicht nur Farbe), Gewicht gleich. Rolle
+ * Optionsfeld mit Zustand, mindestens 48 dp hoch. [alignEnd] links der Figur: bündig zu ihr.
  */
 @Composable
 private fun VayuChoice(vayu: LoreVayu, direction: String, selected: Boolean, onSelect: () -> Unit, alignEnd: Boolean, modifier: Modifier = Modifier) {
@@ -205,7 +207,7 @@ private fun VayuChoice(vayu: LoreVayu, direction: String, selected: Boolean, onS
             .heightIn(min = AtemDimens.MinTouchTarget)
             .clip(shape)
             .background(if (selected) AtemColors.Lore.copy(alpha = AtemAlpha.LoreLayer) else Color.Transparent)
-            .border(AtemDimens.BorderControl, if (selected) AtemColors.Lore.copy(alpha = AtemAlpha.LoreEdge) else Color.Transparent, shape)
+            .border(AtemDimens.BorderControl, if (selected) AtemColors.Lore.copy(alpha = AtemAlpha.LoreEdge) else AtemColors.Edge, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .semantics(mergeDescendants = true) { contentDescription = "${vayu.name.withoutMarks()}, $direction" }
             .padding(horizontal = AtemDimens.GapSmall, vertical = AtemDimens.GapTiny),

@@ -150,7 +150,7 @@ internal fun tafelActions(
         onLast = { id -> if (entry.resumed()) nav.openLogbuch(id, if (back == TafelBack.LOG) null else LogbuchBack.PLATE.name) },
         // „Am Körper“ (RN-3) und „Wie sicher ist das Wissen? ›“ (RN-48, nach dem Schließen des Blatts): Lese-Seiten.
         onBody = { region -> if (entry.resumed()) nav.openReading { KoerperRoute(region = region.name, back = it.name) } },
-        onKnowledge = { if (nav.currentBackStackEntry == entry) nav.openReading { WissenRoute(it.name) } },
+        onKnowledge = { if (nav.currentBackStackEntry == entry) nav.openKnowledge() },
     )
 }
 
@@ -409,6 +409,7 @@ internal fun NavHostController.replaceEditorByTafel(exerciseId: String, name: St
             EditorBack.LIST -> TafelBack.LIST
             EditorBack.ROOM -> TafelBack.ROOM
             EditorBack.KNOWLEDGE -> TafelBack.KNOWLEDGE
+            EditorBack.LOG -> TafelBack.LOG
             else -> TafelBack.MINE
         }
         navigate(TafelRoute(exerciseId, tafelBack.name, name, adjust)) {
