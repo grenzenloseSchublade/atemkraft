@@ -7,6 +7,7 @@ import app.atemkraft.cue.PhaseAudio
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.MeditationDisplay
+import app.atemkraft.data.ReminderSettings
 import app.atemkraft.data.SessionDisplay
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.domain.BreathLevel
@@ -45,7 +46,7 @@ import kotlinx.coroutines.launch
  * Einträge im Logbuch (für „Logbuch leeren …“ und die Nachfrage RN-57). [resetPending]: Die Einstellungsdatei war
  * beschädigt und ist zurückgesetzt; der Hinweis steht, bis „Verstanden“ (RN-42). [voiceName] die gewählte, geladene
  * Stimme (null = Stimme des Geräts); [speechAvailable]: Eine deutsche Sprachausgabe spricht (sonst RN-42 „Keine
- * deutsche Sprachausgabe“).
+ * deutsche Sprachausgabe“). [reminder] die Erinnerung (`reminder_*`) für die Zeile „Erinnerung ›“.
  */
 @Immutable
 data class EinstellungenUiState(
@@ -64,6 +65,7 @@ data class EinstellungenUiState(
     val resetPending: Boolean = false,
     val voiceName: String? = null,
     val speechAvailable: Boolean = true,
+    val reminder: ReminderSettings = ReminderSettings(),
 ) {
     /** „Beim Atmen dunkel“ wirkt nur, wenn Welle, Ton oder Stimme führen (sinne §7). */
     val darkWorks: Boolean get() = darkAllowed(cues)
@@ -117,8 +119,8 @@ class EinstellungenViewModel(
         EinstellungenUiState(breathFormStyleOf(form), dark, cues, waveSupported, hasVibrator, running, still)
     }
 
-    private val rules = combine(settings.sessionDisplay, settings.safetySettings, settings.feelingPrompt, settings.showStreak) { display, safety, feeling, streak ->
-        Rules(display, safety.showWarning, feeling != FeelingPrompt.OFF, streak)
+    private val rules = combine(settings.sessionDisplay, settings.safetySettings, settings.feelingPrompt, settings.showStreak, settings.reminderSettings) { display, safety, feeling, streak, reminder ->
+        Rules(display, safety.showWarning, feeling != FeelingPrompt.OFF, streak, reminder)
     }
 
     private val device = combine(logbook.count, settings.settingsResetPending, voiceName, speechAvailable) { count, reset, voice, speech ->
@@ -131,6 +133,7 @@ class EinstellungenViewModel(
             showSafety = r.showSafety,
             askFeeling = r.askFeeling,
             showStreak = r.showStreak,
+            reminder = r.reminder,
             logCount = d.logCount,
             resetPending = d.resetPending,
             voiceName = d.voiceName,
@@ -249,7 +252,7 @@ class EinstellungenViewModel(
         (appScope ?: viewModelScope).launch { block() }
     }
 
-    private data class Rules(val display: SessionDisplay, val showSafety: Boolean, val askFeeling: Boolean, val showStreak: Boolean)
+    private data class Rules(val display: SessionDisplay, val showSafety: Boolean, val askFeeling: Boolean, val showStreak: Boolean, val reminder: ReminderSettings)
 
     private data class Device(val logCount: Int, val resetPending: Boolean, val voiceName: String?, val speechAvailable: Boolean)
 

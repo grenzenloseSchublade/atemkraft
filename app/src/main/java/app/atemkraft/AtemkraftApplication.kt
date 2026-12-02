@@ -45,4 +45,7 @@ class AtemkraftApplication :
     override val openLastAction: String get() = AppShortcut.LAST.action
 
     override val playbackResources: PlaybackResources get() = container.playbackResources
+
+    /** Nur die Vorschau v3 kennt einen laufenden Kern; im Release bleibt es bei false (wie bisher). */
+    override fun sessionRunning(): Boolean = container.sessionRunning()
 }

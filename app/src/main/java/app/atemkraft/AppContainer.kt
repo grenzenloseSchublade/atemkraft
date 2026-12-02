@@ -18,6 +18,7 @@ import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.lastPracticed
 import app.atemkraft.data.local.AtemkraftDatabase
 import app.atemkraft.domain.VoiceCatalog
+import app.atemkraft.domain.VoiceSpec
 import app.atemkraft.domain.supervisedScope
 import app.atemkraft.playback.AppPreviewSoundOutput
 import app.atemkraft.playback.BreathSessionController
@@ -39,7 +40,10 @@ import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
+import app.atemkraft.ui.einstellungen.ErinnerungViewModel
 import app.atemkraft.ui.einstellungen.PlayerSoundPreview
+import app.atemkraft.ui.einstellungen.StimmenViewModel
+import app.atemkraft.ui.einstellungen.VoiceControls
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchViewModel
 import app.atemkraft.ui.meins.MeinsViewModel
@@ -190,7 +194,7 @@ class AppContainer(context: Context) {
      * `BuildConfig.V3_UI`). Im Release entsteht so keine Instanz; die Abläufe oben bleiben unberührt.
      * Eigener Halter „engine“ am selben Foreground-Service; Dispatcher Main.immediate (Thread-Vertrag).
      */
-    val sessionEngine: EngineRuntime by lazy {
+    private val sessionEngineLazy = lazy {
         EngineRuntime(
             context = context.applicationContext,
             cueSettings = settingsRepository.cueSettings,
@@ -202,6 +206,14 @@ class AppContainer(context: Context) {
             phaseWords = playbackResources.phaseWords,
         )
     }
+
+    val sessionEngine: EngineRuntime by sessionEngineLazy
+
+    /**
+     * Läuft im Kern der Vorschau gerade eine Übung oder Stille (Countdown, Atmen, Pause, Stille)? Dann bleibt die Erinnerung
+     * still (RN-34, RN-39). Legt den Kern nicht an: Ohne ihn läuft nichts. Im Release (ohne Vorschau) immer false.
+     */
+    fun sessionRunning(): Boolean = BuildConfig.V3_UI && sessionEngineLazy.isInitialized() && sessionEngine.engine.state.value.isRunning()
 
     /**
      * ViewModels der Vorschau v3 (Raum und Ablauf, `BuildConfig.V3_UI`): Funktionen statt Felder, damit
@@ -244,6 +256,42 @@ class AppContainer(context: Context) {
                 saved = createSavedStateHandle(),
             )
         }
+    }
+
+    /**
+     * „Stimmen“ der Vorschau v3 (RN-33): Ladezustand und Wahl wie die Stimmen von 2.11, geschrieben über denselben Weg
+     * ([VoiceControls] mit Hörprobe, `VoiceModelManager` und `MeditationController`); ob eine deutsche Sprachausgabe
+     * spricht, sagt der Kern.
+     */
+    fun stimmenViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            val runtime = sessionEngine
+            StimmenViewModel(
+                states = voiceModelManager.states,
+                chosen = settingsRepository.neuralVoiceId,
+                controls = AppVoiceControls(),
+                speechAvailable = runtime.speechAvailable,
+                checkSpeech = runtime::checkSpeech,
+            )
+        }
+    }
+
+    /** Wie die Stimmen von 2.11: Abbrechen löscht den angefangenen Download samt Resten (`deleteNeuralVoice`). */
+    private inner class AppVoiceControls : VoiceControls {
+        override fun sample(spec: VoiceSpec) = voiceSamplePlayer.play(spec.sampleAsset)
+
+        override fun download(voiceId: String) = voiceModelManager.download(voiceId)
+
+        override fun cancel(voiceId: String) = meditationController.deleteNeuralVoice(voiceId)
+
+        override fun select(voiceId: String?) = meditationController.selectNeuralVoice(voiceId)
+
+        override fun delete(voiceId: String) = meditationController.deleteNeuralVoice(voiceId)
+    }
+
+    /** „Erinnerung“ der Vorschau v3 (RN-34): dieselben Schlüssel wie 2.11; geplant wird wie bisher bei jeder Änderung (init). */
+    fun erinnerungViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer { ErinnerungViewModel(settingsRepository, appScope) }
     }
 
     /** Name der gewählten Stimme, wenn sie geladen ist (aus dem Katalog); sonst null = Stimme des Geräts. */
@@ -402,3 +450,6 @@ class AppContainer(context: Context) {
         }
     }
 }
+
+/** Countdown, Atmen, Pause oder Stille: Der Kern hat etwas vor sich bzw. läuft. */
+private fun EngineState.isRunning(): Boolean = this is EngineState.Preparing || this is EngineState.Active

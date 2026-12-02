@@ -103,7 +103,10 @@ fun <T> ChoiceRow(
  * [ChoiceRow]), jeder Chip ein Kontrollkästchen (`Role.Checkbox` mit Schaltzustand) mit kurzem Zustand
  * – „gewählt“/„nicht gewählt“ oder, was [stateDescription] sagt – und, was ein Doppeltipp tut, als
  * Name der Aktion ([clickLabel], etwa „Anlass aufheben“; TalkBack „Doppeltippen, um …“). [isOn] sagt,
- * ob ein Chip gewählt ist, [onToggle] bekommt den neuen Wert.
+ * ob ein Chip gewählt ist, [onToggle] bekommt den neuen Wert. [spoken] nennt einen Chip für TalkBack mit ganzem Wort, wo
+ * sichtbar ein Kürzel steht („Montag“ statt „Mo“, RN-34). Mit [enabled] false bleibt die Reihe sichtbar, aber gesperrt wie in
+ * [ChoiceRow] (Rand [AtemColors.Surface2], Wort [AtemColors.Text3], nie gewählt gezeichnet, „deaktiviert“); den Grund sagt der
+ * Aufrufer als Satz.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -118,6 +121,8 @@ fun <T> ToggleChipRow(
     selection: ChoiceSelection = ListChoiceSelection,
     stateDescription: ((T, Boolean) -> String)? = null,
     clickLabel: ((T, Boolean) -> String)? = null,
+    spoken: ((T) -> String)? = null,
+    enabled: Boolean = true,
 ) {
     val chosen = stringResource(R.string.v3_chosen)
     val notChosen = stringResource(R.string.v3_not_chosen)
@@ -129,20 +134,46 @@ fun <T> ToggleChipRow(
         options.forEach { option ->
             val on = isOn(option)
             val state = stateDescription?.invoke(option, on) ?: if (on) chosen else notChosen
+            val name = spoken?.invoke(option)
             ChoicePill(
                 text = label(option),
-                selected = on,
+                selected = on && enabled,
+                enabled = enabled,
                 selection = selection,
                 compact = compact,
                 interactionModifier = Modifier
                     .semantics {
                         toggleableState = ToggleableState(on)
                         this.stateDescription = state
+                        if (name != null) contentDescription = name
                     }
-                    .clickable(role = Role.Checkbox, onClickLabel = clickLabel?.invoke(option, on)) { onToggle(option, !on) },
+                    .clickable(enabled = enabled, role = Role.Checkbox, onClickLabel = clickLabel?.invoke(option, on)) { onToggle(option, !on) },
             )
         }
     }
+}
+
+/**
+ * Eine Einzelwahl als Pille in einer Liste (Tafel RN-33 `.st-wahl`/`.st-gewaehlt`): ungewählt das Wort „Wählen“ mit Rand
+ * [AtemColors.Edge], gewählt „gewählt“ nach [ChoiceSelectionStyle] (tonal, offen E-11) – kein Häkchen. Mindestens 48 dp hoch,
+ * `labelLarge`. Für TalkBack ein Optionsfeld mit dem Namen [name] (etwa „Thorsten“) und Zustand; die Gruppe
+ * (`selectableGroup`) setzt der Aufrufer um die ganze Liste, weil jede Zeile noch mehr enthält (Hörprobe, Laden, Löschen).
+ */
+@Composable
+fun RadioPill(
+    selected: Boolean,
+    onSelect: () -> Unit,
+    name: String,
+    modifier: Modifier = Modifier,
+) {
+    ChoicePill(
+        text = stringResource(if (selected) R.string.v3_chosen else R.string.v3_choose),
+        selected = selected,
+        modifier = modifier,
+        interactionModifier = Modifier
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .semantics { contentDescription = name },
+    )
 }
 
 /**

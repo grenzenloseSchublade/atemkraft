@@ -39,6 +39,7 @@ import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.atemkraft.cue.tts.VoiceDownloadState
 import app.atemkraft.data.Atemlehre
 import app.atemkraft.data.Atlas
 import app.atemkraft.data.BuiltInExercises
@@ -72,6 +73,8 @@ import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.domain.Vayu
+import app.atemkraft.domain.VoiceCatalog
+import app.atemkraft.domain.VoiceSpec
 import app.atemkraft.domain.splitAtDots
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.playback.engine.EngineState
@@ -92,6 +95,9 @@ import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
+import app.atemkraft.ui.einstellungen.ErinnerungViewModel
+import app.atemkraft.ui.einstellungen.StimmenViewModel
+import app.atemkraft.ui.einstellungen.VoiceControls
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchViewModel
 import app.atemkraft.ui.meins.MeinsViewModel
@@ -106,6 +112,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -154,7 +162,8 @@ import app.atemkraft.feature.wissen.R as WissenR
  * Folge, Dauer und Stille der Seite; ✎ legt eine Vorfassung ab; intensiv fragt vorher; ein fehlendes Muster führt zurück.
  * Wissen (Scheibe 6): Mehr › Wissen › Körper › Zonen-Blatt › Tafel mit Tiefe ≤ 2, „Am Körper“ und „Wie sicher ist das
  * Wissen? ›“ aus der Tafel, A–Z an Stelle von Wissen. Einstellungen (Scheibe 7): aus Mehr und zurück, ein Schalter wirkt beim
- * Atmen, „Logbuch leeren“ fragt erst nach.
+ * Atmen, „Logbuch leeren“ fragt erst nach; Stimmen aus Einstellungen und Stille (Laden = Wählen nur aus der Stille), die
+ * Abend-Erinnerung in fünf Tipps.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -1720,6 +1729,77 @@ class RaumNavigationTest {
         node(hasText(text(EinstellungenR.string.einst_clear))).assertDoesNotExist()
     }
 
+    /**
+     * Stimmen (Scheibe 7 P2, RN-33, RN-33b): aus den Einstellungen (Ebene 2, „Zurück zu Einstellungen“) lädt „Laden“ nur, die
+     * Wahl bleibt; aus „Klang & Stimme“ der Stille ist eine geladene Stimme gleich gewählt („Laden = Wählen“), Zurück heißt
+     * „Zurück zu Klang und Stimme“ und öffnet das Blatt wieder. Keine Seite schließt sich von selbst.
+     */
+    @Test
+    fun `Stimmen - aus Einstellungen ohne Wahl, aus der Stille Laden gleich Waehlen, Zurueck je Herkunft`() {
+        show()
+        openEinstellungen()
+        node(hasText(text(EinstellungenR.string.einst_voices)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("StimmenRoute"))
+        assertEquals(2, depth())
+        node(hasContentDescription(text(EinstellungenR.string.stimmen_back_settings)) and hasClickAction()).assertExists()
+        node(hasContentDescription(text(EinstellungenR.string.stimmen_load, "Eva", EVA_MB)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertEquals(VoiceDownloadState.Downloaded, voiceStates.value["eva"])
+        assertNull(runBlocking { settings.neuralVoiceId.first() })
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("StimmenRoute"))
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenRoute"))
+        back()
+        closeSheet()
+        // Aus „Klang & Stimme“ der Stille: Laden wählt, Zurück öffnet das Blatt wieder.
+        openStille()
+        node(hasContentDescription(text(AblaufR.string.stille_sound_spoken, ""), substring = true) and hasClickAction()).performClick()
+        idle()
+        node(hasContentDescription(text(AblaufR.string.stille_voice_get), substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("StimmenRoute"))
+        node(hasContentDescription(text(EinstellungenR.string.stimmen_back_stille)) and hasClickAction()).assertExists()
+        node(hasContentDescription(text(EinstellungenR.string.stimmen_load, "Miro", MIRO_MB)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { settings.neuralVoiceId.first() } == "miro" }
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("StimmenRoute"))
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("StilleRoute"))
+        node(hasText(text(AblaufR.string.stille_sound)) and isHeading()).assertExists()
+    }
+
+    /**
+     * Erinnerung (Scheibe 7 P2, RN-34, RN-54): ab Werk aus, Uhrzeit gesperrt; eine Abend-Erinnerung um 21:00 steht ab den
+     * Einstellungen in fünf Tipps (K10 ≤ 6: Erinnerung, Schalter, Uhrzeit, Stunde, OK); die Einstellungen nennen sie danach.
+     */
+    @Test
+    fun `Erinnerung - Abend in hoechstens sechs Tipps ab den Einstellungen`() {
+        show()
+        openEinstellungen()
+        var taps = 0
+        fun tap(matcher: SemanticsMatcher) {
+            node(matcher).performScrollTo().performClick()
+            idle()
+            taps++
+        }
+        tap(hasText(text(EinstellungenR.string.einst_reminder)) and hasClickAction())
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("ErinnerungRoute"))
+        assertEquals(2, depth())
+        val time = hasContentDescription(text(EinstellungenR.string.erinnerung_time_button_spoken, "8:00 Uhr")) and hasClickAction()
+        node(time).assertIsNotEnabled()
+        tap(hasText(text(EinstellungenR.string.erinnerung_switch)) and isToggleable())
+        rule.waitUntil(WAIT_MS) { runBlocking { settings.reminderSettings.first().enabled } }
+        tap(time)
+        tap(hasText("21") and hasClickAction())
+        tap(hasText(text(EinstellungenR.string.uhrzeit_ok)) and hasClickAction())
+        rule.waitUntil(WAIT_MS) { runBlocking { settings.reminderSettings.first().minuteOfDay } == EVENING * 60 }
+        assertTrue("K10: höchstens sechs Tipps, waren $taps", taps <= 6)
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenRoute"))
+        node(hasText(text(EinstellungenR.string.einst_reminder_daily, "21:00"), substring = true)).assertExists()
+    }
+
     /** Resonanz-Atmung (Vorschlag am Abend) beginnen, den Countdown überspringen, eine Sekunde atmen. */
     private fun breatheBriefly() {
         node(hasContentDescription("Resonanz-Atmung beginnen", substring = true) and hasClickAction()).performClick()
@@ -1875,6 +1955,32 @@ class RaumNavigationTest {
         initializer { EinstellungenViewModel(settings, logbook, appScope = storeScope) }
     }
 
+    /** Ladezustand der Stimmen (wie `VoiceModelManager.states`): Laden ist hier sofort fertig. */
+    private val voiceStates = MutableStateFlow(VoiceCatalog.all.associate { it.id to (VoiceDownloadState.NotDownloaded as VoiceDownloadState) })
+
+    /** Stimmen über demselben Speicher der Wahl (`neural_voice`) wie der Kern; Laden ohne Netz. */
+    private val stimmenFactory = viewModelFactory {
+        initializer {
+            StimmenViewModel(
+                voiceStates,
+                settings.neuralVoiceId,
+                object : VoiceControls {
+                    override fun sample(spec: VoiceSpec) = Unit
+                    override fun download(voiceId: String) = voiceStates.update { it + (voiceId to VoiceDownloadState.Downloaded) }
+                    override fun cancel(voiceId: String) = voiceStates.update { it + (voiceId to VoiceDownloadState.NotDownloaded) }
+                    override fun select(voiceId: String?) {
+                        storeScope.launch { settings.setNeuralVoiceId(voiceId) }
+                    }
+                    override fun delete(voiceId: String) = cancel(voiceId)
+                },
+            )
+        }
+    }
+
+    private val erinnerungFactory = viewModelFactory {
+        initializer { ErinnerungViewModel(settings, storeScope) }
+    }
+
     /** Entwürfe des Editors (F-01) wie im `AppContainer`. */
     private val drafts = EditorDrafts()
 
@@ -1900,6 +2006,8 @@ class RaumNavigationTest {
             dailyFactory = dailyFactory,
             editorFactory = editorFactory,
             einstellungenFactory = einstellungenFactory,
+            stimmenFactory = stimmenFactory,
+            erinnerungFactory = erinnerungFactory,
             editorDrafts = drafts,
             draftSaver = EditorDraftSaver(patterns, settings, storeScope),
         )
@@ -1965,6 +2073,10 @@ class RaumNavigationTest {
 
         /** Ein Halten leer von 2 auf 9 s: über 8 s, also intensiv. */
         const val INTENSE_STEPS = 7
+
+        /** Größe der Stimmen Eva und Miro im Katalog (MiB, abgerundet). */
+        const val EVA_MB = 25
+        const val MIRO_MB = 64
 
         /** Eine Muster-Id, die es nicht gibt. */
         const val MISSING_ID = 999L

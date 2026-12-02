@@ -102,6 +102,8 @@
     <!-- Wort-Chips zum Umschalten (Anlässe, Filter). -->
     <string name="v3_chosen">gewählt</string>
     <string name="v3_not_chosen">nicht gewählt</string>
+    <!-- Einzelwahl in einer Liste (RadioPill, RN-33): das Wort, solange die Option nicht gewählt ist. -->
+    <string name="v3_choose">Wählen</string>
     <!-- Suchpille (RN-13, RN-14). -->
     <string name="v3_search_clear">Eingabe löschen</string>
     <!-- Befinden nach einer Sitzung als Wort (Ende der Übung, „Zuletzt geübt“ auf der Tafel). -->

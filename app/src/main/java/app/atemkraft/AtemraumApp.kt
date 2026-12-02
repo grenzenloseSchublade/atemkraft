@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +68,7 @@ import app.atemkraft.ui.editor.EditorScreen
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.editor.LeaveDialog
 import app.atemkraft.ui.editor.editorBackOf
+import app.atemkraft.ui.einstellungen.StimmenBack
 import app.atemkraft.ui.meins.DailySheet
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchInitial
@@ -88,8 +87,6 @@ import app.atemkraft.ui.raum.RaumActions
 import app.atemkraft.ui.raum.RaumQuestions
 import app.atemkraft.ui.raum.RaumScreen
 import app.atemkraft.ui.raum.RaumViewModel
-import app.atemkraft.ui.settings.SettingsViewModel
-import app.atemkraft.ui.settings.VoicesScreen
 import app.atemkraft.ui.tafel.TafelActions
 import app.atemkraft.ui.tafel.TafelBack
 import app.atemkraft.ui.tafel.TafelInitial
@@ -98,7 +95,6 @@ import app.atemkraft.ui.tafel.TafelSheets
 import app.atemkraft.ui.tafel.TafelUiState
 import app.atemkraft.ui.tafel.TafelViewModel
 import app.atemkraft.ui.tafel.tafelBackOf
-import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.AtemraumTheme
@@ -128,8 +124,9 @@ import app.atemkraft.feature.raum.R as RaumR
  * einrichten (RN-23); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der ersten Sitzung
  * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory], [uebungenFactory], [tafelFactory],
  * [meinsFactory], [logbuchFactory], [dailyFactory] und [editorFactory] bauen die ViewModels von „Stille einrichten“,
- * „Alle Übungen“, der Tafel, Meins, dem Logbuch, dem Blatt „Muster des Tages“ und dem Muster-Editor (Tests geben ihre
- * eigenen). Ein Editor meldet seine Sitzung bei [editorDrafts] an (F-01): Endet die Activity oder führt „Zurück in den
+ * „Alle Übungen“, der Tafel, Meins, dem Logbuch, dem Blatt „Muster des Tages“ und dem Muster-Editor, [einstellungenFactory],
+ * [stimmenFactory] und [erinnerungFactory] die der Einstellungen, Stimmen und Erinnerung (Tests geben ihre eigenen).
+ * Ein Editor meldet seine Sitzung bei [editorDrafts] an (F-01): Endet die Activity oder führt „Zurück in den
  * Raum“ über einen ungespeicherten Entwurf hinweg, geht er nicht still verloren, sondern wartet auf die Nachfrage – sie
  * kommt im nächsten Bild über jeder Seite („Muster speichern?“, [DraftQuestion]; Speichern über [draftSaver]).
  *
@@ -157,6 +154,8 @@ internal fun AtemraumApp(
     dailyFactory: ViewModelProvider.Factory = v3Container().dailyViewModelFactory(),
     editorFactory: ViewModelProvider.Factory = v3Container().editorViewModelFactory(),
     einstellungenFactory: ViewModelProvider.Factory = v3Container().einstellungenViewModelFactory(),
+    stimmenFactory: ViewModelProvider.Factory = v3Container().stimmenViewModelFactory(),
+    erinnerungFactory: ViewModelProvider.Factory = v3Container().erinnerungViewModelFactory(),
     editorDrafts: EditorDrafts = v3Container().editorDrafts,
     draftSaver: EditorDraftSaver = v3Container().editorDraftSaver,
 ) {
@@ -371,7 +370,7 @@ internal fun AtemraumApp(
                         status = if (overlayOpen) null else flowStatusLine(flow),
                     )
                 }
-                einstellungenGraph(navController, einstellungenFactory, BuildConfig.VERSION_NAME, miniBar)
+                einstellungenGraph(navController, EinstellungenFactories(einstellungenFactory, stimmenFactory, erinnerungFactory), BuildConfig.VERSION_NAME, miniBar)
                 composable<StilleRoute> { entry ->
                     val route = entry.toRoute<StilleRoute>()
                     val stille: StilleViewModel = viewModel(factory = stilleFactory)
@@ -385,7 +384,7 @@ internal fun AtemraumApp(
                         }
                     }
                     val back: () -> Unit = dropUnlessResumed { navController.popBackStack() }
-                    val voices: () -> Unit = dropUnlessResumed { navController.navigate(StimmenRoute) }
+                    val voices: () -> Unit = dropUnlessResumed { navController.navigate(StimmenRoute(StimmenBack.STILLE.name)) }
                     StilleScreen(
                         state = stilleState,
                         actions = remember(stille) { stilleActions(stille, onBack = back, onBegin = begin, onVoices = voices) },
@@ -397,9 +396,6 @@ internal fun AtemraumApp(
                             else -> null
                         },
                     )
-                }
-                composable<StimmenRoute> {
-                    StimmenUebergang(onBack = dropUnlessResumed { navController.popBackStack() })
                 }
                 composable<UebungenRoute> { entry ->
                     val route = entry.toRoute<UebungenRoute>()
@@ -573,26 +569,6 @@ internal fun AtemraumApp(
                     },
                 )
             }
-        }
-    }
-}
-
-/**
- * Stimmen als Übergang bis Scheibe 7 (RN-33 kommt dort): die Seite von 2.11 in ihrem alten Look und mit
- * ihrem ViewModel, damit „Stimme laden ›“ in der Vorschau nicht ins Leere führt. Bindet die Sprachausgabe
- * des Geräts an (alt und Kern), damit beide Seiten wissen, ob eine Stimme spricht.
- */
-@Composable
-private fun StimmenUebergang(onBack: () -> Unit, settings: SettingsViewModel = viewModel(factory = v3Container().settingsViewModelFactory)) {
-    val container = v3Container()
-    LaunchedEffect(Unit) {
-        container.meditationController.checkSpeech()
-        container.sessionEngine.checkSpeech()
-    }
-    val state by settings.state.collectAsStateWithLifecycle()
-    AtemkraftTheme {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            VoicesScreen(state = state, actions = settings.actions, onBack = onBack)
         }
     }
 }

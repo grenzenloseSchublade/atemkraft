@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texte der Einstellungen (Tafeln RN-11, RN-50, RN-57, RN-42; RN-NOTIZEN „Festgelegte Texte“). Geschützte
      Leerzeichen zwischen Zahl und Einheit und vor „·“ (TEXT-10). -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="einst_title">Einstellungen</string>
     <string name="einst_back_more">Zurück zu Mehr</string>
     <string name="einst_back_room">Zurück in den Raum</string>
@@ -118,4 +118,108 @@
     <string name="einst_clear_confirm">Leeren</string>
     <string name="einst_clear_confirm_spoken">Logbuch leeren, endgültig</string>
     <string name="einst_cleared">Logbuch geleert.</string>
+    <!-- Einstellungen: Zeile „Erinnerung ›“ (RN-11 „Was bleibt bei dir?“). -->
+    <string name="einst_reminder">Erinnerung</string>
+    <string name="einst_reminder_off">aus</string>
+    <string name="einst_reminder_daily">%1$s\u00A0· jeden Tag</string>
+    <string name="einst_reminder_days">%1$s\u00A0· %2$s</string>
+    <!-- Stimmen (RN-33, RN-33b, RN-42 „Stimme lädt nicht“). -->
+    <string name="stimmen_title">Stimmen</string>
+    <string name="stimmen_back_settings">Zurück zu Einstellungen</string>
+    <string name="stimmen_back_stille">Zurück zu Klang und Stimme</string>
+    <string name="stimmen_intro">Erst anhören, dann laden und wählen; behalten kannst du mehrere.</string>
+    <string name="stimmen_net">Nur hier geht Atemkraft ins Netz: von GitHub (sherpa-onnx), am besten im WLAN.</string>
+    <!-- %1$s: Namen der Stimmen „nur nicht kommerziell“ aus dem Katalog, etwa „Miro und Dii“. -->
+    <string name="stimmen_net_nc">%1$s: nur für nicht kommerzielle Nutzung.</string>
+    <string name="stimmen_and">und</string>
+    <string name="stimmen_group">Welche Stimme spricht</string>
+    <string name="stimmen_device">Stimme des Geräts</string>
+    <string name="stimmen_device_meta">Sprachausgabe von Android, sofern sie Deutsch kann\u00A0· nichts zu laden</string>
+    <string name="stimmen_device_none">Keine deutsche Sprachausgabe auf dem Gerät. Eine geladene Stimme spricht auch ohne sie.</string>
+    <string name="stimmen_nc">nur nicht kommerziell</string>
+    <string name="stimmen_male">männlich</string>
+    <string name="stimmen_female">weiblich</string>
+    <string name="stimmen_studio_clear">Studio, sehr klar</string>
+    <string name="stimmen_studio">Studio</string>
+    <string name="stimmen_simple">einfach</string>
+    <string name="stimmen_simple_compact">einfach, kompakt</string>
+    <string name="stimmen_size">ca.\u00A0%1$d\u00A0MB</string>
+    <!-- „Megabyte“, „Prozent“ und „von“ bleiben im Deutschen gleich, eine Mehrzahl gibt es hier nicht. -->
+    <string name="stimmen_size_spoken" tools:ignore="PluralsCandidate">etwa %1$d Megabyte</string>
+    <string name="stimmen_sample">Stimme %1$s anhören</string>
+    <string name="stimmen_load" tools:ignore="PluralsCandidate">Stimme %1$s laden, etwa %2$d Megabyte</string>
+    <string name="stimmen_cancel">Laden von %1$s abbrechen</string>
+    <string name="stimmen_delete">Stimme %1$s löschen</string>
+    <string name="stimmen_preparing">wird vorbereitet\u00A0…</string>
+    <string name="stimmen_loading">lädt\u00A0…\u00A0%1$d\u00A0%%</string>
+    <string name="stimmen_loading_mb" tools:ignore="PluralsCandidate">%1$d von %2$d\u00A0MB</string>
+    <string name="stimmen_loading_spoken" tools:ignore="PluralsCandidate">lädt, %1$d Prozent, %2$d von %3$d Megabyte</string>
+    <string name="stimmen_extracting">wird entpackt\u00A0…</string>
+    <string name="stimmen_failed">fehlgeschlagen – erneut laden</string>
+    <string name="stimmen_failed_network">kein Netz – später erneut laden</string>
+    <string name="stimmen_failed_storage">zu wenig Speicher – Platz schaffen, dann laden</string>
+    <string name="stimmen_failed_damaged">Datei beschädigt – erneut laden</string>
+    <!-- Zustand einer Stimme für die eine Ansage je Wechsel (ohne Prozent, kein Ticker). -->
+    <string name="stimmen_state_none">nicht geladen</string>
+    <string name="stimmen_state_preparing">wird vorbereitet</string>
+    <string name="stimmen_state_loading">lädt</string>
+    <string name="stimmen_state_extracting">wird entpackt</string>
+    <string name="stimmen_state_loaded">geladen</string>
+    <string name="stimmen_status_spoken">%1$s, %2$s</string>
+    <!-- Löschen zweistufig (MUSTER-05, wie 2.11). -->
+    <string name="stimmen_delete_ask">%1$s löschen?</string>
+    <string name="stimmen_delete_detail">Die Stimme verschwindet von diesem Gerät. Willst du sie wieder, lädst du noch einmal ca.\u00A0%1$d\u00A0MB.</string>
+    <string name="stimmen_keep">Behalten</string>
+    <string name="stimmen_delete_confirm">Löschen</string>
+    <!-- Erinnerung (RN-34, RN-54, RN-42 „Benachrichtigungen aus“). -->
+    <string name="erinnerung_title">Erinnerung</string>
+    <string name="erinnerung_back">Zurück zu Einstellungen</string>
+    <string name="erinnerung_switch">Ans Atmen erinnern</string>
+    <string name="erinnerung_switch_meta">„Zeit für ein paar Atemzüge?“ etwa zur gewählten Zeit; nichts wird gezählt.</string>
+    <string name="erinnerung_locked">Uhrzeit und Tage gelten, sobald die Erinnerung an ist.</string>
+    <string name="erinnerung_blocked">Benachrichtigungen sind für Atemkraft aus. Einschalten kannst du sie in den Android-Einstellungen der App.</string>
+    <!-- RN-42 „Android-Einstellungen“: Das lange Wort bricht bei Schrift 2,0 und 360 dp im Knopf (WORTBRUCH); der Satz darüber nennt
+         die Android-Einstellungen, gesprochen heißt der Knopf ganz. -->
+    <string name="erinnerung_system">Einstellungen öffnen</string>
+    <string name="erinnerung_system_spoken">Android-Einstellungen öffnen</string>
+    <string name="erinnerung_system_missing">Das Gerät hat keine Seite dafür geöffnet. Suche in den Android-Einstellungen unter Apps nach Atemkraft.</string>
+    <string name="erinnerung_time">Uhrzeit</string>
+    <string name="erinnerung_time_value">%1$02d:%2$02d</string>
+    <string name="erinnerung_time_spoken">%1$d:%2$02d Uhr</string>
+    <string name="erinnerung_change">ändern</string>
+    <string name="erinnerung_time_button">%1$s\u00A0· ändern</string>
+    <string name="erinnerung_time_button_spoken">Uhrzeit %1$s, ändern</string>
+    <string name="erinnerung_time_hint">Android stellt sie etwa zu dieser Zeit zu, manchmal ein paar Minuten später.</string>
+    <string name="erinnerung_days">Tage</string>
+    <string name="erinnerung_days_last">Ein Tag bleibt immer gewählt; ganz aus geht sie oben.</string>
+    <string name="erinnerung_preview">So sieht sie aus</string>
+    <string name="erinnerung_preview_app">Atemkraft\u00A0· %1$s</string>
+    <string name="erinnerung_preview_title">Zeit für ein paar Atemzüge?</string>
+    <string name="erinnerung_preview_spoken">Vorschau: Zeit für ein paar Atemzüge?</string>
+    <string name="erinnerung_preview_text">Ein Tipp öffnet den Raum; was du zuletzt geübt hast, steht unter der Form bei „Zuletzt“. Während du atmest, kommt sie nicht.</string>
+    <string-array name="erinnerung_days_short">
+        <item>Mo</item>
+        <item>Di</item>
+        <item>Mi</item>
+        <item>Do</item>
+        <item>Fr</item>
+        <item>Sa</item>
+        <item>So</item>
+    </string-array>
+    <string-array name="erinnerung_days_long">
+        <item>Montag</item>
+        <item>Dienstag</item>
+        <item>Mittwoch</item>
+        <item>Donnerstag</item>
+        <item>Freitag</item>
+        <item>Samstag</item>
+        <item>Sonntag</item>
+    </string-array>
+    <!-- Uhrzeit wählen (RN-54, im Raster von 15 min wie das Datenmodell von 2.11). -->
+    <string name="uhrzeit_title">Uhrzeit wählen</string>
+    <string name="uhrzeit_hour">Stunde</string>
+    <string name="uhrzeit_minute">Minute</string>
+    <string name="uhrzeit_now">%1$s Uhr</string>
+    <string name="uhrzeit_hint">In Viertelstunden. Android stellt die Erinnerung etwa zu dieser Zeit zu.</string>
+    <string name="uhrzeit_ok">OK</string>
 </resources>

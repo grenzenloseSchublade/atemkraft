@@ -82,6 +82,8 @@ import app.atemkraft.ui.detail.LastPractice
 import app.atemkraft.ui.editor.EditorInitial
 import app.atemkraft.ui.editor.EditorUiState
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
+import app.atemkraft.ui.einstellungen.ErinnerungSystem
+import app.atemkraft.ui.einstellungen.StimmenBack
 import app.atemkraft.ui.glossary.GlossaryScreen
 import app.atemkraft.ui.learn.LearnActions
 import app.atemkraft.ui.learn.LearnScreen
@@ -642,6 +644,44 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
+     * Stimmen (RN-33, RN-42 „Stimme lädt nicht“) als ganze Seite: wie die Tafel (gewählt, lädt 40 %, kein Netz, „nur nicht
+     * kommerziell“), mit vorbereiten, entpacken und den übrigen Fehlern, ohne deutsche Sprachausgabe und aus der Stille
+     * (RN-33b, mit Mini-Leiste); bei Schrift 2,0 auch 412 dp breit. Quer in [v3Quer].
+     */
+    @Test
+    fun v3Stimmen() {
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { w ->
+            val x = if (w == device.widthDp) "" else "_$w"
+            snap("v3_stimmen$x", widthDp = w) { V3StimmenScene(V3Stimmen.tafel) }
+            snap("v3_stimmen_fehler$x", widthDp = w) { V3StimmenScene(V3Stimmen.fehler) }
+            snap("v3_stimmen_ohne_sprache$x", widthDp = w) { V3StimmenScene(V3Stimmen.ohneSprache) }
+            snap("v3_stimmen_aus_stille$x", widthDp = w) { V3StimmenScene(V3Stimmen.tafel, StimmenBack.STILLE, running = true) }
+        }
+    }
+
+    /**
+     * Erinnerung (RN-34) aus (ab Werk: Uhrzeit und Tage gesperrt mit Grund), an (08:30, Mo–Fr) und gesperrt von Android
+     * (RN-42, mit „Android-Einstellungen“ und dem Satz, wenn es keine Seite dafür gibt); bei Schrift 2,0 auch 412 dp breit.
+     */
+    @Test
+    fun v3Erinnerung() {
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { w ->
+            val x = if (w == device.widthDp) "" else "_$w"
+            snap("v3_erinnerung_aus$x", widthDp = w) { V3ErinnerungScene(V3Stimmen.aus) }
+            snap("v3_erinnerung_an$x", widthDp = w) { V3ErinnerungScene(V3Stimmen.an) }
+            snap("v3_erinnerung_gesperrt$x", widthDp = w) { V3ErinnerungScene(V3Stimmen.an, ErinnerungSystem(allowed = false, systemMissing = true)) }
+        }
+    }
+
+    /** Blatt „Uhrzeit wählen“ (RN-54) über der Erinnerung: eigenes Fenster in Gerätegröße. */
+    @Test
+    fun v3Uhrzeit() {
+        snap("v3_uhrzeit", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3ErinnerungScene(V3Stimmen.an, timeOpen = true) }
+    }
+
+    /**
      * „Stille einrichten“ (RN-23) in Gerätehöhe: die letzte Wahl (20 min, Gong alle 10 min, Body-Scan),
      * „∞ offen“ mit „Vorher atmen“ und mit der Mini-Leiste einer laufenden Übung; bei Schrift 2,0 auch 412 dp
      * breit (quer in [v3Quer]). Ohne Mini-Leiste scrollt die Seite bis Schrift 1,3 nicht (`SCROLLT`):
@@ -1043,6 +1083,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_atmen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.breathing) }
         snap("v3_atmen_zahlen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.breathingNumbers) }
         snap("v3_einstellungen_quer", heightDp = qh, widthDp = qw) { V3SettingsScene() }
+        snap("v3_stimmen_quer", heightDp = qh, widthDp = qw) { V3StimmenScene(V3Stimmen.tafel) }
+        snap("v3_erinnerung_quer", heightDp = qh, widthDp = qw) { V3ErinnerungScene(V3Stimmen.an) }
         snap("v3_halten_offen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.waiting) }
         snap("v3_stille_einrichten_quer", heightDp = qh, widthDp = qw) { V3StilleScene(V3Stille.chosen) }
         snap("v3_stille_laeuft_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Stille.running) }

@@ -2,6 +2,7 @@ package app.atemkraft
 
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.ui.editor.EditorBack
+import app.atemkraft.ui.einstellungen.StimmenBack
 import app.atemkraft.ui.meins.LogbuchBack
 import app.atemkraft.ui.meins.MeinsBack
 import app.atemkraft.ui.raum.PlaceholderBack
@@ -91,9 +92,17 @@ data class TafelRoute(val exerciseId: String, val back: String = TafelBack.ROOM.
 @Serializable
 data class StilleRoute(val fromMore: Boolean = false, val back: String? = null)
 
-/** Stimmen (Übergang bis Scheibe 7): die Seite von 2.11 im alten Look, aus „Klang & Stimme“ (RN-24 „Stimme laden ›“). */
+/**
+ * Stimmen (RN-33, Ebene 2): aus den Einstellungen („Stimmen ›“) und aus „Klang & Stimme“ der Stille (RN-33b, „Stimme laden ›“).
+ * [back] Name eines `StimmenBack` (wie Zurück heißt; unbekannt = Einstellungen, CODE-05); aus der Stille wird eine geladene
+ * Stimme gleich gewählt („Laden = Wählen“), Zurück öffnet „Klang & Stimme“ wieder.
+ */
 @Serializable
-object StimmenRoute
+data class StimmenRoute(val back: String = StimmenBack.SETTINGS.name)
+
+/** Erinnerung (RN-34, RN-54, Ebene 2 aus den Einstellungen). Ziel und Wege in `EinstellungenWege.kt`. */
+@Serializable
+object ErinnerungRoute
 
 /**
  * Einstellungen (RN-11, RN-50, RN-57, Ebene 1 aus „Mehr“); [fromMore] wie bei [PlatzhalterRoute]: Zurück öffnet Mehr wieder

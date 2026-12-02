@@ -1,6 +1,6 @@
 # Spezifikation: Einstellungen und Rand (v3, Scheibe 7)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 7, Paket P1 (Einstellungen vollständig, Anzeige beim Atmen, „Logbuch leeren“). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-ablauf.md](v3-ablauf.md), [v3-stille.md](v3-stille.md) und [v3-meins.md](v3-meins.md) auf. Grundlage: Tafeln RN-11, RN-50, RN-57, RN-42 („Keine deutsche Sprachausgabe“, „Einstellungen zurückgesetzt“), Abdeckung Nr. 152–164, 168–170, 172, Entscheidungen 2026-11-27 (S7 „Einstellungen nach der Frage der Person“) und 2026-12-01 („Beim Atmen dunkel“ ab Werk aus, Serie ab Werk aus). Stimmen, Erinnerung, Sicherung, Über und Erststart folgen in P2–P4.
+Stand 2026-12-02, Neubau v3.0 Scheibe 7, Pakete P1 (Einstellungen vollständig, Anzeige beim Atmen, „Logbuch leeren“) und P2 (Stimmen, Erinnerung). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-ablauf.md](v3-ablauf.md), [v3-stille.md](v3-stille.md) und [v3-meins.md](v3-meins.md) auf. Grundlage: Tafeln RN-11, RN-50, RN-57, RN-33, RN-33b, RN-34, RN-54, RN-42 („Keine deutsche Sprachausgabe“, „Einstellungen zurückgesetzt“, „Stimme lädt nicht“, „Benachrichtigungen aus“), Abdeckung Nr. 152–178, Entscheidungen 2026-11-27 (S7 „Einstellungen nach der Frage der Person“) und 2026-12-01 („Beim Atmen dunkel“ ab Werk aus, Serie ab Werk aus). Sicherung, Über und Erststart folgen in P3–P4.
 
 ## Bau
 
@@ -9,7 +9,10 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 7, Paket P1 (Einstellungen vollständig, A
 | ViewModel | `:feature:einstellungen` `EinstellungenViewModel` | liest `SettingsRepository` (Figur, dunkel, Führung, `sessionDisplay`, `meditationDisplay`, `safetySettings`, `feelingPrompt`, `showStreak`, `settingsResetPending`) und `LogbookRepository.count`; gewählte Stimme und Sprachausgabe aus der Fabrik (`AppContainer.einstellungenViewModelFactory`, wie „Stille einrichten“); schreibt nur mit den Funktionen, die 2.11 nutzt, im App-Scope |
 | Seite | `EinstellungenScreen` (Kopf, Hinweis, Schichten), `EinstellungenAbschnitte.kt` (die Abschnitte) | Seitentyp Einstellungen: eine Spalte ≤ `ContentMaxWidth`, mittig, auch quer; unten die Mini-Leiste |
 | Schichten | `ToneSheet` (RN-50), `ClearLogSheet` (RN-57) | `AtemSheet` mit `paneTitle`, Wege erst nach dem Schließen (`closeThen`) |
-| Schale | `EinstellungenWege.kt` (`einstellungenGraph`, `einstellungenActions`), `EinstellungenRoute(fromMore)` | Ebene 1 aus „Mehr“, Zurück öffnet Mehr wieder (NF6); „Stimmen ›“ zur Übergangsseite (bis P2), „Sicherung ›“ und „Über Atemkraft ›“ zum Platzhalter mit „Zurück zu Einstellungen“ (`PlaceholderBack.SETTINGS`, bis P3) |
+| Schale | `EinstellungenWege.kt` (`einstellungenGraph`, `einstellungenActions`, `ErinnerungDestination`), `EinstellungenRoute(fromMore)`, `StimmenRoute(back)`, `ErinnerungRoute` | Ebene 1 aus „Mehr“, Zurück öffnet Mehr wieder (NF6); „Stimmen ›“ und „Erinnerung ›“ Ebene 2; „Sicherung ›“ und „Über Atemkraft ›“ zum Platzhalter mit „Zurück zu Einstellungen“ (`PlaceholderBack.SETTINGS`, bis P3) |
+| Stimmen | `StimmenViewModel` (Port `VoiceControls`), `StimmenScreen`; Fabrik `AppContainer.stimmenViewModelFactory` | liest `VoiceModelManager.states`, `neural_voice` und die Sprachausgabe des Kerns; schreibt über denselben Weg wie 2.11 (`VoiceSamplePlayer`, `VoiceModelManager.download`, `MeditationController.selectNeuralVoice`/`deleteNeuralVoice`; Abbrechen = löschen wie 2.11) |
+| Erinnerung | `ErinnerungViewModel`, `ErinnerungScreen` mit `UhrzeitSheet`; Fabrik `AppContainer.erinnerungViewModelFactory` | liest und schreibt `reminder_enabled`, `reminder_minute`, `reminder_days` mit den Funktionen von 2.11; geplant wird wie bisher im `AppContainer` bei jeder Änderung |
+| Erinnerung still beim Atmen | `ReminderDependencies.sessionRunning()` (Vorgabe false), `AtemkraftApplication` → `AppContainer.sessionRunning()` | Nur die Vorschau kennt den Kern; läuft dort etwas (Countdown, Atmen, Pause, Stille), zeigt der Job nichts und plant die nächste. Legt den Kern nicht an. Release: immer false, Verhalten wie bisher. |
 | Ablauf | `:feature:ablauf` `AblaufUiState` (`showSeconds`/`phaseSecondsLeft`, `showNext`/`upcoming`, `showProgress`/`breathProgress`), `AblaufOverlay.BreathMiddle` | die drei Anzeige-Schalter wirken beim Atmen |
 
 ## Anatomie (RN-11)
@@ -23,9 +26,34 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 7, Paket P1 (Einstellungen vollständig, A
 | In der Stille | Knöpfe ausblenden · Fortschritt als Ring · Zeit in der Stille |
 | Was gilt für jede Übung? | Danach in die Stille · Hinweis zur Sicherheit jedes Mal |
 | Logbuch und Befinden | Nach dem Befinden fragen · Serie zeigen |
-| Was bleibt bei dir? | „Sicherung ›“ (als Datei), „Logbuch leeren …“ (fragt erst nach; nur mit Einträgen, Zeichen Eimer), „Über Atemkraft ›“ mit der Version. Nach dem Leeren: „Logbuch geleert.“ als Ansage unter dem Kopf, Fokus auf „Über Atemkraft“. |
+| Was bleibt bei dir? | „Erinnerung ›“ (Meta „aus“, „08:00 · jeden Tag“ oder „08:00 · Mo, Mi, Fr“), „Sicherung ›“ (als Datei), „Logbuch leeren …“ (fragt erst nach; nur mit Einträgen, Zeichen Eimer), „Über Atemkraft ›“ mit der Version. Nach dem Leeren: „Logbuch geleert.“ als Ansage unter dem Kopf, Fokus auf „Über Atemkraft“. |
 
 **Logbuch leeren? (RN-57):** Schicht über der Seite: „Alle 33 Einträge mit Befinden werden von diesem Gerät gelöscht. Eigene Muster, „Tut mir gut“ und Einstellungen bleiben.“ (Plural, ein Eintrag eigens), Warnzeile „Das lässt sich nicht rückgängig machen.“, „Vorher in eine Datei sichern“ (schließt, dann Sicherung), zwei gleich breite Knöpfe „Abbrechen“ und „Leeren“ (Eimer und Wort in der Warnfarbe, gesprochen „Logbuch leeren, endgültig“). Erst „Leeren“ löscht (MUSTER-05), nachdem die Schicht weg ist.
+
+## Stimmen (RN-33, RN-33b)
+
+| Teil | Inhalt |
+|---|---|
+| Kopf | „Stimmen“; Zurück „Zurück zu Einstellungen“ bzw. aus „Klang & Stimme“ der Stille „Zurück zu Klang und Stimme“ (`StimmenBack`), dort öffnet Zurück das Blatt wieder. |
+| Oben | „Erst anhören, dann laden und wählen; behalten kannst du mehrere.“; mit Zeichen ⤓ „Nur hier geht Atemkraft ins Netz: von GitHub (sherpa-onnx), am besten im WLAN. Miro und Dii: nur für nicht kommerzielle Nutzung.“ – die Namen kommen aus dem Katalog (`VoiceSpec.nonCommercialOnly`), nicht aus dem Text. |
+| Liste | Einzelwahl „Welche Stimme spricht“ (`selectableGroup`): „Stimme des Geräts“ („Sprachausgabe von Android, sofern sie Deutsch kann · nichts zu laden“; ohne deutsche Sprachausgabe „Keine deutsche Sprachausgabe auf dem Gerät. Eine geladene Stimme spricht auch ohne sie.“), dann die sechs Stimmen: Hörprobe ▶ („Stimme Thorsten anhören“), Name, Marke „nur nicht kommerziell“ mit Rand (keine Farbe), Merkmale „männlich · Studio, sehr klar · ca. 110 MB“. Passen Name und Aktionen nicht nebeneinander (Schrift 2,0), stehen die Aktionen unter dem Namen. |
+| Aktion je Zustand | nicht geladen: ⤓ mit Rand („Stimme Eva laden, etwa 25 Megabyte“) · vorbereiten: „wird vorbereitet …“ · lädt: Bahn, „lädt … 40 %“ und „26 von 64 MB“ (Rolle Fortschritt) · entpacken: „wird entpackt …“ · in allen drei Stufen ✕ „Laden von Miro abbrechen“ · geladen: `RadioPill` „Wählen“ bzw. „gewählt“ (Name der Stimme, Rolle Optionsfeld, kein Häkchen) und 🗑 · Fehler: ⤓ und darunter die Warnzeile „kein Netz – später erneut laden“, „zu wenig Speicher – Platz schaffen, dann laden“, „Datei beschädigt – erneut laden“, sonst „fehlgeschlagen – erneut laden“. |
+| Löschen | 🗑 öffnet unter der Zeile `InlineConfirm` „Thorsten löschen?“, „Die Stimme verschwindet von diesem Gerät. Willst du sie wieder, lädst du noch einmal ca. 110 MB.“, „Behalten“ · „Löschen“ (zweistufig wie 2.11). War sie gewählt, spricht danach die Stimme des Geräts. |
+| Ansage | Je Stimme eine Live-Region an den Merkmalen: „…, lädt“, „…, wird entpackt“, „…, geladen“, „…, kein Netz – …“ – eine Ansage je Stufe, kein Prozent-Ticker. |
+| Laden = Wählen | Nur aus der Stille (`StimmenRoute(STILLE)`): Eine dort geladene Stimme wird gewählt, sobald sie geladen ist (solange die Seite im Stapel liegt); scheitert oder endet das Laden mit Abbrechen, wählt nichts. Keine Seite schließt sich von selbst. Aus den Einstellungen lädt „Laden“ nur. |
+| Gewählt | gilt nur eine geladene Stimme; eine gespeicherte, aber nicht geladene Wahl zählt als „Stimme des Geräts“ (wie der Kern). |
+
+## Erinnerung (RN-34, RN-54)
+
+| Teil | Inhalt |
+|---|---|
+| Schalter | „Ans Atmen erinnern“, „„Zeit für ein paar Atemzüge?“ etwa zur gewählten Zeit; nichts wird gezählt.“ (ab Werk aus). Aus: „Uhrzeit und Tage gelten, sobald die Erinnerung an ist.“, Uhrzeit und Tage stehen gesperrt da. |
+| Gesperrt von Android (RN-42) | Beim Einschalten fragt Android ab 13 einmal nach der Benachrichtigung (wie 2.11). Ob die App Benachrichtigungen zeigen darf, prüft die Seite bei jedem Fortsetzen; wenn nicht: Statuszeile „Benachrichtigungen sind für Atemkraft aus. Einschalten kannst du sie in den Android-Einstellungen der App.“ (eine Ansage, keine Warnfarbe) und „Einstellungen öffnen“ (gesprochen „Android-Einstellungen öffnen“; `ACTION_APP_NOTIFICATION_SETTINGS`, sonst App-Details, sonst der Satz „Das Gerät hat keine Seite dafür geöffnet …“). Die Wahl bleibt. |
+| Uhrzeit | Band „Uhrzeit“, Knopf „08:00 · ändern“ (gesprochen „Uhrzeit 8:00 Uhr, ändern“), „Android stellt sie etwa zu dieser Zeit zu, manchmal ein paar Minuten später.“ |
+| Uhrzeit wählen (RN-54) | Blatt: oben „21:00 Uhr“, „Stunde“ 00–23 und „Minute“ 00 · 15 · 30 · 45 als Einzelwahl (tonal, damit „OK“ die eine Glut-Fläche bleibt), „In Viertelstunden. …“, „Abbrechen“ · „OK“. Erst „OK“ schreibt. Ab den Einstellungen steht 21:00 in fünf Tipps (K10 ≤ 6). |
+| Tage | Mo–So als `ToggleChipRow` (tonal, gesprochen „Montag“ …), der letzte gewählte Tag bleibt: „Ein Tag bleibt immer gewählt; ganz aus geht sie oben.“ |
+| So sieht sie aus | Fläche mit Zeichen, „Atemkraft · 08:00“, „Zeit für ein paar Atemzüge?“ (nur Ansicht); „Ein Tipp öffnet den Raum; was du zuletzt geübt hast, steht unter der Form bei „Zuletzt“. Während du atmest, kommt sie nicht.“ |
+| Still beim Atmen | Läuft im Kern der Vorschau eine Übung oder Stille, zeigt der Job nichts und plant die nächste (`ReminderDependencies.sessionRunning`). |
 
 ## Schalter → Schlüssel → Vorgabe
 
@@ -52,6 +80,8 @@ Alle Schlüssel sind die von 2.11 (eine Wahl gilt in beiden Oberflächen) bzw. d
 | Nach dem Befinden fragen | `feeling_prompt` | noch nie angeboten = an | Ende |
 | Serie zeigen | `show_streak` | aus | Meins |
 | Hinweis „Verstanden“ | `settings_reset_seen_at` | – | – |
+| Erinnerung an, Uhrzeit, Tage | `reminder_enabled`, `reminder_minute` (Raster 15 min), `reminder_days` | aus, 08:00, jeden Tag | Job (geplant im `AppContainer`) |
+| Gewählte Stimme | `neural_voice` | keine (Stimme des Geräts) | Kern |
 | Logbuch leeren | (Room, `LogbookRepository.clear`) | – | Logbuch, Meins |
 
 ## Anzeige beim Atmen
@@ -68,6 +98,10 @@ Mit „Sekunden“ steht der Rest der Phase in ganzen Sekunden als ruhige Zahl u
 - **Wortlaut:** „Sicherheitshinweis jedes Mal“ (RN-11) heißt „Hinweis zur Sicherheit jedes Mal“: Das lange Wort bricht bei Schrift 2,0 und 360 dp neben dem Schalter (WORTBRUCH). „Stimme“ steht ohne Sprachausgabe nicht gestrichelt (SwitchRow kennt das nicht), der Satz RN-42 steht darunter.
 - **Hinweis „zurückgesetzt“:** v3 meldet erst bei „Verstanden“, 2.11 schon beim Zeigen; wer zuerst die alte Seite sieht, sieht ihn in v3 nicht mehr.
 
+- **Uhrzeit im Raster (R-3, offen):** RN-54 zeichnet den Zeitwähler von M3 mit freien Minuten (abdeckung 167, KL-8). Gebaut ist er im Raster von 15 min, weil `reminder_minute` jede Minute darauf zieht und 2.11 denselben Schlüssel liest; die Stunde ist eine Einzelwahl statt eines Steppers, damit 21:00 in ≤ 6 Tipps steht. Freie Minuten änderten geteilten Code – Eigentümer-Frage.
+- **Stimmen:** „Stimme des Geräts“ hat keine Hörprobe (kein Clip; sie klingt je Gerät anders), der Platz bleibt frei. „Laden = Wählen“ führt nicht von selbst zurück ins Blatt (RN-42 sagt „es geht zurück ins Blatt“, der Auftrag „nichts navigiert von selbst“); Zurück öffnet es.
+- **Erinnerung gesperrt:** RN-34 zeigt Uhrzeit und Tage bei „aus“ bedienbar, 2.11 versteckt sie; gebaut ist „gesperrt mit Grund“. Der Knopf heißt „Einstellungen öffnen“ statt „Android-Einstellungen“: Das lange Wort bricht bei Schrift 2,0 und 360 dp im Knopf (WORTBRUCH).
+
 ## Prüfung
 
-`EinstellungenViewModelTest` (jeder Schalter genau sein Schlüssel; Hinweis bis „Verstanden“; Leeren leert nur das Logbuch), `RaumNavigationTest` („Was als Nächstes kommt“ wirkt beim Atmen; Mehr › Einstellungen › Zurück öffnet Mehr; „Logbuch leeren …“ fragt erst nach, „Vorher in eine Datei sichern“ leert nichts und führt mit „Zurück zu Einstellungen“ zurück, erst „Leeren“ leert). Szenen `v3_einstellungen`, `v3_einstellungen_zurueckgesetzt`, `v3_einstellungen_ohne_sprache` (bei Schrift 2,0 auch 412 dp), `v3_einstellungen_leeren`, `v3_ton_und_welle`, `v3_atmen_zahlen` (alle Breiten des Ablaufs), quer `v3_einstellungen_quer`, `v3_atmen_zahlen_quer`.
+`EinstellungenViewModelTest` (jeder Schalter genau sein Schlüssel; Hinweis bis „Verstanden“; Leeren leert nur das Logbuch), `RaumNavigationTest` („Was als Nächstes kommt“ wirkt beim Atmen; Mehr › Einstellungen › Zurück öffnet Mehr; „Logbuch leeren …“ fragt erst nach, „Vorher in eine Datei sichern“ leert nichts und führt mit „Zurück zu Einstellungen“ zurück, erst „Leeren“ leert). `StimmenViewModelTest` (aus der Stille geladen ist gewählt, aus den Einstellungen nicht, auch nicht nach Fehlschlag; Löschen der gewählten → Stimme des Geräts; Abbrechen wählt nichts; gewählt nur geladen), `RaumNavigationTest` (Einstellungen → Stimmen → Zurück; Stille → Klang & Stimme → Stimme laden → Laden wählt → Zurück öffnet das Blatt; Erinnerung 21:00 in fünf Tipps ab den Einstellungen, vorher gesperrt). Szenen `v3_stimmen`, `v3_stimmen_fehler`, `v3_stimmen_ohne_sprache`, `v3_stimmen_aus_stille`, `v3_erinnerung_aus`, `v3_erinnerung_an`, `v3_erinnerung_gesperrt` (bei Schrift 2,0 auch 412 dp), `v3_uhrzeit` (Blatt), quer `v3_stimmen_quer`, `v3_erinnerung_quer`. Szenen `v3_einstellungen`, `v3_einstellungen_zurueckgesetzt`, `v3_einstellungen_ohne_sprache` (bei Schrift 2,0 auch 412 dp), `v3_einstellungen_leeren`, `v3_ton_und_welle`, `v3_atmen_zahlen` (alle Breiten des Ablaufs), quer `v3_einstellungen_quer`, `v3_atmen_zahlen_quer`.

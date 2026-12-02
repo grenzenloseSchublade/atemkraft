@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -17,6 +18,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.data.ReminderSettings
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.feature.einstellungen.R
@@ -34,6 +36,7 @@ import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.rememberBreathLoop
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import java.time.DayOfWeek
 
 // Abschnitte der Einstellungen (RN-11), je eine Frage der Person als Kopf eines Bands (DECISIONS 2026-11-27 „Einstellungen
 // nach der Frage der Person“). Jeder Schalter schreibt genau einen Schlüssel von 2.11 bzw. der neuen Oberfläche
@@ -253,7 +256,7 @@ private fun LogBand(state: EinstellungenUiState, actions: EinstellungenActions) 
 }
 
 /**
- * „Was bleibt bei dir?“: Sicherung als Datei, „Logbuch leeren …“ (nur mit Einträgen; fragt erst nach, zerstörend
+ * „Was bleibt bei dir?“: „Erinnerung ›“ (aus bzw. Uhrzeit und Tage), Sicherung als Datei, „Logbuch leeren …“ (nur mit Einträgen; fragt erst nach, zerstörend
  * zuletzt vor „Über“, MUSTER-05) und „Über Atemkraft“ mit der Version. Nach dem Leeren steht „Logbuch geleert.“ als
  * Ansage unter dem Kopf; der Fokus geht an „Über Atemkraft“ ([afterClear]).
  */
@@ -270,6 +273,7 @@ private fun ColumnScope.KeepBand(state: EinstellungenUiState, actions: Einstellu
             )
         }
     }
+    BandRow(title = stringResource(R.string.einst_reminder), meta = reminderMeta(state.reminder), onClick = actions.onReminder)
     BandRow(title = stringResource(R.string.einst_backup), meta = stringResource(R.string.einst_backup_meta), onClick = actions.onBackup)
     if (state.logCount > 0) {
         BandRow(
@@ -285,6 +289,16 @@ private fun ColumnScope.KeepBand(state: EinstellungenUiState, actions: Einstellu
         onClick = actions.onAbout,
         modifier = Modifier.focusMoveTarget(afterClear),
     )
+}
+
+/** „aus“, „08:00 · jeden Tag“ oder „08:00 · Mo, Mi, Fr“ (Tafel RN-11 „Erinnerung: aus“). */
+@Composable
+private fun reminderMeta(reminder: ReminderSettings): String {
+    if (!reminder.enabled) return stringResource(R.string.einst_reminder_off)
+    val time = timeText(reminder.minuteOfDay)
+    if (reminder.days.size == DayOfWeek.entries.size) return stringResource(R.string.einst_reminder_daily, time)
+    val short = stringArrayResource(R.array.erinnerung_days_short)
+    return stringResource(R.string.einst_reminder_days, time, reminder.days.sorted().joinToString(", ") { short[it.value - 1] })
 }
 
 @Composable

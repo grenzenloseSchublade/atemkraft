@@ -139,6 +139,9 @@ object AtemIcons {
 
     /** „Als Datei sichern“ (Blatt mit Pfeil nach unten, RN-6, RN-29). */
     val File: ImageVector by lazy { lineIcon("v3.file", "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z", "M14 3v5h5", "M12 11v6M9 14l3 3 3-3") }
+
+    /** „Laden“ einer Stimme (RN-33 `.st-laden`): Pfeil nach unten auf eine Linie – die einzige Netzverbindung der App. */
+    val Download: ImageVector by lazy { lineIcon("v3.download", "M12 4v11", "M7 10l5 5 5-5", "M5 20h14") }
 }
 
 private const val VIEWPORT = 24f

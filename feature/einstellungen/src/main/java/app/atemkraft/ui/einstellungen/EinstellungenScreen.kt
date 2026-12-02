@@ -46,7 +46,8 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
- * Was die Einstellungen auslösen. Die Schalter schreiben über das ViewModel; [onVoices] öffnet „Stimmen“, [onBackup]
+ * Was die Einstellungen auslösen. Die Schalter schreiben über das ViewModel; [onVoices] öffnet „Stimmen“, [onReminder]
+ * „Erinnerung“, [onBackup]
  * die Sicherung (auch „Vorher in eine Datei sichern“ aus RN-57), [onAbout] „Über Atemkraft“ – die Wege gehören der Schale.
  */
 @Immutable
@@ -80,6 +81,7 @@ class EinstellungenActions(
     val onClearLog: () -> Unit = {},
     val onAcknowledgeReset: () -> Unit = {},
     val onVoices: () -> Unit = {},
+    val onReminder: () -> Unit = {},
     val onBackup: () -> Unit = {},
     val onAbout: () -> Unit = {},
 )

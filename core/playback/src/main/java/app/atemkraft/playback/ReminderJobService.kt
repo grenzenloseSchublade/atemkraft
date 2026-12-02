@@ -32,13 +32,19 @@ interface ReminderDependencies {
 
     /** Texte und Symbol der Erinnerung aus der App. */
     val playbackResources: PlaybackResources
+
+    /**
+     * Läuft gerade eine Übung oder Stille? Dann bleibt die Erinnerung still (RN-34 „Während du atmest, kommt sie nicht.“);
+     * die nächste wird trotzdem geplant. Vorgabe false: So verhält sich die App ohne die Vorschau v3 wie bisher.
+     */
+    fun sessionRunning(): Boolean = false
 }
 
 /**
  * Führt die geplante Erinnerung aus ([ReminderScheduler]): liest die Einstellung, zeigt – wenn es
  * noch die Zeit dafür ist ([reminderDue]) – eine schlichte Benachrichtigung „Zeit für ein paar
- * Atemzüge?“ auf eigenem Kanal und plant die nächste. Tippen öffnet die zuletzt geübte Übung; kein Zähler, keine
- * Serie, kein Übungsname (auch auf dem Sperrbildschirm, SEC-PRIV-03). Ohne Erlaubnis für
+ * Atemzüge?“ auf eigenem Kanal – nicht, solange eine Übung läuft ([ReminderDependencies.sessionRunning]) –
+ * und plant die nächste. Tippen öffnet die zuletzt geübte Übung; kein Zähler, keine Serie, kein Übungsname (auch auf dem Sperrbildschirm, SEC-PRIV-03). Ohne Erlaubnis für
  * Benachrichtigungen bleibt sie aus, geplant wird trotzdem weiter. Nicht exportiert: Nur der
  * JobScheduler des Systems bindet ihn (`BIND_JOB_SERVICE`).
  */
@@ -54,7 +60,7 @@ class ReminderJobService : JobService() {
             try {
                 val settings = dependencies.reminderSettings.first()
                 val now = ZonedDateTime.now()
-                if (reminderDue(settings, now)) notifyReminder()
+                if (reminderDue(settings, now) && !dependencies.sessionRunning()) notifyReminder()
                 ReminderScheduler(this@ReminderJobService).plan(settings, now)
             } finally {
                 jobFinished(params, false)
