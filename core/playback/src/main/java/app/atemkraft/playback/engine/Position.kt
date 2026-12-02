@@ -1,7 +1,10 @@
 package app.atemkraft.playback.engine
 
+import app.atemkraft.data.MeditationCues
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.RuntimePhase
+import app.atemkraft.playback.SLEEP_QUIET_MS
+import app.atemkraft.playback.SpeechCue
 
 /**
  * „Wo bin ich?“ (RN-19 #1, RN-45; adr-nachtrag §6): wo der Lauf gerade steht, rein aus dem
@@ -101,6 +104,70 @@ fun positionOf(state: EngineState): Position? {
             )
         }
     }
+}
+
+/**
+ * Was die laufende Stille zeigt (RN-25: „12:48 verbleibend · nächster Gong in 2:48“, „Body-Scan · 7 von
+ * 15“), rein aus dem Zustand. Texte kennt der Kern nicht.
+ *
+ * @property elapsedMs Aktive Zeit der Stille seit ihrem Beginn (ohne Pausen; bei ∞ „seit Beginn“).
+ * @property remainingMs Rest bis zum Ende; null bei ∞.
+ * @property nextGongInMs Bis zum nächsten Intervall-Gong; null, wenn keiner mehr kommt: ohne
+ *   Intervall-Gong, am Ende (dort klingt der End-Gong) und bei „Zum Einschlafen“ in den stillen letzten
+ *   Minuten. In der Pause steht der Wert still wie die Zeit.
+ * @property guide Die Anleitung des Segments.
+ * @property spoken So viele Sätze der Anleitung sind gesagt; beim Body-Scan nur die Stellen des Körpers.
+ * @property speechCount So viele Sätze sind geplant (bei ∞ bis zum Horizont der Plan-Fabrik); beim
+ *   Body-Scan die Stellen des Körpers ohne den Satz zum Ausklang, so heißt es am Ende „15 von 15“.
+ * @property sleepEnding „Zum Einschlafen“: ohne End-Gong, der Bildschirm darf ausgehen.
+ * @property endGong Am Ende klingt ein Gong („· Gong am Ende“).
+ */
+data class SilenceInfo(
+    val elapsedMs: Long,
+    val remainingMs: Long?,
+    val nextGongInMs: Long?,
+    val guide: SilenceGuide,
+    val spoken: Int,
+    val speechCount: Int,
+    val sleepEnding: Boolean,
+    val endGong: Boolean,
+    val paused: Boolean,
+)
+
+/** Stand der laufenden Stille; null außerhalb einer Stille (Atmen, Countdown, Ende, nichts läuft). */
+fun silenceInfoOf(state: EngineState): SilenceInfo? {
+    val s = state as? EngineState.Active ?: return null
+    val seg = s.current as? Segment.Silence ?: return null
+    val elapsed = s.elapsedMs
+    val said = seg.speech.take(s.spoken)
+    val counts: (List<SpeechCue>) -> Int = if (seg.guide == SilenceGuide.BODY_SCAN) {
+        { cues -> cues.count { it.text in MeditationCues.bodyScan } }
+    } else {
+        { cues -> cues.size }
+    }
+    return SilenceInfo(
+        elapsedMs = elapsed,
+        remainingMs = seg.durationMs?.let { (it - elapsed).coerceAtLeast(0L) },
+        nextGongInMs = nextIntervalGongAt(seg, elapsed)?.let { it - elapsed },
+        guide = seg.guide,
+        spoken = counts(said),
+        speechCount = counts(seg.speech),
+        sleepEnding = seg.sleepEnding,
+        endGong = seg.endGong && !seg.sleepEnding,
+        paused = s.paused,
+    )
+}
+
+/**
+ * Zeitpunkt (aktive Zeit der Stille) des nächsten Intervall-Gongs nach derselben Regel wie der Kern
+ * (`SessionEngine.maybeIntervalGong`): alle [Segment.Silence.gongEveryMs] ab Beginn, nicht am Ende und
+ * bei „Zum Einschlafen“ nicht in den letzten [SLEEP_QUIET_MS].
+ */
+private fun nextIntervalGongAt(seg: Segment.Silence, elapsedMs: Long): Long? {
+    val every = seg.gongEveryMs?.takeIf { it > 0L } ?: return null
+    val next = (elapsedMs / every + 1) * every
+    val quietFrom = seg.durationMs?.let { if (seg.sleepEnding) it - SLEEP_QUIET_MS else it }
+    return next.takeUnless { quietFrom != null && it >= quietFrom }
 }
 
 private fun nextOf(seg: Segment): Next = when (seg) {

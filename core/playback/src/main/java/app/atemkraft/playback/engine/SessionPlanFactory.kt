@@ -4,6 +4,7 @@ import app.atemkraft.data.CueSettings
 import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.domain.AdjustDefaults
 import app.atemkraft.domain.AdjustLimits
+import app.atemkraft.domain.BREATH_BEFORE_MAX_MINUTES
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.MEDITATION_MAX_MINUTES
 import app.atemkraft.domain.MEDITATION_MIN_MINUTES
@@ -56,15 +57,7 @@ object SessionPlanFactory {
         countdown: Boolean = true,
     ): SessionPlan {
         val adjusted = exercise.adjusted(sessionConfigOf(exercise, overrides))
-        val breath = Segment.Breath(
-            exerciseId = exercise.id,
-            name = adjusted.name,
-            family = adjusted.family,
-            timeline = adjusted.buildTimeline(),
-            rounds = adjusted.rounds,
-            activating = adjusted.activating,
-            finishGong = finishGongAudible(cues),
-        )
+        val breath = breathSegment(exercise.id, adjusted, cues)
         val minutes = silenceAfterMinutes(adjusted, overrides, silenceAfterByDefault, stillness)
         return SessionPlan(listOfNotNull(breath, minutes.takeIf { it > 0 }?.let(::silenceAfterBreath)), countdown)
     }
@@ -101,15 +94,33 @@ object SessionPlanFactory {
     )
 
     /**
-     * „Lieber nur Stille“ (RN-1): `[Silence]` mit der gespeicherten Stille-Wahl – Dauer oder ∞, Gong,
-     * Intervall-Gong, Sprachanleitung als Bogen bzw. Body-Scan ([planMeditationSpeech]) und „Zum
-     * Einschlafen“, wie im Meditations-Tab von 2.11. „Vorher atmen“ gehört nicht dazu: Es heißt „nur Stille“.
+     * Stille aus der gespeicherten Stille-Wahl („Lieber nur Stille“ RN-1, „Stille beginnen“ RN-23), wie
+     * im Meditations-Tab von 2.11: `[Silence]` mit Dauer oder ∞, Gong, Intervall-Gong, Anleitung als Bogen
+     * bzw. Body-Scan ([planMeditationSpeech]) und „Zum Einschlafen“. Mit „Vorher atmen“
+     * ([MeditationConfig.breathBeforeMinutes] > 0 und [before], die Resonanz-Atmung) davor ohne Bruch die
+     * Atemübung: `[Breath, Silence]`, ein Lauf und ein Eintrag „Resonanz-Atmung → Stille“; beim Übergang
+     * klingt nach Regel 6 nur ein Gong. Der Plan trägt [PlanOrigin.STILLNESS].
+     *
+     * @param before Die Übung für „Vorher atmen“ (`ExerciseIds.BREATH_BEFORE`); null = ohne.
+     * @param speechAvailable Eine Stimme spricht (installierte Stimme oder Sprachausgabe des Geräts). Ohne
+     *   sie plant die Stille keine Sätze, wie 2.11 beim Start (`MeditationController`).
+     * @param cues Ton-Modus für den Abschluss-Gong von „Vorher atmen“ ([finishGongAudible]).
      */
-    fun stillness(config: MeditationConfig, random: Random = Random, countdown: Boolean = true): SessionPlan {
+    fun stillness(
+        config: MeditationConfig,
+        before: Exercise? = null,
+        speechAvailable: Boolean = true,
+        cues: CueSettings = CueSettings(),
+        random: Random = Random,
+        countdown: Boolean = true,
+    ): SessionPlan {
         val timed = config.mode == MeditationMode.TIMED
         val totalMs = if (timed) config.minutes.coerceIn(MEDITATION_MIN_MINUTES, MEDITATION_MAX_MINUTES) * MINUTE_MS else 0L
-        val speech = if (config.speech) {
-            planMeditationSpeech(config.mode, totalMs, random, config.bodyScan, config.sleepEnding)
+        // RN-24: „Zum Einschlafen“ nicht bei „∞ offen“ (2.11 ließ es zu; dort fehlte nur der End-Gong).
+        val sleepEnding = config.sleepEnding && timed
+        val spoken = config.speech && speechAvailable
+        val speech = if (spoken) {
+            planMeditationSpeech(config.mode, totalMs, random, config.bodyScan, sleepEnding)
                 .takeWhile { it.atMs <= OPEN_SPEECH_HORIZON_MS }
                 .toList()
         } else {
@@ -121,9 +132,16 @@ object SessionPlanFactory {
             endGong = config.startEndGong,
             gongEveryMs = config.gongEveryMin?.takeIf { it > 0 }?.let { it * MINUTE_MS },
             speech = speech,
-            sleepEnding = config.sleepEnding,
+            sleepEnding = sleepEnding,
+            guide = when {
+                !spoken -> SilenceGuide.NONE
+                config.bodyScan -> SilenceGuide.BODY_SCAN
+                else -> SilenceGuide.SENTENCES
+            },
         )
-        return SessionPlan(listOf(silence), countdown)
+        val minutesBefore = config.breathBeforeMinutes.coerceIn(0, BREATH_BEFORE_MAX_MINUTES)
+        val breath = before?.takeIf { minutesBefore > 0 }?.let { breathSegment(it.id, it.adjusted(SessionConfig(minutes = minutesBefore)), cues) }
+        return SessionPlan(listOfNotNull(breath, silence), countdown, PlanOrigin.STILLNESS)
     }
 
     /**
@@ -147,6 +165,17 @@ object SessionPlanFactory {
             base.copy(inhaleSeconds = inhale?.toDouble(), exhaleSeconds = exhale?.toDouble(), holdSeconds = hold?.toDouble())
         }
     }
+
+    /** Atem-Segment aus der schon angepassten Übung; [exerciseId] ist die Kennung vor der Anpassung. */
+    private fun breathSegment(exerciseId: String, adjusted: Exercise, cues: CueSettings) = Segment.Breath(
+        exerciseId = exerciseId,
+        name = adjusted.name,
+        family = adjusted.family,
+        timeline = adjusted.buildTimeline(),
+        rounds = adjusted.rounds,
+        activating = adjusted.activating,
+        finishGong = finishGongAudible(cues),
+    )
 
     /** Der Abschluss-Gong der Atemübung klingt in beiden Ton-Modi, nicht bei „Aus“ (wie 2.11). */
     fun finishGongAudible(cues: CueSettings): Boolean = cues.soundMode != SoundMode.OFF

@@ -711,6 +711,7 @@ class SessionEngine(
                     progress = total?.takeIf { it > 0L }?.let { (elapsed.toFloat() / it).coerceIn(0f, 1f) } ?: 0f,
                     muted = _muted.value,
                     soundLoss = soundLoss(),
+                    spoken = r.speechIndex,
                 )
             }
         }

@@ -33,6 +33,8 @@ sealed interface Segment {
      * Stille: Meditation, „Danach in die Stille“, Body-Scan. [durationMs] null = offen (∞), endet nur
      * über `stop`. [speech] ist vorab geplant (Zeiten in aktiver Zeit der Stille); bei ∞ reicht der
      * Plan so weit, wie er soll. [sleepEnding]: ohne End-Gong, die letzten Minuten ohne Intervall-Gong.
+     * [guide]: welche Anleitung [speech] ist, für die Oberfläche („Body-Scan · 7 von 15“); der Kern
+     * spricht nur [speech].
      */
     data class Silence(
         val durationMs: Long?,
@@ -41,11 +43,25 @@ sealed interface Segment {
         val gongEveryMs: Long?,
         val speech: List<SpeechCue>,
         val sleepEnding: Boolean,
+        val guide: SilenceGuide = SilenceGuide.NONE,
     ) : Segment
 }
 
-/** Ein Lauf: Atemübung `[Breath]`, Meditation `[Silence]`, „Danach in die Stille“ und „Vorher atmen“ `[Breath, Silence]`. */
-data class SessionPlan(val segments: List<Segment>, val countdown: Boolean = true)
+/** Anleitung einer Stille: keine, kurze Sätze (Bogen aus Ankommen, Mitte, Ausklang) oder Body-Scan (RN-24). */
+enum class SilenceGuide { NONE, SENTENCES, BODY_SCAN }
+
+/**
+ * Woher ein Plan kommt: [EXERCISE] von einer Atemübung (auch mit Stille danach), [STILLNESS] aus „Stille
+ * einrichten“ bzw. „Lieber nur Stille“ (auch mit „Vorher atmen“). Die Oberfläche richtet danach Pause und
+ * Ende aus (RN-25, RN-5b: „Anpassen“ führt zurück zur Stille); der Kern selbst unterscheidet nicht.
+ */
+enum class PlanOrigin { EXERCISE, STILLNESS }
+
+/**
+ * Ein Lauf: Atemübung `[Breath]`, Meditation `[Silence]`, „Danach in die Stille“ und „Vorher atmen“
+ * `[Breath, Silence]`. [origin] bleibt bei „Nochmal“, „In die Stille“ und „Danach in die Stille“ erhalten.
+ */
+data class SessionPlan(val segments: List<Segment>, val countdown: Boolean = true, val origin: PlanOrigin = PlanOrigin.EXERCISE)
 
 /**
  * Warum ein Lauf mit Ende-Screen endet. Ersetzen ([SessionEngine.start]), Verwerfen und Fehler (Regel 4)
@@ -75,7 +91,8 @@ sealed interface EngineState {
      * Ein Segment läuft. Atmen: [phase] mit [remainingMs] (feste Phase) bzw. [elapsedMs] (offene Phase,
      * [waiting]). Stille: [phase] null, [remainingMs] bis zum Ende (0 bei ∞), [elapsedMs] seit Beginn der
      * Stille. [activeMs] ist die aktive Zeit des ganzen Laufs ohne Pausen. [soundLoss]: warum gerade
-     * nichts klingt (null = Ton frei); Unfreiwilliges geht vor dem Stummschalter.
+     * nichts klingt (null = Ton frei); Unfreiwilliges geht vor dem Stummschalter. [spoken]: so viele
+     * Sätze der laufenden Stille sind gesagt (0 beim Atmen; für [silenceInfoOf]).
      */
     data class Active(
         val plan: SessionPlan,
@@ -90,6 +107,7 @@ sealed interface EngineState {
         val progress: Float,
         val muted: Boolean,
         val soundLoss: SoundLoss? = null,
+        val spoken: Int = 0,
     ) : EngineState {
         val current: Segment get() = plan.segments[segment]
     }

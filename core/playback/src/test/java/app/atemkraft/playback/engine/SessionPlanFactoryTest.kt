@@ -3,11 +3,14 @@ package app.atemkraft.playback.engine
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.IntervalOverrides
+import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.SessionConfig
 import app.atemkraft.domain.SoundMode
+import app.atemkraft.domain.adjusted
 import app.atemkraft.domain.buildTimeline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,7 +21,8 @@ import kotlin.random.Random
 
 /**
  * Plan-Fabrik des Kerns: die Stille nach dem Atmen mit eigener Begleitung (RN-45a, KL-3), die
- * Dauerregel, die aktivierende Reihe und „Lieber nur Stille“ aus der gespeicherten Stille-Wahl.
+ * Dauerregel, die aktivierende Reihe und „Lieber nur Stille“ aus der gespeicherten Stille-Wahl, auch mit
+ * „Vorher atmen“.
  */
 class SessionPlanFactoryTest {
 
@@ -81,7 +85,7 @@ class SessionPlanFactoryTest {
 
     @Test
     fun nurStille_ausDerStilleWahl_mitSprachplan() {
-        val timed = SessionPlanFactory.stillness(busyStillness, Random(7)).segments.single() as Segment.Silence
+        val timed = SessionPlanFactory.stillness(busyStillness, random = Random(7)).segments.single() as Segment.Silence
         assertEquals(20 * 60_000L, timed.durationMs)
         assertFalse(timed.startGong)
         assertEquals(5 * 60_000L, timed.gongEveryMs)
@@ -90,7 +94,7 @@ class SessionPlanFactoryTest {
         assertTrue(timed.speech.all { it.atMs < 20 * 60_000L })
 
         // ∞: offen, die Sätze reichen bis zum Horizont, nicht unendlich weit.
-        val open = SessionPlanFactory.stillness(MeditationConfig(mode = MeditationMode.FREE, speech = true), Random(7)).segments.single() as Segment.Silence
+        val open = SessionPlanFactory.stillness(MeditationConfig(mode = MeditationMode.FREE, speech = true), random = Random(7)).segments.single() as Segment.Silence
         assertNull(open.durationMs)
         assertTrue(open.startGong && open.endGong)
         assertTrue(open.speech.size > 3)
@@ -98,6 +102,36 @@ class SessionPlanFactoryTest {
 
         val silent = SessionPlanFactory.stillness(MeditationConfig(speech = false)).segments.single() as Segment.Silence
         assertTrue(silent.speech.isEmpty())
+    }
+
+    @Test
+    fun stille_vorherAtmen_herkunft_ohneStimmeKeineSaetze_nieEinschlafenBeiOffen() {
+        val resonance = exercise(ExerciseIds.BREATH_BEFORE)
+        val quiet = cues.copy(soundMode = SoundMode.OFF)
+        // „Vorher atmen“: Resonanz-Atmung davor, die Stille bleibt genau die Wahl; ein Plan aus der Stille.
+        val plan = SessionPlanFactory.stillness(busyStillness.copy(breathBeforeMinutes = 3), before = resonance, cues = quiet, random = Random(7))
+        assertEquals(PlanOrigin.STILLNESS, plan.origin)
+        val breath = plan.segments[0] as Segment.Breath
+        assertEquals("Resonanz-Atmung", breath.name)
+        assertEquals(resonance.adjusted(SessionConfig(minutes = 3)).buildTimeline(), breath.timeline)
+        assertFalse(breath.finishGong)
+        val silence = plan.segments[1] as Segment.Silence
+        assertEquals(SessionPlanFactory.stillness(busyStillness, random = Random(7)).segments.single(), silence)
+        assertEquals(SilenceGuide.BODY_SCAN, silence.guide)
+        assertEquals(1, SessionPlanFactory.stillness(busyStillness.copy(breathBeforeMinutes = 3)).segments.size)
+        assertEquals(1, SessionPlanFactory.stillness(busyStillness, before = resonance).segments.size)
+
+        // Ohne Stimme keine Sätze (wie 2.11 beim Start); Bogen aus Sätzen ohne Body-Scan.
+        val mute = SessionPlanFactory.stillness(busyStillness, speechAvailable = false).segments.single() as Segment.Silence
+        assertTrue(mute.speech.isEmpty())
+        assertEquals(SilenceGuide.NONE, mute.guide)
+        assertEquals(SilenceGuide.SENTENCES, (SessionPlanFactory.stillness(busyStillness.copy(bodyScan = false)).segments.single() as Segment.Silence).guide)
+
+        // RN-24: „Zum Einschlafen“ nie bei ∞ offen; eine Atemübung bleibt Herkunft EXERCISE.
+        val open = SessionPlanFactory.stillness(busyStillness.copy(mode = MeditationMode.FREE)).segments.single() as Segment.Silence
+        assertNull(open.durationMs)
+        assertFalse(open.sleepEnding)
+        assertEquals(PlanOrigin.EXERCISE, SessionPlanFactory.breath(resonance, null, cues, silenceAfterByDefault = true, stillness = busyStillness).origin)
     }
 
     private fun exercise(id: String) = BuiltInExercises.all.first { it.id == id }

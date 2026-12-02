@@ -1,10 +1,14 @@
 package app.atemkraft.playback.engine
 
+import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
+import app.atemkraft.data.MeditationCues
 import app.atemkraft.domain.BreathSide
 import app.atemkraft.domain.BreathingFamily
+import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingAnswer
+import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.RuntimePhase
@@ -88,6 +92,73 @@ class SessionEngineTest {
         assertEquals(listOf(GongKind.BREATH_FINISH, GongKind.END), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
         assertEquals(listOf(60_000L, 60_000L), log.entries.map { it.silenceMs })
         assertEquals(listOf(70_000L, 70_000L), log.entries.map { it.durationMs })
+    }
+
+    @Test
+    fun vorherAtmen_einEintragUndEinGong_stilleStehtInDerPause_nochmalBeideSegmente() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        val resonance = BuiltInExercises.all.first { it.id == ExerciseIds.BREATH_BEFORE }
+        val config = MeditationConfig(minutes = 5, gongEveryMin = 3, breathBeforeMinutes = 1)
+        val plan = SessionPlanFactory.stillness(config, before = resonance, cues = CueSettings(soundMode = SoundMode.CUES))
+        val breathMs = (plan.segments[0] as Segment.Breath).timeline.sumOf { (it.duration as PhaseDuration.Fixed).millis }
+        engine.start(plan)
+        advanceTimeBy(3_000 + breathMs + 60_000)
+        engine.pause()
+        // „Wo bin ich?“ in der Stille: nächster Gong bei 3 min; in der Pause steht alles.
+        val expected = SilenceInfo(60_000L, 240_000L, 120_000L, SilenceGuide.NONE, 0, 0, sleepEnding = false, endGong = true, paused = true)
+        assertEquals(expected, silenceInfoOf(engine.state.value))
+        advanceTimeBy(30_000)
+        assertEquals(expected, silenceInfoOf(engine.state.value))
+        engine.resume()
+        advanceTimeBy(240_001)
+
+        // Regel 6: Der Abschluss-Gong ist der Beginn der Stille; Regel 2: ein Eintrag „Resonanz-Atmung → Stille“.
+        assertEquals(listOf(GongKind.BREATH_FINISH, GongKind.INTERVAL, GongKind.END), events.filterIsInstance<EngineEvent.Gong>().map { it.kind })
+        val entry = log.entries.single()
+        assertEquals(ExerciseIds.BREATH_BEFORE, entry.exerciseId)
+        assertEquals("Resonanz-Atmung", entry.exerciseName)
+        assertEquals(300_000L, entry.silenceMs)
+        assertEquals(breathMs + 300_000L, entry.durationMs)
+        assertEquals(Feeling.CALM_SCALE, (engine.state.value as EngineState.Finished).feelingOptions)
+
+        // „Nochmal“ wiederholt den ganzen Plan samt Herkunft.
+        engine.again()
+        assertEquals(plan, (engine.state.value as EngineState.Preparing).plan)
+        assertEquals(PlanOrigin.STILLNESS, engine.lastPlan?.origin)
+        engine.discard()
+    }
+
+    @Test
+    fun stilleStand_alsTabelle() {
+        fun info(silence: Segment.Silence, elapsedMs: Long, spoken: Int = 0) = silenceInfoOf(active(SessionPlan(listOf(silence))).copy(elapsedMs = elapsedMs, spoken = spoken))
+        val min = 60_000L
+        val every10 = silence(20 * min).copy(gongEveryMs = 10 * min)
+        // RN-25: „12:48 verbleibend · nächster Gong in 2:48“; kein Intervall-Gong auf dem Ende.
+        assertEquals(12 * min + 48_000, info(every10, 7 * min + 12_000)?.remainingMs)
+        assertEquals(2 * min + 48_000, info(every10, 7 * min + 12_000)?.nextGongInMs)
+        assertNull(info(every10, 12 * min)?.nextGongInMs)
+        assertNull(info(silence(20 * min), 0L)?.nextGongInMs)
+        // „Zum Einschlafen“: die letzten 2 min ohne Gong, kein End-Gong.
+        val sleep = silence(10 * min, sleepEnding = true).copy(gongEveryMs = 2 * min)
+        assertEquals(30_000L, info(sleep, 5 * min + 30_000)?.nextGongInMs)
+        assertNull(info(sleep, 6 * min)?.nextGongInMs)
+        assertFalse(info(sleep, 0L)!!.endGong)
+        // ∞: kein Rest, die Gongs laufen weiter.
+        val open = silence(null).copy(gongEveryMs = 5 * min)
+        assertNull(info(open, 61 * min)?.remainingMs)
+        assertEquals(4 * min, info(open, 61 * min)?.nextGongInMs)
+
+        // Body-Scan zählt nur die Stellen des Körpers, nicht den Ausklang; Sätze zählen alle.
+        val scan = MeditationCues.bodyScan.take(3).mapIndexed { i, t -> SpeechCue(i * min, t) } + SpeechCue(9 * min, MeditationCues.closing)
+        val scanInfo = info(silence(10 * min, speech = scan).copy(guide = SilenceGuide.BODY_SCAN), 9 * min, spoken = 4)!!
+        assertEquals(3 to 3, scanInfo.spoken to scanInfo.speechCount)
+        val sentences = info(silence(10 * min, speech = scan).copy(guide = SilenceGuide.SENTENCES), 2 * min, spoken = 2)!!
+        assertEquals(2 to 4, sentences.spoken to sentences.speechCount)
+
+        // Nur in der Stille.
+        assertNull(silenceInfoOf(active(SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000)))))))
+        assertNull(silenceInfoOf(EngineState.Idle))
     }
 
     @Test

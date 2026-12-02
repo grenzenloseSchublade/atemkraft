@@ -30,6 +30,15 @@ class PhaseVoice(context: Context, voiceModelManager: VoiceModelManager, private
     /** Spricht überhaupt eine Stimme? Ohne Stimme bleibt es beim Wechselton. */
     val available: Boolean get() = piper.available.value || system.available.value
 
+    /**
+     * Wie [available], beobachtbar: Spricht eine Stimme (installierte neuronale Stimme oder Sprachausgabe
+     * des Geräts)? Die Sprachausgabe meldet sich erst nach [checkSpeech] bzw. [prepare].
+     */
+    val availability: Flow<Boolean> = combine(piper.available, system.available) { p, s -> p || s }
+
+    /** Sprachausgabe des Geräts anbinden, damit [availability] stimmt – ohne ein Sprachmodell zu laden (wie 2.11). */
+    fun checkSpeech() = system.ensureInit()
+
     /** Die gewählte Stimme ist installiert, ihr Modell lädt aber noch (nach [prepare]); bis dahin führt der Ton. */
     val loading: Boolean get() = piper.available.value && !piper.loaded.value
 

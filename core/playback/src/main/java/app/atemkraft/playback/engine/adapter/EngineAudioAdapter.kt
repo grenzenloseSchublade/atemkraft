@@ -100,6 +100,16 @@ class EngineAudioAdapter(
 
     private val cues: StateFlow<CueSettings> = settings.stateIn(scope, SharingStarted.Eagerly, CueSettings())
 
+    /**
+     * Spricht eine Stimme (installierte Stimme oder Sprachausgabe des Geräts)? Nur lesend, für „Stille
+     * einrichten“ und die Plan-Fabrik (ohne Stimme keine Sätze, wie 2.11); [checkSpeech] bindet die
+     * Sprachausgabe an.
+     */
+    val speechAvailable: StateFlow<Boolean> = voice.availability.stateIn(scope, SharingStarted.Eagerly, false)
+
+    /** Sprachausgabe des Geräts anbinden, ohne ein Sprachmodell zu laden (idempotent). */
+    fun checkSpeech() = voice.checkSpeech()
+
     private val _notice = MutableStateFlow<SoundLossNotice?>(null)
 
     /** Tonverlust, den die Person spüren soll; null = nichts fehlt. */

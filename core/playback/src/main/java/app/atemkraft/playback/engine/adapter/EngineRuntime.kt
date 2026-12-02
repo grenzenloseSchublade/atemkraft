@@ -61,6 +61,12 @@ class EngineRuntime(
     /** Die Stimme der Phasen lädt noch; bis dahin führt der Ton (RN-43 #3). */
     val voiceLoading: StateFlow<Boolean> get() = audio.voiceLoading
 
+    /** Spricht eine Stimme (installierte Stimme oder Sprachausgabe des Geräts)? Erst nach [checkSpeech] verlässlich. */
+    val speechAvailable: StateFlow<Boolean> get() = audio.speechAvailable
+
+    /** Sprachausgabe des Geräts anbinden (für [speechAvailable]), ohne ein Sprachmodell zu laden. */
+    fun checkSpeech() = audio.checkSpeech()
+
     /** Ein Satz mit der Stimme des Plans („Wo bin ich?“), wenn sie geladen ist und nichts den Ton nimmt; false = nicht gesprochen. */
     fun say(text: String): Boolean = audio.say(text)
 
