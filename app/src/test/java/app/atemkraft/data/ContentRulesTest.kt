@@ -274,7 +274,39 @@ class ContentRulesTest {
             RaumContent.moods.flatMap { listOf(Text("raum.${it.mood}.word", it.word), Text("raum.${it.mood}.sentence", it.sentence)) }
     }
 
-    private val contentTexts get() = exerciseTexts + atemlehreTexts + pranayamaTexts + glossaryTexts + situationTexts + raumTexts
+    /**
+     * Atem-Atlas v3 (RN-8 bis RN-10): je Zone Name, Kurzsatz, Spüren, Mechanik, Studiensätze, Lehre mit Textstelle und
+     * Vorsicht; dazu die Energetik (Hinweis, Kanäle, Abschnitte).
+     */
+    private val atlasTexts: List<Text> by lazy {
+        buildList {
+            Atlas.zones.forEach { z ->
+                val k = "atlas.${z.region}"
+                add(Text("$k.title", z.title))
+                add(Text("$k.short", z.short))
+                add(Text("$k.feel", z.feel))
+                add(Text("$k.mechanics", z.mechanics))
+                z.studies.forEachIndexed { i, study -> add(Text("$k.studies[$i]", study.text)) }
+                add(Text("$k.lore", z.lore))
+                add(Text("$k.loreSource", z.loreSource))
+                z.caution?.let { add(Text("$k.caution", it)) }
+            }
+            add(Text("atlas.loreNote", Atlas.loreNote))
+            Atlas.channels.forEach { c ->
+                add(Text("atlas.channel.${c.id}.name", c.name))
+                add(Text("atlas.channel.${c.id}.place", c.place))
+                add(Text("atlas.channel.${c.id}.text", c.text))
+                add(Text("atlas.channel.${c.id}.source", c.source))
+            }
+            Atlas.loreSections.forEachIndexed { i, section ->
+                add(Text("atlas.loreSections[$i].title", section.title))
+                add(Text("atlas.loreSections[$i].text", section.text))
+                add(Text("atlas.loreSections[$i].source", section.source))
+            }
+        }
+    }
+
+    private val contentTexts get() = exerciseTexts + atemlehreTexts + pranayamaTexts + glossaryTexts + situationTexts + raumTexts + atlasTexts
     private val allTexts get() = contentTexts + strings
 
     // ---- Funde --------------------------------------------------------------------------
@@ -344,7 +376,7 @@ class ContentRulesTest {
             "pranayama.topicsTeaser" to Pranayama.topicsTeaser,
             "pranayama.techniquesTeaser" to Pranayama.techniquesTeaser,
             "pranayama.sourcesTeaser" to Pranayama.sourcesTeaser,
-        )
+        ) + Atlas.zones.map { "atlas.${it.region}.short" to it.short }
         val claim = Regex("""\b(wirkt|bewirkt|hilft gegen)\b""", RegexOption.IGNORE_CASE)
         val loreTeaser = (lore + patterns).flatMap { (key, teaser, detail) ->
             val repeats = detail.startsWith(teaser.trimEnd('.').take(40))
@@ -422,7 +454,46 @@ class ContentRulesTest {
         }
         val broken = toExercises.filter { (_, id) -> id !in exerciseIds }.map { (from, id) -> "$from → Übung „$id“" } +
             toPatterns.filter { (_, id) -> id !in patternIds }.map { (from, id) -> "$from → Atemlehre-Karte „$id“" }
-        assertNone("cross-references", broken.distinct())
+        assertNone("cross-references", broken.distinct() + atlasProblems(exerciseIds, patternIds))
+    }
+
+    /**
+     * Atem-Atlas und Wissen (Neubau v3.0, vision Regel 5): Übungen der Zonen, der Energetik, der Begriffe und des
+     * Zeitstrahls gibt es; jeder Begriff mit Verweis steht im Glossar; jeder Sprung des Zeitstrahls ist ein Abschnitt der
+     * Yoga-Lehre; jede Studie hat eine Quelle aus [Refs]; jede Aussage der Lehre hat eine Textstelle; nirgends „wirkt“
+     * („setzt hier an“, nie „wirkt hier“).
+     */
+    private fun atlasProblems(exerciseIds: Set<String>, patternIds: Set<String>): List<String> {
+        val knownRefs = refs.values.toSet()
+        val termNames = Glossary.all.map { it.name }.toSet()
+        val toExercises = Atlas.zones.flatMap { z -> z.exerciseIds.map { "atlas.${z.region}" to it } } +
+            ("atlas.energetics" to Atlas.ENERGETICS_EXERCISE_ID) +
+            TermLinks.all.mapNotNull { (name, link) -> link.exerciseId?.let { "termLinks.$name" to it } } +
+            LearnContent.history.mapNotNull { p -> p.exerciseId?.let { "history.${p.era}" to it } }
+        val lore = Atlas.zones.map { "atlas.${it.region}.loreSource" to it.loreSource } +
+            Atlas.channels.map { "atlas.channel.${it.id}.source" to it.source } +
+            Atlas.loreSections.mapIndexed { i, section -> "atlas.loreSections[$i].source" to section.source }
+        val wirkt = Regex("""\bwirk(t|en)\b""", RegexOption.IGNORE_CASE)
+        return toExercises.filter { (_, id) -> id !in exerciseIds }.map { (from, id) -> "$from → Übung „$id“" } +
+            TermLinks.all.keys.filter { it !in termNames }.map { "termLinks → Begriff „$it“ fehlt im Glossar" } +
+            LearnContent.history.mapNotNull { p ->
+                p.loreAnchor?.takeIf { it !in YogaLehre.anchors }?.let { "history.${p.era} → Abschnitt „$it“ der Yoga-Lehre" }
+            } +
+            LearnContent.history.filter { it.exerciseId == null && it.loreAnchor == null }.map { "history.${it.era}: führt nirgends hin" } +
+            YogaLehre.anchors.filter { it in patternIds }.map { "YogaLehre.anchors: „$it“ ist auch eine Muster-Karte" } +
+            Atlas.zones.flatMap { z ->
+                z.studies.flatMapIndexed { i, study ->
+                    listOfNotNull(
+                        "atlas.${z.region}.studies[$i]: ohne Quelle".takeIf { study.refs.isEmpty() },
+                        "atlas.${z.region}.studies[$i]: Quelle nicht in Refs".takeIf { study.refs.any { it !in knownRefs } },
+                    )
+                } + listOfNotNull(
+                    "atlas.${z.region}: ohne Studie".takeIf { z.studies.isEmpty() },
+                    "atlas.${z.region}: Vorsicht ohne Quelle".takeIf { z.caution != null && z.cautionRefs.isEmpty() },
+                )
+            } +
+            lore.filter { (_, source) -> source.isBlank() }.map { (key, _) -> "$key: Lehre ohne Textstelle" } +
+            atlasTexts.mapNotNull { t -> wirkt.find(t.value)?.let { "${t.id}: „${it.value}“ – im Atlas „setzt hier an“" } }
     }
 
     // ---- SEC-LEGAL-01: Heilversprechen -------------------------------------------------------

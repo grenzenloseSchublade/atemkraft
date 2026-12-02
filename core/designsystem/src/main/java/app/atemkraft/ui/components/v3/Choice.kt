@@ -33,7 +33,9 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import app.atemkraft.core.designsystem.R
+import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.ChoiceSelection
@@ -228,6 +230,68 @@ internal fun ChoicePill(
     ) {
         val style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
         Text(annotated ?: AnnotatedString(text), style = style, color = color, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Umschalter aus zwei Teilen (Tafel `.kor-schicht`, RN-8/RN-10: „Anatomie | Energetik ◇“): eine Pille mit Rand
+ * [AtemColors.Edge] 1,5 dp, die Teile gleich breit und mindestens 48 dp hoch, `labelLarge` (immer fett, Auswahl wechselt
+ * nie das Gewicht, TYPO-01). Gewählt: Fläche [AtemColors.Surface2] und Wort [AtemColors.Text], sonst nur das Wort in
+ * [AtemColors.Text2]. Ein Teil der Lehre ([lore]) trägt hinter dem Wort die offene Raute und, gewählt, die Lehre-Fläche
+ * ([AtemColors.Lore] mit [AtemAlpha.LoreLayer]) mit dem Wort in Lore – nie eine Farbe der Studienlage. Passt ein Wort
+ * nicht in seine Hälfte (große Schrift), stehen die Teile untereinander ([EvenRow]); kein Wort bricht.
+ *
+ * TalkBack: Gruppe [groupName] (null, wenn eine Überschrift sie nennt), jeder Teil ein Tab mit Zustand „ausgewählt“; der
+ * Lehre-Teil heißt „Energetik, Lehre, nicht untersucht“, damit die Raute nicht nur gesehen wird.
+ */
+@Composable
+fun <T> SegmentedChoice(
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+    groupName: String? = null,
+    lore: (T) -> Boolean = { false },
+) {
+    EvenRow(
+        modifier = modifier
+            .border(AtemDimens.BorderControl, AtemColors.Edge, MaterialTheme.shapes.extraLarge)
+            .padding(AtemDimens.BorderControl)
+            .selectableGroup()
+            .then(if (groupName != null) Modifier.semantics { contentDescription = groupName } else Modifier),
+        gap = 0.dp,
+    ) {
+        options.forEach { option ->
+            val on = option == selected
+            val isLore = lore(option)
+            val word = label(option)
+            val spoken = if (isLore) stringResource(R.string.v3_lore_spoken, word) else null
+            val container = when {
+                !on -> Color.Transparent
+                isLore -> AtemColors.Lore.copy(alpha = AtemAlpha.LoreLayer)
+                else -> AtemColors.Surface2
+            }
+            val color = when {
+                !on -> AtemColors.Text2
+                isLore -> AtemColors.Lore
+                else -> AtemColors.Text
+            }
+            Row(
+                modifier = Modifier
+                    .heightIn(min = AtemDimens.MinTouchTarget)
+                    .clip(CircleShape)
+                    .background(container)
+                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(option) })
+                    .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
+                    .padding(horizontal = AtemDimens.ChoiceCompactPaddingH),
+                horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(word, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center)
+                if (isLore) LoreDiamond(Modifier.size(AtemDimens.EvidenceDot * DIAMOND_BOX))
+            }
+        }
     }
 }
 

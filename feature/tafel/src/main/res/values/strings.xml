@@ -108,13 +108,6 @@
     <string name="tafel_value_seconds">%1$d s</string>
 
     <!-- Blatt Studienlage (RN-48) und Begriff (RN-37). -->
-    <string name="tafel_evidence_title">Studienlage: %1$s</string>
-    <string name="tafel_evidence_intro">Jede Übung trägt ein Etikett. Es sagt, wie sicher das Wissen ist, nicht wie stark eine Übung wirkt.</string>
-    <string name="tafel_evidence_well">Eine Auswertung vieler Studien oder mehrere unabhängige Studien zeigen dasselbe.</string>
-    <string name="tafel_evidence_studied">Es gibt Studien, aber wenige, kleine oder nur mit bestimmten Gruppen.</string>
-    <string name="tafel_evidence_little">Die Wirkweise ist plausibel, direkte Studien fehlen weitgehend.</string>
-    <string name="tafel_evidence_this">Diese Übung.</string>
-    <string name="tafel_evidence_sources">Quellen dieser Übung</string>
     <string name="tafel_terms_all">Alle Begriffe ›</string>
 
     <!-- Muster-Tafel (RN-31): Kopf mit ◉, ✎ und Löschen (zweistufig), Fassungen, Muster des Tages (vorbereitet, E-7). -->

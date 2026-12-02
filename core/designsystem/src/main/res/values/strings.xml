@@ -16,6 +16,15 @@
     <string name="v3_evidence_well">gut belegt</string>
     <string name="v3_evidence_studied">in Studien geprüft</string>
     <string name="v3_evidence_little">kaum untersucht</string>
+    <string name="v3_evidence_sheet_title">Studienlage: %1$s</string>
+    <string name="v3_evidence_sheet_title_all">Studienlage</string>
+    <string name="v3_evidence_sheet_intro">Jede Übung trägt ein Etikett. Es sagt, wie sicher das Wissen ist, nicht wie stark eine Übung wirkt.</string>
+    <string name="v3_evidence_sheet_well">Eine Auswertung vieler Studien oder mehrere unabhängige Studien zeigen dasselbe.</string>
+    <string name="v3_evidence_sheet_studied">Es gibt Studien, aber wenige, kleine oder nur mit bestimmten Gruppen.</string>
+    <string name="v3_evidence_sheet_little">Die Wirkweise ist plausibel, direkte Studien fehlen weitgehend.</string>
+    <string name="v3_evidence_sheet_this">Diese Übung.</string>
+    <string name="v3_evidence_sheet_sources">Quellen dieser Übung</string>
+    <string name="v3_lore_spoken">%1$s, Lehre, nicht untersucht</string>
     <!-- Dauer (RN-23): Zahl, ± mit Ziel im Namen, Lineal, „∞ offen“. -->
     <plurals name="v3_minutes_unit">
         <item quantity="one">Minute</item>

@@ -69,7 +69,7 @@ Eigene Muster (`muster-<id>`, aus dem Editor oder gespeichert aus dem Muster des
 | Studienlage (RN-48) | „Studienlage: in Studien geprüft“, „Jede Übung trägt ein Etikett. Es sagt, wie sicher das Wissen ist, nicht wie stark eine Übung wirkt.“, drei Stufen mit Marke und Satz, „Diese Übung.“ an ihrer Stufe, „Quellen dieser Übung“ (je Zeile eine Kurzform), „Alle Begriffe ›“ |
 | Begriff (RN-37) | Titel das kurze Wort, darunter der ganze Name (wenn länger), die Erklärung aus `Glossary`, „Alle Begriffe ›“ |
 
-Beide über `AtemSheet` (`paneTitle`, ✕ und Griff); „Alle Begriffe ›“ schließt erst (`closeThen`) und öffnet dann die Seite „Begriffe“ von 2.11 im alten Look (Übergang bis Scheibe 6). Der offene Schlüssel ist Seitenzustand (`rememberSaveable`), nichts wird gespeichert.
+Beide über `AtemSheet` (`paneTitle`, ✕ und Griff); das Blatt Studienlage ist seit Scheibe 6 (P1) der Baustein `EvidenceLevelsSheet` aus dem Designsystem, den auch Wissen nutzt; „Alle Begriffe ›“ schließt erst (`closeThen`) und öffnet dann die Seite „Begriffe“ von 2.11 im alten Look (Übergang bis Scheibe 6). Der offene Schlüssel ist Seitenzustand (`rememberSaveable`), nichts wird gespeichert.
 
 ## Anpassen (RN-16)
 

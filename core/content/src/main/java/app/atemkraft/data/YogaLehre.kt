@@ -33,4 +33,22 @@ object YogaLehre {
 
     /** Studien beider Seiten, ohne Doppelte. */
     val studyRefs: List<Reference> = (Pranayama.studyRefs + Atemlehre.studyRefs).distinct()
+
+    // ---- Sprungziele der Yoga-Lehre v3 (RN-38) ----
+
+    const val PHASES = "phasen"
+    const val VAYUS = "vayus"
+    const val RULES = "regeln"
+    const val BASICS = "grundlagen"
+    const val TECHNIQUES = "techniken"
+    const val PATTERNS = "muster"
+    const val INFLUENCES = "einfluesse"
+    const val SOURCES = "quellen"
+    const val HISTORY = "zeit"
+
+    /**
+     * Die Abschnitte der Seite in ihrer Reihenfolge (RN-38), als Kennung für einen Sprung (`LehreRoute(focus)`, Zeitstrahl
+     * [HistoryPoint.loreAnchor]). Eine Muster-Kennung ([Atemlehre.patterns]) springt zur Karte im Abschnitt [PATTERNS].
+     */
+    val anchors = listOf(PHASES, VAYUS, RULES, BASICS, TECHNIQUES, PATTERNS, INFLUENCES, SOURCES, HISTORY)
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import app.atemkraft.data.Atemlehre
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.fourWeeks
 import app.atemkraft.data.recentDays
@@ -24,6 +25,7 @@ import app.atemkraft.data.recentSummary
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.domain.Feeling
+import app.atemkraft.domain.LoreIds
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SessionConfig
 import app.atemkraft.domain.SessionLogEntry
@@ -73,6 +75,7 @@ import app.atemkraft.ui.components.v3.RhythmLine
 import app.atemkraft.ui.components.v3.SearchPill
 import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.SectionLabel
+import app.atemkraft.ui.components.v3.SegmentedChoice
 import app.atemkraft.ui.components.v3.StillnessLine
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.ToggleChipRow
@@ -138,6 +141,17 @@ internal fun V3BausteineScene() {
                 centered = true,
                 modifier = Modifier.fillMaxWidth().padding(AtemDimens.ScreenPadding),
             )
+            // Schicht der Körperfigur (RN-8 `.kor-schicht`): einmal Anatomie gewählt, einmal Energetik (Lehre-Fläche).
+            listOf("Anatomie", "Energetik").forEach { chosen ->
+                SegmentedChoice(
+                    options = listOf("Anatomie", "Energetik"),
+                    selected = chosen,
+                    onSelect = {},
+                    label = { it },
+                    lore = { it == "Energetik" },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall),
+                )
+            }
             Band {
                 BandHeader("Feueratmung (Kapalabhati)", actions = { TutMirGutToggle(marked = false, onMarkedChange = {}) })
                 Text(
@@ -154,6 +168,9 @@ internal fun V3BausteineScene() {
                 leading = { RhythmLine(checkNotNull(resonance.breathRhythm())) },
             )
             BandRow(title = "Box-Atmung", onClick = {}, leading = { RhythmLine(checkNotNull(box.breathRhythm())) })
+            // Muster-Karten der Yoga-Lehre als Rhythmuskurve (RN-38): Stufen beim Einatmen, Stöße mit passivem Einatmen.
+            BandRow(title = "Viloma I", meta = "Einatmen in drei Stufen", onClick = {}, leading = { RhythmLine(Atemlehre.patterns.first { it.id == LoreIds.VILOMA_EIN }.breathRhythm()) })
+            BandRow(title = "Kapalabhati", meta = "Stoß aus, passiv ein", onClick = {}, leading = { RhythmLine(Atemlehre.patterns.first { it.id == LoreIds.KAPALABHATI }.breathRhythm()) })
             BandRow(title = "Stille · 20 min", meta = "Gong alle 10 min · Body-Scan", onClick = {}, leading = { StillnessLine() })
             Band(filled = true) {
                 GuidanceStatusRow(

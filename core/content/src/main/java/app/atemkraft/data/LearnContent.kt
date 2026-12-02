@@ -11,12 +11,18 @@ data class BodyTopic(val id: String, val title: String, val text: String, val ex
  * Ein Punkt im Zeitstrahl „Woher das Atmen kommt“: [era] mit „etwa“, wo die Forschung streitet,
  * [title] als ein Satzteil, [source] belegt Zeit und Aussage. Jeder Punkt führt weiter: zu einer
  * Übung ([exerciseId]) oder, ohne Übung, in die Yoga-Lehre.
+ *
+ * Für die Yoga-Lehre v3 (RN-38, liest 2.11 nicht): [research] – der Punkt ist Forschung (Marke der Studienlage der Übung)
+ * statt Lehre (Raute); [loreAnchor] – ein Abschnitt der Yoga-Lehre ([YogaLehre.anchors]), zu dem der Punkt ohne Übung
+ * springt. Die Vorgaben lassen das Verhalten von 2.11 unverändert.
  */
 data class HistoryPoint(
     val era: String,
     val title: String,
     val source: String,
     val exerciseId: String? = null,
+    val research: Boolean = false,
+    val loreAnchor: String? = null,
 )
 
 /**
@@ -75,11 +81,13 @@ object LearnContent {
             era = "etwa 7.–6. Jh. v. Chr.",
             title = "Upaniṣaden: der Atem als *prāṇa*, noch keine Übung",
             source = "Chāndogya-Upaniṣad 5,1; Praśna-Upaniṣad 3",
+            loreAnchor = YogaLehre.VAYUS,
         ),
         HistoryPoint(
             era = "etwa 4.–5. Jh. n. Chr.",
             title = "Patañjali: *prāṇāyāma* als viertes von acht Gliedern",
             source = "Yoga-Sutra 2,29; 2,49–2,53; Datierung nach Maas 2013",
+            loreAnchor = YogaLehre.PHASES,
         ),
         HistoryPoint(
             era = "um 1450",
@@ -92,12 +100,14 @@ object LearnContent {
             title = "Buteyko: weniger atmen",
             source = "Cochrane Review 2020",
             exerciseId = "buteyko",
+            research = true,
         ),
         HistoryPoint(
             era = "2002",
             title = "Resonanz: sechs Atemzüge pro Minute aus dem Labor",
             source = "Vaschillo 2002; Lehrer & Gevirtz 2014",
             exerciseId = "resonanz",
+            research = true,
         ),
     )
 }

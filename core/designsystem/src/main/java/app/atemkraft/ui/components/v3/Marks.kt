@@ -154,15 +154,24 @@ fun LoreMark(
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.size(AtemDimens.EvidenceDot * DIAMOND_BOX, line), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(AtemDimens.EvidenceDot)) {
-                val stroke = AtemDimens.BorderControl.toPx()
-                rotate(DIAMOND_TURN) {
-                    drawRect(AtemColors.Lore, topLeft = Offset(stroke / 2, stroke / 2), size = Size(size.width - stroke, size.height - stroke), style = Stroke(stroke))
-                }
+        LoreDiamond(Modifier.size(AtemDimens.EvidenceDot * DIAMOND_BOX, line))
+        Text(text, style = style, color = AtemColors.Lore)
+    }
+}
+
+/**
+ * Die offene Raute der Lehre (9 dp, Rand 1,5 in [AtemColors.Lore]) mittig in [modifier] – gemeinsam für [LoreMark] und den
+ * Lehre-Teil von [SegmentedChoice]. Rein zeichnend.
+ */
+@Composable
+internal fun LoreDiamond(modifier: Modifier = Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(AtemDimens.EvidenceDot)) {
+            val stroke = AtemDimens.BorderControl.toPx()
+            rotate(DIAMOND_TURN) {
+                drawRect(AtemColors.Lore, topLeft = Offset(stroke / 2, stroke / 2), size = Size(size.width - stroke, size.height - stroke), style = Stroke(stroke))
             }
         }
-        Text(text, style = style, color = AtemColors.Lore)
     }
 }
 
@@ -207,7 +216,7 @@ private fun RuledColumn(color: Color, modifier: Modifier = Modifier, content: @C
 
 // Die Raute ist ein um 45° gedrehtes Quadrat; ihr Kasten ist so breit wie die Diagonale (Tafel: Rand 2 dp um 9 dp).
 private const val DIAMOND_TURN = 45f
-private const val DIAMOND_BOX = 1.45f
+internal const val DIAMOND_BOX = 1.45f
 
 /**
  * Rhythmuskurve (Tafel `svg.rn-rk`): statt der Atemfigur in Listen ein Atemzug aus den echten Werten

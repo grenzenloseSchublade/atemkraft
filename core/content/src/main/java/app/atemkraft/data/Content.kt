@@ -34,6 +34,12 @@ object Content {
     /** Begriffe mit Erklärung. */
     val glossary: Glossary get() = Glossary
 
+    /** Wohin ein Begriff weiterführt (Übung, Körperfigur). */
+    val termLinks: TermLinks get() = TermLinks
+
+    /** Atem-Atlas: Zonen der Körperfigur mit Anatomie, Studienlage und Lehre, dazu die Energetik. */
+    val atlas: Atlas get() = Atlas
+
     /** Literatur und Quellen. */
     val refs: Refs get() = Refs
 

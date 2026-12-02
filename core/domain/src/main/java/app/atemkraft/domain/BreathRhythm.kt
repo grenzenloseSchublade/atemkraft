@@ -1,5 +1,7 @@
 package app.atemkraft.domain
 
+import kotlin.math.roundToLong
+
 /**
  * Ein Abschnitt der Rhythmuskurve: Phase [type] (Name [label] wie in der Session, sonst nach Typ),
  * [millis] lang, Füllstand der Lunge von [level] `from` bis `to` (0 = leer, 1 = voll).
@@ -124,6 +126,55 @@ fun FreePattern.breathRhythm(): BreathRhythm {
 }
 
 private const val MILLIS_PER_SECOND = 1000L
+
+/**
+ * Rhythmusbild einer Muster-Karte der Atemlehre ([LorePattern.rhythm]) als Atemzug für die graue
+ * Rhythmuskurve der Yoga-Lehre v3 (RN-38, `RhythmLine`; KOMP-04: in Listen keine Atemfigur). Ein Atemzug
+ * steigt von leer bis voll und fällt wieder; Stufen (Viloma) teilen den Weg nach ihren Sekunden, Halten
+ * steht waagrecht auf seiner Höhe. Beginnt die Karte mit dem Ausatmen (Kapalabhati: Stoß, dann passives
+ * Einatmen), beginnt der Zug voll. Passives Einatmen zählt wie Einatmen; das Bild bleibt eine Linie.
+ */
+fun LorePattern.breathRhythm(): BreathRhythm {
+    val steps = mutableListOf<BreathStep>()
+    var level = if (rhythm.firstOrNull { it.moves() }?.type == PhaseType.EXHALE) 1f else 0f
+    var i = 0
+    while (i < rhythm.size) {
+        val first = rhythm[i]
+        if (!first.moves()) {
+            steps += BreathStep(first.type, null, first.millis(), BreathLevel.at(level))
+            i++
+            continue
+        }
+        // Ein Weg nach oben oder unten: Schritte derselben Richtung, Halten dazwischen, bis die Richtung wechselt.
+        val rising = first.rising()
+        var end = i
+        while (end < rhythm.size && (!rhythm[end].moves() || rhythm[end].rising() == rising)) end++
+        val run = rhythm.subList(i, end)
+        val total = run.filter { it.moves() }.sumOf { it.seconds }
+        val start = level
+        var done = 0.0
+        run.forEach { step ->
+            if (!step.moves()) {
+                steps += BreathStep(step.type, null, step.millis(), BreathLevel.at(level))
+            } else {
+                done += step.seconds
+                val share = (done / total).toFloat()
+                val next = (if (rising) start + (1f - start) * share else start * (1f - share)).coerceIn(0f, 1f)
+                steps += BreathStep(step.type, null, step.millis(), BreathLevel(level, next))
+                level = next
+            }
+        }
+        i = end
+    }
+    return BreathRhythm(steps)
+}
+
+/** Ein- oder Ausatmen (bewegt die Lunge); Halten und freies Atmen nicht. */
+private fun RhythmStep.moves() = type == PhaseType.INHALE || type == PhaseType.INHALE_TOP_UP || type == PhaseType.EXHALE
+
+private fun RhythmStep.rising() = type != PhaseType.EXHALE
+
+private fun RhythmStep.millis(): Long = (seconds * MILLIS_PER_SECOND).roundToLong()
 
 /** Kürzeste Phase, die die Kurve zeigt (1 s). */
 private const val MIN_STEP_MILLIS = 1000L
