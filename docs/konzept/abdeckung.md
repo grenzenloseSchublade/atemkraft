@@ -9,6 +9,15 @@ gelöschten Code unmittelbar: Nr. 5 (Seite „Programme & Gewohnheiten“, mit `
 „Alle Übungen“, F11 bleibt offen) und Nr. 47a („Zurücksetzen“ im Editor, mit dem Editor von 2.11 gelöscht, F16 bleibt
 offen). Atemlehre und Pranayama (Nr. 6) bleiben als Code geparkt, bis der Eigentümer über sie entscheidet (Q1, F11).
 
+**Nachtrag 2026-12-02 (gebaut in 3.0, nach den Prüfbefunden zu P5-8):** Die Spalten „Ort in v3“ und „Bemerkung“ zeigen die
+Tafeln und Vorschläge, nicht in jeder Zeile den Build. Wo beides auseinandergeht, gilt für 3.0:
+Nr. 91 „Von vorne“: gebaut wie 2.11, als leiser Link in der Pause von Atmen und Stille (F7/E-6 offen; der Vorschlag
+„entfällt“ ist nicht umgesetzt, damit nichts still wegfällt). Nr. 167: Zeitwähler im Raster von 15 min wie 2.11, nicht
+mit freien Minuten (R-3 offen, [v3-einstellungen.md](../spec/v3-einstellungen.md)). Nr. 195 und Nr. 178: Shortcut „Zuletzt“
+und Erinnerung öffnen den Raum mit „Zuletzt“, ohne Countdown (E-4 offen). Nr. 161–164: Sekunden, „Als Nächstes“ und Ring
+ab Werk an wie 2.11 (E-5/F4 offen). Nr. 128: die gewählte Sammlung (`own_collection`) bleibt gespeichert, Meins liest sie
+nicht mehr (Bänder untereinander).
+
 Zweck: Entscheidung 2026-12-01 „v3.0 = alles von heute + Atlas, nichts geht verloren“. Jede Funktion von 2.11 bekommt
 einen Ort in der Richtung „Atemraum“ (DECISIONS.md 2026-11-30, [vision.md](vision.md)). Was wegfallen oder sich ändern
 würde, steht mit Grund da; was der Eigentümer entscheiden muss, ist als Frage F-n markiert und **nicht** vorentschieden.

@@ -121,7 +121,7 @@ darunter mit Mini-Leiste, nicht das Ende der Sitzung (NF2).
 | Sitzungs-Benachrichtigung | Vollbild der laufenden Sitzung; Pause/Weiter und Beenden direkt | 0 | Sperrbildschirm ohne Übungsname (B); Kanal `meditation`, Nr. 2901 eingefroren |
 | Shortcut „Resonanz-Atmung“ | Raum mit Resonanz als Form | 1 | ID `resonance`, Aktion `OPEN_RESONANCE` bleiben ([v3-migration.md](../spec/v3-migration.md)) |
 | Shortcut „Meditation“ | Stille einrichten RN-23 | 1 | ID `meditation`; Beschriftung „Stille“ (NF4) |
-| Shortcut „Zuletzt: <Übung>“ | beginnt wie „Zuletzt“ im Raum: Countdown RN-18, dann Atmen | 0 | ID `last`, dynamisch; Regel aus RN-39 (KL-1). adr-nachtrag §2 nennt noch `TafelRoute` |
+| Shortcut „Zuletzt: <Übung>“ | Vorschlag: beginnt wie „Zuletzt“ im Raum: Countdown RN-18, dann Atmen. **Gebaut in 3.0:** Raum mit „Zuletzt“, ein Tipp (E-4 offen) | 0 | ID `last`, dynamisch; Regel aus RN-39 (KL-1). adr-nachtrag §2 nennt noch `TafelRoute` |
 | Kopfhörertaste, MediaSession | Pause/Weiter ohne Bildschirm | – | wie heute |
 | Deep Links (URL) | **keine** | – | keine `<data>`, kein App-Link (SEC-PLAT-02); Routen nur intern, typsicher (`@Serializable`, CODE-05) |
 | Datei öffnen (Sicherung) | nur aus Sicherung RN-35 per Dateiauswahl des Systems | – | kein `ACTION_VIEW`-Filter |
