@@ -2,6 +2,7 @@ package app.atemkraft.ui.tafel
 
 import androidx.compose.runtime.Immutable
 import app.atemkraft.data.Atemlehre
+import app.atemkraft.data.Atlas
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.Glossary
 import app.atemkraft.data.GlossaryTerm
@@ -10,6 +11,7 @@ import app.atemkraft.data.SeeAlso
 import app.atemkraft.data.Situations
 import app.atemkraft.data.TafelLinks
 import app.atemkraft.data.TechniqueContent
+import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.BreathingFamily
@@ -152,6 +154,14 @@ sealed interface TafelSection {
         override val key: String get() = "lore"
     }
 
+    /**
+     * „Am Körper: <Zone>“ (RN-3, RN-15, RN-49): die Zone des Atlas, in der die Übung ansetzt ([Atlas.regionOf]); führt in
+     * den Körper mit dieser Zone. Nur bei eingebauten Übungen mit Zone.
+     */
+    data class Body(val region: BodyRegion) : TafelSection {
+        override val key: String get() = "body"
+    }
+
     /** Begriffe aus dem Glossar, die in den Texten der Tafel vorkommen, je Begriff einmal ([TafelTerm]). */
     data class Terms(val terms: List<TafelTerm>) : TafelSection {
         override val key: String get() = "terms"
@@ -228,7 +238,8 @@ data class TafelView(
  * nur aus :core:content bzw. dem Mustertext, nichts Neues:
  *
  * - **Übung / Muster:** bei intensiven zuerst alle Hinweise ([TafelSection.Intense]), dann Mechanik, Anleitung,
- *   Hinweise & Sicherheit (nur nicht-intensive), Studienlage, Lehre, Begriffe, Quellen, Siehe auch, Zuletzt geübt.
+ *   Hinweise & Sicherheit (nur nicht-intensive), Studienlage, Lehre, „Am Körper“ (mit Zone im Atlas), Begriffe, Quellen,
+ *   Siehe auch, Zuletzt geübt.
  * - **Gewohnheit:** Satz oben, „So geht’s“, Hinweise, Studienlage, Lehre, Begriffe, Quellen, Siehe auch, Schluss –
  *   ohne Mechanik und ohne Startleiste.
  * - **Gespeichertes Muster (RN-31):** Kicker „Tafel · Eigenes Muster“, Meta „von dir gestaltet · angepasst auf 15 min“,
@@ -292,6 +303,7 @@ fun tafelView(exercise: Exercise, adjustment: ExerciseAdjustment?, last: Session
         val shownTeaser = teaser.takeIf { !(generated && exercise.caution) }
         add(TafelSection.Studies(level, shownTeaser, detail, references.map { it.shortLabel() }.distinct(), noStudies = generated))
         lore?.let { add(TafelSection.Lore(it, it.patternId.takeIf { id -> Atemlehre.pattern(id) != null })) }
+        if (!generated) Atlas.regionOf(exercise.id)?.let { add(TafelSection.Body(it)) }
         if (terms.isNotEmpty()) add(TafelSection.Terms(terms))
         if (references.isNotEmpty()) add(TafelSection.Sources(references))
         if (links != null) add(links)

@@ -27,6 +27,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle)
 | Hinweise & Sicherheit | `cautions` als ruhige Liste (nur nicht-intensive) | `BulletList`; Warnfarbe bleibt den intensiven (RN-47) |
 | Studienlage | Marke rechts, `effect`, Kurzquellen („Nam u. a. 2024 · …“), „Was heißt „in Studien geprüft“?“ → Blatt; `effectDetail` hinter „Mehr dazu“ | Muster ohne Marke (TEXT-07) |
 | Lehre | ◇ „Lehre · nicht untersucht“ als Überschrift, Text mit Linie links in der Lehre-Farbe, `detail` hinter „Mehr dazu“, Quelle, „Mehr in der Yoga-Lehre ›“ | nie in einer Farbe der Studienlage; nur mit `lore` |
+| Am Körper | Band „Am Körper: Nase & Hals“ mit „setzt hier an · Anatomie und Lehre“ und der kleinen Büste (Zone in Glut, ab Schrift 1,5 weg) | nur mit Zone im Atlas (`Atlas.regionOf`, Scheibe 6 P2); öffnet den Körper bei dieser Zone |
 | Begriffe | Pillen aus `Glossary.findIn` über alle Texte der Tafel, je Begriff einmal, kurzes Wort („HRV“) | `LinkChipRow`, Name „Begriff HRV erklären“ → Blatt |
 | Quellen | Kurzform fett, ganzes Zitat, Kennung (DOI, PMID) | Kennungen mit Umbruchstellen nach „/“ und „.“ (Leerzeichen ohne Breite) |
 | Siehe auch | verwandte Übung, „Anlass: Fokus“, Atemform („Mit Halten“) | `TafelLinks.seeAlsoFor`; Gewohnheiten: Anlass und verwandte Gewohnheit, keine Atemform |
@@ -66,10 +67,10 @@ Eigene Muster (`muster-<id>`, aus dem Editor oder gespeichert aus dem Muster des
 
 | Blatt | Inhalt |
 |---|---|
-| Studienlage (RN-48) | „Studienlage: in Studien geprüft“, „Jede Übung trägt ein Etikett. Es sagt, wie sicher das Wissen ist, nicht wie stark eine Übung wirkt.“, drei Stufen mit Marke und Satz, „Diese Übung.“ an ihrer Stufe, „Quellen dieser Übung“ (je Zeile eine Kurzform), „Alle Begriffe ›“ |
+| Studienlage (RN-48) | „Studienlage: in Studien geprüft“, „Jede Übung trägt ein Etikett. Es sagt, wie sicher das Wissen ist, nicht wie stark eine Übung wirkt.“, drei Stufen mit Marke und Satz, „Diese Übung.“ an ihrer Stufe, „Quellen dieser Übung“ (je Zeile eine Kurzform), „Wie sicher ist das Wissen? ›“ (seit Scheibe 6 P2) |
 | Begriff (RN-37) | Titel das kurze Wort, darunter der ganze Name (wenn länger), die Erklärung aus `Glossary`, „Alle Begriffe ›“ |
 
-Beide über `AtemSheet` (`paneTitle`, ✕ und Griff); das Blatt Studienlage ist seit Scheibe 6 (P1) der Baustein `EvidenceLevelsSheet` aus dem Designsystem, den auch Wissen nutzt; „Alle Begriffe ›“ schließt erst (`closeThen`) und öffnet dann die Seite „Begriffe“ von 2.11 im alten Look (Übergang bis Scheibe 6). Der offene Schlüssel ist Seitenzustand (`rememberSaveable`), nichts wird gespeichert.
+Beide über `AtemSheet` (`paneTitle`, ✕ und Griff); das Blatt Studienlage ist seit Scheibe 6 (P1) der Baustein `EvidenceLevelsSheet` aus dem Designsystem, den auch Wissen nutzt; Links schließen erst (`closeThen`): „Wie sicher ist das Wissen? ›“ öffnet Wissen, „Alle Begriffe ›“ im Begriff-Blatt die Seite „Begriffe“ von 2.11 im alten Look (Übergang bis Scheibe 6, P4). Der offene Schlüssel ist Seitenzustand (`rememberSaveable`), nichts wird gespeichert.
 
 ## Anpassen (RN-16)
 
@@ -94,9 +95,11 @@ Ein Blatt für alles, was sich an einer Übung einstellen lässt, je Übung gesp
 |---|---|---|
 | Lasche „Unter der Form“, „Unter der Form“ in RN-2 und RN-44 | Tafel (Ebene 1, `TafelBack.ROOM`) | 1 ab Raum (K5) |
 | Zeile in „Alle Übungen“ (auch Anlass, Suche) | Tafel (Ebene 2, `TafelBack.LIST`); Zurück: Filter, Anlass, Suche und Stelle bleiben | 3 ab Raum; Beginnen im 4. (K7) |
-| Übung in der Yoga-Lehre (Übergang) | Tafel ersetzt die Lehre; kam die Lehre von einer Tafel, ersetzt die neue jene | – |
+| Übung in der Yoga-Lehre (Übergang), im Körper und im Zonen-Blatt | Tafel ersetzt die Lese-Seite, Zurück nennt die Seite darunter (`TafelBack.KNOWLEDGE` „Zurück zu Wissen“, `LIST`, `MINE` …); kam sie von einer Tafel, ersetzt die neue jene | – |
 | „Beginnen · …“ | Countdown im Vollbild über der Tafel; intensiv erst die Sicherheitsfrage über der Tafel; Abbrechen im Countdown führt zur Tafel zurück; „Zurück in den Raum“ am Ende in den Raum | – |
-| „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre von 2.11 mit der Karte aufgeklappt (`LehreUebergangRoute(focus)`, wie 2.11 aus der Detailseite) | – |
+| „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre von 2.11 mit der Karte aufgeklappt (`LehreUebergangRoute(focus)`, wie 2.11 aus der Detailseite); liegt die Tafel auf Ebene 2, tritt die Lehre an ihre Stelle (`openReading`, Scheibe 6 P2) | – |
+| „Am Körper: <Zone> ›“ | Körper bei dieser Zone (`KoerperRoute`, [v3-wissen.md](v3-wissen.md)): aus dem Raum obenauf (Zurück zur Tafel), auf Ebene 2 an Stelle der Tafel | – |
+| Blatt Studienlage → „Wie sicher ist das Wissen? ›“ | Wissen (`WissenRoute`, RN-48 → RN-7), nach dem Schließen des Blatts; wie „Am Körper“ obenauf oder an Stelle der Tafel | – |
 | Begriff-Pille, „Was heißt …?“ | Blatt | – |
 | „Siehe auch“: Übung | ersetzt die Tafel (keine Tafel-Ketten, AB-18; NF1 offen) und übernimmt ihren Zurück-Weg | – |
 | „Siehe auch“: Anlass, Atemform | „Alle Übungen“ mit diesem Anlass bzw. nach Atemform; liegt die Liste schon im Stapel, ersetzt die neue sie, sonst ersetzt sie die Tafel (Tiefe ≤ 2) | – |
@@ -122,7 +125,7 @@ Ein Blatt für alles, was sich an einer Übung einstellen lässt, je Übung gesp
 - **Gewohnheiten:** Der Satz oben ist für alle drei gleich (RN-47 formuliert ihn je Gewohnheit; das bräuchte neue Inhalte in `:core:content`).
 - **Studienlage-Zeile:** Die Tafeln zeigen neben der Kurzquelle die Größe der Studie („6 Studien, 525 Personen“); diese Angabe gibt es nicht als Daten. Die Tafel zeigt die Kurzformen; das ganze Zitat steht unter „Quellen“.
 - **Inhalte unverändert** (KL-12, SA-05, SA-06 offen): `effectDetail` mit Fachsprache und die SKY-Vertiefung stehen hinter „Mehr dazu“; eine Änderung in `:core:content` änderte auch 2.11.
-- **Vertagt:** „Am Körper“ (RN-8) und die Oberkörper-Figur (Abdeckung 70) mit der Scheibe Wissen/Körper; „Zuletzt geübt“ ohne Link zum Logbuch bis Meins; „Wie sicher ist das Wissen? ›“ (RN-48 → RN-7) mit Scheibe 6, bis dahin „Alle Begriffe ›“ zur Seite von 2.11 im alten Look (sichtbarer Stilbruch, wie Yoga-Lehre und Stimmen).
+- **Vertagt:** Yoga-Lehre und Begriffe öffnen noch die Seiten von 2.11 im alten Look (Scheibe 6, P3 und P4). Erledigt in Scheibe 6 P2: „Am Körper“ (RN-3) mit der Oberkörper-Figur im Zonen-Blatt (Abdeckung 68, 70) und „Wie sicher ist das Wissen? ›“ (RN-48 → RN-7). „Zuletzt geübt“ führt seit Scheibe 5 ins Logbuch.
 - **Muster-Tafel, Abweichungen von RN-31:** Die Meta zeigt nie „zuletzt am Mittwoch“ (RN-31 #2); „Zuletzt geübt“ steht wie bei jeder Übung als eigener Abschnitt (mit Befinden-Wort, 2.11) – ob es in die Meta wandert, entscheidet der Eigentümer. Die Fassungen stehen nach „Zuletzt geübt“ am Ende, mit sichtbarem Label „Fassungen“ (RN-31 nennt die Gruppe nur für Vorleser). Die Anleitung bleibt (Takt in Worten und die Einladung zur Bauchatmung), obwohl RN-31 sie nicht zeichnet. Die Studienlage beginnt mit „Zu genau diesem Muster gibt es keine Studien.“; der Satz dahinter („Gut untersucht ist langsames Atmen um 5–6 Atemzüge pro Minute, etwa die Resonanz-Atmung.“) fehlt, stattdessen folgt der vorhandene Mustertext von 2.11 (kein neuer Inhalt; Inhalt → Eigentümer). Die Lehre kommt aus dem Muster (2.11). Gespeicherte Tagesmuster sagen „aus dem Muster des Tages“ (RN-31 zeigt nur eigene). Die Musterzeile „Einatmen 4 s · Ausatmen 8 s.“ hat nur geschützte Leerzeichen: Passt sie nicht in die Zeile, beginnt nach jedem Punkt eine neue Zeile (`PlateText`).
 - **Muster des Tages** hat noch keine Tafel im Weg (E-7 offen, Scheibe 5); das reine Modell ist vorbereitet.
 - **Anpassen, Abweichungen von RN-16:** „Phasen anpassen“ fehlt, wo sich Phasen nicht einzeln anpassen lassen (Wim Hof, Feueratmung, Stufen; die Tafel zeichnet dort einen Aufklapper mit der Phasen-Zeile); Nadi Shodhana zählt ganze Minuten (6 min statt „5,5 min“, wie der Plan läuft); die Fußzeile intensiver Übungen sagt „Vor dem Start kommt der Hinweis.“ statt „Vor dem ersten Start …“, weil ab Werk „immer zeigen“ gilt; offenes Halten zeigt „ab 3 min“ wie Raum und Listen (eine Regel, `durationLabel`), nicht „ca.“.

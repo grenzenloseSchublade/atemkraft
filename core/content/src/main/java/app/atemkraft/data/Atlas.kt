@@ -206,4 +206,12 @@ object Atlas {
 
     /** Die Übung, mit der die Energetik weiterführt („Üben: Nadi Shodhana ›“, RN-10). */
     const val ENERGETICS_EXERCISE_ID = "nadi-shodhana"
+
+    // ---- Zeilen der Seiten mit Sanskrit (F3: nicht in strings.xml) ----
+
+    /** Meta von „Begriffe“ in Wissen (RN-7). */
+    val termsMeta = "*prāṇa*, *vāyu*, *bandha* und mehr"
+
+    /** Meta von „Mehr in der Yoga-Lehre“ in der Energetik (RN-10). */
+    val loreMoreMeta = "*vāyus*, Techniken, Muster"
 }

@@ -35,6 +35,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import app.atemkraft.data.Atlas
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.ExerciseRepository
@@ -47,6 +49,7 @@ import app.atemkraft.data.PatternNames
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.local.LogEntryEntity
+import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FreePattern
@@ -118,6 +121,7 @@ import app.atemkraft.feature.meins.R as MeinsR
 import app.atemkraft.feature.raum.R as RaumR
 import app.atemkraft.feature.tafel.R as TafelR
 import app.atemkraft.feature.uebungen.R as UebungenR
+import app.atemkraft.feature.wissen.R as WissenR
 
 /**
  * Wege des Atemraums (docs/konzept/navigation.md §10, ersetzt für v3 `TabNavigationTest`): die Schale
@@ -135,6 +139,8 @@ import app.atemkraft.feature.uebungen.R as UebungenR
  * nach und räumt Muster, Markierung und Anpassung auf. Editor (Scheibe 5, RN-27, RN-51): Zurück fragt nur bei einem
  * geänderten Entwurf, drei Wege im Dialog; Diskette, dann Auto-Speichern ohne zweites Muster; Beginnen startet genau
  * Folge, Dauer und Stille der Seite; ✎ legt eine Vorfassung ab; intensiv fragt vorher; ein fehlendes Muster führt zurück.
+ * Wissen (Scheibe 6): Mehr › Wissen › Körper › Zonen-Blatt › Tafel mit Tiefe ≤ 2, „Am Körper“ und „Wie sicher ist das
+ * Wissen? ›“ aus der Tafel, A–Z an Stelle von Wissen.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -1374,6 +1380,107 @@ class RaumNavigationTest {
 
     /** Das gespeicherte Befinden des Eintrags [id] (`log_entries.feeling`). */
     private fun feelingOf(id: Long): String? = logDao.rows.firstOrNull { it.id == id }?.feeling
+
+    /**
+     * Wissen (Scheibe 6, RN-7 bis RN-9): Mehr › Wissen (Ebene 1), Zurück öffnet Mehr wieder (NF6); Körper (Ebene 2), Zone
+     * Bauch, Zonen-Blatt mit Vorsicht, eine Übung daraus tritt an die Stelle des Körpers (Tiefe ≤ 2, „Zurück zu Wissen“);
+     * A–Z öffnet „Alle Übungen“ nach A–Z an Stelle von Wissen, Zurück führt zu offenem Mehr.
+     */
+    @Test
+    fun `Wissen - Koerper, Zonen-Blatt, Tafel und Zurueck, Tiefe hoechstens zwei`() {
+        show()
+        openWissen()
+        node(hasContentDescription(text(WissenR.string.wissen_back_more)) and hasClickAction()).assertExists()
+        assertEquals(1, depth())
+        back()
+        node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
+        node(hasText(text(RaumR.string.raum_more_knowledge)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(WissenR.string.wissen_body)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("KoerperRoute"))
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_wissen)) and hasClickAction()).assertExists()
+        // Zone Bauch: Die Figur sagt die Wahl an, das Blatt zeigt die Vorsicht.
+        node(hasText(Atlas.zone(BodyRegion.BELLY).title) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasContentDescription(text(WissenR.string.koerper_figure, "Bauch"))).assertExists()
+        node(hasText(text(WissenR.string.koerper_detail)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(Atlas.zone(BodyRegion.BELLY).caution.orEmpty(), substring = true)).assertExists()
+        // Die Pille im Blatt (dieselbe steht auf der Seite darunter).
+        rule.onAllNodes(hasContentDescription(text(WissenR.string.koerper_exercise_open, "Zwerchfellatmung")) and hasClickAction()).onLast().performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
+        assertEquals(2, depth())
+        node(hasContentDescription(text(TafelR.string.tafel_back_knowledge)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
+        assertEquals(1, depth())
+        // A–Z: „Alle Übungen“ (Ebene 1) an Stelle von Wissen; Zurück öffnet Mehr wieder.
+        node(hasText(text(WissenR.string.wissen_az)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertEquals("AZ", nav.currentBackStackEntry?.toRoute<UebungenRoute>()?.order)
+        assertEquals(1, depth())
+        back()
+        node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
+    }
+
+    /**
+     * Tafel und Wissen (RN-3, RN-48): „Am Körper“ öffnet den Körper bei der Zone der Übung – aus dem Raum obenauf (Zurück
+     * zur Tafel), aus „Alle Übungen“ an Stelle der Tafel (Tiefe ≤ 2). „Wie sicher ist das Wissen? ›“ im Blatt Studienlage
+     * öffnet Wissen an Stelle der Tafel; A–Z ersetzt dann die Liste darunter.
+     */
+    @Test
+    fun `Tafel - Am Koerper und Studienlage fuehren in Wissen, Tiefe hoechstens zwei`() {
+        show()
+        node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Resonanz-Atmung")) and hasClickAction()).performClick()
+        idle()
+        val body = hasText(text(TafelR.string.tafel_body, Atlas.zone(BodyRegion.CHEST_DIAPHRAGM).title)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(body).fetchSemanticsNodes().isNotEmpty() }
+        node(body).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("KoerperRoute"))
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_plate)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        back()
+        // Aus „Alle Übungen“: Die Tafel liegt auf Ebene 2, der Körper tritt an ihre Stelle.
+        openAll()
+        openRow("Resonanz-Atmung")
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(body).fetchSemanticsNodes().isNotEmpty() }
+        node(body).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("KoerperRoute"))
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_list)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+        // Studienlage → „Wie sicher ist das Wissen? ›“: Wissen an Stelle der Tafel.
+        openRow("Resonanz-Atmung")
+        node(hasText(text(TafelR.string.tafel_studies_what, "").substringBefore("„"), substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(text(TafelR.string.tafel_evidence_knowledge)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("WissenRoute") }
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_list)) and hasClickAction()).assertExists()
+        // A–Z ersetzt die Liste darunter: wieder Ebene 1.
+        node(hasText(text(WissenR.string.wissen_az)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertEquals("AZ", nav.currentBackStackEntry?.toRoute<UebungenRoute>()?.order)
+        assertEquals(1, depth())
+    }
+
+    /** Mehr › Wissen (zwei Tipps ab dem Raum). */
+    private fun openWissen() {
+        node(hasText(text(RaumR.string.raum_more_title)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_more_knowledge)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
+    }
 
     /** Mehr › Meins (zwei Tipps ab dem Raum). */
     private fun openMeins() {

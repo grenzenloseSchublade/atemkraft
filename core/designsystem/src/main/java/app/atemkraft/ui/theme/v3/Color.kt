@@ -81,7 +81,7 @@ object AtemColors {
 }
 
 /**
- * Die einzigen Alpha-Werte (FARBE-02 v3): Scrim, Lehre-Schicht und die Atemfigur. Text trägt nie
+ * Die einzigen Alpha-Werte (FARBE-02 v3): Scrim, Lehre-Schicht, die Atemfigur und die Körperfiguren des Atlas. Text trägt nie
  * Alpha; dafür gibt es die Stufen [AtemColors.Text], [AtemColors.Text2], [AtemColors.Text3].
  */
 object AtemAlpha {
@@ -138,4 +138,25 @@ object AtemAlpha {
 
     /** Atemkurve des Editors: der nächste Atemzug hinter dem letzten Griff (Tafel `stroke-opacity .35`). */
     val CurveTail = 0.35f
+
+    /** Körperfigur des Atlas (RN-8, RN-9): Umriss in `Still` (Tafel `stroke-opacity .8`). Keine Atemfigur (KOMP-04). */
+    val FigureOutline = 0.8f
+
+    /** Körperfigur: leise Linien – Luftröhre, ungewähltes Zwerchfell, Lunge (RN-9), Umriss der Energetik (Tafel `.55`). */
+    val FigureLine = 0.55f
+
+    /** Körperfigur: leisester Hinweis, die Bauchlinie ungewählt (Tafel `.45`). */
+    val FigureFaint = 0.45f
+
+    /** Körperfigur: Mitte des Zonen-Scheins in Glut (Tafel `stop-opacity .26`, läuft nach außen auf 0). */
+    val FigureGlow = 0.26f
+
+    /** Körperfigur: Fläche der Lunge im Zwerchfell-Paar (RN-9, Tafel `fill-opacity .16`). */
+    val FigureFill = 0.16f
+
+    /** Zone in der kleinen Büste „Am Körper“ der Tafel (RN-3 `.tv-buste`, Glut `.3`). */
+    val FigureZone = 0.3f
+
+    /** Rand des Lehre-Kastens der Energetik (RN-10 `.ene-hinweis`, Lore 0,45). */
+    val LoreEdge = 0.45f
 }

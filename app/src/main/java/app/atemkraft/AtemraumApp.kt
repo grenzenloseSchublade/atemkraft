@@ -113,6 +113,11 @@ import app.atemkraft.ui.uebungen.UebungenActions
 import app.atemkraft.ui.uebungen.UebungenOrder
 import app.atemkraft.ui.uebungen.UebungenScreen
 import app.atemkraft.ui.uebungen.UebungenViewModel
+import app.atemkraft.ui.wissen.KoerperScreen
+import app.atemkraft.ui.wissen.KoerperViewModel
+import app.atemkraft.ui.wissen.WissenBack
+import app.atemkraft.ui.wissen.WissenScreen
+import app.atemkraft.ui.wissen.wissenBackOf
 import app.atemkraft.feature.raum.R as RaumR
 
 /**
@@ -290,6 +295,9 @@ internal fun AtemraumApp(
                 // „Meins“ (RN-6): aus „Mehr“ öffnet Zurück Mehr wieder (NF6), aus „Tut mir gut“ im Raum führt es dorthin.
                 PlaceholderTarget.MINE -> navController.navigate(MeinsRoute((if (fromMore) MeinsBack.MORE else MeinsBack.ROOM).name))
 
+                // Wissen (RN-7): aus „Mehr“ öffnet Zurück Mehr wieder (NF6).
+                PlaceholderTarget.KNOWLEDGE -> navController.navigate(WissenRoute((if (fromMore) WissenBack.MORE else WissenBack.ROOM).name))
+
                 // „Unter der Form“ (Lasche, RN-2, RN-44): die Tafel dieser Übung, mit 1 Tipp (K5).
                 PlaceholderTarget.PLATE -> exerciseId?.let { id -> navController.openTafel(id, TafelBack.ROOM.name, raumViewModel.nameOf(id)) }
 
@@ -426,25 +434,35 @@ internal fun AtemraumApp(
                         miniBar = miniBar,
                         focus = route.focus,
                         onBack = dropUnlessResumed { navController.popBackStack() },
-                        // Eine Übung aus der Lehre ersetzt die Lehre im Stapel: Tiefe ≤ 2, Zurück führt zu „Alle Übungen“.
-                        // Kam die Lehre von einer Tafel, ersetzt die neue Tafel jene (keine Tafel-Ketten, AB-18).
+                        // Eine Übung aus der Lehre ersetzt die Lehre im Stapel: Tiefe ≤ 2, Zurück nennt die Seite darunter.
+                        // Kam die Lehre von einer Tafel, ersetzt die neue Tafel jene (keine Tafel-Ketten, AB-18); liegt ein
+                        // Editor darunter, bleibt er (sein Entwurf ginge sonst mit der alten Tafel weg).
                         onOpenExercise = { id ->
-                            if (entry.resumed()) {
-                                val name = BuiltInExercises.all.firstOrNull { it.id == id }?.name
-                                // Liegt ein Editor darunter, bleibt er (sein Entwurf ginge sonst mit der alten Tafel weg).
-                                if (navController.hasTafel() && navController.entryOf<EditorRoute>() == null) {
-                                    navController.openTafel(id, TafelBack.LIST.name, name)
-                                } else {
-                                    navController.navigate(TafelRoute(id, TafelBack.LIST.name, name)) {
-                                        popUpTo<LehreUebergangRoute> { inclusive = true }
-                                    }
-                                }
-                            }
+                            if (entry.resumed()) navController.openFromReading(entry, id, BuiltInExercises.all.firstOrNull { it.id == id }?.name)
                         },
                     )
                 }
                 composable<BegriffeUebergangRoute> {
                     BegriffeUebergang(miniBar = miniBar, onBack = dropUnlessResumed { navController.popBackStack() })
+                }
+                composable<WissenRoute> { entry ->
+                    val back = wissenBackOf(entry.toRoute<WissenRoute>().back)
+                    WissenScreen(
+                        actions = remember(entry) { wissenActions(navController, entry, back) },
+                        back = back,
+                        miniBar = miniBar,
+                    )
+                }
+                composable<KoerperRoute> { entry ->
+                    val route = entry.toRoute<KoerperRoute>()
+                    val koerper: KoerperViewModel = viewModel(factory = KoerperViewModel.Factory)
+                    val koerperState by koerper.state.collectAsStateWithLifecycle()
+                    KoerperScreen(
+                        state = koerperState,
+                        actions = remember(koerper, entry) { koerperActions(koerper, navController, entry) },
+                        back = wissenBackOf(route.back),
+                        miniBar = miniBar,
+                    )
                 }
                 composable<TafelRoute> { entry ->
                     val route = entry.toRoute<TafelRoute>()

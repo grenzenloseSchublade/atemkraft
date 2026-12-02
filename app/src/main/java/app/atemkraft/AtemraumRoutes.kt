@@ -1,11 +1,13 @@
 package app.atemkraft
 
+import app.atemkraft.domain.BodyLayer
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.meins.LogbuchBack
 import app.atemkraft.ui.meins.MeinsBack
 import app.atemkraft.ui.raum.PlaceholderBack
 import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.tafel.TafelBack
+import app.atemkraft.ui.wissen.WissenBack
 import kotlinx.serialization.Serializable
 
 // Routen der Schale „Atemraum“ (nur hinter BuildConfig.V3_UI, docs/konzept/navigation.md): eine Stelle für alle
@@ -45,6 +47,26 @@ data class LehreUebergangRoute(val focus: String? = null)
 /** Begriffe (Übergang bis zur Scheibe 6): die Seite von 2.11 im alten Look, aus „Alle Begriffe ›“ der Blätter der Tafel. */
 @Serializable
 object BegriffeUebergangRoute
+
+/**
+ * Wissen (RN-7, Ebene 1 aus „Mehr“; aus dem Blatt Studienlage einer Tafel „Wie sicher ist das Wissen? ›“). [back] Name
+ * eines `WissenBack` (wie Zurück heißt; unbekannt = Raum, CODE-05): aus „Mehr“ öffnet Zurück Mehr wieder (NF6).
+ */
+@Serializable
+data class WissenRoute(val back: String = WissenBack.MORE.name)
+
+/**
+ * Körper (RN-8, RN-10, Ebene 2 aus Wissen oder „Am Körper“ der Tafel): [region] Name einer `BodyRegion` (null oder
+ * unbekannt: Brust & Zwerchfell), [layer] Name einer `BodyLayer` (unbekannt: Anatomie), [detail] öffnet das Zonen-Blatt
+ * (RN-9) einmal („Der Körper beim Atmen“). [back] Name eines `WissenBack`: die Seite darunter ([openReading]).
+ */
+@Serializable
+data class KoerperRoute(
+    val region: String? = null,
+    val layer: String = BodyLayer.ANATOMY.name,
+    val detail: Boolean = false,
+    val back: String = WissenBack.WISSEN.name,
+)
 
 /**
  * Tafel einer Übung (RN-3, Ebene 1 aus dem Raum, Ebene 2 aus „Alle Übungen“): [exerciseId] eingebaut oder eigenes

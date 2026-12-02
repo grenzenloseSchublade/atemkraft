@@ -1,9 +1,11 @@
 package app.atemkraft.ui.tafel
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,7 +15,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -26,6 +35,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
+import app.atemkraft.data.Atlas
+import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.DOT_SPLIT
@@ -59,6 +70,7 @@ import app.atemkraft.ui.components.v3.familyName
 import app.atemkraft.ui.components.v3.feelingWord
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.components.v3.practicedWhen
+import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.core.designsystem.R as DesignR
@@ -282,6 +294,74 @@ internal fun LoreSectionView(section: TafelSection.Lore, onLore: (String) -> Uni
         section.patternId?.let { id -> TextLink(stringResource(R.string.tafel_lore_more), onClick = { onLore(id) }) }
     }
 }
+
+/**
+ * „Am Körper: Nase & Hals“ (RN-3, RN-15, RN-49): ein Band zur Zone, in der die Übung ansetzt, mit „setzt hier an ·
+ * Anatomie und Lehre“ und vorn der kleinen Büste mit der Zone in Glut (Zeichnung, ab Schrift 1,5 weg wie jedes `leading`).
+ */
+@Composable
+internal fun BodySection(section: TafelSection.Body, onBody: (BodyRegion) -> Unit) {
+    BandRow(
+        title = stringResource(R.string.tafel_body, Atlas.zone(section.region).title),
+        meta = stringResource(R.string.tafel_body_meta),
+        onClick = { onBody(section.region) },
+        onClickLabel = stringResource(R.string.tafel_body_open),
+        leading = { BodyBust(section.region) },
+    )
+}
+
+/**
+ * Kleine Büste (RN-3 `.tv-buste`, viewBox 44 × 56): Kopf, Hals und Schultern in `Text3`, die Zone in Glut – Nase & Hals
+ * als Stab, Brust & Zwerchfell als Bogen mit leiser Fläche, Bauch als Fläche am unteren Rand. Rein zeichnend: Das Band
+ * nennt die Zone.
+ */
+@Composable
+private fun BodyBust(region: BodyRegion) {
+    Canvas(Modifier.size(AtemDimens.BodyBustWidth, AtemDimens.BodyBustHeight)) {
+        val u = size.width / BUST_W
+        val line = Stroke(BUST_STROKE * u)
+        drawOval(AtemColors.Text3, topLeft = Offset((BUST_MID - BUST_HEAD_RX) * u, (BUST_HEAD_CY - BUST_HEAD_RY) * u), size = Size(BUST_HEAD_RX * 2 * u, BUST_HEAD_RY * 2 * u), style = line)
+        drawLine(AtemColors.Text3, Offset(BUST_NECK_L * u, BUST_NECK_TOP * u), Offset(BUST_NECK_L * u, BUST_NECK_BOTTOM * u), BUST_STROKE * u)
+        drawLine(AtemColors.Text3, Offset(BUST_NECK_R * u, BUST_NECK_TOP * u), Offset(BUST_NECK_R * u, BUST_NECK_BOTTOM * u), BUST_STROKE * u)
+        val shoulders = Path().apply {
+            moveTo(3 * u, BUST_H * u)
+            cubicTo(3 * u, 41 * u, 10 * u, 31 * u, BUST_MID * u, 31 * u)
+            cubicTo(34 * u, 31 * u, 41 * u, 41 * u, 41 * u, BUST_H * u)
+        }
+        drawPath(shoulders, AtemColors.Text3, style = line)
+        when (region) {
+            BodyRegion.NOSE_THROAT -> {
+                val rod = RoundRect(19 * u, 12 * u, 25 * u, 33 * u, CornerRadius(3 * u))
+                drawPath(Path().apply { addRoundRect(rod) }, AtemColors.Ember.copy(alpha = AtemAlpha.FigureZone))
+                drawPath(Path().apply { addRoundRect(rod) }, AtemColors.Ember, style = line)
+            }
+
+            BodyRegion.CHEST_DIAPHRAGM -> {
+                drawOval(AtemColors.Ember.copy(alpha = AtemAlpha.FigureZone), topLeft = Offset(10 * u, 39 * u), size = Size(24 * u, 10 * u))
+                val arc = Path().apply {
+                    moveTo(9 * u, 47 * u)
+                    cubicTo(14 * u, 43 * u, 30 * u, 43 * u, 35 * u, 47 * u)
+                }
+                drawPath(arc, AtemColors.Ember, style = Stroke(2 * u, cap = StrokeCap.Round))
+            }
+
+            BodyRegion.BELLY -> drawOval(AtemColors.Ember.copy(alpha = AtemAlpha.FigureZone), topLeft = Offset(10 * u, 49 * u), size = Size(24 * u, 10 * u))
+        }
+    }
+}
+
+// Büste in den Einheiten der Tafel (RN-3 `.tv-buste`).
+private const val BUST_W = 44f
+private const val BUST_H = 56f
+private const val BUST_MID = 22f
+private const val BUST_HEAD_CY = 14f
+private const val BUST_HEAD_RX = 9.5f
+private const val BUST_HEAD_RY = 11.5f
+private const val BUST_NECK_L = 18f
+private const val BUST_NECK_R = 26f
+private const val BUST_NECK_TOP = 25f
+private const val BUST_NECK_BOTTOM = 30f
+private const val BUST_STROKE = 1.5f
 
 /** Das kurze Wort eines Begriffs („HRV – Herzratenvariabilität“ → „HRV“), wie die Pillen der Tafel es zeigen. */
 internal fun shortTermName(name: String): String = name.split(" – ", " / ", DOT_SEPARATOR).first()

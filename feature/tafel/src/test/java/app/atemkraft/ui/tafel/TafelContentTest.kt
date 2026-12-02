@@ -43,7 +43,7 @@ class TafelContentTest {
     fun `Reihenfolge der Abschnitte wie RN-3, intensive Hinweise nur oben`() {
         val nadi = view("nadi-shodhana", last = entry("nadi-shodhana", 2L, Feeling.CALMER))
         assertEquals(
-            listOf("mechanics", "instruction", "safety", "studies", "lore", "terms", "sources", "see-also", "last"),
+            listOf("mechanics", "instruction", "safety", "studies", "lore", "body", "terms", "sources", "see-also", "last"),
             nadi.keys(),
         )
         // Kopf: Name ohne Klammer, Sanskrit und Klammerwort in der Meta (RN-3).

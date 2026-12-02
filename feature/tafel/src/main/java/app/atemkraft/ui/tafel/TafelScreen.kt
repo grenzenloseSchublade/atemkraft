@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.Situation
 import app.atemkraft.feature.tafel.R
@@ -73,6 +74,9 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * (Kopie)“) und öffnet sie, [onRestore] tauscht mit der vorherigen Fassung.
  *
  * [onLast] öffnet den Eintrag von „Zuletzt geübt“ im Logbuch (RN-30); ohne ihn ist die Zeile kein Knopf.
+ *
+ * Wissen (Scheibe 6): [onBody] öffnet den Körper bei der Zone von „Am Körper“, [onKnowledge] Wissen („Wie sicher ist
+ * das Wissen? ›“ im Blatt Studienlage, RN-48).
  */
 @Immutable
 class TafelActions(
@@ -92,13 +96,16 @@ class TafelActions(
     val onDuplicate: (copyName: (String) -> String) -> Unit = {},
     val onRestore: () -> Unit = {},
     val onLast: ((entryId: Long) -> Unit)? = null,
+    val onBody: (BodyRegion) -> Unit = {},
+    val onKnowledge: () -> Unit = {},
 )
 
 /**
  * Woher die Tafel kam und wie Zurück heißt (Name in `TafelRoute.back`; unbekannt = der Raum, CODE-05): Raum, „Alle
- * Übungen“, Meins (Tut mir gut, Eigene Muster) oder das Logbuch („Übung öffnen ›“ im Eintrag).
+ * Übungen“, Meins (Tut mir gut, Eigene Muster), das Logbuch („Übung öffnen ›“ im Eintrag) oder Wissen (eine Übung aus
+ * dem Körper tritt an dessen Stelle).
  */
-enum class TafelBack { ROOM, LIST, MINE, LOG }
+enum class TafelBack { ROOM, LIST, MINE, LOG, KNOWLEDGE }
 
 /** [TafelBack] aus seinem Namen; unbekannt oder leer: der Raum (CODE-05). */
 fun tafelBackOf(name: String?): TafelBack = TafelBack.entries.firstOrNull { it.name == name } ?: TafelBack.ROOM
@@ -190,6 +197,7 @@ fun TafelScreen(
                     TafelBack.LIST -> R.string.tafel_back_list
                     TafelBack.MINE -> R.string.tafel_back_mine
                     TafelBack.LOG -> R.string.tafel_back_log
+                    TafelBack.KNOWLEDGE -> R.string.tafel_back_knowledge
                 },
             ),
             showTitle = false,
@@ -298,6 +306,7 @@ fun TafelScreen(
                 if (resetNote == ResetNote.SHEET) resetNote = null
             },
             onGlossary = actions.onGlossary,
+            onKnowledge = actions.onKnowledge,
             adjust = adjust,
             resetNote = resetNote,
         )
@@ -475,6 +484,7 @@ private fun Section(section: TafelSection, ready: TafelUiState.Ready, covered: B
         is TafelSection.Safety -> SafetySection(section)
         is TafelSection.Studies -> StudiesSection(section, open.onEvidence)
         is TafelSection.Lore -> LoreSectionView(section, open.actions.onLore)
+        is TafelSection.Body -> BodySection(section, open.actions.onBody)
         is TafelSection.Terms -> TermsSection(section, open.onTerm)
         is TafelSection.Sources -> SourcesSection(section)
         is TafelSection.Links -> LinksSection(section, open.actions)

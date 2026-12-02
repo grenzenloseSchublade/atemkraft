@@ -312,4 +312,10 @@ object AtemDimens {
 
     /** Kurve der vier Phasen in der Yoga-Lehre (RN-38 `.yl-ph-kurve`): Höhe; die Breite folgt der Spalte. */
     val PhaseCurveHeight = 78.dp
+
+    /** Kleine Büste im Band „Am Körper“ der Tafel (RN-3 `.tv-buste`, viewBox 44 × 56): Breite. */
+    val BodyBustWidth = 44.dp
+
+    /** Kleine Büste „Am Körper“: Höhe. */
+    val BodyBustHeight = 56.dp
 }

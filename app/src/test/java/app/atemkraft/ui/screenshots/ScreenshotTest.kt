@@ -790,6 +790,52 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
+     * Wissen und Körper (Scheibe 6, RN-7, RN-8, RN-8b, RN-10) als hohes Bild: Wissen aus „Mehr“, der Körper bei Brust &
+     * Zwerchfell, Nase & Hals und Bauch (Figur mit Zonen-Knöpfen daneben oder darunter), die Energetik (Kanäle mit
+     * Beschriftung beidseits oder untereinander), in Gerätehöhe mit der Mini-Leiste; dazu die Figuren groß zum Ansehen.
+     * Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
+     */
+    @Test
+    fun v3Wissen() {
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { width ->
+            val x = if (width == device.widthDp) "" else "_$width"
+            snap("v3_wissen$x", widthDp = width) { V3WissenScene() }
+            snap("v3_koerper$x", widthDp = width) { V3KoerperScene(V3Wissen.chest) }
+            snap("v3_koerper_nase$x", widthDp = width) { V3KoerperScene(V3Wissen.nose) }
+            snap("v3_koerper_bauch$x", widthDp = width) { V3KoerperScene(V3Wissen.belly) }
+            snap("v3_energetik$x", widthDp = width) { V3KoerperScene(V3Wissen.energetics) }
+            snap("v3_wissen_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3WissenScene(minimized = true) }
+            snap("v3_koerper_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3KoerperScene(V3Wissen.chest, minimized = true) }
+        }
+        snap("v3_koerper_figuren") { V3KoerperFigurenScene() }
+    }
+
+    /**
+     * Blätter aus Wissen und Körper (eigenes Fenster in Gerätegröße): Zonen-Blatt „Was hier passiert“ (RN-9) bei Brust &
+     * Zwerchfell (Paar ein/aus), Nase & Hals und Bauch (Vorsicht), das Blatt Studienlage aus Wissen (ohne Übung). Bei
+     * Schrift 2,0 auch 412 dp breit ([wideSheetWissen]).
+     */
+    @Test
+    fun v3WissenBlaetter() = wissenBlaetter("")
+
+    /** [v3WissenBlaetter] im breitesten Fenster der Matrix (412 dp), nur bei Schrift 2,0 (LAYOUT-03). */
+    @Test
+    fun wideSheetWissen() {
+        assumeTrue(worstCase)
+        wissenBlaetter("_$WIDE_DP")
+    }
+
+    private fun wissenBlaetter(x: String) {
+        val h = windowDp.second
+        val w = if (x.isEmpty()) windowDp.first else WIDE_DP
+        snap("v3_zonen_blatt$x", heightDp = h, widthDp = w, screen = true) { V3KoerperScene(V3Wissen.chest.copy(sheetOpen = true)) }
+        snap("v3_zonen_blatt_nase$x", heightDp = h, widthDp = w, screen = true) { V3KoerperScene(V3Wissen.nose.copy(sheetOpen = true)) }
+        snap("v3_zonen_blatt_bauch$x", heightDp = h, widthDp = w, screen = true) { V3KoerperScene(V3Wissen.belly.copy(sheetOpen = true)) }
+        snap("v3_wissen_studienlage$x", heightDp = h, widthDp = w, screen = true) { V3WissenScene(evidence = true) }
+    }
+
+    /**
      * Meins (Scheibe 5, RN-6) als hohes Bild mit den Prototyp-Daten: Woche, Logbuch, „Tut mir gut“ mit Stille, eigene
      * Muster, Muster des Tages, Sicherung; „Vier Wochen“ offen; leer (RN-42 lf1, lf2); neun Markierungen zugeklappt
      * („Alle 9 zeigen“) und aufgeklappt; in Gerätehöhe mit der Mini-Leiste. Logbuch (RN-29) ganz, mit der Nachfrage zum
@@ -936,7 +982,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
      * Vorschau v3 quer (RN-40) bei Schrift 2,0: Raum, Atmen, offenes Halten, „Stille einrichten“ (ohne
      * Form), laufende Stille („Beenden“ in Zone E), „Alle Übungen“ (eine Spalte, mittig), die Suche „beruhigen“ und die
      * Tafel Nadi Shodhana (links Kopf und Mechanik, rechts die Abschnitte und die Startleiste), die Muster-Tafel mit der
-     * Nachfrage vor dem Löschen oben in der linken Spalte, Meins, Logbuch und der Editor (links Kurve, rechts Werkzeug). Eigenes,
+     * Nachfrage vor dem Löschen oben in der linken Spalte, Meins, Logbuch, der Editor (links Kurve, rechts Werkzeug), Wissen
+     * und der Körper (links Figur, rechts Text) in Anatomie und Energetik. Eigenes,
      * breites Fenster wie [landscape]: Im schmalen Fenster der übrigen Szenen sähe das Bild nur die Mitte
      * der Szene, die Gates aber alles.
      */
@@ -958,6 +1005,9 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_logbuch_quer", heightDp = qh, widthDp = qw) { V3LogbuchScene(V3Meins.logbuch) }
         snap("v3_editor_quer", heightDp = qh, widthDp = qw) { V3EditorScene(V3Editor.fresh) }
         snap("v3_editor_bearbeiten_quer", heightDp = qh, widthDp = qw) { V3EditorScene(V3Editor.editing, plate = true) }
+        snap("v3_wissen_quer", heightDp = qh, widthDp = qw) { V3WissenScene() }
+        snap("v3_koerper_quer", heightDp = qh, widthDp = qw) { V3KoerperScene(V3Wissen.chest) }
+        snap("v3_energetik_quer", heightDp = qh, widthDp = qw) { V3KoerperScene(V3Wissen.energetics) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

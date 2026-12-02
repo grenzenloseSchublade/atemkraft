@@ -26,6 +26,7 @@ internal fun TafelSheet(
     ready: TafelUiState.Ready,
     onDismiss: () -> Unit,
     onGlossary: () -> Unit,
+    onKnowledge: () -> Unit,
     adjust: AdjustCallbacks,
     resetNote: ResetNote?,
 ) {
@@ -37,9 +38,8 @@ internal fun TafelSheet(
         key == TafelSheets.EVIDENCE -> {
             val studies = ready.view.sections.filterIsInstance<TafelSection.Studies>().firstOrNull()
             val level = studies?.level ?: return
-            // Blatt Studienlage (RN-48) aus dem Designsystem; „Wie sicher ist das Wissen? ›“ kommt mit Wissen (Scheibe 6, P2),
-            // bis dahin „Alle Begriffe ›“ wie bisher.
-            EvidenceLevelsSheet(level, studies.sources, onDismiss, link = SheetLink(stringResource(R.string.tafel_terms_all), onGlossary))
+            // Blatt Studienlage (RN-48) aus dem Designsystem; „Wie sicher ist das Wissen? ›“ führt nach Wissen (RN-7).
+            EvidenceLevelsSheet(level, studies.sources, onDismiss, link = SheetLink(stringResource(R.string.tafel_evidence_knowledge), onKnowledge))
         }
 
         key != null && key.startsWith(TafelSheets.TERM_PREFIX) -> {

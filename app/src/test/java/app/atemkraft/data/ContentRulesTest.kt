@@ -292,6 +292,8 @@ class ContentRulesTest {
                 z.caution?.let { add(Text("$k.caution", it)) }
             }
             add(Text("atlas.loreNote", Atlas.loreNote))
+            add(Text("atlas.termsMeta", Atlas.termsMeta))
+            add(Text("atlas.loreMoreMeta", Atlas.loreMoreMeta))
             Atlas.channels.forEach { c ->
                 add(Text("atlas.channel.${c.id}.name", c.name))
                 add(Text("atlas.channel.${c.id}.place", c.place))
@@ -646,4 +648,5 @@ private val V3_STRING_FILES = listOf(
     "feature/tafel/src/main/res/values/strings.xml",
     "feature/meins/src/main/res/values/strings.xml",
     "feature/editor/src/main/res/values/strings.xml",
+    "feature/wissen/src/main/res/values/strings.xml",
 )

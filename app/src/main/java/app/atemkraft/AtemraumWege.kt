@@ -99,7 +99,8 @@ internal fun uebungenActions(
  * Fehlt die Übung (gelöschtes Muster), geht die Seite zurück – nur, solange sie oben liegt (RN-42 lf6). Muster
  * (RN-31): ✎ öffnet den Editor (Zurück zur Tafel), beim Muster des Tages „Als eigenes Muster anpassen ›“ einen Entwurf
  * mit seiner Folge; Löschen und Wiederherstellen schreibt das ViewModel, Duplizieren öffnet die Kopie an Stelle der
- * Tafel. „Zuletzt geübt“ öffnet den Eintrag im Logbuch.
+ * Tafel. „Zuletzt geübt“ öffnet den Eintrag im Logbuch. „Am Körper“, „Wie sicher ist das Wissen? ›“ und „Mehr in der
+ * Yoga-Lehre ›“ öffnen Lese-Seiten ([openReading]).
  */
 internal fun tafelActions(
     vm: TafelViewModel,
@@ -119,7 +120,8 @@ internal fun tafelActions(
             if (ready != null && entry.resumed()) raum.startExercise(ready.exercise, vm.startOverrides())
         },
         onMarked = vm::setMarked,
-        onLore = { id -> go(LehreUebergangRoute(focus = id)) },
+        // Lese-Seiten: Läge sie auf Ebene 3, tritt sie an die Stelle der Tafel (Tiefe ≤ 2, openReading).
+        onLore = { id -> if (entry.resumed()) nav.openReading { LehreUebergangRoute(focus = id) } },
         onGlossary = { go(BegriffeUebergangRoute) },
         onExercise = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.ROOM.name, name) },
         onAnlass = { situation: Situation -> if (entry.resumed()) nav.toList(anlass = situation.name) },
@@ -146,6 +148,9 @@ internal fun tafelActions(
         onRestore = vm::restorePrevious,
         // „Zuletzt geübt“ öffnet den Eintrag im Logbuch (RN-30); kam die Tafel aus dem Logbuch, ersetzt es sich selbst.
         onLast = { id -> if (entry.resumed()) nav.openLogbuch(id, if (back == TafelBack.LOG) null else LogbuchBack.PLATE.name) },
+        // „Am Körper“ (RN-3) und „Wie sicher ist das Wissen? ›“ (RN-48, nach dem Schließen des Blatts): Lese-Seiten.
+        onBody = { region -> if (entry.resumed()) nav.openReading { KoerperRoute(region = region.name, back = it.name) } },
+        onKnowledge = { if (nav.currentBackStackEntry == entry) nav.openReading { WissenRoute(it.name) } },
     )
 }
 

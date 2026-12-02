@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte von Wissen und Körper (Tafeln RN-7, RN-8, RN-8b, RN-9, RN-10). Inhalte (Zonen, Studienlage, Lehre, Kanäle,
+     Verschlüsse) kommen aus :core:content (Atlas); hier stehen nur die Wörter der Seiten. Sanskrit mit Unterpunkt hat
+     Atkinson Hyperlegible nicht (F3): Es kommt nur aus :core:content, nie aus dieser Datei. -->
+<resources>
+    <!-- Zurück nennt, wohin es führt (WissenBack). -->
+    <string name="wissen_back_more">Zurück zu Mehr</string>
+    <string name="wissen_back_room">Zurück in den Raum</string>
+    <string name="wissen_back_wissen">Zurück zu Wissen</string>
+    <string name="wissen_back_plate">Zurück zur Tafel</string>
+    <string name="wissen_back_list">Zurück zu Alle Übungen</string>
+    <string name="wissen_back_mine">Zurück zu Meins</string>
+    <string name="wissen_back_log">Zurück zum Logbuch</string>
+    <string name="wissen_back_editor">Zurück zum Muster-Editor</string>
+
+    <!-- Wissen (RN-7): Wege hinein, Lehre, Studien. -->
+    <string name="wissen_title">Wissen</string>
+    <string name="wissen_ways">Wege hinein</string>
+    <string name="wissen_body">Körper</string>
+    <string name="wissen_body_meta">Nase, Brust, Bauch</string>
+    <string name="wissen_shape">Atemform</string>
+    <string name="wissen_shape_meta">lang aus, mit Halten …</string>
+    <string name="wissen_anlass">Anlass</string>
+    <string name="wissen_anlass_meta">Einschlafen, Fokus …</string>
+    <string name="wissen_az">A–Z</string>
+    <string name="wissen_az_meta">alle Übungen nach Namen</string>
+    <string name="wissen_lore">Was die Lehre sagt</string>
+    <string name="wissen_yoga">Yoga-Lehre</string>
+    <string name="wissen_yoga_meta">Phasen, Techniken, Muster, Herkunft</string>
+    <string name="wissen_energetics">Energetik</string>
+    <string name="wissen_energetics_meta">Kanäle und Verschlüsse am Körper</string>
+    <string name="wissen_terms">Begriffe</string>
+    <string name="wissen_studies">Was Studien zeigen</string>
+    <string name="wissen_evidence">Wie sicher ist das Wissen?</string>
+    <string name="wissen_evidence_meta">Was die drei Stufen heißen</string>
+    <string name="wissen_breathing_body">Der Körper beim Atmen</string>
+    <string name="wissen_breathing_body_meta">Nase, Brust &amp; Zwerchfell, Bauch</string>
+
+    <!-- Körper (RN-8, RN-8b): Schicht, Figur, Zonen. -->
+    <string name="koerper_title">Körper</string>
+    <string name="koerper_layer_group">Schicht der Figur</string>
+    <string name="koerper_anatomy">Anatomie</string>
+    <string name="koerper_energetics">Energetik</string>
+    <string name="koerper_zone_group">Zone wählen</string>
+    <string name="koerper_figure">Figur mit drei Zonen. Gewählt: %1$s</string>
+    <!-- „&“ im Namen einer Zone, vorgelesen („Brust und Zwerchfell“). -->
+    <string name="koerper_and">und</string>
+    <string name="koerper_feel">Spüren</string>
+    <string name="koerper_starts">Setzt hier an</string>
+    <string name="koerper_exercise_open">Tafel %1$s öffnen</string>
+    <string name="koerper_exercise_open_intense">Tafel %1$s öffnen, intensiv</string>
+    <string name="koerper_intense">%1$s: intensiv</string>
+    <string name="koerper_detail">Was hier passiert</string>
+    <string name="koerper_detail_open">Zonen-Blatt öffnen</string>
+
+    <!-- Zonen-Blatt (RN-9): Paar ein/aus, Mechanik, Studienlage, Vorsicht, Lehre. -->
+    <string name="zone_mechanics">Mechanik</string>
+    <string name="zone_studies">Studienlage</string>
+    <string name="zone_pair">Zeichnung: Beim Ausatmen steht die Kuppel des Zwerchfells hoch. Beim Einatmen wird sie flacher und sinkt, die Lunge füllt sich nach unten.</string>
+    <string name="zone_out">aus</string>
+    <string name="zone_out_meta">Kuppel hoch</string>
+    <string name="zone_in">ein</string>
+    <string name="zone_in_meta">flacher, tiefer</string>
+    <!-- Bei großer Schrift: ein Zustand als ganze Zeile unter dem Paar. -->
+    <string name="zone_state_line">%1$s: %2$s</string>
+
+    <!-- Energetik (RN-10): Bild der Lehre, nie Studienfarbe. -->
+    <string name="energetik_figure">Figur mit drei Kanälen der Lehre: %1$s. Wie im Spiegel: links im Bild ist deine linke Seite.</string>
+    <string name="energetik_mirror">wie im Spiegel gezeichnet</string>
+    <string name="energetik_practice">Üben: %1$s</string>
+    <string name="energetik_practice_meta">%1$s · setzt an der Nase an</string>
+    <string name="energetik_more">Mehr in der Yoga-Lehre</string>
+</resources>
