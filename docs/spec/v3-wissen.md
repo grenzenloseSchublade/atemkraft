@@ -1,11 +1,12 @@
 # Spezifikation: Wissen und Atem-Atlas (v3, Scheibe 6)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 6, Pakete P1 (Inhalte des Atlas, Bausteine), P2 (Wissen, Körper mit Anatomie und
-Energetik, Zonen-Blatt, „Am Körper“ auf der Tafel) und P3 (Yoga-Lehre). Begriffe (P4) öffnen bis dahin die Seite von 2.11 im
-alten Look. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Grundlage: Tafeln RN-7, RN-8, RN-8b, RN-9, RN-10, RN-38, RN-3 („Am
-Körper“), RN-48 (Link nach Wissen), RN-40 (quer); [inhalte-atlas](../konzept/inhalte-atlas.md) (Wortlaut und Quellen),
-[navigation](../konzept/navigation.md) §2–§3 (Körper Ebene 2, Zonen-Blatt), adr-nachtrag §1–§4; Abdeckung Nr. 58, 68–70,
-137–147, 150, N10, N11, 6 (als Kapitel).
+Stand 2026-12-02, Neubau v3.0 Scheibe 6 (abgeschlossen), Pakete P1 (Inhalte des Atlas, Bausteine), P2 (Wissen, Körper mit
+Anatomie und Energetik, Zonen-Blatt, „Am Körper“ auf der Tafel), P3 (Yoga-Lehre) und P4 (Begriffe, „Alle Begriffe ›“ aus dem
+Begriff-Blatt der Tafel). Keine Route öffnet mehr die Yoga-Lehre oder die Begriffe von 2.11. Nur im Debug-Build hinter
+`BuildConfig.V3_UI`. Grundlage: Tafeln RN-7, RN-8, RN-8b, RN-9, RN-10, RN-37, RN-38, RN-56, RN-3 („Am Körper“, Begriffe),
+RN-48 (Link nach Wissen), RN-40 (quer); [inhalte-atlas](../konzept/inhalte-atlas.md) (Wortlaut und Quellen),
+[navigation](../konzept/navigation.md) §2–§3 (Körper Ebene 2, Zonen-Blatt), adr-nachtrag §1–§4; Abdeckung Nr. 58, 68–71,
+137–150, N10, N11, 6 (als Kapitel).
 
 ## Bau
 
@@ -14,11 +15,12 @@ Körper“), RN-48 (Link nach Wissen), RN-40 (quer); [inhalte-atlas](../konzept/
 | Inhalte (rein) | `:core:content` `Atlas.kt` | drei Zonen (Titel, Kurzsatz, Spüren, Mechanik, Studienlage mit Stufe und Quelle, Übungen, Lehre mit Textstelle, Vorsicht nur im Bauch), Energetik (Hinweis, Kanäle, Abschnitte), Zeilen mit Sanskrit für die Seiten (`termsMeta`, `loreMoreMeta`, F3) |
 | Seitenmodell (rein) | `:feature:wissen` `WissenContent.kt` | `WissenBack` (wie Zurück heißt), `koerperZone` (Zone mit aufgelösten Übungen, Pillen-Wort ohne Klammer), `koerperInitial` (Route → Zustand, unbekannt = Vorgabe) |
 | ViewModel | `KoerperViewModel` | Zone, Schicht, Zonen-Blatt im `SavedStateHandle` (flüchtig, adr §4); `detail` öffnet das Blatt einmal |
-| Seiten | `WissenScreen`, `KoerperScreen`, `ZoneSheet`, `LehreScreen` (mit `LehreParts.kt`, `LehreVayus.kt`, `LehreRows.kt`) | Seitentyp Lese-Kapitel bzw. Blatt |
+| Seiten | `WissenScreen`, `KoerperScreen`, `ZoneSheet`, `LehreScreen` (mit `LehreParts.kt`, `LehreVayus.kt`, `LehreRows.kt`), `BegriffeScreen` | Seitentyp Lese-Kapitel bzw. Blatt |
+| Seitenmodell Begriffe (rein) | `BegriffeContent.kt` | `BegriffeGroup` (zwei Gruppen aus `Glossary`, Zahlen der Sprungzeile), `begriffFocusOf` (ganzer Name → Begriff, unbekannt = keiner), `begriffWegeOf` (Übung und Schicht aus `TermLinks`) |
 | Seitenmodell Lehre (rein) | `LehreContent.kt` | Sprung (`lehreFocusOf`: Abschnitt, Muster-Karte, unbekannt = von oben), Techniken zum Üben/Verstehen, Meta der Muster ohne „z. B.“, Verweise „Üben mit“ (Übung oder Muster des Tages), Wege des Zeitstrahls (Abschnitt, Üben, Lesen) |
 | Figuren | `figure/BodyFigures.kt`, `figure/LoreFigures.kt` | `ZoneFigure`, `DiaphragmPair`, `ChannelFigure`, `ChannelStroke`, `ChannelSign`, `VayuFigure`: eine Silhouette aus den Tafel-Pfaden (viewBox 38 8 124 196), still, nur Fläche und Umriss; `PhaseCurve` (viewBox 350 × 78) |
-| Schale | `AtemraumRoutes.kt` (`WissenRoute(back)`, `KoerperRoute(region, layer, detail, back)`, `LehreRoute(focus, back)`), `WissenWege.kt` (`wissenActions`, `koerperActions`, `lehreActions`, `openReading`, `openFromReading`, `listFromWissen`, `openFromLore`, `openEditorFromLore`) | Einstiege, Tiefe ≤ 2 |
-| Tafel | `:feature:tafel` (`TafelSection.Body`, `BodySection`, `TafelActions.onBody`/`onKnowledge`, `TafelBack.KNOWLEDGE`) | „Am Körper“, Link im Blatt Studienlage |
+| Schale | `AtemraumRoutes.kt` (`WissenRoute(back)`, `KoerperRoute(region, layer, detail, back)`, `LehreRoute(focus, back)`, `BegriffeRoute(focus, back)`), `WissenWege.kt` (`wissenActions`, `koerperActions`, `lehreActions`, `begriffeActions`, `openReading`, `openFromReading`, `listFromWissen`, `openFromLore`, `openEditorFromLore`) | Einstiege, Tiefe ≤ 2 |
+| Tafel | `:feature:tafel` (`TafelSection.Body`, `BodySection`, `TafelActions.onBody`/`onKnowledge`, `TafelActions.onGlossary(term)`, `TafelBack.KNOWLEDGE`) | „Am Körper“, Link im Blatt Studienlage, „Alle Begriffe ›“ mit dem Begriff des Blatts |
 
 Kein neuer gespeicherter Wert, keine Schema-Änderung, Berechtigung, Verbindung oder Bibliothek; SECURITY.md und PRIVACY.md
 unverändert.
@@ -68,7 +70,17 @@ Text, Textstelle), „Setzt hier an“ (schließt erst das Blatt, dann die Tafel
 | Weitere Einflüsse | Atemweg (mit Pillen der Übungen), Tageszeit, Typ als Abschnitt der Lehre; Zitat mit Textstelle | – |
 | Quellen | klassische Texte als Aufzählung; Studien mit Kurzform, Zitat und Kennung (bricht nur an „/“ und „.“) | – |
 | Woher das Atmen kommt | Legende (Raute Lehre, Kreis Forschung); fünf Punkte auf einer Linie: Zeit (TalkBack „…, Lehre“/„…, Forschung“), bei Forschung die Studienlage der Übung, was geschah, Quelle, Weg („*vāyus* ›“, „Phasen ›“ springen in die Seite, „Üben ›“, „Lesen ›“ für Buteyko) | ab 1,5 steht der Weg unter der Quelle |
-| Ende | Band „Begriffe ›“ mit „*prāṇa*, *vāyu*, *bandha* und mehr“ | bis P4 die Seite von 2.11 |
+| Ende | Band „Begriffe ›“ mit „*prāṇa*, *vāyu*, *bandha* und mehr“ | öffnet die Begriffe (`openReading`) |
+
+## Anatomie Begriffe (RN-56, Inhalt wie RN-37)
+
+| Zone | Inhalt | Regel |
+|---|---|---|
+| Kopf | „Begriffe“, Zurück nennt die Seite darunter (Wissen, Tafel, „Alle Übungen“ …) | `PageHeader`, `paneTitle` |
+| Einleitung | „Fachwörter aus den Übungen, kurz erklärt.“; Sprungzeile „Körper & Studien 19“, „Yoga-Lehre 12“ (Zahlen aus `Glossary`, `LinkChipRow`) | Knopf „Körper und Studien, 19 Begriffe“; der Sprung scrollt den Kopf der Gruppe nach oben und setzt den Fokus dorthin (`FocusMove`) |
+| Gruppe | Kopf `titleLarge` mit Linie oben: „Körper & Studien“ mit „19 Begriffe“ (`Text3`) bzw. „Aus der Yoga-Lehre“ mit der Marke „Lehre · nicht untersucht“; bei wenig Breite steht das Zweite unter dem Titel | Überschrift; die Gruppe der Lehre mit Linie links in `Lore` (RN-56 `.bg-yoga`), nie Studienfarbe |
+| Begriff | aufklappbare Zeile (`ExpandRow`): Name `titleSmall`, Sanskrit kursiv, bricht nur an seinen Punkten (eine Zeile endet nie mit „·“); aufgeklappt die Erklärung (`bodyLarge`, `Text2`), in der Lehre die Marke, wo `TermLinks` es nennt „Im Körper zeigen ›“ (Körper in der Schicht, Name „Im Körper zeigen: Energetik“) und „<Übung> üben ›“ (`TextLink`) | `Role.Button` mit Zustand aufgeklappt/zugeklappt; `focus` öffnet den Begriff einmal, holt ihn nach oben und setzt den Fokus auf seine Zeile |
+| Ende | Band „Mehr in der Yoga-Lehre ›“ mit „Phasen, Techniken, Muster“, vorn die Raute (ab Schrift 1,5 ohne) | öffnet die Yoga-Lehre (`openReading`) |
 
 ## Wege und Tiefe
 
@@ -81,7 +93,10 @@ Text, Textstelle), „Setzt hier an“ (schließt erst das Blatt, dann die Tafel
 | Yoga-Lehre › Übung („Üben ›“, „Üben mit“, Zeitstrahl) | Tafel an Stelle der Lehre (`openFromReading`); liegt eine Tafel im Stapel, ersetzt die neue jene |
 | Yoga-Lehre › „Muster des Tages“ | Blatt über der Lehre (`DailyFrom.LORE`), Schließen bleibt dort; „Unter der Form ›“ öffnet die Tafel an Stelle der Lehre, „Selbst anpassen“ den Editor an Stelle der Lehre (Zurück nennt die Seite darunter, neu `EditorBack.KNOWLEDGE`) |
 | Yoga-Lehre › „Kanäle und Verschlüsse am Körper ›“ | Körper in der Energetik an Stelle der Lehre |
-| Wissen › Begriffe, Yoga-Lehre › „Begriffe ›“ | bis P4 die Seite von 2.11 |
+| Wissen › Begriffe, Yoga-Lehre › „Begriffe ›“ | Begriffe (`openReading`: auf Ebene 2, aus der Lehre an deren Stelle) |
+| Tafel › Begriff (Blatt) › „Alle Begriffe ›“ | Begriffe mit dem Begriff offen (`BegriffeRoute(focus = Name)`): aus dem Raum obenauf (Zurück zur Tafel), auf Ebene 2 an Stelle der Tafel |
+| Begriffe › „<Übung> üben ›“ | Tafel an Stelle der Begriffe (`openFromReading`) |
+| Begriffe › „Im Körper zeigen ›“, „Mehr in der Yoga-Lehre ›“ | Körper in der Schicht des Begriffs bzw. Yoga-Lehre an Stelle der Begriffe, wenn diese auf Ebene 2 liegen |
 | Körper › Übung (Seite, Zonen-Blatt, „Üben: Nadi Shodhana“) | Tafel an Stelle des Körpers, Zurück nennt die Seite darunter (`TafelBack.KNOWLEDGE` …); liegt eine Tafel im Stapel, ersetzt die neue jene |
 | Tafel › „Am Körper“, Blatt Studienlage › „Wie sicher ist das Wissen? ›“ | Körper bzw. Wissen: aus dem Raum obenauf, auf Ebene 2 an Stelle der Tafel |
 
@@ -89,6 +104,12 @@ Text, Textstelle), „Setzt hier an“ (schließt erst das Blatt, dann die Tafel
 Seite darunter; ein Editor wird nie ersetzt (F-01). Blätter zählen nicht.
 
 ## Prüfung
+
+`BegriffeContentTest` (31 Begriffe, 19 und 12, jeder Name ist ein Sprungziel, unbekannt = keiner offen; jeder Weg aus
+`TermLinks` löst auf); `RaumNavigationTest` „Begriffe - …“ (Raum › Tafel Resonanz-Atmung › Begriff HRV › „Alle Begriffe ›“:
+Begriffe auf Ebene 2 mit HRV offen und im Fokus, Zurück zur Tafel; Wissen › Begriffe › *iḍā* · *piṅgalā* › „Im Körper
+zeigen ›“: Energetik an Stelle der Begriffe, Tiefe 2, Zurück zu Wissen). Szenen `v3_begriffe` (alles offen), `v3_begriffe_oben`
+(Gerätehöhe, Mini-Leiste), `v3_begriffe_fokus` (Sprung zu HRV), je bei Schrift 2,0 auch 412 dp, `v3_begriffe_quer`.
 
 `LehreContentTest` (Reihenfolge der Abschnitte wie RN-38, Sprünge lösen auf, unbekannt von oben; sieben Techniken zum Üben,
 drei zum Verstehen, Viloma „I“/„II“; Muster ohne „z. B.“ und ohne verlorene Verweise; je Regel eine Kurve; Zeitstrahl mit
@@ -109,8 +130,9 @@ Gerätegröße, auch 412 dp: `wideSheetWissen`), `v3_wissen_quer`, `v3_koerper_q
 
 ## Abweichungen und offene Fragen
 
-- **F3 offen:** Atkinson Hyperlegible hat keine IAST-Zeichen mit Unterpunkt; *iḍā*, *piṅgalā*, *suṣumṇā*, *nāḍīs*, *prāṇa*
-  zeigen dort die Systemschrift. Sanskrit steht deshalb nur in `:core:content`, nie in `strings.xml`.
+- **F3 offen:** Atkinson Hyperlegible hat keine IAST-Zeichen mit Unterpunkt (ṛ ṝ ḷ ṃ ḥ ṅ ṭ ḍ ṇ ṣ, alle vier Schnitte); *iḍā*,
+  *piṅgalā*, *suṣumṇā*, *nāḍīs*, *prāṇa*, *bṛṃhaṇa*, *laṅghana*, *viṣama vṛtti* zeigen dort mitten im Wort die Systemschrift
+  (Yoga-Lehre, Energetik, Begriffe). Sanskrit steht deshalb nur in `:core:content`, nie in `strings.xml`.
 - **Legende der Kanäle:** RN-10 zeichnet in der Figur *iḍā* durchgezogen (endet links) und *piṅgalā* gestrichelt, die
   Legende daneben umgekehrt. Gebaut nach der Figur, die Legende folgt ihr.
 - **Keine Führungslinien** von den Zonen-Knöpfen zur Figur (RN-8 `.kor-linien`): Die Knöpfe stehen als Spalte neben bzw.
@@ -147,3 +169,13 @@ Gerätegröße, auch 412 dp: `wideSheetWissen`), `v3_wissen_quer`, `v3_koerper_q
   sind Kapitel der Lehre, die alten Einzelseiten sind in der Vorschau v3 nicht verlinkt (Debug-Zugang über 2.11 bleibt).
 - **F6/E-2 offen:** Die Figur der *vāyus* ist einfarbig `Lore` (2.11: fünf Farben); der gewählte steht kräftiger, die
   Richtung zeigt der Pfeil, der Name steht als Wort daneben.
+- **Begriffe, Abweichungen von RN-37/RN-56:**
+  - Zugeklappt steht nur der Name wie auf RN-56; 2.11 zeigte den ersten Satz als Teaser. Aufgeklappt steht die ganze
+    Erklärung aus `Glossary` – auch bei HRV, das RN-56 kürzt („… Zeichen für Erholung.“), weil 2.11 denselben Text teilt.
+  - Der Name ist immer fett (`titleSmall`, Zeile wie die Yoga-Lehre); RN-56 setzt ihn erst aufgeklappt fett (TYPO-01 v3:
+    kein Wechsel des Gewichts). Die Zahl in der Sprungpille steht in `Text3`, ebenfalls ohne Wechsel des Gewichts.
+  - Die Wege sind Text-Links mit „›“ („Im Körper zeigen ›“, „Resonanz-Atmung üben ›“), RN-56 zeichnet sie ohne.
+  - Der Kopf der Gruppe klebt nicht oben (RN-37 Zustand „Oben“ `.bg-fest`); die Sprungzeile führt zu beiden Gruppen.
+  - „Mehr in der Yoga-Lehre ›“ trägt vorn die Raute, der Titel bleibt weiß (Köpfe weiß), RN-56 färbt ihn `Lore`.
+- **`PlaceholderTarget.KNOWLEDGE` bleibt** als Wegziel von „Mehr“ (wie `MINE`); die Schale führt es zu `WissenRoute`, es gibt
+  keinen Platzhalter für Wissen mehr.

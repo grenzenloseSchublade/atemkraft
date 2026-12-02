@@ -135,4 +135,26 @@
     <string name="lehre_history_phases">Phasen</string>
     <string name="lehre_read">Lesen</string>
     <string name="lehre_read_spoken">%1$s lesen</string>
+
+    <!-- Begriffe (RN-37, RN-56): Einleitung, Sprungzeile, zwei Gruppen, Wege eines Begriffs. Die Namen der Begriffe (mit
+         Sanskrit) kommen aus :core:content. -->
+    <string name="begriffe_title">Begriffe</string>
+    <string name="begriffe_intro">Fachwörter aus den Übungen, kurz erklärt.</string>
+    <string name="begriffe_group_body">Körper &amp; Studien</string>
+    <string name="begriffe_group_yoga">Aus der Yoga-Lehre</string>
+    <string name="begriffe_jump_yoga">Yoga-Lehre</string>
+    <plurals name="begriffe_count">
+        <item quantity="one">%1$d Begriff</item>
+        <item quantity="other">%1$d Begriffe</item>
+    </plurals>
+    <!-- %1$s: die Zahl („19 Begriffe“); Name des Sprungs und des Kopfs, „&amp;“ ausgeschrieben. -->
+    <string name="begriffe_group_body_spoken">Körper und Studien, %1$s</string>
+    <string name="begriffe_group_yoga_spoken">Aus der Yoga-Lehre, %1$s</string>
+    <string name="begriffe_group_yoga_heading">Aus der Yoga-Lehre, Lehre, nicht untersucht</string>
+    <string name="begriffe_body">Im Körper zeigen ›</string>
+    <!-- %1$s: die Schicht der Figur (Energetik, Anatomie). -->
+    <string name="begriffe_body_spoken">Im Körper zeigen: %1$s</string>
+    <!-- %1$s: der Name der Übung ohne Klammer („Resonanz-Atmung“). -->
+    <string name="begriffe_practice">%1$s üben ›</string>
+    <string name="begriffe_more_meta">Phasen, Techniken, Muster</string>
 </resources>

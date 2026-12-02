@@ -2,7 +2,7 @@
 
 Offene Arbeit zu den Regeln aus [STYLEGUIDE.md](STYLEGUIDE.md), [SECURITY.md](SECURITY.md) und [PROCESS.md](PROCESS.md). Die IDs `S-n` und `A-n` nennen die Baseline (`config/style-baseline.txt`, STYLEGUIDE §13.2) und `// TODO(S-n)` im Code (CODE-06). Regelzellen der S-Zeilen prüft `rule-length` wie im Styleguide (≤ 400 Zeichen).
 
-Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefunde werden nicht öffentlich geführt ([SECURITY.md](SECURITY.md#melden)). Reihenfolge = Priorität. Aufwand **S** < 1 h · **M** ≤ 1 Tag · **L** > 1 Tag. IDs werden nie neu vergeben; die nächste freie ist S-65 bzw. A-23.
+Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefunde werden nicht öffentlich geführt ([SECURITY.md](SECURITY.md#melden)). Reihenfolge = Priorität. Aufwand **S** < 1 h · **M** ≤ 1 Tag · **L** > 1 Tag. IDs werden nie neu vergeben; die nächste freie ist S-65 bzw. A-24.
 
 ### Qualität (Maßnahmen aus dem [Qualitätsbericht 2026-10-30](recherche/2026-10-30-iso25010.md), [ISO-Zuordnung](PROCESS.md#iso25010))
 
@@ -31,6 +31,7 @@ Kleinere Punkte ohne ID (Gong-Import auf wählbare Werte, `withinCreationRules` 
 |---|---|---|
 | A-10 | vorgezogen (Qualitätsbericht): Compose-Semantiktests – `enableAccessibilityChecks()` im `ScreenshotHarness`, Live-Regionen je Szene zählen (A11Y-04), Glyphen als eigene Fokus-Stopps melden (A11Y-06) | M |
 | A-22 | monatlicher OSV-Abgleich der nativen Komponenten (sherpa-onnx, onnxruntime, espeak-ng) aus einer kleinen SBOM-Liste (SEC-SUP-03) | M |
+| A-23 | `RaumNavigationTest` unter Last unzuverlässig (CODE-07): In Scheibe 6 scheiterte im ganzen `check.sh` je einmal „Beginnen bei laufender Uebung fragt, In die Stille per Knopf“ (Knoten „Resonanz-Atmung beginnen“ fehlt) und „Editor - Diskette, Auto-Speichern und Beginnen startet genau die Seite“ (Zeitüberschreitung in `waitUntil`); allein und im nächsten Lauf grün. Ursache suchen (Robolectric-Uhr, Grenzen von `waitUntil`), nicht durch Wiederholen verdecken. | M |
 | A-14 | Check `icon-size` (ICON-01, LAYOUT-04): `Icon(` ohne Größen-Token außerhalb von `AppIconButton`; regulär nicht ohne Fehlalarm, erst mit Parser | S |
 
 ### Design und Code

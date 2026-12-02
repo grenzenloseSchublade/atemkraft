@@ -65,7 +65,8 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 /**
  * Was die Tafel auslöst; die Wege gehören der Schale. [onStart] beginnt mit der Anpassung der Tafel (über den Raum:
  * Sicherheitsfrage, Nachfrage), [onMissing] geht zurück, wenn es die Übung nicht (mehr) gibt. [onLore] öffnet die
- * Yoga-Lehre bei einer Karte, [onGlossary] alle Begriffe, [onExercise] eine verwandte Übung (ersetzt die Tafel, keine
+ * Yoga-Lehre bei einer Karte, [onGlossary] alle Begriffe (mit dem ganzen Namen des Begriffs aus seinem Blatt, der dort offen
+ * steht), [onExercise] eine verwandte Übung (ersetzt die Tafel, keine
  * Tafel-Ketten), [onAnlass] und [onShape] „Alle Übungen“ mit diesem Anlass bzw. nach Atemform. [onStep] ist ein
  * Schritt im Blatt „Anpassen“ (RN-16), [onReset] ↺ (beide speichern je Übung, `TafelViewModel`).
  *
@@ -85,7 +86,7 @@ class TafelActions(
     val onStart: () -> Unit,
     val onMarked: (Boolean) -> Unit,
     val onLore: (String) -> Unit,
-    val onGlossary: () -> Unit,
+    val onGlossary: (term: String?) -> Unit,
     val onExercise: (String, String) -> Unit,
     val onAnlass: (Situation) -> Unit,
     val onShape: (BreathShape) -> Unit,

@@ -791,10 +791,11 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
-     * Wissen, Körper und Yoga-Lehre (Scheibe 6, RN-7, RN-8, RN-8b, RN-10, RN-38) als hohes Bild: Wissen aus „Mehr“, der
-     * Körper bei Brust & Zwerchfell, Nase & Hals und Bauch (Figur mit Zonen-Knöpfen daneben oder darunter), die Energetik
+     * Wissen, Körper, Yoga-Lehre und Begriffe (Scheibe 6, RN-7, RN-8, RN-8b, RN-10, RN-38, RN-56) als hohes Bild: Wissen
+     * aus „Mehr“, der Körper bei Brust & Zwerchfell, Nase & Hals und Bauch (Figur mit Zonen-Knöpfen daneben oder darunter), die Energetik
      * (Kanäle mit Beschriftung beidseits oder untereinander), in Gerätehöhe mit der Mini-Leiste; die Yoga-Lehre ganz offen,
-     * von oben in Gerätehöhe, mit *apāna* gewählt und nach dem Sprung zur Karte *laṅghana*; dazu die Figuren groß zum Ansehen.
+     * von oben in Gerätehöhe, mit *apāna* gewählt und nach dem Sprung zur Karte *laṅghana*; die Begriffe ganz offen, von oben
+     * in Gerätehöhe und nach dem Sprung zu HRV (RN-56); dazu die Figuren groß zum Ansehen.
      * Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
      */
     @Test
@@ -813,6 +814,9 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_lehre_oben$x", heightDp = windowDp.second, widthDp = width) { V3LehreScene(minimized = true) }
             snap("v3_lehre_vayus$x", widthDp = width) { V3LehreScene(vayu = Vayu.APANA) }
             snap("v3_lehre_fokus$x", heightDp = windowDp.second, widthDp = width) { V3LehreScene(focus = V3Wissen.FOCUS) }
+            snap("v3_begriffe$x", widthDp = width) { V3BegriffeScene(expanded = true) }
+            snap("v3_begriffe_oben$x", heightDp = windowDp.second, widthDp = width) { V3BegriffeScene(minimized = true) }
+            snap("v3_begriffe_fokus$x", heightDp = windowDp.second, widthDp = width) { V3BegriffeScene(focus = V3Wissen.TERM_FOCUS) }
         }
         // Die vāyus neben der Figur (links drei, rechts zwei) stehen erst ab 412 dp bei Schrift unter 1,5.
         if (!worstCase) snap("v3_lehre_vayus_$WIDE_DP", widthDp = WIDE_DP) { V3LehreScene(vayu = Vayu.APANA) }
@@ -1017,6 +1021,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_koerper_quer", heightDp = qh, widthDp = qw) { V3KoerperScene(V3Wissen.chest) }
         snap("v3_energetik_quer", heightDp = qh, widthDp = qw) { V3KoerperScene(V3Wissen.energetics) }
         snap("v3_lehre_quer", heightDp = qh, widthDp = qw) { V3LehreScene(focus = V3Wissen.FOCUS) }
+        snap("v3_begriffe_quer", heightDp = qh, widthDp = qw) { V3BegriffeScene(focus = V3Wissen.TERM_FOCUS) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

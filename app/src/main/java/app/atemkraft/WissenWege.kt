@@ -9,21 +9,22 @@ import app.atemkraft.domain.BodyRegion
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.tafel.TafelBack
 import app.atemkraft.ui.uebungen.UebungenOrder
+import app.atemkraft.ui.wissen.BegriffeActions
 import app.atemkraft.ui.wissen.KoerperActions
 import app.atemkraft.ui.wissen.KoerperViewModel
 import app.atemkraft.ui.wissen.LehreActions
 import app.atemkraft.ui.wissen.WissenActions
 import app.atemkraft.ui.wissen.WissenBack
 
-// Wege von Wissen und Körper (Scheibe 6, RN-7 bis RN-10), aus der Schale ausgelagert wie AtemraumWege.kt. Tiefe ≤ 2
+// Wege von Wissen, Körper, Yoga-Lehre und Begriffen (Scheibe 6, RN-7 bis RN-10, RN-38, RN-56), aus der Schale ausgelagert wie AtemraumWege.kt. Tiefe ≤ 2
 // (navigation N2): Wissen ist Ebene 1, Körper, Yoga-Lehre und Begriffe Ebene 2. Läge eine Lese-Seite auf Ebene 3, tritt
 // sie an die Stelle der obersten Seite ([openReading]); eine Übung aus einer Lese-Seite tritt an deren Stelle
 // ([openFromReading]). Blätter (Zonen-Blatt, Studienlage) zählen nicht. Wege nur aus dem aktiven Ziel ([resumed]).
 
 /**
  * Was Wissen auslöst (RN-7): Körper, Energetik und „Der Körper beim Atmen“ als Lese-Seiten ([openReading]); Atemform,
- * Anlass und A–Z führen zu „Alle Übungen“ an Stelle von Wissen ([listFromWissen], Ebene 1). Die Yoga-Lehre ist eine Lese-Seite; Begriffe öffnen
- * bis zu ihren Paketen die Seiten von 2.11 (Übergang).
+ * Anlass und A–Z führen zu „Alle Übungen“ an Stelle von Wissen ([listFromWissen], Ebene 1). Yoga-Lehre und Begriffe sind
+ * Lese-Seiten.
  */
 internal fun wissenActions(nav: NavHostController, entry: NavBackStackEntry, back: WissenBack): WissenActions {
     fun read(route: (WissenBack) -> Any) {
@@ -40,7 +41,7 @@ internal fun wissenActions(nav: NavHostController, entry: NavBackStackEntry, bac
         onAz = { list(order = UebungenOrder.AZ.name) },
         onYoga = { read { LehreRoute(back = it.name) } },
         onEnergetics = { read { KoerperRoute(layer = BodyLayer.ENERGETICS.name, back = it.name) } },
-        onTerms = { read { BegriffeUebergangRoute } },
+        onTerms = { read { BegriffeRoute(back = it.name) } },
         onBreathingBody = { read { KoerperRoute(region = BodyRegion.CHEST_DIAPHRAGM.name, detail = true, back = it.name) } },
     )
 }
@@ -63,14 +64,25 @@ internal fun koerperActions(vm: KoerperViewModel, nav: NavHostController, entry:
 /**
  * Was die Yoga-Lehre auslöst (RN-38): Eine Übung („Üben ›“, „Üben mit“, Zeitstrahl) tritt an die Stelle der Lehre
  * ([openFromReading]); das Muster des Tages öffnet das Blatt über der Lehre ([onDaily]); Energetik und Begriffe sind
- * Lese-Seiten ([openReading]; Begriffe bis zu ihrem Paket die Seite von 2.11).
+ * Lese-Seiten ([openReading]).
  */
 internal fun lehreActions(nav: NavHostController, entry: NavBackStackEntry, onDaily: () -> Unit): LehreActions = LehreActions(
     onBack = { if (entry.resumed()) nav.popBackStack() },
     onExercise = { id, name -> if (entry.resumed()) nav.openFromReading(entry, id, name) },
     onDaily = { if (entry.resumed()) onDaily() },
     onEnergetics = { if (entry.resumed()) nav.openReading { KoerperRoute(layer = BodyLayer.ENERGETICS.name, back = it.name) } },
-    onTerms = { if (entry.resumed()) nav.openReading { BegriffeUebergangRoute } },
+    onTerms = { if (entry.resumed()) nav.openReading { BegriffeRoute(back = it.name) } },
+)
+
+/**
+ * Was die Begriffe auslösen (RN-56): „<Übung> üben ›“ tritt an die Stelle der Begriffe ([openFromReading]); „Im Körper
+ * zeigen ›“ und „Mehr in der Yoga-Lehre ›“ öffnen Lese-Seiten ([openReading], Tiefe ≤ 2).
+ */
+internal fun begriffeActions(nav: NavHostController, entry: NavBackStackEntry): BegriffeActions = BegriffeActions(
+    onBack = { if (entry.resumed()) nav.popBackStack() },
+    onExercise = { id, name -> if (entry.resumed()) nav.openFromReading(entry, id, name) },
+    onBody = { layer -> if (entry.resumed()) nav.openReading { KoerperRoute(layer = layer.name, back = it.name) } },
+    onLore = { if (entry.resumed()) nav.openReading { LehreRoute(back = it.name) } },
 )
 
 /**

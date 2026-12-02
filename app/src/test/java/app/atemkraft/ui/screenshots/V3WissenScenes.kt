@@ -16,6 +16,8 @@ import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemraumTheme
+import app.atemkraft.ui.wissen.BegriffeActions
+import app.atemkraft.ui.wissen.BegriffeScreen
 import app.atemkraft.ui.wissen.KoerperActions
 import app.atemkraft.ui.wissen.KoerperScreen
 import app.atemkraft.ui.wissen.KoerperUiState
@@ -31,11 +33,11 @@ import app.atemkraft.ui.wissen.figure.VayuFigure
 import app.atemkraft.ui.wissen.figure.ZoneFigure
 
 /**
- * Szenen der Scheibe 6, Pakete P2 und P3 (Wissen RN-7, Körper RN-8 und RN-8b, Zonen-Blatt RN-9, Energetik RN-10,
- * Yoga-Lehre RN-38) für die Gates des [ScreenshotHarness]: Wissen aus „Mehr“, der Körper in jeder Zone und in der
+ * Szenen der Scheibe 6 (Wissen RN-7, Körper RN-8 und RN-8b, Zonen-Blatt RN-9, Energetik RN-10, Yoga-Lehre RN-38,
+ * Begriffe RN-56) für die Gates des [ScreenshotHarness]: Wissen aus „Mehr“, der Körper in jeder Zone und in der
  * Energetik, das Zonen-Blatt (Brust mit dem Paar ein/aus, Bauch mit der Vorsicht), das Blatt Studienlage aus Wissen, die
- * Yoga-Lehre (ganz offen, von oben, mit *apāna*, mit Sprung zur Muster-Karte) und die Figuren groß zum Ansehen
- * (`v3_koerper_figuren`). Kein Referenzbild.
+ * Yoga-Lehre (ganz offen, von oben, mit *apāna*, mit Sprung zur Muster-Karte), die Begriffe (ganz offen, von oben, mit
+ * Sprung zu HRV aus dem Begriff-Blatt) und die Figuren groß zum Ansehen (`v3_koerper_figuren`). Kein Referenzbild.
  */
 internal object V3Wissen {
     val chest = KoerperUiState(region = BodyRegion.CHEST_DIAPHRAGM)
@@ -62,6 +64,16 @@ internal object V3Wissen {
         onEnergetics = {},
         onTerms = {},
     )
+
+    val begriffeActions = BegriffeActions(
+        onBack = {},
+        onExercise = { _, _ -> },
+        onBody = {},
+        onLore = {},
+    )
+
+    /** Sprung aus dem Begriff-Blatt einer Tafel („Alle Begriffe ›“ bei HRV, RN-56 zeigt ihn offen). */
+    const val TERM_FOCUS = "HRV – Herzratenvariabilität"
 
     /** Sprung aus der Lehre einer Tafel (Resonanz-Atmung: „Mehr in der Yoga-Lehre ›“). */
     const val FOCUS = LoreIds.LANGHANA
@@ -116,6 +128,20 @@ internal fun V3LehreScene(expanded: Boolean = false, vayu: Vayu = Vayu.PRANA, fo
             focus = focus,
             expanded = expanded,
             vayu = vayu,
+        )
+    }
+}
+
+/** Die Begriffe aus Wissen: [expanded] alle Zeilen offen, [focus] der Begriff aus dem Begriff-Blatt (einmal offen, oben). */
+@Composable
+internal fun V3BegriffeScene(expanded: Boolean = false, focus: String? = null, minimized: Boolean = false) {
+    AtemraumTheme {
+        BegriffeScreen(
+            actions = V3Wissen.begriffeActions,
+            back = WissenBack.WISSEN,
+            miniBar = { if (minimized) MiniFlowBar(V3Raum.breathing, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
+            focus = focus,
+            expanded = expanded,
         )
     }
 }

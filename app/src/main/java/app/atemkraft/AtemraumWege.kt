@@ -122,7 +122,7 @@ internal fun tafelActions(
         onMarked = vm::setMarked,
         // Lese-Seiten: Läge sie auf Ebene 3, tritt sie an die Stelle der Tafel (Tiefe ≤ 2, openReading).
         onLore = { id -> if (entry.resumed()) nav.openReading { LehreRoute(focus = id, back = it.name) } },
-        onGlossary = { go(BegriffeUebergangRoute) },
+        onGlossary = { term -> if (entry.resumed()) nav.openReading { BegriffeRoute(focus = term, back = it.name) } },
         onExercise = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.ROOM.name, name) },
         onAnlass = { situation: Situation -> if (entry.resumed()) nav.toList(anlass = situation.name) },
         onShape = { _: BreathShape -> if (entry.resumed()) nav.toList(order = UebungenOrder.SHAPE.name) },

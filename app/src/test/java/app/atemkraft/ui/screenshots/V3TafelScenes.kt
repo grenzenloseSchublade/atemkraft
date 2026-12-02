@@ -130,7 +130,7 @@ internal object V3Tafel {
         onStart = {},
         onMarked = {},
         onLore = {},
-        onGlossary = {},
+        onGlossary = { _ -> },
         onExercise = { _, _ -> },
         onAnlass = {},
         onShape = {},

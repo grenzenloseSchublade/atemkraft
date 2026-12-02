@@ -45,6 +45,7 @@ import app.atemkraft.data.CueSettings
 import app.atemkraft.data.ExerciseRepository
 import app.atemkraft.data.FakeLogbookDao
 import app.atemkraft.data.FakeSavedPatternDao
+import app.atemkraft.data.Glossary
 import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.PatternEdit
@@ -53,6 +54,7 @@ import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.TechniqueContent
 import app.atemkraft.data.local.LogEntryEntity
+import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
@@ -68,6 +70,7 @@ import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.domain.Vayu
+import app.atemkraft.domain.splitAtDots
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.FakeForeground
@@ -1554,6 +1557,59 @@ class RaumNavigationTest {
         node(hasContentDescription(text(TafelR.string.tafel_back_knowledge)) and hasClickAction()).assertExists()
         back()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
+    }
+
+    /**
+     * Begriffe (Scheibe 6, RN-37, RN-56): „Alle Begriffe ›“ im Begriff-Blatt einer Tafel aus dem Raum (Ebene 1) öffnet die
+     * Begriffe obenauf, der Begriff offen und mit Fokus; Zurück zur Tafel. Aus Wissen: *iḍā* · *piṅgalā* aufklappen, „Im Körper
+     * zeigen ›“ öffnet die Energetik an Stelle der Begriffe (Tiefe ≤ 2, Zurück zu Wissen).
+     */
+    @Test
+    fun `Begriffe - aus dem Begriff-Blatt mit dem Begriff offen, Im Koerper zeigen, Tiefe hoechstens zwei`() {
+        show()
+        node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Resonanz-Atmung")) and hasClickAction()).performClick()
+        idle()
+        val pill = hasContentDescription(text(TafelR.string.tafel_term_open, "HRV")) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(pill).fetchSemanticsNodes().isNotEmpty() }
+        node(pill).performScrollTo().performClick()
+        idle()
+        node(hasText(text(TafelR.string.tafel_terms_all)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("BegriffeRoute") }
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_plate)) and hasClickAction()).assertExists()
+        val hrv = Glossary.bodyTerms.first { it.name.startsWith("HRV") }
+        val open = hasStateDescription(text(DesignR.string.v3_expanded))
+        val hrvRow = hasContentDescription(hrv.name) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hrvRow and open and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        node(hasText(hrv.definition)).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        back()
+
+        // Aus Wissen: Begriffe auf Ebene 2, „Im Körper zeigen ›“ tritt an ihre Stelle.
+        openWissen()
+        node(hasText(text(WissenR.string.wissen_terms)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("BegriffeRoute"))
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_wissen)) and hasClickAction()).assertExists()
+        node(hrvRow and open).assertDoesNotExist()
+        val nadis = Glossary.yogaTerms.first { it.name.startsWith("*iḍā*") }
+        val nadiRow = hasContentDescription(nadis.name.withoutMarks().splitAtDots().joinToString(", ")) and hasClickAction()
+        node(nadiRow).performScrollTo().performClick()
+        idle()
+        node(nadiRow and open).assertExists()
+        val show = text(WissenR.string.begriffe_body_spoken, text(WissenR.string.koerper_energetics))
+        node(hasContentDescription(show) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("KoerperRoute") }
+        assertEquals(BodyLayer.ENERGETICS.name, nav.currentBackStackEntry?.toRoute<KoerperRoute>()?.layer)
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_wissen)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
+        assertEquals(1, depth())
     }
 
     /** Mehr › Wissen (zwei Tipps ab dem Raum). */

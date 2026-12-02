@@ -25,7 +25,7 @@ internal fun TafelSheet(
     key: String?,
     ready: TafelUiState.Ready,
     onDismiss: () -> Unit,
-    onGlossary: () -> Unit,
+    onGlossary: (term: String?) -> Unit,
     onKnowledge: () -> Unit,
     adjust: AdjustCallbacks,
     resetNote: ResetNote?,
@@ -50,21 +50,24 @@ internal fun TafelSheet(
     }
 }
 
-/** Blatt eines Begriffs (RN-37): Titel das kurze Wort, der ganze Name (wenn länger), die Erklärung, „Alle Begriffe ›“. */
+/**
+ * Blatt eines Begriffs (RN-37): Titel das kurze Wort, der ganze Name (wenn länger), die Erklärung, „Alle Begriffe ›“ (öffnet
+ * die Begriffe mit diesem Begriff offen).
+ */
 @Composable
-private fun TermSheet(term: GlossaryTerm, onDismiss: () -> Unit, onGlossary: () -> Unit) {
+private fun TermSheet(term: GlossaryTerm, onDismiss: () -> Unit, onGlossary: (term: String?) -> Unit) {
     val short = shortTermName(term.name)
     AtemSheet(title = short.withoutMarks(), onDismiss = onDismiss) {
         val sheet = this
         Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
             if (short != term.name) Text(italicSanskrit(term.name), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             PlateText(term.definition, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
-            AllTerms(sheet, onGlossary)
+            AllTerms(sheet) { onGlossary(term.name) }
         }
     }
 }
 
-/** „Alle Begriffe ›“: schließt das Blatt, dann die Seite „Begriffe“ (bis Scheibe 6 die von 2.11). */
+/** „Alle Begriffe ›“: schließt das Blatt, dann die Seite „Begriffe“ (RN-56). */
 @Composable
 private fun AllTerms(sheet: AtemSheetScope, onGlossary: () -> Unit) {
     TextLink(stringResource(R.string.tafel_terms_all), onClick = { sheet.closeThen(onGlossary) })

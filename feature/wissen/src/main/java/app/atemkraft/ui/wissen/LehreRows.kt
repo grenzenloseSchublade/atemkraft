@@ -58,7 +58,7 @@ import app.atemkraft.core.designsystem.R as DesignR
 
 /**
  * Aufklappbare Zeile über die volle Breite (RN-38 `.yl-zeile`): Linie oben, vorn optional [leading] (Raute der Lehre oder
- * Rhythmuskurve; ab Schrift 1,5 entfällt sie, der Platz gehört dem Namen), [title] `titleSmall` in `Text`, darunter [meta]
+ * Rhythmuskurve; ab Schrift 1,5 entfällt sie, der Platz gehört dem Namen), [title] `titleSmall` in `Text` (Sanskrit kursiv, bricht nur an seinen Punkten), darunter [meta]
  * (Sanskrit kursiv, bricht nur an seinen Punkten) und bei [intense] die Warnmarke „intensiv“; am Ende der Pfeil, aufgeklappt
  * gedreht. Mindestens [AtemDimens.BandRowHeight] hoch, Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“ und Namen [spoken]
  * (alles, was dasteht, ohne „·“). [trailing] steht rechts neben dem Kopf (Knopf „Üben ›“), [headModifier] erreicht den Knopf
@@ -106,7 +106,7 @@ internal fun ExpandRow(
             ) {
                 if (showLeading) Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { leading?.invoke() }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
-                    Text(title, style = titleStyle, color = AtemColors.Text)
+                    SanskritDotText(title, titleStyle, AtemColors.Text)
                     if (meta != null) SanskritDotText(meta, MaterialTheme.typography.bodyMedium, AtemColors.Text2)
                     if (intense) CautionMark(stringResource(R.string.lehre_intense))
                 }

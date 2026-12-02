@@ -14,10 +14,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -75,7 +73,6 @@ import app.atemkraft.ui.editor.editorBackOf
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
-import app.atemkraft.ui.glossary.GlossaryScreen
 import app.atemkraft.ui.meins.DailySheet
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchInitial
@@ -112,6 +109,7 @@ import app.atemkraft.ui.uebungen.UebungenActions
 import app.atemkraft.ui.uebungen.UebungenOrder
 import app.atemkraft.ui.uebungen.UebungenScreen
 import app.atemkraft.ui.uebungen.UebungenViewModel
+import app.atemkraft.ui.wissen.BegriffeScreen
 import app.atemkraft.ui.wissen.KoerperScreen
 import app.atemkraft.ui.wissen.KoerperViewModel
 import app.atemkraft.ui.wissen.LehreScreen
@@ -437,8 +435,14 @@ internal fun AtemraumApp(
                         focus = route.focus,
                     )
                 }
-                composable<BegriffeUebergangRoute> {
-                    BegriffeUebergang(miniBar = miniBar, onBack = dropUnlessResumed { navController.popBackStack() })
+                composable<BegriffeRoute> { entry ->
+                    val route = entry.toRoute<BegriffeRoute>()
+                    BegriffeScreen(
+                        actions = remember(entry) { begriffeActions(navController, entry) },
+                        back = wissenBackOf(route.back),
+                        miniBar = miniBar,
+                        focus = route.focus,
+                    )
                 }
                 composable<WissenRoute> { entry ->
                     val back = wissenBackOf(entry.toRoute<WissenRoute>().back)
@@ -604,22 +608,6 @@ private fun StimmenUebergang(onBack: () -> Unit, settings: SettingsViewModel = v
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             VoicesScreen(state = state, actions = settings.actions, onBack = onBack)
         }
-    }
-}
-
-/**
- * Begriffe als Übergang bis zur Scheibe 6 (RN-37/RN-56 kommen dort): die Seite von 2.11 im alten Look, damit „Alle
- * Begriffe ›“ in den Blättern der Tafel nicht ins Leere führt; darunter die Mini-Leiste (wie die Yoga-Lehre).
- */
-@Composable
-private fun BegriffeUebergang(miniBar: @Composable () -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        AtemkraftTheme {
-            Surface(modifier = Modifier.weight(1f).fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
-                GlossaryScreen(onBack = onBack)
-            }
-        }
-        miniBar()
     }
 }
 

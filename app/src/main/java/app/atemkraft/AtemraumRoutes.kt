@@ -45,9 +45,13 @@ data class UebungenRoute(val fromMore: Boolean = false, val anlass: String? = nu
 @Serializable
 data class LehreRoute(val focus: String? = null, val back: String = WissenBack.WISSEN.name)
 
-/** Begriffe (Übergang bis zur Scheibe 6): die Seite von 2.11 im alten Look, aus „Alle Begriffe ›“ der Blätter der Tafel. */
+/**
+ * Begriffe (RN-56, Ebene 2 aus Wissen, der Yoga-Lehre oder „Alle Begriffe ›“ im Begriff-Blatt einer Tafel, [openReading]).
+ * [focus]: der ganze Name eines Begriffs (`GlossaryTerm.name`), einmal aufgeklappt und nach oben geholt; unbekannt oder null:
+ * die Seite von oben, keiner offen (CODE-05). [back] Name eines `WissenBack`: die Seite darunter.
+ */
 @Serializable
-object BegriffeUebergangRoute
+data class BegriffeRoute(val focus: String? = null, val back: String = WissenBack.WISSEN.name)
 
 /**
  * Wissen (RN-7, Ebene 1 aus „Mehr“; aus dem Blatt Studienlage einer Tafel „Wie sicher ist das Wissen? ›“). [back] Name

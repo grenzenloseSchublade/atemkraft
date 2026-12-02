@@ -210,7 +210,7 @@ internal class LehreJumps(private val scrollState: ScrollState, private val redu
 }
 
 @Composable
-private fun rememberLehreJumps(scrollState: ScrollState): LehreJumps {
+internal fun rememberLehreJumps(scrollState: ScrollState): LehreJumps {
     val reduceMotion = rememberReduceMotion()
     val move = rememberFocusMove()
     val jumps = remember(scrollState, reduceMotion, move) { LehreJumps(scrollState, reduceMotion, move) }
