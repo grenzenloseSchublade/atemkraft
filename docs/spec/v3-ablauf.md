@@ -61,7 +61,7 @@ Beginnen bei laufender Übung (Form, „Zuletzt“, Wort-Band, „Lieber nur Sti
 
 ## Einstellungen (Mehr › Einstellungen)
 
-Seit Scheibe 7 die ganze Seite RN-11 mit allen Schaltern von 2.11, der Schicht „Ton und Welle“ (RN-50) und „Logbuch leeren?“ (RN-57): [v3-einstellungen.md](v3-einstellungen.md) mit der Tabelle Schalter → Schlüssel → Vorgabe. Beim Atmen wirken „Sekunden“ (`show_session_seconds`), „Was als Nächstes kommt“ (`show_next_phase`) und „Fortschritt als Ring“ (`show_session_progress`), wie in 2.11 ab Werk an (E-5/F4 offen): die Sekunden der Phase klein unter dem Phasenwort, „Als Nächstes: aus“ unter dem Hinweis, der Ring der Stille um die Form über die ganze Übung; ab Schrift 1,5 und quer ohne Sekunden und „Als Nächstes“.
+Seit Scheibe 7 die ganze Seite RN-11 mit allen Schaltern von 2.11, der Schicht „Ton und Welle“ (RN-50) und „Logbuch leeren?“ (RN-57): [v3-einstellungen.md](v3-einstellungen.md) mit der Tabelle Schalter → Schlüssel → Vorgabe. Beim Atmen wirken „Sekunden“ (`show_session_seconds`), „Was als Nächstes kommt“ (`show_next_phase`) und „Fortschritt“ (`show_session_progress`), seit der Entscheidung 2026-12-02 ab Werk aus wie in den Tafeln RN-11, RN-19, RN-45 (wer 2.11 nutzte und sie nie umstellte, behält sie an: einmalige Umstellung mit Marke `display_defaults_v3`): die Sekunden der Phase klein unter dem Phasenwort, „Als Nächstes: aus“ unter dem Hinweis, der Fortschritt als Haarlinie unter der Bühne – nie auf der Figur (der Ring lag quer über der Glut-Welle); die Stille behält ihren Ring; ab Schrift 1,5 und quer ohne Sekunden und „Als Nächstes“.
 
 ## Prüfung
 

@@ -71,12 +71,14 @@ data class SafetySettings(
  * [silenceAfter]: Nach dem Ende geht es nahtlos in die stille Meditation, mit Gong und Stimme wie
  * zuletzt im Tab Meditation (Nutzer 2026-10-23, Yoga-Sutra 2,52–2,53: Pranayama bereitet die
  * Sammlung vor); Standard aus. Nur der Startwert: Je Übung wählt das Blatt „Anpassen“ die Dauer
- * der Stille oder „Aus“ ([IntervalOverrides.silence], Eigentümer 2026-11-24).
+ * der Stille oder „Aus“ ([IntervalOverrides.silence], Eigentümer 2026-11-24). [showNextPhase], [showProgress] und
+ * [showSeconds] sind seit 3.0 ab Werk aus (Entscheidung 2026-12-02: beim Atmen kein Lesen, Fortschritt nie auf der
+ * Figur); wer von 2.11 kommt, behält die damaligen Werte ([LegacyDisplayDefaults]).
  */
 data class SessionDisplay(
-    val showNextPhase: Boolean = true,
-    val showProgress: Boolean = true,
-    val showSeconds: Boolean = true,
+    val showNextPhase: Boolean = false,
+    val showProgress: Boolean = false,
+    val showSeconds: Boolean = false,
     val autoCalm: Boolean = true,
     val silenceAfter: Boolean = false,
     /** „Nachklang“ (Eigentümer 2026-11-25): Der Kreis atmet nach dem Ende still aus, bevor „Spür kurz nach …“ kommt. */

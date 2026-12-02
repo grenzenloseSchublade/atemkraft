@@ -225,6 +225,31 @@ class UpgradeFromV211Test {
         }
     }
 
+    /**
+     * Anzeige beim Atmen (Entscheidung 2026-12-02): Sekunden, „Als Nächstes“ und Fortschritt sind seit 3.0 ab Werk aus.
+     * Wer 2.11 nutzte und sie nie umstellte (die Schlüssel fehlen, 2.11 zeigte sie an), sieht sie nach dem Update weiter;
+     * eine gespeicherte Wahl bleibt ohnehin (Haupttest: dort aus). Über die echte Datei und die Umstellung der App.
+     */
+    @Test
+    fun `Anzeige beim Atmen - 2_11 ohne eigene Wahl bleibt an`() {
+        writeSettings(without = DISPLAY_KEYS)
+        forgetAppDataStore()
+        val display = runBlocking { SettingsRepository(context).sessionDisplay.first() }
+        assertEquals(listOf(true, true, true), listOf(display.showSeconds, display.showNextPhase, display.showProgress))
+        // Übriges aus 2.11 unberührt, die Umstellung schreibt die drei Werte ausdrücklich (läuft nie wieder).
+        assertEquals(false, display.autoCalm)
+        val prefs = runBlocking { SettingsRepository(context).exportSettings(emptyList()) }
+        assertEquals(listOf(true, true, true), listOf(prefs.showSeconds, prefs.showNextPhase, prefs.showProgress))
+    }
+
+    /** Neue Installation (keine Datei): Die Anzeige beim Atmen ist aus – kein Lesen beim Atmen, nichts auf der Figur. */
+    @Test
+    fun `Anzeige beim Atmen - neue Installation ab Werk aus`() {
+        forgetAppDataStore()
+        val display = runBlocking { SettingsRepository(context).sessionDisplay.first() }
+        assertEquals(listOf(false, false, false), listOf(display.showSeconds, display.showNextPhase, display.showProgress))
+    }
+
     @Test
     fun `alle Sicherungen lassen sich in einen leeren Stand einlesen`() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(context, AtemkraftDatabase::class.java).build()
@@ -268,12 +293,12 @@ class UpgradeFromV211Test {
      * `settings.preferences_pb` von 2.11 mit typisierten Schlüsseln; der Schreiber wird beendet, bevor der Container den
      * DataStore der App öffnet (nie zwei aktive auf einer Datei).
      */
-    private fun writeSettings() = runBlocking {
+    private fun writeSettings(without: Set<String> = emptySet()) = runBlocking {
         val json = Json.parseToJsonElement(resource("upgrade/v2.11.0/settings-v2.11.json").decodeToString()).jsonObject
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val store = PreferenceDataStoreFactory.create(scope = scope) { File(context.filesDir, "datastore/settings.preferences_pb") }
         store.edit { prefs ->
-            json.getValue("boolean").jsonObject.forEach { (k, v) -> prefs[booleanPreferencesKey(k)] = v.jsonPrimitive.boolean }
+            json.getValue("boolean").jsonObject.filterKeys { it !in without }.forEach { (k, v) -> prefs[booleanPreferencesKey(k)] = v.jsonPrimitive.boolean }
             json.getValue("int").jsonObject.forEach { (k, v) -> prefs[intPreferencesKey(k)] = v.jsonPrimitive.int }
             json.getValue("string").jsonObject.forEach { (k, v) -> prefs[stringPreferencesKey(k)] = v.jsonPrimitive.content }
             json.getValue("stringSet").jsonObject.forEach { (k, v) -> prefs[stringSetPreferencesKey(k)] = v.jsonArray.map { it.jsonPrimitive.content }.toSet() }
@@ -340,6 +365,9 @@ class UpgradeFromV211Test {
 
     private companion object {
         val BACKUP_NAME = Regex("v\\d-[0-9.]+\\.json")
+
+        /** Die Schalter „Was siehst du beim Atmen?“ von 2.11 (Sekunden, „Als Nächstes“, Fortschritt als Ring). */
+        val DISPLAY_KEYS = setOf("show_session_seconds", "show_next_phase", "show_session_progress")
         const val TIMEOUT_MS = 10_000L
         const val POLL_MS = 10L
         const val OFF_MAIN_TIMEOUT_MS = 60_000L

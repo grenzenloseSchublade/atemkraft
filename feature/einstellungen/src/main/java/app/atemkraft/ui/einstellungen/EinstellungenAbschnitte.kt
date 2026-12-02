@@ -185,8 +185,8 @@ private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions)
             onCheckedChange = actions.onShowNext,
         )
         SwitchRow(
-            title = stringResource(R.string.einst_stillness_ring),
-            meta = stringResource(R.string.einst_seen_ring_meta),
+            title = stringResource(R.string.einst_seen_progress),
+            meta = stringResource(R.string.einst_seen_progress_meta),
             checked = state.display.showProgress,
             onCheckedChange = actions.onShowProgress,
         )

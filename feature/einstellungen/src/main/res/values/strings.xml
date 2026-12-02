@@ -77,10 +77,12 @@
     <string name="einst_stillness_time">Zeit in der Stille</string>
     <string name="einst_stillness_ring">Fortschritt als Ring</string>
     <string name="einst_stillness_ring_meta">Ein feiner Ring zeigt, wie viel der Stille vorbei ist.</string>
-    <string name="einst_seen_ring_meta">Ein feiner Ring zeigt, wie viel der Übung vorbei ist.</string>
+    <!-- Beim Atmen nie als Ring auf der Figur (Entscheidung 2026-12-02), sondern als Linie unter ihr. -->
+    <string name="einst_seen_progress">Fortschritt</string>
+    <string name="einst_seen_progress_meta">Eine feine Linie unter der Form zeigt, wie viel der Übung vorbei ist.</string>
     <string name="einst_stillness_time_meta">Die Restzeit, bei ∞\u00A0offen die Zeit seit Beginn.</string>
     <!-- Was siehst du beim Atmen? (Schlüssel session_auto_calm, show_session_seconds, show_next_phase, show_session_progress,
-         session_afterglow von 2.11; „Knöpfe ausblenden“ und „Fortschritt als Ring“ mit den Texten der Stille). -->
+         session_afterglow von 2.11; „Knöpfe ausblenden“ mit dem Text der Stille). -->
     <string name="einst_seen_title">Was siehst du beim Atmen?</string>
     <string name="einst_seconds">Sekunden</string>
     <string name="einst_seconds_meta">Wie lange die Phase noch dauert, klein unter dem Wort.</string>

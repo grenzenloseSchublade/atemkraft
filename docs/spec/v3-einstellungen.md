@@ -151,9 +151,9 @@ Alle Schlüssel sind die von 2.11 (eine Wahl gilt in beiden Oberflächen) bzw. d
 | Stimme (Führen mit) | `cue_speak_phases` | aus | Kern |
 | Ton und Welle: Töne/Dauerton, Wechsel betonen, Lautstärke, Gong-Nachhall, Vibration als Welle | `sound_mode_name`, `transition_emphasis_name`, `tone_volume_name`, `med_gong_long`, `cue_haptic_wave` | Töne, Mittel, wie 2.11, lang, Impuls | Kern |
 | Knöpfe ausblenden (Atmen) | `session_auto_calm` | an | Ruhe-Ansicht beim Atmen |
-| Sekunden | `show_session_seconds` | an | Rest der Phase unter dem Phasenwort |
-| Was als Nächstes kommt | `show_next_phase` | an | „Als Nächstes: aus“ unter dem Hinweis |
-| Fortschritt als Ring (Atmen) | `show_session_progress` | an | Ring um die Form über die ganze Übung |
+| Sekunden | `show_session_seconds` | aus (bis 2.11 an; wer 2.11 hatte, behält „an“, Marke `display_defaults_v3`) | Rest der Phase unter dem Phasenwort |
+| Was als Nächstes kommt | `show_next_phase` | aus (wie Sekunden) | „Als Nächstes: aus“ unter dem Hinweis |
+| Fortschritt (Atmen) | `show_session_progress` | aus (wie Sekunden) | Haarlinie unter der Bühne über die ganze Übung, nie auf der Figur (G3, Entscheidung 2026-12-02) |
 | Nachklang am Ende | `session_afterglow` | an | Nachklang 18 s |
 | Knöpfe ausblenden (Stille) | `med_auto_calm` | an | Ruhe-Ansicht in der Stille |
 | Fortschritt als Ring (Stille) | `med_show_progress` | an | Ring in der Stille |

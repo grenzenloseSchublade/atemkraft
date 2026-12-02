@@ -91,7 +91,7 @@ class SettingsMigrationTest {
     private companion object {
         /** Alle Schlüssel der Datei `settings`, sortiert; dazu je Übung `iv_<id>_{dur,in,hold,ex,still}`. */
         val FROZEN_KEYS = listOf(
-            "breath_form_name", "cue_haptic_wave", "cue_haptics", "cue_sound", "cue_speak_phases", "feeling_prompt", "marked_exercises",
+            "breath_form_name", "cue_haptic_wave", "cue_haptics", "cue_sound", "cue_speak_phases", "display_defaults_v3", "feeling_prompt", "marked_exercises",
             "med_auto_calm", "med_body_scan", "med_breath_before", "med_gong_interval", "med_gong_long", "med_interval_on",
             "med_minutes", "med_mode", "med_mode_name", "med_neural_voice", "med_show_progress", "med_show_time",
             "med_sleep_ending", "med_speech", "med_start_end_gong", "notification_asked", "own_collection",
@@ -102,7 +102,11 @@ class SettingsMigrationTest {
             "tone_volume_name", "transition_emphasis", "transition_emphasis_name", "welcome_dismissed",
         )
 
-        /** Eine leere Datei ergibt diese Werte (in der Form der Sicherung). */
+        /**
+         * Eine leere Datei ergibt diese Werte (in der Form der Sicherung). Seit 3.0 (Entscheidung 2026-12-02) sind
+         * Sekunden, „Als Nächstes“ und Fortschritt beim Atmen ab Werk aus; 2.11 behält seine Werte über
+         * `LegacyDisplayDefaults` (Marke `display_defaults_v3`, `UpgradeFromV211Test`).
+         */
         val FROZEN_DEFAULTS = """
             {
                 "format": "atemkraft-muster",
@@ -120,9 +124,9 @@ class SettingsMigrationTest {
                     "speakPhases": false,
                     "gongLong": true,
                     "showSafetyWarning": true,
-                    "showNextPhase": true,
-                    "showProgress": true,
-                    "showSeconds": true,
+                    "showNextPhase": false,
+                    "showProgress": false,
+                    "showSeconds": false,
                     "autoCalm": true,
                     "silenceAfter": false,
                     "afterglow": true,

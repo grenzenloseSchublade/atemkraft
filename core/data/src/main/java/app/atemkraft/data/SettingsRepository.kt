@@ -1,6 +1,7 @@
 package app.atemkraft.data
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
@@ -54,6 +55,12 @@ private val CORRUPTION_RESET_AT = longPreferencesKey("settings_reset_at")
 private val CORRUPTION_RESET_SEEN = longPreferencesKey("settings_reset_seen_at")
 
 /**
+ * Marke: Die Vorgaben der Anzeige beim Atmen sind auf 3.0 umgestellt ([SettingsRepository.LegacyDisplayDefaults]),
+ * einmal je Installation. Steht sie, läuft die Umstellung nie wieder.
+ */
+private val DISPLAY_DEFAULTS_V3 = booleanPreferencesKey("display_defaults_v3")
+
+/**
  * Ein Zurücksetzen ist zu melden, solange es noch nicht gemeldet wurde: Die Marke bleibt als
  * Vermerk stehen, gemeldet wird sie nur einmal (je beschädigter Datei).
  */
@@ -71,6 +78,7 @@ internal val settingsCorruptionHandler = ReplaceFileCorruptionHandler<Preference
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
     corruptionHandler = settingsCorruptionHandler,
+    produceMigrations = { listOf(SettingsRepository.LegacyDisplayDefaults) },
 )
 
 /**
@@ -146,6 +154,31 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val REMINDER_ON = booleanPreferencesKey("reminder_enabled") // Erinnerung an/aus, Standard aus
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute") // Uhrzeit, Minuten nach Mitternacht
         val REMINDER_DAYS = stringSetPreferencesKey("reminder_days") // Wochentage als DayOfWeek-Namen
+    }
+
+    /**
+     * Einmalige Umstellung der Vorgaben „Sekunden“, „Was als Nächstes kommt“ und „Fortschritt“ beim Atmen (Entscheidung
+     * 2026-12-02): Seit 3.0 sind sie ab Werk aus; in 2.11 waren sie an. Eine bestehende Installation (die Datei trägt
+     * schon Werte) bekommt für jeden dieser Schlüssel, der fehlt, den alten Wert „an“ ausdrücklich geschrieben – wer nie
+     * etwas umgestellt hat, sieht nach dem Update dasselbe wie vorher. Gespeicherte Werte bleiben unberührt. Eine leere
+     * Datei (neue Installation) bekommt nur die Marke. Grenze: Eine 2.11-Installation, die nie einen Wert schrieb, sieht
+     * aus wie eine neue und bekommt die neuen Vorgaben (sie hat auch noch nie eine Sitzung beendet).
+     */
+    internal object LegacyDisplayDefaults : DataMigration<Preferences> {
+        override suspend fun shouldMigrate(currentData: Preferences): Boolean = currentData[DISPLAY_DEFAULTS_V3] == null
+
+        override suspend fun migrate(currentData: Preferences): Preferences {
+            val prefs = currentData.toMutablePreferences()
+            // Was ein Zurücksetzen nach beschädigter Datei schreibt, zählt nicht als Bestand: Es beginnt mit den Vorgaben.
+            val installed = currentData.asMap().keys.any { it != CORRUPTION_RESET_AT && it != CORRUPTION_RESET_SEEN }
+            if (installed) {
+                listOf(Keys.SHOW_NEXT, Keys.SHOW_PROGRESS, Keys.SHOW_SECONDS).forEach { key -> if (prefs[key] == null) prefs[key] = true }
+            }
+            prefs[DISPLAY_DEFAULTS_V3] = true
+            return prefs.toPreferences()
+        }
+
+        override suspend fun cleanUp() = Unit
     }
 
     /**

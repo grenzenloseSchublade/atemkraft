@@ -102,9 +102,11 @@ data class Guidance(
  * ich?“ gefragt wurde. [keepScreenOn]: Der Bildschirm bleibt an (nicht in der Pause, nicht in einer
  * Stille „Zum Einschlafen“, `EngineState.keepsScreenOn`).
  *
- * Beim Atmen (RN-11 „Was siehst du beim Atmen?“, Schlüssel von 2.11, ab Werk an wie dort; E-5/F4 offen): [showSeconds]
+ * Beim Atmen (RN-11 „Was siehst du beim Atmen?“, Schlüssel von 2.11; ab Werk aus, wer 2.11 hatte, behält seine Werte –
+ * Entscheidung 2026-12-02): [showSeconds]
  * mit [phaseSecondsLeft] (Rest der Phase, ganze Sekunden, nur feste Phasen), [showNext] mit [upcoming] (die nächste
- * Phase), [showProgress] mit [breathProgress] (vorbei 0…1 über die ganze Übung, sekundengenau; null bei offenem Halten).
+ * Phase), [showProgress] mit [breathProgress] (vorbei 0…1 über die ganze Übung, sekundengenau, als Haarlinie unter der
+ * Bühne; null bei offenem Halten).
  * Die Werte stehen nur, wenn ihr Schalter an ist – sonst wechselt der Zustand nicht jede Sekunde.
  */
 @Immutable

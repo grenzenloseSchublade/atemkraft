@@ -1,5 +1,6 @@
 package app.atemkraft.ui.components.v3
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
@@ -187,5 +190,26 @@ private fun SwitchTrack(checked: Boolean) {
                 .clip(CircleShape)
                 .background(if (checked) AtemColors.Black else AtemColors.Text3),
         )
+    }
+}
+
+/**
+ * Fortschritt beim Atmen als Haarlinie am unteren Rand der Bühne (G3, Entscheidung 2026-12-02): nie auf der Atemfigur,
+ * sondern darunter, so breit wie die Bühne. Spur [AtemColors.Line], vorbei [AtemColors.Text3] von links (leise, keine
+ * Glut: Zeit ist keine Atemphase); [progress] 0…1 sekundengenau aus der Uhr des Laufs. Nur, wenn „Fortschritt“
+ * eingeschaltet ist (ab Werk aus).
+ */
+@Composable
+fun ProgressHairline(progress: Float, modifier: Modifier = Modifier) {
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(AtemDimens.ProgressHairline)
+            .clearAndSetSemantics {}, // Abweichung A11Y-02: leise Zeichnung; die Zeit sagen „Wo bin ich?“ und die Pause
+    ) {
+        val y = size.height / 2
+        drawLine(AtemColors.Line, Offset(0f, y), Offset(size.width, y), strokeWidth = size.height)
+        val done = size.width * progress.coerceIn(0f, 1f)
+        if (done > 0f) drawLine(AtemColors.Text3, Offset(0f, y), Offset(done, y), strokeWidth = size.height)
     }
 }

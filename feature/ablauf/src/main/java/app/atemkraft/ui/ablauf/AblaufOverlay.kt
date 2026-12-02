@@ -117,6 +117,7 @@ import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.FlowTile
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
 import app.atemkraft.ui.components.v3.PrimaryButton
+import app.atemkraft.ui.components.v3.ProgressHairline
 import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.TextLink
@@ -155,6 +156,9 @@ class AblaufActions(
     val onAdjust: () -> Unit = {},
     val onRestart: () -> Unit = {},
 )
+
+/** Testkennung der Haarlinie „Fortschritt“ beim Atmen: Sie liegt nie auf der Figur (G3; Gate „Figur frei“ folgt mit R1). */
+const val FLOW_PROGRESS_TAG = "ablauf-fortschritt"
 
 /** Testkennung von „Beenden“ bzw. „Abbrechen“ (Zone E): Der Harness prüft, dass es in jedem laufenden Zustand da ist. */
 const val FLOW_STOP_TAG = "ablauf-beenden"
@@ -455,13 +459,9 @@ private fun Middle(
             FormAndWords(
                 viewport = viewport,
                 form = {
-                    // „Fortschritt als Ring“ (RN-11): in einer Stille mit Ende (`med_show_progress`), beim Atmen über die ganze
-                    // Übung (`show_session_progress`, nur mit festen Phasen).
-                    val ring = when (state.stage) {
-                        Stage.SILENCE -> state.silenceProgress.takeIf { state.showRing }
-                        Stage.BREATH -> state.breathProgress.takeIf { state.showProgress }
-                        else -> null
-                    }
+                    // „Fortschritt als Ring“ (RN-11) nur in einer Stille mit Ende (`med_show_progress`): Dort liegt die Figur flach.
+                    // Beim Atmen nie auf der Figur (G3): dort die Haarlinie darunter.
+                    val ring = state.silenceProgress.takeIf { state.stage == Stage.SILENCE && state.showRing }
                     Box(Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha), contentAlignment = Alignment.Center) {
                         BreathForm(state.formStyle, anchor(), rhythm = state.rhythm)
                         ring?.let { SilenceRing(it, Modifier.matchParentSize()) }
@@ -472,6 +472,13 @@ private fun Middle(
                         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { this.customActions = customActions },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        // Fortschritt beim Atmen (`show_session_progress`, ab Werk aus): Haarlinie am unteren Rand der Bühne, außerhalb der
+                        // Figur (G3); sie gehört zu den Worten, damit die Form ihre Höhe nicht teilen muss.
+                        if (state.stage == Stage.BREATH && state.showProgress) {
+                            state.breathProgress?.let {
+                                ProgressHairline(it, Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).padding(bottom = AtemDimens.GapSmall).testTag(FLOW_PROGRESS_TAG))
+                            }
+                        }
                         when (state.stage) {
                             Stage.COUNTDOWN -> CountdownMiddle(state, actions)
                             Stage.SILENCE -> SilenceMiddle(state, actions)
@@ -868,8 +875,8 @@ private fun BodyScanLine(state: AblaufUiState, top: Boolean) {
 }
 
 /**
- * Feiner Ring um die Form (RN-11 „Fortschritt als Ring“: zeigt, wie viel vorbei ist, wie der Ring in 2.11), in der
- * Stille und beim Atmen über die ganze Übung: Spur [AtemColors.Line], vorbei [AtemColors.Still], oben beginnend im
+ * Feiner Ring um die Form (RN-11 „Fortschritt als Ring“: zeigt, wie viel vorbei ist, wie der Ring in 2.11), nur in der
+ * Stille, wo die Figur flach liegt (beim Atmen lag er quer über der Glut-Welle; dort steht jetzt die Haarlinie, G3): Spur [AtemColors.Line], vorbei [AtemColors.Still], oben beginnend im
  * Uhrzeigersinn. [progress] 0…1 sekundengenau aus der Uhr des Laufs.
  */
 @Composable

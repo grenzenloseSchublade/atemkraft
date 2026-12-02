@@ -1733,7 +1733,8 @@ class RaumNavigationTest {
     }
 
     /**
-     * Einstellungen (Scheibe 7 P1, RN-11, RN-57): Ein Schalter wirkt im Ablauf („Was als Nächstes kommt“, Schlüssel von 2.11).
+     * Einstellungen (Scheibe 7 P1, RN-11, RN-57): Ein Schalter wirkt im Ablauf („Was als Nächstes kommt“, Schlüssel von 2.11;
+     * seit der Entscheidung 2026-12-02 ab Werk aus, der Schalter schaltet es ein).
      * Aus Mehr geöffnet, nennt Zurück Mehr und öffnet es wieder (NF6). „Logbuch leeren …“ fragt erst nach: „Vorher in eine
      * Datei sichern“ leert nichts und führt zur Sicherung (Zurück zu Einstellungen); erst „Leeren“ leert, die Zeile geht.
      */
@@ -1742,20 +1743,20 @@ class RaumNavigationTest {
         show()
         val next = hasText(text(AblaufR.string.ablauf_next, "").trim(), substring = true)
         breatheBriefly()
-        node(next).assertExists()
+        node(next).assertDoesNotExist()
         stopBreathing()
         openEinstellungen()
         node(hasContentDescription(text(EinstellungenR.string.einst_back_more)) and hasClickAction()).assertExists()
         assertEquals(1, depth())
         node(hasText(text(EinstellungenR.string.einst_next)) and isToggleable()).performScrollTo().performClick()
         idle()
-        rule.waitUntil(WAIT_MS) { runBlocking { !settings.sessionDisplay.first().showNextPhase } }
+        rule.waitUntil(WAIT_MS) { runBlocking { settings.sessionDisplay.first().showNextPhase } }
         // Zurück öffnet Mehr wieder (NF6).
         back()
         node(hasText(text(RaumR.string.raum_more_settings)) and hasClickAction()).assertExists()
         closeSheet()
         breatheBriefly()
-        node(next).assertDoesNotExist()
+        node(next).assertExists()
         stopBreathing()
         // „Logbuch leeren …“: „Vorher in eine Datei sichern“ leert nichts und öffnet die Sicherung über den Einstellungen.
         openEinstellungen()
