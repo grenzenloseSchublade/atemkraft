@@ -37,12 +37,13 @@ data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, 
 data class UebungenRoute(val fromMore: Boolean = false, val anlass: String? = null, val order: String? = null)
 
 /**
- * Yoga-Lehre (Übergang bis zur Scheibe Wissen): die Seite von 2.11 im alten Look, aus „Mehr in der Yoga-Lehre ›“.
- * [focus]: Kennung einer Muster-Karte (aus der Lehre einer Tafel), die aufgeklappt oben steht – wie 2.11 aus der
- * Detailseite; unbekannt oder null: die Seite von oben.
+ * Yoga-Lehre (RN-38, Ebene 2 aus Wissen, Körper, Tafel, „Alle Übungen“ oder dem Editor, [openReading]). [focus]: ein
+ * Abschnitt (`YogaLehre.anchors`) oder eine Muster-Karte (aus der Lehre einer Tafel oder des Editors), einmal dorthin
+ * gescrollt, die Karte aufgeklappt oben; unbekannt oder null: die Seite von oben (CODE-05). [back] Name eines `WissenBack`:
+ * die Seite darunter.
  */
 @Serializable
-data class LehreUebergangRoute(val focus: String? = null)
+data class LehreRoute(val focus: String? = null, val back: String = WissenBack.WISSEN.name)
 
 /** Begriffe (Übergang bis zur Scheibe 6): die Seite von 2.11 im alten Look, aus „Alle Begriffe ›“ der Blätter der Tafel. */
 @Serializable

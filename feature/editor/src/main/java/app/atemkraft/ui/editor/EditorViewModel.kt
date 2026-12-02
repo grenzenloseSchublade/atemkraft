@@ -47,10 +47,11 @@ import kotlinx.coroutines.withContext
 /**
  * Woher der Editor kam und wie Zurück heißt (Name in `EditorRoute.back`; unbekannt = Meins, CODE-05): Meins („Neues
  * Muster“, ✎, „Selbst gestalten ›“ über Meins), „Alle Übungen“ („Selbst gestalten ›“ über der Liste), eine Tafel
- * (✎ der Muster-Tafel, „Als eigenes Muster anpassen ›“ der Tafel des Tagesmusters) oder der Raum („Weiter bearbeiten“ in
- * der Nachfrage zu einem verwaisten Entwurf, F-01).
+ * (✎ der Muster-Tafel, „Als eigenes Muster anpassen ›“ der Tafel des Tagesmusters), der Raum („Weiter bearbeiten“ in
+ * der Nachfrage zu einem verwaisten Entwurf, F-01) oder Wissen („Selbst gestalten ›“ über der Yoga-Lehre, die der Editor
+ * ersetzt).
  */
-enum class EditorBack { MINE, LIST, PLATE, ROOM }
+enum class EditorBack { MINE, LIST, PLATE, ROOM, KNOWLEDGE }
 
 /** [EditorBack] aus seinem Namen; unbekannt oder leer: Meins (CODE-05). */
 fun editorBackOf(name: String?): EditorBack = EditorBack.entries.firstOrNull { it.name == name } ?: EditorBack.MINE

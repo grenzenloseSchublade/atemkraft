@@ -160,11 +160,12 @@ fun LoreMark(
 }
 
 /**
- * Die offene Raute der Lehre (9 dp, Rand 1,5 in [AtemColors.Lore]) mittig in [modifier] – gemeinsam für [LoreMark] und den
- * Lehre-Teil von [SegmentedChoice]. Rein zeichnend.
+ * Die offene Raute der Lehre (9 dp, Rand 1,5 in [AtemColors.Lore]) mittig in [modifier] – gemeinsam für [LoreMark], den
+ * Lehre-Teil von [SegmentedChoice] und als Zeichen vor Köpfen und Zeilen der Lehre (Yoga-Lehre RN-38: Inhalt, Abschnitte,
+ * Zeitstrahl). Rein zeichnend: Den Namen „Lehre“ trägt die Zeile oder der Kopf.
  */
 @Composable
-internal fun LoreDiamond(modifier: Modifier = Modifier) {
+fun LoreDiamond(modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(AtemDimens.EvidenceDot)) {
             val stroke = AtemDimens.BorderControl.toPx()

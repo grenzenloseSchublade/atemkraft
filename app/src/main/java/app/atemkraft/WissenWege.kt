@@ -6,10 +6,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
+import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.tafel.TafelBack
 import app.atemkraft.ui.uebungen.UebungenOrder
 import app.atemkraft.ui.wissen.KoerperActions
 import app.atemkraft.ui.wissen.KoerperViewModel
+import app.atemkraft.ui.wissen.LehreActions
 import app.atemkraft.ui.wissen.WissenActions
 import app.atemkraft.ui.wissen.WissenBack
 
@@ -20,7 +22,7 @@ import app.atemkraft.ui.wissen.WissenBack
 
 /**
  * Was Wissen auslöst (RN-7): Körper, Energetik und „Der Körper beim Atmen“ als Lese-Seiten ([openReading]); Atemform,
- * Anlass und A–Z führen zu „Alle Übungen“ an Stelle von Wissen ([listFromWissen], Ebene 1). Yoga-Lehre und Begriffe öffnen
+ * Anlass und A–Z führen zu „Alle Übungen“ an Stelle von Wissen ([listFromWissen], Ebene 1). Die Yoga-Lehre ist eine Lese-Seite; Begriffe öffnen
  * bis zu ihren Paketen die Seiten von 2.11 (Übergang).
  */
 internal fun wissenActions(nav: NavHostController, entry: NavBackStackEntry, back: WissenBack): WissenActions {
@@ -36,7 +38,7 @@ internal fun wissenActions(nav: NavHostController, entry: NavBackStackEntry, bac
         onShape = { list(order = UebungenOrder.SHAPE.name) },
         onAnlass = { list() },
         onAz = { list(order = UebungenOrder.AZ.name) },
-        onYoga = { read { LehreUebergangRoute() } },
+        onYoga = { read { LehreRoute(back = it.name) } },
         onEnergetics = { read { KoerperRoute(layer = BodyLayer.ENERGETICS.name, back = it.name) } },
         onTerms = { read { BegriffeUebergangRoute } },
         onBreathingBody = { read { KoerperRoute(region = BodyRegion.CHEST_DIAPHRAGM.name, detail = true, back = it.name) } },
@@ -46,7 +48,7 @@ internal fun wissenActions(nav: NavHostController, entry: NavBackStackEntry, bac
 /**
  * Was der Körper auslöst (RN-8 bis RN-10): Zone, Schicht und Blatt im ViewModel ([vm]); eine Übung („Setzt hier an“,
  * auch aus dem Zonen-Blatt, „Üben: Nadi Shodhana“) tritt an die Stelle des Körpers ([openFromReading]); „Mehr in der
- * Yoga-Lehre ›“ öffnet bis zu ihrem Paket die Seite von 2.11 ([openReading]).
+ * Yoga-Lehre ›“ öffnet die Yoga-Lehre ([openReading]).
  */
 internal fun koerperActions(vm: KoerperViewModel, nav: NavHostController, entry: NavBackStackEntry): KoerperActions = KoerperActions(
     onBack = { if (entry.resumed()) nav.popBackStack() },
@@ -55,8 +57,54 @@ internal fun koerperActions(vm: KoerperViewModel, nav: NavHostController, entry:
     onSheet = vm::setSheet,
     // Nach dem Schließen des Blatts (closeThen) ist der Körper wieder oben: nur dann.
     onExercise = { id, name -> if (nav.currentBackStackEntry == entry) nav.openFromReading(entry, id, name) },
-    onLore = { if (entry.resumed()) nav.openReading { LehreUebergangRoute() } },
+    onLore = { if (entry.resumed()) nav.openReading { LehreRoute(back = it.name) } },
 )
+
+/**
+ * Was die Yoga-Lehre auslöst (RN-38): Eine Übung („Üben ›“, „Üben mit“, Zeitstrahl) tritt an die Stelle der Lehre
+ * ([openFromReading]); das Muster des Tages öffnet das Blatt über der Lehre ([onDaily]); Energetik und Begriffe sind
+ * Lese-Seiten ([openReading]; Begriffe bis zu ihrem Paket die Seite von 2.11).
+ */
+internal fun lehreActions(nav: NavHostController, entry: NavBackStackEntry, onDaily: () -> Unit): LehreActions = LehreActions(
+    onBack = { if (entry.resumed()) nav.popBackStack() },
+    onExercise = { id, name -> if (entry.resumed()) nav.openFromReading(entry, id, name) },
+    onDaily = { if (entry.resumed()) onDaily() },
+    onEnergetics = { if (entry.resumed()) nav.openReading { KoerperRoute(layer = BodyLayer.ENERGETICS.name, back = it.name) } },
+    onTerms = { if (entry.resumed()) nav.openReading { BegriffeUebergangRoute } },
+)
+
+/**
+ * „Unter der Form ›“ im Blatt Muster des Tages über der Yoga-Lehre: Die Tafel tritt an die Stelle der Lehre (wie jede Übung
+ * aus ihr); liegt die Lehre nicht oben, kommt sie wie aus dem Raum.
+ */
+internal fun NavHostController.openFromLore(exerciseId: String, title: String?) {
+    val lore = currentBackStackEntry?.takeIf { it.destination.hasRoute<LehreRoute>() }
+    if (lore != null) openFromReading(lore, exerciseId, title) else openTafel(exerciseId, TafelBack.ROOM.name, title)
+}
+
+/**
+ * „Selbst anpassen“ im Blatt Muster des Tages über der Yoga-Lehre: Der Editor tritt an die Stelle der Lehre (Tiefe ≤ 2), sein
+ * Zurück nennt die Seite darunter ([route] bekommt Herkunft und Namen der Tafel). Liegt schon ein Editor im Stapel oder die
+ * Lehre nicht oben, öffnet er wie sonst ([openEditor]).
+ */
+internal fun NavHostController.openEditorFromLore(route: (EditorBack, String?) -> EditorRoute) {
+    val top = currentBackStackEntry
+    if (top == null || !top.destination.hasRoute<LehreRoute>() || entryOf<EditorRoute>() != null) {
+        openEditor(route(EditorBack.ROOM, null))
+        return
+    }
+    val under = previousBackStackEntry?.destination
+    val back = when {
+        under == null -> EditorBack.ROOM
+        under.hasRoute<UebungenRoute>() -> EditorBack.LIST
+        under.hasRoute<MeinsRoute>() -> EditorBack.MINE
+        under.hasRoute<TafelRoute>() -> EditorBack.PLATE
+        under.hasRoute<WissenRoute>() -> EditorBack.KNOWLEDGE
+        else -> EditorBack.ROOM
+    }
+    val title = previousBackStackEntry?.takeIf { back == EditorBack.PLATE }?.toRoute<TafelRoute>()?.title
+    navigate(route(back, title)) { popUpTo(top.destination.id) { inclusive = true } }
+}
 
 /**
  * Öffnet eine Lese-Seite ([route] bekommt, wie ihr Zurück heißt). Liegen schon zwei Seiten über dem Raum (unter der obersten

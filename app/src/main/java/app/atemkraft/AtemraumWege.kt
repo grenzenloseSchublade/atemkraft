@@ -84,7 +84,7 @@ internal fun uebungenActions(
         onOpen = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.LIST.name, name) },
         onStart = raum::startExercise,
         onDaily = { if (entry.resumed()) onDaily() },
-        onYoga = { go(LehreUebergangRoute()) },
+        onYoga = { if (entry.resumed()) nav.openReading { LehreRoute(back = it.name) } },
         onMine = { go(MeinsRoute(back = MeinsBack.LIST.name)) },
         onAnlass = vm::setAnlass,
         onQuery = vm::setQuery,
@@ -121,7 +121,7 @@ internal fun tafelActions(
         },
         onMarked = vm::setMarked,
         // Lese-Seiten: Läge sie auf Ebene 3, tritt sie an die Stelle der Tafel (Tiefe ≤ 2, openReading).
-        onLore = { id -> if (entry.resumed()) nav.openReading { LehreUebergangRoute(focus = id) } },
+        onLore = { id -> if (entry.resumed()) nav.openReading { LehreRoute(focus = id, back = it.name) } },
         onGlossary = { go(BegriffeUebergangRoute) },
         onExercise = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.ROOM.name, name) },
         onAnlass = { situation: Situation -> if (entry.resumed()) nav.toList(anlass = situation.name) },
@@ -287,7 +287,7 @@ internal fun dailyActions(
     vm: DailyViewModel,
     start: (Exercise) -> Unit,
     nav: NavHostController,
-    fromList: Boolean,
+    from: DailyFrom,
     onDismiss: () -> Unit,
 ): DailyActions = DailyActions(
     onDismiss = onDismiss,
@@ -295,12 +295,25 @@ internal fun dailyActions(
     onSave = vm::save,
     onUnsave = vm::unsave,
     onTry = { start(vm.state.value.daily.exercise) },
-    onUnder = { nav.openTafel(ExerciseIds.DAILY, (if (fromList) TafelBack.LIST else TafelBack.MINE).name, vm.state.value.title) },
+    onUnder = {
+        when (from) {
+            DailyFrom.LORE -> nav.openFromLore(ExerciseIds.DAILY, vm.state.value.title)
+            DailyFrom.LIST -> nav.openTafel(ExerciseIds.DAILY, TafelBack.LIST.name, vm.state.value.title)
+            DailyFrom.MINE -> nav.openTafel(ExerciseIds.DAILY, TafelBack.MINE.name, vm.state.value.title)
+        }
+    },
     onOwn = {
-        val back = if (fromList) EditorBack.LIST else EditorBack.MINE
-        nav.openEditor(EditorRoute(daily = vm.state.value.daily.spec.toFreePattern().toCompact(), back = back.name))
+        val daily = vm.state.value.daily.spec.toFreePattern().toCompact()
+        when (from) {
+            DailyFrom.LORE -> nav.openEditorFromLore { back, title -> EditorRoute(daily = daily, back = back.name, title = title) }
+            DailyFrom.LIST -> nav.openEditor(EditorRoute(daily = daily, back = EditorBack.LIST.name))
+            DailyFrom.MINE -> nav.openEditor(EditorRoute(daily = daily, back = EditorBack.MINE.name))
+        }
     },
 )
+
+/** Worüber das Blatt „Muster des Tages“ liegt (RN-26): Meins, „Alle Übungen“ oder die Yoga-Lehre (RN-38 „Üben mit“). */
+internal enum class DailyFrom { MINE, LIST, LORE }
 
 /**
  * Öffnet das Logbuch mit dem Blatt des Eintrags [entryId]. Liegt schon ein Logbuch im Stapel, ersetzt das neue es samt
@@ -365,7 +378,8 @@ internal fun editorActions(
         },
         onFlush = vm::flush,
         onStart = { if (entry.resumed()) vm.start { exercise, overrides -> raum.startExercise(exercise, overrides) } },
-        onLore = { id -> if (entry.resumed()) nav.navigate(LehreUebergangRoute(focus = id)) },
+        // Über dem Editor kommt die Lehre obenauf (ein Editor wird nie ersetzt, F-01).
+        onLore = { id -> if (entry.resumed()) nav.openReading { LehreRoute(focus = id, back = it.name) } },
         onPickStart = vm::pickStart,
         onTemplate = vm::applyTemplate,
         onUndoTemplate = vm::undoTemplate,
@@ -394,6 +408,7 @@ internal fun NavHostController.replaceEditorByTafel(exerciseId: String, name: St
         val tafelBack = when (back) {
             EditorBack.LIST -> TafelBack.LIST
             EditorBack.ROOM -> TafelBack.ROOM
+            EditorBack.KNOWLEDGE -> TafelBack.KNOWLEDGE
             else -> TafelBack.MINE
         }
         navigate(TafelRoute(exerciseId, tafelBack.name, name, adjust)) {

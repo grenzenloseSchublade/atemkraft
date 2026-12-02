@@ -26,7 +26,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P3 (Editor mit Kurve, Werkzeug, 
 | Hinweis | „Intensiv“ als Warnzeile, Gründe (Halten voll über 10 s, leer über 8 s, über 20 Atemzüge pro Minute), ob vorher der Hinweis zur Sicherheit kommt, Satz zu Schwindel | `CautionSection`, nie Glut; nur bei intensiv |
 | Ablauf | Aufklapper „Ablauf · 3 von 12 Phasen · je 1 bis 30 s“ (ab Werk offen), je Phase Nummer, Name, Sekunden; die gewählte mit Fläche `Surface2` und Glut-Kante (`selectedRowMark`), ohne Häkchen und ohne Gewichtswechsel; darunter „Neue Phasen kommen hinter die gewählte. …“ bzw. beim bestehenden Muster der Satz zum Selbst-Speichern | Zeilen ≥ 48 dp, Rolle Optionsfeld in einer Gruppe, Name „Phase 2: Halten voll, 12 Sekunden“; der Aufklapper heißt gesprochen „Ablauf, 3 von 12 Phasen, je 1 bis 30 Sekunden“ |
 | Danach Stille | `AdjustStepRow` aus/1–60 min, Vorgabe aus den Einstellungen, eigene Wahl „angepasst“ | beim bestehenden Muster gespeichert (`iv_muster-<id>_still`, derselbe Wert wie auf seiner Tafel), im Entwurf nur in der Sitzung |
-| Lehre | Marke „Lehre · nicht untersucht“, Einordnung (Sanskrit kursiv), „Mehr dazu“, je Karte „*laṅghana* in der Yoga-Lehre ›“ | Übergang `LehreUebergangRoute(focus)` bis zur Scheibe Wissen |
+| Lehre | Marke „Lehre · nicht untersucht“, Einordnung (Sanskrit kursiv), „Mehr dazu“, je Karte „*laṅghana* in der Yoga-Lehre ›“ | Yoga-Lehre `LehreRoute(focus)` (Scheibe 6 P3) |
 | Startleiste | „− 5 min +“ und „Beginnen“ in Glut (die eine Glut-Fläche); passt „Beginnen“ nicht daneben, steht es darunter über die volle Breite | Name „Beginnen, ca. 5 Minuten[, danach 3 Minuten Stille][. Vorher kommt der Sicherheitshinweis]“ |
 | Quer (RN-40) | links Kopf, Infozeile, Kurve; rechts Werkzeug bis Lehre und die Startleiste | beide Spalten scrollen für sich |
 
@@ -59,7 +59,7 @@ Kein neuer gespeicherter Wert, keine Schema-Änderung (SECURITY.md und PRIVACY.m
 | Tafel des Tagesmusters › „Als eigenes Muster anpassen ›“ | `EditorRoute(daily, PLATE, title)` | die Tafel |
 | Blatt „Muster des Tages“ › „Selbst gestalten ›“ | `EditorRoute(daily, MINE \| LIST)` | Meins bzw. Alle Übungen |
 | Editor › „Beginnen“ | `RaumViewModel.startExercise(exercise, IntervalOverrides(duration, silence))`: Sicherheitsfrage und Nachfrage der Schale; der Editor bleibt unter dem Vollbild | – |
-| Editor › Lehre | `LehreUebergangRoute(focus)`; eine Übung aus der Lehre ersetzt dann keine Tafel unter dem Editor | Editor |
+| Editor › Lehre | `LehreRoute(focus)` obenauf (ein Editor wird nie ersetzt, `openReading`); eine Übung aus der Lehre ersetzt dann keine Tafel unter dem Editor | Editor |
 
 Es liegt höchstens ein Editor im Stapel (`openEditor`). Der Editor ist ein Werkzeug und zählt nicht zur Tiefe (navigation §2).
 

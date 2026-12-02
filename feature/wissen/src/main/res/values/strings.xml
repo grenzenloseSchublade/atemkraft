@@ -70,4 +70,69 @@
     <string name="energetik_practice">Üben: %1$s</string>
     <string name="energetik_practice_meta">%1$s · setzt an der Nase an</string>
     <string name="energetik_more">Mehr in der Yoga-Lehre</string>
+    <!-- Yoga-Lehre (RN-38): Lese-Kapitel mit Inhalt, Phasen, vāyus, Regeln, Grundlagen, Techniken, Mustern, Einflüssen,
+         Quellen und Zeitstrahl. Köpfe und Zeilen mit Sanskrit kommen aus :core:content. -->
+    <string name="lehre_title">Yoga-Lehre</string>
+    <!-- %1$s: die Marke „Lehre · nicht untersucht“, in Lore gesetzt. -->
+    <string name="lehre_mark_note">Wo die Raute steht, ist es %1$s; was Studien sagen, steht getrennt darunter.</string>
+    <string name="lehre_toc">Inhalt</string>
+    <string name="lehre_toc_lore">%1$s, Lehre</string>
+    <string name="lehre_jump">Zum Abschnitt %1$s</string>
+    <string name="lehre_phases">Vier Phasen</string>
+    <string name="lehre_rules">Grundregeln</string>
+    <string name="lehre_basics">Grundlagen</string>
+    <string name="lehre_techniques">Techniken</string>
+    <string name="lehre_patterns">Die Muster</string>
+    <string name="lehre_influences">Weitere Einflüsse</string>
+    <string name="lehre_sources">Quellen</string>
+    <string name="lehre_history">Woher das Atmen kommt</string>
+    <string name="lehre_history_toc">Woher das Atmen kommt · Lehre und Forschung</string>
+    <string name="lehre_lore">Lehre</string>
+    <string name="lehre_research">Forschung</string>
+
+    <!-- Vier Phasen: Ziffer und Name („1 · Einatmen“). -->
+    <string name="lehre_phase_item">%1$d · %2$s</string>
+
+    <!-- Fünf vāyus: Richtung je Strömung, Gruppe und Figur. -->
+    <string name="lehre_vayu_group">Fünf Strömungen am Körper, wähle eine</string>
+    <string name="lehre_vayu_figure">Figur der fünf Strömungen der Lehre: %1$s. Ein Bild der Lehre, keine Anatomie.</string>
+    <string name="lehre_vayu_up">nach oben</string>
+    <string name="lehre_vayu_in">nach innen</string>
+    <string name="lehre_vayu_middle">zur Mitte</string>
+    <string name="lehre_vayu_out">nach außen</string>
+    <string name="lehre_vayu_down">nach unten</string>
+
+    <!-- Grundlagen und Techniken. -->
+    <string name="lehre_basics_note">Lehre und Studien gemischt; Lehre-Zeilen tragen die Raute.</string>
+    <string name="lehre_row_lore">%1$s, Lehre</string>
+    <string name="lehre_techniques_note">Sieben zum Üben, drei zum Verstehen. Tippe auf den Namen für die Lehre.</string>
+    <string name="lehre_practice">Üben</string>
+    <string name="lehre_practice_spoken">%1$s üben</string>
+    <string name="lehre_practice_spoken_intense">%1$s üben, intensiv</string>
+    <string name="lehre_on_plate">Anleitung, Studienlage und Sicherheit stehen auf der Tafel.</string>
+    <string name="lehre_pronunciation">gesprochen „%1$s“</string>
+    <string name="lehre_understand">Zum Verstehen, ohne Übung</string>
+    <string name="lehre_how">So geht’s</string>
+    <string name="lehre_studies">Studien</string>
+    <string name="lehre_safety">Sicherheit</string>
+    <string name="lehre_intense">intensiv</string>
+    <string name="lehre_body">Kanäle und Verschlüsse am Körper</string>
+    <string name="lehre_body_meta">Energetik</string>
+
+    <!-- Die Muster. -->
+    <string name="lehre_typical">Typisch: %1$s</string>
+    <string name="lehre_practice_with">Üben mit</string>
+    <string name="lehre_daily">Muster des Tages</string>
+    <string name="lehre_daily_spoken">Muster des Tages öffnen</string>
+
+    <!-- Quellen. -->
+    <string name="lehre_sources_texts">Klassische Texte</string>
+    <string name="lehre_sources_studies">Studien</string>
+
+    <!-- Woher das Atmen kommt: Zeitstrahl. -->
+    <string name="lehre_era_lore">%1$s, Lehre</string>
+    <string name="lehre_era_research">%1$s, Forschung</string>
+    <string name="lehre_history_phases">Phasen</string>
+    <string name="lehre_read">Lesen</string>
+    <string name="lehre_read_spoken">%1$s lesen</string>
 </resources>

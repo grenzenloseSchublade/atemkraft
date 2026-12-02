@@ -64,7 +64,6 @@ import app.atemkraft.ui.ablauf.StilleActions
 import app.atemkraft.ui.ablauf.StilleScreen
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.ablauf.flowStatusLine
-import app.atemkraft.ui.atemlehre.YogaLehreScreen
 import app.atemkraft.ui.components.inertWhen
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.editor.EditorDraftSaver
@@ -115,6 +114,7 @@ import app.atemkraft.ui.uebungen.UebungenScreen
 import app.atemkraft.ui.uebungen.UebungenViewModel
 import app.atemkraft.ui.wissen.KoerperScreen
 import app.atemkraft.ui.wissen.KoerperViewModel
+import app.atemkraft.ui.wissen.LehreScreen
 import app.atemkraft.ui.wissen.WissenBack
 import app.atemkraft.ui.wissen.WissenScreen
 import app.atemkraft.ui.wissen.wissenBackOf
@@ -138,7 +138,7 @@ import app.atemkraft.feature.raum.R as RaumR
  * Raum“ über einen ungespeicherten Entwurf hinweg, geht er nicht still verloren, sondern wartet auf die Nachfrage – sie
  * kommt im nächsten Bild über jeder Seite („Muster speichern?“, [DraftQuestion]; Speichern über [draftSaver]).
  *
- * „Muster des Tages“ (RN-26) ist ein Blatt der Schale über Meins oder „Alle Übungen“ (`dailyFrom`, übersteht Drehen),
+ * „Muster des Tages“ (RN-26) ist ein Blatt der Schale über Meins, „Alle Übungen“ oder der Yoga-Lehre (`dailyFrom`, übersteht Drehen),
  * keine Route: Schließen führt dorthin zurück, nie in den Raum; über dem Vollbild steht es nicht.
  *
  * Beginnen gehört dem Raum, auch von einer Seite aus (▶ in „Alle Übungen“, „Beginnen“ auf der Tafel): Sicherheitsfrage
@@ -172,7 +172,7 @@ internal fun AtemraumApp(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     var moreOnReturn by rememberSaveable { mutableStateOf(false) }
-    // Das Blatt „Muster des Tages“: offen über Meins („MINE“) oder „Alle Übungen“ („LIST“), sonst null.
+    // Das Blatt „Muster des Tages“: offen über Meins, „Alle Übungen“ oder der Yoga-Lehre (Name eines DailyFrom), sonst null.
     var dailyFrom by rememberSaveable { mutableStateOf<String?>(null) }
 
     LifecycleResumeEffect(raumViewModel) {
@@ -423,23 +423,18 @@ internal fun AtemraumApp(
                     val uebungenState by uebungen.state.collectAsStateWithLifecycle()
                     UebungenScreen(
                         state = uebungenState,
-                        actions = remember(uebungen, entry) { uebungenActions(uebungen, raumViewModel, navController, entry, onDaily = { dailyFrom = DAILY_FROM_LIST }) },
+                        actions = remember(uebungen, entry) { uebungenActions(uebungen, raumViewModel, navController, entry, onDaily = { dailyFrom = DailyFrom.LIST.name }) },
                         fromMore = route.fromMore,
                         miniBar = miniBar,
                     )
                 }
-                composable<LehreUebergangRoute> { entry ->
-                    val route = entry.toRoute<LehreUebergangRoute>()
-                    LehreUebergang(
+                composable<LehreRoute> { entry ->
+                    val route = entry.toRoute<LehreRoute>()
+                    LehreScreen(
+                        actions = remember(entry) { lehreActions(navController, entry, onDaily = { dailyFrom = DailyFrom.LORE.name }) },
+                        back = wissenBackOf(route.back),
                         miniBar = miniBar,
                         focus = route.focus,
-                        onBack = dropUnlessResumed { navController.popBackStack() },
-                        // Eine Übung aus der Lehre ersetzt die Lehre im Stapel: Tiefe ≤ 2, Zurück nennt die Seite darunter.
-                        // Kam die Lehre von einer Tafel, ersetzt die neue Tafel jene (keine Tafel-Ketten, AB-18); liegt ein
-                        // Editor darunter, bleibt er (sein Entwurf ginge sonst mit der alten Tafel weg).
-                        onOpenExercise = { id ->
-                            if (entry.resumed()) navController.openFromReading(entry, id, BuiltInExercises.all.firstOrNull { it.id == id }?.name)
-                        },
                     )
                 }
                 composable<BegriffeUebergangRoute> {
@@ -488,7 +483,7 @@ internal fun AtemraumApp(
                     }
                     MeinsScreen(
                         state = meinsState,
-                        actions = remember(meins, entry) { meinsActions(meins, navController, entry, openStilleFrom, onDaily = { dailyFrom = DAILY_FROM_MINE }) },
+                        actions = remember(meins, entry) { meinsActions(meins, navController, entry, openStilleFrom, onDaily = { dailyFrom = DailyFrom.MINE.name }) },
                         back = meinsBackOf(route.back),
                         miniBar = miniBar,
                     )
@@ -551,7 +546,7 @@ internal fun AtemraumApp(
             }
             dailyFrom?.takeIf { !overlayOpen }?.let { from ->
                 DailyLayer(
-                    fromList = from == DAILY_FROM_LIST,
+                    from = DailyFrom.entries.firstOrNull { it.name == from } ?: DailyFrom.MINE,
                     onTry = { exercise -> raumViewModel.startExercise(exercise, null) },
                     nav = navController,
                     factory = dailyFactory,
@@ -613,23 +608,6 @@ private fun StimmenUebergang(onBack: () -> Unit, settings: SettingsViewModel = v
 }
 
 /**
- * Yoga-Lehre als Übergang bis zur Scheibe Wissen (RN-38 kommt dort): die Seite von 2.11 in ihrem alten Look, damit
- * „Mehr in der Yoga-Lehre ›“ und das Wort „Yoga“ nicht ins Leere führen (wie die Stimmen in Scheibe 2). Darunter die
- * Mini-Leiste der neuen Oberfläche ([miniBar]): Eine minimierte Übung bleibt auch hier erreichbar (navigation.md).
- */
-@Composable
-private fun LehreUebergang(miniBar: @Composable () -> Unit, focus: String?, onBack: () -> Unit, onOpenExercise: (String) -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        AtemkraftTheme {
-            Surface(modifier = Modifier.weight(1f).fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
-                YogaLehreScreen(onBack = onBack, onOpenExercise = onOpenExercise, focus = focus)
-            }
-        }
-        miniBar()
-    }
-}
-
-/**
  * Begriffe als Übergang bis zur Scheibe 6 (RN-37/RN-56 kommen dort): die Seite von 2.11 im alten Look, damit „Alle
  * Begriffe ›“ in den Blättern der Tafel nicht ins Leere führt; darunter die Mini-Leiste (wie die Yoga-Lehre).
  */
@@ -646,12 +624,12 @@ private fun BegriffeUebergang(miniBar: @Composable () -> Unit, onBack: () -> Uni
 }
 
 /**
- * Das Blatt „Muster des Tages“ (RN-26) über Meins oder „Alle Übungen“ ([fromList]): beim Öffnen und bei jeder Rückkehr
+ * Das Blatt „Muster des Tages“ (RN-26) über Meins, „Alle Übungen“ oder der Yoga-Lehre ([from]): beim Öffnen und bei jeder Rückkehr
  * prüft es den Tageswechsel (wie 2.11 beim Betreten des Tabs); [onClose] schließt es.
  */
 @Composable
 private fun DailyLayer(
-    fromList: Boolean,
+    from: DailyFrom,
     onTry: (Exercise) -> Unit,
     nav: NavHostController,
     factory: ViewModelProvider.Factory,
@@ -667,7 +645,7 @@ private fun DailyLayer(
     val start by rememberUpdatedState(onTry)
     DailySheet(
         state = dailyState,
-        actions = remember(daily, fromList) { dailyActions(daily, { start(it) }, nav, fromList = fromList) { close() } },
+        actions = remember(daily, from) { dailyActions(daily, { start(it) }, nav, from = from) { close() } },
     )
 }
 
@@ -689,10 +667,6 @@ private fun DraftQuestion(drafts: EditorDrafts, saver: EditorDraftSaver, onConti
         onDiscard = { drafts.resolve() },
     )
 }
-
-/** Woher das Blatt „Muster des Tages“ kam (`dailyFrom`): Meins oder „Alle Übungen“. */
-private const val DAILY_FROM_MINE = "MINE"
-private const val DAILY_FROM_LIST = "LIST"
 
 /** Seitenwechsel: die alte Seite gleitet nur ein Stück mit (wie M3 „shared axis“, ohne Überblenden). */
 private const val PARALLAX = 4

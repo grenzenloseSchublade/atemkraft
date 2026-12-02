@@ -19,8 +19,10 @@ import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,6 +38,7 @@ import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.atemkraft.data.Atemlehre
 import app.atemkraft.data.Atlas
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
@@ -48,6 +51,7 @@ import app.atemkraft.data.PatternEdit
 import app.atemkraft.data.PatternNames
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
+import app.atemkraft.data.TechniqueContent
 import app.atemkraft.data.local.LogEntryEntity
 import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.ExerciseIds
@@ -63,6 +67,8 @@ import app.atemkraft.domain.PatternOrigin
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SessionLogEntry
+import app.atemkraft.domain.Vayu
+import app.atemkraft.domain.withoutMarks
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.FakeForeground
 import app.atemkraft.playback.engine.FakeLogbook
@@ -1471,6 +1477,83 @@ class RaumNavigationTest {
         idle()
         assertEquals("AZ", nav.currentBackStackEntry?.toRoute<UebungenRoute>()?.order)
         assertEquals(1, depth())
+    }
+
+    /**
+     * Yoga-Lehre (Scheibe 6, RN-38): „Mehr in der Yoga-Lehre ›“ der Tafel (aus „Alle Übungen“, Ebene 2) öffnet die Lehre an
+     * Stelle der Tafel mit der Karte der Übung aufgeklappt; eine Übung daraus tritt an die Stelle der Lehre (Tiefe ≤ 2, Zurück
+     * zu Alle Übungen). Aus Wissen: *apāna* wählen sagt Ort und Lehre an (Einzelwahl), „Inhalt“ springt zu „Die Muster“ und
+     * setzt den Fokus auf den Kopf; „Muster des Tages“ öffnet das Blatt über der Lehre, Schließen führt zu ihr zurück; „Unter
+     * der Form ›“ öffnet die Tafel an Stelle der Lehre, Zurück zu Wissen.
+     */
+    @Test
+    fun `Yoga-Lehre - Sprung aus der Tafel, Uebung ersetzt die Lehre, vayus, Inhalt und Muster des Tages`() {
+        show()
+        openAll()
+        openRow(BuiltInExercises.all.first { it.id == "nadi-shodhana" }.name)
+        val more = hasText(text(TafelR.string.tafel_lore_more)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(more).fetchSemanticsNodes().isNotEmpty() }
+        node(more).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("LehreRoute") }
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_list)) and hasClickAction()).assertExists()
+        val pattern = Atemlehre.pattern(TechniqueContent.loreFor("nadi-shodhana")!!.patternId)!!
+        val card = hasContentDescription(pattern.title, substring = true) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(card and hasStateDescription(text(DesignR.string.v3_expanded))).fetchSemanticsNodes().isNotEmpty() }
+        // Eine Übung der Karte: Tafel an Stelle der Lehre, Zurück zu „Alle Übungen“.
+        val first = pattern.exerciseIds.first { it != ExerciseIds.DAILY && it != "nadi-shodhana" }
+        val firstName = BuiltInExercises.all.first { it.id == first }.name
+        rule.onAllNodes(hasContentDescription(text(WissenR.string.koerper_exercise_open, firstName)) and hasClickAction()).onFirst().performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentBackStackEntry?.destination?.route.orEmpty().contains("TafelRoute") }
+        assertEquals(first, nav.currentBackStackEntry?.toRoute<TafelRoute>()?.exerciseId)
+        assertEquals(2, depth())
+        node(hasContentDescription(text(TafelR.string.tafel_back_list)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+        back()
+
+        // Aus Wissen (Ebene 2): vāyus, Inhalt, Muster des Tages.
+        openWissen()
+        node(hasText(text(WissenR.string.wissen_yoga)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("LehreRoute"))
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_wissen)) and hasClickAction()).assertExists()
+        val apana = Atemlehre.vayus.first { it.vayu == Vayu.APANA }
+        val apanaChoice = hasContentDescription("${apana.name.withoutMarks()}, ${text(WissenR.string.lehre_vayu_down)}") and hasClickAction()
+        node(apanaChoice).performScrollTo().performClick()
+        idle()
+        node(apanaChoice and isSelected()).assertExists()
+        node(hasText(apana.place, substring = true)).assertExists()
+
+        val patterns = text(WissenR.string.lehre_toc_lore, text(WissenR.string.lehre_patterns))
+        node(hasContentDescription(patterns) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasContentDescription(patterns) and isHeading() and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+
+        // „Muster des Tages“ in „Üben mit“ der ersten Karte mit Tagesmuster: Blatt über der Lehre, Schließen bleibt dort.
+        val withDaily = Atemlehre.patterns.first { ExerciseIds.DAILY in it.exerciseIds }
+        node(hasContentDescription(withDaily.title, substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.onAllNodes(hasContentDescription(text(WissenR.string.lehre_daily_spoken)) and hasClickAction()).onFirst().performScrollTo().performClick()
+        idle()
+        node(hasText(text(MeinsR.string.daily_intro))).assertExists()
+        closeSheet()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("LehreRoute"))
+        node(hasText(text(MeinsR.string.daily_intro))).assertDoesNotExist()
+        // „Unter der Form ›“: die Tafel des Tagesmusters an Stelle der Lehre, Zurück zu Wissen.
+        rule.onAllNodes(hasContentDescription(text(WissenR.string.lehre_daily_spoken)) and hasClickAction()).onFirst().performScrollTo().performClick()
+        idle()
+        val title = PatternNames.dailyTitle(dailyExercises.daily.value.spec)
+        node(hasContentDescription(text(MeinsR.string.daily_under_spoken, title)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
+        assertEquals(2, depth())
+        node(hasContentDescription(text(TafelR.string.tafel_back_knowledge)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
     }
 
     /** Mehr › Wissen (zwei Tipps ab dem Raum). */

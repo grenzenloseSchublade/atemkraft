@@ -51,4 +51,11 @@ object YogaLehre {
      * [HistoryPoint.loreAnchor]). Eine Muster-Kennung ([Atemlehre.patterns]) springt zur Karte im Abschnitt [PATTERNS].
      */
     val anchors = listOf(PHASES, VAYUS, RULES, BASICS, TECHNIQUES, PATTERNS, INFLUENCES, SOURCES, HISTORY)
+
+    /**
+     * Kopf des Abschnitts der *vāyus* in der Yoga-Lehre v3 (RN-38) und sein Wort im Zeitstrahl („*vāyus* ›“). Hier statt in
+     * `strings.xml`: Sanskrit steht nur in den Inhalten (TEXT-14, F3). 2.11 liest beides nicht.
+     */
+    val vayusTitle = "Fünf *vāyus*"
+    val vayusLink = "*vāyus*"
 }

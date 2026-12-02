@@ -73,7 +73,7 @@ Eine Live-Region je Zustandswechsel, höflich, entprellt um `AtemMotion.SearchSt
 | ▶ an einer Zeile | Countdown im Vollbild über der Liste (`RaumViewModel.startExercise`); intensiv erst die Sicherheitsfrage, läuft etwas, die Nachfrage | 3 ab Raum (K7) |
 | Zeile | Tafel (Ebene 2, Scheibe 4: `TafelRoute(id, LIST, title)`, [v3-tafel.md](v3-tafel.md), auch eigene Muster); Zurück heißt „Zurück zu Alle Übungen“ (`TafelBack.LIST`); Filter, Ordnung und Stelle der Liste bleiben | – |
 | „Muster des Tages ›“ | Blatt „Muster des Tages“ über der Liste (Scheibe 5, RN-26); Schließen bleibt hier, „Unter der Form ›“ öffnet die Tafel des Tagesmusters (Zurück zur Liste) | – |
-| „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre von 2.11 im alten Look (`LehreUebergangRoute`, Übergang bis zur Scheibe Wissen) mit der Mini-Leiste der neuen Oberfläche darunter; eine Übung darin ersetzt die Lehre im Stapel (Tafel, Tiefe ≤ 2) | – |
+| „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre (RN-38, `LehreRoute`, Scheibe 6 P3; Zurück zu Alle Übungen); eine Übung darin ersetzt die Lehre im Stapel (Tafel, Tiefe ≤ 2) | – |
 | „Neue Muster entstehen in Meins ›“ | Meins (`MeinsRoute(LIST)`, Zurück zu Alle Übungen) | – |
 | Zeile unter einem Anlass oder in der Suche | Tafel; Zurück: Anlass bzw. Suchtext und Stelle bleiben | – |
 | Band „Passt zum Anlass“ | wählt den Anlass (leert die Eingabe) | – |
@@ -94,7 +94,7 @@ Kein neuer Schlüssel, keine Berechtigung, keine Verbindung. Markierungen, Anpas
 - **Reihenfolge in Atemform-Gruppen** folgt den Familien (wie die Liste); RN-14 #reg-form ordnet einzelne Gruppen anders (Box vor 4-7-8, Dirgha zuerst).
 - **Sätze eigener Muster** sind die erzeugten (`shortDescription`, „Einatmen 4 s · Ausatmen 8 s. …“), nicht „Von dir gestaltet: …“ wie auf der Tafel; sie brechen nur an ihren Punkten um.
 - **Gewählte Chips mit Glut-Rand** (E-11 offen, eine Stelle `ListChoiceSelection`); Familie nur als Wort (E-2/F6 offen).
-- **Yoga-Lehre als Übergang** im alten Look (wie die Stimmen in Scheibe 2) bis zur Scheibe Wissen.
+- **Yoga-Lehre** war bis Scheibe 6 P3 ein Übergang im alten Look; seitdem die v3-Seite (RN-38).
 - **Anlass-Treffer der Suche** stehen als Band „Passt zum Anlass“ (RN-14 #s-eigen), das den Anlass wählt – in 2.11 standen die Empfehlungen aufgeklappt in der Suche (ein Tipp mehr). Das Echo des getroffenen Worts („„abends“ gehört zu diesem Anlass“) kennt `SituationSearch` nicht; das Band sagt nur die Zahl („Schlafen · 3 Übungen“).
 - **„Mehr: Atem schulen“** unter „Kurzatmig“ (RN-46) steht nicht: Die Familie zeigt nur die zwei Übungen der Empfehlung (Regel von 2.11, `moreFamilyFor`).
 - **„Sanft“** steht als Label über den sanften Übungen eines Anlasses mit kräftigen (RN-46 #wach); 2.11 hatte nur „Kräftig“.

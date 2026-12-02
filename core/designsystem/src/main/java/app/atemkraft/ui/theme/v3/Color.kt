@@ -159,4 +159,10 @@ object AtemAlpha {
 
     /** Rand des Lehre-Kastens der Energetik (RN-10 `.ene-hinweis`, Lore 0,45). */
     val LoreEdge = 0.45f
+
+    /** Figur der *vāyus* (RN-38): Aura um die Silhouette, gestrichelt in `Lore` (Tafel `stroke-opacity .42`). */
+    val FigureAura = 0.42f
+
+    /** Figur der *vāyus*: Ort des gewählten *vāyu* in `Lore` (Tafel `fill-opacity .34`); die übrigen [LoreLayer]. */
+    val FigurePlace = 0.34f
 }

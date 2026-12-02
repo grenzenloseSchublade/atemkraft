@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import app.atemkraft.domain.BodyRegion
+import app.atemkraft.domain.Vayu
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -120,6 +121,49 @@ fun ChannelFigure(description: String, modifier: Modifier = Modifier, width: Dp 
 }
 
 /**
+ * Figur der fünf *vāyus* (RN-38 `.yl-vay-fig`): Silhouette in `Still`, darum gestrichelt die Aura (*vyāna*, der ganze
+ * Körper), an vier Orten eine Fläche (*udāna* Hals und Kopf, *prāṇa* Brust, *samāna* Nabel, *apāna* Becken) und die
+ * Richtungen als Pfeile – alles in `Lore`, nie Studienfarbe. Der gewählte *vāyu* [selected] steht kräftiger (Fläche mit
+ * Rand bzw. die Aura dichter, seine Pfeile voll), die übrigen leise; was er ist, steht als Wort daneben (keine Information
+ * nur über Farbe). Ein Knoten mit Rolle Bild und [description]; Höhe im Verhältnis der Tafel zu [width].
+ */
+@Composable
+fun VayuFigure(selected: Vayu, description: String, width: Dp, modifier: Modifier = Modifier) {
+    Canvas(
+        modifier
+            .size(width, width * BODY.h / BODY.w)
+            .semantics {
+                role = Role.Image
+                contentDescription = description
+            },
+    ) {
+        inViewBox(BODY) {
+            val aura = selected == Vayu.VYANA
+            faded {
+                withTransform({ scale(AURA_SCALE, AURA_SCALE, pivot = Offset(MID, AURA_PIVOT_Y)) }) {
+                    val stroke = line(if (aura) VAYU_ARROW else AURA, dashed = true, on = AURA_DASH_ON, off = AURA_DASH_OFF)
+                    val color = AtemColors.Lore.copy(alpha = if (aura) 1f else AtemAlpha.FigureAura)
+                    drawOval(color, topLeft = Offset(MID - HEAD_RX, HEAD_CY - HEAD_RY), size = Size(HEAD_RX * 2, HEAD_RY * 2), style = stroke)
+                    mirrored(TORSO, color, stroke)
+                }
+                silhouette(AtemAlpha.FigureLine)
+            }
+            VAYU_PLACES.forEach { (vayu, place) ->
+                val chosen = vayu == selected
+                val (center, radii) = place
+                val rect = Rect(center.x - radii.width, center.y - radii.height, center.x + radii.width, center.y + radii.height)
+                drawOval(AtemColors.Lore.copy(alpha = if (chosen) AtemAlpha.FigurePlace else AtemAlpha.LoreLayer), rect.topLeft, rect.size)
+                if (chosen) drawOval(AtemColors.Lore, rect.topLeft, rect.size, style = line(PLACE_RIM))
+            }
+            VAYU_ARROWS.forEach { (vayu, arrows) ->
+                val color = AtemColors.Lore.copy(alpha = if (vayu == selected) 1f else AtemAlpha.FigureFaint)
+                arrows.forEach { (from, to) -> arrow(from, to, color) }
+            }
+        }
+    }
+}
+
+/**
  * Strichprobe der Legende (RN-10 `.ene-strich`): durchgezogen (*iḍā*) oder gestrichelt (*piṅgalā*) in `Lore`, wie in der
  * Figur. Rein zeichnend.
  */
@@ -183,11 +227,11 @@ private fun DrawScope.inViewBox(box: ViewBox, block: DrawScope.() -> Unit) {
 }
 
 /** Ein Strich in Tafel-Einheiten, runde Enden. */
-private fun line(width: Float, dashed: Boolean = false) = Stroke(
+private fun line(width: Float, dashed: Boolean = false, on: Float = DASH_ON, off: Float = DASH_OFF) = Stroke(
     width = width,
     cap = StrokeCap.Round,
     join = StrokeJoin.Round,
-    pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(DASH_ON, DASH_OFF)) else null,
+    pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(on, off)) else null,
 )
 
 private fun svg(d: String): Path = PathParser().parsePathString(d).toPath()
@@ -203,13 +247,23 @@ private fun DrawScope.mirrored(path: Path, color: Color, stroke: Stroke) {
  * Maske der Tafel (ab 78 % der Höhe auf 0).
  */
 private fun DrawScope.outline(alpha: Float) {
+    faded { silhouette(alpha) }
+}
+
+/** Kopf, Rumpf und innere Armlinien in `Still` mit [alpha], ohne Ausblenden. */
+private fun DrawScope.silhouette(alpha: Float) {
     val color = AtemColors.Still.copy(alpha = alpha)
     val stroke = line(OUTLINE)
+    drawOval(color, topLeft = Offset(MID - HEAD_RX, HEAD_CY - HEAD_RY), size = Size(HEAD_RX * 2, HEAD_RY * 2), style = stroke)
+    mirrored(TORSO, color, stroke)
+    mirrored(ARM, color, stroke)
+}
+
+/** Zeichnet [block] in einer eigenen Ebene und blendet sie unten weich aus (Maske der Tafel, ab 78 % der Höhe auf 0). */
+private fun DrawScope.faded(block: DrawScope.() -> Unit) {
     drawIntoCanvas { canvas ->
         canvas.saveLayer(Rect(0f, 0f, MASK_W, MASK_H), Paint())
-        drawOval(color, topLeft = Offset(MID - HEAD_RX, HEAD_CY - HEAD_RY), size = Size(HEAD_RX * 2, HEAD_RY * 2), style = stroke)
-        mirrored(TORSO, color, stroke)
-        mirrored(ARM, color, stroke)
+        block()
         drawRect(
             Brush.verticalGradient(FADE_FROM to Color.Black, 1f to Color.Transparent, startY = 0f, endY = MASK_H),
             size = Size(MASK_W, MASK_H),
@@ -217,6 +271,29 @@ private fun DrawScope.outline(alpha: Float) {
         )
         canvas.restore()
     }
+}
+
+/**
+ * Pfeil von [from] nach [to] (Tafel `marker` `ylP`): Strich mit runden Enden und gefüllte Spitze, die wie dort ein Stück
+ * über das Ende hinausragt.
+ */
+private fun DrawScope.arrow(from: Offset, to: Offset, color: Color) {
+    drawLine(color, from, to, VAYU_ARROW, StrokeCap.Round)
+    val length = (to - from).getDistance()
+    if (length == 0f) return
+    val dir = (to - from) / length
+    val normal = Offset(-dir.y, dir.x)
+    val tip = to + dir * HEAD_AHEAD
+    val base = to - dir * HEAD_BEHIND
+    drawPath(
+        Path().apply {
+            moveTo(tip.x, tip.y)
+            lineTo(base.x + normal.x * HEAD_HALF, base.y + normal.y * HEAD_HALF)
+            lineTo(base.x - normal.x * HEAD_HALF, base.y - normal.y * HEAD_HALF)
+            close()
+        },
+        color,
+    )
 }
 
 /** Weicher Schein in Glut um die Zone [region] (radialer Verlauf, elliptisch). */
@@ -315,6 +392,33 @@ private const val CHEST_GLOW_RY = 28f
 private const val BELLY_GLOW_Y = 152f
 private const val BELLY_GLOW_RX = 30f
 private const val BELLY_GLOW_RY = 22f
+
+// Figur der vāyus (RN-38 `.yl-vay-fig`, Tafel-Einheiten): Orte als Ellipsen (Mitte, Halbachsen), Richtungen als Pfeile.
+private val VAYU_PLACES: List<Pair<Vayu, Pair<Offset, Size>>> = listOf(
+    Vayu.UDANA to (Offset(MID, 42f) to Size(14f, 24f)),
+    Vayu.PRANA to (Offset(MID, 94f) to Size(24f, 16f)),
+    Vayu.SAMANA to (Offset(MID, 136f) to Size(15f, 11f)),
+    Vayu.APANA to (Offset(MID, 172f) to Size(20f, 15f)),
+)
+private val VAYU_ARROWS: List<Pair<Vayu, List<Pair<Offset, Offset>>>> = listOf(
+    Vayu.UDANA to listOf(Offset(MID, 64f) to Offset(MID, 20f)),
+    Vayu.PRANA to listOf(Offset(60f, 82f) to Offset(84f, 91f), Offset(140f, 82f) to Offset(116f, 91f)),
+    Vayu.SAMANA to listOf(Offset(84f, 136f) to Offset(93f, 136f), Offset(116f, 136f) to Offset(107f, 136f)),
+    Vayu.APANA to listOf(Offset(MID, 160f) to Offset(MID, 194f)),
+    Vayu.VYANA to listOf(Offset(127f, 72f) to Offset(145f, 63f), Offset(73f, 72f) to Offset(55f, 63f)),
+)
+private const val AURA_SCALE = 1.08f
+private const val AURA_PIVOT_Y = 110f
+private const val AURA = 1.2f
+private const val AURA_DASH_ON = 2.5f
+private const val AURA_DASH_OFF = 3f
+private const val PLACE_RIM = 1.3f
+private const val VAYU_ARROW = 1.6f
+
+// Pfeilspitze (Tafel: viewBox 10 × 10, refX 7, markerWidth 4,5 in Strichbreiten 1,6): ragt 3 × 0,72 vor, 7 × 0,72 zurück.
+private const val HEAD_AHEAD = 2.16f
+private const val HEAD_BEHIND = 5.04f
+private const val HEAD_HALF = 3.6f
 
 // Zeichen der Legende (RN-10, viewBox 0 0 24 24 bzw. 28 × 6).
 private const val STROKE_SAMPLE_W = 28f
