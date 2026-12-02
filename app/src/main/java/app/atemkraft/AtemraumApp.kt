@@ -70,9 +70,6 @@ import app.atemkraft.ui.editor.EditorScreen
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.editor.LeaveDialog
 import app.atemkraft.ui.editor.editorBackOf
-import app.atemkraft.ui.einstellungen.EinstellungenActions
-import app.atemkraft.ui.einstellungen.EinstellungenScreen
-import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.meins.DailySheet
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchInitial
@@ -159,6 +156,7 @@ internal fun AtemraumApp(
     logbuchFactory: ViewModelProvider.Factory = v3Container().logbuchViewModelFactory(),
     dailyFactory: ViewModelProvider.Factory = v3Container().dailyViewModelFactory(),
     editorFactory: ViewModelProvider.Factory = v3Container().editorViewModelFactory(),
+    einstellungenFactory: ViewModelProvider.Factory = v3Container().einstellungenViewModelFactory(),
     editorDrafts: EditorDrafts = v3Container().editorDrafts,
     draftSaver: EditorDraftSaver = v3Container().editorDraftSaver,
 ) {
@@ -373,19 +371,7 @@ internal fun AtemraumApp(
                         status = if (overlayOpen) null else flowStatusLine(flow),
                     )
                 }
-                composable<EinstellungenRoute> { entry ->
-                    val route = entry.toRoute<EinstellungenRoute>()
-                    val einstellungen: EinstellungenViewModel = viewModel(factory = v3Container().einstellungenViewModelFactory())
-                    val settingsState by einstellungen.state.collectAsStateWithLifecycle()
-                    // Nur im aktiven Ziel (zweimal Zurück in der Animation nähme sonst auch den Raum vom Stapel).
-                    val back: () -> Unit = dropUnlessResumed { navController.popBackStack() }
-                    EinstellungenScreen(
-                        state = settingsState,
-                        actions = remember(einstellungen) { einstellungenActions(einstellungen, back) },
-                        fromMore = route.fromMore,
-                        miniBar = miniBar,
-                    )
-                }
+                einstellungenGraph(navController, einstellungenFactory, BuildConfig.VERSION_NAME, miniBar)
                 composable<StilleRoute> { entry ->
                     val route = entry.toRoute<StilleRoute>()
                     val stille: StilleViewModel = viewModel(factory = stilleFactory)

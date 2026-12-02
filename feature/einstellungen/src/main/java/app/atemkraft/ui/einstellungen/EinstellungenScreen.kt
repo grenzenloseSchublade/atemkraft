@@ -2,11 +2,10 @@ package app.atemkraft.ui.einstellungen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -15,40 +14,41 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.domain.TransitionEmphasis
-import app.atemkraft.domain.breathRhythm
 import app.atemkraft.feature.einstellungen.R
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BandHeader
-import app.atemkraft.ui.components.v3.BandRow
-import app.atemkraft.ui.components.v3.BreathForm
-import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormStyle
+import app.atemkraft.ui.components.v3.CautionButton
+import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.PageHeader
-import app.atemkraft.ui.components.v3.SwitchRow
+import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.TextLink
-import app.atemkraft.ui.components.v3.rememberBreathLoop
+import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
-/** Was die vorläufigen Einstellungen auslösen. */
+/**
+ * Was die Einstellungen auslösen. Die Schalter schreiben über das ViewModel; [onVoices] öffnet „Stimmen“, [onBackup]
+ * die Sicherung (auch „Vorher in eine Datei sichern“ aus RN-57), [onAbout] „Über Atemkraft“ – die Wege gehören der Schale.
+ */
 @Immutable
 class EinstellungenActions(
     val onBack: () -> Unit,
@@ -68,47 +68,80 @@ class EinstellungenActions(
     val onStillnessCalm: (Boolean) -> Unit = {},
     val onStillnessTime: (Boolean) -> Unit = {},
     val onStillnessRing: (Boolean) -> Unit = {},
+    val onAutoCalm: (Boolean) -> Unit = {},
+    val onShowSeconds: (Boolean) -> Unit = {},
+    val onShowNext: (Boolean) -> Unit = {},
+    val onShowProgress: (Boolean) -> Unit = {},
+    val onAfterglow: (Boolean) -> Unit = {},
+    val onSilenceAfter: (Boolean) -> Unit = {},
+    val onShowSafety: (Boolean) -> Unit = {},
+    val onAskFeeling: (Boolean) -> Unit = {},
+    val onShowStreak: (Boolean) -> Unit = {},
+    val onClearLog: () -> Unit = {},
+    val onAcknowledgeReset: () -> Unit = {},
+    val onVoices: () -> Unit = {},
+    val onBackup: () -> Unit = {},
+    val onAbout: () -> Unit = {},
 )
 
+/** Was die Seite beim Öffnen zeigt (Szenen): offene Schicht „Ton und Welle“ bzw. Nachfrage „Logbuch leeren?“. */
+@Immutable
+data class EinstellungenInitial(val toneOpen: Boolean = false, val clearAsk: Boolean = false)
+
 /**
- * Vorläufige Einstellungen (Mehr › Einstellungen, Ausschnitt aus RN-11): oben der Satz, dass die ganze
- * Seite später kommt; dann die Atemfigur mit kleiner Vorschau (Glut-Welle · Lichtkiesel · Kurve mit
- * Stift), „Beim Atmen dunkel“ (ab Werk aus), „Führen mit“ Vibration, Ton, Stimme und die Zeile „Ton
- * und Welle ›“, die die Schicht RN-50 öffnet; „In der Stille“ Knöpfe ausblenden und Zeit (RN-11
- * „Was siehst du …?“, Schlüssel von 2.11). Unten die Mini-Leiste einer laufenden Übung.
+ * Einstellungen (Mehr › Einstellungen, RN-11): Abschnitte als Fragen der Person ([EinstellungenSections]). Oben, nur
+ * nach einer beschädigten Einstellungsdatei, der Hinweis RN-42 mit „Verstanden“. „Wie sieht die Form aus?“ (Atemfigur
+ * mit kleiner Vorschau), „Wie führt sie dich?“ (dunkel, „Führen mit“, „Ton und Welle ›“ öffnet die Schicht RN-50,
+ * „Stimmen ›“), „Was siehst du beim Atmen?“, „In der Stille“, „Was gilt für jede Übung?“, „Logbuch und Befinden“
+ * und „Was bleibt bei dir?“ (Sicherung, „Logbuch leeren …“ mit der Nachfrage RN-57, Über). [version] steht an
+ * „Über Atemkraft“. Unten die Mini-Leiste einer laufenden Übung.
  */
 @Composable
 fun EinstellungenScreen(
     state: EinstellungenUiState,
     actions: EinstellungenActions,
     fromMore: Boolean,
+    version: String,
     miniBar: @Composable () -> Unit,
-    toneOpenInitially: Boolean = false,
+    initial: EinstellungenInitial = EinstellungenInitial(),
 ) {
-    var toneOpen by rememberSaveable { mutableStateOf(toneOpenInitially) }
+    var toneOpen by rememberSaveable { mutableStateOf(initial.toneOpen) }
+    var clearAsk by rememberSaveable { mutableStateOf(initial.clearAsk) }
+    // „Logbuch geleert.“ steht, bis die Seite geht: eine Ansage je Leeren.
+    var cleared by rememberSaveable { mutableStateOf(false) }
+    val afterClear = rememberFocusMove()
+    val afterReset = rememberFocusMove()
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
         PageHeader(
             title = stringResource(R.string.einst_title),
             onBack = actions.onBack,
             backDescription = stringResource(if (fromMore) R.string.einst_back_more else R.string.einst_back_room),
         )
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Text(
-                stringResource(R.string.einst_preliminary),
-                style = MaterialTheme.typography.bodyMedium,
-                color = AtemColors.Text3,
-                modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
-            )
-            FormBand(state, actions)
-            GuideBand(state, actions)
-            val spoken = stringResource(R.string.einst_tone_row_spoken, toneMeta(state))
-            BandRow(
-                title = stringResource(R.string.einst_tone_row),
-                meta = toneMeta(state),
-                onClick = { toneOpen = true },
-                modifier = Modifier.semantics { contentDescription = spoken },
-            )
-            StillnessBand(state, actions)
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()) {
+                if (state.resetPending) {
+                    ResetNotice(onOk = {
+                        actions.onAcknowledgeReset()
+                        afterReset.request()
+                    })
+                }
+                EinstellungenSections(
+                    state = state,
+                    actions = actions,
+                    version = version,
+                    onTone = { toneOpen = true },
+                    onClear = {
+                        cleared = false
+                        clearAsk = true
+                    },
+                    cleared = cleared,
+                    afterClear = afterClear,
+                    afterReset = afterReset,
+                )
+            }
         }
         miniBar()
     }
@@ -118,103 +151,67 @@ fun EinstellungenScreen(
             toneOpen = false
         }
     }
+    if (clearAsk) {
+        ClearLogSheet(
+            count = state.logCount,
+            onDismiss = { clearAsk = false },
+            onBackup = actions.onBackup,
+            onClear = {
+                actions.onClearLog()
+                cleared = true
+                afterClear.request()
+            },
+        )
+    }
 }
 
-/** Atemfigur: kleine Vorschau der gewählten Figur, die im Takt der Resonanz-Atmung atmet, und die Wahl. */
+/**
+ * Hinweis nach einer beschädigten Einstellungsdatei (RN-42 „Einstellungen zurückgesetzt“): Band oben mit dem Satz als
+ * Status (eine Ansage, wenn er erscheint) und „Verstanden“. Er steht, bis „Verstanden“ – erst dann gilt er als
+ * gemeldet (2.11 meldete schon beim Zeigen; die Schlüssel sind dieselben).
+ */
 @Composable
-private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions) {
-    Band {
-        BandHeader(stringResource(R.string.einst_form_title))
-        Text(stringResource(R.string.einst_form_question), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-        val rhythm = remember { BuiltInExercises.all.firstOrNull { it.id == PREVIEW_EXERCISE }?.breathRhythm() }
-        if (rhythm != null) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                BreathForm(state.form, rememberBreathLoop(rhythm), size = BreathFormSize.SMALL, rhythm = rhythm)
+private fun ResetNotice(onOk: () -> Unit) {
+    Band(filled = true) {
+        Text(
+            stringResource(R.string.einst_reset_notice),
+            style = MaterialTheme.typography.bodyMedium,
+            color = AtemColors.Text,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        SecondaryButton(stringResource(R.string.einst_reset_ok), onClick = onOk)
+    }
+}
+
+/**
+ * Nachfrage „Logbuch leeren?“ (RN-57) als Schicht über den Einstellungen: was gelöscht wird (Zahl der Einträge) und
+ * was bleibt, die Warnzeile, „Vorher in eine Datei sichern“ (schließt, dann [onBackup]) und zwei gleich breite Knöpfe
+ * „Abbrechen“ und „Leeren“ (Wort mit Eimer in der Warnfarbe, nie Glut). Erst „Leeren“ löscht (zweistufig, MUSTER-05),
+ * nachdem die Schicht weg ist – die Ansage „Logbuch geleert.“ kommt dann auf der Seite.
+ */
+@Composable
+private fun ClearLogSheet(count: Int, onDismiss: () -> Unit, onBackup: () -> Unit, onClear: () -> Unit) {
+    AtemSheet(title = stringResource(R.string.einst_clear_title), onDismiss = onDismiss) {
+        val sheet = this
+        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+            Text(pluralStringResource(R.plurals.einst_clear_text, count, count), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+            CautionLine(stringResource(R.string.einst_clear_undo))
+            TextLink(stringResource(R.string.einst_clear_backup), onClick = { sheet.closeThen(onBackup) })
+            EvenRow(slots = 2) {
+                SecondaryButton(stringResource(R.string.einst_cancel), onClick = { sheet.closeThen {} })
+                CautionButton(
+                    stringResource(R.string.einst_clear_confirm),
+                    onClick = { sheet.closeThen(onClear) },
+                    spoken = stringResource(R.string.einst_clear_confirm_spoken),
+                )
             }
         }
-        val names = mapOf(
-            BreathFormStyle.EMBER_WAVE to stringResource(R.string.einst_form_ember),
-            BreathFormStyle.LIGHT_PEBBLE to stringResource(R.string.einst_form_pebble),
-            BreathFormStyle.CURVE_PEN to stringResource(R.string.einst_form_curve),
-        )
-        val title = stringResource(R.string.einst_form_title)
-        ChoiceRow(BreathFormStyle.entries, state.form, actions.onForm, label = { names.getValue(it) }, groupName = title)
-        Text(stringResource(R.string.einst_form_standard), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
-    }
-}
-
-/** „Wie führt sie dich?“: Beim Atmen dunkel, dann „Führen mit“ Vibration, Ton, Stimme. */
-@Composable
-private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions) {
-    Band {
-        BandHeader(stringResource(R.string.einst_guide_title))
-        SwitchRow(
-            title = stringResource(R.string.einst_dark),
-            meta = stringResource(R.string.einst_dark_meta),
-            checked = state.dark,
-            onCheckedChange = actions.onDark,
-        )
-        if (state.dark && !state.darkWorks) {
-            Text(stringResource(R.string.einst_dark_none), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-        }
-        Text(
-            stringResource(R.string.einst_lead_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = AtemColors.Text,
-            modifier = Modifier.padding(top = AtemDimens.GapSmall).semantics { heading() },
-        )
-        if (state.hasVibrator) {
-            SwitchRow(
-                title = stringResource(R.string.einst_lead_vibration),
-                meta = stringResource(if (state.cues.hapticWave && state.waveSupported) R.string.einst_lead_vibration_wave else R.string.einst_lead_vibration_pulse),
-                checked = state.cues.haptics,
-                onCheckedChange = actions.onHaptics,
-            )
-        }
-        SwitchRow(
-            title = stringResource(R.string.einst_lead_tone),
-            meta = soundModeName(state.cues.soundMode),
-            checked = state.cues.soundMode != SoundMode.OFF,
-            onCheckedChange = actions.onTone,
-        )
-        SwitchRow(
-            title = stringResource(R.string.einst_lead_voice),
-            meta = stringResource(R.string.einst_lead_voice_meta),
-            checked = state.cues.speakPhases,
-            onCheckedChange = actions.onVoice,
-        )
-    }
-}
-
-/** „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht), den Ring und die Zeit zeigen, wie der Meditations-Tab von 2.11. */
-@Composable
-private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenActions) {
-    Band {
-        BandHeader(stringResource(R.string.einst_stillness_title))
-        SwitchRow(
-            title = stringResource(R.string.einst_stillness_calm),
-            meta = stringResource(R.string.einst_stillness_calm_meta),
-            checked = state.stillness.autoCalm,
-            onCheckedChange = actions.onStillnessCalm,
-        )
-        SwitchRow(
-            title = stringResource(R.string.einst_stillness_ring),
-            meta = stringResource(R.string.einst_stillness_ring_meta),
-            checked = state.stillness.showProgress,
-            onCheckedChange = actions.onStillnessRing,
-        )
-        SwitchRow(
-            title = stringResource(R.string.einst_stillness_time),
-            meta = stringResource(R.string.einst_stillness_time_meta),
-            checked = state.stillness.showTime,
-            onCheckedChange = actions.onStillnessTime,
-        )
     }
 }
 
 /** „Dauerton · als Welle“: was die Zeile „Ton und Welle“ zusammenfasst. */
 @Composable
-private fun toneMeta(state: EinstellungenUiState): String {
+internal fun toneMeta(state: EinstellungenUiState): String {
     val tone = soundModeName(state.cues.soundMode)
     if (!state.hasVibrator) return tone
     val vibration = stringResource(if (state.cues.hapticWave && state.waveSupported) R.string.einst_vibration_wave else R.string.einst_vibration_pulse)
@@ -222,7 +219,7 @@ private fun toneMeta(state: EinstellungenUiState): String {
 }
 
 @Composable
-private fun soundModeName(mode: SoundMode): String = stringResource(
+internal fun soundModeName(mode: SoundMode): String = stringResource(
     when (mode) {
         SoundMode.OFF -> R.string.einst_tone_off
         SoundMode.CUES -> R.string.einst_tone_cues
@@ -313,6 +310,3 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
 private fun Hint(text: Int) {
     Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
 }
-
-/** Takt der Vorschau: Resonanz-Atmung, 4 s ein, 6 s aus (RN-NOTIZEN, wie die Tafeln). */
-private const val PREVIEW_EXERCISE = "resonanz"

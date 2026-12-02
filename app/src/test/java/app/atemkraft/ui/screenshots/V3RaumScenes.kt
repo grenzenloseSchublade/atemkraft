@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.RaumContent
+import app.atemkraft.data.SessionDisplay
 import app.atemkraft.domain.Daypart
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
@@ -30,6 +31,7 @@ import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.einstellungen.EinstellungenActions
+import app.atemkraft.ui.einstellungen.EinstellungenInitial
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
 import app.atemkraft.ui.einstellungen.EinstellungenUiState
 import app.atemkraft.ui.raum.ConflictAsk
@@ -304,7 +306,33 @@ internal object V3Raum {
     /** Zu Ende, minimiert (RN-22 #4): Die Leiste bietet Nachspüren an. */
     val endedMini = endCalm
 
-    val settings = EinstellungenUiState(dark = true, cues = CueSettings(soundMode = SoundMode.CONTINUOUS, hapticWave = true))
+    /**
+     * Einstellungen wie RN-11 (Prototyp-Daten): Dauerton als Welle, Stimme Thorsten, Knöpfe ausblenden und Nachklang an,
+     * Zahlen und Ring aus, „Danach in die Stille“ an, 33 Einträge im Logbuch.
+     */
+    val settings = EinstellungenUiState(
+        cues = CueSettings(soundMode = SoundMode.CONTINUOUS, hapticWave = true),
+        display = SessionDisplay(showNextPhase = false, showProgress = false, showSeconds = false, silenceAfter = true),
+        showSafety = false,
+        logCount = 33,
+        voiceName = "Thorsten",
+    )
+
+    /** RN-42: Einstellungsdatei beschädigt und zurückgesetzt; dunkel an, aber nichts führt (der Hinweis steht darunter). */
+    val settingsReset = EinstellungenUiState(resetPending = true, dark = true, cues = CueSettings(soundMode = SoundMode.OFF, haptics = false), logCount = 1)
+
+    /** RN-42: keine deutsche Sprachausgabe auf dem Gerät, Stimme trotzdem gewählt; leeres Logbuch (keine Zeile „Logbuch leeren …“). */
+    val settingsNoSpeech = settings.copy(speechAvailable = false, voiceName = null, cues = settings.cues.copy(speakPhases = true), logCount = 0)
+
+    /** Atmen mit den Zahlen von 2.11 (RN-11 „Was siehst du beim Atmen?“): Sekunden, „Als Nächstes“, Ring über die Übung. */
+    val breathingNumbers = breathing.copy(
+        showSeconds = true,
+        phaseSecondsLeft = 4,
+        showNext = true,
+        upcoming = Next.Phase(nadi.buildTimeline()[1]),
+        showProgress = true,
+        breathProgress = 0.35f,
+    )
 
     val settingsActions = EinstellungenActions(
         onBack = {},
@@ -372,16 +400,17 @@ internal fun V3RaumEndedScene() {
     }
 }
 
-/** Vorläufige Einstellungen (RN-11 Ausschnitt); mit [toneOpen] die Schicht „Ton und Welle“ (RN-50). */
+/** Einstellungen (RN-11) im Zustand [state]; mit [initial] offen „Ton und Welle“ (RN-50) bzw. „Logbuch leeren?“ (RN-57). */
 @Composable
-internal fun V3SettingsScene(toneOpen: Boolean = false) {
+internal fun V3SettingsScene(state: EinstellungenUiState = V3Raum.settings, initial: EinstellungenInitial = EinstellungenInitial()) {
     AtemraumTheme {
         EinstellungenScreen(
-            state = V3Raum.settings,
+            state = state,
             actions = V3Raum.settingsActions,
             fromMore = true,
+            version = "3.0.0",
             miniBar = {},
-            toneOpenInitially = toneOpen,
+            initial = initial,
         )
     }
 }

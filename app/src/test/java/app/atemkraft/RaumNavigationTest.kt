@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -90,6 +91,7 @@ import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
+import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchViewModel
 import app.atemkraft.ui.meins.MeinsViewModel
@@ -127,6 +129,7 @@ import java.time.ZoneId
 import app.atemkraft.core.designsystem.R as DesignR
 import app.atemkraft.feature.ablauf.R as AblaufR
 import app.atemkraft.feature.editor.R as EditorR
+import app.atemkraft.feature.einstellungen.R as EinstellungenR
 import app.atemkraft.feature.meins.R as MeinsR
 import app.atemkraft.feature.raum.R as RaumR
 import app.atemkraft.feature.tafel.R as TafelR
@@ -150,7 +153,8 @@ import app.atemkraft.feature.wissen.R as WissenR
  * geänderten Entwurf, drei Wege im Dialog; Diskette, dann Auto-Speichern ohne zweites Muster; Beginnen startet genau
  * Folge, Dauer und Stille der Seite; ✎ legt eine Vorfassung ab; intensiv fragt vorher; ein fehlendes Muster führt zurück.
  * Wissen (Scheibe 6): Mehr › Wissen › Körper › Zonen-Blatt › Tafel mit Tiefe ≤ 2, „Am Körper“ und „Wie sicher ist das
- * Wissen? ›“ aus der Tafel, A–Z an Stelle von Wissen.
+ * Wissen? ›“ aus der Tafel, A–Z an Stelle von Wissen. Einstellungen (Scheibe 7): aus Mehr und zurück, ein Schalter wirkt beim
+ * Atmen, „Logbuch leeren“ fragt erst nach.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -1671,6 +1675,83 @@ class RaumNavigationTest {
         rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("WissenRoute") }
     }
 
+    /**
+     * Einstellungen (Scheibe 7 P1, RN-11, RN-57): Ein Schalter wirkt im Ablauf („Was als Nächstes kommt“, Schlüssel von 2.11).
+     * Aus Mehr geöffnet, nennt Zurück Mehr und öffnet es wieder (NF6). „Logbuch leeren …“ fragt erst nach: „Vorher in eine
+     * Datei sichern“ leert nichts und führt zur Sicherung (Zurück zu Einstellungen); erst „Leeren“ leert, die Zeile geht.
+     */
+    @Test
+    fun `Einstellungen - Schalter wirkt beim Atmen, Zurueck oeffnet Mehr, Leeren fragt erst nach`() {
+        show()
+        val next = hasText(text(AblaufR.string.ablauf_next, "").trim(), substring = true)
+        breatheBriefly()
+        node(next).assertExists()
+        stopBreathing()
+        openEinstellungen()
+        node(hasContentDescription(text(EinstellungenR.string.einst_back_more)) and hasClickAction()).assertExists()
+        assertEquals(1, depth())
+        node(hasText(text(EinstellungenR.string.einst_next)) and isToggleable()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { !settings.sessionDisplay.first().showNextPhase } }
+        // Zurück öffnet Mehr wieder (NF6).
+        back()
+        node(hasText(text(RaumR.string.raum_more_settings)) and hasClickAction()).assertExists()
+        closeSheet()
+        breatheBriefly()
+        node(next).assertDoesNotExist()
+        stopBreathing()
+        // „Logbuch leeren …“: „Vorher in eine Datei sichern“ leert nichts und öffnet die Sicherung über den Einstellungen.
+        openEinstellungen()
+        openClearLog()
+        node(hasText(text(EinstellungenR.string.einst_clear_backup)) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute") }
+        assertEquals(1, logDao.rows.size)
+        assertEquals(2, depth())
+        node(hasContentDescription(text(RaumR.string.raum_back_settings)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenRoute"))
+        // Erst „Leeren“ leert; die Zeile geht, „Logbuch geleert.“ steht da.
+        openClearLog()
+        node(hasContentDescription(text(EinstellungenR.string.einst_clear_confirm_spoken)) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { logDao.rows.isEmpty() }
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(EinstellungenR.string.einst_cleared))).fetchSemanticsNodes().isNotEmpty() }
+        node(hasText(text(EinstellungenR.string.einst_clear))).assertDoesNotExist()
+    }
+
+    /** Resonanz-Atmung (Vorschlag am Abend) beginnen, den Countdown überspringen, eine Sekunde atmen. */
+    private fun breatheBriefly() {
+        node(hasContentDescription("Resonanz-Atmung beginnen", substring = true) and hasClickAction()).performClick()
+        idle()
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(1_000L)
+    }
+
+    /** „Beenden“ unter einer Minute: kein Eintrag, zurück in den Raum. */
+    private fun stopBreathing() {
+        node(hasContentDescription(text(AblaufR.string.ablauf_stop_spoken)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(engine.state.value is EngineState.Idle)
+    }
+
+    /** Mehr › Einstellungen (zwei Tipps ab dem Raum). */
+    private fun openEinstellungen() {
+        node(hasText(text(RaumR.string.raum_more_title)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_more_settings)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenRoute"))
+    }
+
+    /** „Logbuch leeren …“ öffnet die Nachfrage RN-57; nichts ist geleert. */
+    private fun openClearLog() {
+        node(hasText(text(EinstellungenR.string.einst_clear)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(text(EinstellungenR.string.einst_clear_undo))).assertExists()
+        assertEquals(1, logDao.rows.size)
+    }
+
     /** Mehr › Wissen (zwei Tipps ab dem Raum). */
     private fun openWissen() {
         node(hasText(text(RaumR.string.raum_more_title)) and hasClickAction()).performClick()
@@ -1789,6 +1870,11 @@ class RaumNavigationTest {
         initializer { EditorViewModel(patterns, settings, storeScope, createSavedStateHandle(), reopened = drafts::takeReopened) }
     }
 
+    /** Einstellungen über denselben Einstellungen und demselben Logbuch (ohne Vorhören); geschrieben wird auf dem Scope der Einstellungen. */
+    private val einstellungenFactory = viewModelFactory {
+        initializer { EinstellungenViewModel(settings, logbook, appScope = storeScope) }
+    }
+
     /** Entwürfe des Editors (F-01) wie im `AppContainer`. */
     private val drafts = EditorDrafts()
 
@@ -1813,6 +1899,7 @@ class RaumNavigationTest {
             logbuchFactory = logbuchFactory,
             dailyFactory = dailyFactory,
             editorFactory = editorFactory,
+            einstellungenFactory = einstellungenFactory,
             editorDrafts = drafts,
             draftSaver = EditorDraftSaver(patterns, settings, storeScope),
         )

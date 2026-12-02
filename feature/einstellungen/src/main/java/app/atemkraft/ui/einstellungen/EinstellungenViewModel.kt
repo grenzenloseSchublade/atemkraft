@@ -5,9 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.atemkraft.cue.PhaseAudio
 import app.atemkraft.data.CueSettings
+import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.MeditationDisplay
+import app.atemkraft.data.SessionDisplay
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.domain.BreathLevel
+import app.atemkraft.domain.FeelingPrompt
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
@@ -17,6 +20,7 @@ import app.atemkraft.playback.PreviewCuePlayer
 import app.atemkraft.playback.engine.darkAllowed
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.breathFormStyleOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -28,11 +32,20 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Zustand der vorläufigen Einstellungen (RN-11, Ausschnitt) und der Schicht „Ton und Welle“ (RN-50):
- * [form] die Atemfigur, [dark] „Beim Atmen dunkel“, [cues] Führung und Klang (Schlüssel von 2.11).
- * [waveSupported]: Das Gerät kann die Stärke der Vibration regeln (sonst Impulse); [hasVibrator]: Ohne
- * Vibrator fehlt „Vibration“ ganz. [busy]: Eine Übung läuft, Vorhören bleibt still. [stillness]: „In
- * der Stille“ Knöpfe ausblenden und Zeit zeigen (Schlüssel `med_auto_calm`, `med_show_time` von 2.11).
+ * Zustand der Einstellungen (RN-11) und der Schicht „Ton und Welle“ (RN-50), alles mit den Schlüsseln von 2.11 bzw.
+ * den zwei Schlüsseln der neuen Oberfläche: [form] die Atemfigur, [dark] „Beim Atmen dunkel“, [cues] Führung und
+ * Klang. [waveSupported]: Das Gerät kann die Stärke der Vibration regeln (sonst Impulse); [hasVibrator]: Ohne
+ * Vibrator fehlt „Vibration“ ganz. [busy]: Eine Übung läuft, Vorhören bleibt still. [stillness]: „In der Stille“
+ * (`med_auto_calm`, `med_show_progress`, `med_show_time`).
+ *
+ * „Was siehst du beim Atmen?“ [display] (`session_auto_calm`, `show_session_seconds`, `show_next_phase`,
+ * `show_session_progress`, `session_afterglow`, dazu „Danach in die Stille“ `session_silence_after`); [showSafety]
+ * „Sicherheitshinweis jedes Mal“ (`show_safety_warning`); [askFeeling] „Nach dem Befinden fragen“ (`feeling_prompt`,
+ * noch nie angeboten zählt wie 2.11 als an); [showStreak] „Serie zeigen“ (`show_streak`, ab Werk aus). [logCount]
+ * Einträge im Logbuch (für „Logbuch leeren …“ und die Nachfrage RN-57). [resetPending]: Die Einstellungsdatei war
+ * beschädigt und ist zurückgesetzt; der Hinweis steht, bis „Verstanden“ (RN-42). [voiceName] die gewählte, geladene
+ * Stimme (null = Stimme des Geräts); [speechAvailable]: Eine deutsche Sprachausgabe spricht (sonst RN-42 „Keine
+ * deutsche Sprachausgabe“).
  */
 @Immutable
 data class EinstellungenUiState(
@@ -43,6 +56,14 @@ data class EinstellungenUiState(
     val hasVibrator: Boolean = true,
     val busy: Boolean = false,
     val stillness: MeditationDisplay = MeditationDisplay(),
+    val display: SessionDisplay = SessionDisplay(),
+    val showSafety: Boolean = true,
+    val askFeeling: Boolean = true,
+    val showStreak: Boolean = false,
+    val logCount: Int = 0,
+    val resetPending: Boolean = false,
+    val voiceName: String? = null,
+    val speechAvailable: Boolean = true,
 ) {
     /** „Beim Atmen dunkel“ wirkt nur, wenn Welle, Ton oder Stimme führen (sinne §7). */
     val darkWorks: Boolean get() = darkAllowed(cues)
@@ -73,21 +94,53 @@ interface SoundPreview {
 }
 
 /**
- * ViewModel der vorläufigen Einstellungen: liest und schreibt nur über [SettingsRepository]. Neu
- * gespeichert sind allein `breath_form_name` und `session_dark` (Entscheidung 2026-12-01); „Führen
- * mit“, „Ton und Welle“ und „In der Stille“ nutzen die Schlüssel von 2.11 und wirken so auch dort.
+ * ViewModel der Einstellungen: liest und schreibt nur über [SettingsRepository] und [LogbookRepository], mit
+ * denselben Funktionen wie die Einstellungen von 2.11 – jeder Schalter wirkt so auch dort. Neu gespeichert sind
+ * allein `breath_form_name` und `session_dark` (Entscheidung 2026-12-01). [voiceName] und [speechAvailable] kommen
+ * aus dem Katalog der Stimmen bzw. dem Kern; [checkSpeech] bindet beim Öffnen die Sprachausgabe des Geräts an.
+ * Geschrieben wird im [appScope] (Zurück direkt nach dem Tipp verliert nichts); ohne ihn im Scope des ViewModels.
  */
 class EinstellungenViewModel(
     private val settings: SettingsRepository,
+    private val logbook: LogbookRepository,
     private val preview: SoundPreview = SoundPreview.None,
     waveSupported: Boolean = true,
     hasVibrator: Boolean = true,
     busy: Flow<Boolean> = flowOf(false),
+    voiceName: Flow<String?> = flowOf(null),
+    speechAvailable: Flow<Boolean> = flowOf(true),
+    checkSpeech: () -> Unit = {},
+    private val appScope: CoroutineScope? = null,
 ) : ViewModel() {
 
-    val state: StateFlow<EinstellungenUiState> = combine(settings.breathFormName, settings.sessionDark, settings.cueSettings, busy, settings.meditationDisplay) { form, dark, cues, running, still ->
+    private val look = combine(settings.breathFormName, settings.sessionDark, settings.cueSettings, busy, settings.meditationDisplay) { form, dark, cues, running, still ->
         EinstellungenUiState(breathFormStyleOf(form), dark, cues, waveSupported, hasVibrator, running, still)
+    }
+
+    private val rules = combine(settings.sessionDisplay, settings.safetySettings, settings.feelingPrompt, settings.showStreak) { display, safety, feeling, streak ->
+        Rules(display, safety.showWarning, feeling != FeelingPrompt.OFF, streak)
+    }
+
+    private val device = combine(logbook.count, settings.settingsResetPending, voiceName, speechAvailable) { count, reset, voice, speech ->
+        Device(count, reset, voice, speech)
+    }
+
+    val state: StateFlow<EinstellungenUiState> = combine(look, rules, device) { base, r, d ->
+        base.copy(
+            display = r.display,
+            showSafety = r.showSafety,
+            askFeeling = r.askFeeling,
+            showStreak = r.showStreak,
+            logCount = d.logCount,
+            resetPending = d.resetPending,
+            voiceName = d.voiceName,
+            speechAvailable = d.speechAvailable,
+        )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EinstellungenUiState(waveSupported = waveSupported, hasVibrator = hasVibrator))
+
+    init {
+        checkSpeech()
+    }
 
     private var toneJob: Job? = null
 
@@ -128,6 +181,39 @@ class EinstellungenViewModel(
     /** „In der Stille · Zeit in der Stille“ (`med_show_time`). */
     fun setStillnessTime(enabled: Boolean) = edit { settings.setMeditationShowTime(enabled) }
 
+    /** „Was siehst du beim Atmen? · Knöpfe ausblenden“ (`session_auto_calm`). */
+    fun setAutoCalm(enabled: Boolean) = edit { settings.setAutoCalm(enabled) }
+
+    /** „Sekunden“ unter dem Phasenwort (`show_session_seconds`). */
+    fun setShowSeconds(enabled: Boolean) = edit { settings.setShowSeconds(enabled) }
+
+    /** „Was als Nächstes kommt“ (`show_next_phase`). */
+    fun setShowNext(enabled: Boolean) = edit { settings.setShowNextPhase(enabled) }
+
+    /** „Fortschritt als Ring“ beim Atmen (`show_session_progress`). */
+    fun setShowProgress(enabled: Boolean) = edit { settings.setShowProgress(enabled) }
+
+    /** „Nachklang am Ende“ (`session_afterglow`). */
+    fun setAfterglow(enabled: Boolean) = edit { settings.setAfterglow(enabled) }
+
+    /** „Danach in die Stille“ als Vorgabe jeder Übung (`session_silence_after`). */
+    fun setSilenceAfter(enabled: Boolean) = edit { settings.setSilenceAfter(enabled) }
+
+    /** „Sicherheitshinweis jedes Mal“ (`show_safety_warning`). */
+    fun setShowSafety(enabled: Boolean) = edit { settings.setShowSafetyWarning(enabled) }
+
+    /** „Nach dem Befinden fragen“ (`feeling_prompt`). */
+    fun setAskFeeling(enabled: Boolean) = edit { settings.setFeelingPrompt(enabled) }
+
+    /** „Serie zeigen“ (`show_streak`). */
+    fun setShowStreak(enabled: Boolean) = edit { settings.setShowStreak(enabled) }
+
+    /** Das ganze Logbuch leeren – erst nach der Nachfrage RN-57; Muster, „Tut mir gut“ und Einstellungen bleiben. */
+    fun clearLog() = edit { logbook.clear() }
+
+    /** „Verstanden“ unter dem Hinweis, dass die Einstellungen zurückgesetzt wurden (RN-42): erst jetzt gilt er als gemeldet. */
+    fun acknowledgeReset() = edit { settings.acknowledgeSettingsReset() }
+
     /** „Ton anhören“: ein Atemzug, 4 s ein und 4 s aus, mit dem eingestellten Ton (nicht, solange eine Übung läuft). */
     fun previewTone() {
         val s = state.value
@@ -160,8 +246,12 @@ class EinstellungenViewModel(
     }
 
     private fun edit(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
+        (appScope ?: viewModelScope).launch { block() }
     }
+
+    private data class Rules(val display: SessionDisplay, val showSafety: Boolean, val askFeeling: Boolean, val showStreak: Boolean)
+
+    private data class Device(val logCount: Int, val resetPending: Boolean, val voiceName: String?, val speechAvailable: Boolean)
 
     private companion object {
         const val PREVIEW_PHASE_MS = 4_000L

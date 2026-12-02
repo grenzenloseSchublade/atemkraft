@@ -49,6 +49,7 @@ import app.atemkraft.ui.tafel.TafelViewModel
 import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -235,9 +236,7 @@ class AppContainer(context: Context) {
             StilleViewModel(
                 settings = settingsRepository,
                 speechAvailable = runtime.speechAvailable,
-                voiceName = combine(settingsRepository.neuralVoiceId, voiceModelManager.states) { id, states ->
-                    VoiceCatalog.byId(id)?.takeIf { states[it.id] == VoiceDownloadState.Downloaded }?.displayName
-                },
+                voiceName = installedVoiceName(),
                 busy = runtime.engine.state.map { it is EngineState.Preparing || it is EngineState.Active },
                 checkSpeech = runtime::checkSpeech,
                 previewGong = gongPreview::play,
@@ -245,6 +244,11 @@ class AppContainer(context: Context) {
                 saved = createSavedStateHandle(),
             )
         }
+    }
+
+    /** Name der gewählten Stimme, wenn sie geladen ist (aus dem Katalog); sonst null = Stimme des Geräts. */
+    private fun installedVoiceName(): Flow<String?> = combine(settingsRepository.neuralVoiceId, voiceModelManager.states) { id, states ->
+        VoiceCatalog.byId(id)?.takeIf { states[it.id] == VoiceDownloadState.Downloaded }?.displayName
     }
 
     fun ablaufViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
@@ -336,17 +340,23 @@ class AppContainer(context: Context) {
     private val appContext: Context = context.applicationContext
 
     /**
-     * Vorläufige Einstellungen der Vorschau v3 (RN-11, RN-50): Vorhören mit eigenen Spielern, still,
-     * solange der Kern eine Übung führt.
+     * Einstellungen der Vorschau v3 (RN-11, RN-50, RN-57): Vorhören mit eigenen Spielern, still, solange der Kern
+     * eine Übung führt; Logbuch zum Leeren, gewählte Stimme und Sprachausgabe des Kerns; geschrieben wird im [appScope].
      */
     fun einstellungenViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer {
+            val runtime = sessionEngine
             EinstellungenViewModel(
                 settings = settingsRepository,
+                logbook = logbookRepository,
                 preview = PlayerSoundPreview(PreviewCuePlayer(AppPreviewSoundOutput(appContext)), gongPreview),
                 waveSupported = hapticPlayer.waveSupported,
                 hasVibrator = hapticPlayer.hasVibrator,
-                busy = sessionEngine.engine.state.map { it is EngineState.Preparing || it is EngineState.Active },
+                busy = runtime.engine.state.map { it is EngineState.Preparing || it is EngineState.Active },
+                voiceName = installedVoiceName(),
+                speechAvailable = runtime.speechAvailable,
+                checkSpeech = runtime::checkSpeech,
+                appScope = appScope,
             )
         }
     }

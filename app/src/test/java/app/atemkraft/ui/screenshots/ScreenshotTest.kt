@@ -81,6 +81,7 @@ import app.atemkraft.ui.detail.ExerciseDetailScreen
 import app.atemkraft.ui.detail.LastPractice
 import app.atemkraft.ui.editor.EditorInitial
 import app.atemkraft.ui.editor.EditorUiState
+import app.atemkraft.ui.einstellungen.EinstellungenInitial
 import app.atemkraft.ui.glossary.GlossaryScreen
 import app.atemkraft.ui.learn.LearnActions
 import app.atemkraft.ui.learn.LearnScreen
@@ -568,6 +569,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             val x = if (w == device.widthDp) "" else "_$w"
             snap("v3_countdown$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.countdown) }
             snap("v3_atmen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.breathing) }
+            // Mit den Zahlen von 2.11 (RN-11): ab Schrift 1,5 entfallen Sekunden und „Als Nächstes“, der Ring bleibt.
+            snap("v3_atmen_zahlen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.breathingNumbers) }
             snap("v3_wo_bin_ich$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.where) }
             snap("v3_pause$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.paused) }
             snap("v3_halten_offen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.waiting) }
@@ -610,16 +613,32 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_raum_zu_ende", heightDp = windowDp.second) { V3RaumEndedScene() }
     }
 
-    /** Vorläufige Einstellungen (RN-11 Ausschnitt): Atemfigur, „Beim Atmen dunkel“, „Führen mit“. */
+    /**
+     * Einstellungen (RN-11) als ganze, hohe Seite: wie die Tafel, nach einer beschädigten Einstellungsdatei (Hinweis oben,
+     * RN-42) und ohne deutsche Sprachausgabe (RN-42, ohne Einträge: keine Zeile „Logbuch leeren …“); bei Schrift 2,0 auch
+     * 412 dp breit. Quer in [v3Quer].
+     */
     @Test
     fun v3Einstellungen() {
-        snap("v3_einstellungen") { V3SettingsScene() }
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { w ->
+            val x = if (w == device.widthDp) "" else "_$w"
+            snap("v3_einstellungen$x", widthDp = w) { V3SettingsScene() }
+            snap("v3_einstellungen_zurueckgesetzt$x", widthDp = w) { V3SettingsScene(V3Raum.settingsReset) }
+            snap("v3_einstellungen_ohne_sprache$x", widthDp = w) { V3SettingsScene(V3Raum.settingsNoSpeech) }
+        }
     }
 
     /** Schicht „Ton und Welle“ (RN-50) über den Einstellungen: eigenes Fenster in Gerätegröße. */
     @Test
     fun v3TonUndWelle() {
-        snap("v3_ton_und_welle", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3SettingsScene(toneOpen = true) }
+        snap("v3_ton_und_welle", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3SettingsScene(initial = EinstellungenInitial(toneOpen = true)) }
+    }
+
+    /** Nachfrage „Logbuch leeren?“ (RN-57) über den Einstellungen: eigenes Fenster in Gerätegröße. */
+    @Test
+    fun v3EinstellungenLeeren() {
+        snap("v3_einstellungen_leeren", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3SettingsScene(initial = EinstellungenInitial(clearAsk = true)) }
     }
 
     /**
@@ -1022,6 +1041,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         val (qw, qh) = windowDp.second to windowDp.first
         snap("v3_raum_quer", heightDp = qh, widthDp = qw) { V3RaumScene(V3Raum.withQuick) }
         snap("v3_atmen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.breathing) }
+        snap("v3_atmen_zahlen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.breathingNumbers) }
+        snap("v3_einstellungen_quer", heightDp = qh, widthDp = qw) { V3SettingsScene() }
         snap("v3_halten_offen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.waiting) }
         snap("v3_stille_einrichten_quer", heightDp = qh, widthDp = qw) { V3StilleScene(V3Stille.chosen) }
         snap("v3_stille_laeuft_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Stille.running) }

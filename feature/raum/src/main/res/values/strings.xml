@@ -69,7 +69,7 @@
     <string name="raum_more_all">Alle Übungen</string>
     <string name="raum_more_all_meta">Jede Übung, nach Anlass, Atemform oder von A bis Z.</string>
     <string name="raum_more_settings">Einstellungen</string>
-    <string name="raum_more_settings_meta">Vorläufig: Atemfigur, Führung, Ton und Welle.</string>
+    <string name="raum_more_settings_meta">Atemfigur, Führung, Anzeige und Sicherung.</string>
     <string name="raum_more_about">Über Atemkraft</string>
     <string name="raum_more_device">Alles bleibt auf diesem Gerät. Kein Konto.</string>
     <!-- Ehrliche Platzhalter für Seiten späterer Scheiben. -->
@@ -83,6 +83,7 @@
     <string name="raum_placeholder_backup">Die Sicherung als Datei kommt mit einer späteren Vorschau. Bis dahin sicherst du Logbuch, Muster und „Tut mir gut“ in den Einstellungen der Atemkraft-App, die du kennst.</string>
     <string name="raum_back_mine">Zurück zu Meins</string>
     <string name="raum_back_log">Zurück zum Logbuch</string>
+    <string name="raum_back_settings">Zurück zu Einstellungen</string>
     <string name="raum_stillness_title">Stille einrichten</string>
     <!-- Sicherheitsfrage vor intensiven Übungen (wie 2.11, MUSTER-06; RN-17 folgt in Scheibe 3). -->
     <string name="raum_safety_title">Intensive Übung</string>

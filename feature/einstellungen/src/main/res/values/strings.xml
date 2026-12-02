@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Texte der vorläufigen Einstellungen (Tafeln RN-11, RN-50; RN-NOTIZEN „Festgelegte Texte“). Geschützte
+<!-- Texte der Einstellungen (Tafeln RN-11, RN-50, RN-57, RN-42; RN-NOTIZEN „Festgelegte Texte“). Geschützte
      Leerzeichen zwischen Zahl und Einheit und vor „·“ (TEXT-10). -->
 <resources>
     <string name="einst_title">Einstellungen</string>
     <string name="einst_back_more">Zurück zu Mehr</string>
     <string name="einst_back_room">Zurück in den Raum</string>
-    <string name="einst_preliminary">Vorläufig, die ganze Seite kommt später.</string>
+    <!-- Hinweis nach einer beschädigten Einstellungsdatei (RN-42 „Einstellungen zurückgesetzt“). -->
+    <string name="einst_reset_notice">Deine Einstellungen wurden zurückgesetzt, weil ihre Datei beschädigt war. Logbuch, eigene Muster und geladene Stimmen sind noch da; wähle hier neu, was du anders hattest.</string>
+    <string name="einst_reset_ok">Verstanden</string>
     <!-- Atemfigur. -->
     <string name="einst_form_title">Atemfigur</string>
     <string name="einst_form_question">Wie sieht die Form aus? Eine Wahl, überall dieselbe.</string>
@@ -25,6 +27,9 @@
     <string name="einst_lead_tone">Ton</string>
     <string name="einst_lead_voice">Stimme</string>
     <string name="einst_lead_voice_meta">sagt ein, halten, aus</string>
+    <string name="einst_lead_voice_none">Keine deutsche Sprachausgabe auf dem Gerät. Welle und Ton führen weiter.</string>
+    <string name="einst_voices">Stimmen</string>
+    <string name="einst_voices_device">Stimme des Geräts</string>
     <string name="einst_tone_row">Ton und Welle</string>
     <string name="einst_tone_row_spoken">Ton und Welle: %1$s. Art des Tons, Lautstärke, Vibration</string>
     <string name="einst_tone_off">Ton aus</string>
@@ -71,4 +76,46 @@
     <string name="einst_stillness_ring">Fortschritt als Ring</string>
     <string name="einst_stillness_ring_meta">Ein feiner Ring zeigt, wie viel vorbei ist.</string>
     <string name="einst_stillness_time_meta">Die Restzeit, bei ∞\u00A0offen die Zeit seit Beginn.</string>
+    <!-- Was siehst du beim Atmen? (Schlüssel session_auto_calm, show_session_seconds, show_next_phase, show_session_progress,
+         session_afterglow von 2.11; „Knöpfe ausblenden“ und „Fortschritt als Ring“ mit den Texten der Stille). -->
+    <string name="einst_seen_title">Was siehst du beim Atmen?</string>
+    <string name="einst_seconds">Sekunden</string>
+    <string name="einst_seconds_meta">Wie lange die Phase noch dauert, klein unter dem Wort.</string>
+    <string name="einst_next">Was als Nächstes kommt</string>
+    <string name="einst_next_meta">Unter dem Wort, etwa „Als Nächstes: aus“.</string>
+    <string name="einst_afterglow">Nachklang am Ende</string>
+    <string name="einst_afterglow_meta">Die Form atmet noch 18\u00A0s aus, dann kommt das Ende.</string>
+    <string name="einst_where">Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.</string>
+    <!-- Was gilt für jede Übung? (session_silence_after, show_safety_warning). -->
+    <string name="einst_each_title">Was gilt für jede Übung?</string>
+    <string name="einst_silence_after">Danach in die Stille</string>
+    <string name="einst_silence_after_meta">Gilt, bis du es bei einer Übung änderst.</string>
+    <!-- RN-11 „Sicherheitshinweis jedes Mal“: Das lange Wort bricht bei Schrift 2,0 und 360 dp neben dem Schalter (WORTBRUCH). -->
+    <string name="einst_safety">Hinweis zur Sicherheit jedes Mal</string>
+    <string name="einst_safety_meta">Sonst nur beim ersten Mal je Übung.</string>
+    <!-- Logbuch und Befinden (feeling_prompt, show_streak). -->
+    <string name="einst_log_title">Logbuch und Befinden</string>
+    <string name="einst_feeling">Nach dem Befinden fragen</string>
+    <string name="einst_feeling_meta">Am Ende: „Wie ist dir jetzt?“</string>
+    <string name="einst_streak">Serie zeigen</string>
+    <string name="einst_streak_meta">Meins nennt dann, an wie vielen Tagen in Folge du geübt hast.</string>
+    <!-- Was bleibt bei dir? -->
+    <string name="einst_keep_title">Was bleibt bei dir?</string>
+    <string name="einst_backup">Sicherung</string>
+    <string name="einst_backup_meta">als Datei</string>
+    <string name="einst_clear">Logbuch leeren …</string>
+    <string name="einst_clear_meta">fragt erst nach</string>
+    <string name="einst_about">Über Atemkraft</string>
+    <!-- Logbuch leeren (RN-57). -->
+    <string name="einst_clear_title">Logbuch leeren?</string>
+    <plurals name="einst_clear_text">
+        <item quantity="one">Der eine Eintrag mit Befinden wird von diesem Gerät gelöscht. Eigene Muster, „Tut mir gut“ und Einstellungen bleiben.</item>
+        <item quantity="other">Alle %1$d Einträge mit Befinden werden von diesem Gerät gelöscht. Eigene Muster, „Tut mir gut“ und Einstellungen bleiben.</item>
+    </plurals>
+    <string name="einst_clear_undo">Das lässt sich nicht rückgängig machen.</string>
+    <string name="einst_clear_backup">Vorher in eine Datei sichern</string>
+    <string name="einst_cancel">Abbrechen</string>
+    <string name="einst_clear_confirm">Leeren</string>
+    <string name="einst_clear_confirm_spoken">Logbuch leeren, endgültig</string>
+    <string name="einst_cleared">Logbuch geleert.</string>
 </resources>

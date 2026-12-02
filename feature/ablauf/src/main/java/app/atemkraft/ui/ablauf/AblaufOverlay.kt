@@ -453,8 +453,13 @@ private fun Middle(
             FormAndWords(
                 viewport = viewport,
                 form = {
-                    // „Fortschritt als Ring“ (RN-11, `med_show_progress`): nur in einer Stille mit Ende.
-                    val ring = state.silenceProgress.takeIf { state.stage == Stage.SILENCE && state.showRing }
+                    // „Fortschritt als Ring“ (RN-11): in einer Stille mit Ende (`med_show_progress`), beim Atmen über die ganze
+                    // Übung (`show_session_progress`, nur mit festen Phasen).
+                    val ring = when (state.stage) {
+                        Stage.SILENCE -> state.silenceProgress.takeIf { state.showRing }
+                        Stage.BREATH -> state.breathProgress.takeIf { state.showProgress }
+                        else -> null
+                    }
                     Box(Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha), contentAlignment = Alignment.Center) {
                         BreathForm(state.formStyle, form(), rhythm = state.rhythm)
                         ring?.let { SilenceRing(it, Modifier.matchParentSize()) }
@@ -700,11 +705,14 @@ private fun CountdownMiddle(state: AblaufUiState, actions: AblaufActions) {
 }
 
 /**
- * Atmen (RN-4): Phasenwort groß, Hinweis der Phase, „danach Stille“; keine Sekunden (E-5). Quer darf
- * das Phasenwort kleiner stehen (RN-40). Offenes Halten (RN-20): „Wartet auf dich“ und was danach kommt.
+ * Atmen (RN-4): Phasenwort groß, Hinweis der Phase, „danach Stille“. Mit den Schaltern von 2.11 (RN-11 „Was siehst
+ * du beim Atmen?“, E-5/F4 offen) darunter die Sekunden der Phase als ruhige Zahl und „Als Nächstes: aus“; ab Schrift
+ * 1,5 und quer entfallen beide (RN-41 „Atmen scrollt nie“) – „Wo bin ich?“ sagt sie. Quer darf das Phasenwort
+ * kleiner stehen (RN-40). Offenes Halten (RN-20): „Wartet auf dich“ und was danach kommt.
  */
 @Composable
 private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
+    val numbers = !landscape && LocalDensity.current.fontScale < LARGE_FONT
     MiddleColumn {
         Text(
             state.phaseLabel ?: phaseWord(state.phase),
@@ -713,7 +721,23 @@ private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
             textAlign = TextAlign.Center,
             modifier = Modifier.testTag(FLOW_KEY_TAG),
         )
+        if (numbers && state.showSeconds) {
+            state.phaseSecondsLeft?.let { seconds ->
+                Text(
+                    seconds.toString(),
+                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR_FIGURES),
+                    color = AtemColors.Text3,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: Die Zahl wechselt jede Sekunde; „Wo bin ich?“ sagt die Zeit
+                )
+            }
+        }
         state.note?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center) }
+        if (numbers && state.showNext && !state.waiting) {
+            nextWord(state.upcoming)?.let { word ->
+                Text(stringResource(R.string.ablauf_next, word), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+            }
+        }
         if (state.waiting) {
             Text(stringResource(R.string.ablauf_waiting), style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG))
             waitingNext(state)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_DETAIL_TAG)) }
@@ -826,9 +850,9 @@ private fun BodyScanLine(state: AblaufUiState, top: Boolean) {
 }
 
 /**
- * Feiner Ring um die Form der Stille (RN-11 „Fortschritt als Ring“: zeigt, wie viel vorbei ist, wie der
- * Ring der Meditation in 2.11): Spur [AtemColors.Line], vorbei [AtemColors.Still], oben beginnend im
- * Uhrzeigersinn. [progress] 0…1 aus der Uhr der Stille (sekundengenau).
+ * Feiner Ring um die Form (RN-11 „Fortschritt als Ring“: zeigt, wie viel vorbei ist, wie der Ring in 2.11), in der
+ * Stille und beim Atmen über die ganze Übung: Spur [AtemColors.Line], vorbei [AtemColors.Still], oben beginnend im
+ * Uhrzeigersinn. [progress] 0…1 sekundengenau aus der Uhr des Laufs.
  */
 @Composable
 private fun SilenceRing(progress: Float, modifier: Modifier = Modifier) {
@@ -851,6 +875,9 @@ private fun SilenceRing(progress: Float, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Ziffern gleich breit: Die Sekunden springen nicht, wenn die Zahl wechselt. */
+private const val TABULAR_FIGURES = "tnum"
 
 /** Ein voller Kreis und der Anfang oben (12 Uhr) in Grad. */
 private const val FULL_CIRCLE = 360f

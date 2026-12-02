@@ -16,8 +16,6 @@ import app.atemkraft.ui.editor.EditorActions
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.editor.editorBackOf
-import app.atemkraft.ui.einstellungen.EinstellungenActions
-import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.meins.DailyActions
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchActions
@@ -197,27 +195,6 @@ internal fun RaumViewModel.nameOf(id: String): String? = state.value.let { s ->
 
 /** Ist [this] das aktive Ziel? Wege nur von dort (ein Tipp in der Animation öffnet nichts doppelt). */
 internal fun NavBackStackEntry.resumed(): Boolean = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-
-/** Was die vorläufigen Einstellungen auslösen, an ihr ViewModel gebunden. */
-internal fun einstellungenActions(vm: EinstellungenViewModel, onBack: () -> Unit) = EinstellungenActions(
-    onBack = onBack,
-    onForm = vm::setForm,
-    onDark = vm::setDark,
-    onHaptics = vm::setHaptics,
-    onTone = vm::setTone,
-    onVoice = vm::setVoice,
-    onSoundMode = vm::setSoundMode,
-    onTransition = vm::setTransition,
-    onVolume = vm::setVolume,
-    onHapticWave = vm::setHapticWave,
-    onGongLong = vm::setGongLong,
-    onPreviewTone = vm::previewTone,
-    onPreviewGong = vm::previewGong,
-    onStopPreview = vm::stopPreview,
-    onStillnessCalm = vm::setStillnessCalm,
-    onStillnessTime = vm::setStillnessTime,
-    onStillnessRing = vm::setStillnessRing,
-)
 
 /**
  * Was „Meins“ auslöst (RN-6): Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Tafeln kommen mit Zurück „zu

@@ -20,9 +20,9 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
  * Wohin Zurück aus einem Platzhalter führt – und wie der Knopf heißt: Raum, offenes „Mehr“ (NF6), „Alle Übungen“,
- * Meins oder das Logbuch („Als Datei sichern ›“).
+ * Meins, das Logbuch („Als Datei sichern ›“) oder die Einstellungen (Sicherung, Über bis Scheibe 7 P3).
  */
-enum class PlaceholderBack { ROOM, MORE, LIST, MINE, LOG }
+enum class PlaceholderBack { ROOM, MORE, LIST, MINE, LOG, SETTINGS }
 
 /**
  * Ehrlicher Platzhalter einer Seite, die erst in einer späteren Scheibe kommt (Wissen, Über, Sicherung als Datei):
@@ -62,6 +62,7 @@ fun PlaceholderScreen(
                     PlaceholderBack.LIST -> R.string.raum_back_all
                     PlaceholderBack.MINE -> R.string.raum_back_mine
                     PlaceholderBack.LOG -> R.string.raum_back_log
+                    PlaceholderBack.SETTINGS -> R.string.raum_back_settings
                 },
             ),
         )

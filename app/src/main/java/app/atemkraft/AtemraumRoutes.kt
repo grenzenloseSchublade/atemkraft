@@ -95,7 +95,10 @@ data class StilleRoute(val fromMore: Boolean = false, val back: String? = null)
 @Serializable
 object StimmenRoute
 
-/** Vorläufige Einstellungen (RN-11 Ausschnitt, RN-50); [fromMore] wie bei [PlatzhalterRoute]. Die ganze Seite folgt in Scheibe 6. */
+/**
+ * Einstellungen (RN-11, RN-50, RN-57, Ebene 1 aus „Mehr“); [fromMore] wie bei [PlatzhalterRoute]: Zurück öffnet Mehr wieder
+ * (NF6). Ziel und Wege in `EinstellungenWege.kt`.
+ */
 @Serializable
 data class EinstellungenRoute(val fromMore: Boolean = true)
 

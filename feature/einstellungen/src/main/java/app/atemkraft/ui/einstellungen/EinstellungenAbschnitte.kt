@@ -1,0 +1,296 @@
+package app.atemkraft.ui.einstellungen
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.domain.SoundMode
+import app.atemkraft.domain.breathRhythm
+import app.atemkraft.feature.einstellungen.R
+import app.atemkraft.ui.components.v3.AtemIcons
+import app.atemkraft.ui.components.v3.Band
+import app.atemkraft.ui.components.v3.BandHeader
+import app.atemkraft.ui.components.v3.BandRow
+import app.atemkraft.ui.components.v3.BreathForm
+import app.atemkraft.ui.components.v3.BreathFormSize
+import app.atemkraft.ui.components.v3.BreathFormStyle
+import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.FocusMove
+import app.atemkraft.ui.components.v3.SwitchRow
+import app.atemkraft.ui.components.v3.focusMoveTarget
+import app.atemkraft.ui.components.v3.rememberBreathLoop
+import app.atemkraft.ui.theme.v3.AtemColors
+import app.atemkraft.ui.theme.v3.AtemDimens
+
+// Abschnitte der Einstellungen (RN-11), je eine Frage der Person als Kopf eines Bands (DECISIONS 2026-11-27 „Einstellungen
+// nach der Frage der Person“). Jeder Schalter schreibt genau einen Schlüssel von 2.11 bzw. der neuen Oberfläche
+// (Tabelle in docs/spec/v3-einstellungen.md). Keine Atemfigur außer der kleinen Vorschau in „Atemfigur“ (KOMP-04).
+
+/**
+ * Alle Abschnitte untereinander. [onTone] öffnet „Ton und Welle“, [onClear] die Nachfrage „Logbuch leeren?“; [cleared]
+ * zeigt „Logbuch geleert.“ (eine Ansage) unter „Was bleibt bei dir?“. [afterClear] ist das Fokus-Ziel, wenn die Zeile
+ * „Logbuch leeren …“ mit dem Leeren geht („Über Atemkraft“), [afterReset] das nach „Verstanden“ (die Atemfigur).
+ */
+@Composable
+internal fun ColumnScope.EinstellungenSections(
+    state: EinstellungenUiState,
+    actions: EinstellungenActions,
+    version: String,
+    onTone: () -> Unit,
+    onClear: () -> Unit,
+    cleared: Boolean,
+    afterClear: FocusMove,
+    afterReset: FocusMove,
+) {
+    FormBand(state, actions, Modifier.focusMoveTarget(afterReset))
+    GuideBand(state, actions)
+    val spoken = stringResource(R.string.einst_tone_row_spoken, toneMeta(state))
+    BandRow(
+        title = stringResource(R.string.einst_tone_row),
+        meta = toneMeta(state),
+        onClick = onTone,
+        modifier = Modifier.semantics { contentDescription = spoken },
+    )
+    BandRow(
+        title = stringResource(R.string.einst_voices),
+        meta = state.voiceName ?: stringResource(R.string.einst_voices_device),
+        onClick = actions.onVoices,
+    )
+    SeenBand(state, actions)
+    StillnessBand(state, actions)
+    EachBand(state, actions)
+    LogBand(state, actions)
+    KeepBand(state, actions, version, onClear, cleared, afterClear)
+}
+
+/** „Wie sieht die Form aus?“: kleine Vorschau der gewählten Figur, die im Takt der Resonanz-Atmung atmet, und die Wahl. */
+@Composable
+private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions, modifier: Modifier = Modifier) {
+    Band(modifier) {
+        BandHeader(stringResource(R.string.einst_form_title))
+        Text(stringResource(R.string.einst_form_question), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+        val rhythm = remember { BuiltInExercises.all.firstOrNull { it.id == PREVIEW_EXERCISE }?.breathRhythm() }
+        if (rhythm != null) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                BreathForm(state.form, rememberBreathLoop(rhythm), size = BreathFormSize.SMALL, rhythm = rhythm)
+            }
+        }
+        val names = mapOf(
+            BreathFormStyle.EMBER_WAVE to stringResource(R.string.einst_form_ember),
+            BreathFormStyle.LIGHT_PEBBLE to stringResource(R.string.einst_form_pebble),
+            BreathFormStyle.CURVE_PEN to stringResource(R.string.einst_form_curve),
+        )
+        val title = stringResource(R.string.einst_form_title)
+        ChoiceRow(BreathFormStyle.entries, state.form, actions.onForm, label = { names.getValue(it) }, groupName = title)
+        Text(stringResource(R.string.einst_form_standard), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
+    }
+}
+
+/**
+ * „Wie führt sie dich?“: Beim Atmen dunkel, dann „Führen mit“ Vibration, Ton, Stimme. Ohne deutsche Sprachausgabe
+ * bleibt „Stimme“ wählbar, darunter steht der Satz RN-42 (Welle und Ton führen weiter).
+ */
+@Composable
+private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions) {
+    Band {
+        BandHeader(stringResource(R.string.einst_guide_title))
+        SwitchRow(
+            title = stringResource(R.string.einst_dark),
+            meta = stringResource(R.string.einst_dark_meta),
+            checked = state.dark,
+            onCheckedChange = actions.onDark,
+        )
+        if (state.dark && !state.darkWorks) Hint(R.string.einst_dark_none)
+        Text(
+            stringResource(R.string.einst_lead_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = AtemColors.Text,
+            modifier = Modifier.padding(top = AtemDimens.GapSmall).semantics { heading() },
+        )
+        if (state.hasVibrator) {
+            SwitchRow(
+                title = stringResource(R.string.einst_lead_vibration),
+                meta = stringResource(if (state.cues.hapticWave && state.waveSupported) R.string.einst_lead_vibration_wave else R.string.einst_lead_vibration_pulse),
+                checked = state.cues.haptics,
+                onCheckedChange = actions.onHaptics,
+            )
+        }
+        SwitchRow(
+            title = stringResource(R.string.einst_lead_tone),
+            meta = soundModeName(state.cues.soundMode),
+            checked = state.cues.soundMode != SoundMode.OFF,
+            onCheckedChange = actions.onTone,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_lead_voice),
+            meta = stringResource(R.string.einst_lead_voice_meta),
+            checked = state.cues.speakPhases,
+            onCheckedChange = actions.onVoice,
+        )
+        if (!state.speechAvailable) Hint(R.string.einst_lead_voice_none)
+    }
+}
+
+/**
+ * „Was siehst du beim Atmen?“: Knöpfe ausblenden, Sekunden, was als Nächstes kommt, Ring, Nachklang – einzeln wie
+ * 2.11 (Zusammenlegen zu „Zahlen beim Atmen“ ist E-5/F4 und offen); darunter, dass „Wo bin ich?“ es auch ohne Zahlen sagt.
+ */
+@Composable
+private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions) {
+    Band {
+        BandHeader(stringResource(R.string.einst_seen_title))
+        SwitchRow(
+            title = stringResource(R.string.einst_stillness_calm),
+            meta = stringResource(R.string.einst_stillness_calm_meta),
+            checked = state.display.autoCalm,
+            onCheckedChange = actions.onAutoCalm,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_seconds),
+            meta = stringResource(R.string.einst_seconds_meta),
+            checked = state.display.showSeconds,
+            onCheckedChange = actions.onShowSeconds,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_next),
+            meta = stringResource(R.string.einst_next_meta),
+            checked = state.display.showNextPhase,
+            onCheckedChange = actions.onShowNext,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_stillness_ring),
+            meta = stringResource(R.string.einst_stillness_ring_meta),
+            checked = state.display.showProgress,
+            onCheckedChange = actions.onShowProgress,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_afterglow),
+            meta = stringResource(R.string.einst_afterglow_meta),
+            checked = state.display.afterglow,
+            onCheckedChange = actions.onAfterglow,
+        )
+        Hint(R.string.einst_where)
+    }
+}
+
+/** „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht), den Ring und die Zeit zeigen, wie der Meditations-Tab von 2.11. */
+@Composable
+private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenActions) {
+    Band {
+        BandHeader(stringResource(R.string.einst_stillness_title))
+        SwitchRow(
+            title = stringResource(R.string.einst_stillness_calm),
+            meta = stringResource(R.string.einst_stillness_calm_meta),
+            checked = state.stillness.autoCalm,
+            onCheckedChange = actions.onStillnessCalm,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_stillness_ring),
+            meta = stringResource(R.string.einst_stillness_ring_meta),
+            checked = state.stillness.showProgress,
+            onCheckedChange = actions.onStillnessRing,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_stillness_time),
+            meta = stringResource(R.string.einst_stillness_time_meta),
+            checked = state.stillness.showTime,
+            onCheckedChange = actions.onStillnessTime,
+        )
+    }
+}
+
+/** „Was gilt für jede Übung?“: „Danach in die Stille“ als Vorgabe und der Sicherheitshinweis jedes Mal. */
+@Composable
+private fun EachBand(state: EinstellungenUiState, actions: EinstellungenActions) {
+    Band {
+        BandHeader(stringResource(R.string.einst_each_title))
+        SwitchRow(
+            title = stringResource(R.string.einst_silence_after),
+            meta = stringResource(R.string.einst_silence_after_meta),
+            checked = state.display.silenceAfter,
+            onCheckedChange = actions.onSilenceAfter,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_safety),
+            meta = stringResource(R.string.einst_safety_meta),
+            checked = state.showSafety,
+            onCheckedChange = actions.onShowSafety,
+        )
+    }
+}
+
+/** „Logbuch und Befinden“: nach dem Befinden fragen und „Serie zeigen“ (ab Werk aus, E-3 offen). */
+@Composable
+private fun LogBand(state: EinstellungenUiState, actions: EinstellungenActions) {
+    Band {
+        BandHeader(stringResource(R.string.einst_log_title))
+        SwitchRow(
+            title = stringResource(R.string.einst_feeling),
+            meta = stringResource(R.string.einst_feeling_meta),
+            checked = state.askFeeling,
+            onCheckedChange = actions.onAskFeeling,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_streak),
+            meta = stringResource(R.string.einst_streak_meta),
+            checked = state.showStreak,
+            onCheckedChange = actions.onShowStreak,
+        )
+    }
+}
+
+/**
+ * „Was bleibt bei dir?“: Sicherung als Datei, „Logbuch leeren …“ (nur mit Einträgen; fragt erst nach, zerstörend
+ * zuletzt vor „Über“, MUSTER-05) und „Über Atemkraft“ mit der Version. Nach dem Leeren steht „Logbuch geleert.“ als
+ * Ansage unter dem Kopf; der Fokus geht an „Über Atemkraft“ ([afterClear]).
+ */
+@Composable
+private fun ColumnScope.KeepBand(state: EinstellungenUiState, actions: EinstellungenActions, version: String, onClear: () -> Unit, cleared: Boolean, afterClear: FocusMove) {
+    Band {
+        BandHeader(stringResource(R.string.einst_keep_title))
+        if (cleared) {
+            Text(
+                stringResource(R.string.einst_cleared),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+    BandRow(title = stringResource(R.string.einst_backup), meta = stringResource(R.string.einst_backup_meta), onClick = actions.onBackup)
+    if (state.logCount > 0) {
+        BandRow(
+            title = stringResource(R.string.einst_clear),
+            meta = stringResource(R.string.einst_clear_meta),
+            onClick = onClear,
+            trailing = AtemIcons.Delete,
+        )
+    }
+    BandRow(
+        title = stringResource(R.string.einst_about),
+        meta = version,
+        onClick = actions.onAbout,
+        modifier = Modifier.focusMoveTarget(afterClear),
+    )
+}
+
+@Composable
+private fun Hint(text: Int) {
+    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+}
+
+/** Takt der Vorschau: Resonanz-Atmung, 4 s ein, 6 s aus (RN-NOTIZEN, wie die Tafeln). */
+private const val PREVIEW_EXERCISE = "resonanz"

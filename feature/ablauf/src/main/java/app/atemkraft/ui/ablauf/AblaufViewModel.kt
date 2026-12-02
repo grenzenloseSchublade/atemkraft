@@ -101,6 +101,11 @@ data class Guidance(
  * mit [silenceProgress] (vorbei 0…1, null bei ∞). [whereSinceMs]: Zeit der Stille, als „Wo bin
  * ich?“ gefragt wurde. [keepScreenOn]: Der Bildschirm bleibt an (nicht in der Pause, nicht in einer
  * Stille „Zum Einschlafen“, `EngineState.keepsScreenOn`).
+ *
+ * Beim Atmen (RN-11 „Was siehst du beim Atmen?“, Schlüssel von 2.11, ab Werk an wie dort; E-5/F4 offen): [showSeconds]
+ * mit [phaseSecondsLeft] (Rest der Phase, ganze Sekunden, nur feste Phasen), [showNext] mit [upcoming] (die nächste
+ * Phase), [showProgress] mit [breathProgress] (vorbei 0…1 über die ganze Übung, sekundengenau; null bei offenem Halten).
+ * Die Werte stehen nur, wenn ihr Schalter an ist – sonst wechselt der Zustand nicht jede Sekunde.
  */
 @Immutable
 data class AblaufUiState(
@@ -155,6 +160,12 @@ data class AblaufUiState(
     val silenceProgress: Float? = null,
     val whereSinceMs: Long? = null,
     val keepScreenOn: Boolean = false,
+    val showSeconds: Boolean = false,
+    val phaseSecondsLeft: Int? = null,
+    val showNext: Boolean = false,
+    val upcoming: Next? = null,
+    val showProgress: Boolean = false,
+    val breathProgress: Float? = null,
 ) {
     /** Die Stille gehört zur eingerichteten Stille (RN-23), auch nach „Vorher atmen“; nicht die feste Stille nach einer Übung (KL-3). */
     val ownStillness: Boolean get() = silenceOnly || origin == PlanOrigin.STILLNESS
@@ -269,7 +280,7 @@ class AblaufViewModel(
     }
 
     val state: StateFlow<AblaufUiState> = combine(
-        engine.state.map(::coarse).distinctUntilChanged(),
+        combine(engine.state, display) { s, shown -> coarse(s, shown) }.distinctUntilChanged(),
         prefs,
         combine(settings.markedExercises, settings.feelingPrompt) { m, f -> m to f },
         extras,
@@ -303,6 +314,10 @@ class AblaufViewModel(
             afterglow = x.afterglow && base.stage == Stage.ENDED,
             rhythm = base.exerciseId?.let { exercises.byId(it)?.breathRhythm() },
             formStyle = p.form,
+            // „Was siehst du beim Atmen?“ (`show_session_seconds`, `show_next_phase`, `show_session_progress`; E-5/F4 offen).
+            showSeconds = p.display.showSeconds,
+            showNext = p.display.showNextPhase,
+            showProgress = p.display.showProgress,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AblaufUiState())
 
@@ -459,7 +474,7 @@ class AblaufViewModel(
         else -> engine.lastPlan
     }
 
-    private fun coarse(s: EngineState): AblaufUiState {
+    private fun coarse(s: EngineState, shown: SessionDisplay): AblaufUiState {
         val p = planOf(s)
         val breath = p?.segments?.firstOrNull() as? Segment.Breath
         val silence = p?.segments?.lastOrNull() as? Segment.Silence
@@ -484,7 +499,7 @@ class AblaufViewModel(
                 silenceNext = s.plan.segments.getOrNull(1) is Segment.Silence,
             )
 
-            is EngineState.Active -> active(s, base, breath)
+            is EngineState.Active -> active(s, base, breath, shown)
 
             is EngineState.Finishing -> base.copy(stage = Stage.ENDED, end = EndInfo(s.reason, 0L, 0L, null, emptyList(), null, logged = false, pending = true))
 
@@ -505,7 +520,7 @@ class AblaufViewModel(
         }
     }
 
-    private fun active(s: EngineState.Active, base: AblaufUiState, breath: Segment.Breath?): AblaufUiState {
+    private fun active(s: EngineState.Active, base: AblaufUiState, breath: Segment.Breath?, shown: SessionDisplay): AblaufUiState {
         val position = positionOf(s)
         val minutesLeft = position?.let { ((it.remainingMs + MINUTE_MS - 1) / MINUTE_MS).toInt() } ?: 0
         return when (val seg = s.current) {
@@ -528,6 +543,18 @@ class AblaufViewModel(
                     next = if (s.paused || s.waiting) position?.next else null,
                     lastRound = s.waiting && position != null && position.roundCount > 1 && position.round == position.roundCount,
                     minutesLeft = minutesLeft,
+                    // Nur mit ihrem Schalter: Sekunden und Ring wechseln jede Sekunde, „als Nächstes“ je Phase.
+                    phaseSecondsLeft = if (shown.showSeconds && s.phase?.duration is PhaseDuration.Fixed && !s.waiting) {
+                        ((s.remainingMs + SECOND_MS - 1) / SECOND_MS).toInt().coerceAtLeast(0)
+                    } else {
+                        null
+                    },
+                    upcoming = if (shown.showNextPhase && !s.paused && !s.waiting) position?.next else null,
+                    breathProgress = if (shown.showProgress && total != null && total > 0L) {
+                        (((total - remaining) / SECOND_MS * SECOND_MS).toFloat() / total).coerceIn(0f, 1f)
+                    } else {
+                        null
+                    },
                 )
             }
 
