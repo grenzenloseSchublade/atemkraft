@@ -56,10 +56,6 @@
     <string name="ablauf_where_since_plain_spoken">Wo bin ich? Sagt die Zeit seit Beginn</string>
     <string name="ablauf_to_silence">In die Stille</string>
     <string name="ablauf_to_silence_spoken">In die Stille. Geste: nach unten wischen</string>
-    <string name="ablauf_gesture_tap">tippen</string>
-    <string name="ablauf_gesture_tap_form">Form tippen</string>
-    <string name="ablauf_gesture_long">lang drücken</string>
-    <string name="ablauf_gesture_down">nach unten</string>
     <string name="ablauf_stop">Beenden</string>
     <string name="ablauf_stop_spoken">Übung beenden</string>
     <string name="ablauf_stop_only_here">nur hier</string>
@@ -115,6 +111,8 @@
         <item quantity="other">%1$d Sekunden</item>
     </plurals>
     <string name="ablauf_next">Als Nächstes: %1$s</string>
+    <!-- Beim Atmen in der Bedienschicht (G7): Rest der Phase, wenn „Sekunden“ an ist. -->
+    <string name="ablauf_info_seconds">noch %1$d\u00A0s</string>
     <string name="ablauf_silence_switch">Danach in die Stille</string>
     <string name="ablauf_silence_switch_meta">%1$d min, dann nachspüren</string>
     <!-- Stille. -->

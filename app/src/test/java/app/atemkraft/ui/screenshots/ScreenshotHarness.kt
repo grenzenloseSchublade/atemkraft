@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import app.atemkraft.ui.TestMatrix.Device
 import app.atemkraft.ui.ablauf.FLOW_DETAIL_TAG
+import app.atemkraft.ui.ablauf.FLOW_FIGURE_TAG
 import app.atemkraft.ui.ablauf.FLOW_KEY_TAG
+import app.atemkraft.ui.ablauf.FLOW_PROGRESS_TAG
 import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
 import app.atemkraft.ui.ablauf.FLOW_VEIL_TAG
 import app.atemkraft.ui.components.v3.MARQUEE_TITLE_TAG
@@ -211,7 +213,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         // Befunde neben dem Bild ablegen (überschreibt den letzten Lauf); Übersicht per
         // `cat app/build/outputs/roborazzi/*/*/*.tsv`.
         val findings = textBreaks(name)
-        val controls = controlFindings(name) + if (running) stopFindings(name) else emptyList()
+        val controls = controlFindings(name) + if (running) stopFindings(name) + figureFindings(name) else emptyList()
         val anatomy = anatomyFindings(name)
         val covers = coverFindings(name)
         val checked = fontScale <= NO_SCROLL_MAX_FONT_SCALE
@@ -264,7 +266,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     @After
     fun controlsWhole() {
         if (controlProblems.isNotEmpty()) {
-            fail("Bedienelement zu klein, ohne Klick-Aktion oder abgeschnitten, „Beenden“ fehlt oder verdeckt, Kern der Mitte nicht im Bild (A11Y-05, A11Y-02, LAYOUT-05, BEENDEN, SICHTBAR):\n" + controlProblems.joinToString("\n"))
+            fail("Bedienelement zu klein, ohne Klick-Aktion oder abgeschnitten, „Beenden“ fehlt oder verdeckt, Kern der Mitte nicht im Bild, etwas liegt auf der Figur (A11Y-05, A11Y-02, LAYOUT-05, BEENDEN, SICHTBAR, FIGUR-FREI):\n" + controlProblems.joinToString("\n"))
         }
     }
 
@@ -320,6 +322,44 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         val veils = compose.onAllNodes(hasTestTag(FLOW_VEIL_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
         val covered = nodes.filter { node -> veils.any { it.overlaps(node.boundsInRoot) } }.map { "$prefix\t„Beenden“ liegt unter dem Schleier" }
         return small + covered + visibleFindings(screen)
+    }
+
+    /**
+     * `FIGUR-FREI` (G3, G7; Bericht zum Test am S24, §4.3): Nichts schneidet die Atemfigur im Ablauf ([FLOW_FIGURE_TAG]) – kein
+     * Fortschritt ([FLOW_PROGRESS_TAG]), kein Text, kein Bedienelement desselben Fensters, auch nicht im selben Rahmen. Vorher lag
+     * der Fortschrittsring quer über der Glut-Welle, und kein Gate sah es: Beide waren Zeichnungen ohne Semantik. Ausgenommen sind,
+     * was die Figur enthält (Rahmen, Mitte), und der Schleier der Ruhe (durchsichtig, nur Tippfläche); der Ring der Stille hat keine
+     * Semantik und liegt gewollt um die flache Figur.
+     */
+    private fun figureFindings(screen: String): List<String> {
+        val prefix = "${device.name}\tfs${(fontScale * 100).toInt()}\tFIGUR-FREI\t$screen"
+        val all = compose.onAllNodes(SemanticsMatcher("alle") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+        val forms = all.filter { it.config.getOrNull(SemanticsProperties.TestTag) == FLOW_FIGURE_TAG }
+        val tolerance = compose.density.density
+        return forms.flatMap { form ->
+            val area = form.boundsInRoot
+            val window = generateSequence(form) { it.parent }.last().id
+            val around = generateSequence(form.parent) { it.parent }.map { it.id }.toSet()
+            all.asSequence()
+                .filter { generateSequence(it) { n -> n.parent }.last().id == window && it.id != form.id && it.id !in around }
+                .filter { node -> generateSequence(node.parent) { it.parent }.none { it.id == form.id || it.config.getOrNull(SemanticsProperties.TestTag) == FLOW_VEIL_TAG } }
+                .filter { it.config.getOrNull(SemanticsProperties.TestTag) != FLOW_VEIL_TAG }
+                .filter { node ->
+                    node.config.getOrNull(SemanticsProperties.TestTag) == FLOW_PROGRESS_TAG ||
+                        node.config.getOrNull(SemanticsProperties.Text) != null ||
+                        node.config.getOrNull(SemanticsActions.OnClick) != null
+                }
+                .filter { node ->
+                    val cut = area.intersect(node.boundsInRoot)
+                    cut.width > tolerance && cut.height > tolerance
+                }
+                .map { node ->
+                    val what = node.config.getOrNull(SemanticsProperties.TestTag) ?: node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ")
+                        ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+                    "$prefix\t„$what“ liegt auf der Figur"
+                }
+                .toList()
+        }
     }
 
     /** `SICHTBAR` (siehe [stopFindings]): ganz im Bild = die sichtbaren Grenzen sind die ganzen Grenzen. */

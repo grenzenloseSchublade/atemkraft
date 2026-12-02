@@ -8,6 +8,7 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -93,6 +94,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -177,8 +179,11 @@ class AblaufActions(
     val onVoices: () -> Unit = {},
 )
 
-/** Testkennung der Haarlinie „Fortschritt“ beim Atmen: Sie liegt nie auf der Figur (G3; Gate „Figur frei“ folgt mit R1). */
+/** Testkennung der Haarlinie „Fortschritt“ beim Atmen: Sie liegt nie auf der Figur (G3, Gate `FIGUR-FREI`). */
 const val FLOW_PROGRESS_TAG = "ablauf-fortschritt"
+
+/** Testkennung der Atemfigur selbst (Gate `FIGUR-FREI`): Nichts außer ihr liegt auf ihrer Fläche, auch nichts im selben Rahmen. */
+const val FLOW_FIGURE_TAG = "ablauf-figur"
 
 /** Testkennung von „Beenden“ bzw. „Abbrechen“ (Zone E): Der Harness prüft, dass es in jedem laufenden Zustand da ist. */
 const val FLOW_STOP_TAG = "ablauf-beenden"
@@ -468,7 +473,8 @@ private class MiddleGestures(val enabled: Boolean, val onFreeTap: () -> Unit, va
  *
  * Die Form schrumpft mit dem Platz ([FormAndWords]): Phasenwort, „Wartet auf dich“, „Pausiert“ und die
  * Zeit der Stille stehen immer ohne Scrollen im Bild – beim Atmen kann man nicht scrollen, ohne zu
- * pausieren oder zu wischen.
+ * pausieren oder zu wischen. Beim Atmen („Ein Atemzug, ein Bild“, G7) haben die Worte eine feste Höhe (Phasenwort und zwei
+ * Zeilen Hinweis): Die Form behält ihre Größe über alle Phasen; „Wo bin ich?“ legt sich über die Worte, statt sie zu schieben.
  */
 @Composable
 private fun Middle(
@@ -532,8 +538,12 @@ private fun Middle(
                 state.paused -> AtemAlpha.FormPaused
                 else -> 1f
             }
+            // Feste Höhe der Worte beim Atmen (G7): Phasenwort und zwei Zeilen Hinweis in der Schrift des Geräts – bei Schrift 2,0
+            // wird so die Form kleiner, das Wort nie. Countdown, Pause und Stille messen ihre Worte wie bisher.
+            val reserve = breathWordsReserve(landscape).takeIf { state.stage == Stage.BREATH && !state.paused }
             FormAndWords(
                 viewport = viewport,
+                reserve = reserve,
                 form = {
                     // „Fortschritt als Ring“ (RN-11) nur in einer Stille mit Ende (`med_show_progress`): Dort liegt die Figur flach.
                     // Beim Atmen nie auf der Figur (G3): dort die Haarlinie darunter.
@@ -545,28 +555,35 @@ private fun Middle(
                         Modifier
                     }
                     Box(Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha).testTag(FLOW_FORM_TAG).then(formTap), contentAlignment = Alignment.Center) {
-                        BreathForm(state.formStyle, anchor(), rhythm = state.rhythm)
+                        BreathForm(state.formStyle, anchor(), Modifier.testTag(FLOW_FIGURE_TAG), rhythm = state.rhythm)
                         ring?.let { SilenceRing(it, Modifier.matchParentSize()) }
                     }
                 },
                 words = {
-                    Column(
-                        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { this.customActions = customActions },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        // Fortschritt beim Atmen (`show_session_progress`, ab Werk aus): Haarlinie am unteren Rand der Bühne, außerhalb der
-                        // Figur (G3); sie gehört zu den Worten, damit die Form ihre Höhe nicht teilen muss.
-                        if (state.stage == Stage.BREATH && state.showProgress) {
-                            state.breathProgress?.let {
-                                ProgressHairline(it, Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).padding(bottom = AtemDimens.GapSmall).testTag(FLOW_PROGRESS_TAG))
+                    // „Wo bin ich?“ liegt 4 s über den Worten (die Form behält ihre Größe); die Worte darunter treten so lange zurück.
+                    val where = state.where
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .alpha(if (where != null) 0f else 1f)
+                                .semantics(mergeDescendants = true) { this.customActions = customActions },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            // Fortschritt beim Atmen (`show_session_progress`, ab Werk aus): Haarlinie am unteren Rand der Bühne, außerhalb der
+                            // Figur (G3); sie gehört zu den Worten, damit die Form ihre Höhe nicht teilen muss.
+                            if (state.stage == Stage.BREATH && state.showProgress) {
+                                state.breathProgress?.let {
+                                    ProgressHairline(it, Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).padding(bottom = AtemDimens.GapSmall).testTag(FLOW_PROGRESS_TAG))
+                                }
+                            }
+                            when (state.stage) {
+                                Stage.COUNTDOWN -> CountdownMiddle(state, actions)
+                                Stage.SILENCE -> SilenceMiddle(state, actions)
+                                else -> if (state.paused) PausedMiddle(state, actions) else BreathMiddle(state, landscape)
                             }
                         }
-                        when (state.stage) {
-                            Stage.COUNTDOWN -> CountdownMiddle(state, actions)
-                            Stage.SILENCE -> SilenceMiddle(state, actions)
-                            else -> if (state.paused) PausedMiddle(state, actions) else BreathMiddle(state, landscape)
-                        }
-                        state.where?.let { WhereLine(it, state.whereSinceMs.takeIf { state.ownStillness }, actions.onWhereShown) }
+                        where?.let { WhereLine(it, state.whereSinceMs.takeIf { state.ownStillness }, actions.onWhereShown) }
                     }
                 },
             )
@@ -579,9 +596,12 @@ private fun Middle(
  * [viewport] (Seitenverhältnis der Bühne). Ist weniger als [AtemDimens.FormStageMinHeight] übrig
  * (große Schrift), entfällt die Form – wie in der Mini-Leiste ab Schrift 1,5; das Phasenwort trägt
  * dann allein. Erst wenn auch die Worte allein nicht passen (Pause mit Schalter), scrollt die Mitte.
+ *
+ * Mit [reserve] (Pixel, beim Atmen) zählen die Worte mindestens so hoch: Die Form bleibt gleich groß, ob ein Hinweis steht oder
+ * nicht, ob gehalten oder geatmet wird (feste Höhen wie 2.11, RN-45 „nichts springt“; vorher schrumpfte sie mit jedem Wort).
  */
 @Composable
-private fun FormAndWords(viewport: Dp, form: @Composable () -> Unit, words: @Composable () -> Unit) {
+private fun FormAndWords(viewport: Dp, reserve: Int?, form: @Composable () -> Unit, words: @Composable () -> Unit) {
     val gap = AtemDimens.SectionGap
     val minForm = AtemDimens.FormStageMinHeight
     Layout(content = {
@@ -591,19 +611,40 @@ private fun FormAndWords(viewport: Dp, form: @Composable () -> Unit, words: @Com
         val width = constraints.maxWidth
         val gapPx = gap.roundToPx()
         val wordsPlaced = measurables[1].measure(Constraints(maxWidth = width))
-        val room = viewport.roundToPx() - wordsPlaced.height - 2 * gapPx
+        val wordsHeight = maxOf(wordsPlaced.height, reserve ?: 0)
+        val room = viewport.roundToPx() - wordsHeight - 2 * gapPx
         val withForm = room >= minForm.roundToPx()
         val formPlaced = measurables[0].measure(
             if (withForm) Constraints(maxWidth = minOf(width, (room * BREATH_STAGE_RATIO).toInt())) else Constraints.fixed(0, 0),
         )
         val top = if (withForm) gapPx else 0
-        val height = top + formPlaced.height + wordsPlaced.height + gapPx
+        val height = top + formPlaced.height + wordsHeight + gapPx
         layout(width, height) {
             formPlaced.placeRelative((width - formPlaced.width) / 2, top)
             wordsPlaced.placeRelative(0, top + formPlaced.height)
         }
     }
 }
+
+/**
+ * Feste Höhe der Worte beim Atmen (G7, Pixel): oberer Rand, Phasenwort (quer kleiner, RN-40) und zwei Zeilen Hinweis in der Schrift
+ * des Geräts – gemessen an der Schrift, nicht am Inhalt, damit die Form über alle Phasen gleich groß bleibt.
+ */
+@Composable
+private fun breathWordsReserve(landscape: Boolean): Int {
+    val measurer = rememberTextMeasurer()
+    val typography = MaterialTheme.typography
+    val density = LocalDensity.current
+    val word = phaseWord(PhaseType.INHALE)
+    return remember(measurer, typography, density, landscape, word) {
+        val wordHeight = measurer.measure(word, if (landscape) typography.displaySmall else typography.displayLarge).size.height
+        val hintLine = measurer.measure(word, typography.bodyLarge).size.height
+        wordHeight + HINT_LINES * hintLine + with(density) { (AtemDimens.ListGap + AtemDimens.GapSmall).roundToPx() }
+    }
+}
+
+/** So viele Zeilen hat der Hinweis der Phase höchstens („summend, durch die Nase“ bei Schrift 2,0). */
+private const val HINT_LINES = 2
 
 /** Die Gesten der Mitte als eigene Aktionen (sinne §5): Pause/Weiter, „Wo bin ich?“, „In die Stille“. */
 @Composable
@@ -749,6 +790,7 @@ private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
         state.waiting && LocalDensity.current.fontScale >= LARGE_FONT -> Unit
 
         state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN -> Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
+            if (state.stage == Stage.BREATH && !state.paused) FlowInfoLine(state)
             SenseSwitchRow(senseSwitches(state, actions), Modifier.fillMaxWidth())
             if (state.voiceLoading) {
                 Text(
@@ -851,14 +893,28 @@ private fun CountdownMiddle(state: AblaufUiState, actions: AblaufActions) {
 }
 
 /**
- * Atmen (RN-4): Phasenwort groß, Hinweis der Phase, „danach Stille“. Mit den Schaltern von 2.11 (RN-11 „Was siehst
- * du beim Atmen?“, E-5/F4 offen) darunter die Sekunden der Phase als ruhige Zahl und „Als Nächstes: aus“; ab Schrift
- * 1,5 und quer entfallen beide (RN-41 „Atmen scrollt nie“) – „Wo bin ich?“ sagt sie. Quer darf das Phasenwort
- * kleiner stehen (RN-40). Offenes Halten (RN-20): „Wartet auf dich“ und was danach kommt.
+ * Atmen (RN-4, R1 „Ein Atemzug, ein Bild“, G7): nur das Phasenwort und der Hinweis der Phase („durch die Nase“), der nach 2 s
+ * verblasst ([AtemMotion.PhaseHint]; mit Bedienhilfe bleibt er, bei „Bewegung reduzieren“ geht er ohne Blende). Sekunden, „Als
+ * Nächstes“ und „danach Stille“ stehen in der Bedienschicht ([FlowInfoLine]), nie hier. Quer darf das Phasenwort kleiner stehen
+ * (RN-40). Offenes Halten (RN-20): „Wartet auf dich“ und was danach kommt.
  */
 @Composable
 private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
-    val numbers = !landscape && LocalDensity.current.fontScale < LARGE_FONT
+    val assistance = rememberAssistanceActive()
+    val reduceMotion = rememberReduceMotion()
+    // Je Phase neu: Der Hinweis steht 2 s, dann verblasst er; sein Platz bleibt (feste Höhe der Worte).
+    var hintShown by remember(state.phase, state.phaseLabel, state.note) { mutableStateOf(true) }
+    LaunchedEffect(state.phase, state.phaseLabel, state.note, assistance) {
+        if (!assistance) {
+            delay(AtemMotion.PhaseHint.toLong())
+            hintShown = false
+        }
+    }
+    val hintAlpha by animateFloatAsState(
+        targetValue = if (hintShown || assistance) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(AtemMotion.CalmFade),
+        label = "phaseHint",
+    )
     MiddleColumn {
         Text(
             state.phaseLabel ?: phaseWord(state.phase),
@@ -867,31 +923,48 @@ private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
             textAlign = TextAlign.Center,
             modifier = Modifier.testTag(FLOW_KEY_TAG),
         )
-        if (numbers && state.showSeconds) {
-            state.phaseSecondsLeft?.let { seconds ->
-                Text(
-                    seconds.toString(),
-                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR_FIGURES),
-                    color = AtemColors.Text3,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: Die Zahl wechselt jede Sekunde; „Wo bin ich?“ sagt die Zeit
-                )
-            }
-        }
-        state.note?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center) }
-        if (numbers && state.showNext && !state.waiting) {
-            nextWord(state.upcoming)?.let { word ->
-                Text(stringResource(R.string.ablauf_next, word), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
-            }
-        }
+        state.note?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.alpha(hintAlpha)) }
         if (state.waiting) {
             Text(stringResource(R.string.ablauf_waiting), style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG))
             waitingNext(state)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_DETAIL_TAG)) }
-        } else if (state.silenceNext) {
-            Text(stringResource(R.string.ablauf_then_silence), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
         }
     }
 }
+
+/**
+ * Beim Atmen in der Bedienschicht (G7): die Sekunden der Phase und „Als Nächstes“ (Schalter von 2.11, RN-11, ab Werk aus) und
+ * „danach Stille“ – eine leise Zeile über den Wort-Schaltern, die mit der Schicht ruht. Ab Schrift 1,5 nur „danach Stille“
+ * (RN-41, „Wo bin ich?“ sagt die Zeit). Die Sekunden spricht TalkBack nicht mit: Sie wechseln jede Sekunde.
+ */
+@Composable
+private fun FlowInfoLine(state: AblaufUiState) {
+    val numbers = LocalDensity.current.fontScale < LARGE_FONT
+    val seconds = state.phaseSecondsLeft?.takeIf { numbers && state.showSeconds && !state.waiting }
+    val next = nextWord(state.upcoming)?.takeIf { numbers && state.showNext && !state.waiting }?.let { stringResource(R.string.ablauf_next, it) }
+    val silence = stringResource(R.string.ablauf_then_silence).takeIf { state.silenceNext && !state.waiting }
+    val shown = listOfNotNull(seconds?.let { stringResource(R.string.ablauf_info_seconds, it) }, next, silence)
+    if (shown.isEmpty()) return
+    val spoken = listOfNotNull(next, silence).joinToString(", ")
+    DotText(
+        shown.joinToString(DOT_SEPARATOR),
+        style = MaterialTheme.typography.bodyMedium,
+        color = AtemColors.Text3,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = AtemDimens.GapTiny)
+            .then(
+                if (spoken.isEmpty()) {
+                    Modifier.clearAndSetSemantics {} // Abweichung A11Y-02: nur die Sekunden, sie wechseln jede Sekunde; „Wo bin ich?“ sagt die Zeit
+                } else {
+                    Modifier.semantics { contentDescription = spoken }
+                },
+            ),
+    )
+}
+
+/** Trenner der Zeilen mit „·“: geschütztes Leerzeichen davor, damit der Punkt nie am Zeilenanfang steht. */
+private const val DOT_SEPARATOR = "\u00A0· "
 
 /** Pause (RN-45c): „Pausiert“, Zeit, als Nächstes; Schalter „Danach in die Stille“; „Von vorne“ ([RestartLink]). */
 @Composable
@@ -1038,9 +1111,6 @@ private fun SilenceRing(progress: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** Ziffern gleich breit: Die Sekunden springen nicht, wenn die Zahl wechselt. */
-private const val TABULAR_FIGURES = "tnum"
-
 /** Ein voller Kreis und der Anfang oben (12 Uhr) in Grad. */
 private const val FULL_CIRCLE = 360f
 private const val RING_START = -90f
@@ -1156,11 +1226,12 @@ private fun WaitingContinue(state: AblaufUiState, options: TileOptions, modifier
 @Composable
 private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: TileOptions): List<TileSpec> {
     val plain = options.assistance
-    // Ab Schrift 1,5 entfällt der Gestenhinweis unter den Kacheln (Platz für die Mitte); die Geste bleibt.
+    // Ab Schrift 1,5 entfällt der Satz unter „Beenden · nur hier“ (Platz für die Mitte).
     val hints = LocalDensity.current.fontScale < LARGE_FONT
-    // Pause/Weiter: beim Hinschauen ein Tipp auf die Form, bei „Beim Atmen dunkel“ irgendwo (Entscheidung 2026-12-02).
+    // Gestenzeilen unter den Kacheln gibt es nicht mehr (G7, Elementbudget): Die Gesten nennen die Namen für TalkBack, der Schleier
+    // sagt einmal „Tippen zeigt und verbirgt die Knöpfe“. Pause/Weiter: beim Hinschauen ein Tipp auf die Form, bei „Beim Atmen
+    // dunkel“ irgendwo (Entscheidung 2026-12-02).
     val dark = options.darkMode
-    val tap = stringResource(if (dark) R.string.ablauf_gesture_tap else R.string.ablauf_gesture_tap_form).takeIf { hints }
     val resumeName = when {
         plain -> R.string.ablauf_resume
         dark -> R.string.ablauf_resume_dark_spoken
@@ -1172,9 +1243,9 @@ private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: Til
         else -> R.string.ablauf_pause_spoken
     }
     val first = if (state.paused) {
-        TileSpec(AtemIcons.Play, stringResource(R.string.ablauf_resume), stringResource(resumeName), actions.onTogglePause, tap, primary = true)
+        TileSpec(AtemIcons.Play, stringResource(R.string.ablauf_resume), stringResource(resumeName), actions.onTogglePause, null, primary = true)
     } else {
-        TileSpec(AtemIcons.Pause, stringResource(R.string.ablauf_pause), stringResource(pauseName), actions.onTogglePause, tap)
+        TileSpec(AtemIcons.Pause, stringResource(R.string.ablauf_pause), stringResource(pauseName), actions.onTogglePause, null)
     }.withModifier(Modifier.focusRequester(options.pauseFocus))
     val whereName = when {
         state.stage == Stage.SILENCE && state.ownStillness && plain -> R.string.ablauf_where_since_plain_spoken
@@ -1184,7 +1255,7 @@ private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: Til
         plain -> R.string.ablauf_where_plain_spoken
         else -> R.string.ablauf_where_spoken
     }
-    val where = TileSpec(AtemIcons.WhereAmI, stringResource(R.string.ablauf_where), stringResource(whereName), actions.onWhere, stringResource(R.string.ablauf_gesture_long).takeIf { hints })
+    val where = TileSpec(AtemIcons.WhereAmI, stringResource(R.string.ablauf_where), stringResource(whereName), actions.onWhere, null)
     val third = when {
         // Quer steht „Beenden“ in Zone E (StopLink), nie in der scrollenden Spalte.
         state.stage == Stage.SILENCE && options.vertical -> null
@@ -1203,7 +1274,7 @@ private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: Til
             stringResource(R.string.ablauf_to_silence),
             stringResource(if (plain) R.string.ablauf_to_silence else R.string.ablauf_to_silence_spoken),
             actions.onToSilence,
-            stringResource(R.string.ablauf_gesture_down).takeIf { hints },
+            null,
         )
 
         else -> null

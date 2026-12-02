@@ -5,16 +5,20 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.IntSize
 import app.atemkraft.R
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.YogaLehre
+import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.Vayu
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.TestMatrix.Device
+import app.atemkraft.ui.ablauf.FLOW_FIGURE_TAG
 import app.atemkraft.ui.ablauf.StilleSheet
 import app.atemkraft.ui.atemlehre.AtemlehreScreen
 import app.atemkraft.ui.atemlehre.PranayamaScreen
@@ -180,7 +184,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             val x = if (w == device.widthDp) "" else "_$w"
             snap("v3_countdown$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.countdown) }
             snap("v3_atmen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.breathing) }
-            // Mit den Zahlen von 2.11 (RN-11): ab Schrift 1,5 entfallen Sekunden und „Als Nächstes“, der Ring bleibt.
+            // Mit den Zahlen von 2.11 (RN-11): in der Bedienschicht, ab Schrift 1,5 ohne Sekunden und „Als Nächstes“; die Haarlinie bleibt.
             snap("v3_atmen_zahlen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.breathingNumbers) }
             snap("v3_wo_bin_ich$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.where) }
             snap("v3_pause$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.paused) }
@@ -201,6 +205,31 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             // RN-21 #ende: „Nochmal · Anpassen“ nach einer Übung, langer Name, aktivierende Wörter.
             snap("v3_nachspueren_anpassen$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endAdjust) }
         }
+    }
+
+    /**
+     * Feste Höhen beim Atmen (G7, `FIGUR-FEST`): Die Figur ist in jeder Phase gleich groß – mit und ohne Hinweis, beim Halten, im
+     * Nachatmen und während „Wo bin ich?“. Vorher maßen sich die Worte zuerst, und die Form schrumpfte für „Wo bin ich?“ um ein
+     * Drittel (Bericht zum Test am S24, 2.9 Nr. 3).
+     */
+    @Test
+    fun v3FigurFest() {
+        val base = V3Raum.breathing
+        val states = listOf(
+            "v3_fest_ein" to base,
+            "v3_fest_halten" to base.copy(phase = PhaseType.HOLD_FULL, note = null),
+            "v3_fest_noch_ein" to base.copy(phase = PhaseType.INHALE_TOP_UP, phaseLabel = "noch ein"),
+            "v3_fest_wo" to base.copy(where = V3Raum.where.where, whereSeq = 1L),
+        )
+        val sizes = states.map { (name, state) ->
+            var size = IntSize.Zero
+            snap(name, heightDp = windowDp.second, widthDp = windowDp.first, running = true, measure = {
+                size = compose.onNodeWithTag(FLOW_FIGURE_TAG, useUnmergedTree = true).fetchSemanticsNode().size
+                emptyList()
+            }) { V3FlowScene(state) }
+            name to size
+        }
+        assertTrue("Die Figur ändert beim Atmen ihre Größe (G7): $sizes", sizes.map { it.second }.distinct().size == 1)
     }
 
     /** „Beenden“ fragt erst (G4): die Schicht „Wirklich beenden?“ über der Pause, beim Atmen und in der Stille (eigenes Fenster in Gerätegröße). */

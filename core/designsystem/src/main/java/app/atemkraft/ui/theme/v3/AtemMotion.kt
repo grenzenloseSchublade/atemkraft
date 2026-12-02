@@ -17,6 +17,9 @@ object AtemMotion {
     /** Ruhe-Ansicht: Kopf, Führung und Kacheln blenden langsam aus (wie `Motion.CalmFade` in 2.11). */
     val CalmFade = 500
 
+    /** Atmen (G7): So lange steht der Hinweis der Phase („durch die Nase“), dann verblasst er; mit Bedienhilfe bleibt er. */
+    val PhaseHint = 2_000
+
     /** Nachklang: So lange atmet die Form nach dem Ende aus (RN-21, wie `Motion.Afterglow` in 2.11). */
     val Afterglow = 18_000
 
