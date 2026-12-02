@@ -203,6 +203,24 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         }
     }
 
+    /** „Beenden“ fragt erst (G4): die Schicht „Wirklich beenden?“ über der Pause, beim Atmen und in der Stille (eigenes Fenster in Gerätegröße). */
+    @Test
+    fun v3FrageBeenden() = frageBeenden("")
+
+    /** [v3FrageBeenden] im breitesten Fenster der Matrix (412 dp), nur bei Schrift 2,0 (LAYOUT-03). */
+    @Test
+    fun wideSheetFrageBeenden() {
+        assumeTrue(worstCase)
+        frageBeenden("_$WIDE_DP")
+    }
+
+    private fun frageBeenden(x: String) {
+        val h = windowDp.second
+        val w = if (x.isEmpty()) windowDp.first else WIDE_DP
+        snap("v3_frage_beenden$x", heightDp = h, widthDp = w, running = true, screen = true) { V3FlowScene(V3Raum.askStop) }
+        snap("v3_frage_beenden_stille$x", heightDp = h, widthDp = w, running = true, screen = true) { V3FlowScene(V3Raum.askStopSilence) }
+    }
+
     /** Ruhe-Ansicht und „Beim Atmen dunkel“: 5 s ohne Berührung vergehen lassen, dann steht [hint] da. */
     private fun idleFlow(hint: String) {
         // Erst zusammensetzen, dann die Bild-Uhr vorstellen (die Wartezeit läuft im Effekt).

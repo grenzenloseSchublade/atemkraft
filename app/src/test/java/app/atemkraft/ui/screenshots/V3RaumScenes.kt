@@ -157,6 +157,9 @@ internal object V3Raum {
         silenceNextMinutes = 5,
     )
 
+    /** „Wirklich beenden?“ (G4): Beenden hat pausiert und fragt; nach 4 min käme die Übung so ins Logbuch. */
+    val askStop = paused.copy(askStop = true, stopLoggedMinutes = 4)
+
     /** Stille nach dem Atmen (RN-45a). */
     val silence = breathing.copy(stage = Stage.SILENCE, name = resonance.name, afterBreath = true, silenceLeftS = 192L, silenceMinutes = 5)
 
@@ -230,6 +233,9 @@ internal object V3Raum {
 
     /** Ruhe-Ansicht (RN-19 #2) und „Beim Atmen dunkel“ (RN-19 #4) kommen nach 5 s ohne Berührung. */
     val calm = breathing.copy(name = fourSevenEight.name, exerciseId = fourSevenEight.id, phase = PhaseType.HOLD_FULL, autoCalm = true)
+
+    /** „Wirklich beenden?“ in der Stille, unter 1 min: Sie käme nicht ins Logbuch. */
+    val askStopSilence = silence.copy(paused = true, askStop = true)
 
     /** Ruhe-Ansicht in der Stille: „Beenden“ steht dann in Zone E, nicht unter dem Schleier. */
     val calmSilence = silence.copy(autoCalm = true)

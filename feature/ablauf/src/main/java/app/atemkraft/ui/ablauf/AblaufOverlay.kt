@@ -135,7 +135,10 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.min
 
-/** Was das Vollbild auslöst; jede Geste hat hier ihren Knopf (N5). */
+/**
+ * Was das Vollbild auslöst; jede Geste hat hier ihren Knopf (N5). [onStop] bricht im Countdown ab und führt am Ende
+ * zurück; im Lauf fragt „Beenden“ erst ([onAskStop] pausiert und fragt, [onConfirmStop] beendet, [onCancelStop] atmet weiter).
+ */
 @Immutable
 class AblaufActions(
     val onMinimize: () -> Unit,
@@ -155,6 +158,9 @@ class AblaufActions(
     val onSkipAfterglow: () -> Unit = {},
     val onAdjust: () -> Unit = {},
     val onRestart: () -> Unit = {},
+    val onAskStop: () -> Unit = {},
+    val onConfirmStop: () -> Unit = {},
+    val onCancelStop: () -> Unit = {},
 )
 
 /** Testkennung der Haarlinie „Fortschritt“ beim Atmen: Sie liegt nie auf der Figur (G3; Gate „Figur frei“ folgt mit R1). */
@@ -352,27 +358,47 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
         if (landscape) Spacer(Modifier.weight(1f - SIDE_WEIGHT))
         Box(Modifier.weight(if (landscape) SIDE_WEIGHT else 1f).heightIn(min = AtemDimens.MinTouchTarget), contentAlignment = Alignment.Center) {
             // Quer steht „Beenden“ der Stille hier statt als Kachel: Die rechte Spalte scrollt bei großer Schrift.
-            StopLink(state, actions, veiled || landscape)
+            // In Ruhe und dunkel weckt der erste Tipp nur – auch auf „Beenden“ (G4).
+            StopLink(state, actions, silenceHere = veiled || landscape, asleep = veiled, onWake = { wake++ })
         }
     }
+    // „Wirklich beenden?“ (G4): Nach „Weiter atmen“ geht der Fokus an „Pause“ zurück (A11Y-07).
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(state.askStop) {
+        if (state.askStop) {
+            asked = true
+        } else if (asked) {
+            asked = false
+            requestFocusSafely(pauseFocus)
+        }
+    }
+    if (state.askStop) StopQuestion(state, onContinue = actions.onCancelStop, onStop = actions.onConfirmStop)
 }
 
 /**
  * Zone E: „Abbrechen“ im Countdown, „Beenden“ beim Atmen – ein Link an derselben Stelle (wechselt nur
  * Text und Name, der Fokus bleibt, A11Y-07). In der Stille steht „Beenden · nur hier“ als Kachel; liegt
- * der Schleier der Ruhe-Ansicht über den Kacheln oder steht das Gerät quer ([veiled]), steht „Beenden“
+ * der Schleier der Ruhe-Ansicht über den Kacheln oder steht das Gerät quer ([silenceHere]), steht „Beenden“
  * hier, damit es sichtbar und tippbar bleibt (Entscheidung 2026-12-01 „Beenden immer erreichbar“).
+ *
+ * „Abbrechen“ im Countdown bricht gleich ab (noch nichts begonnen, kein Eintrag). „Beenden“ im Lauf pausiert und fragt
+ * (Entscheidung 2026-12-02); in Ruhe und dunkel ([asleep]) weckt der erste Tipp nur ([onWake]).
  */
 @Composable
-private fun StopLink(state: AblaufUiState, actions: AblaufActions, veiled: Boolean) {
+private fun StopLink(state: AblaufUiState, actions: AblaufActions, silenceHere: Boolean, asleep: Boolean, onWake: () -> Unit) {
     val (label, spoken) = when (state.stage) {
         Stage.COUNTDOWN -> R.string.ablauf_cancel to R.string.ablauf_cancel_spoken
         Stage.BREATH -> R.string.ablauf_stop to R.string.ablauf_stop_spoken
-        Stage.SILENCE -> if (veiled) R.string.ablauf_stop to R.string.ablauf_stop_silence_spoken else return
+        Stage.SILENCE -> if (silenceHere) R.string.ablauf_stop to R.string.ablauf_stop_silence_spoken else return
         else -> return
     }
+    val onClick = when {
+        state.stage == Stage.COUNTDOWN -> actions.onStop
+        asleep -> onWake
+        else -> actions.onAskStop
+    }
     val name = stringResource(spoken)
-    TextLink(stringResource(label), onClick = actions.onStop, modifier = Modifier.testTag(FLOW_STOP_TAG).semantics { contentDescription = name })
+    TextLink(stringResource(label), onClick = onClick, modifier = Modifier.testTag(FLOW_STOP_TAG).semantics { contentDescription = name })
 }
 
 /** Fokus setzen, wenn das Ziel schon steht (sonst wirft `requestFocus`); ohne Ziel bleibt er, wo er ist. */
@@ -1043,7 +1069,7 @@ private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: Til
             AtemIcons.Close,
             stringResource(R.string.ablauf_stop),
             stringResource(R.string.ablauf_stop_silence_spoken),
-            actions.onStop,
+            actions.onAskStop,
             stringResource(R.string.ablauf_stop_only_here).takeIf { hints },
         ).withModifier(if (options.veiled) Modifier else Modifier.testTag(FLOW_STOP_TAG))
 

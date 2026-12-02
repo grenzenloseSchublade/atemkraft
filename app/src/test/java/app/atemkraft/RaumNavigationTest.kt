@@ -8,8 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isHeading
@@ -32,6 +35,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -93,6 +97,9 @@ import app.atemkraft.playback.engine.SilenceGuide
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.ablauf.AblaufViewModel
+import app.atemkraft.ui.ablauf.FLOW_ASK_CONTINUE_TAG
+import app.atemkraft.ui.ablauf.FLOW_ASK_STOP_TAG
+import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
@@ -337,10 +344,8 @@ class RaumNavigationTest {
         node(hasContentDescription(text(AblaufR.string.ablauf_pause_spoken))).assertDoesNotExist()
         node(hasContentDescription("Öffnen: Box-Atmung", substring = true)).performClick()
         idle()
-        // „Beenden“ unter einer Minute: kein Eintrag, zurück in den Raum.
-        node(hasContentDescription(text(AblaufR.string.ablauf_stop_spoken)) and hasClickAction()).performClick()
-        idle()
-        assertTrue(engine.state.value is EngineState.Idle)
+        // „Beenden“ unter einer Minute (nach der Frage): kein Eintrag, zurück in den Raum.
+        stopBreathing()
         assertEquals(0, log.entries.size)
     }
 
@@ -522,6 +527,7 @@ class RaumNavigationTest {
         assertEquals(PlanOrigin.STILLNESS, ablauf.state.value.origin)
         node(hasContentDescription(text(AblaufR.string.ablauf_stop_silence_spoken)) and hasClickAction()).performClick()
         idle()
+        confirmStop()
         advance(0L)
         node(hasText(text(AblaufR.string.ablauf_end_early, 7, 20))).assertExists()
         assertEquals(ExerciseIds.MEDITATION, log.entries.single().exerciseId)
@@ -1740,6 +1746,51 @@ class RaumNavigationTest {
     }
 
     /**
+     * Beenden mit Netz (G4, Entscheidung 2026-12-02): Kein Tipp beendet allein. „Beenden“ pausiert sofort und fragt „Wirklich
+     * beenden?“ – über die Aktion, die auch TalkBack auslöst; die Zeit steht, solange die Frage offen ist, nichts kommt ins
+     * Logbuch, „Weiter atmen“ hat den Fokus und setzt genau dort fort. Erst „Beenden“ in der Frage beendet. Das ✕ der
+     * Mini-Leiste öffnet das Vollbild mit derselben Frage.
+     */
+    @Test
+    fun `Beenden mit Netz - Vollbild und Mini-Leiste fragen erst, Weiter atmen setzt fort`() {
+        show()
+        breatheBriefly()
+        val stopLink = node(hasTestTag(FLOW_STOP_TAG) and hasClickAction())
+        stopLink.performSemanticsAction(SemanticsActions.OnClick)
+        idle()
+        val asked = engine.state.value as EngineState.Active
+        assertTrue("Beenden pausiert sofort", asked.paused)
+        node(hasText(text(AblaufR.string.ablauf_ask_stop_title))).assertExists()
+        node(hasText(text(AblaufR.string.ablauf_ask_stop_not_logged))).assertExists()
+        node(hasTestTag(FLOW_ASK_CONTINUE_TAG)).assert(isFocused())
+        // Ohne Antwort bleibt der Lauf pausiert: Die Zeit steht, kein Eintrag.
+        advance(30_000L)
+        val waited = engine.state.value as EngineState.Active
+        assertTrue(waited.paused)
+        assertEquals(asked.remainingMs, waited.remainingMs)
+        assertEquals(0, log.entries.size)
+        // „Weiter atmen“ setzt fort; die Frage geht.
+        node(hasTestTag(FLOW_ASK_CONTINUE_TAG)).performSemanticsAction(SemanticsActions.OnClick)
+        idle()
+        assertFalse((engine.state.value as EngineState.Active).paused)
+        node(hasText(text(AblaufR.string.ablauf_ask_stop_title))).assertDoesNotExist()
+        advance(1_000L)
+        assertTrue((engine.state.value as EngineState.Active).remainingMs < waited.remainingMs)
+
+        // Minimiert: ✕ der Mini-Leiste beendet nicht, es öffnet das Vollbild mit der Frage.
+        back()
+        node(hasContentDescription(text(AblaufR.string.ablauf_stop_spoken)) and hasClickAction()).performClick()
+        idle()
+        assertTrue((engine.state.value as EngineState.Active).paused)
+        node(hasText(text(AblaufR.string.ablauf_ask_stop_title))).assertExists()
+        node(hasTestTag(FLOW_STOP_TAG)).assertExists()
+        // Erst „Beenden“ in der Frage beendet (unter 1 min ohne Eintrag).
+        confirmStop()
+        assertTrue(engine.state.value is EngineState.Idle)
+        assertEquals(0, log.entries.size)
+    }
+
+    /**
      * Bewegungstest (G1, Test am S24): Die Atemfigur im Vollbild ändert ihren gezeichneten Füllstand zwischen zwei Bildern
      * 100 ms auseinander – auch mit Sekunden, „Als Nächstes“ und Fortschritt aus, wenn sich sonst nichts im Bild ändert.
      * Vorher las die Schale den Füllstand als `{ form.value }` (kein Compose-Zustand): Die Figur stand eine Phase lang
@@ -1973,11 +2024,18 @@ class RaumNavigationTest {
         advance(1_000L)
     }
 
-    /** „Beenden“ unter einer Minute: kein Eintrag, zurück in den Raum. */
+    /** „Beenden“ unter einer Minute: Es fragt erst, dann kein Eintrag, zurück in den Raum. */
     private fun stopBreathing() {
-        node(hasContentDescription(text(AblaufR.string.ablauf_stop_spoken)) and hasClickAction()).performClick()
+        node(hasContentDescription(text(AblaufR.string.ablauf_stop_spoken)) and hasClickAction() and hasTestTag(FLOW_STOP_TAG)).performClick()
         idle()
+        confirmStop()
         assertTrue(engine.state.value is EngineState.Idle)
+    }
+
+    /** „Beenden“ in der Frage „Wirklich beenden?“ (G4). */
+    private fun confirmStop() {
+        node(hasTestTag(FLOW_ASK_STOP_TAG)).performClick()
+        idle()
     }
 
     /** Mehr › Einstellungen (zwei Tipps ab dem Raum). */

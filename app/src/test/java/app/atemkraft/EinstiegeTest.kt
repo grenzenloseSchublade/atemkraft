@@ -1,5 +1,6 @@
 package app.atemkraft
 
+import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
 import androidx.compose.ui.test.SemanticsMatcher
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -18,6 +20,7 @@ import app.atemkraft.data.CueSettings
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.playback.PlaybackService
+import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.SessionPlanFactory
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.raum.RaumViewModel
@@ -29,6 +32,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -177,6 +181,44 @@ class EinstiegeTest {
         awaitNode(fullscreen)
     }
 
+    /**
+     * „Beenden“ in der Benachrichtigung beendet nie mit einem Tipp (G4, Entscheidung 2026-12-02): Die Aktion öffnet die App
+     * (`ACTION_ASK_STOP`, kein Dienst), die pausiert und „Wirklich beenden?“ fragt; „Weiter atmen“ setzt fort. Ein Stopp als
+     * Dienst-Aktion (ältere Benachrichtigung) pausiert nur. Mit echtem Dienst, echter Benachrichtigung und echtem Kern.
+     */
+    @Test
+    fun `Beenden in der Benachrichtigung pausiert und fragt`() {
+        val box = BuiltInExercises.all.single { it.id == "box-4-4-4-4" }
+        val plan = SessionPlanFactory.breath(box, null, CueSettings(), false, MeditationConfig())
+        val runtime = container.sessionEngine
+        rule.runOnUiThread {
+            runtime.notes.start(runtime.engine, plan, null)
+            runtime.engine.skipCountdown()
+        }
+        val service = Robolectric.buildService(PlaybackService::class.java, Intent(app, PlaybackService::class.java)).create().startCommand(0, 1)
+        shadowOf(Looper.getMainLooper()).idle()
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val stop = shadowOf(manager).allNotifications.single().actions.single { it.title == text(R.string.action_stop) }
+        val pending = shadowOf(stop.actionIntent)
+        assertTrue("„Beenden“ öffnet die App, statt im Dienst zu beenden", pending.isActivityIntent)
+        assertEquals(PlaybackService.ACTION_ASK_STOP, pending.savedIntent.action)
+        assertTrue((runtime.engine.state.value as EngineState.Active).paused.not())
+
+        // Die App öffnet mit der Frage, der Lauf ist pausiert; „Weiter atmen“ setzt fort, nichts ist beendet.
+        launch(pending.savedIntent)
+        awaitNode(hasText(text(AblaufR.string.ablauf_ask_stop_title)))
+        assertTrue((runtime.engine.state.value as EngineState.Active).paused)
+        rule.onNode(hasText(text(AblaufR.string.ablauf_ask_stop_continue)) and hasClickAction()).performClick()
+        await { (runtime.engine.state.value as? EngineState.Active)?.paused == false }
+        rule.onNode(hasText(text(AblaufR.string.ablauf_ask_stop_title))).assertDoesNotExist()
+
+        // Ein Stopp als Dienst-Aktion (ältere Benachrichtigung, MediaSession) pausiert nur.
+        service.withIntent(Intent(app, PlaybackService::class.java).setAction(LEGACY_STOP)).startCommand(0, 2)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue((runtime.engine.state.value as EngineState.Active).paused)
+        service.destroy()
+    }
+
     private fun shortcutIntent(shortcut: AppShortcut): Intent = Intent(shortcut.action).setClass(app, MainActivity::class.java)
 
     /** Wie `PlaybackService.buildNotification`: explizit, feste Aktion, SINGLE_TOP. */
@@ -226,6 +268,9 @@ class EinstiegeTest {
 
     private companion object {
         const val NAME_GONE = "Mein Abend"
+
+        /** Dienst-Aktion „Beenden“ älterer Benachrichtigungen (`PlaybackService`, privat): pausiert seit G4 nur. */
+        const val LEGACY_STOP = "app.atemkraft.action.SESSION_STOP"
         const val WAIT_MS = 5_000L
         const val POLL_MS = 10L
     }

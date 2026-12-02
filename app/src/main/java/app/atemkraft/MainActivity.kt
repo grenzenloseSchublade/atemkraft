@@ -14,6 +14,9 @@ class MainActivity : ComponentActivity() {
     /** Tipp auf die Sitzungs-Benachrichtigung öffnet das Vollbild (nur die feste Aktion zählt, SEC-PLAT-02). */
     private val openSession = mutableStateOf(false)
 
+    /** „Beenden“ in der Benachrichtigung: pausieren und fragen (G4; nur die feste Aktion zählt, SEC-PLAT-02). */
+    private val askStop = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // App ist dark-only: Systemleisten-Icons immer hell, unabhängig vom System-Hell/Dunkel-Modus.
@@ -25,17 +28,31 @@ class MainActivity : ComponentActivity() {
         // App-Shortcut (Long-Press auf das Icon): nur die Aktion zählt, geprüft gegen feste Konstanten
         // (AppShortcut.fromAction, SEC-PLAT-02); nach dem Drehen nicht noch einmal.
         val shortcut = if (savedInstanceState == null) AppShortcut.fromAction(intent?.action) else null
-        if (savedInstanceState == null) openSession.value = intent?.action == PlaybackService.ACTION_OPEN_SESSION
+        if (savedInstanceState == null) {
+            openSession.value = intent?.action == PlaybackService.ACTION_OPEN_SESSION
+            askStop.value = intent?.action == PlaybackService.ACTION_ASK_STOP
+        }
         setContent {
             // Oberfläche „Atemraum“ (seit dem Umschalten, Phase 5): Raum statt Tabs. Shortcuts nach
             // navigation §6; „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen).
-            AtemraumApp(openSession = openSession.value, onConsumeOpenSession = { openSession.value = false }, shortcut = shortcut)
+            AtemraumApp(
+                openSession = openSession.value,
+                onConsumeOpenSession = {
+                    openSession.value = false
+                    askStop.value = false
+                },
+                shortcut = shortcut,
+                askStop = askStop.value,
+            )
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == PlaybackService.ACTION_OPEN_SESSION) openSession.value = true
+        when (intent.action) {
+            PlaybackService.ACTION_OPEN_SESSION -> openSession.value = true
+            PlaybackService.ACTION_ASK_STOP -> askStop.value = true
+        }
     }
 
     override fun onDestroy() {

@@ -108,6 +108,9 @@ data class Guidance(
  * Phase), [showProgress] mit [breathProgress] (vorbei 0…1 über die ganze Übung, sekundengenau, als Haarlinie unter der
  * Bühne; null bei offenem Halten).
  * Die Werte stehen nur, wenn ihr Schalter an ist – sonst wechselt der Zustand nicht jede Sekunde.
+ *
+ * Beenden mit Netz (Entscheidung 2026-12-02): [askStop] – „Beenden“ hat pausiert und fragt „Wirklich beenden?“;
+ * [stopLoggedMinutes] die Minuten, mit denen der Lauf so ins Logbuch käme (null = unter 1 min, wie die Nachfrage im Raum).
  */
 @Immutable
 data class AblaufUiState(
@@ -168,6 +171,8 @@ data class AblaufUiState(
     val upcoming: Next? = null,
     val showProgress: Boolean = false,
     val breathProgress: Float? = null,
+    val askStop: Boolean = false,
+    val stopLoggedMinutes: Int? = null,
 ) {
     /** Die Stille gehört zur eingerichteten Stille (RN-23), auch nach „Vorher atmen“; nicht die feste Stille nach einer Übung (KL-3). */
     val ownStillness: Boolean get() = silenceOnly || origin == PlanOrigin.STILLNESS
@@ -249,6 +254,9 @@ class AblaufViewModel(
     private val where = MutableStateFlow<Position?>(null)
     private val whereSince = MutableStateFlow<Long?>(null)
     private val whereSeq = MutableStateFlow(0L)
+
+    /** „Beenden“ hat pausiert und fragt (G4); ohne Antwort bleibt der Lauf pausiert. */
+    private val stopAsked = MutableStateFlow(false)
     private var whereJob: Job? = null
     private var whereSpoken = 0L
     private val afterglow = MutableStateFlow(false)
@@ -301,8 +309,8 @@ class AblaufViewModel(
         prefs,
         combine(settings.markedExercises, settings.feelingPrompt) { m, f -> m to f },
         extras,
-        combine(where, whereSeq, whereSince) { w, n, since -> Triple(w, n, since) },
-    ) { base, p, (marked, prompt), x, (position, asked, since) ->
+        combine(where, whereSeq, whereSince, stopAsked) { w, n, since, ask -> Asked(w, n, since, ask) },
+    ) { base, p, (marked, prompt), x, (position, asked, since, ask) ->
         val id = base.exerciseId ?: if (base.silenceOnly) ExerciseIds.MEDITATION else null
         val running = base.stage == Stage.BREATH || base.stage == Stage.SILENCE
         // Sätze der Stille zählen nur, wenn eine Stimme spricht (sie sind nach der Wahl geplant).
@@ -335,6 +343,7 @@ class AblaufViewModel(
             showSeconds = p.display.showSeconds,
             showNext = p.display.showNextPhase,
             showProgress = p.display.showProgress,
+            askStop = ask && running,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AblaufUiState())
 
@@ -345,6 +354,8 @@ class AblaufViewModel(
             engine.state.collect { s ->
                 val next = anchorOf(s, nowMs())
                 if (!_anchor.value.continuedBy(next)) _anchor.value = next
+                // Läuft der Lauf von anderswo weiter (Kopfhörertaste, Benachrichtigung) oder endet er, ist die Frage erledigt.
+                if (stopAsked.value && (s !is EngineState.Active || (!s.paused && !s.waiting))) stopAsked.value = false
             }
         }
     }
@@ -406,8 +417,38 @@ class AblaufViewModel(
     /** Tonverlust: „Tippen, um ihn fortzusetzen“ (RN-43). */
     fun reclaimSound() = sound.reclaim()
 
-    /** Beenden (immer erreichbar), im Countdown Abbrechen ohne Eintrag, am Ende „Zurück in den Raum“. */
+    /** Im Countdown Abbrechen ohne Eintrag (nichts geht verloren), am Ende „Zurück in den Raum“. Im Lauf fragt [requestStop]. */
     fun stop() = engine.stop()
+
+    /**
+     * „Beenden“ im Lauf (Zone E, Kachel der Stille, ✕ der Mini-Leiste, Benachrichtigung; Entscheidung 2026-12-02): pausiert
+     * sofort und fragt „Wirklich beenden?“ – kein Tipp beendet allein. Ohne Antwort bleibt der Lauf pausiert; der Kern hält die
+     * Restzeit genau fest. Im offenen Halten wartet der Kern ohnehin. Im Countdown bricht es ab wie „Abbrechen“ (noch nichts
+     * begonnen, kein Eintrag), am Ende schließt es.
+     */
+    fun requestStop() {
+        when (val s = engine.state.value) {
+            is EngineState.Active -> {
+                if (!s.paused && !s.waiting) engine.pause()
+                stopAsked.value = true
+            }
+
+            else -> engine.stop()
+        }
+    }
+
+    /** „Beenden“ in der Frage: jetzt wirklich (Logbuch-Regel, ab 1 min Nachspüren). */
+    fun confirmStop() {
+        stopAsked.value = false
+        engine.stop()
+    }
+
+    /** „Weiter atmen“ (Vorgabe, auch Zurück und Wegtippen): die Frage geht, der Lauf setzt genau dort fort. */
+    fun cancelStop() {
+        if (!stopAsked.value) return
+        stopAsked.value = false
+        if ((engine.state.value as? EngineState.Active)?.paused == true) engine.resume()
+    }
 
     /**
      * „Anpassen“ am Ende einer eingerichteten Stille (RN-5b): Das Ende schließt wie „Zurück in den Raum“,
@@ -579,6 +620,7 @@ class AblaufViewModel(
                         null
                     },
                     upcoming = if (shown.showNextPhase && !s.paused && !s.waiting) position?.next else null,
+                    stopLoggedMinutes = loggedMinutes(s),
                     breathProgress = if (shown.showProgress && total != null && total > 0L) {
                         (((total - remaining) / SECOND_MS * SECOND_MS).toFloat() / total).coerceIn(0f, 1f)
                     } else {
@@ -606,6 +648,7 @@ class AblaufViewModel(
                     endGong = info?.endGong ?: false,
                     sleepEnding = info?.sleepEnding ?: false,
                     silenceElapsedS = (info?.elapsedMs ?: s.elapsedMs) / SECOND_MS,
+                    stopLoggedMinutes = loggedMinutes(s),
                     // Sekundengenau wie die Uhr: Der Ring wächst mit ihr, nicht mit jedem Bild.
                     silenceProgress = seg.durationMs?.takeIf { it > 0L }?.let { total ->
                         (((total - s.remainingMs) / SECOND_MS * SECOND_MS).toFloat() / total).coerceIn(0f, 1f)
@@ -633,6 +676,9 @@ class AblaufViewModel(
             gongStartOnly = silence?.startGong == true && !endGong,
         )
     }
+
+    /** Minuten, mit denen der Lauf beim Beenden ins Logbuch käme (wie die Nachfrage im Raum); null = unter 1 min. */
+    private fun loggedMinutes(s: EngineState.Active): Int? = (s.activeMs / MINUTE_MS).toInt().takeIf { it >= 1 }
 
     private fun rhythmFor(exerciseId: String?): BreathRhythm? {
         if (rhythmOf.first != exerciseId) rhythmOf = exerciseId to exerciseId?.let { exercises.byId(it)?.breathRhythm() }
@@ -710,6 +756,8 @@ class AblaufViewModel(
         val dark: Boolean,
         val form: BreathFormStyle,
     )
+
+    private data class Asked(val where: Position?, val seq: Long, val since: Long?, val stop: Boolean)
 
     private data class Extras(val mood: MoodBefore?, val afterglow: Boolean, val soundLoss: SoundLossNotice?, val voiceLoading: Boolean, val speech: Boolean)
 

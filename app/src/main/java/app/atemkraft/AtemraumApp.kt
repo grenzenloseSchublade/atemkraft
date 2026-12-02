@@ -128,6 +128,8 @@ import app.atemkraft.feature.raum.R as RaumR
  * Ein neuer Start (Countdown) öffnet das Vollbild; [openSession] (Tipp auf die Benachrichtigung,
  * `PlaybackService.ACTION_OPEN_SESSION`) ebenso, danach meldet [onConsumeOpenSession] es als erledigt –
  * erst, wenn der Kern gefragt ist (eine neu erzeugte Activity kennt den Zustand des Ablaufs noch nicht).
+ * [askStop] („Beenden“ in der Benachrichtigung, `PlaybackService.ACTION_ASK_STOP`) öffnet das Vollbild pausiert mit der
+ * Frage „Wirklich beenden?“; ✕ der Mini-Leiste ebenso (G4) – kein Weg beendet mit einem Tipp.
  * Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum, „Stille“ öffnet Stille
  * einrichten (RN-23); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der ersten Sitzung
  * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory], [uebungenFactory], [tafelFactory],
@@ -152,6 +154,7 @@ internal fun AtemraumApp(
     openSession: Boolean,
     onConsumeOpenSession: () -> Unit,
     shortcut: AppShortcut? = null,
+    askStop: Boolean = false,
     raumViewModel: RaumViewModel = viewModel(factory = v3Container().raumViewModelFactory()),
     ablaufViewModel: AblaufViewModel = viewModel(factory = v3Container().ablaufViewModelFactory()),
     navController: NavHostController = rememberNavController(),
@@ -194,10 +197,14 @@ internal fun AtemraumApp(
         }
     }
     val consumeOpenSession by rememberUpdatedState(onConsumeOpenSession)
-    LaunchedEffect(openSession) {
-        if (openSession) {
+    LaunchedEffect(openSession, askStop) {
+        if (openSession || askStop) {
             // Den Kern selbst fragen: Der Zustand hier kommt erst, wenn alle Einstellungen geladen sind.
-            if (ablaufViewModel.sessionPresent()) expanded = true
+            if (ablaufViewModel.sessionPresent()) {
+                expanded = true
+                // „Beenden“ in der Benachrichtigung: pausieren und im Vollbild fragen (G4), nie gleich beenden.
+                if (askStop) ablaufViewModel.requestStop()
+            }
             consumeOpenSession()
         }
     }
@@ -243,6 +250,9 @@ internal fun AtemraumApp(
                     navController.popBackStack(RaumRoute, inclusive = false)
                 }
             },
+            onAskStop = ablaufViewModel::requestStop,
+            onConfirmStop = ablaufViewModel::confirmStop,
+            onCancelStop = ablaufViewModel::cancelStop,
             onAgain = ablaufViewModel::again,
             onRestart = ablaufViewModel::restart,
             onMute = ablaufViewModel::toggleMute,
@@ -340,7 +350,15 @@ internal fun AtemraumApp(
                 anchor = { anchor },
                 onOpen = { expanded = true },
                 onTogglePause = ablaufViewModel::togglePause,
-                onStop = ablaufViewModel::stop,
+                // ✕ beendet nie mit einem Tipp (G4): Das Vollbild öffnet mit der Frage; zu Ende schließt ✕ nur (der Eintrag bleibt).
+                onStop = {
+                    if (flow.stage == Stage.ENDED) {
+                        ablaufViewModel.stop()
+                    } else {
+                        ablaufViewModel.requestStop()
+                        expanded = true
+                    }
+                },
                 onContinue = ablaufViewModel::continueOpen,
             )
         }

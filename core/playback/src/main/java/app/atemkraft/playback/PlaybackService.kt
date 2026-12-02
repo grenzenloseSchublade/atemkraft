@@ -61,8 +61,8 @@ interface PlaybackDependencies {
  * Start aus dem Hintergrund wäre ab Android 12 verboten.
  *
  * Den Ablauf führt der Kern ([PlaybackDependencies.sessionEngine]); dieser Service zeigt nur die ruhige
- * Dauer-Benachrichtigung des Laufs, nimmt Pause, Weiter und Beenden aus Benachrichtigung und
- * Kopfhörer-Taste entgegen und hält die CPU wach. Wann er läuft, regelt der Halter des Kerns über
+ * Dauer-Benachrichtigung des Laufs, nimmt Pause und Weiter aus Benachrichtigung und Kopfhörer-Taste entgegen
+ * („Beenden“ öffnet die App mit der Frage, ein Stopp von außen pausiert nur) und hält die CPU wach. Wann er läuft, regelt der Halter des Kerns über
  * [PlaybackServiceLinks].
  */
 class PlaybackService : Service() {
@@ -129,7 +129,9 @@ class PlaybackService : Service() {
                 object : MediaSession.Callback() {
                     override fun onPlay() = resumeLive()
                     override fun onPause() = pauseLive()
-                    override fun onStop() = stopLive()
+
+                    // Stopp von Kopfhörer oder Uhr pausiert nur (G4: kein Weg beendet mit einem Tipp); beenden geht in der App.
+                    override fun onStop() = pauseLive()
                 },
             )
         }
@@ -150,9 +152,9 @@ class PlaybackService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Ältere Benachrichtigungen trugen „Beenden“ als Dienst-Aktion (ACTION_STOP): Auch sie pausieren nur (G4).
         val control = when (intent?.action) {
-            ACTION_STOP -> ::stopLive
-            ACTION_PAUSE -> ::pauseLive
+            ACTION_STOP, ACTION_PAUSE -> ::pauseLive
             ACTION_RESUME -> ::resumeLive
             ACTION_RECLAIM -> ::reclaimLive
             else -> null
@@ -296,16 +298,6 @@ class PlaybackService : Service() {
     }
 
     /**
-     * „Beenden“ aus Benachrichtigung oder MediaSession. Bei laufender Sitzung übernimmt der KERN den
-     * Teardown (erst NACH dem End-Gong und dem Logbuch lässt er den Halter los – sofortiges stopSelf()
-     * würde den FGS-Schutz hinter dem Sperrbildschirm mitten im Gong entziehen). Nur eine bereits
-     * verwaiste Benachrichtigung räumen wir hier direkt weg.
-     */
-    private fun stopLive() {
-        if (engineLive()) engine.engine.stop() else removeNotificationAndStop()
-    }
-
-    /**
      * Pause aus Benachrichtigung oder Kopfhörer-Taste; der Kern prüft selbst, ob sie gerade geht
      * (nicht im Countdown, nicht im offenen Halten). Läuft nichts mehr, war es eine verwaiste
      * Benachrichtigung: weg damit wie bei „Beenden“.
@@ -384,14 +376,24 @@ class PlaybackService : Service() {
             Toggle.RESUME -> builder.addAction(0, getString(res.actionResume), serviceIntent(ACTION_RESUME, 3))
             null -> Unit
         }
+        // „Beenden“ öffnet die App mit der Frage „Wirklich beenden?“ (G4): Sie pausiert dort und fragt; ein Tipp beendet nie
+        // allein. Ein Dienst, der die App öffnet, wäre ab Android 12 verboten – deshalb direkt die Activity. Bei gesperrtem
+        // Gerät fragt Android erst nach dem Entsperren; bis dahin läuft die Übung weiter, nichts endet.
         return builder
-            .addAction(0, getString(res.actionStop), serviceIntent(ACTION_STOP, 1))
+            .addAction(0, getString(res.actionStop), askStopIntent())
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
     }
+
+    private fun askStopIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        ASK_STOP_REQUEST,
+        Intent(this, dependencies.launchActivity).setAction(ACTION_ASK_STOP).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
 
     private fun serviceIntent(action: String, requestCode: Int): PendingIntent = PendingIntent.getService(
         this,
@@ -434,6 +436,13 @@ class PlaybackService : Service() {
          * Aktion zählt (SEC-PLAT-02).
          */
         const val ACTION_OPEN_SESSION = "app.atemkraft.action.OPEN_SESSION"
+
+        /**
+         * „Beenden“ in der Benachrichtigung (G4): öffnet die App, die pausiert und „Wirklich beenden?“ fragt. Feste
+         * Konstante, nur die Aktion zählt (SEC-PLAT-02).
+         */
+        const val ACTION_ASK_STOP = "app.atemkraft.action.ASK_STOP"
+        private const val ASK_STOP_REQUEST = 5
         private const val MINUTE_MS = 60_000L
         private const val MEDIA_SESSION_TAG = "atemkraft"
 
