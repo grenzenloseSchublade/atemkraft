@@ -76,6 +76,8 @@ import app.atemkraft.ui.detail.DetailAdjustInputs
 import app.atemkraft.ui.detail.DetailPersonal
 import app.atemkraft.ui.detail.ExerciseDetailScreen
 import app.atemkraft.ui.detail.LastPractice
+import app.atemkraft.ui.editor.EditorInitial
+import app.atemkraft.ui.editor.EditorUiState
 import app.atemkraft.ui.glossary.GlossaryScreen
 import app.atemkraft.ui.learn.LearnActions
 import app.atemkraft.ui.learn.LearnScreen
@@ -132,6 +134,9 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
         /** Laufende Kurven-Vorschau: 4,5 s nach Play, mitten in „Halten voll“ von 4·1·6. */
         private const val PREVIEW_AT_MS = 4_500L
+
+        /** Vorschau v3 im Editor (RN-27): 6 s im Atemzug 4 · 12 · 8, mitten in „Halten voll“. */
+        private const val PREVIEW_AT_S = 6f
 
         /** Breiteste Breite der Matrix (dp): große Telefone in Standard-Anzeigegröße. */
         private const val WIDE_DP = 412
@@ -858,8 +863,10 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
     /**
      * Muster-Editor (Scheibe 5, RN-27) als hohes Bild: neues Muster 4 · 12 · 8 (intensiv, Hinweis, Ablauf offen),
-     * Abendwelle beim Bearbeiten (gespeichert, „Danach Stille“ 5 min) und zwölf Phasen (Hinzufügen gesperrt, Kurve eng);
-     * in Gerätehöhe mit der Mini-Leiste (die Startleiste bleibt ganz). Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
+     * Abendwelle beim Bearbeiten (gespeichert, „Danach Stille“ 5 min), zwölf Phasen an der Grenze (RN-51 #grenze:
+     * Hinzufügen gesperrt, der Satz darunter, Kurve eng), nach dem Startpunkt 4-7-8 mit „Rückgängig“ (RN-51 #rueckgaengig)
+     * und mit laufender Vorschau (Punkt auf der Kurve, Phase in der Infozeile); in Gerätehöhe mit der Mini-Leiste (die
+     * Startleiste bleibt ganz). Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
      */
     @Test
     fun v3Editor() {
@@ -868,12 +875,18 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             val x = if (width == device.widthDp) "" else "_$width"
             snap("v3_editor_neu$x", widthDp = width) { V3EditorScene(V3Editor.fresh) }
             snap("v3_editor_bearbeiten$x", widthDp = width) { V3EditorScene(V3Editor.editing, plate = true) }
-            snap("v3_editor_zwoelf$x", widthDp = width) { V3EditorScene(V3Editor.full) }
+            snap("v3_editor_grenze$x", widthDp = width) { V3EditorScene(V3Editor.full) }
+            snap("v3_editor_rueckgaengig$x", widthDp = width) { V3EditorScene(V3Editor.undo) }
+            snap("v3_editor_vorschau$x", widthDp = width) { V3EditorScene(V3Editor.fresh, initial = EditorInitial(previewAt = PREVIEW_AT_S)) }
             snap("v3_editor_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3EditorScene(V3Editor.fresh, minimized = true) }
         }
     }
 
-    /** „Muster speichern?“ über dem Editor (RN-51 #speichern, eigenes Fenster in Gerätegröße); bei Schrift 2,0 auch 412 dp breit. */
+    /**
+     * Blätter und Dialoge über dem Editor (eigenes Fenster in Gerätegröße): „Muster speichern?“ (RN-51 #speichern), das
+     * Blatt „Startpunkt“ aus dem Editor (RN-28, „angepasst“) und für ein neues Muster über dem leeren Editor (RN-52) sowie
+     * „Name des Musters“ (RN-51 #name). Bei Schrift 2,0 auch 412 dp breit.
+     */
     @Test
     fun v3EditorSpeichern() = editorSpeichern("")
 
@@ -887,7 +900,10 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     private fun editorSpeichern(x: String) {
         val h = windowDp.second
         val w = if (x.isEmpty()) windowDp.first else WIDE_DP
-        snap("v3_editor_speichern$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(V3Editor.fresh, leaveAsk = true) }
+        snap("v3_editor_speichern$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(V3Editor.fresh, initial = EditorInitial(leaveAsk = true)) }
+        snap("v3_startpunkt$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(V3Editor.fresh, initial = EditorInitial(startSheet = true)) }
+        snap("v3_startpunkt_neu$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(EditorUiState.Choosing) }
+        snap("v3_editor_name$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(V3Editor.fresh, initial = EditorInitial(renameText = "Abends lang halten")) }
     }
 
     /**

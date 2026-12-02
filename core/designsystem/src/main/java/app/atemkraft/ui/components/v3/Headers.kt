@@ -3,6 +3,7 @@ package app.atemkraft.ui.components.v3
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +35,12 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
+ * Kennung der Laufschrift im Titel eines Kopfs (nur Prüfung, `UEBERDECKT`): Ihr Textknoten ist so lang wie der ganze
+ * Text, gezeichnet wird er nur im Rahmen seiner Hülle.
+ */
+const val MARQUEE_TITLE_TAG = "laufschrift-titel"
+
+/**
  * Kopfzeile einer Seite (Tafel `.rn-kopf`): 56 dp, links Zurück ([onBack], Name [backDescription],
  * etwa „Zurück zu Wissen“), Titel `titleLarge` in [AtemColors.Text] als Überschrift, rechts die
  * Icon-Aktionen ([action]: sonst höchstens eine; auf der Tafel eines Musters drei – ◉, ✎, Löschen, RN-31).
@@ -41,6 +50,10 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * `paneTitle` = Titel: TalkBack sagt den Seitenwechsel an (A11Y-07). Ein Titel, der sich auf der Seite ändert (der Name
  * im Editor folgt der Form), bekommt einen festen [paneTitle] („Muster-Editor“) – sonst sagte TalkBack bei jeder Änderung
  * eine neue Seite an.
+ *
+ * Mit [onTitleClick] ist der Titel selbst ein Knopf (Editor RN-27 `.ed-name`: Tipp benennt um): direkt hinter dem Namen
+ * ein kleiner Stift ✎ in [AtemColors.Text2], der stehen bleibt, während der Name die Restbreite bekommt; mindestens
+ * 48 dp hoch, Rolle Schaltfläche, Name [titleClickDescription] („Name: Langes Halten, umbenennen“), weiter Überschrift.
  */
 @Composable
 fun PageHeader(
@@ -50,6 +63,8 @@ fun PageHeader(
     backDescription: String = stringResource(R.string.v3_back),
     showTitle: Boolean = true,
     paneTitle: String = title,
+    onTitleClick: (() -> Unit)? = null,
+    titleClickDescription: String? = null,
     action: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val pane = paneTitle
@@ -70,6 +85,21 @@ fun PageHeader(
             .semantics { heading() }
         if (!showTitle) {
             Spacer(Modifier.weight(1f))
+        } else if (onTitleClick != null) {
+            val description = titleClickDescription ?: title
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = AtemDimens.MinTouchTarget)
+                    // Ohne runde Form: Sie schnitte die Laufschrift an (ZUGESCHNITTEN).
+                    .clickable(role = Role.Button, onClick = onTitleClick)
+                    .semantics(mergeDescendants = true) {
+                        heading()
+                        contentDescription = description
+                    }
+                    .padding(horizontal = AtemDimens.GapSmall),
+                contentAlignment = Alignment.CenterStart,
+            ) { TitleWithPencil(title, reduceMotion) }
         } else if (reduceMotion) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = titleModifier)
         } else {
@@ -80,10 +110,48 @@ fun PageHeader(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
-                modifier = titleModifier.basicMarquee(iterations = 1),
+                modifier = titleModifier.basicMarquee(iterations = 1).testTag(MARQUEE_TITLE_TAG),
             )
         }
         action?.invoke(this)
+    }
+}
+
+/**
+ * Name mit Stift dahinter ([PageHeader] mit `onTitleClick`): Der Stift steht immer, der Name bekommt höchstens die
+ * Restbreite (eigenes Layout statt `weight(fill = false)`, LAYOUT-03) und läuft als Laufschrift; bei „Bewegung
+ * reduzieren“ bricht er zwischen Wörtern um. Der Stift steht mittig auf der ersten Zeile.
+ */
+@Composable
+private fun TitleWithPencil(title: String, reduceMotion: Boolean) {
+    Layout(
+        content = {
+            if (reduceMotion) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text)
+            } else {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = AtemColors.Text,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier.basicMarquee(iterations = 1).testTag(MARQUEE_TITLE_TAG),
+                )
+            }
+            Icon(AtemIcons.Edit, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: der Titel sagt „umbenennen“
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val pencil = measurables[1].measure(loose)
+        val gap = AtemDimens.GapTiny.roundToPx()
+        val text = measurables[0].measure(loose.copy(maxWidth = (constraints.maxWidth - pencil.width - gap).coerceAtLeast(0)))
+        val height = maxOf(text.height, pencil.height)
+        val firstLine = if (reduceMotion) minOf(text.height, pencil.height * 2) else text.height
+        layout(minOf(constraints.maxWidth, text.width + gap + pencil.width), height) {
+            text.placeRelative(0, (height - text.height) / 2)
+            pencil.placeRelative(text.width + gap, ((firstLine - pencil.height) / 2).coerceAtLeast(0))
+        }
     }
 }
 

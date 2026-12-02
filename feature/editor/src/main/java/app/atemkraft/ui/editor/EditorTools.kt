@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -17,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -68,23 +72,43 @@ import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import kotlin.math.ceil
 import app.atemkraft.core.designsystem.R as DesignR
 
 /**
  * Infozeile (Tafel RN-27 `.ed-info`): Startpunkt („Resonanz“, „Box“ …) oder „angepasst“, Länge eines Atemzugs und
  * Atemzüge pro Minute, bei einem intensiven Muster die Warnmarke „intensiv“ dahinter. Ein Knoten in Worten, ohne
  * Live-Region (die Ansage trägt das Werkzeug, A11Y-04). Bricht nur an ihren Punkten um.
+ *
+ * Während der Vorschau ([preview] läuft) steht dort die Phase, in der der Punkt gerade ist, und wie lange noch
+ * („Halten voll · noch 3 s“, wie 2.11) – gesprochen nur die Phase, ohne Live-Region, damit nichts im Sekundentakt spricht.
+ * Die Zeile setzt sich je Phase und Sekunde neu, nicht je Bild.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun InfoLine(ready: EditorUiState.Ready) {
+internal fun InfoLine(ready: EditorUiState.Ready, preview: EditorPreview? = null) {
     val pattern = ready.edit.pattern
+    val running by remember(pattern, preview) {
+        derivedStateOf { preview?.takeIf { it.playing }?.let { p -> p.phaseIndexIn(pattern).takeIf { it in pattern.phases.indices } } }
+    }
+    val remaining by remember(pattern, preview) {
+        derivedStateOf { preview?.let { ceil(it.remainingMillisIn(pattern) / MILLIS_PER_SECOND).toInt().coerceAtLeast(1) } ?: 0 }
+    }
     val start = ready.edit.template?.let { templateName(it) } ?: stringResource(R.string.editor_modified)
     val total = pattern.totalSeconds
     val rateText = pattern.breathsPerMinuteText()
-    val shown = listOf(start, stringResource(R.string.editor_info_breath, total), stringResource(R.string.editor_info_rate, rateText)).joinToString(DOT_SEPARATOR)
-    val rate = if (rateText == "1") stringResource(R.string.editor_rate_one) else stringResource(R.string.editor_rate_spoken, rateText)
-    val spokenLine = stringResource(R.string.editor_info_spoken, start, pluralStringResource(R.plurals.editor_seconds_spoken, total, total), rate)
+    val phase = running
+    val shown: String
+    val spokenLine: String
+    if (phase != null) {
+        val label = pattern.labelAt(phase)
+        shown = label + DOT_SEPARATOR + stringResource(R.string.editor_info_remaining, remaining)
+        spokenLine = label
+    } else {
+        shown = listOf(start, stringResource(R.string.editor_info_breath, total), stringResource(R.string.editor_info_rate, rateText)).joinToString(DOT_SEPARATOR)
+        val rate = if (rateText == "1") stringResource(R.string.editor_rate_one) else stringResource(R.string.editor_rate_spoken, rateText)
+        spokenLine = stringResource(R.string.editor_info_spoken, start, pluralStringResource(R.plurals.editor_seconds_spoken, total, total), rate)
+    }
     val spoken = if (pattern.isIntense) stringResource(R.string.editor_intense_spoken, spokenLine) else spokenLine
     FlowRow(
         modifier = Modifier
@@ -440,8 +464,28 @@ internal fun EditorStartBar(ready: EditorUiState.Ready, actions: EditorActions) 
     }
 }
 
+/**
+ * Leere Infozeile eines neuen Musters, solange das Blatt „Startpunkt“ offen ist (RN-52): „noch kein Ablauf“; darunter
+ * eine leere Kurvenkarte in der Höhe der Kurve.
+ */
+@Composable
+internal fun ColumnScope.EmptyCurvePart() {
+    Text(
+        stringResource(R.string.editor_no_sequence),
+        style = MaterialTheme.typography.bodyMedium,
+        color = AtemColors.Text2,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, top = AtemDimens.GapSmall, bottom = AtemDimens.ListGap),
+    )
+    val metrics = rememberEditorCurveMetrics()
+    val height = with(LocalDensity.current) { metrics.preferredHeight.toDp() }
+    Box(Modifier.fillMaxWidth().height(height).background(AtemColors.Surface1))
+}
+
 /** Drei Knöpfe „+ Ein“, „+ Halten“, „+ Aus“ in einer Reihe. */
 private const val ADD_BUTTONS = 3
 
 private const val SECONDS_PER_MINUTE = 60
+private const val MILLIS_PER_SECOND = 1000f
 private const val HALF_MINUTE = 30

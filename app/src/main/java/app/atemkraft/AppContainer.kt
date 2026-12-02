@@ -36,6 +36,7 @@ import app.atemkraft.playback.engine.adapter.EngineRuntime
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.PlayerSoundPreview
@@ -325,8 +326,11 @@ class AppContainer(context: Context) {
      * [appScope] (Zurück direkt nach einem Zug verliert nichts, wie 2.11).
      */
     fun editorViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
-        initializer { EditorViewModel(savedPatternsRepository, settingsRepository, appScope, createSavedStateHandle()) }
+        initializer { EditorViewModel(savedPatternsRepository, settingsRepository, appScope, createSavedStateHandle(), reopened = editorDrafts::takeReopened) }
     }
+
+    /** „Speichern“ in der Nachfrage der Vorschau v3 zu einem verwaisten Entwurf (F-01). */
+    val editorDraftSaver: EditorDraftSaver by lazy { EditorDraftSaver(savedPatternsRepository, settingsRepository, appScope) }
 
     /** Für die Vorhör-Spieler der Vorschau v3, die erst mit ihrem ViewModel entstehen. */
     private val appContext: Context = context.applicationContext

@@ -1,6 +1,6 @@
 # Spezifikation: Meins, Logbuch und Muster des Tages (v3, Scheibe 5)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle), P2 (Meins, Logbuch, Eintrag, Muster des Tages) und P3 (Editor-Einstiege, [v3-editor.md](v3-editor.md)). Startpunkt und Umbenennen im Editor folgen mit P4. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-uebungen.md](v3-uebungen.md) und [v3-tafel.md](v3-tafel.md) auf. Grundlage: Tafeln RN-6, RN-29, RN-30, RN-44, RN-57, RN-26, RN-42 lf1–lf3 und lf6, RN-40 (quer), [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md) (Prototyp-Daten), Abdeckung Nr. 34–36, 38, 109, 111, 123–128, 130, 133–136, 170, 198, 199, Entscheidungen 2026-12-01 (F-03 ◉ zweistufig, Serie ab Werk aus, Figur nur wo geatmet wird).
+Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle), P2 (Meins, Logbuch, Eintrag, Muster des Tages) P3 (Editor-Einstiege, [v3-editor.md](v3-editor.md)) und P4 („Neues Muster“ beginnt mit dem Startpunkt RN-52; Nachfrage zu verwaisten Entwürfen). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-uebungen.md](v3-uebungen.md) und [v3-tafel.md](v3-tafel.md) auf. Grundlage: Tafeln RN-6, RN-29, RN-30, RN-44, RN-57, RN-26, RN-42 lf1–lf3 und lf6, RN-40 (quer), [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md) (Prototyp-Daten), Abdeckung Nr. 34–36, 38, 109, 111, 123–128, 130, 133–136, 170, 198, 199, Entscheidungen 2026-12-01 (F-03 ◉ zweistufig, Serie ab Werk aus, Figur nur wo geatmet wird).
 
 ## Bau
 
@@ -60,7 +60,7 @@ Kopf „Eintrag“ (`paneTitle`), darunter „Heute, 21:41 · 15 min“ und der 
 | Meins › Pille, Zeile | Tafel (`TafelBack.MINE`) | Meins |
 | Meins/Eintrag › Stille | `StilleRoute(back = MINE \| LOG)` | Meins bzw. Logbuch |
 | Meins / Alle Übungen › Muster des Tages | Blatt über der Seite | die Seite |
-| ✎, „+ Neues Muster“, „Selbst gestalten ›“ | Editor (`EditorRoute`, [v3-editor.md](v3-editor.md)); „Neues Muster“ beginnt bis P4 mit 4·6 statt mit dem Startpunkt (RN-52) | Meins bzw. Alle Übungen |
+| ✎, „+ Neues Muster“, „Selbst gestalten ›“ | Editor (`EditorRoute`, [v3-editor.md](v3-editor.md)); „+ Neues Muster“ zeigt erst das Blatt „Startpunkt“ über einem leeren Editor (RN-52, `start = true`): Schließen führt zurück nach Meins, ohne etwas anzulegen | Meins bzw. Alle Übungen |
 | „Als Datei sichern ›“, „Vorher als Datei sichern ›“ | Platzhalter `BACKUP` (bis Scheibe 6) | Meins bzw. Logbuch |
 
 ## Speichern
@@ -86,4 +86,4 @@ Kein neuer Schlüssel, keine Schema-Änderung (SECURITY.md und PRIVACY.md unver�
 
 ## Offen
 
-Muster-Editor P4: „Neues Muster“ öffnet dann erst den Startpunkt (RN-52). Sicherung v3 und „Logbuch leeren“ in den Einstellungen: Scheibe 6. Geräte-Check am A54: TalkBack-Reihenfolge von Meins und Logbuch, Ansagen „Eintrag gelöscht“ und „Logbuch geleert“, Blatt „Muster des Tages“ bei Schrift 2,0 und quer.
+Sicherung v3 und „Logbuch leeren“ in den Einstellungen: Scheibe 6. Geräte-Check am A54: TalkBack-Reihenfolge von Meins und Logbuch, Ansagen „Eintrag gelöscht“ und „Logbuch geleert“, Blatt „Muster des Tages“ bei Schrift 2,0 und quer.

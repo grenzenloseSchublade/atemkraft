@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import app.atemkraft.ui.components.v3.MARQUEE_TITLE_TAG
 
 /**
  * LAYOUT-03, Leitplanke 3: Liegt eine Grafik über Text? Fehlerbild SA-01 (2026-12-01): Die Figur
@@ -17,7 +18,8 @@ import androidx.compose.ui.semantics.getOrNull
  * Geprüft wird jede Grafik mit Rolle `Image` (Figuren, benannte Icons) in ihrer gezeichneten Größe –
  * Lage und Größe des Knotens ohne den Zuschnitt durch die Eltern, nur auf den Ausschnitt einer
  * Scroll-Fläche begrenzt – gegen jeden Text desselben Fensters außerhalb der Grafik (sichtbarer
- * Ausschnitt). Eine Überlappung bis [TOLERANCE_DP] zählt nicht (Kantenglättung). Befund `UEBERDECKT`.
+ * Ausschnitt). Eine Laufschrift zählt nur im Rahmen ihrer Hülle (`drawnBounds`). Eine Überlappung bis [TOLERANCE_DP]
+ * zählt nicht (Kantenglättung). Befund `UEBERDECKT`.
  */
 internal object CoverFindings {
     private const val TOLERANCE_DP = 1f
@@ -37,7 +39,7 @@ internal object CoverFindings {
                 .deflate(inset)
             if (drawn.isEmpty) return@flatMap emptyList()
             val inside = generateSequence(listOf(image)) { level -> level.flatMap { it.children }.takeIf { it.isNotEmpty() } }.flatten().map { it.id }.toSet()
-            texts.filter { it.id !in inside && it.boundsInRoot.overlaps(drawn) }.map { text ->
+            texts.filter { it.id !in inside && it.drawnBounds().overlaps(drawn) }.map { text ->
                 val name = image.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "Grafik"
                 val words = text.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ").orEmpty().take(TEXT_PREVIEW)
                 "UEBERDECKT\t$screen\t„$name“ liegt über „$words“"
@@ -46,4 +48,14 @@ internal object CoverFindings {
     }
 
     private const val TEXT_PREVIEW = 60
+
+    /**
+     * Wo ein Text zu sehen ist: Eine Laufschrift (`MARQUEE_TITLE_TAG`, Titel im Kopf v3) ist so lang wie ihr Text, gezeichnet
+     * wird sie nur im Rahmen ihrer Hülle – dort, nicht in ihrer vollen Länge, kann sie unter einer Grafik liegen.
+     */
+    private fun SemanticsNode.drawnBounds(): Rect {
+        val bounds = boundsInRoot
+        if (config.getOrNull(SemanticsProperties.TestTag) != MARQUEE_TITLE_TAG) return bounds
+        return parent?.boundsInRoot?.let { bounds.intersect(it) } ?: bounds
+    }
 }

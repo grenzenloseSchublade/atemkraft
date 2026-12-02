@@ -4,20 +4,24 @@ import androidx.compose.runtime.Composable
 import app.atemkraft.data.PatternEdit
 import app.atemkraft.data.PatternNames
 import app.atemkraft.domain.FreePattern
+import app.atemkraft.domain.FreePatternTemplates
 import app.atemkraft.domain.FreePhase
 import app.atemkraft.domain.FreePhaseType
+import app.atemkraft.ui.SilentPreviewSound
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.editor.EditorActions
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.editor.EditorInitial
+import app.atemkraft.ui.editor.EditorPreviewInputs
 import app.atemkraft.ui.editor.EditorScreen
 import app.atemkraft.ui.editor.EditorUiState
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 
 /**
- * Szenen der Scheibe 5, Paket P3 (Muster-Editor RN-27, Dialog RN-51 #speichern) für die Gates des [ScreenshotHarness], mit
- * den Prototyp-Daten der Tafeln: ein neues Muster 4 · 12 · 8 („Langes Halten“, intensiv, Halten voll gewählt) und
- * Abendwelle 4 · 8 beim Bearbeiten (gespeichert, 10 min, Ausatmen gewählt). Kein Referenzbild.
+ * Szenen der Scheibe 5, Pakete P3 und P4 (Muster-Editor RN-27, Startpunkt RN-28/RN-52, Dialoge RN-51) für die Gates des
+ * [ScreenshotHarness], mit den Prototyp-Daten der Tafeln: ein neues Muster 4 · 12 · 8 („Langes Halten“, intensiv, Halten
+ * voll gewählt), Abendwelle 4 · 8 beim Bearbeiten (gespeichert, 10 min, Ausatmen gewählt), nach dem Startpunkt 4-7-8 mit
+ * „Rückgängig“ und zwölf Phasen an der Grenze. Kein Referenzbild.
  */
 internal object V3Editor {
     private val hold = FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.HOLD, 12), FreePhase(FreePhaseType.OUT, 8)))
@@ -39,7 +43,15 @@ internal object V3Editor {
         askFirst = false,
     )
 
-    /** Zwölf Phasen: „+ Ein“ usw. gesperrt, die Kurve am engsten. */
+    /** RN-51 #rueckgaengig: aus 4 · 12 · 8 wird der Startpunkt 4-7-8, „Rückgängig“ holt den Ablauf davor. */
+    val undo = EditorUiState.Ready(
+        PatternEdit.new(PatternNames::formName, hold).applyTemplate(FreePatternTemplates.all.first { it.label == "4-7-8" }),
+        silenceDefault = 0,
+        silenceChoice = null,
+        askFirst = false,
+    )
+
+    /** Zwölf Phasen (RN-51 #grenze): „+ Ein“ usw. gesperrt, die Grenze als Satz, die Kurve am engsten. */
     val full = EditorUiState.Ready(PatternEdit.new(PatternNames::formName, crowded).select(5), silenceDefault = 10, silenceChoice = null, askFirst = false)
 
     val actions = EditorActions(
@@ -57,12 +69,20 @@ internal object V3Editor {
         onFlush = {},
         onStart = {},
         onLore = {},
+        onPickStart = {},
+        onTemplate = {},
+        onUndoTemplate = {},
+        onRename = {},
     )
 }
 
-/** Editor aus Meins bzw. von der Tafel ([plate]); mit [minimized] die Mini-Leiste, mit [leaveAsk] „Muster speichern?“ darüber. */
+/**
+ * Editor aus Meins bzw. von der Tafel ([plate]); mit [minimized] die Mini-Leiste; [initial] öffnet „Muster speichern?“,
+ * das Blatt „Startpunkt“ oder „Name des Musters“ darüber bzw. hält die Vorschau an einer Stelle fest. Der Ton der
+ * Vorschau ist stumm ([SilentPreviewSound]).
+ */
 @Composable
-internal fun V3EditorScene(state: EditorUiState, plate: Boolean = false, minimized: Boolean = false, leaveAsk: Boolean = false) {
+internal fun V3EditorScene(state: EditorUiState, plate: Boolean = false, minimized: Boolean = false, initial: EditorInitial = EditorInitial()) {
     AtemraumTheme {
         EditorScreen(
             state = state,
@@ -70,7 +90,8 @@ internal fun V3EditorScene(state: EditorUiState, plate: Boolean = false, minimiz
             back = if (plate) EditorBack.PLATE else EditorBack.MINE,
             plateName = "Abendwelle",
             miniBar = { if (minimized) MiniFlowBar(V3Raum.breathing, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
-            initial = EditorInitial(leaveAsk = leaveAsk),
+            initial = initial,
+            previewInputs = EditorPreviewInputs(soundOutput = { SilentPreviewSound }),
         )
     }
 }

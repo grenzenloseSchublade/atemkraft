@@ -46,7 +46,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.atemkraft.R
-import app.atemkraft.data.PatternBackup
+import app.atemkraft.data.PatternEdit
 import app.atemkraft.ui.components.AppIconButton
 import app.atemkraft.ui.components.AppTextButton
 import app.atemkraft.ui.components.MarqueeText
@@ -253,16 +253,5 @@ internal fun LeaveDialog(onSave: () -> Unit, onDiscard: () -> Unit, onDismiss: (
     )
 }
 
-/**
- * Nimmt nur, was auch der Import als Namen annimmt ([PatternBackup.cleanName]): Leerraum wird zum
- * Leerzeichen, verborgene oder trennende Zeichen (auch die Hälften von Emoji außerhalb der
- * Grundebene) fallen weg, statt erst beim Speichern still zu Leerzeichen zu werden.
- */
-internal fun nameInput(raw: String): String = buildString {
-    raw.forEach { char ->
-        when {
-            char.isWhitespace() -> append(' ')
-            PatternBackup.cleanName(char.toString()).isNotEmpty() -> append(char)
-        }
-    }
-}
+/** Eingabe im Namensfeld: dieselbe Regel wie der Editor v3 ([PatternEdit.nameInput]). */
+internal fun nameInput(raw: String): String = PatternEdit.nameInput(raw)

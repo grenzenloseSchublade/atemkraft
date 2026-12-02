@@ -65,8 +65,12 @@ import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.ablauf.flowStatusLine
 import app.atemkraft.ui.atemlehre.YogaLehreScreen
 import app.atemkraft.ui.components.inertWhen
+import app.atemkraft.ui.editor.EditorBack
+import app.atemkraft.ui.editor.EditorDraftSaver
+import app.atemkraft.ui.editor.EditorPreviewInputs
 import app.atemkraft.ui.editor.EditorScreen
 import app.atemkraft.ui.editor.EditorViewModel
+import app.atemkraft.ui.editor.LeaveDialog
 import app.atemkraft.ui.editor.editorBackOf
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
@@ -125,7 +129,8 @@ import app.atemkraft.feature.raum.R as RaumR
  * [meinsFactory], [logbuchFactory], [dailyFactory] und [editorFactory] bauen die ViewModels von „Stille einrichten“,
  * „Alle Übungen“, der Tafel, Meins, dem Logbuch, dem Blatt „Muster des Tages“ und dem Muster-Editor (Tests geben ihre
  * eigenen). Ein Editor meldet seine Sitzung bei [editorDrafts] an (F-01): Endet die Activity oder führt „Zurück in den
- * Raum“ über einen ungespeicherten Entwurf hinweg, geht er nicht still verloren, sondern wartet auf die Nachfrage.
+ * Raum“ über einen ungespeicherten Entwurf hinweg, geht er nicht still verloren, sondern wartet auf die Nachfrage – sie
+ * kommt im nächsten Bild über jeder Seite („Muster speichern?“, [DraftQuestion]; Speichern über [draftSaver]).
  *
  * „Muster des Tages“ (RN-26) ist ein Blatt der Schale über Meins oder „Alle Übungen“ (`dailyFrom`, übersteht Drehen),
  * keine Route: Schließen führt dorthin zurück, nie in den Raum; über dem Vollbild steht es nicht.
@@ -151,6 +156,7 @@ internal fun AtemraumApp(
     dailyFactory: ViewModelProvider.Factory = v3Container().dailyViewModelFactory(),
     editorFactory: ViewModelProvider.Factory = v3Container().editorViewModelFactory(),
     editorDrafts: EditorDrafts = v3Container().editorDrafts,
+    draftSaver: EditorDraftSaver = v3Container().editorDraftSaver,
 ) {
     val raum by raumViewModel.state.collectAsStateWithLifecycle()
     val flow by ablaufViewModel.state.collectAsStateWithLifecycle()
@@ -461,6 +467,7 @@ internal fun AtemraumApp(
                     val editor: EditorViewModel = viewModel(factory = editorFactory)
                     val editorState by editor.state.collectAsStateWithLifecycle()
                     val session by editor.session.collectAsStateWithLifecycle()
+                    val cueSettings by editor.cueSettings.collectAsStateWithLifecycle()
                     // Der Entwurf ist angemeldet, sobald er steht (F-01); bewusstes Verlassen meldet ihn ab (editorActions).
                     LaunchedEffect(session) { session?.let { editorDrafts.track(entry.id, it) } }
                     EditorScreen(
@@ -469,6 +476,8 @@ internal fun AtemraumApp(
                         back = editorBackOf(route.back),
                         plateName = route.title,
                         miniBar = miniBar,
+                        // Die Vorschau schweigt neben einem laufenden Ablauf und hält unter dem Vollbild an.
+                        previewInputs = EditorPreviewInputs(cueSettings, otherAudioActive = live, covered = overlayOpen),
                     )
                 }
                 composable<PlatzhalterRoute> { entry ->
@@ -499,6 +508,16 @@ internal fun AtemraumApp(
             }
             // Beginnen fragt hier, über jeder Seite: Sicherheitsfrage und Nachfrage (RN-17 #dialog, RN-22 #konflikt).
             RaumQuestions(raum, raumActions)
+            // Ein Entwurf einer beendeten Activity (oder hinter „Zurück in den Raum“) fragt nach, einer nach dem anderen (F-01).
+            if (!overlayOpen) {
+                DraftQuestion(editorDrafts, draftSaver) {
+                    editorDrafts.reopen()
+                    moreOnReturn = false
+                    // Die Nachfrage steht nach einem Neustart und nach „Zurück in den Raum“ im Raum: dorthin führt Zurück.
+                    navController.popBackStack(RaumRoute, inclusive = false)
+                    navController.openEditor(EditorRoute(back = EditorBack.ROOM.name, restoreDraft = true))
+                }
+            }
             if (moreOpen && !overlayOpen) {
                 MehrSheet(
                     onDismiss = { moreOpen = false },
@@ -597,6 +616,25 @@ private fun DailyLayer(
     DailySheet(
         state = dailyState,
         actions = remember(daily, fromList) { dailyActions(daily, { start(it) }, nav, fromList = fromList) { close() } },
+    )
+}
+
+/**
+ * Nachfrage zu verwaisten Entwürfen (F-01, 2.12; Tafel RN-51 #speichern): Endete die Activity mit einem ungespeicherten
+ * Entwurf (Shortcut, Erinnerung) oder führte „Zurück in den Raum“ über ihn hinweg, fragt die Schale mit dem Dialog des
+ * Editors, einen nach dem anderen. „Speichern“ legt ihn an ([EditorDraftSaver]; scheitert es, wartet er wieder),
+ * „Verwerfen“ lässt ihn fallen, „Weiter bearbeiten“ (auch Wegtippen und Zurück) öffnet ihn wieder im Editor ([onContinue]).
+ * Nur im Speicher: Ein beendeter Prozess nimmt die Entwürfe mit.
+ */
+@Composable
+private fun DraftQuestion(drafts: EditorDrafts, saver: EditorDraftSaver, onContinue: () -> Unit) {
+    val orphans by drafts.orphans.collectAsStateWithLifecycle()
+    val first = orphans.firstOrNull() ?: return
+    LeaveDialog(
+        name = first.draft().name,
+        onSave = { drafts.resolve()?.let { saver.save(it, onFailed = drafts::keep) } },
+        onContinue = onContinue,
+        onDiscard = { drafts.resolve() },
     )
 }
 

@@ -5,6 +5,7 @@
     <string name="editor_pane">Muster-Editor</string>
     <string name="editor_back_mine">Zurück zu Meins</string>
     <string name="editor_back_list">Zurück zu Alle Übungen</string>
+    <string name="editor_back_room">Zurück in den Raum</string>
     <string name="editor_back_plate">Zurück zur Tafel von %1$s</string>
     <string name="editor_back_ask">Zurück. Fragt, ob du das Muster speichern willst</string>
     <string name="editor_saved">gespeichert</string>
@@ -101,4 +102,47 @@
     <string name="editor_leave_continue">Weiter bearbeiten</string>
     <string name="editor_leave_discard">Verwerfen</string>
     <string name="editor_leave_discard_spoken">Verwerfen: Muster %1$s nicht speichern</string>
+    <!-- Kopf (RN-27): Name als Knopf zum Umbenennen, Startpunkt ▦. -->
+    <string name="editor_name_spoken">Name: %1$s, umbenennen</string>
+    <string name="editor_start_button">Startpunkt wählen</string>
+    <string name="editor_new_title">Neues Muster</string>
+    <string name="editor_no_sequence">noch kein Ablauf</string>
+
+    <!-- Startpunkt (RN-28 aus dem Editor, RN-52 für ein neues Muster). -->
+    <string name="editor_start_title">Startpunkt</string>
+    <string name="editor_start_intro">Womit fängst du an? Die Wahl ersetzt den Ablauf; „Rückgängig“ im Editor holt ihn zurück. Danach formst du ihn an der Kurve.</string>
+    <string name="editor_start_intro_new">Womit fängst du an? Danach formst du den Ablauf an der Kurve und gibst ihm einen Namen, wenn du magst.</string>
+    <string name="editor_start_now">Derzeit: %1$s</string>
+    <string name="editor_start_now_none">noch nichts gewählt</string>
+    <string name="editor_start_now_modified">passt zu keinem Startpunkt</string>
+    <string name="editor_start_row_spoken">Startpunkt %1$s: %2$s, %3$s je Atemzug</string>
+    <string name="editor_start_desc_resonance">4\u00A0s ein\u00A0· 6\u00A0s aus</string>
+    <string name="editor_start_desc_box">je 4\u00A0s: ein, halten, aus, halten</string>
+    <string name="editor_start_desc_478">4\u00A0s ein\u00A0· 7\u00A0s halten\u00A0· 8\u00A0s aus</string>
+    <string name="editor_start_desc_sigh">3\u00A0s ein, 1\u00A0s nachatmen, 6\u00A0s aus</string>
+    <string name="editor_start_desc_viloma">in 3 Stufen ein, 6\u00A0s aus</string>
+    <string name="editor_start_desc_switch">erst 3\u00A0·\u00A03, dann 4\u00A0·\u00A02\u00A0·\u00A08\u00A0s</string>
+
+    <!-- Rückmeldungen als Zeile im Editor (RN-51 #rueckgaengig, #grenze): kein Toast, keine Snackbar. -->
+    <string name="editor_undo_line">Startpunkt „%1$s“ übernommen.</string>
+    <string name="editor_undo">Rückgängig</string>
+    <string name="editor_undo_spoken">Rückgängig: voriger Ablauf</string>
+    <string name="editor_limit" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen. Entferne eine, um eine neue einzufügen.</string>
+
+    <!-- Umbenennen (RN-51 #name). -->
+    <string name="editor_rename_title">Name des Musters</string>
+    <string name="editor_rename_label">Name</string>
+    <string name="editor_rename_field_spoken" tools:ignore="PluralsCandidate">Name, höchstens %1$d Zeichen</string>
+    <string name="editor_rename_count" tools:ignore="PluralsCandidate">%1$d von %2$d Zeichen</string>
+    <string name="editor_rename_hint">Ohne eigenen Namen heißt es nach seiner Form, etwa „%1$s“.</string>
+    <string name="editor_rename_cancel">Abbrechen</string>
+    <string name="editor_rename_done">Fertig</string>
+
+    <!-- Vorschau (RN-27 .ed-vorschau): abspielen, anhalten, Ton. -->
+    <string name="editor_preview">Vorschau</string>
+    <string name="editor_preview_play">Vorschau abspielen</string>
+    <string name="editor_preview_pause">Vorschau anhalten</string>
+    <string name="editor_preview_sound">Ton der Vorschau</string>
+    <string name="editor_preview_sound_off">Ton der Vorschau, gesperrt: Der Klang ist in den Einstellungen aus</string>
+    <string name="editor_info_remaining" tools:ignore="PluralsCandidate">noch %1$d\u00A0s</string>
 </resources>

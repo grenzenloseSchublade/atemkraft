@@ -239,7 +239,8 @@ internal fun meinsActions(
         onFirst = tafel,
         onExercise = tafel,
         onStillness = { if (entry.resumed()) onStillness(PlaceholderBack.MINE) },
-        onNewPattern = { if (entry.resumed()) nav.openEditor(EditorRoute(back = EditorBack.MINE.name)) },
+        // „+ Neues Muster“ (RN-52): erst der Startpunkt über einem leeren Editor; Schließen legt nichts an.
+        onNewPattern = { if (entry.resumed()) nav.openEditor(EditorRoute(back = EditorBack.MINE.name, start = true)) },
         onEditPattern = { id, name ->
             val pattern = ExerciseIds.savedIdOf(id)
             if (pattern != null && entry.resumed()) nav.openEditor(EditorRoute(patternId = pattern, back = EditorBack.MINE.name, title = name))
@@ -360,6 +361,10 @@ internal fun editorActions(
         onFlush = vm::flush,
         onStart = { if (entry.resumed()) vm.start { exercise, overrides -> raum.startExercise(exercise, overrides) } },
         onLore = { id -> if (entry.resumed()) nav.navigate(LehreUebergangRoute(focus = id)) },
+        onPickStart = vm::pickStart,
+        onTemplate = vm::applyTemplate,
+        onUndoTemplate = vm::undoTemplate,
+        onRename = vm::rename,
     )
 }
 
@@ -374,13 +379,18 @@ internal fun NavHostController.openEditor(route: EditorRoute) {
 /**
  * Nach „Speichern“ im Dialog (RN-51): Der Editor geht, die Tafel des neuen Musters [exerciseId] kommt an seine Stelle –
  * kam er von einer Tafel (Muster des Tages), ersetzt die neue jene und übernimmt ihren Zurück-Weg (keine Tafel-Ketten);
- * sonst führt Zurück dorthin, woher der Editor kam ([back]: Meins oder „Alle Übungen“).
+ * sonst führt Zurück dorthin, woher der Editor kam ([back]: Meins, „Alle Übungen“ oder der Raum).
  */
 internal fun NavHostController.replaceEditorByTafel(exerciseId: String, name: String, back: EditorBack) {
     if (hasTafel()) {
         openTafel(exerciseId, TafelBack.MINE.name, name)
     } else {
-        navigate(TafelRoute(exerciseId, (if (back == EditorBack.LIST) TafelBack.LIST else TafelBack.MINE).name, name)) {
+        val tafelBack = when (back) {
+            EditorBack.LIST -> TafelBack.LIST
+            EditorBack.ROOM -> TafelBack.ROOM
+            else -> TafelBack.MINE
+        }
+        navigate(TafelRoute(exerciseId, tafelBack.name, name)) {
             popUpTo<EditorRoute> { inclusive = true }
         }
     }

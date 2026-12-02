@@ -3,6 +3,7 @@ package app.atemkraft.ui.editor
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.atemkraft.data.CueSettings
 import app.atemkraft.data.DraftHandle
 import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.PatternEdit
@@ -16,6 +17,7 @@ import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.FreePattern
 import app.atemkraft.domain.FreePhaseType
+import app.atemkraft.domain.FreeTemplate
 import app.atemkraft.playback.engine.SessionPlanFactory
 import app.atemkraft.ui.theme.v3.AtemMotion
 import kotlinx.coroutines.CancellationException
@@ -44,15 +46,19 @@ import kotlinx.coroutines.withContext
 
 /**
  * Woher der Editor kam und wie Zurück heißt (Name in `EditorRoute.back`; unbekannt = Meins, CODE-05): Meins („Neues
- * Muster“, ✎, „Selbst gestalten ›“ über Meins), „Alle Übungen“ („Selbst gestalten ›“ über der Liste) oder eine Tafel
- * (✎ der Muster-Tafel, „Als eigenes Muster anpassen ›“ der Tafel des Tagesmusters).
+ * Muster“, ✎, „Selbst gestalten ›“ über Meins), „Alle Übungen“ („Selbst gestalten ›“ über der Liste), eine Tafel
+ * (✎ der Muster-Tafel, „Als eigenes Muster anpassen ›“ der Tafel des Tagesmusters) oder der Raum („Weiter bearbeiten“ in
+ * der Nachfrage zu einem verwaisten Entwurf, F-01).
  */
-enum class EditorBack { MINE, LIST, PLATE }
+enum class EditorBack { MINE, LIST, PLATE, ROOM }
 
 /** [EditorBack] aus seinem Namen; unbekannt oder leer: Meins (CODE-05). */
 fun editorBackOf(name: String?): EditorBack = EditorBack.entries.firstOrNull { it.name == name } ?: EditorBack.MINE
 
-/** Zustand des Editors: lädt (Name schon bekannt, SA-28), steht oder fehlt (gelöschtes Muster: zurück, CODE-05). */
+/**
+ * Zustand des Editors: lädt (Name schon bekannt, SA-28), wartet auf den Startpunkt eines neuen Musters (RN-52), steht oder
+ * fehlt (gelöschtes Muster, verlorener Entwurf: zurück, CODE-05).
+ */
 sealed interface EditorUiState {
     /** Ein gespeichertes Muster wird gelesen: Kopf mit Zurück und [title] als Name. */
     data class Loading(val title: String?) : EditorUiState
@@ -78,6 +84,12 @@ sealed interface EditorUiState {
         /** Ist ein Entwurf (noch nicht in „Meins“ und nicht gerade beim Anlegen)? Dann steht die Diskette im Kopf. */
         val draft: Boolean get() = edit.savedId == null && !edit.savePending
     }
+
+    /**
+     * Neues Muster aus Meins (RN-52): Hinter dem Blatt „Startpunkt“ liegt ein leerer Editor, nichts ist gewählt und nichts
+     * angelegt. Die Wahl ([EditorViewModel.pickStart]) macht daraus einen Entwurf; Schließen führt zurück.
+     */
+    data object Choosing : EditorUiState
 
     /** Das Muster gibt es nicht (mehr): Die Seite geht zurück. */
     data object Missing : EditorUiState
@@ -107,11 +119,13 @@ class EditorSession internal constructor(initial: PatternEdit, draftSilence: Int
  * ViewModel des Muster-Editors (RN-27, adr-nachtrag §3 `EditorViewModel`) mit dem Verhalten von 2.11
  * (`PatternEditorDestination`, MUSTER-14, DECISIONS 2026-11-07):
  *
- * Startwerte aus der Route ([saved]): ohne Muster ein neues (4·6, 5 min); mit `daily` (Folge in Textform) das Muster des
- * Tages als freie Folge; mit `patternId` das gespeicherte Muster ([SavedPatternsRepository.loadForEdit], samt der Dauer,
- * die seine Tafel zeigt) – fehlt es, ist der Zustand [EditorUiState.Missing]. Der Vorschlagsname folgt der Form
- * ([PatternNames.formName], nie Ziffern). Der Stand übersteht Drehen und Prozesstod im [saved] (Listenformat von 2.11,
- * [PatternEdit.toSaveList]); [restored] ist ein Entwurf einer beendeten Activity zum Weiterbearbeiten.
+ * Startwerte aus der Route ([saved]): ohne Muster ein neues (4·6, 5 min); mit `start` erst das Blatt „Startpunkt“ über
+ * einem leeren Editor ([EditorUiState.Choosing], RN-52; die Wahl gibt die Folge); mit `daily` (Folge in Textform) das
+ * Muster des Tages als freie Folge; mit `patternId` das gespeicherte Muster ([SavedPatternsRepository.loadForEdit], samt
+ * der Dauer, die seine Tafel zeigt) – fehlt es, ist der Zustand [EditorUiState.Missing]. Mit `restoreDraft` holt
+ * [reopened] den Entwurf einer beendeten Activity zum Weiterbearbeiten (F-01, `EditorDrafts.takeReopened`); wartet keiner
+ * (mehr), ist es Missing. Der Vorschlagsname folgt der Form ([PatternNames.formName], nie Ziffern). Der Stand übersteht
+ * Drehen und Prozesstod im [saved] (Listenformat von 2.11, [PatternEdit.toSaveList]).
  *
  * Speichern: Ein **Entwurf** legt das Muster nur auf Wunsch an ([save], Diskette oder „Speichern“ im Dialog; ein
  * Doppeltipp legt eins an, [PatternEdit.savePending]); danach ist er im selben Editor ein bestehendes Muster. Ein
@@ -129,12 +143,12 @@ class EditorViewModel(
     private val settings: SettingsRepository,
     private val appScope: CoroutineScope,
     private val saved: SavedStateHandle,
-    restored: EditorSession? = null,
+    reopened: () -> DraftHandle? = { null },
 ) : ViewModel() {
 
     private val patternId: Long? = saved.get<Long>(PATTERN_KEY)?.takeIf { it > 0L }
     private val title: String? = saved.get<String>(TITLE_KEY)
-    private val missing = MutableStateFlow(false)
+    private val mode = MutableStateFlow(Mode.EDIT)
     private val sessionState = MutableStateFlow<EditorSession?>(null)
 
     /** Eigene Wahl „Danach Stille“ eines bestehenden Musters seit dem Öffnen (sie wartet nicht auf den DataStore). */
@@ -152,16 +166,21 @@ class EditorViewModel(
                 saved.get<Int>(SILENCE_KEY),
             )
 
-            restored != null -> sessionState.value = restored
+            saved.get<Boolean>(RESTORE_KEY) == true -> {
+                val draft = reopened() as? EditorSession
+                if (draft != null) sessionState.value = draft else mode.value = Mode.MISSING
+            }
 
             patternId != null -> viewModelScope.launch {
                 val found = patterns.loadForEdit(patternId)
                 if (found == null) {
-                    missing.value = true
+                    mode.value = Mode.MISSING
                 } else {
                     sessionState.value = EditorSession(PatternEdit.forEdit(PatternNames::formName, found.id, found.pattern, found.minutes, found.exercise.name))
                 }
             }
+
+            saved.get<Boolean>(START_KEY) == true -> mode.value = Mode.CHOOSING
 
             else -> {
                 val start = FreePattern.parse(saved.get<String>(DAILY_KEY))
@@ -212,18 +231,25 @@ class EditorViewModel(
         silenceDefault,
         silenceChoice,
         settings.safetySettings,
-        missing,
-    ) { edit, default, choice, safety: SafetySettings, gone ->
+        mode,
+    ) { edit, default, choice, safety: SafetySettings, now ->
         when {
-            gone -> EditorUiState.Missing
+            now == Mode.MISSING -> EditorUiState.Missing
+            edit == null && now == Mode.CHOOSING -> EditorUiState.Choosing
             edit == null -> EditorUiState.Loading(title)
             else -> EditorUiState.Ready(edit, default, choice, askFirst = safety.requiresConfirm(edit.exercise()))
         }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, if (patternId != null && sessionState.value == null) EditorUiState.Loading(title) else readyWithoutSettings())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, firstState())
+
+    /** Klang-Einstellungen der App für den Ton der Vorschau (Modus, Lautstärke, Zäsur). */
+    val cueSettings: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
 
     /** Der Zustand, bevor die Einstellungen gelesen sind (ein neues Muster steht sofort da). */
-    private fun readyWithoutSettings(): EditorUiState = sessionState.value?.let { EditorUiState.Ready(it.edit.value, null, it.draftSilence.value, askFirst = false) }
-        ?: EditorUiState.Loading(title)
+    private fun firstState(): EditorUiState = when {
+        mode.value == Mode.MISSING -> EditorUiState.Missing
+        mode.value == Mode.CHOOSING -> EditorUiState.Choosing
+        else -> sessionState.value?.let { EditorUiState.Ready(it.edit.value, null, it.draftSilence.value, askFirst = false) } ?: EditorUiState.Loading(title)
+    }
 
     private fun current(): PatternEdit? = sessionState.value?.edit?.value
 
@@ -245,6 +271,25 @@ class EditorViewModel(
 
     /** Dauer in Minuten (1–30). */
     fun setMinutes(minutes: Int) = change { it.withMinutes(minutes) }
+
+    /**
+     * Startpunkt eines neuen Musters (RN-52): Der leere Editor wird ein Entwurf mit dieser Folge (5 min) – sie ist sein
+     * Ausgangsstand, erst eine Änderung danach fragt beim Verlassen nach. Nur solange nichts gewählt ist.
+     */
+    fun pickStart(template: FreeTemplate) {
+        if (mode.value != Mode.CHOOSING || sessionState.value != null) return
+        sessionState.value = EditorSession(PatternEdit.new(PatternNames::formName, template.pattern))
+        mode.value = Mode.EDIT
+    }
+
+    /** Startpunkt im Editor (RN-28): ersetzt den Ablauf; [undoTemplate] holt ihn zurück, bis sich die Folge ändert. */
+    fun applyTemplate(template: FreeTemplate) = change { it.applyTemplate(template) }
+
+    /** „Rückgängig“ nach einem Startpunkt (RN-51 #rueckgaengig): der Ablauf davor. */
+    fun undoTemplate() = change { it.undoTemplate() }
+
+    /** Umbenennen (RN-51 #name): höchstens 80 Zeichen; leer heißt der Name nach der Form. */
+    fun rename(text: String) = change { it.rename(PatternEdit.nameInput(text)) }
 
     /**
      * „Danach Stille“ auf [minutes] (0 = aus, bis 60): gleich der Vorgabe heißt keine eigene Wahl (wie 2.11). Beim
@@ -334,7 +379,7 @@ class EditorViewModel(
             throw e
         }
         if (stored == null) {
-            missing.value = true
+            mode.value = Mode.MISSING
             return
         }
         s.edit.update { it.markSaved(stored.id, draft) }
@@ -356,14 +401,55 @@ class EditorViewModel(
     /** Eine Wahl „Danach Stille“; [minutes] null = Vorgabe. */
     private data class Choice(val minutes: Int?)
 
+    /** Bearbeiten (auch Laden), Startpunkt eines neuen Musters wählen (RN-52), oder es gibt nichts (mehr) zu bearbeiten. */
+    private enum class Mode { EDIT, CHOOSING, MISSING }
+
     private companion object {
-        /** Argumente der Route `EditorRoute(patternId, daily, back, title)`. */
+        /** Argumente der Route `EditorRoute(patternId, daily, back, title, start, restoreDraft)`. */
         const val PATTERN_KEY = "patternId"
         const val DAILY_KEY = "daily"
         const val TITLE_KEY = "title"
+        const val START_KEY = "start"
+        const val RESTORE_KEY = "restoreDraft"
 
         /** Gesicherter Stand (Listenformat von 2.11) und Stille-Wahl des Entwurfs. */
         const val EDIT_KEY = "editor_edit"
         const val SILENCE_KEY = "editor_silence"
+    }
+}
+
+/**
+ * „Speichern“ in der Nachfrage der Schale zu einem verwaisten Entwurf (F-01, `EditorDrafts.orphans`): legt ihn an wie die
+ * Diskette im Editor ([SavedPatternsRepository.saveCustom] mit Folge, Dauer und Name) und nimmt bei einer Sitzung des
+ * Editors v3 ([EditorSession]) die Wahl „Danach Stille“ mit. Geschrieben wird im [appScope]. Scheitert das Anlegen
+ * (Speicher voll, ungültige Folge), ist es wieder ein Entwurf, [onFailed] (auf dem Hauptthread) lässt ihn wieder warten,
+ * und der Fehler geht wie bei der Diskette an den App-Scope. Nichts wird für die Nachfrage selbst gespeichert.
+ */
+class EditorDraftSaver(
+    private val patterns: SavedPatternsRepository,
+    private val settings: SettingsRepository,
+    private val appScope: CoroutineScope,
+) {
+    fun save(draft: DraftHandle, onFailed: (DraftHandle) -> Unit) {
+        val version = draft.draft()
+        val session = draft as? EditorSession
+        val silence = session?.draftSilence?.value
+        draft.markSaving()
+        appScope.launch {
+            val made = try {
+                patterns.saveCustom(version.pattern, version.minutes, version.name)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                draft.markSaveFailed()
+                withContext(Dispatchers.Main) { onFailed(draft) }
+                throw e
+            }
+            session?.edit?.update { it.markSaved(made.id, version) }
+            if (silence != null) {
+                settings.setExerciseSilence(ExerciseIds.saved(made.id), silence)
+                session?.draftSilence?.value = null
+            }
+        }
     }
 }

@@ -209,7 +209,8 @@ fun TutMirGutToggle(
 /**
  * Icon-Umschalter (Tafel `button.rn-ib[aria-pressed]`), etwa „Ton“ im Kopf des Ablaufs oder Pause in
  * der Mini-Leiste: 48 dp, [icon] je nach Zustand, an in [onTint]. Name [contentDescription], Zustand
- * „an“/„aus“, Rolle Schalter (A11Y-01).
+ * „an“/„aus“, Rolle Schalter (A11Y-01). Mit [enabled] false gesperrt wie [AtemIconButton] (Symbol
+ * [AtemColors.Text3], „deaktiviert“; den Grund nennt der Name), etwa „Ton der Vorschau“ bei Klang „Aus“.
  */
 @Composable
 fun AtemIconToggle(
@@ -219,17 +220,23 @@ fun AtemIconToggle(
     contentDescription: String,
     modifier: Modifier = Modifier,
     onTint: Color = AtemColors.Text2,
+    enabled: Boolean = true,
 ) {
     val state = stringResource(if (checked) R.string.v3_on else R.string.v3_off)
+    val tint = when {
+        !enabled -> AtemColors.Text3
+        checked -> onTint
+        else -> AtemColors.Text2
+    }
     Box(
         modifier = modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .semantics { stateDescription = state },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = if (checked) onTint else AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault))
+        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(AtemDimens.IconDefault))
     }
 }
 

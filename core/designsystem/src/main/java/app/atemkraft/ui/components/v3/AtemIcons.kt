@@ -126,6 +126,17 @@ object AtemIcons {
     /** „In ‚Meins‘ speichern“ (Diskette, RN-26, RN-27): gespeichert ist es eine Anzeige, kein Umschalter. */
     val Save: ImageVector by lazy { lineIcon("v3.save", "M5 4h11.5L20 7.5V20H5z", "M8.5 4v4.5h7V4", "M8.5 20v-6h8v6") }
 
+    /** „Startpunkt wählen“ ▦ (vier Felder, RN-27 Kopf des Editors). */
+    val Grid: ImageVector by lazy {
+        lineIcon(
+            "v3.grid",
+            "M5.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1-1.5 1.5h-3.5a1.5 1.5 0 0 1-1.5-1.5v-3.5a1.5 1.5 0 0 1 1.5-1.5z",
+            "M15 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1-1.5 1.5h-3.5a1.5 1.5 0 0 1-1.5-1.5v-3.5a1.5 1.5 0 0 1 1.5-1.5z",
+            "M5.5 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1-1.5 1.5h-3.5a1.5 1.5 0 0 1-1.5-1.5v-3.5a1.5 1.5 0 0 1 1.5-1.5z",
+            "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1-1.5 1.5h-3.5a1.5 1.5 0 0 1-1.5-1.5v-3.5a1.5 1.5 0 0 1 1.5-1.5z",
+        )
+    }
+
     /** „Als Datei sichern“ (Blatt mit Pfeil nach unten, RN-6, RN-29). */
     val File: ImageVector by lazy { lineIcon("v3.file", "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z", "M14 3v5h5", "M12 11v6M9 14l3 3 3-3") }
 }

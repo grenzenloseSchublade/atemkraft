@@ -95,12 +95,21 @@ data class LogbuchRoute(val entryId: Long = NO_ENTRY, val back: String = Logbuch
 /**
  * Muster-Editor (RN-27, Werkzeug): [patternId] bearbeitet ein gespeichertes Muster ([NEW] = keins), [daily] ist die
  * Folge des Musters des Tages in Textform (`FreePattern.toCompact`) als Ausgangspunkt eines Entwurfs, ohne beides ein
- * neues Muster (4·6). [back] Name eines `EditorBack` (wie Zurück heißt; unbekannt = Meins, CODE-05), [title] der Name
- * des Musters beim Laden bzw. der Tafel, von der der Editor kam („Zurück zur Tafel von …“). Es liegt höchstens ein Editor
- * im Stapel ([openEditor]).
+ * neues Muster (4·6); mit [start] beginnt es mit dem Blatt „Startpunkt“ über einem leeren Editor (RN-52, „Neues Muster“
+ * in Meins). [restoreDraft] öffnet den Entwurf einer beendeten Activity wieder („Weiter bearbeiten“ in der Nachfrage der
+ * Schale, F-01). [back] Name eines `EditorBack` (wie Zurück heißt; unbekannt = Meins, CODE-05), [title] der Name des
+ * Musters beim Laden bzw. der Tafel, von der der Editor kam („Zurück zur Tafel von …“). Es liegt höchstens ein Editor im
+ * Stapel ([openEditor]).
  */
 @Serializable
-data class EditorRoute(val patternId: Long = NEW, val daily: String? = null, val back: String = EditorBack.MINE.name, val title: String? = null) {
+data class EditorRoute(
+    val patternId: Long = NEW,
+    val daily: String? = null,
+    val back: String = EditorBack.MINE.name,
+    val title: String? = null,
+    val start: Boolean = false,
+    val restoreDraft: Boolean = false,
+) {
     companion object {
         /** Kein gespeichertes Muster: ein Entwurf. */
         const val NEW = -1L

@@ -51,6 +51,7 @@ import app.atemkraft.ui.components.v3.curve.curveHandles
 import app.atemkraft.ui.components.v3.curve.curveLabelSpots
 import app.atemkraft.ui.components.v3.curve.nearestHandle
 import app.atemkraft.ui.components.v3.curve.nearestSegment
+import app.atemkraft.ui.components.v3.curve.pointAt
 import app.atemkraft.ui.components.v3.curve.startOf
 import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemAlpha
@@ -74,6 +75,10 @@ import kotlin.math.roundToInt
  *
  * TalkBack: ein Knoten mit der Folge in Worten („Atemkurve: Einatmen 4 Sekunden, …“); Ziehen ist nie Pflicht – Auswahl,
  * Sekunden, Einfügen und Entfernen hat das Werkzeug darunter.
+ *
+ * Vorschau ([previewTime], Sekunden im Atemzug; null = keine): Ein Punkt in [AtemColors.Text] läuft auf der Kurve, über
+ * allem (auch über den Griffen, nie verdeckt). Gelesen wird die Zeit nur beim Zeichnen – die Seite setzt sich dafür
+ * nicht neu. Ziehen an einem Griff meldet [onDragStart] (die Seite hält die Vorschau an).
  */
 @Composable
 internal fun EditorCurve(
@@ -82,10 +87,13 @@ internal fun EditorCurve(
     onSelect: (Int) -> Unit,
     onChangeSeconds: (index: Int, seconds: Int) -> Unit,
     modifier: Modifier = Modifier,
+    previewTime: (() -> Float)? = null,
+    onDragStart: () -> Unit = {},
 ) {
     val currentPattern by rememberUpdatedState(pattern)
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnChange by rememberUpdatedState(onChangeSeconds)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
     val haptic = LocalHapticFeedback.current
     val metrics = rememberEditorCurveMetrics()
     val reduceMotion = rememberReduceMotion()
@@ -137,6 +145,7 @@ internal fun EditorCurve(
                         }
                         return@awaitEachGesture
                     }
+                    currentOnDragStart()
                     currentOnSelect(index)
                     drag = index to currentAxisTarget
                     val phaseStart = layout.xAt(start.startOf(index).toFloat())
@@ -167,6 +176,7 @@ internal fun EditorCurve(
         drawLine(pattern, layout)
         drawLabels(pattern, selected, layout, metrics, selectedStyle)
         curveHandles(pattern, layout).sortedBy { it.index == selected }.forEach { drawHandle(it, it.index == selected) }
+        previewTime?.let { time -> drawCircle(AtemColors.Text, radius = AtemDimens.MechanicsDot.toPx() / 2f, center = pattern.pointAt(time(), layout)) }
     }
 }
 

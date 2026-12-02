@@ -342,6 +342,20 @@ class PatternEdit private constructor(
         /** Höchstlänge des Namens (Nutzerentscheidung 2026-10-22). */
         const val NAME_MAX = PatternBackup.MAX_NAME
 
+        /**
+         * Eingabe im Namensfeld (2.11 und v3): nimmt nur, was auch der Import als Namen annimmt ([PatternBackup.cleanName]) –
+         * Leerraum wird zum Leerzeichen, verborgene oder trennende Zeichen (auch die Hälften von Emoji außerhalb der
+         * Grundebene) fallen weg, statt erst beim Speichern still zu Leerzeichen zu werden.
+         */
+        fun nameInput(raw: String): String = buildString {
+            raw.forEach { char ->
+                when {
+                    char.isWhitespace() -> append(' ')
+                    PatternBackup.cleanName(char.toString()).isNotEmpty() -> append(char)
+                }
+            }
+        }
+
         /** Vorgabedauer eines neuen Musters, wie beim Muster des Tages (≈ 5 min). */
         const val DEFAULT_MINUTES = SavedPattern.DEFAULT_MINUTES
 

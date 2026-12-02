@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
@@ -41,6 +42,7 @@ import app.atemkraft.data.FakeLogbookDao
 import app.atemkraft.data.FakeSavedPatternDao
 import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.LogbookRepository
+import app.atemkraft.data.PatternEdit
 import app.atemkraft.data.PatternNames
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
@@ -48,6 +50,7 @@ import app.atemkraft.data.local.LogEntryEntity
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FreePattern
+import app.atemkraft.domain.FreePatternTemplates
 import app.atemkraft.domain.FreePhase
 import app.atemkraft.domain.FreePhaseType
 import app.atemkraft.domain.GeneratedExercises
@@ -72,6 +75,7 @@ import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchViewModel
@@ -1214,14 +1218,102 @@ class RaumNavigationTest {
         rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
     }
 
+    /**
+     * Startpunkt, Rückgängig, Umbenennen, Grenze und kein stiller Verlust (RN-52, RN-28, RN-51, F-01): „+ Neues Muster“
+     * zeigt das Blatt „Startpunkt“ über einem leeren Editor – Schließen führt nach Meins und legt nichts an. Resonanz
+     * gewählt, dann über ▦ „Box“: Die Zeile bietet „Rückgängig“, der Name folgt der Form; „Rückgängig“ holt 4·6 zurück.
+     * Umbenennen nimmt höchstens 80 Zeichen, leer heißt das Muster nach seiner Form. Zwölf Phasen sperren „+ Ein“ usw.,
+     * der Satz zur Grenze steht da. Endet die Activity mit diesem Entwurf, fragt die Schale „Muster speichern?“, und
+     * „Weiter bearbeiten“ öffnet ihn unverändert wieder im Editor.
+     */
+    @Test
+    fun `Editor - Startpunkt, Rueckgaengig, Umbenennen, Grenze und verwaister Entwurf`() {
+        show()
+        openMeins()
+        // RN-52: Schließen legt nichts an.
+        node(hasText(text(MeinsR.string.meins_new)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(text(EditorR.string.editor_start_now, text(EditorR.string.editor_start_now_none)))).assertExists()
+        closeSheet()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("MeinsRoute") }
+        assertTrue(runBlocking { patterns.patterns.first() }.isEmpty())
+        // Resonanz, dann ▦ „Box“: „Rückgängig“ steht, der Name folgt der Form.
+        openNewPattern()
+        val box = FreePatternTemplates.all.first { it.label == "Box" }
+        node(hasContentDescription(text(EditorR.string.editor_start_button)) and hasClickAction()).performClick()
+        idle()
+        startRow("Box").performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(EditorR.string.editor_undo_line, "Box"))).fetchSemanticsNodes().isNotEmpty() }
+        node(nameTitle(PatternNames.formName(box.pattern))).assertExists()
+        node(hasContentDescription(text(EditorR.string.editor_undo_spoken)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(EditorR.string.editor_undo_line, "Box"))).assertDoesNotExist()
+        node(nameTitle(PatternNames.formName(FreePattern.DEFAULT))).assertExists()
+        // Umbenennen: 81 Zeichen werden 80; leer heißt nach der Form.
+        val long = "A".repeat(PatternEdit.NAME_MAX + 1)
+        rename(long)
+        node(nameTitle(long.take(PatternEdit.NAME_MAX))).assertExists()
+        rename("")
+        node(nameTitle(PatternNames.formName(FreePattern.DEFAULT))).assertExists()
+        // Zwölf Phasen: Hinzufügen gesperrt, die Grenze als Satz.
+        repeat(FreePattern.MAX_PHASES - FreePattern.DEFAULT.phases.size) {
+            node(hasContentDescription(text(EditorR.string.editor_add_hold_spoken)) and hasClickAction()).performScrollTo().performClick()
+            idle()
+        }
+        node(hasContentDescription(text(EditorR.string.editor_add_locked, text(EditorR.string.editor_add_hold_spoken)))).assertIsNotEnabled()
+        node(hasText(text(EditorR.string.editor_limit, FreePattern.MAX_PHASES, FreePattern.MAX_PHASES))).assertExists()
+        val name = rule.runOnIdle { drafts.unsaved(nav.currentBackStackEntry!!.id)!!.draft() }
+        // Die Activity endet mit dem Entwurf (MainActivity: `finished()`); die nächste Oberfläche steht im Raum und fragt.
+        rule.runOnUiThread {
+            drafts.finished()
+            nav.popBackStack(RaumRoute, inclusive = false)
+        }
+        idle()
+        node(hasText(text(EditorR.string.editor_leave_title))).assertExists()
+        node(hasText(text(EditorR.string.editor_leave_continue)) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("EditorRoute") }
+        node(nameTitle(name.name)).assertExists()
+        node(hasText(text(EditorR.string.editor_limit, FreePattern.MAX_PHASES, FreePattern.MAX_PHASES))).assertExists()
+        assertTrue(drafts.orphans.value.isEmpty())
+        assertTrue(runBlocking { patterns.patterns.first() }.isEmpty())
+        // Zurück fragt weiter; „Speichern“ legt genau diesen Entwurf an.
+        back()
+        node(hasText(text(EditorR.string.editor_leave_save)) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.size == 1 }
+        assertEquals(name.pattern, runBlocking { patterns.patterns.first() }.single().pattern)
+    }
+
+    /** Eine Zeile im Blatt „Startpunkt“ ([label] wie in `FreePatternTemplates`, „4·6“ heißt „Resonanz“). */
+    private fun startRow(label: String): SemanticsNodeInteraction = node(hasContentDescription(text(EditorR.string.editor_start_title) + " " + label + ":", substring = true) and hasClickAction())
+
+    /** Der Name im Kopf des Editors als Knopf zum Umbenennen. */
+    private fun nameTitle(name: String): SemanticsMatcher = hasContentDescription(text(EditorR.string.editor_name_spoken, name)) and hasClickAction()
+
+    /** Tipp auf den Namen, [value] eintippen (das Feld beginnt leer oder mit dem eigenen Namen), „Fertig“. */
+    private fun rename(value: String) {
+        rule.onAllNodes(hasContentDescription(text(EditorR.string.editor_name_spoken, "").substringBefore(","), substring = true) and hasClickAction()).onLast().performClick()
+        idle()
+        val field = node(hasSetTextAction())
+        field.performTextReplacement(value)
+        idle()
+        node(hasText(text(EditorR.string.editor_rename_done)) and hasClickAction()).performClick()
+        idle()
+    }
+
     /** Mehr Ausatmen als Einatmen: 4·6 mit einer Sekunde mehr am Ende. */
     private val longerExhale = FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 7)))
 
-    /** „+ Neues Muster“ in Meins öffnet den Editor. */
+    /** „+ Neues Muster“ in Meins öffnet den Editor mit dem Blatt „Startpunkt“ (RN-52); gewählt wird Resonanz (4·6). */
     private fun openNewPattern() {
         node(hasText(text(MeinsR.string.meins_new)) and hasClickAction()).performScrollTo().performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("EditorRoute"))
+        startRow(text(EditorR.string.editor_template_resonance)).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasContentDescription(text(EditorR.string.editor_save)) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Eine Sekunde mehr bzw. weniger für die gewählte Phase (Stepper im Werkzeug). */
@@ -1351,7 +1443,7 @@ class RaumNavigationTest {
 
     /** Editor über denselben Mustern und Einstellungen; geschrieben wird auf dem Scope der Einstellungen. */
     private val editorFactory = viewModelFactory {
-        initializer { EditorViewModel(patterns, settings, storeScope, createSavedStateHandle()) }
+        initializer { EditorViewModel(patterns, settings, storeScope, createSavedStateHandle(), reopened = drafts::takeReopened) }
     }
 
     /** Entwürfe des Editors (F-01) wie im `AppContainer`. */
@@ -1379,6 +1471,7 @@ class RaumNavigationTest {
             dailyFactory = dailyFactory,
             editorFactory = editorFactory,
             editorDrafts = drafts,
+            draftSaver = EditorDraftSaver(patterns, settings, storeScope),
         )
     }
 
