@@ -13,8 +13,14 @@
         "show_session_seconds": false,
         "session_silence_after": true,
         "session_afterglow": false,
+        "show_next_phase": false,
+        "show_session_progress": false,
+        "session_auto_calm": false,
         "med_gong_long": false,
         "med_show_time": false,
+        "med_auto_calm": false,
+        "med_show_progress": false,
+        "med_sleep_ending": true,
         "med_start_end_gong": false,
         "med_interval_on": true,
         "med_speech": true,
@@ -32,7 +38,8 @@
         "iv_resonanz_in": 5,
         "iv_resonanz_ex": 7,
         "iv_resonanz_still": 15,
-        "iv_muster-1_dur": 9
+        "iv_muster-1_dur": 9,
+        "iv_box-4-4-4-4_hold": 6
     },
     "string": {
         "sound_mode_name": "CONTINUOUS",

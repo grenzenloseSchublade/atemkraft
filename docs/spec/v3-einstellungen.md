@@ -189,7 +189,7 @@ Mit „Sekunden“ steht der Rest der Phase in ganzen Sekunden als ruhige Zahl u
 - **Zeichen der App in der Vorschau der Erinnerung:** drei Ringe im runden Feld (`AtemIcons.AppMark`, RN-34 `.er-app`), nicht das ◉ von „Tut mir gut“ / „Wo bin ich?“.
 - **„Führen mit · Ton“ aus und wieder an:** holt die Art von vorhin zurück („Dauerton“ bleibt), solange die Seite offen ist; nach dem Verlassen gilt wie bisher „Töne“ – sich die Art dauerhaft zu merken, bräuchte einen neuen Schlüssel (Eigentümer-Frage).
 - **Stimmen, Fokus:** Laden, Abbrechen und Löschen lassen ihren Knopf verschwinden; der Fokus folgt an die Aktion des neuen Zustands derselben Zeile (Abbrechen, Laden, Eimer nach „Behalten“), nur nach einem Tipp, nie am Ende eines Downloads (A11Y-07). Die Pillen des Zeitwählers sprechen „8 Uhr“, „15 Minuten“ (`ChoiceRow(spoken)`).
-- **Sicherung, Release:** Atemfigur und „Beim Atmen dunkel“ übernimmt beim Einlesen nur die Vorschau (`PatternTransferService(newUiFields = true)`); die Sicherung von 2.11 lässt sie liegen – das Release bleibt verhaltensgleich.
+- **Sicherung:** Atemfigur und „Beim Atmen dunkel“ übernimmt das Einlesen seit 3.0 immer (`PatternTransferService`, der Vorschau-Schalter `newUiFields` ist entfallen); 2.11 und älter lassen sie beim Einlesen liegen.
 - **Erinnerung gesperrt:** RN-34 zeigt Uhrzeit und Tage bei „aus“ bedienbar, 2.11 versteckt sie; gebaut ist „gesperrt mit Grund“. Der Knopf heißt „Einstellungen öffnen“ statt „Android-Einstellungen“: Das lange Wort bricht bei Schrift 2,0 und 360 dp im Knopf (WORTBRUCH).
 
 ## Prüfung

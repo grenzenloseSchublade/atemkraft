@@ -19,15 +19,14 @@ import java.io.OutputStream
  * nur sie und die Meditation stehen in der Liste der Markierungen (Anpassungen und Markierung eines
  * Musters stehen am Muster).
  *
- * [newUiFields]: Nur die neue Oberfläche (Vorschau v3) übernimmt beim Einlesen Atemfigur und „Beim Atmen dunkel“; die
- * Sicherung von 2.11 lässt sie liegen wie bisher (Release verhaltensgleich, die Felder bleiben dort ungespeichert).
+ * Atemfigur und „Beim Atmen dunkel“ übernimmt das Einlesen seit 3.0 immer (der frühere Schalter `newUiFields` für die
+ * Vorschau ist mit dem Umschalten entfallen; 2.11 und älter überspringen die beiden Felder beim Einlesen).
  */
 class PatternTransferService(
     private val saved: SavedPatternsRepository,
     private val settings: SettingsRepository,
     private val logbook: LogbookRepository,
     private val builtInIds: Set<String> = BuiltInExercises.all.map { it.id }.toSet(),
-    private val newUiFields: Boolean = false,
 ) {
     /**
      * Schreibt die Sicherung in den Strom, den [open] liefert – erst nachdem alle Daten gelesen sind.
@@ -70,7 +69,7 @@ class PatternTransferService(
         val logAdded = logbook.merge(decoded.logbook)
         settings.addMarkedExercises(decoded.marked)
         val settingsApplied = withSettings && decoded.settings != null
-        if (settingsApplied) settings.importSettings(decoded.settings, newUiFields)
+        if (settingsApplied) settings.importSettings(decoded.settings)
         return ApplyResult(
             added = patterns.added + logAdded,
             duplicates = patterns.duplicates + decoded.logbook.size - logAdded,

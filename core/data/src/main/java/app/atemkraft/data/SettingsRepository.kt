@@ -344,10 +344,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     /**
      * Übernimmt eine schon geprüfte Sicherung ([PatternBackup.decode]): jedes vorhandene Feld ersetzt
      * die Einstellung, ein fehlendes lässt sie stehen. Enum-Namen, die es nicht gibt, hat die
-     * Prüfung schon verworfen. Atemfigur und „Beim Atmen dunkel“ nur mit [newUiFields] (die neue Oberfläche); ohne bleiben
-     * sie ungelesen wie in 2.12.
+     * Prüfung schon verworfen. Atemfigur und „Beim Atmen dunkel“ seit 3.0 immer (ein unbekannter Figur-Name fällt weg).
      */
-    suspend fun importSettings(backup: SettingsBackup, newUiFields: Boolean = false) {
+    suspend fun importSettings(backup: SettingsBackup) {
         store.edit { prefs ->
             backup.soundMode?.let { n -> SoundMode.entries.firstOrNull { it.name == n } }?.let { prefs.putEnum(Keys.SOUND_MODE, Keys.SOUND_MODE_ORDINAL, it) }
             backup.transition?.let { n -> TransitionEmphasis.entries.firstOrNull { it.name == n } }?.let { prefs.putEnum(Keys.TRANSITION, Keys.TRANSITION_ORDINAL, it) }
@@ -377,10 +376,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             backup.gongIntervalMinutes?.let { prefs[Keys.MED_GONG_INTERVAL] = it.coerceIn(GONG_INTERVAL_MIN_MINUTES, GONG_INTERVAL_MAX_MINUTES) }
             backup.showStreak?.let { prefs[Keys.SHOW_STREAK] = it }
             backup.askFeeling?.let { prefs[Keys.FEELING_PROMPT] = it }
-            if (newUiFields) {
-                backup.breathForm?.takeIf { it in BreathFormNames.all }?.let { prefs[Keys.BREATH_FORM] = it }
-                backup.sessionDark?.let { prefs[Keys.SESSION_DARK] = it }
-            }
+            backup.breathForm?.takeIf { it in BreathFormNames.all }?.let { prefs[Keys.BREATH_FORM] = it }
+            backup.sessionDark?.let { prefs[Keys.SESSION_DARK] = it }
         }
         backup.adjustments.forEach { (id, o) -> setExerciseIntervals(id, o.toIntervals()) }
     }

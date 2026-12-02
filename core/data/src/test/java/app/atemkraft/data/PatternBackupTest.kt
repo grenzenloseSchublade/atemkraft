@@ -284,11 +284,10 @@ class PatternBackupTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             fun settings(name: String) = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "$name.preferences_pb") })
-            fun service(settings: SettingsRepository, newUi: Boolean = true) = PatternTransferService(
+            fun service(settings: SettingsRepository) = PatternTransferService(
                 SavedPatternsRepository(FakeSavedPatternDao()),
                 settings,
                 LogbookRepository(FakeLogbookDao()),
-                newUiFields = newUi,
             )
             suspend fun exported(settings: SettingsRepository): String = ByteArrayOutputStream().also { out -> service(settings).export(1_000) { out } }.toString(Charsets.UTF_8)
 
@@ -306,10 +305,7 @@ class PatternBackupTest {
             service(target).apply(read.decoded, withSettings = false)
             assertNull(target.breathFormName.first())
             assertFalse(target.sessionDark.first())
-            // Die Sicherung von 2.11 (Release) übernimmt sie nicht, auch nicht mit „Einstellungen ersetzen“.
-            service(target, newUi = false).apply(read.decoded, withSettings = true)
-            assertNull(target.breathFormName.first())
-            assertFalse(target.sessionDark.first())
+            // Mit „Einstellungen ersetzen“ kommen beide an.
             service(target).apply(read.decoded, withSettings = true)
             assertEquals("CURVE_PEN", target.breathFormName.first())
             assertTrue(target.sessionDark.first())

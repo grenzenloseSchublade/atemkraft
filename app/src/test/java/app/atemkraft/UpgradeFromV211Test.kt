@@ -81,7 +81,7 @@ import java.time.DayOfWeek
  * und hielte den DataStore „settings“ offen, während der Test ihn schreibt (zwei aktive DataStores auf einer Datei).
  *
  * Dazu alle Sicherungsdateien unter `core/data/src/test/resources/backup/` (als Test-Ressourcen eingebunden, keine
- * Kopie) durch den Import der neuen Oberfläche (`newUiFields = true`): in diesen Stand ohne Dubletten und in einen leeren.
+ * Kopie) durch den Import von 3.0: in diesen Stand ohne Dubletten und in einen leeren.
  */
 @RunWith(RobolectricTestRunner::class)
 // S-56: auch auf der untersten lokal vorhandenen Plattform (API 28); API 26 erst nach Q3 (Download außerhalb der Prüfsummen).
@@ -152,6 +152,9 @@ class UpgradeFromV211Test {
         with(resonanz.adjustment!!) { assertEquals(listOf(12, 5, 7, 15), listOf(duration, inhale, exhale, silenceMinutes)) }
         assertTrue(resonanz.marked)
         assertEquals(BreathFormStyle.EMBER_WAVE, resonanz.formStyle)
+        // Phasenlänge einer Übung mit Halten (iv_box-4-4-4-4_hold): Vorgabe 4, eigene Wahl 6.
+        val box = await("Tafel Box") { tafel("box-4-4-4-4").state.value as? TafelUiState.Ready }
+        assertEquals(6, box.adjustment!!.hold)
 
         // Sicherheit: bestätigt bleibt bestätigt (wim-hof), alles andere fragt weiter.
         assertFalse(await("Tafel Wim Hof") { tafel("wim-hof").state.value as? TafelUiState.Ready }.askFirst)
@@ -167,13 +170,17 @@ class UpgradeFromV211Test {
         assertEquals(BreathFormStyle.EMBER_WAVE to false, settings.form to settings.dark)
         assertEquals(listOf(false, true, true), listOf(settings.showSafety, settings.askFeeling, settings.showStreak))
         assertEquals(listOf(true, false, false), listOf(settings.display.silenceAfter, settings.display.showSeconds, settings.display.afterglow))
-        assertFalse(settings.stillness.showTime)
+        // Anzeige während Atmen und Stille: alle von Werk an, in 2.11 ausgeschaltet – bleiben aus.
+        assertEquals(listOf(false, false, false), listOf(settings.display.showNextPhase, settings.display.showProgress, settings.display.autoCalm))
+        assertEquals(listOf(false, false, false), listOf(settings.stillness.showTime, settings.stillness.autoCalm, settings.stillness.showProgress))
         with(settings.reminder) { assertEquals(Triple(true, 1230, setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)), Triple(enabled, minuteOfDay, days)) }
         assertEquals("Thorsten", settings.voiceName)
         with(runBlocking { container.settingsRepository.meditationSettings.first() }) {
             assertEquals(listOf(20, 7, 3), listOf(minutes, gongEveryMin, breathBeforeMinutes))
-            assertEquals(listOf(false, true, true), listOf(startEndGong, speech, bodyScan))
+            assertEquals(listOf(false, true, true, true), listOf(startEndGong, speech, bodyScan, sleepEnding))
         }
+        // Einmal nach der Benachrichtigung gefragt: 3.0 fragt nicht erneut.
+        assertTrue(runBlocking { container.settingsRepository.notificationAsked.first() })
 
         // Stimmen: gewählt, geladen, Ordner unberührt.
         val stimmen = vm(container.stimmenViewModelFactory(), StimmenViewModel::class.java, "stimmen")
@@ -202,7 +209,7 @@ class UpgradeFromV211Test {
         assertTrue(TafelSection.Versions(canRestore = true) in restored.view.sections)
 
         // Alle Sicherungen durch den v3-Import in diesen Stand: einmal übernommen, beim zweiten Mal nur Dubletten.
-        val service = PatternTransferService(container.savedPatternsRepository, container.settingsRepository, container.logbookRepository, newUiFields = true)
+        val service = PatternTransferService(container.savedPatternsRepository, container.settingsRepository, container.logbookRepository)
         runBlocking {
             val first = backups().map { (_, bytes) -> service.merge(bytes) }
             assertTrue(first.sumOf { it.added } > 0)
@@ -221,7 +228,7 @@ class UpgradeFromV211Test {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { File(context.filesDir, "leer.preferences_pb") })
-            val service = PatternTransferService(SavedPatternsRepository(db.savedPatternDao()), settings, LogbookRepository(db.logbookDao()), newUiFields = true)
+            val service = PatternTransferService(SavedPatternsRepository(db.savedPatternDao()), settings, LogbookRepository(db.logbookDao()))
             val files = backups()
             // Jede neue Datei in `backup/` läuft hier von selbst mit; diese fünf gibt es mindestens.
             assertTrue(files.map { it.first }.containsAll(listOf("v1-1.6.8.json", "v1-2.8.0.json", "v2-2.9.0.json", "v2-2.12.0.json", "v2-3.0.0.json")))

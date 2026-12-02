@@ -292,7 +292,7 @@ class AppContainer(context: Context) {
         initializer {
             SicherungViewModel(
                 // Atemfigur und „Beim Atmen dunkel“ nur hier, in der neuen Oberfläche (die Sicherung von 2.11 lässt sie liegen).
-                service = PatternTransferService(savedPatternsRepository, settingsRepository, logbookRepository, newUiFields = true),
+                service = PatternTransferService(savedPatternsRepository, settingsRepository, logbookRepository),
                 files = ContentBackupFiles(appContext),
             )
         }
