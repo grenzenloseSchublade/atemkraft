@@ -31,6 +31,7 @@ import app.atemkraft.ui.meins.LogbuchStatus
 import app.atemkraft.ui.raum.SafetyAsk
 import app.atemkraft.ui.tafel.ResetNote
 import app.atemkraft.ui.tafel.TafelSheets
+import app.atemkraft.ui.theme.AtemkraftTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -46,7 +47,7 @@ import kotlin.math.roundToInt
  * der Breiten-Matrix ([TestMatrix.WIDTH_CONFIGS]): 360 dp bei Schrift 1,0 und 2,0, der
  * ungünstigste Fall für Wortbruch und Abschneiden. Seltene und teure Bilder (die Tafel jeder Übung,
  * die Sicherheitsfrage jeder Übung mit Hinweisen, 412 dp breit, Querformat) nur bei 2,0 ([worstCase]).
- * „Stille einrichten“ in Gerätehöhe prüft [DeviceFitTest], die Referenzbilder [RaumMatrixTest].
+ * Gerätegrößen („Stille einrichten“ ohne Scrollen, 360 × 640 bei 1,3) und die Referenzbilder prüft [RaumMatrixTest].
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -79,7 +80,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     /**
      * Geparkte Lese-Seiten von 2.11 (Eigentümer-Frage Q1, Phase 5): Atemlehre mit aufgeklappten Köpfen (samt den
      * fünf vāyus) und der Karte „Feuer“, Pranayama mit allen Karten aufgeklappt. In keinem Build erreichbar; sie
-     * laufen durch die Gates, solange es sie gibt.
+     * laufen durch die Gates, solange es sie gibt – in ihrem eigenen Theme von 2.11 (Parkplatz, Phase 5, P5-5);
+     * die Befunde der Bausteine von 2.11 (`ANATOMIE` an `CardHeader`/`SectionHeader`, `CHIP_UMBRUCH`) sind entfallen.
      */
     @Test
     fun parked() {
@@ -87,8 +89,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             listOf(R.string.atemlehre_vayus, R.string.atemlehre_rules, R.string.atemlehre_influences, R.string.atemlehre_sources).forEach {
                 compose.onNodeWithText(app.getString(it).withoutMarks()).performClick()
             }
-        }) { AtemlehreScreen(onBack = {}, onOpenExercise = {}, focus = "feuer") }
-        snap("16_pranayama_offen") { PranayamaScreen(onBack = {}, onOpenExercise = {}, expanded = true) }
+        }) { AtemkraftTheme { AtemlehreScreen(onBack = {}, onOpenExercise = {}, focus = "feuer") } }
+        snap("16_pranayama_offen") { AtemkraftTheme { PranayamaScreen(onBack = {}, onOpenExercise = {}, expanded = true) } }
     }
 
     /**

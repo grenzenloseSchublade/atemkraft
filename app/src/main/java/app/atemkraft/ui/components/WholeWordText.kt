@@ -136,13 +136,14 @@ private fun TextMeasurer.fittingScale(layout: TextLayoutResult, base: TextStyle,
  * („Resonan|z“) oder vor einem Bindestrich bzw. Satzzeichen, das dann eine Zeile beginnt
  * („Resonanz|-Atmung“, „Sigh|)“). Ein Umbruch nach Leerzeichen oder nach einem Bindestrich
  * („Resonanz-|Atmung“) ist erlaubt – nur nicht vor „·“: Der Trennpunkt beginnt nie eine Zeile,
- * auch nach einem Leerzeichen nicht (TEXT-10, geschütztes Leerzeichen davor). Gemeinsame Regel
- * für [WholeWordText] und ScreenshotTest.
+ * auch nach einem Leerzeichen nicht (TEXT-10, geschütztes Leerzeichen davor). Seit 3.0 nur noch für
+ * [WholeWordText] im Parkplatz der Lese-Seiten von 2.11 (Q1); die Regel der Screenshot-Gates steht als
+ * `badBreakAt` in `:core:testing` (`TextClipFindings.kt`).
  */
-fun breaksInsideWord(layout: TextLayoutResult): Boolean = (0 until layout.lineCount - 1).any { badBreakAt(layout.layoutInput.text.text, layout.getLineEnd(it)) }
+private fun breaksInsideWord(layout: TextLayoutResult): Boolean = (0 until layout.lineCount - 1).any { badBreakAt(layout.layoutInput.text.text, layout.getLineEnd(it)) }
 
 /** Siehe [breaksInsideWord]; [end] ist der erste Index der neuen Zeile. */
-fun badBreakAt(text: String, end: Int): Boolean {
+private fun badBreakAt(text: String, end: Int): Boolean {
     if (end !in 1 until text.length) return false
     val before = text[end - 1]
     val after = text[end]

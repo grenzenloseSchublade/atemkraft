@@ -7,27 +7,21 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.toSize
-import app.atemkraft.ui.components.CARD_HEADER_TAG
-import app.atemkraft.ui.components.CONTROL_ROW_TAG
-import app.atemkraft.ui.components.TITLE_ROW_ACTIONS_TAG
-import app.atemkraft.ui.components.TITLE_ROW_INDICATOR_TAG
-import app.atemkraft.ui.components.TITLE_ROW_TAG
-import app.atemkraft.ui.components.TITLE_ROW_TITLE_TAG
 import app.atemkraft.ui.components.v3.ADJUST_ROW_TAG
 import app.atemkraft.ui.components.v3.BAND_ACTIONS_TAG
 import app.atemkraft.ui.components.v3.BAND_HEADER_TAG
 import app.atemkraft.ui.components.v3.BAND_INDICATOR_TAG
 import app.atemkraft.ui.components.v3.BAND_TITLE_TAG
-import app.atemkraft.ui.navigation.TAB_BAR_GRIP_TAG
-import app.atemkraft.ui.theme.Dimens
+import app.atemkraft.ui.theme.v3.AtemDimens
 import java.util.Locale
 import kotlin.math.abs
 
 /**
  * Prüft die Layout-Grammatik (STYLEGUIDE §4.5) an jedem gerenderten Bild über die Test-Tags der
- * Bausteine (`CardHeader`, `SectionHeader`, `GroupLabel`, Steuerzeilen; v3: `BandHeader`, `BandRow`, `AdjustStepRow`,
- * Kopf der `AtemSheet` – ein Band gilt wie eine Karte, STYLEGUIDE §5.3). Eine Prüfung über alle
- * Szenen, kein Test je Karte. Jeder Befund `ANATOMIE` ist ein Testfehler:
+ * Bausteine v3 (`BandHeader`, `BandRow`, `AdjustStepRow`, Kopf der `AtemSheet` – ein Band gilt wie eine
+ * Karte, STYLEGUIDE §5.3). Die Tags der Bausteine von 2.11 (`CardHeader`, `SectionHeader`, `GroupLabel`,
+ * Steuerzeilen) und der Griff der Tab-Leiste sind mit ihnen entfallen (Phase 5, P5-5). Eine Prüfung über
+ * alle Szenen, kein Test je Karte. Jeder Befund `ANATOMIE` ist ein Testfehler:
  * - Glyph einer Aktion oder eines Zeichens nicht mittig auf der ersten Titelzeile (± 4 dp),
  * - Glyph nicht bündig mit der Inhaltskante (± 1 dp),
  * - Glyph liegt über Text, oder die Tippfläche einer Aktion liegt über dem Titel (der Titel hält
@@ -35,17 +29,15 @@ import kotlin.math.abs
  * - Fließtext einer Karte mit Aktionen endet vor der Inhaltskante (er muss unter den Aktionen
  *   durchlaufen; ohne Aktionen – Zeichen, Expander, Einstellungen – gibt es nichts zu unterlaufen,
  *   und Zeilen im Inhalt dürfen dort eigene Endspalten haben),
- * - Steuerzeile oder tippbare Kopfzeile niedriger als 48 dp,
- * - Tippfläche des Griffs der Tab-Leiste (Tiefe) über einem Bedienelement, das nicht wegscrollen
- *   kann (Startleiste, „Anpassen ›“, Ende der Seite).
+ * - Steuerzeile oder tippbare Kopfzeile niedriger als 48 dp.
  */
 internal object AnatomyFindings {
 
-    /** Titelzeilen: Kartenkopf, Abschnittskopf, v3 Band-Titelzeile (auch Kopf der Schicht und `BandRow`). */
-    private val ROW_TAGS = setOf(CARD_HEADER_TAG, TITLE_ROW_TAG, BAND_HEADER_TAG)
-    private val TITLE_TAGS = setOf(TITLE_ROW_TITLE_TAG, BAND_TITLE_TAG)
-    private val ACTION_TAGS = setOf(TITLE_ROW_ACTIONS_TAG, BAND_ACTIONS_TAG)
-    private val INDICATOR_TAGS = setOf(TITLE_ROW_INDICATOR_TAG, BAND_INDICATOR_TAG)
+    /** Titelzeilen: Band-Titelzeile (auch Kopf der Schicht und `BandRow`). */
+    private val ROW_TAGS = setOf(BAND_HEADER_TAG)
+    private val TITLE_TAGS = setOf(BAND_TITLE_TAG)
+    private val ACTION_TAGS = setOf(BAND_ACTIONS_TAG)
+    private val INDICATOR_TAGS = setOf(BAND_INDICATOR_TAG)
 
     /** Toleranz der Glyph-Mitte zur Titelzeile, in dp. */
     private const val CENTER_TOLERANCE_DP = 4f
@@ -57,9 +49,9 @@ internal object AnatomyFindings {
         fun dp(px: Float) = "%.1f".format(Locale.ROOT, px / density)
         val out = mutableListOf<String>()
         val placed = nodes.filter { it.layoutInfo.isPlaced && (it.layoutInfo.parentInfo?.isPlaced ?: true) }
-        val min = Dimens.MinTouchTarget.value * density - 0.5f
+        val min = AtemDimens.MinTouchTarget.value * density - 0.5f
 
-        val controlRows = placed.filter { it.tag() == CONTROL_ROW_TAG || it.tag() == ADJUST_ROW_TAG }
+        val controlRows = placed.filter { it.tag() == ADJUST_ROW_TAG }
         controlRows.forEach { row ->
             if (row.size.height < min) out += "ANATOMIE\t$screen\tSteuerzeile „${nameOf(row)}“ ${dp(row.size.height.toFloat())} dp hoch < 48"
         }
@@ -68,7 +60,7 @@ internal object AnatomyFindings {
         val allTexts = placed.filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }
         rows.forEach { row ->
             val where = "$screen\t${nameOf(row)}"
-            val inCard = row.tag() == CARD_HEADER_TAG || row.tag() == BAND_HEADER_TAG
+            val inCard = row.tag() == BAND_HEADER_TAG
             val below = row.descendants().filter { it.layoutInfo.isPlaced }.toList()
             val title = below.firstOrNull { it.tag() in TITLE_TAGS }
             val titleText = title?.let { t -> (sequenceOf(t) + t.descendants()).firstOrNull { it.config.contains(SemanticsActions.GetTextLayoutResult) } }
@@ -95,7 +87,7 @@ internal object AnatomyFindings {
                 (rows + controlRows).map { it.positionInRoot.y }.filter { it > rowRect.top + density }.minOrNull() ?: Float.POSITIVE_INFINITY,
                 viewportBottom,
             )
-            val window = Rect(rowRect.left, rowRect.top - Dimens.MinTouchTarget.value * density, rowRect.right, nextTop)
+            val window = Rect(rowRect.left, rowRect.top - AtemDimens.MinTouchTarget.value * density, rowRect.right, nextTop)
             val end = below.firstOrNull { it.tag() in ACTION_TAGS } ?: below.firstOrNull { it.tag() in INDICATOR_TAGS }
             if (end != null) {
                 val endNodes = end.descendants().filter { it.layoutInfo.isPlaced }.toList()
@@ -135,22 +127,7 @@ internal object AnatomyFindings {
                     }
             }
         }
-
-        // Griff der Tab-Leiste in der Tiefe: Seine Tippfläche überdeckt kein Bedienelement – weder in
-        // der Startleiste noch im Inhalt, der dort steht, wenn die Seite nicht weiter scrollen kann.
-        // Inhalt, der weiterscrollt, läuft nur unter ihm durch (am Ende hält TabBarGripClearance frei).
-        placed.firstOrNull { it.tag() == TAB_BAR_GRIP_TAG }?.let { grip ->
-            val zone = grip.rect().deflate(EDGE_TOLERANCE_DP * density / 2)
-            ControlFindings.controls(placed)
-                .filter { it.id != grip.id && it.visible() && !it.scrollsOn() && it.boundsInRoot.overlaps(zone) }
-                .forEach { out += "ANATOMIE\t$screen\tGriff der Tab-Leiste über „${nameOf(it)}“" }
-        }
         return out
-    }
-
-    /** Liegt in einer senkrechten Scroll-Fläche, die noch weiter nach unten scrollen kann. */
-    private fun SemanticsNode.scrollsOn(): Boolean = generateSequence(parent) { it.parent }.any { a ->
-        a.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.value() < it.maxValue() } == true
     }
 
     private fun SemanticsNode.tag() = config.getOrNull(SemanticsProperties.TestTag)

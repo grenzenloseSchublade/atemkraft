@@ -19,7 +19,7 @@ Die Tafel RN-23 zeichnet „Stille einrichten“ als **Seite** mit Kopf „Still
 | Startleiste (fest) | „Stille beginnen · 20 min“ (∞ „· offen“; mit „Vorher atmen“ „· ca. 23 min“ bzw. „· ab ca. 3 min“ wie 2.11), darunter „Kommt ins Logbuch, nur auf diesem Gerät. Die Wahl bleibt fürs nächste Mal.“ | die eine Glut-Fläche; passt die Beschriftung nicht in eine Zeile, stehen „Stille beginnen“ und „20 min“ ohne Punkt untereinander (`dotLines`); gesperrt, bis die gespeicherte Wahl gelesen ist; gesprochen „Stille beginnen, 20 Minuten“ bzw. „… erst 3 Minuten Resonanz-Atmung, dann 20 Minuten Stille“. Ab Schrift 1,5 und quer scrollt der Logbuch-Satz mit dem Inhalt, fest bleibt nur der Knopf |
 | unten | Mini-Leiste eines laufenden Laufs | wie jede Seite |
 
-Der Inhalt zwischen Kopf und Band scrollt nur als Notlösung: Auf 360 × 640 scrollt nichts bei Schrift 1,0, auf dem A54 nichts bis 1,3 (`SCROLLT` in `ScreenshotTest` und `DeviceFitTest`); auf 360 × 640 bei 1,3 scrollt die Dauer (Band und Knopf bleiben sichtbar). Kein ◉ auf RN-23 (Tafel-Notiz), ◉ der Stille steht am Ende (RN-5b). Das Zurücksetzen ↺ der 2.11-Startleiste fehlt in Tafel und Abdeckung und ist nicht gebaut.
+Der Inhalt zwischen Kopf und Band scrollt nur als Notlösung: Auf 360 × 640 scrollt nichts bei Schrift 1,0, auf dem A54 nichts bis 1,3 (`SCROLLT` in `ScreenshotTest` und `RaumMatrixTest`); auf 360 × 640 bei 1,3 scrollt die Dauer (Band und Knopf bleiben sichtbar). Kein ◉ auf RN-23 (Tafel-Notiz), ◉ der Stille steht am Ende (RN-5b). Das Zurücksetzen ↺ der 2.11-Startleiste fehlt in Tafel und Abdeckung und ist nicht gebaut.
 
 ## Klang & Stimme (RN-24) und Ton und Welle (RN-50 #stille)
 

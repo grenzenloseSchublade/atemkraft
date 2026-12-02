@@ -211,8 +211,8 @@ Bestehende Regeln SEITE-01…08 gelten weiter; „Tab-Startseite“ heißt in SE
 
 ## 6. Prüfen
 
-Unverändert: Gates `WORTBRUCH`, `ABGESCHNITTEN`, `TIPPFLAECHE`, `ANATOMIE`, `SCROLLT`, `ThemeContrastTest` (Tabelle 1.1
-statt §2.1 v2). Neu vorgeschlagen: Glyphen-Test (jedes Zeichen aus `:core:content` und `strings.xml` hat eine Glyphe
+Unverändert: Gates `WORTBRUCH`, `ABGESCHNITTEN`, `TIPPFLAECHE`, `ANATOMIE`, `SCROLLT`, `ThemeV3ContrastTest` (Tabelle 1.1
+statt §2.1 v2; der `ThemeContrastTest` von 2.11 ist mit P5-5 entfallen). Neu vorgeschlagen: Glyphen-Test (jedes Zeichen aus `:core:content` und `strings.xml` hat eine Glyphe
 in Atkinson Hyperlegible, `Paint.hasGlyph`), `neon-fill` auf `Ember`, `sec-pinned-inputs` mit Schriftdateien.
 
 ## 7. Vorschlag Änderungen STYLEGUIDE (Entwurf, nicht eingepflegt)

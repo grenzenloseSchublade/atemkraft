@@ -1,9 +1,7 @@
 # Dateibaum für den Self-Test (check_style.fixture_tree): je Datei „=== pfad“, darunter der Inhalt.
-# Über-Screen (2.11) ohne Link auf die Datenschutzerklärung; die Über-Seite v3 nutzt AppLinks, dort fehlt der Link.
+# Die Über-Seite nutzt AppLinks, dort fehlt der Link auf die Datenschutzerklärung.
 === docs/PRIVACY.md
 # Datenschutzerklärung
-=== app/src/main/java/app/atemkraft/ui/about/AboutScreen.kt
-val source = "https://github.com/x/atemkraft"
 === app/src/main/java/app/atemkraft/ui/einstellungen/UeberScreen.kt
 val privacy = AppLinks.PRIVACY
 === app/src/main/java/app/atemkraft/data/AppLinks.kt

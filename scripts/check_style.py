@@ -199,16 +199,35 @@ def count_text(text: str, check: Check) -> list[int]:
 # Sonder-Checks, die sich nicht als Zeilenmuster ausdrücken lassen
 # ---------------------------------------------------------------------------
 
+# Theme und Token-Dateien des Atemraums (seit 3.0, Phase 5 P5-5; die Dateien von 2.11 unter ui/theme/ liegen nur
+# noch im Parkplatz der Lese-Seiten, Q1, und werden nicht mehr geprüft).
+THEME_FILE = "ui/theme/v3/Theme.kt"
+TOKEN_FILES = ("ui/theme/v3/Color.kt", "ui/theme/v3/AtemDimens.kt", "ui/theme/v3/AtemMotion.kt")
+
+
+def required_files(names: list[str]) -> tuple[dict[str, str], dict[str, list[int]]]:
+    """Text der Pflichtdateien eines Sonder-Checks (Pfad unter app/atemkraft/, in jedem Modul gesucht);
+    eine fehlende Datei ist ein Treffer statt eines Absturzes – sonst prüfte der Check ins Leere."""
+    texts: dict[str, str] = {}
+    missing: dict[str, list[int]] = {}
+    for rel in names:
+        path = src_file(rel)
+        if (ROOT / path).is_file():
+            texts[path] = (ROOT / path).read_text(encoding="utf-8")
+        else:
+            missing[path] = [0]
+    return texts, missing
+
+
 def theme_tokens(_: Check) -> dict[str, list[int]]:
     """FARBE-06: implizite M3-Rollen gesetzt, jedes Token außerhalb seiner Datei genutzt."""
-    hits: dict[str, list[int]] = {}
-    theme = src_file("ui/theme/Theme.kt")
-    text = (ROOT / theme).read_text(encoding="utf-8")
-    for role in ("outline", "error", "onError", "primaryContainer"):
-        if not re.search(rf"\b{role}\s*=", text):
-            hits.setdefault(theme, []).append(0)
+    themes, hits = required_files([THEME_FILE])
+    for theme, text in themes.items():
+        for role in ("outline", "error", "onError", "primaryContainer"):
+            if not re.search(rf"\b{role}\s*=", text):
+                hits.setdefault(theme, []).append(0)
     sources = {f: (ROOT / f).read_text(encoding="utf-8") for f in files_for(src("*.kt"), [])}
-    for token_file in ("ui/theme/Color.kt", "ui/theme/Dimens.kt", "ui/theme/Sizes.kt", "ui/theme/Motion.kt"):
+    for token_file in TOKEN_FILES:
         path = src_file(token_file)
         if path not in sources:
             continue
@@ -240,24 +259,29 @@ def locale_config(_: Check) -> dict[str, list[int]]:
     return hits
 
 
+# Köpfe des Atemraums (seit 3.0, Phase 5 P5-5): Seitenkopf, Abschnitts- und Gruppenkopf (Headers.kt), Titelzeile
+# eines Bands (Band.kt), Abschnitt einer Tafel (Plate.kt).
+HEADING_FILES = ["ui/components/v3/Headers.kt", "ui/components/v3/Band.kt", "ui/components/v3/Plate.kt"]
+# Bereiche mit paneTitle: Seitenkopf und Kopf des Raums (Headers.kt), jede Schicht (AtemSheet.kt), das Vollbild des
+# Ablaufs (AblaufOverlay.kt in :feature:ablauf).
+PANE_FILES = ["ui/components/v3/Headers.kt", "ui/components/v3/AtemSheet.kt", "ui/ablauf/AblaufOverlay.kt"]
+
+
 def section_header_heading(_: Check) -> dict[str, list[int]]:
-    """A11Y-01: Abschnitts-, Seiten- und Kartenköpfe (CardTitle in TextBlocks.kt) sind Überschriften für TalkBack."""
-    hits = {}
-    # ScreenHeader nutzt den Titel der gemeinsamen Kopfzeile (HeaderTitle in PushHeader.kt).
-    for name in ("SectionHeader", "PushHeader", "TextBlocks"):
-        path = src_file(f"ui/components/{name}.kt")
-        if "heading()" not in (ROOT / path).read_text(encoding="utf-8"):
+    """A11Y-01: Seiten-, Abschnitts-, Gruppen- und Band-Köpfe und Tafel-Abschnitte sind Überschriften für TalkBack."""
+    texts, hits = required_files(HEADING_FILES)
+    for path, text in texts.items():
+        if "heading()" not in text:
             hits[path] = [0]
     return hits
 
 
 def pane_title(_: Check) -> dict[str, list[int]]:
-    """A11Y-07: Kopfzeile aller Seiten (HeaderBar in PushHeader.kt, auch für ScreenHeader) und
-    Session-Overlay sind Bereiche mit paneTitle; TalkBack sagt sonst keinen Seitenwechsel an."""
-    hits = {}
-    for name in ("PushHeader", "ScreenHeader", "OverlayChrome"):
-        path = src_file(f"ui/components/{name}.kt")
-        if "paneTitle" not in (ROOT / path).read_text(encoding="utf-8"):
+    """A11Y-07: Kopf jeder Seite, jede Schicht und das Vollbild des Ablaufs sind Bereiche mit paneTitle;
+    TalkBack sagt sonst keinen Seitenwechsel an."""
+    texts, hits = required_files(PANE_FILES)
+    for path, text in texts.items():
+        if "paneTitle" not in text:
             hits[path] = [0]
     return hits
 
@@ -297,9 +321,9 @@ def ui_literal_hits(lines: list[str]) -> list[int]:
     return hits
 
 
-# Feature-Pakete unter ui/ greifen nur auf Gemeinsames zu; Ausnahmen mit Begründung in CODE-01.
+# Feature-Pakete unter ui/ greifen nur auf Gemeinsames zu; Ausnahmen mit Begründung in CODE-01 (seit 3.0 keine).
 UI_SHARED = {"theme", "components", "navigation"}
-UI_FEATURE_EXCEPTIONS = {("own", "app.atemkraft.ui.log.LogHistory")}  # Verlauf (Wochenpunkte, Bilanz) im Tab „Eigene“
+UI_FEATURE_EXCEPTIONS: set[tuple[str, str]] = set()
 UI_FEATURE_IMPORT = re.compile(r"^import (app\.atemkraft\.ui\.(\w+)\.[\w.]+)", re.MULTILINE)
 
 
@@ -519,26 +543,21 @@ def code_lines(path: str) -> list[str]:
 
 
 def sec_privacy_link(_: Check) -> dict[str, list[int]]:
-    """SEC-PRIV-05: Datenschutzerklärung existiert und ist im Über-Screen verlinkt – in 2.11 (`ui/about/AboutScreen.kt`) und,
-    solange es sie gibt, in der neuen Oberfläche (`ui/einstellungen/UeberScreen.kt` über `AppLinks.PRIVACY` aus
-    `data/AppLinks.kt`). Nach dem Umschalten (ohne AboutScreen) prüft er nur noch v3; fehlen beide Seiten, ist das ein Fund."""
+    """SEC-PRIV-05: Datenschutzerklärung existiert und ist auf der Über-Seite verlinkt (`ui/einstellungen/UeberScreen.kt`
+    über `AppLinks.PRIVACY` aus `data/AppLinks.kt`; die Seite „Über“ von 2.11 ist mit 3.0 entfallen). Fehlt die Seite, ist
+    das ein Fund."""
     if not (ROOT / "docs/PRIVACY.md").is_file():
         return {"docs/PRIVACY.md": [0]}
     link = "blob/main/docs/PRIVACY.md"
     hits: dict[str, list[int]] = {}
-    about = src_file("ui/about/AboutScreen.kt")
     ueber = src_file("ui/einstellungen/UeberScreen.kt")
     links = src_file("data/AppLinks.kt")
-    has_about, has_ueber = (ROOT / about).is_file(), (ROOT / ueber).is_file()
-    if not has_about and not has_ueber:
-        return {about: [0]}
-    if has_about and link not in read(about):
-        hits[about] = [0]
-    if has_ueber:
-        if "AppLinks.PRIVACY" not in read(ueber):
-            hits[ueber] = [0]
-        if link not in read(links):
-            hits[links] = [0]
+    if not (ROOT / ueber).is_file():
+        return {ueber: [0]}
+    if "AppLinks.PRIVACY" not in read(ueber):
+        hits[ueber] = [0]
+    if link not in read(links):
+        hits[links] = [0]
     return hits
 
 
@@ -744,7 +763,7 @@ CHECKS: list[Check] = [
           exclude=res("drawable*/ic_launcher_*")),
     Check("alpha-literal", "FARBE-02", src("ui/*.kt", "MainActivity.kt"),
           [r"alpha\s*=\s*(?:if\s*\([^)]*\)[^,)\n]*?)?\d*\.\d+f?"], exclude=src("ui/theme/*")),
-    Check("theme-tokens", "FARBE-06", [], custom=theme_tokens, scope="`ui/theme/`"),
+    Check("theme-tokens", "FARBE-06", [], custom=theme_tokens, scope="`ui/theme/v3/` (Theme, Color, AtemDimens, AtemMotion)"),
     Check("type-literal", "TYPO-01", src("*.kt"), [r"\b\d+(\.\d+)?f?\.sp\b|FontWeight\.|(fontSize|letterSpacing|lineHeight)\s*="],
           exclude=src("ui/theme/*"), skip_imports=True),
     Check("layout-literal", "LAYOUT-01", src("*.kt"), [r"\b([1-9]\d*|\d*\.\d+)f?\.dp\b", r"(RoundedCorner|CutCorner)Shape\(", r"\bDp\.Hairline\b"],
@@ -793,16 +812,17 @@ CHECKS: list[Check] = [
           [r"\.clickable\s*(?:\((?!(?:[^()]|\([^()]*\))*?\brole\s*=)|\{)",
            r"(?<![\w.])Surface\((?=(?:[^()]|\([^()]*\))*?\bonClick\s*=)(?!(?:[^()]|\([^()]*\))*?\brole\s*=)"],
           multiline=True),
-    Check("semantics-heading", "A11Y-01", [], custom=section_header_heading, scope="`ui/components/` (SectionHeader, PushHeader, TextBlocks)"),
-    Check("pane-title", "A11Y-07", [], custom=pane_title, scope="`ui/components/` (PushHeader, ScreenHeader, OverlayChrome)"),
+    Check("semantics-heading", "A11Y-01", [], custom=section_header_heading, scope="`ui/components/v3/` (Headers, Band, Plate)"),
+    Check("pane-title", "A11Y-07", [], custom=pane_title, scope="`ui/components/v3/` (Headers, AtemSheet), `ui/ablauf/AblaufOverlay.kt`"),
     Check("a11y-ratchet", "A11Y-02", src("ui/*.kt"), [r"clearAndSetSemantics", r"indication\s*=\s*null"], skip_imports=True),
     Check("switch-unlabeled", "A11Y-03", src("ui/*.kt"),
           [r"\bSwitch\((?:[^()]|\([^()]*\))*?onCheckedChange\s*=(?!\s*null)"], multiline=True),
     Check("ui-literal", "TEXT-01", src("ui/*.kt"), custom=ui_literal),
-    # Köpfe weiß (FARBE-07): Kopf- und Kartentitel bekommen keine Farbe; nur NavCard färbt über headingColor.
+    # Köpfe weiß (FARBE-07): Kopf- und Kartentitel bekommen keine Farbe. Das Muster kennt nur die Köpfe von 2.11;
+    # seit 3.0 trifft es nur noch den Parkplatz der Lese-Seiten (Q1), die Köpfe v3 regelt E-2 (Q5).
     Check("head-color", "FARBE-07", src("ui/*.kt"),
           [r"(?<![\w.])(SectionHeader|CollapsibleSection|GroupLabel|CardTitle|CardHeader|ExpanderSection|ExpanderCard)\((?:[^()]|\([^()]*\))*?\b(color|titleColor)\s*=(?!\s*titleColor\b)"],
-          exclude=src("ui/components/SectionHeader.kt", "ui/components/TextBlocks.kt", "ui/components/CardHeader.kt", "ui/components/ExpanderSection.kt", "ui/components/NavCard.kt", "ui/home/*.kt"),
+          exclude=src("ui/components/SectionHeader.kt", "ui/components/TextBlocks.kt", "ui/components/CardHeader.kt", "ui/components/ExpanderSection.kt"),
           multiline=True),
     # Auswahl ohne Häkchen (A11Y-03): kein Icon an Segment oder Chip, kein Check-Icon.
     Check("no-check-icon", "A11Y-03", src("ui/*.kt"),
@@ -812,10 +832,10 @@ CHECKS: list[Check] = [
     # Layout-Grammatik (§4.5): Overlays nur in der Titelzeile einer Karte (CardHeader).
     Check("anatomy-overlay", "KOMP-02", src("ui/*.kt"), [r"\.align\(\s*Alignment\.(TopEnd|TopStart|BottomEnd|BottomStart)\s*\)"],
           exclude=src("ui/components/CardHeader.kt")),
-    # Bottom Sheet (MUSTER-11): Gerüst nur über AppBottomSheet (v3: AtemSheet), damit die Anatomie an einer Stelle lebt;
-    # auch der Zustand – geschlossen vor einer Aktion wird nur über AppBottomSheetScope.closeThen.
+    # Bottom Sheet (MUSTER-11): Gerüst nur über AtemSheet (bis 2.11 AppBottomSheet), damit die Anatomie an einer Stelle
+    # lebt; auch der Zustand.
     Check("sheet-direct", "MUSTER-11", src("ui/*.kt"), [r"(?<![\w.])ModalBottomSheet\(", r"(?<![\w.])rememberModalBottomSheetState\("],
-          exclude=src("ui/components/AppBottomSheet.kt", "ui/components/v3/AtemSheet.kt"), skip_imports=True),
+          exclude=src("ui/components/v3/AtemSheet.kt"), skip_imports=True),
     Check("catalog-sync", "KOMP-01", src("ui/components/*.kt"), custom=catalog_sync, fixture=catalog_fixture),
     # Doku-Lint (§0): Regelzellen (dritte Spalte jeder Zeile mit ID) höchstens 400 Zeichen; Spezifikation und
     # Historie wandern aus. Ein maskiertes `\|` gehört zur Zelle und beendet den Treffer nicht.
@@ -839,18 +859,18 @@ CHECKS: list[Check] = [
           [r"^import java\.", r"\bjavaClass\b", r"\.format\(", r"\bLocale\b", r"\b(Math|System|Character)\."]),
     Check("layer-import-data", "CODE-01", src("data/*.kt"), [r"^import app\.atemkraft\.(ui|cue|playback)\b"]),
     Check("layer-import-cue", "CODE-01", src("cue/*.kt"), [r"^import app\.atemkraft\.(?!(cue|domain)\b)"]),
-    Check("layer-import-components", "CODE-01", src("ui/components/*.kt"), [r"^import app\.atemkraft\.ui\.(?!theme\b|components\b|navigation\.(LocalTabBarState|TabBarState)\b)"]),
+    Check("layer-import-components", "CODE-01", src("ui/components/*.kt"), [r"^import app\.atemkraft\.ui\.(?!theme\b|components\b)"]),
     Check("layer-import-playback", "CODE-01", src("playback/*.kt"), [r"^import app\.atemkraft\.ui\b"]),
     # Das Wurzelpaket (Application, Container, Activity, NavGraph) steckt alles zusammen; nur es selbst
     # kennt seine Klassen, die Schichten darunter sehen davon nur BuildConfig und R.
     Check("layer-import-root", "CODE-01", src("data/*.kt", "playback/*.kt", "ui/*.kt"),
           [r"^import app\.atemkraft\.(?!(BuildConfig|R)$)[A-Z]\w*$"]),
-    # State-Holder (CODE-02): Repositories, Controller und Scopes nur in ViewModels, Destinations und
-    # dem Export/Import-Holder; Screens bekommen Werte und Lambdas.
+    # State-Holder (CODE-02): Repositories, Controller und Scopes nur in ViewModels (die Destinations und der
+    # Export/Import-Holder von 2.11 sind mit 3.0 entfallen); Screens bekommen Werte und Lambdas.
     Check("ui-state-holder", "CODE-02", src("ui/*.kt"),
           [r"^import app\.atemkraft\.data\.\w*Repository$", r"^import app\.atemkraft\.playback\.\w*Controller$",
            r"^import kotlinx\.coroutines\.CoroutineScope$"],
-          exclude=src("ui/*Destination.kt", "ui/*ViewModel.kt", "ui/settings/PatternTransfer.kt")),
+          exclude=src("ui/*ViewModel.kt")),
     Check("screen-params", "CODE-02", src("ui/*.kt"), custom=screen_params),
     Check("ui-feature-import", "CODE-01", src("ui/*.kt"), custom=ui_feature_import),
     Check("ordinal-persist", "CODE-05", src("data/*.kt"), [r"\.ordinal\b"]),
@@ -861,13 +881,13 @@ CHECKS: list[Check] = [
     Check("sec-deny-deps", "SEC-PRIV-01", ["gradle/libs.versions.toml", "*.gradle.kts"],
           [r"(?i)firebase|crashlytics|play-services|\bgms\b|admob|analytics|sentry|bugsnag|appcenter|facebook"], baseline=False),
     Check("sec-net-endpoints", "SEC-PRIV-02", SEC_JAVA, [r"https?://"],
-          exclude=src("domain/VoiceCatalog.kt", "ui/about/AboutScreen.kt", "data/AppLinks.kt"), baseline=False),
+          exclude=src("domain/VoiceCatalog.kt", "data/AppLinks.kt"), baseline=False),
     Check("sec-net-client", "SEC-NET-02", SEC_JAVA, [r"openConnection\(|\bSocket\(|\bokhttp|\bretrofit|\bktor\b"],
           exclude=src("cue/tts/VoiceModelManager.kt"), baseline=False),
     Check("sec-device-leaks", "SEC-PRIV-03", SEC_JAVA,
           [r"ANDROID_ID|AdvertisingIdClient|getDeviceId|getImei|Build\.SERIAL",
            r"\bLog\.[vdiwe]\(|\bprintln\(|printStackTrace\(|\bTimber\.", r"ClipboardManager|setPrimaryClip"], baseline=False),
-    Check("sec-privacy-link", "SEC-PRIV-05", [], custom=sec_privacy_link, baseline=False, scope="`docs/PRIVACY.md`, `ui/about/AboutScreen.kt`, `ui/einstellungen/UeberScreen.kt`, `data/AppLinks.kt`"),
+    Check("sec-privacy-link", "SEC-PRIV-05", [], custom=sec_privacy_link, baseline=False, scope="`docs/PRIVACY.md`, `ui/einstellungen/UeberScreen.kt`, `data/AppLinks.kt`"),
     Check("sec-wakelock", "SEC-PERM-02", SEC_JAVA,
           [r"newWakeLock\((?!\s*(PowerManager\.)?PARTIAL_WAKE_LOCK)", r"\bacquire\(\s*\)"], baseline=False),
     Check("sec-tls", "SEC-NET-01", main("*.kt", "*.java", "*.xml"),

@@ -2,7 +2,7 @@ package app.atemkraft.ui
 
 /**
  * Gemeinsame Test-Matrix: Geräte, Schriftgrößen und Robolectric-Qualifier an einer Stelle für
- * ScreenshotTest, DeviceFitTest und die Interaktionstests. Das SDK (35) steht in
+ * ScreenshotTest, RaumMatrixTest und die Interaktionstests. Das SDK (35) steht in
  * `src/test/resources/robolectric.properties`.
  */
 object TestMatrix {
@@ -28,8 +28,8 @@ object TestMatrix {
     val WIDTH_CONFIGS: List<Pair<Device, Float>> = listOf(COMPACT to 1.0f, COMPACT to MAX_FONT_SCALE)
 
     /**
-     * Gerätehöhen-Matrix des DeviceFitTest („Stille einrichten“ ohne Scrollen bis Schrift 1,3):
-     * 360 × 640 bei 1,3 (engster Fall), das A54 bei seiner Voreinstellung 1,1 und bei 1,3.
+     * Gerätehöhen im RaumMatrixTest („Stille einrichten“ ohne Scrollen bis Schrift 1,3, bis 3.0 im
+     * DeviceFitTest): 360 × 640 bei 1,3 (engster Fall), das A54 bei seiner Voreinstellung 1,1 und bei 1,3.
      */
     val DEVICE_CONFIGS: List<Pair<Device, Float>> = listOf(COMPACT to 1.3f, A54 to A54_FONT_SCALE, A54 to 1.3f)
 
@@ -53,6 +53,9 @@ object TestMatrix {
         TABLET to 1.0f,
         TABLET_LANDSCAPE to 1.0f,
     )
+
+    /** Alle Fälle des RaumMatrixTest: die Referenz-Geräte und die Gerätehöhen, jeder Fall einmal. */
+    val RAUM_MATRIX: List<Pair<Device, Float>> = (RAUM_CONFIGS + DEVICE_CONFIGS).distinct()
 
     /** Fenster des A54 für Interaktionstests, in xxhdpi wie das Gerät. */
     const val A54_QUALIFIERS = "w384dp-h832dp-xxhdpi"

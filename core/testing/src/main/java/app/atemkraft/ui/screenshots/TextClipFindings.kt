@@ -118,3 +118,30 @@ object TextClipFindings {
         }
     }
 }
+
+/**
+ * `WORTBRUCH` (LAYOUT-03): Zeilenumbruch an einer Stelle, an der kein Wort endet – zwischen zwei
+ * Buchstaben/Ziffern („Resonan|z“) oder vor einem Bindestrich bzw. Satzzeichen, das dann eine Zeile
+ * beginnt („Resonanz|-Atmung“, „Sigh|)“). Ein Umbruch nach Leerzeichen oder nach einem Bindestrich
+ * („Resonanz-|Atmung“) ist erlaubt – nur nicht vor „·“: Der Trennpunkt beginnt nie eine Zeile, auch
+ * nach einem Leerzeichen nicht (TEXT-10, geschütztes Leerzeichen davor). [end] ist der erste Index der
+ * neuen Zeile. Seit 3.0 hier (Phase 5, P5-5); vorher lag die Regel bei `WholeWordText` von 2.11.
+ */
+fun badBreakAt(text: String, end: Int): Boolean {
+    if (end !in 1 until text.length) return false
+    val before = text[end - 1]
+    val after = text[end]
+    if (after == DOT) return true
+    if (before.isWhitespace()) return false
+    return (before.isWordChar() && after.isWordChar()) || after in NO_LINE_START
+}
+
+/**
+ * Teil eines Worts: Buchstabe, Ziffer oder Längenzeichen. Vorkomponierte Zeichen der
+ * Sanskrit-Umschrift („ā“, „ṅ“, TEXT-14) sind Buchstaben; ein nachgestelltes Kombinationszeichen
+ * (U+0304 …) zählt mit, damit „a|̄“ als Bruch im Wort gilt und nicht als Wortgrenze.
+ */
+private fun Char.isWordChar(): Boolean = isLetterOrDigit() || Character.getType(this) == Character.NON_SPACING_MARK.toInt()
+
+private const val NO_LINE_START = "-‐‑–—)]}.,;:!?…“”\"'»«/%" // Abweichung TEXT-10: Zeichenliste, kein UI-Text
+private const val DOT = '·'

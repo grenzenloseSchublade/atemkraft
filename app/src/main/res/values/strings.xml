@@ -2,13 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Atemkraft</string>
 
-    <!-- Startbildschirm -->
-    <!-- Willkommenskarte beim ersten Start (Nutzer 2026-10-24): Einstieg und Gesundheitshinweis,
-         abweisbar mit ✕. Der Einstieg selbst ist ein Verweis mit dem Namen der Übung. -->
-    <string name="welcome_title">Neu hier?</string>
-    <string name="welcome_body">Fang mit einer ruhigen Übung an: gleichmäßig ein und aus, ohne Halten, ein paar Minuten lang.</string>
-    <!-- ✕ oben rechts in jedem Bottom Sheet (AppBottomSheet). -->
-    <string name="cd_sheet_close">Schließen</string>
     <!-- App-Shortcuts (Long-Press auf das Icon, res/xml/shortcuts.xml). Abweichung TEXT-01: Statische
          Shortcuts brauchen eine String-Ressource, daher steht der Übungsname hier wie in BuiltInExercises. -->
     <string name="shortcut_resonance_short">Resonanz</string>
@@ -18,15 +11,14 @@
 
     <!-- Phasen-Labels (Standard; Übungen können eigene Labels mitbringen). Halten voll und leer
          heißen verschieden, damit Kreis, „Als Nächstes“, Mini-Leiste und TalkBack sie unterscheiden
-         (TEXT-02); „Halten“ allein für die Pause zwischen zwei Stufen und den Stepper, der beide
-         Haltephasen zugleich stellt. Gespiegelt in domain/PhaseNames.kt. -->
-    <string name="phase_inhale">Einatmen</string>
-    <string name="phase_exhale">Ausatmen</string>
-    <string name="phase_hold">Halten</string>
-    <string name="phase_hold_full">Halten voll</string>
-    <string name="phase_hold_empty">Halten leer</string>
-    <string name="phase_inhale_top_up">Nachatmen</string>
-    <string name="phase_rest">Locker atmen</string>
+         (TEXT-02); „Halten“ allein für die Pause zwischen zwei Stufen. Seit 3.0 zeigt kein Bildschirm
+         sie mehr (Phase 5, P5-5: tools:ignore); sie bleiben die Quelle, die domain/PhaseNames.kt
+         spiegelt (ContentRulesTest phase-names). -->
+    <string name="phase_inhale" tools:ignore="UnusedResources">Einatmen</string>
+    <string name="phase_exhale" tools:ignore="UnusedResources">Ausatmen</string>
+    <string name="phase_hold" tools:ignore="UnusedResources">Halten</string>
+    <string name="phase_hold_full" tools:ignore="UnusedResources">Halten voll</string>
+    <string name="phase_hold_empty" tools:ignore="UnusedResources">Halten leer</string>
 
     <!-- Familien (Kategorien): Laienwörter ohne die Buchstaben A–D der Entwurfsmatrix (Nutzer
          2026-10-24); dieselben Namen stehen als Suchwörter in Areas. -->
@@ -46,89 +38,30 @@
     <!-- Detailseite -->
     <string name="detail_intense">intensiv</string>
     <string name="detail_calm">ruhig</string>
-    <!-- Geschützte Leerzeichen: „ca. 4 min“ bricht nie zwischen Zahl und Einheit um (TEXT-10). -->
-    <string name="duration_approx">ca.\u00A0%1$d\u00A0min</string>
-    <string name="duration_approx_from">ab ca.\u00A0%1$d\u00A0min</string>
-    <!-- Dauer neben der Kurve auf der Übungskarte (Konzept 2026-11-25 A6: Form statt Sekunden),
-         unter einer Minute Gesamtdauer „unter 1 min“. -->
-    <string name="card_duration_under_minute">unter 1\u00A0min</string>
-    <!-- Rhythmuskurve oben auf der Detailseite (RhythmCurve): Zeile unter der Kurve, je Phase
-         „Halten voll 7 s“ (geschützt vor der Zahl, im Namen ebenso: die Zeile bricht nur am
-         Trennpunkt um), gleiche Phasen hintereinander als „3 × Einatmen 2 s“ (%1$d = Anzahl,
-         %2$s = Phase mit Sekunden); bei Wim Hof nur die Atemfolge, mit der jede Runde beginnt. -->
-    <string name="rhythm_phase_seconds">%1$s\u00A0%2$s\u00A0s</string>
-    <string name="rhythm_repeat">%1$d\u00A0\u00D7\u00A0%2$s</string>
-    <string name="rhythm_first_part">Zu Beginn jeder Runde: %1$s</string>
-    <!-- TalkBack: die Kurve ist ein Knoten (cd_breath_curve), je Phase „Einatmen 4 Sekunden“
-         (%1$s = Phase, %2$s = Sekunden mit Komma), wiederholt „3-mal Einatmen 2 Sekunden“. -->
-    <plurals name="cd_rhythm_phase_seconds">
-        <item quantity="one">%1$s %2$s Sekunde</item>
-        <item quantity="other">%1$s %2$s Sekunden</item>
-    </plurals>
-    <string name="cd_rhythm_repeat" tools:ignore="PluralsCandidate">%1$d-mal %2$s</string>
-    <string name="cd_rhythm_first_part">Atemkurve zu Beginn jeder Runde: %1$s</string>
 
     <!-- Tabs -->
     <string name="tab_breathe">Atmen</string>
-    <string name="tab_own">Meins</string>
-    <string name="tab_learn">Lernen</string>
 
-    <!-- Befindens-Suche im Atmen-Tab: Platzhalter des Felds und Name der Anlass-Chips für TalkBack;
-         muss bei 360 dp und Schrift 2,0 einzeilig passen (LAYOUT-03). -->
-    <string name="situations_search_placeholder">Wie fühlst du dich?</string>
-    <string name="cd_tab_bar_show">Tab-Leiste zeigen</string>
-    <string name="cd_tab_bar_hide">Tab-Leiste ausblenden</string>
-    <string name="tab_bar_state_hidden">ausgeblendet</string>
-    <string name="tab_bar_state_shown">sichtbar</string>
-    <string name="cd_search">Suche</string>
-    <string name="cd_search_clear">Eingabe löschen</string>
     <string name="action_show_all">Alle zeigen</string>
 
     <!-- Mini-Player / Overlay -->
-    <string name="action_minimize">Minimieren</string>
-    <string name="action_sound">Ton</string>
-    <!-- Zustand von Schaltern ohne Zeilentext (Ton im Overlay, ∞-Marke am Zeitring). -->
-    <string name="state_switch_on">An</string>
-    <string name="state_switch_off">Aus</string>
-    <string name="mini_open">Öffnen</string>
     <string name="session_paused">Pausiert</string>
 
     <string name="daily_pattern_gentle_up">sanft aktivierend</string>
     <string name="cd_pattern_save">In „Meins“ speichern</string>
     <string name="state_saved">In „Meins“ gespeichert</string>
-    <!-- Persönliche Markierung (Atemkreis): eigene Einschätzung, keine Studienlage. Karte zeigt
-         sie nur, wenn gesetzt; gesetzt wird sie auf der Detailseite. -->
-    <string name="cd_personal_mark">Tut mir gut</string>
-    <string name="own_favorites">Tut mir gut</string>
-    <string name="state_marked">Markiert</string>
-    <string name="state_not_marked">Nicht markiert</string>
     <string name="state_expanded">Ausgeklappt</string>
     <string name="state_collapsed">Eingeklappt</string>
     <!-- Gespeicherte Tagesmuster und selbst zusammengestellte Muster im Tab „Meins“ (Nutzer 2026-10-23). -->
     <string name="own_creations">Eigene Kreationen</string>
     <!-- Anzahl als Status-Suffix an einem Kopf (Abschnitte im Tab „Meins“, Vorschau des SectionHeader). -->
     <string name="situations_my_patterns_count">· %1$d</string>
-    <!-- Bestätigungszustand des zweistufigen Löschens (MUSTER-05), per liveRegion angesagt. -->
-    <string name="cd_delete_confirm">‚%1$s‘ wirklich löschen?</string>
 
     <!-- „Neues Muster“: die erste Kachel im Regal „Eigene Kreationen“ (öffnet den Muster-Editor). -->
     <string name="own_new_pattern">Neues Muster</string>
     <!-- Leerzustand (MUSTER-04): „Noch keine …“ plus sanfte Einladung über dem Regal, das dann nur die
          Kachel „Neues Muster“ zeigt. -->
     <string name="own_empty">Noch keine eigenen Kreationen. Gespeicherte Tagesmuster aus dem Tab „Atmen“ erscheinen auch hier.</string>
-    <!-- Ganze Sammlung als Liste: Verweis unter den Karteikarten („Alle 4 ›“) und letzte Karteikarte. -->
-    <string name="own_all_card">Alle ansehen</string>
-    <!-- Lage in den Karteikarten: sichtbar „2 / 7“, TalkBack „Karte 2 von 7“. -->
-    <string name="card_position">%1$d\u00A0/ %2$d</string>
-    <string name="cd_card_position" tools:ignore="PluralsCandidate">Karte %1$d von %2$d</string>
-
-    <!-- StartBar in knapper Höhe: links nur „10 min ›“, gesprochen wie die lange Zeile („Anpassen, 10 Minuten“). -->
-    <string name="cd_start_bar_adjust">%1$s, %2$s</string>
-    <!-- TalkBack: die Kurve ist ein Knoten. %1$s = die Folge in Worten (FreePattern.spokenDescription):
-         „Atemkurve: Einatmen 4 Sekunden, Halten voll 1 Sekunde, Ausatmen 6 Sekunden“. -->
-    <string name="cd_breath_curve">Atemkurve: %1$s</string>
-    <!-- Lautsprecher-Schalter der Editor-Vorschau (Role.Switch, Zustand „An“/„Aus“). -->
-    <string name="cd_preview_sound">Ton der Vorschau</string>
 
     <!-- Erweiterte Einstellungen -->
     <string name="glossary_title">Begriffe</string>
@@ -141,23 +74,10 @@
     <string name="pranayama_label_safety">Sicherheit</string>
     <string name="pranayama_label_practice">Üben</string>
     <string name="atemlehre_title">Atemlehre</string>
-    <string name="yoga_lehre_title">Yoga-Lehre</string>
-    <string name="learn_yoga_hint">Phasen, vāyus, Techniken und Muster, mit Übungen zum Ausprobieren</string>
     <string name="atemlehre_phases">Die vier Phasen</string>
     <!-- Sanskrit zwischen Sternchen wird kursiv gesetzt (TEXT-14, sanskritText). -->
     <string name="atemlehre_vayus">Die fünf *vāyus*</string>
     <string name="atemlehre_vayus_hint">Tippe eine Strömung am Körper oder in der Liste an, um sie hervorzuheben.</string>
-    <!-- Figur „Ein Atemzug“ (BreathFigure, Entwurf Phase 3): Beschreibung je Zustand, Körperpunkte, Kennzeichen der Lehre. -->
-    <string name="cd_breath_figure_inhale">Skizze eines Oberkörpers beim Einatmen: Die Lunge füllt sich, das Zwerchfell senkt sich.</string>
-    <string name="cd_breath_figure_hold">Skizze eines Oberkörpers beim Halten: Die Lunge bleibt, wie sie ist.</string>
-    <string name="cd_breath_figure_exhale">Skizze eines Oberkörpers beim Ausatmen: Die Lunge leert sich, das Zwerchfell steigt.</string>
-    <string name="cd_breath_figure_rest">Skizze eines Oberkörpers mit Nase, Luftröhre, Lunge, Herz und Zwerchfell.</string>
-    <string name="cd_breath_figure_lore">Skizze eines Oberkörpers in der Sicht der Yoga-Lehre: prana strömt in den Brustraum, udana steigt im Hals auf, apana sinkt nach unten.</string>
-    <string name="breath_figure_lore_mark">Lehre</string>
-    <string name="breath_figure_point_nose">Nase</string>
-    <string name="breath_figure_point_lung">Lunge</string>
-    <string name="breath_figure_point_diaphragm">Zwerchfell</string>
-    <string name="breath_figure_point_heart">Herz</string>
     <string name="cd_vayu_figure">Piktogramm-Figur mit den fünf Vayus: prana im Brustraum nach innen, apana im Becken nach unten, samana in der Nabelmitte zur Mitte hin, udana in Hals und Kopf nach oben, vyana im ganzen Körper nach außen.</string>
     <string name="atemlehre_rules">Die Grundregeln</string>
     <string name="atemlehre_patterns">Die Muster</string>
@@ -170,81 +90,13 @@
     <string name="atemlehre_sources_texts">Lehre</string>
     <string name="atemlehre_sources_studies">Studien</string>
     <string name="atemlehre_daily_pattern">Muster des Tages</string>
-    <string name="settings_silence_after">Danach in die Stille</string>
-
-    <!-- Sicherheits-Dialog -->
-    <string name="safety_title">Intensive Übung</string>
-    <string name="safety_confirm">Verstanden, starten</string>
-    <string name="safety_dismiss">Abbrechen</string>
-
-    <!-- Anpassung -->
-    <string name="adjust_rounds">Runden</string>
-    <string name="adjust_decrease">Verringern</string>
-    <string name="adjust_increase">Erhöhen</string>
-    <string name="adjust_intervals">Phasen anpassen</string>
-    <string name="adjust_inhale">Einatmen</string>
-    <string name="adjust_hold">Halten</string>
-    <string name="adjust_exhale">Ausatmen</string>
-    <!-- Wert im Stepper des Blatts „Anpassen“ samt Einheit: Die Einheit steht beim Wert, nicht in
-         Klammern am Label („Einatmen (s)“ begann bei großer Schrift eine Zeile mit „(s)“). -->
-    <string name="adjust_value_seconds">%1$d s</string>
-    <string name="adjust_value_minutes">%1$d min</string>
-    <!-- Blatt „Anpassen“: Stille nach der Übung (Eigentümer 2026-11-24); ganz unten „Aus“. -->
-    <string name="adjust_silence">Danach Stille</string>
-    <string name="adjust_silence_off">Aus</string>
-    <!-- TalkBack-Wert des Steppers: „Einatmen: 4 Sekunden“ – Einheit ausgeschrieben statt „4 s“. -->
-    <string name="cd_stepper_value">%1$s: %2$s</string>
-    <string name="cd_stepper_value_suffix">%1$s, %2$s</string>
-    <string name="cd_stepper_button">%1$s, %2$s</string>
-    <string name="cd_adjust_duration">Dauer</string>
-    <string name="adjust_reset">Zurücksetzen</string>
-    <string name="adjust_modified">angepasst</string>
-    <!-- Zeile „Anpassen ›“ in der Start-Leiste der Detailseite und Titel ihres Blatts. -->
-    <string name="adjust_title">Anpassen</string>
-    <string name="cd_adjust_open">Anpassen öffnen</string>
-    <!-- Status hinter „Anpassen“ in der Start-Leiste („Anpassen · 10 min“): Minuten bzw. Runden
-         (detail_meta_rounds), nach einer Anpassung mit „ · angepasst“ (%2$s = adjust_modified);
-         der Punkt hängt am Wert davor. TalkBack: Minuten ausgeschrieben (cd_duration_minutes),
-         Teile mit Komma (cd_adjust_status_modified). -->
-    <string name="adjust_status">· %1$s</string>
 
     <!-- Session -->
     <!-- „Runde 3 von 8“ ist eine Ordnungsangabe, kein Mengenwort: kein plurals nötig. -->
     <string name="session_round" tools:ignore="PluralsCandidate">Runde %1$d von %2$d</string>
-    <string name="session_done_title">Geschafft</string>
-    <!-- Befinden danach (SEC-LEGAL-04): relativ zu vorher, ein Tipp, überspringbar; Wörter statt
-         Zeichen. Ruhige Reihe nach beruhigenden Übungen und der Meditation, aktivierende nach
-         „Aktivieren“ und sanft aktivierenden Mustern. -->
-    <string name="feeling_calmer">ruhiger</string>
-    <string name="feeling_same">wie vorher</string>
-    <string name="feeling_restless">unruhiger</string>
-    <string name="feeling_more_awake">wacher</string>
-    <string name="feeling_more_tired">müder</string>
-    <!-- Name der Antwortreihe für TalkBack. -->
-    <string name="feeling_group">Befinden</string>
-    <!-- Steht nur beim ersten Erscheinen der Reihe darunter. -->
-    <string name="feeling_intro">Nur auf diesem Gerät gespeichert. Abschalten kannst du die Frage in den Einstellungen.</string>
     <string name="session_get_ready">Gleich geht’s los</string>
-    <!-- Dauer im Logbuch: „6:24 min“. Geschütztes Leerzeichen: Zahl und Einheit brechen nie
-         auseinander (TEXT-10). -->
-    <string name="session_summary_duration">%1$d:%2$02d\u00A0min</string>
-    <!-- TalkBack: Dauer ausgeschrieben („6 Minuten 5 Sekunden“) statt „sechs Doppelpunkt null fünf“
-         (A11Y-06); dieselben Wörter sagt der Stepper zu seinem Wert. -->
-    <plurals name="cd_duration_minutes">
-        <item quantity="one">%d Minute</item>
-        <item quantity="other">%d Minuten</item>
-    </plurals>
-    <plurals name="cd_duration_seconds">
-        <item quantity="one">%d Sekunde</item>
-        <item quantity="other">%d Sekunden</item>
-    </plurals>
-    <string name="cd_duration_min_sec">%1$s %2$s</string>
-    <string name="action_restart">Von vorne</string>
-    <string name="action_again">Nochmal</string>
-    <string name="action_end">Ende</string>
 
     <!-- Steuerung -->
-    <string name="action_start">Starten</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Weiter</string>
     <string name="action_stop">Beenden</string>
@@ -267,15 +119,12 @@
 
     <!-- Stimmen-Katalog -->
     <string name="settings_voice_download">Laden</string>
-    <string name="cd_voice_delete">Stimme %1$s löschen</string>
 
     <!-- Herkunft, Lizenzen, Datenschutz (Über-Screen) -->
-    <string name="about_open_link">im Browser öffnen</string>
     <string name="about_licenses_title">Lizenzen</string>
     <string name="about_licenses_teaser">Atemkraft steht unter MIT-Lizenz und nutzt freie Bausteine; Stimmen haben eigene Lizenzen.</string>
 
     <!-- Meditation -->
-    <string name="tab_meditation">Meditation</string>
     <string name="meditation_speech_label">Sprachanleitung</string>
     <string name="meditation_speech_hint">Kurze Sätze zum Ankommen, sparsam in der Mitte und einer zum Ausklang.</string>
     <!-- Ein Kanal für beide Sitzungsarten (Meditation und Atemübung, PlaybackService). -->

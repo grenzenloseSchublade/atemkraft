@@ -3,7 +3,6 @@ package app.atemkraft.ui.screenshots
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,13 +32,8 @@ import app.atemkraft.ui.ablauf.FLOW_DETAIL_TAG
 import app.atemkraft.ui.ablauf.FLOW_KEY_TAG
 import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
 import app.atemkraft.ui.ablauf.FLOW_VEIL_TAG
-import app.atemkraft.ui.components.CHIP_TEXT_TAG
-import app.atemkraft.ui.components.LocalCompactHeight
-import app.atemkraft.ui.components.MARQUEE_TEXT_TAG
-import app.atemkraft.ui.components.badBreakAt
 import app.atemkraft.ui.components.v3.MARQUEE_TITLE_TAG
-import app.atemkraft.ui.theme.AtemkraftTheme
-import app.atemkraft.ui.theme.Sizes
+import app.atemkraft.ui.theme.v3.AtemraumTheme
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
@@ -57,15 +51,17 @@ import org.robolectric.RuntimeEnvironment
 import java.io.File
 
 /**
- * Gemeinsamer Rahmen der Screenshot-Gates ([ScreenshotTest] über die Breiten, [DeviceFitTest]
- * über die Gerätehöhen, [RaumMatrixTest] mit den Referenzbildern): Aufnahme und die Prüfungen, die
- * bei jedem Befund fehlschlagen.
+ * Gemeinsamer Rahmen der Screenshot-Gates ([ScreenshotTest] über die Breiten, [RaumMatrixTest] über
+ * die Gerätegrößen mit den Referenzbildern): Aufnahme und die Prüfungen, die bei jedem Befund
+ * fehlschlagen.
  *
  * Screenshots aller Screens auf typischen Gerätebreiten und Schriftgrößen (A-12, LAYOUT-03).
  * Läuft auf der JVM (Robolectric), kein Gerät nötig. Listen-Screens werden mit großer Höhe
  * gerendert, damit der gesamte Scroll-Inhalt auf einem Bild steht; Vollbild-Seiten in
- * echter Gerätehöhe. Die Seiten des Atemraums haben keine Tab-Leiste; die Tab-Seiten von 2.11 und
- * ihr Rahmen (`TabFrame`) sind mit dem Umschalten entfallen (Phase 5, P5-4).
+ * echter Gerätehöhe. Der Rahmen ist das Theme des Atemraums ([AtemraumTheme]); die Tab-Seiten von 2.11,
+ * ihr Rahmen (`TabFrame`), `LocalCompactHeight` und die Befunde ihrer Bausteine (`CHIP_UMBRUCH`, Laufschrift
+ * mit „…“) sind mit dem Umschalten entfallen (Phase 5, P5-4 und P5-5). Das Querformat entscheiden die Seiten von
+ * 3.0 selbst an ihrer Höhe (`AtemDimens.CompactHeightMax`).
  *
  * Mit `noScroll` scrollt eine Seite bis fontScale 1,3 nicht (LAYOUT-08, `SCROLLT`). Die
  * Layout-Grammatik der Bausteine prüft [AnatomyFindings] (`ANATOMIE`, STYLEGUIDE §4.5).
@@ -160,17 +156,14 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         // nur der FontScaleConverter der Plattform ab, nicht ein linearer Density-Override.
         RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            AtemkraftTheme {
+            AtemraumTheme {
                 // Breite/Höhe wie auf dem Gerät.
                 Box(
                     Modifier
                         .requiredSize(currentWidthDp.dp, currentHeightDp.dp)
                         .testTag(SHOT),
                 ) {
-                    // Wie der App-Rahmen: unter [Sizes.CompactHeightMax] gilt das Querformat-Layout.
-                    CompositionLocalProvider(LocalCompactHeight provides (currentHeightDp > 0 && currentHeightDp < Sizes.CompactHeightMax.value)) {
-                        current?.invoke()
-                    }
+                    current?.invoke()
                 }
             }
         }
@@ -359,7 +352,6 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
      * - `WORTBRUCH`: Umbruch mitten im Wort oder vor Bindestrich/Satzzeichen (`badBreakAt`),
      * - `GETRENNT`: dasselbe mit `Hyphens.Auto` (Trennstrich gesetzt; zur Durchsicht),
      * - `ABGESCHNITTEN`: Text per Ellipse gekürzt oder über maxLines/Höhe hinaus ausgeblendet,
-     * - `CHIP_UMBRUCH`: Chip-Text über mehr als eine Zeile (z. B. zweiter Chip zusammengedrückt),
      * - `ZUGESCHNITTEN`: eine runde Form (clip) schneidet Glyphen an ([TextClipFindings]).
      */
     private fun textBreaks(screen: String): List<String> {
@@ -375,8 +367,8 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
                 val hyphenated = layout.layoutInput.style.hyphens == Hyphens.Auto
                 val breaks = (0 until layout.lineCount - 1).mapNotNull { line ->
                     val end = layout.getLineEnd(line)
-                    // Vorschau v3: Auch eine Zeile, die mit „·“ endet, ist ein falscher Umbruch (LAYOUT-03,
-                    // TEXT-10); [badBreakAt] prüft nur Zeilenanfänge. Nur v3, die Bilder von 2.11 bleiben gleich.
+                    // Szenen v3: Auch eine Zeile, die mit „·“ endet, ist ein falscher Umbruch (LAYOUT-03,
+                    // TEXT-10); [badBreakAt] prüft nur Zeilenanfänge. Nur v3, die geparkten Seiten von 2.11 nicht.
                     val dotAtEnd = screen.startsWith(V3_PREFIX) && text.substring(0, end).trimEnd().endsWith(DOT_SEPARATOR)
                     if (!badBreakAt(text, end) && !dotAtEnd) return@mapNotNull null
                     val kind = if (hyphenated) "GETRENNT" else "WORTBRUCH"
@@ -388,15 +380,11 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
                 val last = layout.lineCount - 1
                 val truncated = last >= 0 &&
                     (layout.isLineEllipsized(last) || layout.getLineEnd(last, visibleEnd = true) < text.trimEnd().length)
-                // Ausnahme (LAYOUT-03): Laufschrift-Titel enden nach ihrem Lauf mit „…“.
-                val marqueeDone = node.config.getOrNull(SemanticsProperties.TestTag) == MARQUEE_TEXT_TAG && layout.lineCount == 1
-                val clipped = if (truncated && !marqueeDone) listOf("ABGESCHNITTEN\t$screen\t$text") else emptyList()
+                val clipped = if (truncated) listOf("ABGESCHNITTEN\t$screen\t$text") else emptyList()
                 // Laufschrift im Kopf v3: Nach ihrem einen Lauf bleibt stehen, was in ihre Hülle passt. Zeigt sie dann
                 // weniger als [MARQUEE_MIN_CHARS] Zeichen („Abe“ neben „gespeichert“ und ▦), ist der Name praktisch weg.
                 val marqueeStump = marqueeStump(node, layout, text)?.let { listOf("ABGESCHNITTEN\t$screen\tLaufschrift zeigt nur $it Zeichen: $text") }.orEmpty()
-                // Chips bleiben einzeilig; zu viele Chips brechen zwischen den Chips um (TitleWithChips).
-                val chipWrap = node.config.getOrNull(SemanticsProperties.TestTag) == CHIP_TEXT_TAG && layout.lineCount > 1
-                breaks + clipped + marqueeStump + if (chipWrap) listOf("CHIP_UMBRUCH\t$screen\t$text") else emptyList()
+                breaks + clipped + marqueeStump
             } + TextClipFindings.findings(node).map { "ZUGESCHNITTEN\t$screen\t$it" }
         }.map { "${device.name}\tfs${(fontScale * 100).toInt()}\t$it".replace("\n", "⏎") }
     }

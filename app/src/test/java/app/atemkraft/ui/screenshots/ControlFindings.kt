@@ -5,7 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import app.atemkraft.ui.theme.Dimens
+import app.atemkraft.ui.theme.v3.AtemDimens
 import java.util.Locale
 
 /**
@@ -53,7 +53,7 @@ internal object ControlFindings {
      */
     fun findings(nodes: List<SemanticsNode>, frame: Rect, density: Float, screen: String): List<String> {
         fun dp(px: Float) = "%.1f".format(Locale.ROOT, px / density)
-        val min = Dimens.MinTouchTarget.value * density - 0.5f
+        val min = AtemDimens.MinTouchTarget.value * density - 0.5f
         val tolerance = density // 1 dp
         return controls(nodes).flatMap { n ->
             val where = "$screen\t${nameOf(n)}"

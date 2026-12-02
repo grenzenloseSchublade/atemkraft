@@ -289,29 +289,17 @@ object AtemDimens {
     /** Atemkurve des Editors: feine Striche je Sekunde nur, solange sie so weit auseinander liegen (wie 2.11). */
     val CurveTickMinSpacing = 6.dp
 
-    /** Körperfigur mit Zonen (RN-8 `.kor-fig`, Silhouette viewBox 124 × 196): Breite. Keine Atemfigur (KOMP-04). */
+    /** Körperfigur mit Zonen (RN-8 `.kor-fig`, Silhouette viewBox 124 × 196): Breite; die Höhe folgt der Silhouette (300 dp). Keine Atemfigur (KOMP-04). */
     val BodyFigureWidth = 190.dp
-
-    /** Körperfigur mit Zonen: Höhe. */
-    val BodyFigureHeight = 300.dp
 
     /** Zwerchfell ein/aus im Zonen-Blatt (RN-9 `.ana-fig`, Ausschnitt der Brust): Breite einer der zwei Zeichnungen. */
     val DiaphragmFigureWidth = 148.dp
 
-    /** Zwerchfell ein/aus: Höhe. */
-    val DiaphragmFigureHeight = 138.dp
-
     /** Figur der Kanäle in der Energetik (RN-10 `.ene-fig`): Breite, die Silhouette in Originalgröße. */
     val ChannelFigureWidth = 124.dp
 
-    /** Figur der Kanäle: Höhe. */
-    val ChannelFigureHeight = 196.dp
-
     /** Figur der fünf *vāyus* in der Yoga-Lehre (RN-38 `.yl-vay-fig`): Breite. */
     val VayuFigureWidth = 150.dp
-
-    /** Figur der *vāyus*: Höhe. */
-    val VayuFigureHeight = 237.dp
 
     /** Kurve der vier Phasen in der Yoga-Lehre (RN-38 `.yl-ph-kurve`): Höhe; die Breite folgt der Spalte. */
     val PhaseCurveHeight = 78.dp

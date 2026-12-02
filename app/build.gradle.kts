@@ -201,7 +201,7 @@ ktlint {
 }
 
 // Regeltests lesen Baselines und Wortlisten aus config/ und prüfen die öffentlichen Texte
-// (README, PRIVACY, Release-Notes, Store), ThemeContrastTest die Kontrasttabellen im STYLEGUIDE:
+// (README, PRIVACY, Release-Notes, Store) und den STYLEGUIDE (bis 3.0 las ThemeContrastTest dort die Kontrasttabellen):
 // als Test-Eingabe registrieren, sonst hält Gradle die Tests nach einer reinen Text- oder
 // Baseline-Änderung für aktuell und überspringt sie.
 tasks.withType<Test>().configureEach {

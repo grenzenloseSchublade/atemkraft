@@ -1,9 +1,7 @@
 # Dateibaum für den Self-Test (check_style.fixture_tree): je Datei „=== pfad“, darunter der Inhalt.
-# Erklärung vorhanden und verlinkt, in 2.11 direkt, in v3 über AppLinks.
+# Erklärung vorhanden und auf der Über-Seite über AppLinks verlinkt.
 === docs/PRIVACY.md
 # Datenschutzerklärung
-=== app/src/main/java/app/atemkraft/ui/about/AboutScreen.kt
-val privacy = "https://github.com/x/atemkraft/blob/main/docs/PRIVACY.md"
 === app/src/main/java/app/atemkraft/ui/einstellungen/UeberScreen.kt
 val privacy = AppLinks.PRIVACY
 === app/src/main/java/app/atemkraft/data/AppLinks.kt

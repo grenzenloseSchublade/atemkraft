@@ -40,14 +40,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import app.atemkraft.R
 import app.atemkraft.ui.TestMatrix.Device
-import app.atemkraft.ui.theme.DarkBackground
-import app.atemkraft.ui.theme.DarkOnBackground
-import app.atemkraft.ui.theme.NeonCyan
-import app.atemkraft.ui.theme.NeonMagenta
-import app.atemkraft.ui.theme.OutlineVariantIndigo
-import app.atemkraft.ui.theme.SurfaceContainerLowest
-import app.atemkraft.ui.theme.SynthCircleCenter
-import app.atemkraft.ui.theme.SynthCircleEdge
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -89,6 +81,18 @@ class StoreScreenshotTest : ScreenshotHarness(STORE, 1f) {
         private const val SHOT_HEIGHT = 1920
         private const val STATUS_BAR_DP = 24
         private val LOCALES = listOf("de-DE", "en-US")
+
+        // Farben der Store-Grafik (Grund, Farbstrich, Rahmen, Schein der Ringe) wie bis 2.11 aus dem alten Theme,
+        // hier eingefroren: Das Theme von 2.11 ist mit 3.0 entfallen (Phase 5, P5-5), neue Store-Bilder und
+        // -Texte sind Eigentümer-Frage Q2.
+        private val SurfaceContainerLowest = Color(0xFF120C26)
+        private val DarkBackground = Color(0xFF160F2E)
+        private val DarkOnBackground = Color(0xFFF0E6FF)
+        private val NeonMagenta = Color(0xFFF25CA2)
+        private val NeonCyan = Color(0xFF34E0E8)
+        private val OutlineVariantIndigo = Color(0xFF453763)
+        private val SynthCircleCenter = Color(0xFFCB3C9A)
+        private val SynthCircleEdge = Color(0xFF4A2080)
     }
 
     /** Nutzensatz über einem Screenshot, je Sprache des Store-Eintrags. */
