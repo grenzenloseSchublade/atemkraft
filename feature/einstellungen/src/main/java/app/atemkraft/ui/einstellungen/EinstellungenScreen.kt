@@ -67,6 +67,7 @@ class EinstellungenActions(
     val onStopPreview: () -> Unit,
     val onStillnessCalm: (Boolean) -> Unit = {},
     val onStillnessTime: (Boolean) -> Unit = {},
+    val onStillnessRing: (Boolean) -> Unit = {},
 )
 
 /**
@@ -185,7 +186,7 @@ private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions
     }
 }
 
-/** „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht) und die Zeit zeigen, wie der Meditations-Tab von 2.11. */
+/** „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht), den Ring und die Zeit zeigen, wie der Meditations-Tab von 2.11. */
 @Composable
 private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenActions) {
     Band {
@@ -195,6 +196,12 @@ private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenAct
             meta = stringResource(R.string.einst_stillness_calm_meta),
             checked = state.stillness.autoCalm,
             onCheckedChange = actions.onStillnessCalm,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_stillness_ring),
+            meta = stringResource(R.string.einst_stillness_ring_meta),
+            checked = state.stillness.showProgress,
+            onCheckedChange = actions.onStillnessRing,
         )
         SwitchRow(
             title = stringResource(R.string.einst_stillness_time),

@@ -33,7 +33,8 @@
     <string name="ablauf_guide_tone_off">Ton aus</string>
     <string name="ablauf_guide_voice">Stimme</string>
     <string name="ablauf_guide_voice_off">Stimme aus</string>
-    <string name="ablauf_guide_gong_ends">Gong Anfang &amp; Ende</string>
+    <string name="ablauf_guide_gong_ends">Gong Start &amp; Ende</string>
+    <string name="ablauf_guide_gong_start">Gong am Anfang</string>
     <string name="ablauf_guide_gong_every">Gong alle %1$d min</string>
     <string name="ablauf_guide_no_gong">ohne Gong</string>
     <!-- Kacheln (Zone D) und Beenden (Zone E). -->
@@ -163,6 +164,7 @@
     <string name="ablauf_end_silence">Zu Ende · %1$d min Stille</string>
     <string name="ablauf_end_early" tools:ignore="PluralsCandidate">Nach %1$d von %2$d min beendet</string>
     <string name="ablauf_end_early_open">Nach %1$d min beendet</string>
+    <string name="ablauf_end_early_silence" tools:ignore="PluralsCandidate">Nach %1$d von %2$d min Stille beendet</string>
     <string name="ablauf_end_title_spoken">%1$s, danach Stille</string>
     <string name="ablauf_end_gong_faded">Der Gong ist verklungen. Bleib, so lange du magst.</string>
     <string name="ablauf_end_question">Wie ist dir jetzt?</string>
@@ -190,6 +192,8 @@
     <string name="ablauf_mini_paused">pausiert · noch %1$d min</string>
     <string name="ablauf_mini_since">seit %1$d min</string>
     <string name="ablauf_mini_paused_since">pausiert · seit %1$d min</string>
+    <string name="ablauf_mini_since_under">seit unter 1 min</string>
+    <string name="ablauf_mini_paused_since_under">pausiert · seit unter 1 min</string>
     <string name="ablauf_mini_stop_silence">Stille beenden</string>
     <string name="ablauf_mini_soon">gleich geht’s los</string>
     <string name="ablauf_mini_waiting">wartet auf dich</string>
@@ -227,6 +231,7 @@
     <!-- Klang & Stimme (RN-24): Was nicht geht, bleibt sichtbar, ist gesperrt und sagt warum (KL-5). -->
     <string name="stille_gong">Gong</string>
     <string name="stille_gong_listen">Gong anhören</string>
+    <string name="stille_gong_listen_busy">Gong anhören, still, solange etwas läuft</string>
     <string name="stille_gong_off">aus</string>
     <string name="stille_gong_ends">Start &amp; Ende</string>
     <string name="stille_gong_interval">regelmäßig</string>

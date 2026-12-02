@@ -41,6 +41,8 @@
         <item quantity="one">Mehr, schon %1$d Minute</item>
         <item quantity="other">Mehr, schon %1$d Minuten</item>
     </plurals>
+    <string name="v3_less_open">Weniger, gesperrt: Die Stille ist offen, die Zeit zählt hoch</string>
+    <string name="v3_more_open">Mehr, gesperrt: Die Stille ist offen, die Zeit zählt hoch</string>
     <string name="v3_open_sign">∞</string>
     <string name="v3_open_counts">offen, zählt hoch</string>
     <string name="v3_open_toggle">∞\u00A0offen</string>
@@ -51,7 +53,7 @@
         <item quantity="one">Gong jede Minute</item>
         <item quantity="other">Gong alle %1$d Minuten</item>
     </plurals>
-    <string name="v3_still_gong_ends">Gong Anfang &amp; Ende</string>
+    <string name="v3_still_gong_ends">Gong Start &amp; Ende</string>
     <string name="v3_still_gong_none">ohne Gong</string>
     <string name="v3_still_body_scan">Body-Scan mit Stimme</string>
     <string name="v3_still_sentences">kurze Sätze mit Stimme</string>

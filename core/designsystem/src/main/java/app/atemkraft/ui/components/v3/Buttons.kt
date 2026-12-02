@@ -39,7 +39,10 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * Primärer Knopf (Tafel `.rn-btn-p`): Glut gefüllt, Text [AtemColors.OnEmber] `labelLarge`, Pille,
  * mindestens 48 dp hoch; mit [full] über die ganze Breite und 56 dp (`.rn-voll`). **Höchstens einer
  * je Bildschirm** und nie neben einer gewählten Glut-Wahl (FARBE-04 v3). [icon] steht vor dem Wort.
- * Der Text bricht nur zwischen Wörtern um, nie im Wort.
+ * Der Text bricht nur zwischen Wörtern um, nie im Wort; Beschriftungen mit „·“ teilt der Aufrufer an den
+ * Punkten, wenn sie nicht in eine Zeile passen ([dotLines]). Mit [enabled] false gesperrt: Fläche
+ * [AtemColors.Surface2], Text [AtemColors.Text3], für TalkBack „deaktiviert“ (etwa, solange die
+ * gespeicherte Wahl noch nicht gelesen ist).
  */
 @Composable
 fun PrimaryButton(
@@ -48,12 +51,19 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     full: Boolean = false,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
 ) {
     Button(
         onClick = onClick,
         modifier = modifier.buttonSize(full),
+        enabled = enabled,
         shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = AtemColors.Ember, contentColor = AtemColors.OnEmber),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = AtemColors.Ember,
+            contentColor = AtemColors.OnEmber,
+            disabledContainerColor = AtemColors.Surface2,
+            disabledContentColor = AtemColors.Text3,
+        ),
         contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
     ) { ButtonContent(text, icon) }
 }
@@ -107,7 +117,8 @@ fun TextLink(
 
 /**
  * Icon-Knopf (Tafel `.rn-ib`): 48 dp, Symbol 24 dp in [tint] ([AtemColors.Text2]), kein sichtbarer
- * Kreis. Immer mit Namen ([contentDescription] am Symbol, ICON-02).
+ * Kreis. Immer mit Namen ([contentDescription] am Symbol, ICON-02). Mit [enabled] false gesperrt:
+ * Symbol [AtemColors.Text3], für TalkBack „deaktiviert“; der Name sagt dann warum (KL-5).
  */
 @Composable
 fun AtemIconButton(
@@ -116,15 +127,16 @@ fun AtemIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = AtemColors.Text2,
+    enabled: Boolean = true,
 ) {
     Box(
         modifier = modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(AtemDimens.IconDefault))
+        Icon(icon, contentDescription = contentDescription, tint = if (enabled) tint else AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconDefault))
     }
 }
 

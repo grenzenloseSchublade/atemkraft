@@ -3,6 +3,7 @@ package app.atemkraft
 import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.atemkraft.cue.HapticPlayer
@@ -120,6 +121,8 @@ class AppContainer(context: Context) {
             silenceRunning = R.string.engine_notification_silence_running,
             silencePaused = R.string.engine_notification_silence_paused,
             minutesLeft = R.string.engine_notification_minutes_left,
+            minutesSince = R.string.engine_notification_minutes_since,
+            underMinuteSince = R.string.engine_notification_under_minute_since,
             soundPaused = R.string.engine_notification_sound_paused,
             gongMuted = R.string.engine_notification_gong_muted,
             lossCall = R.string.engine_notification_loss_call,
@@ -230,6 +233,7 @@ class AppContainer(context: Context) {
                 checkSpeech = runtime::checkSpeech,
                 previewGong = gongPreview::play,
                 tick = hapticPlayer::dialTick,
+                saved = createSavedStateHandle(),
             )
         }
     }
@@ -246,6 +250,7 @@ class AppContainer(context: Context) {
                 sound = object : FlowSound {
                     override val soundLoss = runtime.soundLoss
                     override val voiceLoading = runtime.voiceLoading
+                    override val speechAvailable = runtime.speechAvailable
                     override fun reclaim() = runtime.reclaimSound()
                     override fun say(text: String): Boolean = runtime.say(text)
                 },

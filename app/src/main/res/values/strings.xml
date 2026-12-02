@@ -874,6 +874,8 @@
     <string name="engine_notification_silence_running">Stille läuft</string>
     <string name="engine_notification_silence_paused">Stille pausiert</string>
     <string name="engine_notification_minutes_left">%1$d\u00A0min verbleibend</string>
+    <string name="engine_notification_minutes_since">seit %1$d\u00A0min</string>
+    <string name="engine_notification_under_minute_since">seit unter 1\u00A0min</string>
     <string name="engine_notification_sound_paused">Ton pausiert</string>
     <string name="engine_notification_gong_muted">Gong stumm</string>
     <string name="engine_notification_loss_call">Ein Anruf hat ihn unterbrochen. Tippen, um ihn fortzusetzen.</string>

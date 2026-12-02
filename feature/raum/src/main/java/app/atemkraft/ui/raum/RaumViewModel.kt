@@ -58,6 +58,8 @@ import kotlinx.coroutines.launch
  *   beim Vorschlag am Abend der Inhalt (RN-1), sonst die Einstellung.
  * @property seconds geschätzte Dauer des Atmens; [openEnded]: nur Untergrenze (offenes Halten) bzw. Stille ∞.
  * @property silenceMinutes Stille danach in Minuten, 0 = keine.
+ * @property voiced Bei der Stille: Eine Stimme spricht gerade. Ohne sie nennt die Zusammenfassung keine
+ *   Anleitung (wie „Stille einrichten“); geplant wird nach der Wahl ([RaumViewModel.planFor]).
  */
 @Immutable
 data class StartOption(
@@ -72,6 +74,7 @@ data class StartOption(
     val evidence: EvidenceLevel?,
     val rhythm: BreathRhythm?,
     val stillness: MeditationConfig? = null,
+    val voiced: Boolean = true,
 )
 
 /** Woran die Form im Raum gerade hängt: am Vorschlag, an einer laufenden Übung oder an einer laufenden Stille (RN-22). */
@@ -121,8 +124,9 @@ data class RaumUiState(
  * baut den Plan sofort aus dem letzten Stand – ein Tipp, und die Übung beginnt (K1).
  *
  * Eine Stille baut die Plan-Fabrik mit „Vorher atmen“ (die Resonanz-Atmung, `ExerciseIds.BREATH_BEFORE`)
- * und nur mit Sätzen, wenn eine Stimme spricht ([speechAvailable]; [checkSpeech] bindet die Sprachausgabe
- * des Geräts an, sobald die gespeicherte Stille eine Anleitung will – wie 2.11 beim Öffnen des Tabs).
+ * und mit den Sätzen ihrer Wahl; ob sie klingen, entscheidet der Lauf. [checkSpeech] bindet die
+ * Sprachausgabe des Geräts an, sobald die gespeicherte Stille eine Anleitung will (wie 2.11 beim Öffnen
+ * des Tabs); [speechAvailable] sagt dem Band „Stille“, ob es die Anleitung nennen darf.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RaumViewModel(
@@ -168,7 +172,7 @@ class RaumViewModel(
     private val marked: Flow<List<StartOption>> = combine(settings.markedExercises, patterns.patterns) { ids, saved ->
         exercises.favorites(ids, saved) to (ExerciseIds.MEDITATION in ids)
     }.distinctUntilChanged().flatMapLatest { (list, withStillness) ->
-        options(list).let { breath -> if (withStillness) combine(breath, stillness) { b, s -> b + stillnessOption(s) } else breath }
+        options(list).let { breath -> if (withStillness) combine(breath, stillness, speechAvailable) { b, s, v -> b + stillnessOption(s, v) } else breath }
     }
 
     private val moodOptions: Flow<List<StartOption>> = mood.flatMapLatest { m ->
@@ -297,7 +301,6 @@ class RaumViewModel(
         val exercise = option.exercise ?: return SessionPlanFactory.stillness(
             config = option.stillness ?: stillness.value,
             before = BuiltInExercises.all.firstOrNull { it.id == ExerciseIds.BREATH_BEFORE },
-            speechAvailable = speechAvailable.value,
             cues = cues.value,
         )
         return SessionPlanFactory.breath(exercise, option.overrides, cues.value, option.silenceAfterDefault, stillness.value)
@@ -328,7 +331,7 @@ class RaumViewModel(
         )
     }
 
-    private fun stillnessOption(config: MeditationConfig): StartOption = StartOption(
+    private fun stillnessOption(config: MeditationConfig, voiced: Boolean = speechAvailable.value): StartOption = StartOption(
         key = ExerciseIds.MEDITATION,
         name = "",
         exercise = null,
@@ -340,6 +343,7 @@ class RaumViewModel(
         evidence = null,
         rhythm = null,
         stillness = config,
+        voiced = voiced,
     )
 
     private fun running(s: EngineState): Boolean = s is EngineState.Preparing || s is EngineState.Active

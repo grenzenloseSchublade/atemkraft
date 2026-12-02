@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,6 +61,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -106,6 +110,7 @@ import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.FlowTile
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
@@ -124,6 +129,7 @@ import app.atemkraft.ui.theme.v3.AtemShapes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.min
 
 /** Was das Vollbild auslöst; jede Geste hat hier ihren Knopf (N5). */
 @Immutable
@@ -445,7 +451,12 @@ private fun Middle(
             FormAndWords(
                 viewport = viewport,
                 form = {
-                    BreathForm(state.formStyle, form(), Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha), rhythm = state.rhythm)
+                    // „Fortschritt als Ring“ (RN-11, `med_show_progress`): nur in einer Stille mit Ende.
+                    val ring = state.silenceProgress.takeIf { state.stage == Stage.SILENCE && state.showRing }
+                    Box(Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha), contentAlignment = Alignment.Center) {
+                        BreathForm(state.formStyle, form(), rhythm = state.rhythm)
+                        ring?.let { SilenceRing(it, Modifier.matchParentSize()) }
+                    }
                 },
                 words = {
                     Column(
@@ -714,10 +725,15 @@ private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
 @Composable
 private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
     MiddleColumn {
-        Text(stringResource(R.string.ablauf_paused), style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG))
+        // Jedes Wort mit Namen: Im zusammengeführten Stopp verdrängte der Name der Zeit sonst die übrigen Texte.
+        val paused = stringResource(R.string.ablauf_paused)
+        Text(paused, style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG).semantics { contentDescription = paused })
         val timeSpoken = pausedTimeSpoken(state)
         Text(pausedTime(state), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = timeSpoken })
-        nextWord(state.next)?.let { Text(stringResource(R.string.ablauf_next, it), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center) }
+        nextWord(state.next)?.let { word ->
+            val next = stringResource(R.string.ablauf_next, word)
+            Text(next, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = next })
+        }
     }
     // Nicht in der eingerichteten Stille mit „Vorher atmen“: Die Stille danach ist dort die gewählte (RN-23).
     if (state.silenceAllowed && state.origin != PlanOrigin.STILLNESS) {
@@ -736,16 +752,23 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
  * darunter „verbleibend · nächster Gong in 2:48“ bzw. „· Gong am Ende“; beim Body-Scan „Body-Scan · 7
  * von 15“ und der Satz zur Stimme. Pause (RN-25 #2): „Pausiert“, „12:48 verbleibend · die Zeit steht“
  * und was schweigt. Ohne „Zeit in der Stille“ (`med_show_time`) keine Uhr, wie 2.11 („nur der stille
- * Kreis“). Zeiten werden ausgeschrieben gesprochen (A11Y-06).
+ * Kreis“). Zeiten werden ausgeschrieben gesprochen (A11Y-06). Zeilen mit „·“ brechen nur am Punkt um
+ * ([DotText]). Bei großer Schrift steht der Body-Scan-Zähler direkt unter der Zeit, der Satz zur Stimme
+ * entfällt (die Mitte scrollt sonst, bevor der Zähler zu sehen ist).
+ *
+ * Die Worte der Mitte sind ein Fokus-Stopp (zusammengeführt, mit den Gesten als Aktionen): Jedes Wort
+ * trägt deshalb seinen gesprochenen Namen – sonst verdrängte der Name eines Kinds die Texte der anderen –,
+ * und es gibt keine Überschrift darin (sie machte den ganzen Stopp zur Überschrift).
  */
 @Composable
 private fun SilenceMiddle(state: AblaufUiState) {
     MiddleColumn {
         val spoken = silenceSpoken(state)
         if (state.paused) {
-            Text(stringResource(R.string.ablauf_paused), style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG))
+            val paused = stringResource(R.string.ablauf_paused)
+            Text(paused, style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG).semantics { contentDescription = paused })
             if (state.showTime) {
-                Text(
+                DotText(
                     pausedSilenceLine(state),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AtemColors.Text3,
@@ -753,9 +776,13 @@ private fun SilenceMiddle(state: AblaufUiState) {
                     modifier = Modifier.semantics { contentDescription = spoken },
                 )
             }
-            pausedQuiet(state)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center) }
+            pausedQuiet(state)?.let { quiet ->
+                Text(quiet, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = quiet })
+            }
             return@MiddleColumn
         }
+        val large = LocalDensity.current.fontScale >= LARGE_FONT
+        val scan = state.silenceGuide == SilenceGuide.BODY_SCAN && state.speechCount > 0
         if (state.showTime) {
             Text(
                 silenceClock(state),
@@ -764,7 +791,8 @@ private fun SilenceMiddle(state: AblaufUiState) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag(FLOW_KEY_TAG).semantics { contentDescription = spoken },
             )
-            Text(
+            if (scan && large) BodyScanLine(state, top = false)
+            DotText(
                 silenceLine(state),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text3,
@@ -772,22 +800,59 @@ private fun SilenceMiddle(state: AblaufUiState) {
                 modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: steht ausgeschrieben im Namen der Zeit
             )
         }
-        if (state.silenceGuide == SilenceGuide.BODY_SCAN && state.speechCount > 0) {
-            val scanSpoken = stringResource(R.string.ablauf_body_scan_spoken, state.spoken, state.speechCount)
-            Text(
-                stringResource(R.string.ablauf_body_scan, state.spoken, state.speechCount),
-                style = MaterialTheme.typography.labelLarge,
-                color = AtemColors.Text,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = AtemDimens.SectionGap).semantics {
-                    heading()
-                    contentDescription = scanSpoken
-                },
-            )
-            Text(stringResource(R.string.ablauf_body_scan_hint), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+        if (scan && !(large && state.showTime)) BodyScanLine(state, top = true)
+        if (scan && !large) {
+            val hint = stringResource(R.string.ablauf_body_scan_hint)
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = hint })
         }
     }
 }
+
+/** „Body-Scan · 7 von 15“ (RN-25): gesprochen „Body-Scan, 7 von 15“; [top] mit Abstand nach oben (unter der Gong-Zeile). */
+@Composable
+private fun BodyScanLine(state: AblaufUiState, top: Boolean) {
+    val scanSpoken = stringResource(R.string.ablauf_body_scan_spoken, state.spoken, state.speechCount)
+    Text(
+        stringResource(R.string.ablauf_body_scan, state.spoken, state.speechCount),
+        style = MaterialTheme.typography.labelLarge,
+        color = AtemColors.Text,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .padding(top = if (top) AtemDimens.SectionGap else AtemDimens.GapTiny)
+            .semantics { contentDescription = scanSpoken },
+    )
+}
+
+/**
+ * Feiner Ring um die Form der Stille (RN-11 „Fortschritt als Ring“: zeigt, wie viel vorbei ist, wie der
+ * Ring der Meditation in 2.11): Spur [AtemColors.Line], vorbei [AtemColors.Still], oben beginnend im
+ * Uhrzeigersinn. [progress] 0…1 aus der Uhr der Stille (sekundengenau).
+ */
+@Composable
+private fun SilenceRing(progress: Float, modifier: Modifier = Modifier) {
+    Canvas(
+        modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: Zeichnung; die Zeit sagen Uhr bzw. „Wo bin ich?“
+    ) {
+        val stroke = AtemDimens.FormFullLineStroke.toPx()
+        val diameter = min(size.width, size.height) - stroke
+        val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+        val arc = Size(diameter, diameter)
+        drawArc(AtemColors.Line, startAngle = 0f, sweepAngle = FULL_CIRCLE, useCenter = false, topLeft = topLeft, size = arc, style = Stroke(stroke))
+        drawArc(
+            AtemColors.Still,
+            startAngle = RING_START,
+            sweepAngle = FULL_CIRCLE * progress.coerceIn(0f, 1f),
+            useCenter = false,
+            topLeft = topLeft,
+            size = arc,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+    }
+}
+
+/** Ein voller Kreis und der Anfang oben (12 Uhr) in Grad. */
+private const val FULL_CIRCLE = 360f
+private const val RING_START = -90f
 
 /**
  * „Wo bin ich?“ (RN-19 #wo): Runde, Restzeit, als Nächstes – 4 s lang; der Satz geht einmal an Stimme
@@ -810,7 +875,7 @@ private fun WhereLine(position: Position, sinceMs: Long?, onShow: (String) -> Un
             .semantics(mergeDescendants = true) { contentDescription = spoken },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(head, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, textAlign = TextAlign.Center)
+        DotText(head, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, textAlign = TextAlign.Center)
         next?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, textAlign = TextAlign.Center) }
     }
 }

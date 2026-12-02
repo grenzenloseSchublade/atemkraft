@@ -490,15 +490,14 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
     /**
      * Raum (RN-1) in Gerätehöhe: ohne „Zuletzt“, mit „Zuletzt“ und „Tut mir gut“ (längster Name) und
-     * minimiert mit Mini-Leiste (RN-22). Quer bei Schrift 2,0 (Form links, der Rest rechts, RN-40).
+     * minimiert mit Mini-Leiste (RN-22). Quer in [v3Quer] (Form links, der Rest rechts, RN-40).
      */
     @Test
     fun v3Raum() {
-        val (w, h) = windowDp
+        val h = windowDp.second
         snap("v3_raum", heightDp = h) { V3RaumScene(V3Raum.evening) }
         snap("v3_raum_zuletzt", heightDp = h) { V3RaumScene(V3Raum.withQuick) }
         snap("v3_raum_minimiert", heightDp = h) { V3RaumScene(V3Raum.withQuick, minimized = true) }
-        if (worstCase) snap("v3_raum_quer", heightDp = w, widthDp = h) { V3RaumScene(V3Raum.withQuick) }
     }
 
     /** „Wie ist dir gerade?“ entfaltet (RN-2, angespannt): Schicht über dem Raum, eigenes Fenster. */
@@ -566,12 +565,6 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_nachspueren_aktivierend$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endActivating) }
             snap("v3_nachspueren_frueh$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endEarly) }
         }
-        // Quer (RN-40): Form mittig, Kacheln rechts untereinander.
-        if (worstCase) {
-            val (qw, qh) = windowDp.second to windowDp.first
-            snap("v3_atmen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.breathing) }
-            snap("v3_halten_offen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.waiting) }
-        }
     }
 
     /** Ruhe-Ansicht und „Beim Atmen dunkel“: 5 s ohne Berührung vergehen lassen, dann steht [hint] da. */
@@ -610,18 +603,18 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     /**
      * „Stille einrichten“ (RN-23) in Gerätehöhe: die letzte Wahl (20 min, Gong alle 10 min, Body-Scan),
      * „∞ offen“ mit „Vorher atmen“ und mit der Mini-Leiste einer laufenden Übung; bei Schrift 2,0 auch 412 dp
-     * breit und quer (ohne Form).
+     * breit (quer in [v3Quer]). Ohne Mini-Leiste scrollt die Seite bis Schrift 1,3 nicht (`SCROLLT`):
+     * „Klang & Stimme“ steht über dem Knopf (LAYOUT-08, wie der Meditations-Tab von 2.11).
      */
     @Test
     fun v3StilleEinrichten() {
-        val (w, h) = windowDp
+        val h = windowDp.second
         val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
         widths.forEach { width ->
             val x = if (width == device.widthDp) "" else "_$width"
-            snap("v3_stille_einrichten$x", heightDp = h, widthDp = width) { V3StilleScene(V3Stille.chosen) }
+            snap("v3_stille_einrichten$x", heightDp = h, widthDp = width, noScroll = true) { V3StilleScene(V3Stille.chosen) }
             snap("v3_stille_einrichten_offen$x", heightDp = h, widthDp = width) { V3StilleScene(V3Stille.open, running = true) }
         }
-        if (worstCase) snap("v3_stille_einrichten_quer", heightDp = w, widthDp = h) { V3StilleScene(V3Stille.chosen) }
     }
 
     /**
@@ -641,11 +634,11 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
      * Stille läuft und beendet (RN-25, RN-5b, RN-5) in Gerätehöhe: Body-Scan mit nächstem Gong, Pause,
      * offen (∞), ohne Zeit, „Vorher atmen“; früh beendet (Nochmal · Anpassen), zu Ende mit Gong und
      * „Resonanz-Atmung → Stille“; der Raum mit der Mini-Leiste der Stille. Bei Schrift 2,0 auch 412 dp breit
-     * und quer. „Beenden“ und die Zeit stehen in jedem laufenden Zustand (BEENDEN, SICHTBAR).
+     * (quer in [v3Quer]). „Beenden“ und die Zeit stehen in jedem laufenden Zustand (BEENDEN, SICHTBAR).
      */
     @Test
     fun v3StilleLaeuft() {
-        val (w, h) = windowDp
+        val h = windowDp.second
         val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
         widths.forEach { width ->
             val x = if (width == device.widthDp) "" else "_$width"
@@ -659,7 +652,23 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_vorher_atmen_ende$x", heightDp = h, widthDp = width) { V3FlowScene(V3Stille.breathBeforeEnded) }
             snap("v3_raum_minimiert_stille$x", heightDp = h, widthDp = width) { V3RaumStilleScene() }
         }
-        if (worstCase) snap("v3_stille_laeuft_quer", heightDp = w, widthDp = h, running = true) { V3FlowScene(V3Stille.running) }
+    }
+
+    /**
+     * Vorschau v3 quer (RN-40) bei Schrift 2,0: Raum, Atmen, offenes Halten, „Stille einrichten“ (ohne
+     * Form) und laufende Stille („Beenden“ in Zone E). Eigenes, breites Fenster wie [landscape]: Im
+     * schmalen Fenster der übrigen Szenen sähe das Bild nur die Mitte der Szene, die Gates aber alles.
+     */
+    @Test
+    @Config(qualifiers = "w920dp-h8000dp-xhdpi")
+    fun v3Quer() {
+        assumeTrue(worstCase)
+        val (qw, qh) = windowDp.second to windowDp.first
+        snap("v3_raum_quer", heightDp = qh, widthDp = qw) { V3RaumScene(V3Raum.withQuick) }
+        snap("v3_atmen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.breathing) }
+        snap("v3_halten_offen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.waiting) }
+        snap("v3_stille_einrichten_quer", heightDp = qh, widthDp = qw) { V3StilleScene(V3Stille.chosen) }
+        snap("v3_stille_laeuft_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Stille.running) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

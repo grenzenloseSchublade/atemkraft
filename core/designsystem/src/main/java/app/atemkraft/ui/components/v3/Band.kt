@@ -90,7 +90,7 @@ fun BandHeader(
  * optional [leading] (etwa die [RhythmLine] einer Übung; ab Schrift 1,5 entfällt sie, damit der Name
  * ganz bleibt – wie die Kurve der Übungszeile in 2.11), am Ende der Chevron in [AtemColors.Text3]
  * auf der Mitte der ersten Titelzeile – oder ein anderes Zeichen ([trailing], etwa ▶ „beginnt“ in RN-2).
- * Unter der Meta optional [extra] (Dauer und Studienlage). Ein Fokus-Stopp mit Rolle Button; Titel und
+ * Die Meta bricht nur an ihren Punkten um ([DotText]). Unter der Meta optional [extra] (Dauer und Studienlage). Ein Fokus-Stopp mit Rolle Button; Titel und
  * Meta bilden den Namen, [onClickLabel] sagt, wohin es geht.
  */
 @Composable
@@ -125,7 +125,7 @@ fun BandRow(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
                 Text(title, style = titleStyle, color = AtemColors.Text, modifier = Modifier.testTag(BAND_TITLE_TAG))
-                if (meta != null) Text(meta, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+                if (meta != null) DotText(meta, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
                 extra?.invoke()
             }
             Box(Modifier.size(AtemDimens.IconDefault, titleLine).testTag(BAND_INDICATOR_TAG), contentAlignment = Alignment.Center) {

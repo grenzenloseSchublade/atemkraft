@@ -9,7 +9,7 @@ import app.atemkraft.domain.MeditationConfig
 
 /**
  * Die Wahl einer Stille in einer Zeile (RN-23 Band „Klang & Stimme“, RN-44 Band „Stille“): Gong
- * („Gong alle 10 min“, „Gong Anfang & Ende“, „ohne Gong“), Anleitung („Body-Scan mit Stimme“,
+ * („Gong alle 10 min“, „Gong Start & Ende“, „ohne Gong“), Anleitung („Body-Scan mit Stimme“,
  * „kurze Sätze mit Stimme“, „ohne Stimme“) und, wenn gewählt, „vorher 3 min atmen“. Eine Stelle für
  * Raum und Stille, damit beide dasselbe sagen. Mit [spoken] stehen die Minuten ausgeschrieben
  * (A11Y-06). Ob eine Stimme da ist, entscheidet der Aufrufer ([MeditationConfig.speech]).

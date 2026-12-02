@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -70,9 +71,9 @@ private const val RULER_STEP = 5
 /**
  * Dauer der Stille (Tafel RN-23 `.ns-wert` und `.ns-lreihe`): − und + gehen minutenweise (Namen mit
  * dem Ziel, „Eine Minute weniger, auf 19 Minuten“; an den Grenzen gesperrt), dazwischen die große
- * Zahl `displayLarge` mit „Minuten“ als eine höfliche Live-Region; darunter das [MinuteRuler] und der
- * Umschalter „∞ offen“. Offen ([open]) zeigt die Mitte „∞“ und „offen, zählt hoch“, ± und Lineal
- * sind leise. Passt der Umschalter nicht neben ein Lineal von [AtemDimens.RulerMinWidth] (große
+ * Zahl `displayLarge` mit „Minuten“ (nach − oder + eine höfliche Live-Region; Lineal und Umschalter
+ * sagen sich selbst an); darunter das [MinuteRuler] und der Umschalter „∞ offen“. Offen ([open]) zeigt
+ * die Mitte „∞“ und „offen, zählt hoch“, ± und Lineal sind leise, ± sagen warum. Passt der Umschalter nicht neben ein Lineal von [AtemDimens.RulerMinWidth] (große
  * Schrift), steht er darunter. [onSnap] meldet jede Raste des Lineals (Haptik, `major` an einer
  * beschrifteten Marke).
  */
@@ -88,6 +89,17 @@ fun DurationChooser(
 ) {
     val value = minutes.coerceIn(MEDITATION_MIN_MINUTES, MEDITATION_MAX_MINUTES)
     val spoken = pluralStringResource(R.plurals.v3_minutes_spoken, value, value)
+    // Eine Ansage je Tipp (A11Y-04): Die Mitte sagt ihren Wert nur nach − oder + an. Das Lineal sagt
+    // ihn als Schieberegler selbst, „∞ offen“ seinen Zustand – dort schweigt die Mitte.
+    var fromStep by remember { mutableStateOf(false) }
+    val step: (Int) -> Unit = {
+        fromStep = true
+        onMinutes(it)
+    }
+    val slide: (Int) -> Unit = {
+        fromStep = false
+        onMinutes(it)
+    }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemDimens.SectionGap)) {
         // Die Mitte bekommt höchstens, was neben + noch bleibt (die Reihe misst − zuerst): Die Knöpfe
         // behalten ihre 48 dp, die Mitte bricht um.
@@ -101,15 +113,15 @@ fun DurationChooser(
             val less = value - 1
             StepButton(
                 icon = AtemIcons.Minus,
-                contentDescription = if (open || less < MEDITATION_MIN_MINUTES) {
-                    pluralStringResource(R.plurals.v3_less_limit, value, value)
-                } else {
-                    pluralStringResource(R.plurals.v3_less_minute, less, less)
+                contentDescription = when {
+                    open -> stringResource(R.string.v3_less_open)
+                    less < MEDITATION_MIN_MINUTES -> pluralStringResource(R.plurals.v3_less_limit, value, value)
+                    else -> pluralStringResource(R.plurals.v3_less_minute, less, less)
                 },
-                onClick = { onMinutes(less) }.takeIf { !open && less >= MEDITATION_MIN_MINUTES },
+                onClick = { step(less) }.takeIf { !open && less >= MEDITATION_MIN_MINUTES },
             )
             Column(
-                center.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                center.semantics(mergeDescendants = true) { if (fromStep) liveRegion = LiveRegionMode.Polite },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -128,16 +140,16 @@ fun DurationChooser(
             val more = value + 1
             StepButton(
                 icon = AtemIcons.Plus,
-                contentDescription = if (open || more > MEDITATION_MAX_MINUTES) {
-                    pluralStringResource(R.plurals.v3_more_limit, value, value)
-                } else {
-                    pluralStringResource(R.plurals.v3_more_minute, more, more)
+                contentDescription = when {
+                    open -> stringResource(R.string.v3_more_open)
+                    more > MEDITATION_MAX_MINUTES -> pluralStringResource(R.plurals.v3_more_limit, value, value)
+                    else -> pluralStringResource(R.plurals.v3_more_minute, more, more)
                 },
-                onClick = { onMinutes(more) }.takeIf { !open && more <= MEDITATION_MAX_MINUTES },
+                onClick = { step(more) }.takeIf { !open && more <= MEDITATION_MAX_MINUTES },
             )
         }
         RulerRow(
-            ruler = { MinuteRuler(value, onMinutes, name = name, valueSpoken = spoken, enabled = !open, onSnap = onSnap) },
+            ruler = { MinuteRuler(value, slide, name = name, valueSpoken = spoken, enabled = !open, onSnap = onSnap) },
             toggle = {
                 val toggleName = stringResource(R.string.v3_open_toggle_spoken)
                 val state = stringResource(if (open) R.string.v3_on else R.string.v3_off)
@@ -145,7 +157,10 @@ fun DurationChooser(
                     text = stringResource(R.string.v3_open_toggle),
                     selected = open,
                     interactionModifier = Modifier
-                        .toggleable(value = open, role = Role.Switch, onValueChange = onOpen)
+                        .toggleable(value = open, role = Role.Switch) {
+                            fromStep = false
+                            onOpen(it)
+                        }
                         .semantics {
                             contentDescription = toggleName
                             stateDescription = state
@@ -280,7 +295,8 @@ fun MinuteRuler(
  * Kleiner Stepper (Tafel RN-24 `.kv-step`): − · Wert · +, je 48 dp mit Rand, der Wert `labelLarge`
  * mindestens [AtemDimens.StepperValueWidth] breit als höfliche Live-Region. [lessLabel]/[moreLabel]
  * nennen das Ziel („Eine Minute mehr, auf 4 Minuten“); null bei [onLess]/[onMore] sperrt den Knopf
- * (an der Grenze, Name dann etwa „Weniger, schon aus“).
+ * (an der Grenze, Name dann etwa „Weniger, schon aus“). [valueSpoken] ist der Wert zum Sprechen mit
+ * ausgeschriebener Einheit („3 Minuten“, A11Y-06).
  */
 @Composable
 fun Stepper(
@@ -290,6 +306,7 @@ fun Stepper(
     onLess: (() -> Unit)?,
     onMore: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    valueSpoken: String = value,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
         StepButton(AtemIcons.Minus, lessLabel, onLess)
@@ -300,13 +317,16 @@ fun Stepper(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .widthIn(min = AtemDimens.StepperValueWidth)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = valueSpoken
+                },
         )
         StepButton(AtemIcons.Plus, moreLabel, onMore)
     }
 }
 
-/** − oder + (Tafel `.ns-pm`): 48 dp, Rand [AtemColors.Line]; gesperrt ([onClick] null) Rand Surface2, Symbol Text3, deaktiviert. */
+/** − oder + (Tafel `.ns-pm`): 48 dp, Rand [AtemColors.Edge] (bedienbar, ≥ 3:1; die Tafel zeichnet `--rn-linie`); gesperrt ([onClick] null) Rand Surface2, Symbol Text3, deaktiviert. */
 @Composable
 private fun StepButton(icon: ImageVector, contentDescription: String, onClick: (() -> Unit)?) {
     val enabled = onClick != null
@@ -314,7 +334,7 @@ private fun StepButton(icon: ImageVector, contentDescription: String, onClick: (
         modifier = Modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .border(AtemDimens.BorderControl, if (enabled) AtemColors.Line else AtemColors.Surface2, CircleShape)
+            .border(AtemDimens.BorderControl, if (enabled) AtemColors.Edge else AtemColors.Surface2, CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = { onClick?.invoke() }),
         contentAlignment = Alignment.Center,
     ) {

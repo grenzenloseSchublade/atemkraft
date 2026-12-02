@@ -81,6 +81,7 @@ data class Guidance(
     val voice: Boolean,
     val gongEnds: Boolean,
     val gongEveryMin: Int?,
+    val gongStartOnly: Boolean = false,
 )
 
 /**
@@ -96,7 +97,8 @@ data class Guidance(
  * Stille (RN-25, aus `silenceInfoOf`): [origin] des Plans (eingerichtete Stille oder Übung), [silenceGuide]
  * mit [spoken] von [speechCount] („Body-Scan · 7 von 15“), [nextGongS] bis zum nächsten Intervall-Gong,
  * [endGong] („· Gong am Ende“), [sleepEnding] („Zum Einschlafen“), [silenceElapsedS] seit Beginn;
- * [showTime] „Zeit in der Stille“ (`med_show_time`). [whereSinceMs]: Zeit der Stille, als „Wo bin
+ * [showTime] „Zeit in der Stille“ (`med_show_time`), [showRing] „Fortschritt als Ring“ (`med_show_progress`)
+ * mit [silenceProgress] (vorbei 0…1, null bei ∞). [whereSinceMs]: Zeit der Stille, als „Wo bin
  * ich?“ gefragt wurde. [keepScreenOn]: Der Bildschirm bleibt an (nicht in der Pause, nicht in einer
  * Stille „Zum Einschlafen“, `EngineState.keepsScreenOn`).
  */
@@ -149,6 +151,8 @@ data class AblaufUiState(
     val sleepEnding: Boolean = false,
     val silenceElapsedS: Long = 0L,
     val showTime: Boolean = true,
+    val showRing: Boolean = true,
+    val silenceProgress: Float? = null,
     val whereSinceMs: Long? = null,
     val keepScreenOn: Boolean = false,
 ) {
@@ -184,6 +188,12 @@ interface FlowSound {
     /** Die Stimme der Phasen lädt noch; bis dahin führt der Ton. */
     val voiceLoading: StateFlow<Boolean>
 
+    /**
+     * Eine Stimme spricht (installierte Stimme oder Sprachausgabe des Geräts). Die Stille plant ihre Sätze
+     * nach der Wahl; ohne Stimme schweigen sie, und die Mitte zählt sie nicht.
+     */
+    val speechAvailable: StateFlow<Boolean>
+
     /** „Tippen, um ihn fortzusetzen“: den Ton neu anfragen. */
     fun reclaim()
 
@@ -194,6 +204,7 @@ interface FlowSound {
     object None : FlowSound {
         override val soundLoss: StateFlow<SoundLossNotice?> = MutableStateFlow(null)
         override val voiceLoading: StateFlow<Boolean> = MutableStateFlow(false)
+        override val speechAvailable: StateFlow<Boolean> = MutableStateFlow(true)
         override fun reclaim() = Unit
         override fun say(text: String) = false
     }
@@ -253,8 +264,8 @@ class AblaufViewModel(
         settings.breathFormName,
     ) { (cue, still), shown, stillShown, dark, form -> Prefs(cue, still, shown, stillShown, dark, breathFormStyleOf(form)) }
 
-    private val extras = combine(notes.moodBefore, afterglow, sound.soundLoss, sound.voiceLoading) { mood, glow, loss, loading ->
-        Extras(mood, glow, loss, loading)
+    private val extras = combine(notes.moodBefore, afterglow, sound.soundLoss, sound.voiceLoading, sound.speechAvailable) { mood, glow, loss, loading, voice ->
+        Extras(mood, glow, loss, loading, voice)
     }
 
     val state: StateFlow<AblaufUiState> = combine(
@@ -266,8 +277,12 @@ class AblaufViewModel(
     ) { base, p, (marked, prompt), x, (position, asked, since) ->
         val id = base.exerciseId ?: if (base.silenceOnly) ExerciseIds.MEDITATION else null
         val running = base.stage == Stage.BREATH || base.stage == Stage.SILENCE
+        // Sätze der Stille zählen nur, wenn eine Stimme spricht (sie sind nach der Wahl geplant).
+        val voiced = x.speech || base.silenceGuide == SilenceGuide.NONE
         base.copy(
-            guidance = guidanceOf(p.cues, base),
+            guidance = guidanceOf(p.cues, base, x.speech),
+            silenceGuide = if (voiced) base.silenceGuide else SilenceGuide.NONE,
+            speechCount = if (voiced) base.speechCount else 0,
             silenceNextMinutes = SessionPlanFactory.stillnessMinutes(p.stillness),
             markable = id != null && exercises.isMarkable(id),
             marked = id != null && id in marked,
@@ -282,6 +297,8 @@ class AblaufViewModel(
             autoCalm = if (base.stage == Stage.SILENCE) p.stillnessDisplay.autoCalm else p.display.autoCalm,
             // „Zeit in der Stille“ (`med_show_time`, ab Werk an wie 2.11; E-5/F4 offen): in jeder Stille, wie die Ruhe.
             showTime = p.stillnessDisplay.showTime,
+            // „Fortschritt als Ring“ (`med_show_progress`, ab Werk an wie 2.11; E-5/F4 offen): nur in der Stille.
+            showRing = p.stillnessDisplay.showProgress,
             dark = p.dark && darkAllowed(p.cues),
             afterglow = x.afterglow && base.stage == Stage.ENDED,
             rhythm = base.exerciseId?.let { exercises.byId(it)?.breathRhythm() },
@@ -533,20 +550,31 @@ class AblaufViewModel(
                     endGong = info?.endGong ?: false,
                     sleepEnding = info?.sleepEnding ?: false,
                     silenceElapsedS = (info?.elapsedMs ?: s.elapsedMs) / SECOND_MS,
+                    // Sekundengenau wie die Uhr: Der Ring wächst mit ihr, nicht mit jedem Bild.
+                    silenceProgress = seg.durationMs?.takeIf { it > 0L }?.let { total ->
+                        (((total - s.remainingMs) / SECOND_MS * SECOND_MS).toFloat() / total).coerceIn(0f, 1f)
+                    },
                 )
             }
         }
     }
 
-    private fun guidanceOf(cue: CueSettings, s: AblaufUiState): Guidance {
+    /**
+     * Die Führung der Statuszeile. In der Stille nur, was wirklich klingt: die Stimme nur mit Sätzen und
+     * einer Stimme ([speech]); Gong „Start & Ende“ nur mit End-Gong (nicht „Zum Einschlafen“), sonst
+     * „Gong am Anfang“ ([Guidance.gongStartOnly]).
+     */
+    private fun guidanceOf(cue: CueSettings, s: AblaufUiState, speech: Boolean): Guidance {
         val silence = (planOf(engine.state.value)?.segments?.getOrNull(if (s.stage == Stage.SILENCE && !s.silenceOnly) 1 else 0) as? Segment.Silence)
+        val endGong = silence?.let { it.endGong && !it.sleepEnding } ?: true
         return Guidance(
             haptics = cue.haptics,
             wave = cue.hapticWave,
             tone = cue.soundMode != SoundMode.OFF,
-            voice = if (s.stage == Stage.SILENCE) silence?.speech?.isNotEmpty() == true else cue.speakPhases,
-            gongEnds = silence?.startGong ?: true,
+            voice = if (s.stage == Stage.SILENCE) silence?.speech?.isNotEmpty() == true && speech else cue.speakPhases,
+            gongEnds = (silence?.startGong ?: true) && endGong,
             gongEveryMin = silence?.gongEveryMs?.let { (it / MINUTE_MS).toInt() },
+            gongStartOnly = silence?.startGong == true && !endGong,
         )
     }
 
@@ -611,7 +639,7 @@ class AblaufViewModel(
         val form: BreathFormStyle,
     )
 
-    private data class Extras(val mood: MoodBefore?, val afterglow: Boolean, val soundLoss: SoundLossNotice?, val voiceLoading: Boolean)
+    private data class Extras(val mood: MoodBefore?, val afterglow: Boolean, val soundLoss: SoundLossNotice?, val voiceLoading: Boolean, val speech: Boolean)
 
     private companion object {
         const val MINUTE_MS = 60_000L

@@ -122,6 +122,9 @@ class EinstellungenViewModel(
     /** „In der Stille · Knöpfe ausblenden“ (`med_auto_calm`, wie der Meditations-Tab von 2.11). */
     fun setStillnessCalm(enabled: Boolean) = edit { settings.setMeditationAutoCalm(enabled) }
 
+    /** „In der Stille · Fortschritt als Ring“ (`med_show_progress`, wie der Meditations-Tab von 2.11). */
+    fun setStillnessRing(enabled: Boolean) = edit { settings.setMeditationShowProgress(enabled) }
+
     /** „In der Stille · Zeit in der Stille“ (`med_show_time`). */
     fun setStillnessTime(enabled: Boolean) = edit { settings.setMeditationShowTime(enabled) }
 

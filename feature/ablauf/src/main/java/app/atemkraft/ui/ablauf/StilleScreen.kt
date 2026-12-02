@@ -2,12 +2,11 @@ package app.atemkraft.ui.ablauf
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,17 +15,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.feature.ablauf.R
 import app.atemkraft.ui.components.v3.AtemIcons
@@ -37,6 +40,7 @@ import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.DurationChooser
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PrimaryButton
+import app.atemkraft.ui.components.v3.dotLines
 import app.atemkraft.ui.components.v3.stillnessSummary
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -72,9 +76,11 @@ class StilleActions(
  * „Vorher atmen“ „· ca. 23 min“ wie 2.11), die eine Glut-Fläche, und „Kommt ins Logbuch …“. Kein ◉
  * (das steht am Ende, RN-5b).
  *
- * Der Inhalt scrollt nur als Notlösung (große Schrift); quer (Fenster unter
- * [AtemDimens.CompactHeightMax]) entfällt die Form. Darunter die Mini-Leiste eines laufenden Laufs.
- * [initialSheet] öffnet eine Schicht gleich (Szenen); sonst merkt sich die Seite die offene Schicht.
+ * Die Form nimmt, was übrig bleibt, und entfällt, wenn es zu wenig ist ([SetupContent]); quer (Fenster
+ * unter [AtemDimens.CompactHeightMax]) entfällt sie immer. Der Inhalt scrollt nur als Notlösung (große
+ * Schrift); dann und quer scrollt auch der Satz zum Logbuch mit, fest bleibt nur der Knopf. Darunter die
+ * Mini-Leiste eines laufenden Laufs. [initialSheet] öffnet eine Schicht gleich (Szenen); sonst merkt sich
+ * die Seite die offene Schicht, auch über den Weg zu den Stimmen.
  */
 @Composable
 fun StilleScreen(
@@ -85,54 +91,135 @@ fun StilleScreen(
     initialSheet: StilleSheet = StilleSheet.NONE,
 ) {
     var sheet by rememberSaveable { mutableStateOf(initialSheet) }
+    // KL-5: „Stimme laden ›“ schließt das Blatt; Zurück von den Stimmen öffnet „Klang & Stimme“ wieder
+    // (2.11 ließ es zu, AB-09). Die Seite verlässt dabei die Komposition, der Wert übersteht das gespeichert.
+    var soundOnReturn by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (soundOnReturn) {
+            soundOnReturn = false
+            sheet = StilleSheet.SOUND
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(AtemColors.Night)) {
         val compact = maxHeight < AtemDimens.CompactHeightMax
+        // Bei großer Schrift oder niedrigem Fenster bleibt nur der Knopf fest; der Satz zum Logbuch scrollt mit.
+        val sentenceFixed = !compact && LocalDensity.current.fontScale < LARGE_FONT
         Column(Modifier.fillMaxSize()) {
             PageHeader(
                 title = stringResource(R.string.stille_title),
                 onBack = actions.onBack,
                 backDescription = stringResource(if (fromMore) R.string.stille_back_more else R.string.ablauf_back_room),
             )
-            FillScroll(Modifier.weight(1f)) {
-                Column(Modifier.fillMaxWidth().padding(bottom = AtemDimens.SectionGap), verticalArrangement = Arrangement.spacedBy(AtemDimens.SectionGap)) {
-                    Text(
-                        stringResource(R.string.stille_intro),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = AtemColors.Text2,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding + AtemDimens.GapSmall),
-                    )
-                    if (!compact) BreathForm(state.form, BreathFormState(fraction = 0f, still = true), size = BreathFormSize.BAND)
-                    DurationChooser(
-                        minutes = state.config.minutes,
-                        open = state.open,
-                        onMinutes = actions.onMinutes,
-                        onOpen = actions.onOpen,
-                        name = stringResource(R.string.stille_duration),
-                        onSnap = actions.onSnap,
-                        modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
-                    )
-                    Text(
-                        stringResource(R.string.stille_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AtemColors.Text3,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding + AtemDimens.GapSmall),
-                    )
-                }
-                SoundBand(state) { sheet = StilleSheet.SOUND }
-            }
-            StartBar(state, actions.onBegin)
+            SetupContent(
+                state = state,
+                actions = actions,
+                withForm = !compact,
+                sentence = { if (!sentenceFixed) LogbookSentence() },
+                modifier = Modifier.weight(1f),
+            )
+            // „Klang & Stimme“ steht fest über dem Knopf (RN-23): der einzige Weg zu Gong, Anleitung und Ende.
+            SoundBand(state) { sheet = StilleSheet.SOUND }
+            StartBar(state, actions.onBegin, sentence = sentenceFixed)
             miniBar()
         }
     }
     when (sheet) {
-        StilleSheet.SOUND -> KlangSheet(state, actions, onDismiss = { sheet = StilleSheet.NONE }, onTone = { sheet = StilleSheet.TONE })
+        StilleSheet.SOUND -> KlangSheet(
+            state,
+            actions,
+            onDismiss = { sheet = StilleSheet.NONE },
+            onTone = { sheet = StilleSheet.TONE },
+            onVoices = {
+                soundOnReturn = true
+                actions.onVoices()
+            },
+        )
 
         // Keine Schicht auf einer Schicht: „Ton und Welle“ ersetzt „Klang & Stimme“, Schließen führt dorthin zurück.
         StilleSheet.TONE -> StilleToneSheet(state, actions, onDismiss = { sheet = StilleSheet.SOUND })
 
         StilleSheet.NONE -> Unit
+    }
+}
+
+/**
+ * Der Inhalt über dem Band „Klang & Stimme“ (RN-23): Satz, Form, Dauer, Hinweis. Die Form bekommt, was
+ * die anderen übrig lassen (höchstens [AtemDimens.FormBandHeight]); bleibt weniger als
+ * [AtemDimens.FormStageMinHeight], entfällt sie – wie die Form im Ablauf. Erst wenn auch ohne Form nicht
+ * alles passt, scrollt die Spalte (Notlösung, große Schrift); Band und Knopf bleiben fest. [sentence]
+ * (der Satz zum Logbuch bei großer Schrift) steht unten in der Spalte.
+ */
+@Composable
+private fun SetupContent(
+    state: StilleUiState,
+    actions: StilleActions,
+    withForm: Boolean,
+    sentence: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val viewport = maxHeight
+        Layout(
+            content = {
+                Text(
+                    stringResource(R.string.stille_intro),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = AtemColors.Text2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding + AtemDimens.GapSmall),
+                )
+                Box(Modifier.fillMaxWidth()) {
+                    if (withForm) BreathForm(state.form, BreathFormState(fraction = 0f, still = true), size = BreathFormSize.BAND, modifier = Modifier.fillMaxSize())
+                }
+                DurationChooser(
+                    minutes = state.config.minutes,
+                    open = state.open,
+                    onMinutes = actions.onMinutes,
+                    onOpen = actions.onOpen,
+                    name = stringResource(R.string.stille_duration),
+                    onSnap = actions.onSnap,
+                    modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
+                )
+                Text(
+                    stringResource(R.string.stille_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AtemColors.Text3,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding + AtemDimens.GapSmall),
+                )
+                Box(Modifier.fillMaxWidth()) { sentence() }
+            },
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        ) { measurables, constraints ->
+            val width = constraints.maxWidth
+            val loose = Constraints(maxWidth = width)
+            val gap = AtemDimens.ListGap.roundToPx()
+            val top = AtemDimens.GapSmall.roundToPx()
+            val intro = measurables[0].measure(loose)
+            val duration = measurables[2].measure(loose)
+            val hint = measurables[3].measure(loose)
+            val tail = measurables[4].measure(loose)
+            val tailBlock = if (tail.height > 0) gap + tail.height else 0
+            val fixed = top + intro.height + gap + duration.height + gap + hint.height + tailBlock
+            val room = viewport.roundToPx() - fixed - gap
+            val formHeight = room.coerceAtMost(AtemDimens.FormBandHeight.roundToPx()).takeIf { withForm && it >= AtemDimens.FormStageMinHeight.roundToPx() } ?: 0
+            val form = measurables[1].measure(Constraints.fixed(width, formHeight))
+            val formBlock = if (formHeight > 0) formHeight + gap else 0
+            val height = maxOf(viewport.roundToPx(), fixed + formBlock)
+            layout(width, height) {
+                var y = top
+                intro.placeRelative(0, y)
+                y += intro.height + gap
+                if (formHeight > 0) {
+                    form.placeRelative(0, y)
+                    y += formBlock
+                }
+                duration.placeRelative(0, y)
+                y += duration.height + gap
+                hint.placeRelative(0, y)
+                tail.placeRelative(0, height - tail.height)
+            }
+        }
     }
 }
 
@@ -157,7 +244,7 @@ private fun SoundBand(state: StilleUiState, onOpen: () -> Unit) {
  * eine Glut-Fläche), darunter leise, wohin der Lauf geht und dass die Wahl bleibt.
  */
 @Composable
-private fun StartBar(state: StilleUiState, onBegin: () -> Unit) {
+private fun StartBar(state: StilleUiState, onBegin: () -> Unit, sentence: Boolean) {
     val before = state.config.breathBeforeMinutes
     val minutes = state.config.minutes
     val label = when {
@@ -182,34 +269,34 @@ private fun StartBar(state: StilleUiState, onBegin: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
     ) {
-        PrimaryButton(
-            text = label,
-            onClick = onBegin,
-            full = true,
-            icon = AtemIcons.Play,
-            modifier = Modifier.semantics { contentDescription = spoken },
-        )
-        Text(
-            stringResource(R.string.stille_logbook),
-            style = MaterialTheme.typography.bodyMedium,
-            color = AtemColors.Text3,
-            textAlign = TextAlign.Center,
-        )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Passt „Stille beginnen · 20 min“ nicht in eine Zeile (große Schrift), stehen die Teile ohne Punkt
+            // untereinander – keine Zeile endet mit „·“ (LAYOUT-03). Platz: Breite ohne Polster und ▶.
+            val space = with(LocalDensity.current) {
+                (maxWidth - AtemDimens.ButtonPaddingH * 2 - AtemDimens.IconInButton - AtemDimens.GapSmall).roundToPx()
+            }
+            // Bis die gespeicherte Wahl gelesen ist, beginnt nichts (sonst überschriebe der Standard sie): gesperrt.
+            PrimaryButton(
+                text = dotLines(label, MaterialTheme.typography.labelLarge, space),
+                onClick = onBegin,
+                full = true,
+                icon = AtemIcons.Play,
+                enabled = state.loaded,
+                modifier = Modifier.semantics { contentDescription = spoken },
+            )
+        }
+        if (sentence) LogbookSentence()
     }
 }
 
-/** Spalte, die mindestens so hoch ist wie ihr Platz (das Band steht unten) und scrollt, wenn sie mehr braucht. */
+/** „Kommt ins Logbuch, nur auf diesem Gerät. Die Wahl bleibt fürs nächste Mal.“ – leise, unter dem Knopf bzw. dem Band. */
 @Composable
-private fun FillScroll(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(top = AtemDimens.GapSmall),
-            verticalArrangement = Arrangement.SpaceBetween,
-            content = content,
-        )
-    }
+private fun LogbookSentence() {
+    Text(
+        stringResource(R.string.stille_logbook),
+        style = MaterialTheme.typography.bodyMedium,
+        color = AtemColors.Text3,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall),
+    )
 }

@@ -30,6 +30,7 @@ import app.atemkraft.playback.engine.SoundLoss
 import app.atemkraft.playback.engine.adapter.EngineRuntime
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.playback.engine.positionOf
+import app.atemkraft.playback.engine.silenceInfoOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -328,7 +329,12 @@ class PlaybackService : Service() {
             val minutes = ((position.remainingMs + MINUTE_MS - 1) / MINUTE_MS).toInt().coerceAtLeast(1)
             return getString(texts.minutesLeft, minutes)
         }
-        // Offene Teile: keine erfundene Restzeit; in der Übung die Runde wie in 2.11, in der Stille ∞ nichts.
+        // Offene Stille (∞): die Zeit seit Beginn in ganzen Minuten, auch in der Pause (wie 2.11, dort als Uhr).
+        silenceInfoOf(a)?.let { info ->
+            val minutes = (info.elapsedMs / MINUTE_MS).toInt()
+            return if (minutes == 0) getString(texts.underMinuteSince) else getString(texts.minutesSince, minutes)
+        }
+        // Sonst keine erfundene Restzeit; in der Übung die Runde wie in 2.11.
         return if (position.roundCount > 1) getString(res.round, position.round, position.roundCount) else null
     }
 

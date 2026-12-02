@@ -66,6 +66,7 @@ internal object V3Stille {
         nextGongS = 168L,
         endGong = true,
         silenceElapsedS = 432L,
+        silenceProgress = 432f / 1_200f,
     )
 
     /** RN-25 #2: Pause, die Zeit steht, Gong und Stimme schweigen. */
@@ -83,6 +84,7 @@ internal object V3Stille {
         speechCount = 0,
         nextGongS = null,
         endGong = false,
+        silenceProgress = null,
     )
 
     /** Ohne „Zeit in der Stille“ (`med_show_time` aus): nur die Form und der Body-Scan. */

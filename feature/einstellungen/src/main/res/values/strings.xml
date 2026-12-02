@@ -68,5 +68,7 @@
     <string name="einst_stillness_calm">Knöpfe ausblenden</string>
     <string name="einst_stillness_calm_meta">Nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
     <string name="einst_stillness_time">Zeit in der Stille</string>
-    <string name="einst_stillness_time_meta">Wie lange die Stille noch dauert</string>
+    <string name="einst_stillness_ring">Fortschritt als Ring</string>
+    <string name="einst_stillness_ring_meta">Ein feiner Ring zeigt, wie viel vorbei ist.</string>
+    <string name="einst_stillness_time_meta">Die Restzeit, bei ∞\u00A0offen die Zeit seit Beginn.</string>
 </resources>

@@ -47,6 +47,9 @@ class EngineNotificationTexts(
     @param:StringRes val silencePaused: Int,
     /** Mit Platzhalter für die Minuten. */
     @param:StringRes val minutesLeft: Int,
+    /** Offene Stille (∞): seit Beginn, mit Platzhalter für die Minuten; [underMinuteSince] in der ersten Minute. */
+    @param:StringRes val minutesSince: Int,
+    @param:StringRes val underMinuteSince: Int,
     @param:StringRes val soundPaused: Int,
     @param:StringRes val gongMuted: Int,
     @param:StringRes val lossCall: Int,

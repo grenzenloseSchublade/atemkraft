@@ -101,9 +101,9 @@ class EngineAudioAdapter(
     private val cues: StateFlow<CueSettings> = settings.stateIn(scope, SharingStarted.Eagerly, CueSettings())
 
     /**
-     * Spricht eine Stimme (installierte Stimme oder Sprachausgabe des Geräts)? Nur lesend, für „Stille
-     * einrichten“ und die Plan-Fabrik (ohne Stimme keine Sätze, wie 2.11); [checkSpeech] bindet die
-     * Sprachausgabe an.
+     * Spricht eine Stimme (installierte Stimme oder Sprachausgabe des Geräts)? Für „Stille einrichten“,
+     * das Vollbild (zählt Sätze nur mit Stimme) und die Sätze der Stille (ohne Stimme schweigen sie);
+     * [checkSpeech] bindet die Sprachausgabe an.
      */
     val speechAvailable: StateFlow<Boolean> = voice.availability.stateIn(scope, SharingStarted.Eagerly, false)
 
@@ -340,7 +340,8 @@ class EngineAudioAdapter(
                 }
             }
 
-            is EngineEvent.Speak -> if (!e.muted.value && focusForSound(SPEECH_FOCUS_MS)) voice.sayText(event.text)
+            // Der Plan trägt die Sätze der Wahl; ohne Stimme schweigt der Satz, ohne den Fokus anderer Apps zu nehmen.
+            is EngineEvent.Speak -> if (!e.muted.value && speechAvailable.value && focusForSound(SPEECH_FOCUS_MS)) voice.sayText(event.text)
 
             EngineEvent.StopSpeech -> voice.stop()
 

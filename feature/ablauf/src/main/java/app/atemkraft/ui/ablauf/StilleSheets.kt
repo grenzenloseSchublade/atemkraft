@@ -37,7 +37,7 @@ import app.atemkraft.core.designsystem.R as DesignR
  * gesperrt und sagt warum (KL-5). Was woandershin führt, schließt die Schicht erst ([AtemSheetScope.closeThen]).
  */
 @Composable
-internal fun KlangSheet(state: StilleUiState, actions: StilleActions, onDismiss: () -> Unit, onTone: () -> Unit) {
+internal fun KlangSheet(state: StilleUiState, actions: StilleActions, onDismiss: () -> Unit, onTone: () -> Unit, onVoices: () -> Unit) {
     AtemSheet(title = stringResource(R.string.stille_sound), onDismiss = onDismiss) {
         val sheet = this
         Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
@@ -47,7 +47,7 @@ internal fun KlangSheet(state: StilleUiState, actions: StilleActions, onDismiss:
             EndPart(state, actions)
         }
         Column(Modifier.padding(top = AtemDimens.ListGap)) {
-            VoiceRow(state) { sheet.closeThen(actions.onVoices) }
+            VoiceRow(state) { sheet.closeThen(onVoices) }
             val volume = volumeMeta(state.volume)
             val reverb = stringResource(if (state.gongLong) R.string.stille_reverb_long_meta else R.string.stille_reverb_short_meta)
             val toneSpoken = stringResource(R.string.stille_tone_spoken, volume, reverb)
@@ -72,7 +72,7 @@ private fun GongPart(state: StilleUiState, actions: StilleActions) {
     Part(first = true) {
         val gong = stringResource(R.string.stille_gong)
         BandHeader(gong) {
-            AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.stille_gong_listen), onClick = actions.onPreviewGong)
+            ListenButton(state.busy, actions.onPreviewGong)
         }
         if (state.busy) Hint(R.string.stille_busy, quiet = true)
         val words = mapOf(
@@ -134,6 +134,7 @@ private fun BeforePart(state: StilleUiState, actions: StilleActions) {
         val more = minutes + 1
         Stepper(
             value = if (minutes == 0) stringResource(R.string.stille_before_off) else stringResource(R.string.stille_minutes, minutes),
+            valueSpoken = if (minutes == 0) stringResource(R.string.stille_before_off) else pluralStringResource(DesignR.plurals.v3_minutes_spoken, minutes, minutes),
             lessLabel = when {
                 minutes == 0 -> stringResource(R.string.stille_before_less_off)
                 less == 0 -> stringResource(R.string.stille_before_less_to_off)
@@ -214,7 +215,7 @@ internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDis
             Hint(R.string.stille_volume_hint)
             val reverb = stringResource(R.string.stille_reverb)
             BandHeader(reverb, Modifier.padding(top = AtemDimens.GapSmall)) {
-                AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.stille_gong_listen), onClick = actions.onPreviewGong)
+                ListenButton(state.busy, actions.onPreviewGong)
             }
             val reverbWords = mapOf(false to stringResource(R.string.stille_reverb_short), true to stringResource(R.string.stille_reverb_long))
             ChoiceRow(listOf(false, true), state.gongLong, actions.onGongLong, label = { reverbWords.getValue(it) }, groupName = reverb)
@@ -230,6 +231,17 @@ internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDis
             Reason(R.string.stille_tone_vibration_reason)
         }
     }
+}
+
+/** „Gong anhören“ ▶: gesperrt, solange ein Lauf da ist (das Vorhören schweigt dann), und sagt warum (KL-5). */
+@Composable
+private fun ListenButton(busy: Boolean, onPreview: () -> Unit) {
+    AtemIconButton(
+        icon = AtemIcons.Play,
+        contentDescription = stringResource(if (busy) R.string.stille_gong_listen_busy else R.string.stille_gong_listen),
+        onClick = onPreview,
+        enabled = !busy,
+    )
 }
 
 @Composable

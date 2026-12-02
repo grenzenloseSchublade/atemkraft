@@ -70,11 +70,15 @@ fun MiniFlowBar(
     val status = flowStatusLine(state)
     // Offene Stille (∞): kein „noch“, sondern die Zeit seit Beginn ([AblaufUiState.minutesLeft] zählt dann hoch).
     val since = state.stage == Stage.SILENCE && state.silenceOpen
+    // In der ersten Minute nicht „seit 0 min“ (wie „Wo bin ich?“: „seit unter 1 min“).
+    val under = state.minutesLeft == 0
     val meta = when {
         ended -> stringResource(R.string.ablauf_mini_end_ask)
         state.stage == Stage.COUNTDOWN -> stringResource(R.string.ablauf_mini_soon)
         state.waiting -> stringResource(R.string.ablauf_mini_waiting)
+        since && state.paused && under -> stringResource(R.string.ablauf_mini_paused_since_under)
         since && state.paused -> stringResource(R.string.ablauf_mini_paused_since, state.minutesLeft)
+        since && under -> stringResource(R.string.ablauf_mini_since_under)
         since -> stringResource(R.string.ablauf_mini_since, state.minutesLeft)
         state.paused -> stringResource(R.string.ablauf_mini_paused, state.minutesLeft)
         state.silenceNext -> stringResource(R.string.ablauf_mini_left_silence, state.minutesLeft)

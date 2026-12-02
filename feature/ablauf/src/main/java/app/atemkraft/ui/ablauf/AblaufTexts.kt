@@ -12,6 +12,7 @@ import app.atemkraft.domain.minutesRounded
 import app.atemkraft.feature.ablauf.R
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.Next
+import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.Position
 import app.atemkraft.playback.engine.SoundLoss
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
@@ -56,7 +57,7 @@ internal fun firstHint(state: AblaufUiState): String? {
     return if (note.isNullOrBlank()) stringResource(R.string.ablauf_first, word) else stringResource(R.string.ablauf_first_note, word, note)
 }
 
-/** Statuszeile der Führung (nur Anzeige): Atmen Welle · Ton · Stimme, Stille Gong · Stimme. */
+/** Statuszeile der Führung (nur Anzeige): Atmen Welle · Ton · Stimme, Stille Gong · Stimme – nur, was wirklich klingt. */
 @Composable
 internal fun guidanceParts(state: AblaufUiState): List<GuidancePart> {
     val g = state.guidance
@@ -65,6 +66,7 @@ internal fun guidanceParts(state: AblaufUiState): List<GuidancePart> {
             when {
                 g.gongEveryMin != null -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_every, g.gongEveryMin))
                 g.gongEnds -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_ends))
+                g.gongStartOnly -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_start))
                 else -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_no_gong))
             },
             if (g.voice) GuidancePart(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice)) else GuidancePart(AtemIcons.VoiceOff, stringResource(R.string.ablauf_guide_voice_off)),
@@ -200,6 +202,10 @@ internal fun endStatus(state: AblaufUiState): String {
         // Stille früher beendet (RN-5b): „Nach 7 von 20 min beendet“; offen endet sie immer so, dann „Zu Ende · … Stille“.
         end.reason == EndReason.USER && state.silenceOnly && state.silenceMinutes != null ->
             stringResource(R.string.ablauf_end_early, minutesRounded((silence / MILLIS).toInt()), state.silenceMinutes)
+
+        // Eingerichtete Stille mit „Vorher atmen“, in der Stille früher beendet: nur die Minuten der Stille zählen.
+        end.reason == EndReason.USER && state.origin == PlanOrigin.STILLNESS && silence > 0L && state.silenceMinutes != null ->
+            stringResource(R.string.ablauf_end_early_silence, minutesRounded((silence / MILLIS).toInt()), state.silenceMinutes)
 
         end.reason == EndReason.USER && !state.silenceOnly && silence == 0L && planned != null ->
             stringResource(R.string.ablauf_end_early, minutesRounded((breath / MILLIS).toInt()), minutesRounded((planned / MILLIS).toInt()))

@@ -13,7 +13,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Muster-Editor und Meditations-Tab in Gerätehöhe ([TestMatrix.DEVICE_CONFIGS]): Kurve und
  * Werkzeugleiste stehen bis Schrift 1,3 ohne Scrollen da, die Tab-Leiste steht in der Tiefe nie
- * (MUSTER-10, [editorFit]); der Meditations-Tab scrollt bis 1,3 nicht (LAYOUT-08).
+ * (MUSTER-10, [editorFit]); der Meditations-Tab und „Stille einrichten“ der Vorschau v3 scrollen bis 1,3
+ * nicht (LAYOUT-08).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,6 +40,17 @@ class DeviceFitTest(device: Device, fontScale: Float) : ScreenshotHarness(device
                 select(1)
             }
         }
+    }
+
+    /**
+     * „Stille einrichten“ der Vorschau v3 (RN-23) in Gerätehöhe: „Klang & Stimme“ und der Knopf stehen
+     * immer fest unten, die Form nimmt, was bleibt. Auf dem A54 scrollt die Seite bis Schrift 1,3 nicht
+     * (LAYOUT-08 wie der Meditations-Tab); auf 360 × 640 bei 1,3 scrollt die Dauer darüber (offen, im
+     * Bericht), bei 1,0 nicht (ScreenshotTest).
+     */
+    @Test
+    fun v3StilleEinrichten() = snap("v3_stille_einrichten_geraet", heightDp = device.heightDp, noScroll = device != TestMatrix.COMPACT) {
+        V3StilleScene(V3Stille.chosen)
     }
 
     /**

@@ -105,7 +105,7 @@ class SessionPlanFactoryTest {
     }
 
     @Test
-    fun stille_vorherAtmen_herkunft_ohneStimmeKeineSaetze_nieEinschlafenBeiOffen() {
+    fun stille_vorherAtmen_herkunft_ohneAnleitungKeineSaetze_nieEinschlafenBeiOffen() {
         val resonance = exercise(ExerciseIds.BREATH_BEFORE)
         val quiet = cues.copy(soundMode = SoundMode.OFF)
         // „Vorher atmen“: Resonanz-Atmung davor, die Stille bleibt genau die Wahl; ein Plan aus der Stille.
@@ -121,8 +121,8 @@ class SessionPlanFactoryTest {
         assertEquals(1, SessionPlanFactory.stillness(busyStillness.copy(breathBeforeMinutes = 3)).segments.size)
         assertEquals(1, SessionPlanFactory.stillness(busyStillness, before = resonance).segments.size)
 
-        // Ohne Stimme keine Sätze (wie 2.11 beim Start); Bogen aus Sätzen ohne Body-Scan.
-        val mute = SessionPlanFactory.stillness(busyStillness, speechAvailable = false).segments.single() as Segment.Silence
+        // Ohne Anleitung keine Sätze; ob eine Stimme spricht, entscheidet erst der Lauf. Bogen aus Sätzen ohne Body-Scan.
+        val mute = SessionPlanFactory.stillness(busyStillness.copy(speech = false)).segments.single() as Segment.Silence
         assertTrue(mute.speech.isEmpty())
         assertEquals(SilenceGuide.NONE, mute.guide)
         assertEquals(SilenceGuide.SENTENCES, (SessionPlanFactory.stillness(busyStillness.copy(bodyScan = false)).segments.single() as Segment.Silence).guide)

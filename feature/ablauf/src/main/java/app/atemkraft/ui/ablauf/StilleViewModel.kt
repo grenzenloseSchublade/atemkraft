@@ -1,6 +1,7 @@
 package app.atemkraft.ui.ablauf
 
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.atemkraft.data.CueSettings
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Gong der Stille (RN-24): aus, Start und Ende, regelmäßig (dazu Start und Ende). */
@@ -104,6 +104,9 @@ data class StilleUiState(
  * Speichern nicht am Ende dieser Seite hängt. Gong-Abstand, Lautstärke und Nachhall sind Einstellungen
  * und gelten sofort (wie 2.11 und RN-50). Kein neuer Schlüssel.
  *
+ * Der Entwurf steht auch in [saved] (`SavedStateHandle`, in Tests null): Er übersteht so das Ende des Prozesses im
+ * Hintergrund, etwa auf dem Weg zu „Stimme laden ›“ (wie `rememberSaveable` im Meditations-Tab von 2.11).
+ *
  * [checkSpeech] bindet beim Öffnen die Sprachausgabe des Geräts an, damit [StilleUiState.speechAvailable]
  * stimmt (wie 2.11); [previewGong] spielt den Gong mit Lautstärke und Nachhall, nie während eines Laufs;
  * [tick] ist die Raste des Lineals (Haptik wie der Zeitring von 2.11).
@@ -116,9 +119,10 @@ class StilleViewModel(
     checkSpeech: () -> Unit = {},
     private val previewGong: (ToneVolume, Boolean) -> Unit = { _, _ -> },
     private val tick: (Boolean) -> Unit = {},
+    private val saved: SavedStateHandle? = null,
 ) : ViewModel() {
 
-    private val draft = MutableStateFlow<MeditationConfig?>(null)
+    private val draft = MutableStateFlow(saved?.get<IntArray>(DRAFT_KEY)?.let(::draftOf))
 
     val state: StateFlow<StilleUiState> = combine(
         draft,
@@ -142,7 +146,7 @@ class StilleViewModel(
 
     init {
         checkSpeech()
-        viewModelScope.launch { draft.value = settings.meditationSettings.first() }
+        if (draft.value == null) viewModelScope.launch { keep(settings.meditationSettings.first()) }
     }
 
     fun setMinutes(minutes: Int) = edit { copy(minutes = minutes.coerceIn(MEDITATION_MIN_MINUTES, MEDITATION_MAX_MINUTES)) }
@@ -185,6 +189,44 @@ class StilleViewModel(
     fun chosen(): MeditationConfig? = draft.value?.let { state.value.copy(config = it).chosen }
 
     private fun edit(change: MeditationConfig.() -> MeditationConfig) {
-        draft.update { it?.change() }
+        draft.value?.change()?.let(::keep)
+    }
+
+    private fun keep(config: MeditationConfig) {
+        draft.value = config
+        saved?.set(DRAFT_KEY, draftArray(config))
+    }
+
+    private companion object {
+        const val DRAFT_KEY = "stille_draft"
     }
 }
+
+/** Entwurf als Zahlen für den `SavedStateHandle` (kein neuer gespeicherter Schlüssel: nur der Zustand dieser Seite). */
+private fun draftArray(c: MeditationConfig): IntArray = intArrayOf(
+    c.mode.ordinal,
+    c.minutes,
+    if (c.startEndGong) 1 else 0,
+    c.gongEveryMin ?: NO_INTERVAL,
+    if (c.speech) 1 else 0,
+    c.breathBeforeMinutes,
+    if (c.bodyScan) 1 else 0,
+    if (c.sleepEnding) 1 else 0,
+)
+
+private fun draftOf(a: IntArray): MeditationConfig? {
+    if (a.size != DRAFT_FIELDS) return null
+    return MeditationConfig(
+        mode = MeditationMode.entries.getOrNull(a[0]) ?: return null,
+        minutes = a[1],
+        startEndGong = a[2] == 1,
+        gongEveryMin = a[3].takeIf { it != NO_INTERVAL },
+        speech = a[4] == 1,
+        breathBeforeMinutes = a[5],
+        bodyScan = a[6] == 1,
+        sleepEnding = a[7] == 1,
+    )
+}
+
+private const val NO_INTERVAL = -1
+private const val DRAFT_FIELDS = 8

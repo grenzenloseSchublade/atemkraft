@@ -101,15 +101,17 @@ object SessionPlanFactory {
      * Atemübung: `[Breath, Silence]`, ein Lauf und ein Eintrag „Resonanz-Atmung → Stille“; beim Übergang
      * klingt nach Regel 6 nur ein Gong. Der Plan trägt [PlanOrigin.STILLNESS].
      *
+     * Die Sätze plant sie nach der Wahl, nicht danach, ob gerade eine Stimme spricht: Die Sprachausgabe
+     * des Geräts meldet sich erst nach dem Anbinden, ein schneller Start verlöre sonst die ganze Anleitung
+     * (auch für „Nochmal“). Ob ein Satz klingt, entscheidet der Adapter beim Sprechen; was die Mitte zählt,
+     * die Oberfläche mit der Stimme, die gerade da ist (2.11 prüfte erst nach dem Countdown).
+     *
      * @param before Die Übung für „Vorher atmen“ (`ExerciseIds.BREATH_BEFORE`); null = ohne.
-     * @param speechAvailable Eine Stimme spricht (installierte Stimme oder Sprachausgabe des Geräts). Ohne
-     *   sie plant die Stille keine Sätze, wie 2.11 beim Start (`MeditationController`).
      * @param cues Ton-Modus für den Abschluss-Gong von „Vorher atmen“ ([finishGongAudible]).
      */
     fun stillness(
         config: MeditationConfig,
         before: Exercise? = null,
-        speechAvailable: Boolean = true,
         cues: CueSettings = CueSettings(),
         random: Random = Random,
         countdown: Boolean = true,
@@ -118,7 +120,7 @@ object SessionPlanFactory {
         val totalMs = if (timed) config.minutes.coerceIn(MEDITATION_MIN_MINUTES, MEDITATION_MAX_MINUTES) * MINUTE_MS else 0L
         // RN-24: „Zum Einschlafen“ nicht bei „∞ offen“ (2.11 ließ es zu; dort fehlte nur der End-Gong).
         val sleepEnding = config.sleepEnding && timed
-        val spoken = config.speech && speechAvailable
+        val spoken = config.speech
         val speech = if (spoken) {
             planMeditationSpeech(config.mode, totalMs, random, config.bodyScan, sleepEnding)
                 .takeWhile { it.atMs <= OPEN_SPEECH_HORIZON_MS }

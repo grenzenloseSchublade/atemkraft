@@ -68,11 +68,12 @@ internal fun beginSpoken(option: StartOption): String = if (option.silenceMinute
 
 /**
  * Der Takt in Worten für die Bänder (RN-2: „4 s ein, 6 s aus“): ein Atemzug aus den echten Werten,
- * gleiche Phasen nacheinander zusammengefasst. Stille: Gong und Anleitung ihrer Wahl.
+ * gleiche Phasen nacheinander zusammengefasst. Stille: Gong und Anleitung ihrer Wahl, die Anleitung nur,
+ * wenn eine Stimme spricht – wie „Stille einrichten“, damit beide dasselbe sagen.
  */
 @Composable
 internal fun optionSummary(option: StartOption): String? {
-    option.stillness?.let { return stillnessSummary(it) }
+    option.stillness?.let { return stillnessSummary(it.copy(speech = it.speech && option.voiced)) }
     val rhythm = option.rhythm ?: return null
     return rhythmWords(rhythm)
 }
@@ -83,7 +84,7 @@ internal fun optionSummary(option: StartOption): String? {
  */
 @Composable
 internal fun optionSummarySpoken(option: StartOption): String? {
-    option.stillness?.let { return stillnessSummary(it, spoken = true) }
+    option.stillness?.let { return stillnessSummary(it.copy(speech = it.speech && option.voiced), spoken = true) }
     val rhythm = option.rhythm ?: return null
     return rhythm.steps.map { step ->
         val value = (step.millis / MILLIS_PER_SECOND).formatDecimal()

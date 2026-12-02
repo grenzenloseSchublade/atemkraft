@@ -44,8 +44,11 @@ import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.Segment
 import app.atemkraft.playback.engine.SessionEngine
 import app.atemkraft.playback.engine.SessionPlanFactory
+import app.atemkraft.playback.engine.SilenceGuide
+import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.ablauf.AblaufViewModel
+import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.raum.RaumViewModel
@@ -53,6 +56,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
@@ -323,7 +328,8 @@ class RaumNavigationTest {
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(AblaufR.string.stille_begin, 20))).fetchSemanticsNodes().isNotEmpty() }
         node(hasContentDescription(plural(DesignR.plurals.v3_less_minute, 19)) and hasClickAction()).performClick()
         idle()
-        node(hasContentDescription(text(AblaufR.string.stille_sound_spoken, ""), substring = true) and hasClickAction()).performScrollTo().performClick()
+        // Das Band steht fest über dem Knopf (kein Scrollen nötig).
+        node(hasContentDescription(text(AblaufR.string.stille_sound_spoken, ""), substring = true) and hasClickAction()).performClick()
         idle()
         listOf(1, 2).forEach { minutes ->
             node(hasContentDescription(plural(DesignR.plurals.v3_more_minute, minutes)) and hasClickAction()).performScrollTo().performClick()
@@ -405,6 +411,48 @@ class RaumNavigationTest {
         assertEquals(PlanOrigin.STILLNESS, again.origin)
         assertTrue(again.segments.first() is Segment.Breath && again.segments.last() is Segment.Silence)
         assertEquals(2, log.entries.size)
+    }
+
+    /**
+     * Die Stimme meldet sich erst nach dem Start (die Sprachausgabe des Geräts bindet sich verzögert an):
+     * Die Stille plant ihre Sätze trotzdem nach der Wahl – ein schneller Start verliert die Anleitung nicht,
+     * auch nicht für „Nochmal“. Die Mitte zählt sie erst, wenn eine Stimme spricht, und nennt die Stimme
+     * vorher nicht.
+     */
+    @Test
+    fun `Stille - Stimme meldet sich erst nach dem Start`() {
+        val voice = MutableStateFlow(false)
+        val quietRaum = RaumViewModel(settings, LogbookRepository(FakeLogbookDao()), patterns, ExerciseRepository(patterns), engine, notes, hourNow = { EVENING }, speechAvailable = voice)
+        val flow = AblaufViewModel(
+            engine,
+            notes,
+            settings,
+            ExerciseRepository(patterns),
+            nowMs = { scheduler.currentTime },
+            sound = object : FlowSound {
+                override val soundLoss: StateFlow<SoundLossNotice?> = MutableStateFlow(null)
+                override val voiceLoading: StateFlow<Boolean> = MutableStateFlow(false)
+                override val speechAvailable: StateFlow<Boolean> = voice
+                override fun reclaim() = Unit
+                override fun say(text: String) = false
+            },
+        )
+        show()
+        rule.runOnUiThread { quietRaum.startStillness(MeditationConfig(minutes = 20, speech = true, bodyScan = true)) }
+        idle()
+        val silence = (engine.state.value as EngineState.Preparing).plan.segments.single() as Segment.Silence
+        assertEquals(SilenceGuide.BODY_SCAN, silence.guide)
+        assertTrue(silence.speech.isNotEmpty())
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(1_000L)
+        assertEquals(SilenceGuide.NONE, flow.state.value.silenceGuide)
+        assertEquals(0, flow.state.value.speechCount)
+        assertFalse(flow.state.value.guidance.voice)
+        voice.value = true
+        idle()
+        assertEquals(SilenceGuide.BODY_SCAN, flow.state.value.silenceGuide)
+        assertEquals(15, flow.state.value.speechCount)
+        assertTrue(flow.state.value.guidance.voice)
     }
 
     /** Shortcuts (navigation §6): „Stille“ öffnet Stille einrichten (RN-23), „Resonanz-Atmung“ legt sie als Form in den Raum. */

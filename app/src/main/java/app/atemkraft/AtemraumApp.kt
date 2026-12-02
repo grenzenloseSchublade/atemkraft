@@ -37,6 +37,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -277,7 +278,8 @@ internal fun AtemraumApp(
                     val route = entry.toRoute<EinstellungenRoute>()
                     val einstellungen: EinstellungenViewModel = viewModel(factory = v3Container().einstellungenViewModelFactory())
                     val settingsState by einstellungen.state.collectAsStateWithLifecycle()
-                    val back: () -> Unit = { navController.popBackStack() }
+                    // Nur im aktiven Ziel (zweimal Zurück in der Animation nähme sonst auch den Raum vom Stapel).
+                    val back: () -> Unit = dropUnlessResumed { navController.popBackStack() }
                     EinstellungenScreen(
                         state = settingsState,
                         actions = remember(einstellungen) { einstellungenActions(einstellungen, back) },
@@ -290,23 +292,24 @@ internal fun AtemraumApp(
                     val stille: StilleViewModel = viewModel(factory = stilleFactory)
                     val stilleState by stille.state.collectAsStateWithLifecycle()
                     // Beginnen: zurück in den Raum, dort startet die Stille – läuft noch etwas, fragt der Raum (RN-25 #konflikt).
-                    val begin: () -> Unit = {
+                    // Nur im aktiven Ziel: Ein zweiter Tipp in der Animation startet nichts doppelt und fragt nicht nach.
+                    val begin: () -> Unit = dropUnlessResumed {
                         stille.chosen()?.let { config ->
                             navController.popBackStack(RaumRoute, inclusive = false)
                             raumViewModel.startStillness(config)
                         }
                     }
+                    val back: () -> Unit = dropUnlessResumed { navController.popBackStack() }
+                    val voices: () -> Unit = dropUnlessResumed { navController.navigate(StimmenRoute) }
                     StilleScreen(
                         state = stilleState,
-                        actions = remember(stille) {
-                            stilleActions(stille, onBack = { navController.popBackStack() }, onBegin = begin, onVoices = { navController.navigate(StimmenRoute) })
-                        },
+                        actions = remember(stille) { stilleActions(stille, onBack = back, onBegin = begin, onVoices = voices) },
                         fromMore = route.fromMore,
                         miniBar = miniBar,
                     )
                 }
                 composable<StimmenRoute> {
-                    StimmenUebergang(onBack = { navController.popBackStack() })
+                    StimmenUebergang(onBack = dropUnlessResumed { navController.popBackStack() })
                 }
                 composable<PlatzhalterRoute> { entry ->
                     val route = entry.toRoute<PlatzhalterRoute>()
@@ -403,6 +406,7 @@ private fun einstellungenActions(vm: EinstellungenViewModel, onBack: () -> Unit)
     onStopPreview = vm::stopPreview,
     onStillnessCalm = vm::setStillnessCalm,
     onStillnessTime = vm::setStillnessTime,
+    onStillnessRing = vm::setStillnessRing,
 )
 
 /** Seitenwechsel: die alte Seite gleitet nur ein Stück mit (wie M3 „shared axis“, ohne Überblenden). */

@@ -160,6 +160,10 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         /** Bis zu dieser Schriftgröße scrollt der Meditations-Tab nicht; bei 2,0 darf er (Notlösung). */
         private const val NO_SCROLL_MAX_FONT_SCALE = 1.3f
 
+        /** Szenen der Vorschau v3 und ihr Trennpunkt (Zeile endet mit „·“, nur dort geprüft). */
+        private const val V3_PREFIX = "v3_"
+        private const val DOT_SEPARATOR = '·'
+
         /** Ordner der Referenzbilder im Repo, relativ zum Arbeitsordner des Tests (app/). */
         private const val REFERENCE_DIR = "src/test/screenshots"
 
@@ -618,7 +622,10 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
                 val hyphenated = layout.layoutInput.style.hyphens == Hyphens.Auto
                 val breaks = (0 until layout.lineCount - 1).mapNotNull { line ->
                     val end = layout.getLineEnd(line)
-                    if (!badBreakAt(text, end)) return@mapNotNull null
+                    // Vorschau v3: Auch eine Zeile, die mit „·“ endet, ist ein falscher Umbruch (LAYOUT-03,
+                    // TEXT-10); [badBreakAt] prüft nur Zeilenanfänge. Nur v3, die Bilder von 2.11 bleiben gleich.
+                    val dotAtEnd = screen.startsWith(V3_PREFIX) && text.substring(0, end).trimEnd().endsWith(DOT_SEPARATOR)
+                    if (!badBreakAt(text, end) && !dotAtEnd) return@mapNotNull null
                     val kind = if (hyphenated) "GETRENNT" else "WORTBRUCH"
                     "$kind\t$screen\t…${text.substring(maxOf(0, end - 30), end)}|${text.substring(end, minOf(text.length, end + 20))}…"
                 }
