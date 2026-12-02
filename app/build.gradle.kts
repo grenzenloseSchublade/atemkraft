@@ -52,10 +52,10 @@ android {
         versionCode = 44
         versionName = "2.11.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Schalter der neuen Oberfläche (Neubau v3.0, docs/spec/v3-migration.md): Hinter ihm wächst der
-        // zweite NavHost „Atemraum“ neben der alten Oberfläche. Im Release aus bis zur Umschaltung in
-        // Phase 5; im Debug-Build seit Scheibe 1 an (buildTypes.debug unten).
-        buildConfigField("boolean", "V3_UI", "false")
+        // Schalter der neuen Oberfläche (Neubau v3.0, docs/spec/v3-migration.md): Seit dem Umschalten
+        // (Phase 5, Paket P5-2, 2026-12-02) öffnen Release und Debug den Atemraum. Der Schalter selbst
+        // fällt mit der alten Oberfläche (P5-3); bis dahin holt `false` hier den Stand von 2.11 zurück.
+        buildConfigField("boolean", "V3_UI", "true")
 
         // Nur echte Geräte-ABIs mitliefern (sherpa-onnx-AAR enthält auch x86/x86_64 für Emulatoren).
         // Spart ~2/3 der Native-Libs-Größe; arm64 deckt fast alle modernen Geräte, arm32 die alten.
@@ -134,9 +134,6 @@ android {
             // (Eigentümer 2026-11-27). Name und statische Shortcuts im Sourceset src/debug.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            // Vorschau „Atemraum“ (Scheibe 1, 2026-12-01): Der Debug-Build öffnet im Raum; die alte
-            // Oberfläche bleibt im Release unverändert.
-            buildConfigField("boolean", "V3_UI", "true")
         }
         release {
             isMinifyEnabled = true
