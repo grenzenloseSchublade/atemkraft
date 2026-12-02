@@ -190,6 +190,10 @@ android {
         )
     }
 
+    // Upgrade-Test (UpgradeFromV211Test): die Sicherungs-Fixtures aus :core:data als Test-Ressourcen, ohne Kopie –
+    // jede neue Datei dort läuft so auch durch den Import der App.
+    sourceSets.getByName("test").resources.directories += "$rootDir/core/data/src/test/resources/backup"
+
     // Screenshot-Tests (Robolectric + Roborazzi) brauchen echte Ressourcen statt Stubs.
     testOptions {
         unitTests.isIncludeAndroidResources = true

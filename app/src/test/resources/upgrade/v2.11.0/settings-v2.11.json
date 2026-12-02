@@ -1,0 +1,47 @@
+{
+    "boolean": {
+        "welcome_dismissed": true,
+        "notification_asked": true,
+        "feeling_prompt": true,
+        "show_streak": true,
+        "own_history_weeks_open": true,
+        "reminder_enabled": true,
+        "cue_haptics": false,
+        "cue_haptic_wave": true,
+        "cue_speak_phases": true,
+        "show_safety_warning": false,
+        "show_session_seconds": false,
+        "session_silence_after": true,
+        "session_afterglow": false,
+        "med_gong_long": false,
+        "med_show_time": false,
+        "med_start_end_gong": false,
+        "med_interval_on": true,
+        "med_speech": true,
+        "med_body_scan": true
+    },
+    "int": {
+        "transition_emphasis": 2,
+        "tone_volume": 0,
+        "med_mode": 1,
+        "med_minutes": 20,
+        "med_gong_interval": 7,
+        "med_breath_before": 3,
+        "reminder_minute": 1230,
+        "iv_resonanz_dur": 12,
+        "iv_resonanz_in": 5,
+        "iv_resonanz_ex": 7,
+        "iv_resonanz_still": 15,
+        "iv_muster-1_dur": 9
+    },
+    "string": {
+        "sound_mode_name": "CONTINUOUS",
+        "med_neural_voice": "thorsten",
+        "own_collection": "FAVORITES"
+    },
+    "stringSet": {
+        "marked_exercises": ["resonanz", "muster-1", "meditation"],
+        "reminder_days": ["MONDAY", "THURSDAY"],
+        "safety_acknowledged_ids": ["wim-hof"]
+    }
+}
