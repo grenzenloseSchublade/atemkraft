@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import app.atemkraft.domain.BreathEase
 import app.atemkraft.domain.BreathLevel
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.ToneVolume
@@ -31,9 +32,10 @@ class ContinuousTonePlayer {
      * liest es atomar (kein Tearing über mehrere Volatiles: ein Puffer konnte sonst neue
      * Frequenzen mit alter Ramp-Position mischen → kurzer Pitch-Sprung am Phasenwechsel).
      * [startSample]: Position, an der der Glide beginnt – beim Fortsetzen mitten in der Phase nicht
-     * 0, sonst finge die Tonhöhe wieder beim Phasenanfang an (S-19).
+     * 0, sonst finge die Tonhöhe wieder beim Phasenanfang an (S-19). [ease]: die Kurve der Phase wie
+     * bei Figur und Welle (G2).
      */
-    private class Ramp(val startFreq: Double, val endFreq: Double, val totalSamples: Long, val startSample: Long = 0L)
+    private class Ramp(val startFreq: Double, val endFreq: Double, val totalSamples: Long, val startSample: Long = 0L, val ease: BreathEase = BreathEase.IN_OUT)
 
     @Volatile private var ramp = Ramp(LOW, LOW, 0L)
 
@@ -111,7 +113,7 @@ class ContinuousTonePlayer {
         val fixed = !open && durationMs > 0L
         val done = if (fixed) elapsedMs.coerceAtLeast(0L) * SAMPLE_RATE / 1000L else 0L
         val total = if (fixed) done + durationMs * SAMPLE_RATE / 1000L else 0L
-        ramp = Ramp(f0, f1, total, done) // neue Identität → Audio-Thread springt auf startSample
+        ramp = Ramp(f0, f1, total, done, BreathEase.of(type)) // neue Identität → Audio-Thread springt auf startSample
         if (raiseGain) targetGain = 1f
         // Kurze Lautstärke-Zäsur markiert den Phasenwechsel hörbar (ohne harten Beep).
         pendingArticulation = true
@@ -179,7 +181,7 @@ class ContinuousTonePlayer {
                     val freq = if (curRamp.totalSamples <= 0L) {
                         curRamp.endFreq
                     } else {
-                        val t = rampPos.coerceAtMost(curRamp.totalSamples).toDouble() / curRamp.totalSamples
+                        val t = curRamp.ease.at(rampPos.coerceAtMost(curRamp.totalSamples).toFloat() / curRamp.totalSamples).toDouble()
                         curRamp.startFreq * (curRamp.endFreq / curRamp.startFreq).pow(t)
                     }
                     if (rampPos < curRamp.totalSamples) rampPos++

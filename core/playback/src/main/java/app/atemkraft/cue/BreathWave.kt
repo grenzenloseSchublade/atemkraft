@@ -1,5 +1,6 @@
 package app.atemkraft.cue
 
+import app.atemkraft.domain.BreathEase
 import kotlin.math.roundToInt
 
 /**
@@ -34,18 +35,21 @@ internal object BreathWave {
     /**
      * Wellenform für die (Rest-)Phase von Füllstand [from] nach [to] mit [durationMs] Restdauer, von
      * der schon [elapsedMs] vergangen sind (Fortsetzen nach der Pause: die Welle geht dort weiter,
-     * wo der Kreis steht). `null`: still – Halten (kein Füllstandswechsel) oder zu kurz.
+     * wo der Kreis steht). Der Weg folgt der Kurve [ease] der Phase wie die Figur (G2). `null`: still – Halten
+     * (kein Füllstandswechsel) oder zu kurz.
      */
-    fun of(from: Float, to: Float, durationMs: Long, elapsedMs: Long = 0L): Waveform? {
+    fun of(from: Float, to: Float, durationMs: Long, elapsedMs: Long = 0L, ease: BreathEase = BreathEase.IN_OUT): Waveform? {
         if (from == to || durationMs <= 0L) return null
         val steps = (durationMs / STEP_MS).coerceAtMost(MAX_STEPS.toLong()).toInt()
         if (steps < MIN_STEPS) return null
         val total = (durationMs + elapsedMs).toFloat()
-        val start = from + (to - from) * (elapsedMs / total)
         val step = durationMs / steps
         val timings = LongArray(steps) { i -> if (i == steps - 1) durationMs - step * (steps - 1) else step }
-        // Mitte jedes Schritts: Die Stärke eines Schritts ist der Füllstand in seiner Mitte.
-        val amplitudes = IntArray(steps) { i -> amplitudeAt(start + (to - start) * ((i + 0.5f) / steps)) }
+        // Mitte jedes Schritts: Die Stärke eines Schritts ist der Füllstand in seiner Mitte, auf der Kurve der ganzen Phase.
+        val amplitudes = IntArray(steps) { i ->
+            val p = (elapsedMs + durationMs * ((i + 0.5f) / steps)) / total
+            amplitudeAt(from + (to - from) * ease.at(p))
+        }
         return Waveform(timings, amplitudes)
     }
 }

@@ -53,10 +53,13 @@ data class PhaseAnchor(
 /** Anteil der Phase 0…1 zur Zeit [nowMs] (0 bei einer Phase ohne Dauer). */
 fun PhaseAnchor.progressAt(nowMs: Long): Float = if (durationMs > 0L) elapsedAt(nowMs).toFloat() / durationMs else 0f
 
-/** Füllstand der Figur zur Zeit [nowMs] der Uhr des Kerns: rein rechnend, je Bild aufgerufen. */
+/**
+ * Füllstand der Figur zur Zeit [nowMs] der Uhr des Kerns: rein rechnend, je Bild aufgerufen. Der Weg zwischen
+ * [PhaseAnchor.from] und [PhaseAnchor.to] folgt der Kurve der Phase ([BreathEase], G2): weich an den Wendepunkten.
+ */
 fun levelAt(anchor: PhaseAnchor, nowMs: Long): Float {
     if (anchor.from == anchor.to || anchor.durationMs <= 0L) return anchor.from
-    return anchor.from + (anchor.to - anchor.from) * anchor.progressAt(nowMs)
+    return anchor.from + (anchor.to - anchor.from) * BreathEase.of(anchor.type).at(anchor.progressAt(nowMs))
 }
 
 /** Lage im Atemzug 0…1 zur Zeit [nowMs] (Kurve mit Stift): Beginn des Abschnitts plus der Anteil der Phase daran. */

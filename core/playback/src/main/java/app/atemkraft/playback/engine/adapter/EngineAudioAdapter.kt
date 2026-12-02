@@ -16,6 +16,7 @@ import app.atemkraft.cue.UnplugWatcher
 import app.atemkraft.cue.toCueEvent
 import app.atemkraft.cue.tts.VoiceModelManager
 import app.atemkraft.data.CueSettings
+import app.atemkraft.domain.BreathEase
 import app.atemkraft.domain.supervisedScope
 import app.atemkraft.playback.engine.AudioCapabilities
 import app.atemkraft.playback.engine.AudioIntent
@@ -363,7 +364,7 @@ class EngineAudioAdapter(
         // Welle: folgt dem Füllstand, auch beim Fortsetzen mitten in der Phase.
         val level = audio.level
         if (intent.haptics == HapticIntent.WAVE && !audio.open && level != null) {
-            hapticPlayer.wave(level.from, level.to, audio.durationMs, audio.elapsedMs, enabled = true)
+            hapticPlayer.wave(level.from, level.to, audio.durationMs, audio.elapsedMs, enabled = true, ease = BreathEase.of(audio.type))
         }
         // Halten bleibt ein Impuls; Ein- und Ausatmen trägt die Welle selbst.
         val waveCarries = intent.haptics == HapticIntent.WAVE && (cue == CueEvent.INHALE || cue == CueEvent.EXHALE)

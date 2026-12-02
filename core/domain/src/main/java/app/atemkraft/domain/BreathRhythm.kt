@@ -32,13 +32,13 @@ data class BreathRhythm(val steps: List<BreathStep>, val firstPartOnly: Boolean 
     /** Dauer des Atemzugs in Millisekunden. */
     val cycleMillis: Long = steps.sumOf { it.millis }
 
-    /** Füllstand nach [millis] ab Beginn des Atemzugs (läuft im Kreis), linear je Abschnitt wie die Kurve. */
+    /** Füllstand nach [millis] ab Beginn des Atemzugs (läuft im Kreis), je Abschnitt auf der Kurve der Phase ([BreathEase]) wie in der Sitzung. */
     fun levelAt(millis: Long): Float {
         if (cycleMillis <= 0L) return 0f
         var rest = millis.mod(cycleMillis)
         steps.forEach { step ->
             if (rest < step.millis) {
-                val fraction = rest.toFloat() / step.millis
+                val fraction = BreathEase.of(step.type).at(rest.toFloat() / step.millis)
                 return step.level.from + (step.level.to - step.level.from) * fraction
             }
             rest -= step.millis

@@ -11,6 +11,7 @@ import android.os.VibrationEffect.Composition.PRIMITIVE_TICK
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.annotation.RequiresApi
+import app.atemkraft.domain.BreathEase
 
 /**
  * Echte Geräte-Vibration (Vibrator-API, benötigt VIBRATE-Permission): Impuls je Phasenwechsel,
@@ -121,9 +122,9 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
      * nach [to] über [durationMs] (Restdauer, [elapsedMs] schon vergangen). Halten bleibt still. Nur
      * bei eingeschaltetem App-Schalter „Vibration“ und wenn der Motor die Stärke regeln kann.
      */
-    fun wave(from: Float, to: Float, durationMs: Long, elapsedMs: Long, enabled: Boolean) {
+    fun wave(from: Float, to: Float, durationMs: Long, elapsedMs: Long, enabled: Boolean, ease: BreathEase = BreathEase.IN_OUT) {
         if (!enabled || !waveSupported) return
-        val form = BreathWave.of(from, to, durationMs, elapsedMs) ?: return
+        val form = BreathWave.of(from, to, durationMs, elapsedMs, ease) ?: return
         vibrate(VibrationEffect.createWaveform(form.timings, form.amplitudes, -1), touch = false)
     }
 
