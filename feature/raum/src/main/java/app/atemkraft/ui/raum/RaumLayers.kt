@@ -88,7 +88,7 @@ private fun SheetFoot(onStillness: () -> Unit, onAll: () -> Unit) {
 
 /**
  * „Tut mir gut“ (RN-44, vorerst schlicht): die gemerkten Übungen und die gemerkte Stille als Bänder,
- * ein Tipp beginnt. „Einrichten“ der Stille und die Tafeln folgen in späteren Scheiben.
+ * ein Tipp beginnt; unter der Stille „Stille einrichten“ (RN-23). Die Tafeln folgen in späteren Scheiben.
  */
 @Composable
 internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onDismiss: () -> Unit) {
@@ -102,7 +102,7 @@ internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onDism
                     option = option,
                     onStart = { sheet.closeThen { actions.onStart(option, null) } },
                     onUnder = if (option.exercise == null) {
-                        { sheet.closeThen { actions.onOpen(PlaceholderTarget.STILLNESS_SETUP, null) } }
+                        { sheet.closeThen(actions.onStillness) }
                     } else {
                         { sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, option.key) } }
                     },

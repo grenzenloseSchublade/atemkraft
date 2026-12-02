@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -118,6 +119,10 @@ data class RaumUiState(
  *
  * Gesammelt wird ab Erzeugung ([SharingStarted.Eagerly]): Beim Öffnen springt nichts, und ein Tipp
  * baut den Plan sofort aus dem letzten Stand – ein Tipp, und die Übung beginnt (K1).
+ *
+ * Eine Stille baut die Plan-Fabrik mit „Vorher atmen“ (die Resonanz-Atmung, `ExerciseIds.BREATH_BEFORE`)
+ * und nur mit Sätzen, wenn eine Stimme spricht ([speechAvailable]; [checkSpeech] bindet die Sprachausgabe
+ * des Geräts an, sobald die gespeicherte Stille eine Anleitung will – wie 2.11 beim Öffnen des Tabs).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RaumViewModel(
@@ -128,6 +133,8 @@ class RaumViewModel(
     private val engine: SessionEngine,
     private val notes: RunNotes,
     private val hourNow: () -> Int,
+    private val speechAvailable: StateFlow<Boolean> = MutableStateFlow(true),
+    checkSpeech: () -> Unit = {},
 ) : ViewModel() {
 
     private val daypart = MutableStateFlow(daypartOf(hourNow()))
@@ -199,6 +206,10 @@ class RaumViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, RaumUiState(daypart = daypart.value))
 
+    init {
+        viewModelScope.launch { if (settings.meditationSettings.first().speech) checkSpeech() }
+    }
+
     /** Beim Zurückkommen in die App: Die Tageszeit kann sich geändert haben. */
     fun refreshDaypart() {
         daypart.value = daypartOf(hourNow())
@@ -258,9 +269,15 @@ class RaumViewModel(
         notes.start(engine, planFor(option), before)
     }
 
-    /** „Lieber nur Stille“ (RN-1): Stille mit der gespeicherten Wahl, „Stille einrichten“ folgt in Scheibe 4. */
-    fun startStillness() {
-        start(stillnessOption(stillness.value))
+    /**
+     * „Stille beginnen“ aus „Stille einrichten“ (RN-23) mit der eben gewählten [config]: Sie bleibt fürs
+     * nächste Mal (gespeichert wie im Meditations-Tab von 2.11, auch wenn die Nachfrage danach abbricht),
+     * dann wie jedes Beginnen, also mit Nachfrage, wenn noch etwas läuft (RN-25 #konflikt). Gespeichert wird
+     * hier und nicht auf der Seite: Sie ist beim Beginnen schon geschlossen.
+     */
+    fun startStillness(config: MeditationConfig) {
+        viewModelScope.launch { settings.setMeditationConfig(config) }
+        start(stillnessOption(config))
     }
 
     /** Sicherheitsfrage bestätigt: merken (je Übung und Inhalt) und beginnen. */
@@ -275,9 +292,14 @@ class RaumViewModel(
         pending.value = null
     }
 
-    /** Der Plan zu [option], aus demselben Stand wie die Anzeige. */
+    /** Der Plan zu [option], aus demselben Stand wie die Anzeige; eine Stille samt „Vorher atmen“. */
     fun planFor(option: StartOption): SessionPlan {
-        val exercise = option.exercise ?: return SessionPlanFactory.stillness(option.stillness ?: stillness.value)
+        val exercise = option.exercise ?: return SessionPlanFactory.stillness(
+            config = option.stillness ?: stillness.value,
+            before = BuiltInExercises.all.firstOrNull { it.id == ExerciseIds.BREATH_BEFORE },
+            speechAvailable = speechAvailable.value,
+            cues = cues.value,
+        )
         return SessionPlanFactory.breath(exercise, option.overrides, cues.value, option.silenceAfterDefault, stillness.value)
     }
 

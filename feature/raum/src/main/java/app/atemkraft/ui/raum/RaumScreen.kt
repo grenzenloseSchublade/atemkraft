@@ -64,12 +64,13 @@ import app.atemkraft.ui.theme.v3.AtemShapes
 import app.atemkraft.ui.theme.v3.SheetShape
 
 /** Wohin ein Weg aus dem Raum führt, solange die Seite erst in einer späteren Scheibe kommt. */
-enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE, STILLNESS_SETUP }
+enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE }
 
 /**
  * Was der Raum auslöst. [onStart] beginnt eine Übung, mit dem Wort aus „Wie ist dir gerade?“, wenn
- * von dort; [onOpen] führt zu einer Seite (vorerst ein ehrlicher Platzhalter, [PlaceholderTarget]),
- * bei der Tafel mit der Übung.
+ * von dort; [onStillness] öffnet „Stille einrichten“ (RN-23: „Lieber nur Stille“, Fuß von RN-2,
+ * „Stille einrichten“ in RN-44); [onOpen] führt zu einer Seite (vorerst ein ehrlicher Platzhalter,
+ * [PlaceholderTarget]), bei der Tafel mit der Übung.
  */
 @Immutable
 class RaumActions(

@@ -5,11 +5,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.Daypart
-import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.formatDecimal
 import app.atemkraft.domain.minutesRounded
 import app.atemkraft.feature.raum.R
+import app.atemkraft.ui.components.v3.stillnessSummary
 
 /** Gruß zur Tageszeit, die Überschrift des Raums (RN-1). */
 @Composable
@@ -79,7 +79,7 @@ internal fun optionSummary(option: StartOption): String? {
 
 /**
  * Derselbe Takt zum Sprechen (A11Y-06): „4 Sekunden ein, 6 Sekunden aus“; Stille: „Gong alle 10
- * Minuten · mit Stimme“ ausgeschrieben.
+ * Minuten · Body-Scan mit Stimme“ ausgeschrieben.
  */
 @Composable
 internal fun optionSummarySpoken(option: StartOption): String? {
@@ -112,21 +112,6 @@ private fun rhythmWords(rhythm: BreathRhythm): String = rhythm.steps.map { step 
     val word = stepWord(step.type)
     stringResource(R.string.raum_step, (step.millis / MILLIS_PER_SECOND).formatDecimal(), word)
 }.joinToString(", ")
-
-@Composable
-private fun stillnessSummary(config: MeditationConfig, spoken: Boolean = false): String {
-    val parts = listOfNotNull(
-        config.gongEveryMin?.takeIf { it > 0 }?.let { min ->
-            if (spoken) pluralStringResource(R.plurals.raum_silence_gong_spoken, min, min) else stringResource(R.string.raum_silence_gong, min)
-        },
-        when {
-            config.speech && config.bodyScan -> stringResource(R.string.raum_silence_body_scan)
-            config.speech -> stringResource(R.string.raum_silence_voice)
-            else -> stringResource(R.string.raum_silence_plain)
-        },
-    )
-    return parts.joinToString(" · ")
-}
 
 private const val SECONDS_PER_MINUTE = 60
 private const val MILLIS_PER_SECOND = 1000.0

@@ -16,4 +16,49 @@
     <string name="v3_evidence_well">gut belegt</string>
     <string name="v3_evidence_studied">in Studien geprüft</string>
     <string name="v3_evidence_little">kaum untersucht</string>
+    <!-- Dauer (RN-23): Zahl, ± mit Ziel im Namen, Lineal, „∞ offen“. -->
+    <plurals name="v3_minutes_unit">
+        <item quantity="one">Minute</item>
+        <item quantity="other">Minuten</item>
+    </plurals>
+    <plurals name="v3_minutes_spoken">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="v3_less_minute">
+        <item quantity="one">Eine Minute weniger, auf %1$d Minute</item>
+        <item quantity="other">Eine Minute weniger, auf %1$d Minuten</item>
+    </plurals>
+    <plurals name="v3_less_limit">
+        <item quantity="one">Weniger, schon %1$d Minute</item>
+        <item quantity="other">Weniger, schon %1$d Minuten</item>
+    </plurals>
+    <plurals name="v3_more_minute">
+        <item quantity="one">Eine Minute mehr, auf %1$d Minute</item>
+        <item quantity="other">Eine Minute mehr, auf %1$d Minuten</item>
+    </plurals>
+    <plurals name="v3_more_limit">
+        <item quantity="one">Mehr, schon %1$d Minute</item>
+        <item quantity="other">Mehr, schon %1$d Minuten</item>
+    </plurals>
+    <string name="v3_open_sign">∞</string>
+    <string name="v3_open_counts">offen, zählt hoch</string>
+    <string name="v3_open_toggle">∞\u00A0offen</string>
+    <string name="v3_open_toggle_spoken">Offen: ohne Ende, die Zeit zählt hoch</string>
+    <!-- Wahl einer Stille in einer Zeile (RN-23, RN-44). -->
+    <string name="v3_still_gong_every">Gong alle %1$d\u00A0min</string>
+    <plurals name="v3_still_gong_every_spoken">
+        <item quantity="one">Gong jede Minute</item>
+        <item quantity="other">Gong alle %1$d Minuten</item>
+    </plurals>
+    <string name="v3_still_gong_ends">Gong Anfang &amp; Ende</string>
+    <string name="v3_still_gong_none">ohne Gong</string>
+    <string name="v3_still_body_scan">Body-Scan mit Stimme</string>
+    <string name="v3_still_sentences">kurze Sätze mit Stimme</string>
+    <string name="v3_still_no_voice">ohne Stimme</string>
+    <string name="v3_still_before">vorher %1$d\u00A0min atmen</string>
+    <plurals name="v3_still_before_spoken">
+        <item quantity="one">vorher %1$d Minute atmen</item>
+        <item quantity="other">vorher %1$d Minuten atmen</item>
+    </plurals>
 </resources>

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +34,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +49,9 @@ import app.atemkraft.ui.ablauf.AblaufOverlay
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
+import app.atemkraft.ui.ablauf.StilleActions
+import app.atemkraft.ui.ablauf.StilleScreen
+import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.ablauf.flowStatusLine
 import app.atemkraft.ui.components.inertWhen
 import app.atemkraft.ui.einstellungen.EinstellungenActions
@@ -57,6 +63,9 @@ import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.raum.RaumActions
 import app.atemkraft.ui.raum.RaumScreen
 import app.atemkraft.ui.raum.RaumViewModel
+import app.atemkraft.ui.settings.SettingsViewModel
+import app.atemkraft.ui.settings.VoicesScreen
+import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.AtemraumTheme
@@ -74,6 +83,18 @@ object RaumRoute
 @Serializable
 data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, val fromMore: Boolean = false)
 
+/**
+ * „Stille einrichten“ (RN-23): aus „Lieber nur Stille“ im Raum, dem Fuß von RN-2, „Stille einrichten“
+ * in RN-44 und dem Shortcut „Meditation“; „Stille beginnen“ führt zurück in den Raum und beginnt dort.
+ * [fromMore] wie bei [PlatzhalterRoute].
+ */
+@Serializable
+data class StilleRoute(val fromMore: Boolean = false)
+
+/** Stimmen (Übergang bis Scheibe 7): die Seite von 2.11 im alten Look, aus „Klang & Stimme“ (RN-24 „Stimme laden ›“). */
+@Serializable
+object StimmenRoute
+
 /** Vorläufige Einstellungen (RN-11 Ausschnitt, RN-50); [fromMore] wie bei [PlatzhalterRoute]. Die ganze Seite folgt in Scheibe 6. */
 @Serializable
 data class EinstellungenRoute(val fromMore: Boolean = true)
@@ -88,8 +109,9 @@ data class EinstellungenRoute(val fromMore: Boolean = true)
  * `PlaybackService.ACTION_OPEN_SESSION`) ebenso, danach meldet [onConsumeOpenSession] es als erledigt –
  * erst, wenn der Kern gefragt ist (eine neu erzeugte Activity kennt den Zustand des Ablaufs noch nicht).
  * Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum, „Stille“ öffnet Stille
- * einrichten (vorerst Platzhalter); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der
- * ersten Sitzung fragt die App einmal nach der Benachrichtigung, wie 2.11.
+ * einrichten (RN-23); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der ersten Sitzung
+ * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory] baut das ViewModel von
+ * „Stille einrichten“ je Besuch der Seite (Tests geben ihr eigenes).
  */
 @Composable
 internal fun AtemraumApp(
@@ -99,6 +121,7 @@ internal fun AtemraumApp(
     raumViewModel: RaumViewModel = viewModel(factory = v3Container().raumViewModelFactory()),
     ablaufViewModel: AblaufViewModel = viewModel(factory = v3Container().ablaufViewModelFactory()),
     navController: NavHostController = rememberNavController(),
+    stilleFactory: ViewModelProvider.Factory = v3Container().stilleViewModelFactory(),
 ) {
     val raum by raumViewModel.state.collectAsStateWithLifecycle()
     val flow by ablaufViewModel.state.collectAsStateWithLifecycle()
@@ -168,11 +191,17 @@ internal fun AtemraumApp(
             }
         }
     }
-    val raumActions = remember(raumViewModel, openPage) {
+    val openStille: () -> Unit = remember(navController) {
+        {
+            moreOnReturn = false
+            navController.navigate(StilleRoute()) { launchSingleTop = true }
+        }
+    }
+    val raumActions = remember(raumViewModel, openPage, openStille) {
         RaumActions(
             onMore = { moreOpen = true },
             onStart = raumViewModel::start,
-            onStillness = raumViewModel::startStillness,
+            onStillness = openStille,
             onMood = raumViewModel::chooseMood,
             onCloseMood = raumViewModel::closeMood,
             onOpen = { target, id -> openPage(target, id, false) },
@@ -201,7 +230,7 @@ internal fun AtemraumApp(
     LaunchedEffect(shortcut) {
         when (shortcut) {
             AppShortcut.RESONANCE -> raumViewModel.feature(AppShortcut.RESONANCE_EXERCISE_ID)
-            AppShortcut.MEDITATION -> openPage(PlaceholderTarget.STILLNESS_SETUP, null, false)
+            AppShortcut.MEDITATION -> openStille()
             AppShortcut.LAST, null -> Unit
         }
     }
@@ -250,6 +279,29 @@ internal fun AtemraumApp(
                         miniBar = miniBar,
                     )
                 }
+                composable<StilleRoute> { entry ->
+                    val route = entry.toRoute<StilleRoute>()
+                    val stille: StilleViewModel = viewModel(factory = stilleFactory)
+                    val stilleState by stille.state.collectAsStateWithLifecycle()
+                    // Beginnen: zurück in den Raum, dort startet die Stille – läuft noch etwas, fragt der Raum (RN-25 #konflikt).
+                    val begin: () -> Unit = {
+                        stille.chosen()?.let { config ->
+                            navController.popBackStack(RaumRoute, inclusive = false)
+                            raumViewModel.startStillness(config)
+                        }
+                    }
+                    StilleScreen(
+                        state = stilleState,
+                        actions = remember(stille) {
+                            stilleActions(stille, onBack = { navController.popBackStack() }, onBegin = begin, onVoices = { navController.navigate(StimmenRoute) })
+                        },
+                        fromMore = route.fromMore,
+                        miniBar = miniBar,
+                    )
+                }
+                composable<StimmenRoute> {
+                    StimmenUebergang(onBack = { navController.popBackStack() })
+                }
                 composable<PlatzhalterRoute> { entry ->
                     val route = entry.toRoute<PlatzhalterRoute>()
                     // Unbekanntes Ziel (CODE-05): zurück, statt etwas Falsches zu zeigen.
@@ -285,6 +337,44 @@ internal fun AtemraumApp(
                     },
                 )
             }
+        }
+    }
+}
+
+/** Was „Stille einrichten“ auslöst, an ihr ViewModel gebunden; Beginnen, Zurück und Stimmen gehören der Schale. */
+private fun stilleActions(vm: StilleViewModel, onBack: () -> Unit, onBegin: () -> Unit, onVoices: () -> Unit) = StilleActions(
+    onBack = onBack,
+    onBegin = onBegin,
+    onMinutes = vm::setMinutes,
+    onOpen = vm::setOpen,
+    onSnap = vm::snap,
+    onGong = vm::setGong,
+    onInterval = vm::setInterval,
+    onGuide = vm::setGuide,
+    onBreathBefore = vm::setBreathBefore,
+    onSleepEnding = vm::setSleepEnding,
+    onVoices = onVoices,
+    onVolume = vm::setVolume,
+    onGongLong = vm::setGongLong,
+    onPreviewGong = vm::previewGong,
+)
+
+/**
+ * Stimmen als Übergang bis Scheibe 7 (RN-33 kommt dort): die Seite von 2.11 in ihrem alten Look und mit
+ * ihrem ViewModel, damit „Stimme laden ›“ in der Vorschau nicht ins Leere führt. Bindet die Sprachausgabe
+ * des Geräts an (alt und Kern), damit beide Seiten wissen, ob eine Stimme spricht.
+ */
+@Composable
+private fun StimmenUebergang(onBack: () -> Unit, settings: SettingsViewModel = viewModel(factory = v3Container().settingsViewModelFactory)) {
+    val container = v3Container()
+    LaunchedEffect(Unit) {
+        container.meditationController.checkSpeech()
+        container.sessionEngine.checkSpeech()
+    }
+    val state by settings.state.collectAsStateWithLifecycle()
+    AtemkraftTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            VoicesScreen(state = state, actions = settings.actions, onBack = onBack)
         }
     }
 }

@@ -162,4 +162,31 @@ object AtemDimens {
 
     /** „In die Stille“ beim Atmen: nach unten wischen, mindestens so weit (sinne §5; deutlicher als ein Versehen). */
     val SwipeToStillness = 96.dp
+
+    /** Dauer (RN-23 `.ns-zahl`): Breite der großen Zahl zwischen − und +, damit die Knöpfe beim Zählen nicht springen. */
+    val DurationValueWidth = 168.dp
+
+    /** Wert eines kleinen Steppers (RN-24 `.kv-step output`): Mindestbreite zwischen − und +. */
+    val StepperValueWidth = 58.dp
+
+    /** Dauer-Lineal (RN-23 `.ns-lineal`): darunter steht „∞ offen“ unter statt neben ihm. */
+    val RulerMinWidth = 200.dp
+
+    /** Dauer-Lineal: Rand bis zur ersten und letzten Marke (mindestens; breite Beschriftung schiebt nach innen). */
+    val RulerInset = 14.dp
+
+    /** Dauer-Lineal: Spur und Glut-Anteil. */
+    val RulerTrack = 3.dp
+
+    /** Dauer-Lineal: Griff (Radius). */
+    val RulerThumbRadius = 10.dp
+
+    /** Dauer-Lineal: Strich bei 1, 15, 30, 45, 60 (ganze Länge). */
+    val RulerTickMajor = 18.dp
+
+    /** Dauer-Lineal: Strich je 5 min (ganze Länge). */
+    val RulerTickMinor = 10.dp
+
+    /** Dauer-Lineal: Stärke der Striche. */
+    val RulerTickStroke = 1.5.dp
 }

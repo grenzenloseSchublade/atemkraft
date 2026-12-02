@@ -74,14 +74,6 @@
     <string name="raum_marked_list">Gemerkte Übungen</string>
     <string name="raum_marked_hint">Merken kannst du am Ende einer Übung.</string>
     <string name="raum_silence">Stille</string>
-    <string name="raum_silence_gong">Gong alle %1$d min</string>
-    <plurals name="raum_silence_gong_spoken">
-        <item quantity="one">Gong jede Minute</item>
-        <item quantity="other">Gong alle %1$d Minuten</item>
-    </plurals>
-    <string name="raum_silence_body_scan">Body-Scan</string>
-    <string name="raum_silence_voice">mit Stimme</string>
-    <string name="raum_silence_plain">ohne Stimme</string>
     <!-- Mehr (RN-12). -->
     <string name="raum_more_title">Mehr</string>
     <string name="raum_more_mine">Meins</string>
@@ -97,7 +89,6 @@
     <!-- Ehrliche Platzhalter für Seiten späterer Scheiben. -->
     <string name="raum_placeholder_text">Diese Seite kommt mit einer späteren Vorschau. Bis dahin findest du sie in der Atemkraft-App, die du kennst.</string>
     <string name="raum_placeholder_plate">Die Tafel zu %1$s kommt mit einer späteren Vorschau: Mechanik, Studienlage und Lehre getrennt.</string>
-    <string name="raum_placeholder_stillness">Stille einrichten kommt mit einer späteren Vorschau. Bis dahin beginnt „Lieber nur Stille“ mit deiner gespeicherten Wahl.</string>
     <string name="raum_back_more">Zurück zu Mehr</string>
     <string name="raum_back_room">Zurück in den Raum</string>
     <string name="raum_plate_title">Tafel</string>

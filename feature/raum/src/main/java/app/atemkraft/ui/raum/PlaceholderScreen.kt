@@ -20,7 +20,7 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
  * Ehrlicher Platzhalter einer Seite, die erst in einer späteren Scheibe kommt (Meins, Wissen, Alle
- * Übungen, Einstellungen, Über, Tafel, Stille einrichten): Kopf mit Zurück und ein Satz, was hier
+ * Übungen, Einstellungen, Über, Tafel): Kopf mit Zurück und ein Satz, was hier
  * kommt. Zurück führt dorthin, woher man kam (aus „Mehr“ zu offenem Mehr, NF6).
  */
 @Composable
@@ -38,11 +38,9 @@ fun PlaceholderScreen(
         PlaceholderTarget.SETTINGS -> stringResource(R.string.raum_more_settings)
         PlaceholderTarget.ABOUT -> stringResource(R.string.raum_more_about)
         PlaceholderTarget.PLATE -> exerciseName ?: stringResource(R.string.raum_plate_title)
-        PlaceholderTarget.STILLNESS_SETUP -> stringResource(R.string.raum_stillness_title)
     }
     val text = when (target) {
         PlaceholderTarget.PLATE -> stringResource(R.string.raum_placeholder_plate, exerciseName ?: stringResource(R.string.raum_plate_title))
-        PlaceholderTarget.STILLNESS_SETUP -> stringResource(R.string.raum_placeholder_stillness)
         else -> stringResource(R.string.raum_placeholder_text)
     }
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {

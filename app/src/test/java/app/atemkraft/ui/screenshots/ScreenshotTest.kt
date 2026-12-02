@@ -61,6 +61,7 @@ import app.atemkraft.playback.SessionStatus
 import app.atemkraft.playback.SessionUiState
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.TestMatrix.Device
+import app.atemkraft.ui.ablauf.StilleSheet
 import app.atemkraft.ui.about.AboutScreen
 import app.atemkraft.ui.atemlehre.AtemlehreScreen
 import app.atemkraft.ui.atemlehre.PranayamaScreen
@@ -604,6 +605,36 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     @Test
     fun v3TonUndWelle() {
         snap("v3_ton_und_welle", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3SettingsScene(toneOpen = true) }
+    }
+
+    /**
+     * „Stille einrichten“ (RN-23) in Gerätehöhe: die letzte Wahl (20 min, Gong alle 10 min, Body-Scan),
+     * „∞ offen“ mit „Vorher atmen“ und mit der Mini-Leiste einer laufenden Übung; bei Schrift 2,0 auch 412 dp
+     * breit und quer (ohne Form).
+     */
+    @Test
+    fun v3StilleEinrichten() {
+        val (w, h) = windowDp
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { width ->
+            val x = if (width == device.widthDp) "" else "_$width"
+            snap("v3_stille_einrichten$x", heightDp = h, widthDp = width) { V3StilleScene(V3Stille.chosen) }
+            snap("v3_stille_einrichten_offen$x", heightDp = h, widthDp = width) { V3StilleScene(V3Stille.open, running = true) }
+        }
+        if (worstCase) snap("v3_stille_einrichten_quer", heightDp = w, widthDp = h) { V3StilleScene(V3Stille.chosen) }
+    }
+
+    /**
+     * „Klang & Stimme“ (RN-24) über „Stille einrichten“: gewählt (regelmäßig, Body-Scan, Thorsten) und
+     * ohne Gong und ohne Stimme (Gründe stehen daneben); „Ton und Welle“ aus der Stille (RN-50 #stille).
+     * Eigenes Fenster in Gerätegröße.
+     */
+    @Test
+    fun v3KlangStimme() {
+        val (w, h) = windowDp
+        snap("v3_klang_stimme", heightDp = h, widthDp = w, screen = true) { V3StilleScene(V3Stille.chosen, StilleSheet.SOUND) }
+        snap("v3_klang_stimme_ohne", heightDp = h, widthDp = w, screen = true) { V3StilleScene(V3Stille.without, StilleSheet.SOUND) }
+        snap("v3_stille_ton_und_welle", heightDp = h, widthDp = w, screen = true) { V3StilleScene(V3Stille.chosen, StilleSheet.TONE) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

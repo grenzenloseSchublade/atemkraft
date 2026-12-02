@@ -91,6 +91,12 @@ object AtemIcons {
 
     /** „Alles bleibt auf diesem Gerät“: Schloss. */
     val Device: ImageVector by lazy { lineIcon("v3.device", "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z", "M8 11V8a4 4 0 0 1 8 0v3") }
+
+    /** Weniger (Stepper −, RN-23 `.ns-pm`, RN-24 „Vorher atmen“). */
+    val Minus: ImageVector by lazy { lineIcon("v3.minus", "M5 12h14") }
+
+    /** Mehr (Stepper +). */
+    val Plus: ImageVector by lazy { lineIcon("v3.plus", "M12 5v14M5 12h14") }
 }
 
 private const val VIEWPORT = 24f

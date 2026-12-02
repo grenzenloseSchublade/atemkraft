@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -29,6 +31,7 @@ import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.local.LogEntryEntity
+import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
@@ -43,11 +46,15 @@ import app.atemkraft.playback.engine.SessionPlanFactory
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.Stage
+import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.raum.RaumViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.After
@@ -288,13 +295,65 @@ class RaumNavigationTest {
         assertTrue((engine.state.value as EngineState.Active).current is Segment.Breath)
     }
 
-    /** Shortcuts (navigation §6): „Stille“ öffnet Stille einrichten, „Resonanz-Atmung“ legt sie als Form in den Raum. */
+    /**
+     * „Stille einrichten“ (RN-23, K3): „Lieber nur Stille“ öffnet die Seite mit der letzten Wahl, „Stille
+     * beginnen“ ist der zweite Tipp – zurück im Raum läuft der Countdown der Stille. Geändertes (Dauer −1,
+     * „Vorher atmen“ 2 min im Blatt) ist beim Beginnen gespeichert und startet `[Resonanz-Atmung, Stille]`.
+     * Läuft schon etwas, fragt der Raum nach (RN-25 #konflikt); „Abbrechen“ lässt es laufen.
+     */
+    @Test
+    fun `Stille einrichten - zwei Tipps, Wahl bleibt, Vorher atmen, Nachfrage`() {
+        runBlocking {
+            settings.setMeditationConfig(MeditationConfig(minutes = 20, gongEveryMin = 10))
+            settings.setGongIntervalMin(10)
+        }
+        show()
+        openStille()
+        begin(text(AblaufR.string.stille_begin, 20))
+        val silence = (engine.state.value as EngineState.Preparing).plan.segments.single() as Segment.Silence
+        assertEquals(20 * MINUTE_MS, silence.durationMs)
+        assertEquals(10 * MINUTE_MS, silence.gongEveryMs)
+        assertEquals(0, depth())
+        back()
+        assertTrue(engine.state.value is EngineState.Idle)
+        // Eine Minute weniger, im Blatt „Vorher atmen“ 2 min.
+        openStille()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(AblaufR.string.stille_begin, 20))).fetchSemanticsNodes().isNotEmpty() }
+        node(hasContentDescription(plural(DesignR.plurals.v3_less_minute, 19)) and hasClickAction()).performClick()
+        idle()
+        node(hasContentDescription(text(AblaufR.string.stille_sound_spoken, ""), substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        listOf(1, 2).forEach { minutes ->
+            node(hasContentDescription(plural(DesignR.plurals.v3_more_minute, minutes)) and hasClickAction()).performScrollTo().performClick()
+            idle()
+        }
+        closeSheet()
+        begin(text(AblaufR.string.stille_begin_about, 21))
+        val plan = (engine.state.value as EngineState.Preparing).plan
+        assertEquals(ExerciseIds.BREATH_BEFORE, (plan.segments.first() as Segment.Breath).exerciseId)
+        assertEquals(19 * MINUTE_MS, (plan.segments[1] as Segment.Silence).durationMs)
+        rule.waitUntil(WAIT_MS) { runBlocking { settings.meditationSettings.first() }.let { it.minutes == 19 && it.breathBeforeMinutes == 2 } }
+        // Die Resonanz-Atmung läuft minimiert; „Stille beginnen“ fragt im Raum nach.
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(1_000L)
+        back()
+        openStille()
+        begin(text(AblaufR.string.stille_begin_about, 21))
+        node(hasText(text(RaumR.string.raum_conflict_title, "Resonanz-Atmung"))).assertExists()
+        node(hasText(text(RaumR.string.raum_conflict_cancel)) and hasClickAction()).performClick()
+        idle()
+        assertEquals(ExerciseIds.BREATH_BEFORE, ((engine.state.value as EngineState.Active).current as Segment.Breath).exerciseId)
+        assertEquals(0, log.entries.size)
+    }
+
+    /** Shortcuts (navigation §6): „Stille“ öffnet Stille einrichten (RN-23), „Resonanz-Atmung“ legt sie als Form in den Raum. */
     @Test
     fun `Shortcuts - Stille einrichten und Resonanz als Form`() {
         show(shortcut = AppShortcut.MEDITATION)
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute"))
-        assertEquals("STILLNESS_SETUP", nav.currentBackStackEntry?.arguments?.getString("target"))
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("StilleRoute"))
+        node(hasText(text(AblaufR.string.stille_intro))).assertExists()
         back()
+        assertEquals(0, depth())
         // Am Abend ist Resonanz ohnehin der Vorschlag; von außen gewählt fehlt der Grund der Tageszeit.
         rule.runOnUiThread { raum.feature(AppShortcut.RESONANCE_EXERCISE_ID) }
         idle()
@@ -313,9 +372,32 @@ class RaumNavigationTest {
         node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
     }
 
+    /** „Lieber nur Stille“ im Raum: die Seite „Stille einrichten“ (Ebene 1). */
+    private fun openStille() {
+        node(hasText(text(RaumR.string.raum_only_silence)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("StilleRoute"))
+    }
+
+    /** „Stille beginnen …“, sobald die gespeicherte Wahl gelesen ist (dann trägt der Knopf [label]). */
+    private fun begin(label: String) {
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(label) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        node(hasText(label) and hasClickAction()).performClick()
+        idle()
+    }
+
+    private fun plural(id: Int, count: Int): String = rule.activity.resources.getQuantityString(id, count, count)
+
     private fun show(openSession: Boolean = false, shortcut: AppShortcut? = null) {
         rule.setContent { App(openSession, shortcut) }
         idle()
+    }
+
+    /** „Stille einrichten“ über denselben Einstellungen und Kern; eine Stimme spricht nicht (wie ein Gerät ohne deutsche Sprachausgabe). */
+    private val stilleFactory = viewModelFactory {
+        initializer {
+            StilleViewModel(settings, busy = engine.state.map { it is EngineState.Preparing || it is EngineState.Active })
+        }
     }
 
     private fun newAblauf() = AblaufViewModel(engine, notes, settings, ExerciseRepository(patterns), nowMs = { scheduler.currentTime })
@@ -332,6 +414,7 @@ class RaumNavigationTest {
             raumViewModel = raum,
             ablaufViewModel = ablauf,
             navController = controller,
+            stilleFactory = stilleFactory,
         )
     }
 
@@ -378,6 +461,11 @@ class RaumNavigationTest {
         const val EVENING = 21
         const val COUNTDOWN_MS = 3_000L
         const val SLACK_MS = 2_000L
+
+        const val MINUTE_MS = 60_000L
+
+        /** So lange darf das Lesen der gespeicherten Wahl (DataStore auf IO) dauern. */
+        const val WAIT_MS = 5_000L
 
         /** Länger als eine Minute geatmet: Das Ende kommt ins Logbuch. */
         const val RUN_MS = 70_000L

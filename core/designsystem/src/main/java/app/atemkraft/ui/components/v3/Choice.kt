@@ -42,6 +42,10 @@ import app.atemkraft.ui.theme.v3.ChoiceSelectionStyle
  * Häkchen**. Die Reihe bricht zwischen ganzen Wörtern um (kein seitliches Scrollen); mit [centered]
  * steht sie mittig (Raum). TalkBack: Gruppe [groupName], jedes Wort ein Optionsfeld mit Zustand.
  * [label] liefert das Wort zu einer Option.
+ *
+ * Was gerade nicht geht ([enabled] false, RN-24 „Klang & Stimme“), bleibt sichtbar: Rand
+ * [AtemColors.Surface2], Wort [AtemColors.Text3], nicht wählbar, für TalkBack „deaktiviert“; als
+ * gewählt zeigt es sich nie. Den Grund sagt der Aufrufer als Satz darunter.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -53,6 +57,7 @@ fun <T> ChoiceRow(
     groupName: String,
     modifier: Modifier = Modifier,
     centered: Boolean = false,
+    enabled: (T) -> Boolean = { true },
 ) {
     FlowRow(
         modifier = modifier
@@ -62,28 +67,57 @@ fun <T> ChoiceRow(
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {
         options.forEach { option ->
-            val isSelected = option == selected
-            val tonal = ChoiceSelectionStyle == ChoiceSelection.TONAL
-            val container = when {
-                !isSelected -> Color.Transparent
-                tonal -> AtemColors.Surface2
-                else -> AtemColors.Ember
-            }
-            val edge = if (isSelected) AtemColors.Ember else AtemColors.Edge
-            val text = if (isSelected && !tonal) AtemColors.OnEmber else AtemColors.Text
-            Box(
-                modifier = Modifier
-                    .heightIn(min = AtemDimens.MinTouchTarget)
-                    .clip(CircleShape)
-                    .background(container)
-                    .border(AtemDimens.BorderControl, edge, CircleShape)
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) })
-                    .padding(horizontal = AtemDimens.ChoicePaddingH),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label(option), style = MaterialTheme.typography.labelLarge, color = text, textAlign = TextAlign.Center)
-            }
+            val active = enabled(option)
+            ChoicePill(
+                text = label(option),
+                selected = active && option == selected,
+                enabled = active,
+                interactionModifier = Modifier.selectable(selected = active && option == selected, enabled = active, role = Role.RadioButton, onClick = { onSelect(option) }),
+            )
         }
+    }
+}
+
+/**
+ * Eine Wahl als Pille (Tafel `.rn-wahl`), gemeinsam für [ChoiceRow] und den Umschalter „∞ offen“
+ * ([DurationChooser]): mindestens 48 dp hoch, Rand 1,5 dp, `labelLarge`; gewählt nach
+ * [ChoiceSelectionStyle], gesperrt leise. [interactionModifier] macht sie wählbar (selectable, toggleable).
+ */
+@Composable
+internal fun ChoicePill(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    interactionModifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val tonal = ChoiceSelectionStyle == ChoiceSelection.TONAL
+    val container = when {
+        !selected -> Color.Transparent
+        tonal -> AtemColors.Surface2
+        else -> AtemColors.Ember
+    }
+    val edge = when {
+        !enabled -> AtemColors.Surface2
+        selected -> AtemColors.Ember
+        else -> AtemColors.Edge
+    }
+    val color = when {
+        !enabled -> AtemColors.Text3
+        selected && !tonal -> AtemColors.OnEmber
+        else -> AtemColors.Text
+    }
+    Box(
+        modifier = modifier
+            .heightIn(min = AtemDimens.MinTouchTarget)
+            .clip(CircleShape)
+            .background(container)
+            .border(AtemDimens.BorderControl, edge, CircleShape)
+            .then(interactionModifier)
+            .padding(horizontal = AtemDimens.ChoicePaddingH),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center)
     }
 }
 

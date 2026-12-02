@@ -22,10 +22,10 @@ Raum und Ablauf kennen einander nicht (CODE-01); die Schale verbindet sie. Ein T
 | Gruß | „Guten Morgen/Tag/Abend.“, „Gute Nacht.“ (Überschrift) und „Die Form atmet schon. Atme einfach mit.“ (bei „Bewegung reduzieren“: „Die Form ruht, solange Bewegung reduziert ist.“); minimiert darunter die Statuszeile der Mini-Leiste („Übung verkleinert, …“, „Stille verkleinert, …“, „<Übung> ist zu Ende. Der Eintrag steht im Logbuch.“) | Tageszeit nach adr-nachtrag §4: 5, 10, 17, 22 Uhr; beim Zurückkehren neu gelesen |
 | Form | Atemfigur auf der Bühne im Takt des Vorschlags; darunter „Tippen, um zu beginnen“, „<Übung> · <Dauer> · danach Stille“, Grund | ein Knopf: „<Übung> beginnen, <Dauer>, danach Stille. <Grund>“; läuft eine Übung minimiert, atmet die Form mit und ist kein Knopf |
 | Schnell wieder | „Zuletzt“ (beginnt sofort, Countdown) und „Tut mir gut · N gemerkt“ (Schicht) | nur, wenn es sie gibt; nebeneinander, bei langem Namen untereinander (`EvenRow`) |
-| Wege | „Lieber nur Stille“ (Stille mit der gespeicherten Wahl), „Wie ist dir gerade?“ mit vier Wörtern | ein Wort öffnet RN-2 als Schicht; ein Band dort beginnt mit dem Wort als „Vorher: …“ |
+| Wege | „Lieber nur Stille“ (öffnet „Stille einrichten“, RN-23, mit der letzten Wahl), „Wie ist dir gerade?“ mit vier Wörtern | ein Wort öffnet RN-2 als Schicht; ein Band dort beginnt mit dem Wort als „Vorher: …“; „Lieber nur Stille“ im Fuß von RN-2 und „Stille einrichten“ unter der Stille in RN-44 öffnen ebenfalls RN-23, das Band „Stille“ in RN-44 beginnt sofort (samt „Vorher atmen“) |
 | Lasche | „Unter der Form: was hier passiert“ | Tippen oder Hochziehen; vorerst Platzhalter der Tafel |
 
-Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum (ohne Grund der Tageszeit, bis zum nächsten Beginnen), „Stille“ öffnet Stille einrichten (vorerst Platzhalter), „Zuletzt“ landet bis E-4 im Raum. Die Bänder von RN-2 und RN-44 sagen den Takt ausgeschrieben mit („4 Sekunden ein, 6 Sekunden aus“).
+Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum (ohne Grund der Tageszeit, bis zum nächsten Beginnen), „Stille“ (Shortcut `meditation`) öffnet Stille einrichten ([v3-stille.md](v3-stille.md)), „Zuletzt“ landet bis E-4 im Raum. Die Bänder von RN-2 und RN-44 sagen den Takt ausgeschrieben mit („4 Sekunden ein, 6 Sekunden aus“).
 
 Quer (Fenster unter 480 dp): Form links (40 %), der Rest rechts und scrollt. Bei großer Schrift scrollt der Raum.
 
@@ -50,4 +50,4 @@ Tippen in Zone B = Pause, lang drücken = „Wo bin ich?“ (Zeile für 4 s); je
 
 ## Offen (spätere Scheiben)
 
-Paket P4 (2026-12-02) hat den Ablauf vervollständigt: alle Zustände, Gesten und Knöpfe, Ton fehlt, Ruhe, dunkel, Nachklang, Nachfrage bei laufender Übung und die vorläufigen Einstellungen stehen in [v3-ablauf.md](v3-ablauf.md). Spätere Scheiben: Tafel (RN-3/15), „Anpassen“ (RN-16), Stille einrichten (RN-23), Meins, Wissen, Alle Übungen, Einstellungen, Sicherheitsdialog RN-17, Körperzone am Ende (E-9).
+Paket P4 (2026-12-02) hat den Ablauf vervollständigt: alle Zustände, Gesten und Knöpfe, Ton fehlt, Ruhe, dunkel, Nachklang, Nachfrage bei laufender Übung und die vorläufigen Einstellungen stehen in [v3-ablauf.md](v3-ablauf.md). Scheibe 2 (Paket P2) hat „Stille einrichten“ und „Klang & Stimme“ gebaut ([v3-stille.md](v3-stille.md)). Spätere Scheiben: Tafel (RN-3/15), „Anpassen“ (RN-16), Meins, Wissen, Alle Übungen, Einstellungen, Sicherheitsdialog RN-17, Körperzone am Ende (E-9).

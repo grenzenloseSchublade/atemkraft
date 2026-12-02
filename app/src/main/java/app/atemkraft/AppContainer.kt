@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.atemkraft.cue.HapticPlayer
 import app.atemkraft.cue.PhaseWordTexts
+import app.atemkraft.cue.tts.VoiceDownloadState
 import app.atemkraft.cue.tts.VoiceModelManager
 import app.atemkraft.cue.tts.VoiceSamplePlayer
 import app.atemkraft.data.ExerciseRepository
@@ -15,6 +16,7 @@ import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.lastPracticed
 import app.atemkraft.data.local.AtemkraftDatabase
+import app.atemkraft.domain.VoiceCatalog
 import app.atemkraft.domain.supervisedScope
 import app.atemkraft.playback.AppPreviewSoundOutput
 import app.atemkraft.playback.BreathSessionController
@@ -32,6 +34,7 @@ import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.adapter.EngineRuntime
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FlowSound
+import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.PlayerSoundPreview
 import app.atemkraft.ui.raum.RaumViewModel
@@ -203,6 +206,30 @@ class AppContainer(context: Context) {
                 engine = sessionEngine.engine,
                 notes = sessionEngine.notes,
                 hourNow = { LocalTime.now().hour },
+                speechAvailable = sessionEngine.speechAvailable,
+                checkSpeech = sessionEngine::checkSpeech,
+            )
+        }
+    }
+
+    /**
+     * „Stille einrichten“ der Vorschau v3 (RN-23, RN-24): spricht eine Stimme (Kern), welche gewählte Stimme
+     * installiert ist (Name aus dem Katalog), ob ein Lauf da ist (dann schweigt die Gong-Vorschau); Vorhören
+     * über den Gong der Einstellungen, die Raste des Lineals wie der Zeitring von 2.11.
+     */
+    fun stilleViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            val runtime = sessionEngine
+            StilleViewModel(
+                settings = settingsRepository,
+                speechAvailable = runtime.speechAvailable,
+                voiceName = combine(settingsRepository.neuralVoiceId, voiceModelManager.states) { id, states ->
+                    VoiceCatalog.byId(id)?.takeIf { states[it.id] == VoiceDownloadState.Downloaded }?.displayName
+                },
+                busy = runtime.engine.state.map { it is EngineState.Preparing || it is EngineState.Active },
+                checkSpeech = runtime::checkSpeech,
+                previewGong = gongPreview::play,
+                tick = hapticPlayer::dialTick,
             )
         }
     }
