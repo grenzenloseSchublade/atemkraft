@@ -165,12 +165,12 @@ internal inline fun <reified T : Any> NavHostController.entryOf(): NavBackStackE
 /**
  * Öffnet die Tafel von [exerciseId]. Liegt schon eine Tafel im Stapel, ersetzt die neue sie samt allem darüber und
  * übernimmt ihren Zurück-Weg (keine Tafel-Ketten, AB-18, NF1 konservativ); sonst kommt sie obenauf mit [back].
- * [adjust] öffnet dort einmal das Blatt „Anpassen“.
+ * [adjust] öffnet dort einmal das Blatt „Anpassen“; [fromBelow] lässt sie von unten kommen (aus „Unter der Form“).
  */
-internal fun NavHostController.openTafel(exerciseId: String, back: String, title: String?, adjust: Boolean = false) {
+internal fun NavHostController.openTafel(exerciseId: String, back: String, title: String?, adjust: Boolean = false, fromBelow: Boolean = false) {
     val existing = entryOf<TafelRoute>()
     if (existing == null) {
-        navigate(TafelRoute(exerciseId, back, title, adjust))
+        navigate(TafelRoute(exerciseId, back, title, adjust, fromBelow))
     } else {
         navigate(TafelRoute(exerciseId, existing.toRoute<TafelRoute>().back, title, adjust)) { popUpTo<TafelRoute> { inclusive = true } }
     }

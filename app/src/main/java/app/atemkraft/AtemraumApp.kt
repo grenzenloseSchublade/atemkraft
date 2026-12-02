@@ -7,9 +7,15 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -62,6 +68,7 @@ import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.ablauf.flowStatusLine
 import app.atemkraft.ui.components.v3.LocalBreathClock
 import app.atemkraft.ui.components.v3.inertWhen
+import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorPreviewInputs
@@ -302,7 +309,8 @@ internal fun AtemraumApp(
                 PlaceholderTarget.ABOUT -> navController.navigate(UeberRoute((if (fromMore) UeberBack.MORE else UeberBack.SETTINGS).name))
 
                 // „Unter der Form“ (Lasche, RN-2, RN-44): die Tafel dieser Übung, mit 1 Tipp (K5).
-                PlaceholderTarget.PLATE -> exerciseId?.let { id -> navController.openTafel(id, TafelBack.ROOM.name, raumViewModel.nameOf(id)) }
+                // Die Lasche zeigt nach oben, die Blätter kommen von unten: Die Tafel wächst von unten herein (G9).
+                PlaceholderTarget.PLATE -> exerciseId?.let { id -> navController.openTafel(id, TafelBack.ROOM.name, raumViewModel.nameOf(id), fromBelow = true) }
             }
         }
     }
@@ -351,6 +359,7 @@ internal fun AtemraumApp(
         if (flow.afterglow && !overlayOpen) ablaufViewModel.skipAfterglow()
     }
 
+    val reduceMotion = rememberReduceMotion()
     // Die Figur hängt ihre Anker an die Uhr des Kerns (LocalBreathClock), auch in Tests mit eigener Uhr.
     AtemraumFrame(ablaufViewModel.clock) {
         Box(Modifier.fillMaxSize().background(AtemColors.Night)) {
@@ -358,10 +367,36 @@ internal fun AtemraumApp(
                 navController = navController,
                 startDestination = RaumRoute,
                 modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).inertWhen(overlayOpen),
-                enterTransition = { slideInHorizontally(tween(AtemMotion.NavPush)) { it } },
-                exitTransition = { slideOutHorizontally(tween(AtemMotion.NavPush)) { -it / PARALLAX } },
-                popEnterTransition = { slideInHorizontally(tween(AtemMotion.NavPush)) { -it / PARALLAX } },
-                popExitTransition = { slideOutHorizontally(tween(AtemMotion.NavPush)) { it } },
+                // Seitlich nur, was „tiefer“ führt; die Tafel aus „Unter der Form“ kommt von unten und geht nach unten weg, der
+                // Raum bleibt darunter stehen (G9). Bei „Bewegung reduzieren“ blenden alle Wechsel nur über (AtemMotion).
+                enterTransition = {
+                    when {
+                        reduceMotion -> fadeIn(tween(AtemMotion.NavPush))
+                        targetState.fromBelow() -> slideInVertically(tween(AtemMotion.NavPush)) { it }
+                        else -> slideInHorizontally(tween(AtemMotion.NavPush)) { it }
+                    }
+                },
+                exitTransition = {
+                    when {
+                        reduceMotion -> fadeOut(tween(AtemMotion.NavPush))
+                        targetState.fromBelow() -> ExitTransition.KeepUntilTransitionsFinished
+                        else -> slideOutHorizontally(tween(AtemMotion.NavPush)) { -it / PARALLAX }
+                    }
+                },
+                popEnterTransition = {
+                    when {
+                        reduceMotion -> fadeIn(tween(AtemMotion.NavPush))
+                        initialState.fromBelow() -> EnterTransition.None
+                        else -> slideInHorizontally(tween(AtemMotion.NavPush)) { -it / PARALLAX }
+                    }
+                },
+                popExitTransition = {
+                    when {
+                        reduceMotion -> fadeOut(tween(AtemMotion.NavPush))
+                        initialState.fromBelow() -> slideOutVertically(tween(AtemMotion.NavPush)) { it }
+                        else -> slideOutHorizontally(tween(AtemMotion.NavPush)) { it }
+                    }
+                },
             ) {
                 composable<RaumRoute> {
                     // NF6: Zurück aus einer Seite, die aus „Mehr“ kam, öffnet Mehr wieder.
@@ -622,6 +657,9 @@ private fun DraftQuestion(drafts: EditorDrafts, saver: EditorDraftSaver, onConti
 
 /** Seitenwechsel: die alte Seite gleitet nur ein Stück mit (wie M3 „shared axis“, ohne Überblenden). */
 private const val PARALLAX = 4
+
+/** Tafel aus „Unter der Form“ (Lasche, Blätter des Raums): kommt von unten, geht nach unten weg (G9). */
+private fun NavBackStackEntry.fromBelow(): Boolean = destination.hasRoute<TafelRoute>() && toRoute<TafelRoute>().fromBelow
 
 /**
  * Einmal nach der ersten Sitzung nach der Benachrichtigung fragen (wie 2.11, `rememberNotificationAsk`

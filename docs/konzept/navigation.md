@@ -77,7 +77,7 @@ wird nicht mehr gerufen. Zurück wird darum nur über `OnBackPressedDispatcher` 
 | Raum, nichts offen | Startbildschirm des Systems; eine laufende Sitzung läuft weiter (Benachrichtigung) | System „zurück zum Startbildschirm“ | nein |
 | Raum mit entfaltetem RN-2 | Raum, Wörter gefaltet | Vorschläge gleiten mit dem Finger zurück | ja, `PredictiveBackHandler`, nur solange entfaltet |
 | Mehr, Blätter | Ort darunter | M3-Blatt folgt dem Finger und schrumpft | nein (M3 `ModalBottomSheet`) |
-| Seite Ebene 1 | Raum mit offenem Mehr, wenn sie aus Mehr kam, sonst Raum | Seite gleitet zur Seite, Raum erscheint | nein (NavHost) |
+| Seite Ebene 1 | Raum mit offenem Mehr, wenn sie aus Mehr kam, sonst Raum | Seite gleitet zur Seite, Raum erscheint; die Tafel aus „Unter der Form“ (Lasche, Blätter des Raums) kam von unten und geht nach unten weg, der Raum bleibt stehen (§2, Entscheidung 2026-12-02); bei „Bewegung reduzieren“ blenden die Seiten nur über | nein (NavHost) |
 | Seite Ebene 2 | Seite Ebene 1, woher sie kam | wie oben | nein |
 | Dialog | Abbrechen | keine (Dialog) | nein |
 | Editor, unverändert oder Bearbeiten (Auto-Speichern) | Muster-Tafel bzw. Meins | wie Seite | nein |

@@ -69,10 +69,17 @@ data class KoerperRoute(
  * Tafel einer Übung (RN-3, Ebene 1 aus dem Raum, Ebene 2 aus „Alle Übungen“): [exerciseId] eingebaut oder eigenes
  * Muster („muster-7“), [back] Name eines `TafelBack` (wie Zurück heißt; unbekannt = Raum, CODE-05), [title] der Name
  * für Kopf und `paneTitle`, solange die Übung lädt (SA-28). [adjust] öffnet das Blatt „Anpassen“ einmal (vom Ende
- * einer Übung, RN-21 #ende, KL-7). Es liegt höchstens eine Tafel im Stapel ([openTafel]).
+ * einer Übung, RN-21 #ende, KL-7). Es liegt höchstens eine Tafel im Stapel ([openTafel]). [fromBelow]: aus „Unter der
+ * Form“ (Lasche, Blätter des Raums) – die Tafel wächst von unten herein und geht nach unten weg (G9, navigation.md §2).
  */
 @Serializable
-data class TafelRoute(val exerciseId: String, val back: String = TafelBack.ROOM.name, val title: String? = null, val adjust: Boolean = false)
+data class TafelRoute(
+    val exerciseId: String,
+    val back: String = TafelBack.ROOM.name,
+    val title: String? = null,
+    val adjust: Boolean = false,
+    val fromBelow: Boolean = false,
+)
 
 /**
  * „Stille einrichten“ (RN-23): aus „Lieber nur Stille“ im Raum, dem Fuß von RN-2, „Stille einrichten“

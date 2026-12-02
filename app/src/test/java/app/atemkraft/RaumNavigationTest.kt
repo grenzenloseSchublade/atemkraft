@@ -790,6 +790,8 @@ class RaumNavigationTest {
         node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Resonanz-Atmung")) and hasClickAction()).performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        // Die Lasche zeigt nach oben: Die Tafel kommt von unten und geht nach unten weg (G9).
+        assertTrue(rule.runOnIdle { nav.currentBackStackEntry!!.toRoute<TafelRoute>().fromBelow })
         assertEquals(1, depth())
         node(hasContentDescription(text(TafelR.string.tafel_back_room)) and hasClickAction()).assertExists()
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText("Beginnen\u00A0· 12\u00A0min", substring = true)).fetchSemanticsNodes().isNotEmpty() }
