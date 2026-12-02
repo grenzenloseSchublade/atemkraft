@@ -54,6 +54,8 @@ class LogHistoryModelTest {
     fun groupsAndTotalsFollowThePlates() {
         assertEquals(33, prototype.size)
         val groups = groupLogEntries(prototype.shuffled(), today, zone)
+        // „Letzte 7 Tage“ rollend, nicht ab Montag (S-46, bis 2.11 im `PlaybackFlowTest`): heute ist Dienstag, ab
+        // Montag gezählt bliebe die Gruppe leer; der 24. 11. (vor sieben Tagen) zählt schon zum November.
         assertEquals(
             listOf(LogPeriod.Today, LogPeriod.Yesterday, LogPeriod.LastSevenDays, LogPeriod.Month(YearMonth.of(2026, 11)), LogPeriod.Month(YearMonth.of(2026, 10))),
             groups.map { it.period },

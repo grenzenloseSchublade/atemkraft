@@ -26,11 +26,11 @@ import java.util.concurrent.Executors
  * Läuft nach dem Download vollständig offline.
  *
  * Das Modell (rund 100 MB nativer Speicher) lädt erst, wenn gesprochen werden soll: [ensureInit]
- * beim Start einer Meditation, und [unload] gibt es danach wieder frei (S-45). Bis dahin meldet
+ * beim Start eines Laufs mit Stimme, und [unload] gibt es danach wieder frei (S-45). Bis dahin meldet
  * [available] nur, ob die aktive Stimme installiert ist – das genügt für Schalter und Einstellungen.
  *
- * Spiegelt die API-Form von [SpeechGuide] (speak/stop/release + [available]) für den
- * `MeditationAudioCoordinator` (`playback/`). Laden, Synthese und Wiedergabe laufen seriell auf
+ * Spiegelt die API-Form von [SpeechGuide] (speak/stop/release + [available]) für [PhaseVoice],
+ * die Stimme des Ablauf-Kerns. Laden, Synthese und Wiedergabe laufen seriell auf
  * einem eigenen Thread – eine Ansage wartet so hinter dem Laden, statt verloren zu gehen; ein
  * Epochen-Zähler bricht laufende/wartende Ausgaben sauber ab.
  */

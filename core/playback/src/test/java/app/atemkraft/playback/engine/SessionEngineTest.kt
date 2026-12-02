@@ -2,6 +2,7 @@ package app.atemkraft.playback.engine
 
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
+import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.MeditationCues
 import app.atemkraft.domain.BreathSide
 import app.atemkraft.domain.BreathingFamily
@@ -9,6 +10,7 @@ import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingAnswer
 import app.atemkraft.domain.MeditationConfig
+import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.RuntimePhase
@@ -35,7 +37,9 @@ import kotlin.concurrent.thread
 
 /**
  * Der Ablauf-Kern in virtueller Zeit (docs/spec/ablauf-kern.md, Pflichtfälle): Uhr und Dispatcher vom
- * Test-Scheduler, Logbuch und Service-Halter als Attrappen aus `:core:testing`.
+ * Test-Scheduler, Logbuch und Service-Halter als Attrappen aus `:core:testing`. Dazu die Sonderabläufe, die
+ * bis 2.11 der `PlaybackFlowTest` an den alten Abläufen prüfte (A-20): Wim Hof mit offenem Halten und
+ * abgezogenem Kopfhörer, offene Stille mit Gong an der aktiven Zeit.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionEngineTest {
@@ -521,6 +525,95 @@ class SessionEngineTest {
         assertFalse(sleepActive.keepsScreenOn)
     }
 
+    @Test
+    fun wimHof_offenesHaltenWartetUndZaehlt_abgezogenerKopfhoererPausiertNicht() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        // Scheitert eine Prüfung mitten im Lauf, liefe der Takt sonst ohne Ende weiter (offenes Halten, ∞).
+        try {
+            val wimHof = BuiltInExercises.all.first { it.id == "wim-hof" }
+            val plan = SessionPlanFactory.breath(wimHof, IntervalOverrides(duration = 1), CueSettings(), silenceAfterByDefault = false, stillness = MeditationConfig())
+            assertEquals(1, (plan.segments.single() as Segment.Breath).rounds)
+            engine.start(plan)
+            // 30 Atemzüge zu 3 s, 2 s ausatmen, dann das offene Halten: Es wartet ohne Zeitlimit und zählt hoch.
+            advanceTimeBy(3_000 + WIM_HOF_BREATHS_MS + 2_000 + 45_000)
+            val waiting = engine.state.value as EngineState.Active
+            assertTrue(waiting.waiting)
+            assertEquals(PhaseType.HOLD_EMPTY, waiting.phase?.type)
+            // Der Zustand ist der Stand des letzten Takts (im offenen Halten alle 100 ms).
+            val heldMs = WIM_HOF_BREATHS_MS + 2_000 + 45_000
+            assertTrue(waiting.activeMs in heldMs - 100..heldMs)
+            engine.continueOpenPhase()
+            runCurrent()
+
+            // Kopfhörer abgezogen: Tonverlust (stumm), der Lauf geht weiter bis zum Ende (S-48).
+            engine.onUnplugged()
+            val unplugged = engine.state.value as EngineState.Active
+            assertEquals(SoundLoss.UNPLUGGED, unplugged.soundLoss)
+            assertFalse(unplugged.paused)
+            advanceTimeBy(19_000 - 1)
+            assertTrue(engine.state.value is EngineState.Active)
+            advanceTimeBy(2)
+            runCurrent()
+            assertTrue(engine.state.value is EngineState.Finished)
+            // Jede Phase beginnt (Haptik auch stumm): 60 Atemzüge, 5 Phasen ums Halten.
+            assertEquals(60 + 5, events.filterIsInstance<EngineEvent.PhaseStarted>().count { it.fresh })
+            val activeMs = WIM_HOF_BREATHS_MS + 2_000 + 45_000 + 19_000
+            assertEquals(listOf(activeMs to 1), log.entries.map { it.durationMs to it.roundsCompleted })
+        } finally {
+            engine.discard()
+        }
+    }
+
+    @Test
+    fun offeneStille_gongAnDerAktivenZeit_pauseZaehltNicht_endeUnterUndAbEinerMinute() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        // Scheitert eine Prüfung mitten im Lauf, liefe der Takt sonst ohne Ende weiter (offenes Halten, ∞).
+        try {
+            val plan = SessionPlanFactory.stillness(MeditationConfig(mode = MeditationMode.FREE, gongEveryMin = 1, speech = false))
+            fun gongs() = events.filterIsInstance<EngineEvent.Gong>().map { it.kind }
+
+            // Unter einer Minute beendet: kein Eintrag, kein Ende-Screen, der Halter ist frei.
+            engine.start(plan)
+            advanceTimeBy(3_000 + 30_000)
+            engine.stop()
+            runCurrent()
+            assertEquals(EngineState.Idle, engine.state.value)
+            assertTrue(log.entries.isEmpty())
+            assertEquals(listOf("hold", "release"), foreground.calls)
+
+            // Ab einer Minute: 40 s, 10 min Pause, 30 s – der Intervall-Gong kommt bei 60 s aktiver Zeit, nicht in der Pause.
+            events.clear()
+            engine.start(plan)
+            advanceTimeBy(3_000 + 40_000)
+            engine.pause()
+            advanceTimeBy(10 * 60_000L)
+            assertEquals(listOf(GongKind.START), gongs())
+            engine.resume()
+            advanceTimeBy(20_000 - 1)
+            assertEquals(listOf(GongKind.START), gongs())
+            advanceTimeBy(1_000)
+            assertEquals(listOf(GongKind.START, GongKind.INTERVAL), gongs())
+            assertEquals(1, silenceInfoOf(engine.state.value)!!.elapsedMs / 60_000)
+            advanceTimeBy(9_001)
+            engine.stop()
+            runCurrent()
+            val finished = engine.state.value as EngineState.Finished
+            assertEquals(EndReason.USER, finished.reason)
+            assertEquals(70_000L, finished.activeMs)
+            val entry = log.entries.single()
+            assertEquals(SessionKind.MEDITATION, entry.kind)
+            assertEquals(70_000L, entry.durationMs)
+            assertEquals(listOf(GongKind.START, GongKind.INTERVAL, GongKind.END), gongs())
+            // Der End-Gong klingt aus, erst dann ist der Halter frei.
+            advanceTimeBy(TAIL_MS + 1)
+            assertEquals(listOf("hold", "release", "hold", "release"), foreground.calls)
+        } finally {
+            engine.discard()
+        }
+    }
+
     private fun TestScope.engine(
         checkpoint: CheckpointPort? = null,
         clock: MonotonicClock = MonotonicClock { testScheduler.currentTime },
@@ -546,5 +639,8 @@ class SessionEngineTest {
 
     private companion object {
         const val TAIL_MS = 3_000L
+
+        /** Wim Hof: 30 Atemzüge zu je 1,5 s ein und aus. */
+        const val WIM_HOF_BREATHS_MS = 30 * 3_000L
     }
 }

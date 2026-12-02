@@ -44,9 +44,6 @@
 
     <string name="action_show_all">Alle zeigen</string>
 
-    <!-- Mini-Player / Overlay -->
-    <string name="session_paused">Pausiert</string>
-
     <string name="daily_pattern_gentle_up">sanft aktivierend</string>
     <string name="cd_pattern_save">In „Meins“ speichern</string>
     <string name="state_saved">In „Meins“ gespeichert</string>
@@ -133,9 +130,7 @@
     <string name="session_notification_channel_description">Zeigt eine laufende Atemübung oder Meditation mit „Beenden“ – auch auf dem Sperrbildschirm.</string>
     <!-- Ohne Namen der Übung: Die Benachrichtigung steht auch auf dem Sperrbildschirm. -->
     <string name="session_notification_title">Atemübung läuft</string>
-    <string name="meditation_notification_title">Meditation läuft</string>
-    <string name="meditation_notification_remaining">%1$s verbleibend</string>
-    <!-- Benachrichtigung des Ablauf-Kerns (Vorschau v3, RN-39): ohne Übungsnamen; Wortlaut beim Tonverlust wie RN-43. -->
+    <!-- Benachrichtigung des Ablauf-Kerns (RN-39): ohne Übungsnamen; Wortlaut beim Tonverlust wie RN-43. -->
     <string name="engine_notification_breath_paused">Atemübung pausiert</string>
     <string name="engine_notification_breath_waiting">Atemübung wartet</string>
     <string name="engine_notification_waiting_body">Halten, so lange du magst</string>

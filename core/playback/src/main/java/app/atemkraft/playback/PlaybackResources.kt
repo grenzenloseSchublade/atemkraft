@@ -12,13 +12,9 @@ import app.atemkraft.cue.PhaseWordTexts
 class PlaybackResources(
     @param:StringRes val appName: Int,
     @param:DrawableRes val breathIcon: Int,
+    /** Symbol der Benachrichtigung in der Stille. */
     @param:DrawableRes val meditationIcon: Int,
-    @param:StringRes val sessionNotificationTitle: Int,
-    @param:StringRes val meditationNotificationTitle: Int,
-    /** Mit Platzhalter für die Restzeit. */
-    @param:StringRes val meditationNotificationRemaining: Int,
     @param:StringRes val getReady: Int,
-    @param:StringRes val paused: Int,
     /** Mit Platzhaltern für Runde und Rundenzahl. */
     @param:StringRes val round: Int,
     @param:StringRes val actionPause: Int,
@@ -30,8 +26,8 @@ class PlaybackResources(
     @param:StringRes val reminderChannelDescription: Int,
     @param:StringRes val reminderTitle: Int,
     val phaseWords: PhaseWordTexts,
-    /** Texte der Benachrichtigung des Ablauf-Kerns (nur Vorschau v3); null in einer App ohne Kern. */
-    val engineTexts: EngineNotificationTexts? = null,
+    /** Texte der Benachrichtigung des Ablauf-Kerns. */
+    val engineTexts: EngineNotificationTexts,
 )
 
 /**

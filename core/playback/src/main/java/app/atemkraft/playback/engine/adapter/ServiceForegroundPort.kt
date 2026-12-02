@@ -5,7 +5,7 @@ import app.atemkraft.playback.engine.ForegroundPort
 
 /**
  * Halter des Kerns am [app.atemkraft.playback.PlaybackService]: ein eigener Halter („engine“ aus
- * [app.atemkraft.playback.PlaybackServiceLinks]) neben denen der alten Abläufe. [onHold] und
+ * [app.atemkraft.playback.PlaybackServiceLinks]), seit 3.0 der einzige. [onHold] und
  * [onRelease] binden den Lebenszyklus des Audio-Adapters daran (B13): Er gibt Player, Stimme, Fokus und
  * Kopfhörer-Wächter frei, sobald der Kern den Halter nach dem Ausklang loslässt (B12).
  */

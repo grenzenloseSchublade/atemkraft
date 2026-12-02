@@ -20,9 +20,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
-import app.atemkraft.domain.DOT_SEPARATOR
-import app.atemkraft.domain.MeditationMode
-import app.atemkraft.domain.formatClock
 import app.atemkraft.domain.supervisedScope
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.Segment
@@ -38,39 +35,34 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Was der [PlaybackService] von der App braucht: die beiden Abläufe und die Activity, die ein Tipp
+ * Was der [PlaybackService] von der App braucht: den Ablauf-Kern und die Activity, die ein Tipp
  * auf die Benachrichtigung öffnet. Die Application implementiert es; so kennt `playback/` weder die
  * Application- noch die Activity-Klasse und hängt nicht am Wurzelpaket.
  */
 interface PlaybackDependencies {
-    val meditationController: MeditationController
-    val breathSessionController: BreathSessionController
     val launchActivity: Class<out Activity>
 
     /** Texte und Symbole der Benachrichtigung aus der App. */
     val playbackResources: PlaybackResources
 
-    /**
-     * Der Ablauf-Kern (docs/spec/ablauf-kern.md), seit dem Umschalten auf 3.0 der einzige, der Sitzungen startet; die
-     * Abläufe von 2.11 bleiben Quellen, bis sie fallen (Phase 5, P5-6).
-     */
+    /** Der Ablauf-Kern (docs/spec/ablauf-kern.md): seit 3.0 der einzige, der Sitzungen führt. */
     val sessionEngine: EngineRuntime
 }
 
 /**
- * Foreground-Service (`mediaPlayback`), der eine laufende Meditation oder Atem-Session am Leben
- * hält, damit Gong, Sprache und Phasen-Töne auch bei ausgeschaltetem Bildschirm und nach der
- * Home-Taste pünktlich kommen (Doze/App-Standby; Android 17 stummt Hintergrund-Audio ohne FGS).
- * Ein Service für beide Abläufe: Geht eine Atemübung nahtlos in die Stille über, bleibt er einfach
- * im Vordergrund – ein zweiter Start aus dem Hintergrund wäre ab Android 12 verboten.
+ * Foreground-Service (`mediaPlayback`), der eine laufende Atemübung oder Stille am Leben hält, damit
+ * Gong, Sprache und Phasen-Töne auch bei ausgeschaltetem Bildschirm und nach der Home-Taste pünktlich
+ * kommen (Doze/App-Standby; Android 17 stummt Hintergrund-Audio ohne FGS). Geht eine Atemübung nahtlos
+ * in die Stille über, ist das ein Lauf des Kerns: Der Service bleibt einfach im Vordergrund – ein zweiter
+ * Start aus dem Hintergrund wäre ab Android 12 verboten.
  *
- * Die Abläufe selbst liegen im [MeditationController] und im [BreathSessionController]; dieser
- * Service zeigt nur die ruhige Dauer-Benachrichtigung des laufenden Ablaufs (es läuft höchstens
- * einer, ein neuer Start ersetzt den alten; im Moment des Übergangs hat die Meditation Vorrang) und
- * hält die CPU wach. Wann er läuft, regeln die Halter über
+ * Den Ablauf führt der Kern ([PlaybackDependencies.sessionEngine]); dieser Service zeigt nur die ruhige
+ * Dauer-Benachrichtigung des Laufs, nimmt Pause, Weiter und Beenden aus Benachrichtigung und
+ * Kopfhörer-Taste entgegen und hält die CPU wach. Wann er läuft, regelt der Halter des Kerns über
  * [PlaybackServiceLinks].
  */
 class PlaybackService : Service() {
@@ -78,8 +70,6 @@ class PlaybackService : Service() {
     private val scope = supervisedScope(Dispatchers.Main.immediate)
 
     private val dependencies get() = application as PlaybackDependencies
-    private val meditation get() = dependencies.meditationController
-    private val breath get() = dependencies.breathSessionController
     private val res get() = dependencies.playbackResources
     private val engine get() = dependencies.sessionEngine
 
@@ -91,7 +81,7 @@ class PlaybackService : Service() {
      */
     private var wakeLock: PowerManager.WakeLock? = null
 
-    /** Verlängert den Wakelock einer langen Sitzung (∞-Meditation), siehe [WAKELOCK_RENEW_MS]. */
+    /** Verlängert den Wakelock einer langen Sitzung (offene Stille ∞), siehe [WAKELOCK_RENEW_MS]. */
     private var wakeLockRenewal: Job? = null
 
     /**
@@ -144,13 +134,12 @@ class PlaybackService : Service() {
             )
         }
         // Benachrichtigung bei jeder sichtbaren Änderung aktualisieren – aber NICHT, wenn nichts
-        // mehr läuft (IDLE/FINISHED), sonst würde beim Beenden noch „0:00“ nachgepostet und bliebe
-        // hängen. Das eigentliche Beenden steuern die Controller (über die Halter); onDestroy räumt
+        // mehr läuft (Idle, Ausklang, Ende), sonst würde beim Beenden noch einmal nachgepostet und bliebe
+        // hängen. Das eigentliche Beenden steuert der Kern (über seinen Halter); onDestroy räumt
         // die Benachrichtigung sicher weg.
-        // Der Kern ist die dritte Quelle neben den Abläufen von 2.11.
-        val engineSource = combine(engine.engine.state, engine.soundLoss) { e, n -> EngineSnapshot(e, n) }
         scope.launch {
-            combine(meditation.state, breath.state, engineSource) { m, b, e -> shown(m, b, e) to (holdsCpu(m, b) || engineHoldsCpu(e.state)) }
+            combine(engine.engine.state, engine.soundLoss) { e, n -> EngineSnapshot(e, n) }
+                .map { e -> engineShown(e) to engineHoldsCpu(e.state) }
                 .distinctUntilChanged()
                 .collect { (shown, wake) ->
                     updateWakeLock(wake)
@@ -176,7 +165,7 @@ class PlaybackService : Service() {
         // Sitzung schon wieder beendet ist (dann gleich danach wieder weg).
         // FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK ist ein inlined const (API 29+-Wert);
         // ServiceCompat ignoriert den Typ auf API < 29 – der Lint-Hinweis ist gegenstandslos.
-        val shown = shown(meditation.state.value, breath.state.value, engineSnapshot())
+        val shown = engineShown(engineSnapshot())
         @Suppress("InlinedApi")
         ServiceCompat.startForeground(
             this,
@@ -233,42 +222,14 @@ class PlaybackService : Service() {
 
     private fun engineSnapshot(): EngineSnapshot = EngineSnapshot(engine.engine.state.value, engine.soundLoss.value)
 
-    private fun shown(m: MeditationUiState, b: SessionUiState, e: EngineSnapshot): Shown? = when {
-        m.status.isLive() -> Shown(
-            getString(res.meditationNotificationTitle),
-            meditationBody(m),
-            res.meditationIcon,
-            toggle = when (m.status) {
-                MeditationStatus.RUNNING -> Toggle.PAUSE
-                MeditationStatus.PAUSED -> Toggle.RESUME
-                else -> null
-            },
-        )
-
-        b.status.isLive() -> Shown(
-            getString(res.sessionNotificationTitle),
-            breathBody(b),
-            res.breathIcon,
-            toggle = when (b.status) {
-                SessionStatus.RUNNING -> Toggle.PAUSE
-                SessionStatus.PAUSED -> Toggle.RESUME
-                else -> null // Countdown, offenes Halten: Pause gibt es dort auch im Overlay nicht
-            },
-        )
-
-        e.state.isLive() -> engineShown(e)
-
-        else -> null
-    }
-
     /**
-     * Benachrichtigung des Kerns nach RN-39: ohne Übungsnamen (Sperrbildschirm), ein Wort für den Zustand,
+     * Benachrichtigung des Kerns nach RN-39; null, wenn nichts läuft (Idle, Ausklang, Ende): ohne Übungsnamen (Sperrbildschirm), ein Wort für den Zustand,
      * darunter die Restzeit in Minuten; im offenen Halten „Weiter“ (KL-14), beim Tonverlust der Wortlaut
      * aus RN-43. Restzeit in ganzen Minuten, damit die Karte nicht jede Sekunde neu kommt; hat die Übung
      * offene Phasen (Halten, so lange du magst), steht statt einer Restzeit die Runde.
      */
     private fun engineShown(e: EngineSnapshot): Shown? {
-        val texts = res.engineTexts ?: return null
+        val texts = res.engineTexts
         val s = e.state
         val silenceFirst = (s as? EngineState.Preparing)?.plan?.segments?.firstOrNull() is Segment.Silence
         if (s is EngineState.Preparing) {
@@ -335,36 +296,27 @@ class PlaybackService : Service() {
     }
 
     /**
-     * „Beenden“ aus Benachrichtigung oder MediaSession. Bei aktiver Sitzung übernimmt der
-     * CONTROLLER den Teardown (bei der freien Meditation erst NACH dem End-Gong und dem Logbuch –
-     * sofortiges stopSelf() würde den FGS-Schutz hinter dem Sperrbildschirm mitten im Gong
-     * entziehen). Nur eine bereits verwaiste Benachrichtigung räumen wir hier direkt weg. Im
-     * Moment des Übergangs in die Stille hat die Meditation Vorrang, wie in der Anzeige.
+     * „Beenden“ aus Benachrichtigung oder MediaSession. Bei laufender Sitzung übernimmt der KERN den
+     * Teardown (erst NACH dem End-Gong und dem Logbuch lässt er den Halter los – sofortiges stopSelf()
+     * würde den FGS-Schutz hinter dem Sperrbildschirm mitten im Gong entziehen). Nur eine bereits
+     * verwaiste Benachrichtigung räumen wir hier direkt weg.
      */
-    private fun stopLive(): Unit = when {
-        meditation.state.value.status.isLive() -> meditation.end()
-        breath.state.value.status.isLive() -> breath.stop()
-        engineLive() -> engine.engine.stop()
-        else -> removeNotificationAndStop()
+    private fun stopLive() {
+        if (engineLive()) engine.engine.stop() else removeNotificationAndStop()
     }
 
     /**
-     * Pause aus Benachrichtigung oder Kopfhörer-Taste; die Controller prüfen selbst, ob sie gerade
-     * geht. Läuft nichts mehr, war es eine verwaiste Benachrichtigung: weg damit wie bei „Beenden“.
+     * Pause aus Benachrichtigung oder Kopfhörer-Taste; der Kern prüft selbst, ob sie gerade geht
+     * (nicht im Countdown, nicht im offenen Halten). Läuft nichts mehr, war es eine verwaiste
+     * Benachrichtigung: weg damit wie bei „Beenden“.
      */
-    private fun pauseLive(): Unit = when {
-        meditation.state.value.status.isLive() -> meditation.pause()
-        breath.state.value.status.isLive() -> breath.pause()
-        engineLive() -> engine.engine.pause()
-        else -> removeNotificationAndStop()
+    private fun pauseLive() {
+        if (engineLive()) engine.engine.pause() else removeNotificationAndStop()
     }
 
-    /** „Weiter“: aus der Pause, beim Kern auch aus dem offenen Halten (KL-14, RN-39; Kopfhörertaste ebenso). */
-    private fun resumeLive(): Unit = when {
-        meditation.state.value.status.isLive() -> meditation.resume()
-        breath.state.value.status.isLive() -> breath.resume()
-        engineLive() -> resumeEngine()
-        else -> removeNotificationAndStop()
+    /** „Weiter“: aus der Pause und aus dem offenen Halten (KL-14, RN-39; Kopfhörertaste ebenso). */
+    private fun resumeLive() {
+        if (engineLive()) resumeEngine() else removeNotificationAndStop()
     }
 
     private fun resumeEngine() {
@@ -406,38 +358,6 @@ class PlaybackService : Service() {
                 .build(),
         )
         session.isActive = true
-    }
-
-    /** CPU wach halten, solange eine der Sitzungen zählt (nicht in der Pause, nicht am Ende). */
-    private fun holdsCpu(m: MeditationUiState, b: SessionUiState): Boolean = m.status == MeditationStatus.RUNNING || m.status == MeditationStatus.PREPARING ||
-        b.status == SessionStatus.PREPARING || b.status == SessionStatus.RUNNING || b.status == SessionStatus.WAITING_FOR_USER
-
-    private fun meditationBody(state: MeditationUiState): String {
-        val base = when {
-            state.status == MeditationStatus.PREPARING -> getString(res.getReady)
-
-            state.mode == MeditationMode.TIMED ->
-                getString(res.meditationNotificationRemaining, formatClock(state.remainingMs))
-
-            else -> formatClock(state.elapsedMs)
-        }
-        return if (state.status == MeditationStatus.PAUSED) base + DOT_SEPARATOR + getString(res.paused) else base
-    }
-
-    /**
-     * Atem-Session: Runde statt Phase – Phasen wechseln bis zu zweimal je Sekunde (Feueratmung),
-     * so oft darf eine Benachrichtigung nicht neu kommen. Der Name der Übung steht bewusst nicht
-     * darin: Sie ist auch auf dem Sperrbildschirm zu sehen (docs/PRIVACY.md).
-     */
-    private fun breathBody(state: SessionUiState): String? {
-        val base = when {
-            state.status == SessionStatus.PREPARING -> getString(res.getReady)
-            state.roundCount > 1 -> getString(res.round, state.roundIndex + 1, state.roundCount)
-            else -> null
-        }
-        if (state.status != SessionStatus.PAUSED) return base
-        val paused = getString(res.paused)
-        return if (base == null) paused else base + DOT_SEPARATOR + paused
     }
 
     private fun buildNotification(shown: Shown): Notification {
@@ -498,7 +418,7 @@ class PlaybackService : Service() {
 
     companion object {
         /**
-         * Kanal-Kennung aus der Zeit, als nur die Meditation den Service nutzte: bleibt, damit
+         * Kanal-Kennung aus der Zeit, als nur die Meditation den Service nutzte: bleibt (auch in 3.0), damit
          * Einstellungen, die jemand am Kanal vorgenommen hat, erhalten bleiben.
          */
         private const val CHANNEL_ID = "meditation"
@@ -509,8 +429,8 @@ class PlaybackService : Service() {
         private const val ACTION_RECLAIM = "app.atemkraft.action.SESSION_RECLAIM"
 
         /**
-         * Aktion des Intents, mit dem ein Tipp auf die Benachrichtigung des Kerns die App öffnet: Die
-         * Vorschau v3 öffnet damit die laufende Sitzung im Vollbild (RN-39). Feste Konstante, nur die
+         * Aktion des Intents, mit dem ein Tipp auf die Benachrichtigung des Kerns die App öffnet: Der
+         * Atemraum öffnet damit die laufende Sitzung im Vollbild (RN-39). Feste Konstante, nur die
          * Aktion zählt (SEC-PLAT-02).
          */
         const val ACTION_OPEN_SESSION = "app.atemkraft.action.OPEN_SESSION"
@@ -518,7 +438,7 @@ class PlaybackService : Service() {
         private const val MEDIA_SESSION_TAG = "atemkraft"
 
         /**
-         * Sicherheits-Timeout des Wakelocks: Der Timer läuft höchstens 60 min
+         * Sicherheits-Timeout des Wakelocks: Eine feste Stille läuft höchstens 60 min
          * (MEDITATION_MAX_MINUTES), dazu reichlich Reserve. Läuft die Sitzung noch (die offene
          * Sitzung ∞ hat kein Ende), verlängert der Service ihn alle [WAKELOCK_RENEW_MS] um eine
          * neue Frist, insgesamt bis [WAKELOCK_MAX_MS]; danach läuft er still aus, und
@@ -541,18 +461,20 @@ class PlaybackService : Service() {
     }
 }
 
-private fun MeditationStatus.isLive() = this != MeditationStatus.IDLE && this != MeditationStatus.FINISHED
-
-private fun SessionStatus.isLive() = this != SessionStatus.IDLE && this != SessionStatus.FINISHED
-
 /** Läuft im Kern etwas, das die Benachrichtigung zeigt (Countdown, Lauf)? Ende und Ausklang nicht, wie in 2.11. */
 private fun EngineState.isLive() = this is EngineState.Preparing || this is EngineState.Active
 
+/** Start und Ende des Foreground-Service eines Ablaufs; in der App ein Halter aus [PlaybackServiceLinks]. */
+interface ForegroundLink {
+    fun start()
+    fun stop()
+}
+
 /**
- * Startet und beendet den [PlaybackService] für beide Abläufe. Jeder Ablauf bekommt mit [link] einen
- * eigenen Halter; der Service läuft, solange mindestens einer ihn hält. So übernimmt die Meditation
- * nach „Danach in die Stille“ den laufenden Service der Atemübung, ohne ihn neu zu starten (das ginge
- * aus dem Hintergrund ab Android 12 nicht). Beim Beenden räumt er die Benachrichtigung zusätzlich
+ * Startet und beendet den [PlaybackService]. Jeder Ablauf bekommt mit [link] einen eigenen Halter
+ * (seit 3.0 nur noch der Kern, „engine“); der Service läuft, solange mindestens einer ihn hält. „Danach
+ * in die Stille“ ist ein Lauf des Kerns und braucht keinen zweiten Start (der ginge aus dem Hintergrund
+ * ab Android 12 nicht). Beim Beenden räumt er die Benachrichtigung zusätzlich
  * app-seitig weg: Der Service tut das in onDestroy zwar selbst, aber dessen Teardown-Timing ist
  * herstellerabhängig (v. a. Samsung) – so bleibt keine Waise zurück. Nur vom Main-Thread nutzen.
  *
@@ -564,7 +486,7 @@ class PlaybackServiceLinks(context: Context) {
     private val appContext = context.applicationContext
     private val holders = mutableSetOf<String>()
 
-    /** Halter für einen Ablauf ([owner] = stabile Kennung, z. B. „meditation“). */
+    /** Halter für einen Ablauf ([owner] = stabile Kennung, z. B. „engine“). */
     fun link(owner: String): ForegroundLink = object : ForegroundLink {
         override fun start() {
             holders.add(owner)
@@ -575,7 +497,7 @@ class PlaybackServiceLinks(context: Context) {
                 ContextCompat.startForegroundService(appContext, PlaybackService.startIntent(appContext))
             } catch (_: IllegalStateException) {
                 // Start aus dem Hintergrund verboten (ab Android 12): Die Sitzung läuft dann ohne
-                // Service weiter, statt die App zu beenden. Die Aufrufer prüfen vorher [canStartNow].
+                // Service weiter, statt die App zu beenden. Der Kern startet nur aus der sichtbaren App.
             }
         }
 
@@ -585,13 +507,6 @@ class PlaybackServiceLinks(context: Context) {
             appContext.getSystemService<NotificationManager>()?.cancel(PlaybackService.NOTIF_ID)
         }
     }
-
-    /**
-     * Darf jetzt eine Sitzung mit Foreground-Service beginnen? Ja, wenn der Service schon läuft (er
-     * bleibt einfach im Vordergrund) oder die App sichtbar ist; sonst verbietet Android ab 12 den
-     * Start aus dem Hintergrund.
-     */
-    fun canStartNow(): Boolean = (holders.isNotEmpty() && PlaybackService.running) || appVisible()
 
     private fun appVisible(): Boolean {
         val info = ActivityManager.RunningAppProcessInfo()

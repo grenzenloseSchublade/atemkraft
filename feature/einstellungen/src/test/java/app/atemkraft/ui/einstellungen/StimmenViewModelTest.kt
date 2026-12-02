@@ -103,7 +103,7 @@ class StimmenViewModelTest {
         return ViewModelProvider.create(owners, factory)["vm", StimmenViewModel::class]
     }
 
-    /** Merkt sich jeden Aufruf; Wählen schreibt die Wahl wie `MeditationController.selectNeuralVoice`. */
+    /** Merkt sich jeden Aufruf; Wählen schreibt die Wahl wie die Schale (`AppContainer.AppVoiceControls`). */
     private inner class FakeControls : VoiceControls {
         val calls = mutableListOf<String>()
 

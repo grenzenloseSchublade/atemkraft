@@ -10,16 +10,17 @@ import kotlinx.coroutines.flow.combine
 
 /**
  * Sprachansage der Phasen in der Atemübung („ein“, „halten“, „aus“): ein dritter Kanal neben Ton
- * und Vibration, damit die Übung auch mit geschlossenen Augen und ohne Vibration führt. Dieselben
- * Stimmen wie die Meditation – die dort gewählte neuronale Stimme ([PiperSpeechGuide], offline nach
- * dem Download), sonst das System-TTS ([SpeechGuide]); Netz braucht nur der Download per Tap.
+ * und Vibration, damit die Übung auch mit geschlossenen Augen und ohne Vibration führt. Dieselbe
+ * Stimme spricht auch die Sätze der Stille (Ablauf-Kern, B6): die gewählte neuronale Stimme
+ * ([PiperSpeechGuide], offline nach dem Download), sonst das System-TTS ([SpeechGuide]); Netz braucht
+ * nur der Download per Tap.
  *
- * Eigene Engine-Instanzen, weil der Ablauf der Atemübung unabhängig von der Meditation läuft; das
- * Modell der Stimme lädt nur, solange eine Übung mit Ansage läuft ([prepare]), und wird danach
+ * Die einzige Instanz der neuronalen Stimme in der App (im `EngineAudioAdapter` des Kerns); das
+ * Modell der Stimme lädt nur, solange ein Lauf mit Ansage läuft ([prepare]), und wird danach
  * freigegeben ([release]). Jede Ansage verdrängt die vorige ([say]): Eine verspätete Ansage (Modell
  * lädt noch) darf nie in die nächste Phase hineinsprechen.
  */
-class PhaseVoice(context: Context, voiceModelManager: VoiceModelManager, private val words: PhaseWordTexts) {
+class PhaseVoice(context: Context, private val voiceModelManager: VoiceModelManager, private val words: PhaseWordTexts) {
     private val appContext = context.applicationContext
     private val piper = PiperSpeechGuide(context, voiceModelManager)
     private val system = SpeechGuide(context)
@@ -45,8 +46,18 @@ class PhaseVoice(context: Context, voiceModelManager: VoiceModelManager, private
     /** Ändert sich, sobald die gewählte Stimme installiert ist oder ihr Modell geladen bzw. freigegeben wird. */
     val changes: Flow<Unit> = combine(piper.available, piper.loaded) { _, _ -> }
 
-    /** Die im Tab Meditation gewählte Stimme (null = System-TTS). */
+    /** Die in den Einstellungen gewählte Stimme (null = System-TTS). */
     fun setActiveVoice(voiceId: String?) = piper.setActiveVoice(voiceId)
+
+    /** Ist [voiceId] gerade die gewählte Stimme (Stand der Engine, nicht ein evtl. verzögerter Wert der Oberfläche)? */
+    fun isActiveVoice(voiceId: String): Boolean = piper.isDesired(voiceId)
+
+    /**
+     * Stimme entfernen: erst die Engine sicher freigeben (falls diese Stimme geladen ist), DANN die Dateien
+     * löschen – nacheinander auf dem seriellen Thread der Engine, damit keine laufende Synthese auf gelöschte
+     * Dateien zugreift. Bricht auch einen laufenden Download ab (wie [VoiceModelManager.delete]).
+     */
+    fun deleteVoice(voiceId: String) = piper.releaseVoiceThen(voiceId) { voiceModelManager.delete(voiceId) }
 
     /** Vor der Übung: System-TTS anbinden und das Modell der Stimme laden (idempotent). */
     fun prepare() {

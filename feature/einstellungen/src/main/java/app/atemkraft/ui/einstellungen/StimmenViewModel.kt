@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  * Was die Seite „Stimmen“ mit einer Stimme tut – derselbe Weg wie die Stimmen von 2.11: [sample] spielt die Hörprobe
  * (`VoiceSamplePlayer`), [download] lädt (`VoiceModelManager`, die einzige Netzverbindung der App), [cancel] bricht das
  * Laden ab und räumt Reste weg, [select] wählt eine geladene Stimme oder mit null die Stimme des Geräts, [delete] löscht
- * eine geladene Stimme (Kern und Dateien, `MeditationController.selectNeuralVoice`/`deleteNeuralVoice`). Die Schale
+ * eine geladene Stimme (erst abwählen, dann Modell im Kern freigeben und Dateien löschen, `EngineRuntime.deleteVoice`). Die Schale
  * erfüllt den Port; Tests geben einen eigenen.
  */
 interface VoiceControls {

@@ -21,7 +21,7 @@ import app.atemkraft.domain.SoundMode
  * läuft) klingt nichts. Haptik und Abschluss-Gong gehören nicht zur Vorschau.
  *
  * Getaktet wird von außen: [onPhase] zu jedem Phasenbeginn (wie `PhaseAudio` der Session),
- * [stop] bei Pause und Verlassen. Audio-Fokus wie die Session (`SessionAudioCoordinator`): transient
+ * [stop] bei Pause und Verlassen. Audio-Fokus wie beim Atmen im Kern (`EngineAudioAdapter`): transient
  * mit Ducken, angefordert vor jedem hörbaren Ton, abgegeben mit [stop]. Aufrufe nur vom
  * Main-Thread.
  */
@@ -151,8 +151,8 @@ interface PreviewSoundOutput {
 }
 
 /**
- * Echte Ausgabe: eigene Instanzen von [ToneCuePlayer] und [ContinuousTonePlayer] (die Session hält
- * ihre im ViewModel, `SessionAudioCoordinator`) und derselbe Audio-Fokus ([AudioFocusController]).
+ * Echte Ausgabe: eigene Instanzen von [ToneCuePlayer] und [ContinuousTonePlayer] (der Kern hält
+ * seine im `EngineAudioAdapter`) und derselbe Audio-Fokus ([AudioFocusController]).
  * Der Dauerton wird wie am Session-Ende erst ausgeblendet und nach [FADE_OUT_MS] beendet – kein
  * Knacken; läuft die Vorschau vorher weiter, bleibt der Thread. Nimmt ein Anruf oder eine andere
  * App den Fokus, schweigt die Vorschau, bis er zurückkommt (AUDIO-02). Den Kopfhörer überwacht sie nur,
@@ -218,7 +218,7 @@ class AppPreviewSoundOutput(context: Context) : PreviewSoundOutput {
     }
 
     private companion object {
-        /** Wie im SessionAudioCoordinator: 60 ms Ausblende des Players plus Puffer-Latenz. */
+        /** Wie im `EngineAudioAdapter`: 60 ms Ausblende des Players plus Puffer-Latenz. */
         const val FADE_OUT_MS = 180L
     }
 }

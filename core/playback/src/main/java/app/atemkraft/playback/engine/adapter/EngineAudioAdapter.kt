@@ -57,8 +57,8 @@ data class SoundLossNotice(val loss: SoundLoss, val call: Boolean, val inSilence
  * Führt aus, was der Kern über [audioIntent] entscheidet (Regel 9): Wechselton, Dauerton, Vibration,
  * Ansage der Phasen, Sätze und Gongs der Stille, Audio-Fokus und Kopfhörer-Wächter. Er entscheidet
  * nichts selbst; Ereignisse ([EngineEvent]) klingen nach [phaseStartIntent] bzw. [gongAudible], die
- * übrigen Kanäle folgen dem Zustand. Ersetzt für den Kern den `SessionAudioCoordinator` und den
- * `MeditationAudioCoordinator` (die bleiben für die Abläufe von 2.11).
+ * übrigen Kanäle folgen dem Zustand. Ersetzt seit 3.0 die Audio-Bausteine der beiden Abläufe
+ * von 2.11 (entfallen mit Phase 5, P5-6).
  *
  * - **B6:** eine Stimme ([PhaseVoice]) für Phasenwörter und Sätze der Stille, geladen nach
  *   [AudioIntent.voiceLoaded] über den Übergang Atmen → Stille hinweg.
@@ -210,6 +210,12 @@ class EngineAudioAdapter(
         voice.sayText(text)
         return true
     }
+
+    /** Ist [voiceId] gerade die gewählte Stimme der Engine? Quelle für das Abwählen vor dem Löschen. */
+    fun isActiveVoice(voiceId: String): Boolean = voice.isActiveVoice(voiceId)
+
+    /** Stimme entfernen: Modell freigeben, dann die Dateien löschen ([PhaseVoice.deleteVoice]). */
+    fun deleteVoice(voiceId: String) = voice.deleteVoice(voiceId)
 
     /** Speicherdruck ohne laufenden Lauf: das Modell der neuronalen Stimme freigeben (S-45). */
     fun trimMemory() {
@@ -407,7 +413,7 @@ class EngineAudioAdapter(
     private fun inCall(): Boolean = audioManager?.mode?.let { it in CALL_MODES } == true
 
     private companion object {
-        /** Deckt die 60-ms-Ausblende des Dauertons plus Puffer-Latenz ab (wie im `SessionAudioCoordinator`). */
+        /** Deckt die 60-ms-Ausblende des Dauertons plus Puffer-Latenz ab (wie in 2.11). */
         const val FADE_OUT_MS = 180L
 
         /** So lange hält ein Satz der Stille den Fokus; die Sätze sind kurz, der Abstand mindestens 20 s. */

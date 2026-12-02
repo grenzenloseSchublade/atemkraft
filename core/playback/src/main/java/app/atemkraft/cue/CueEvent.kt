@@ -18,7 +18,7 @@ fun PhaseType.toCueEvent(): CueEvent = when (this) {
 
 /**
  * Audio-Info zum Phasenbeginn für den durchgehenden Ton (Typ + Dauer; open = ohne feste Dauer).
- * Liegt bei den Reizen, weil Session (`SessionAudioCoordinator`) und Editor-Vorschau
+ * Liegt bei den Reizen, weil der Ablauf-Kern (`EngineAudioAdapter`) und die Editor-Vorschau
  * (`PreviewCuePlayer`) sie gleichermaßen an die Ton-Ausgabe geben. Beim Fortsetzen mitten in der
  * Phase ist [durationMs] die Restdauer und [elapsedMs] der schon vergangene Teil: Der Glide geht
  * an der Tonhöhe weiter, bei der die Pause begann (S-19).

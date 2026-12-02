@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Der Ablauf-Kern samt seinen Adaptern, so wie die App ihn braucht (docs/spec/ablauf-kern.md,
  * „Umsetzung“): [SessionEngine] mit [ElapsedRealtimeClock], [RoomLogbookPort], [ServiceForegroundPort] am
- * eigenen Halter „engine“ und [EngineAudioAdapter]. Die App legt ihn beim ersten Zugriff an; seit dem Umschalten
- * (Phase 5) führt nur er Sitzungen, die Abläufe von 2.11 fallen mit P5-6.
+ * eigenen Halter „engine“ und [EngineAudioAdapter]. Die App legt ihn beim ersten Zugriff an; seit 3.0 führt nur
+ * er Sitzungen, und seine Stimme ist die einzige geladene neuronale Stimme der App ([deleteVoice]).
  *
  * Thread-Vertrag des Kerns: [dispatcher] ist `Dispatchers.Main.immediate`; alle Aufrufe am [engine]
  * kommen vom Main-Thread (Oberfläche, Service, Rückrufe von Fokus und Kopfhörer).
@@ -72,4 +72,14 @@ class EngineRuntime(
 
     /** Speicherdruck: ohne laufenden Lauf das Stimmenmodell freigeben (S-45). */
     fun trimMemory() = audio.trimMemory()
+
+    /** Ist [voiceId] gerade die gewählte Stimme der Engine (nicht ein evtl. verzögerter Wert der Oberfläche)? */
+    fun isActiveVoice(voiceId: String): Boolean = audio.isActiveVoice(voiceId)
+
+    /**
+     * Stimme entfernen (auch einen angefangenen Download): erst das Modell im Kern freigeben, dann die Dateien
+     * löschen – nacheinander auf dem Thread der Engine, damit keine laufende Synthese gelöschte Dateien liest.
+     * Die gespeicherte Wahl setzt der Aufrufer zurück.
+     */
+    fun deleteVoice(voiceId: String) = audio.deleteVoice(voiceId)
 }

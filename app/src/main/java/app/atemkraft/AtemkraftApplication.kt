@@ -3,8 +3,6 @@ package app.atemkraft
 import android.app.Activity
 import android.app.Application
 import app.atemkraft.data.ReminderSettings
-import app.atemkraft.playback.BreathSessionController
-import app.atemkraft.playback.MeditationController
 import app.atemkraft.playback.PlaybackDependencies
 import app.atemkraft.playback.PlaybackResources
 import app.atemkraft.playback.ReminderDependencies
@@ -24,16 +22,11 @@ class AtemkraftApplication :
         container = AppContainer(this)
     }
 
-    /** Speicherdruck: ohne laufenden Ablauf das Modell der neuronalen Stimme freigeben (S-45). */
+    /** Speicherdruck: ohne laufenden Lauf das Modell der neuronalen Stimme im Kern freigeben (S-45). */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        container.meditationController.trimMemory()
-        container.sessionEngine.trimMemory()
+        container.trimMemory()
     }
-
-    override val meditationController: MeditationController get() = container.meditationController
-
-    override val breathSessionController: BreathSessionController get() = container.breathSessionController
 
     /** Der Ablauf-Kern; der Service fragt ihn erst, wenn er läuft. */
     override val sessionEngine: EngineRuntime get() = container.sessionEngine

@@ -5,7 +5,7 @@ import kotlin.math.roundToInt
 /**
  * Eine bereits aufgelöste Phase im Ablauf einer konkreten Session: alle Runden
  * und Wiederholungen sind ausmultipliziert, [perRound] ist angewandt. Der
- * BreathSessionController arbeitet nur noch auf dieser flachen Liste.
+ * Ablauf-Kern (`Segment.Breath.timeline`) arbeitet nur auf dieser flachen Liste.
  */
 data class RuntimePhase(
     val type: PhaseType,

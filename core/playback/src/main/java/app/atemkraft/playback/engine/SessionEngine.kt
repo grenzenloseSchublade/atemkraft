@@ -32,8 +32,8 @@ import kotlin.math.min
 /**
  * Der eine Ablauf-Kern für jede Sitzung (docs/spec/ablauf-kern.md, S-41): ein Lauf aus Segmenten statt
  * zweier Controller. Plattformneutral – Uhr, Dispatcher, Logbuch, Service-Halter und Ausklang kommen
- * herein; der Kern kennt keine Einstellungen und keine Texte. Bis zur Umschaltung (Phase 5) nutzt ihn
- * die Oberfläche nicht; dort laufen `BreathSessionController` und `MeditationController`.
+ * herein; der Kern kennt keine Einstellungen und keine Texte. Seit 3.0 führt er jede Sitzung; er ersetzt
+ * die beiden Abläufe von 2.11 (Atemübung und Meditation, entfallen mit Phase 5, P5-6).
  *
  * Zeit: Alles hängt an der **aktiven Zeit** des Laufs ([activeNow], ohne Pausen). Phasenenden und
  * Restzeiten sind daraus exakt berechnet (Regel 7, B8), nicht vom letzten Tick.
@@ -618,7 +618,7 @@ class SessionEngine(
 
     /**
      * Antwortreihe nach dem Segment, in dem der Lauf endete: nach einer Stille (auch „Danach in die Stille“
-     * und „Vorher atmen“) immer [Feeling.CALM_SCALE] wie heute im `MeditationController`, nach einer
+     * und „Vorher atmen“) immer [Feeling.CALM_SCALE] wie in 2.11 nach der Meditation, nach einer
      * Atemübung die Reihe der Übung.
      */
     private fun feelingScale(endedIn: Segment): List<Feeling> = when (endedIn) {
@@ -840,7 +840,7 @@ class SessionEngine(
     }
 
     private companion object {
-        /** Name der Meditation im Logbuch (gespeicherter Wert, wie im `MeditationController`). */
+        /** Name der Meditation im Logbuch (gespeicherter Wert, wie ihn 2.11 schrieb). */
         const val MEDITATION_NAME = "Meditation"
 
         /** Max. Aufhol-Spielraum des Phasen-Ankers nach einem Stall. */

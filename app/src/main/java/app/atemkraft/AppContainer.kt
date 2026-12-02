@@ -24,17 +24,12 @@ import app.atemkraft.domain.VoiceCatalog
 import app.atemkraft.domain.VoiceSpec
 import app.atemkraft.domain.supervisedScope
 import app.atemkraft.playback.AppPreviewSoundOutput
-import app.atemkraft.playback.BreathSessionController
 import app.atemkraft.playback.EngineNotificationTexts
 import app.atemkraft.playback.GongPreview
-import app.atemkraft.playback.MeditationAudioCoordinator
-import app.atemkraft.playback.MeditationController
 import app.atemkraft.playback.PlaybackResources
 import app.atemkraft.playback.PlaybackServiceLinks
 import app.atemkraft.playback.PreviewCuePlayer
 import app.atemkraft.playback.ReminderScheduler
-import app.atemkraft.playback.SessionAudioCoordinator
-import app.atemkraft.playback.SilenceAfterBreath
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.adapter.EngineRuntime
 import app.atemkraft.ui.ablauf.AblaufViewModel
@@ -113,11 +108,7 @@ class AppContainer(context: Context) {
         appName = R.string.app_name,
         breathIcon = R.drawable.ic_breath_mark_filled,
         meditationIcon = R.drawable.ic_meditation,
-        sessionNotificationTitle = R.string.session_notification_title,
-        meditationNotificationTitle = R.string.meditation_notification_title,
-        meditationNotificationRemaining = R.string.meditation_notification_remaining,
         getReady = R.string.session_get_ready,
-        paused = R.string.session_paused,
         round = R.string.session_round,
         actionPause = R.string.action_pause,
         actionResume = R.string.action_resume,
@@ -167,38 +158,13 @@ class AppContainer(context: Context) {
     /** Vibration: Phasen der Atem-Session, Tipp-Tick am Kreis, Rasten des Zeitrings (eine Instanz, AUDIO-04). */
     val hapticPlayer: HapticPlayer = HapticPlayer(context)
 
-    /** Ein Foreground-Service für beide Abläufe; jeder hält ihn über einen eigenen Halter. */
+    /** Der Foreground-Service der Sitzungen; der Kern hält ihn über seinen Halter „engine“. */
     private val playbackService = PlaybackServiceLinks(context)
-
-    /** App-weiter Meditations-Ablauf (überlebt Tab-Wechsel und läuft mit dem Foreground-Service). */
-    val meditationController: MeditationController = MeditationController(
-        settingsRepository = settingsRepository,
-        logbook = logbookRepository,
-        audio = MeditationAudioCoordinator(context, voiceModelManager),
-        service = playbackService.link("meditation"),
-    )
-
-    /**
-     * App-weiter Ablauf der Atemübung, gebaut wie der Meditations-Ablauf: überlebt das Beenden der
-     * Activity und das Wegwischen, läuft mit demselben Foreground-Service.
-     */
-    val breathSessionController: BreathSessionController = BreathSessionController(
-        audio = SessionAudioCoordinator(
-            context = context,
-            settings = settingsRepository.cueSettings,
-            hapticPlayer = hapticPlayer,
-            voiceModelManager = voiceModelManager,
-            activeVoice = settingsRepository.neuralVoiceId,
-            phaseWords = playbackResources.phaseWords,
-        ),
-        logbook = logbookRepository,
-        service = playbackService.link("breath"),
-    )
 
     /**
      * Ablauf-Kern (docs/spec/ablauf-kern.md) mit seinen Adaptern: erst beim ersten Zugriff angelegt (Raum, Ablauf,
-     * Service). Seit dem Umschalten (Phase 5) führt nur er Sitzungen; die Abläufe oben startet keine Seite mehr, sie
-     * fallen mit P5-6. Eigener Halter „engine“ am selben Foreground-Service; Dispatcher Main.immediate (Thread-Vertrag).
+     * Service). Seit 3.0 führt nur er Sitzungen (Atemübung, Stille und beides in einem Lauf). Halter „engine“ am
+     * Foreground-Service; Dispatcher Main.immediate (Thread-Vertrag).
      */
     private val sessionEngineLazy = lazy {
         EngineRuntime(
@@ -220,6 +186,11 @@ class AppContainer(context: Context) {
      * still (RN-34, RN-39). Legt den Kern nicht an: Ohne ihn läuft nichts.
      */
     fun sessionRunning(): Boolean = sessionEngineLazy.isInitialized() && sessionEngine.engine.state.value.isRunning()
+
+    /** Speicherdruck: das Stimmenmodell des Kerns freigeben, wenn nichts läuft (S-45); legt den Kern nicht erst dafür an. */
+    fun trimMemory() {
+        if (sessionEngineLazy.isInitialized()) sessionEngine.trimMemory()
+    }
 
     /**
      * ViewModels der Oberfläche (Raum und Ablauf): Funktionen statt Felder, damit der Kern ([sessionEngine]) erst mit
@@ -264,9 +235,8 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * „Stimmen“ (RN-33): Ladezustand und Wahl wie die Stimmen von 2.11, geschrieben über denselben Weg
-     * ([VoiceControls] mit Hörprobe, `VoiceModelManager` und `MeditationController`); ob eine deutsche Sprachausgabe
-     * spricht, sagt der Kern.
+     * „Stimmen“ (RN-33): Ladezustand und Wahl wie die Stimmen von 2.11 ([VoiceControls] mit Hörprobe,
+     * `VoiceModelManager`, gespeicherte Wahl `med_neural_voice`); ob eine deutsche Sprachausgabe spricht, sagt der Kern.
      */
     fun stimmenViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer {
@@ -281,17 +251,32 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** Wie die Stimmen von 2.11: Abbrechen löscht den angefangenen Download samt Resten (`deleteNeuralVoice`). */
+    /**
+     * Wie die Stimmen von 2.11, jetzt über den Kern:
+     * Wählen schreibt nur die Einstellung, der Kern folgt ihr (`activeVoice`). Löschen wählt eine gewählte Stimme
+     * erst ab, dann gibt der Kern ihr Modell frei und löscht die Dateien ([EngineRuntime.deleteVoice]); Abbrechen
+     * löscht den angefangenen Download samt Resten auf demselben Weg.
+     */
     private inner class AppVoiceControls : VoiceControls {
         override fun sample(spec: VoiceSpec) = voiceSamplePlayer.play(spec.sampleAsset)
 
         override fun download(voiceId: String) = voiceModelManager.download(voiceId)
 
-        override fun cancel(voiceId: String) = meditationController.deleteNeuralVoice(voiceId)
+        override fun cancel(voiceId: String) = delete(voiceId)
 
-        override fun select(voiceId: String?) = meditationController.selectNeuralVoice(voiceId)
+        override fun select(voiceId: String?) {
+            appScope.launch { settingsRepository.setNeuralVoiceId(voiceId) }
+        }
 
-        override fun delete(voiceId: String) = meditationController.deleteNeuralVoice(voiceId)
+        override fun delete(voiceId: String) {
+            val runtime = sessionEngine
+            // Die Wahl der Engine zählt, nicht ein evtl. verzögerter Wert der Oberfläche (wie 2.11); die gespeicherte dazu.
+            val chosenInEngine = runtime.isActiveVoice(voiceId)
+            runtime.deleteVoice(voiceId)
+            appScope.launch {
+                if (chosenInEngine || settingsRepository.neuralVoiceId.first() == voiceId) settingsRepository.setNeuralVoiceId(null)
+            }
+        }
     }
 
     /** „Erinnerung“ (RN-34): dieselben Schlüssel wie 2.11; geplant wird wie bisher bei jeder Änderung (init). */
@@ -439,14 +424,6 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** „Danach in die Stille“: startet nach der Atemübung die Meditation (auch im Hintergrund, s. dort). */
-    val silenceAfterBreath: SilenceAfterBreath = SilenceAfterBreath(
-        breath = breathSessionController,
-        meditation = meditationController,
-        meditationConfig = settingsRepository.meditationSettings,
-        canStartNow = playbackService::canStartNow,
-    )
-
     /** Zuletzt geübte Übung, die sich noch öffnen lässt ([lastPracticed]): Shortcut „Zuletzt geübt“. */
     private val lastPracticedExercise = combine(logbookRepository.entries, savedPatternsRepository.patterns, ::lastPracticed)
 
@@ -455,6 +432,10 @@ class AppContainer(context: Context) {
 
     init {
         followLastPracticedShortcut(context.applicationContext, lastPracticedExercise, appScope)
+        // Eine gewählte Stimme, die nicht mehr im Katalog steht (GLaDOS bis 1.5.1), liefert `neuralVoiceId` schon als
+        // null; hier fällt sie auch aus den Einstellungen (bis 2.11 im Ablauf der Meditation). Auf IO, weil DataStore
+        // den edit-Block im Kontext des Aufrufers ausführt und der Main-Thread beim Start nicht warten soll.
+        appScope.launch(Dispatchers.IO) { settingsRepository.dropUnknownNeuralVoice() }
         // Erinnerung bei jedem App-Start und jeder Änderung neu planen: hält sie nach einer
         // Zeitzonen- oder Uhrzeitänderung richtig; aus hebt den Job auf.
         appScope.launch(Dispatchers.Default) {
