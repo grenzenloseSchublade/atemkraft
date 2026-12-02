@@ -107,7 +107,10 @@ import app.atemkraft.ui.ablauf.FLOW_VEIL_TAG
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.components.v3.BreathHub
+import app.atemkraft.ui.components.v3.HoldShape
 import app.atemkraft.ui.components.v3.LocalFormProbe
+import app.atemkraft.ui.components.v3.SessionLook
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.einstellungen.BackupFiles
@@ -1907,6 +1910,31 @@ class RaumNavigationTest {
         sense(AblaufR.string.ablauf_guide_voice).assertIsOff().performClick()
         awaitMain { runBlocking { settings.cueSettings.first() }.speakPhases && ablauf.state.value.guidance.voice }
         sense(AblaufR.string.ablauf_guide_voice).assertIsOn()
+        stopBreathing()
+    }
+
+    /**
+     * Prüfstand (Paket 3, R1; nur im Debug-Build, die Release-APK hat ein leeres Gegenstück): Im Kopf des Vollbilds öffnet ein
+     * Knopf die Varianten der Atemfigur; eine Wahl wirkt sofort auf die laufende Figur ([benchLook] → `LocalSessionLook`) und
+     * ändert keine Einstellung (nur im Speicher). Am Ende wieder die Vorgabe: Der Prüfstand gilt für den ganzen Prozess.
+     */
+    @Test
+    fun `Pruefstand - Wahl wirkt sofort und nur im Speicher`() {
+        show()
+        breatheBriefly()
+        val before = runBlocking { settings.sessionDisplay.first() to settings.cueSettings.first() }
+        node(hasContentDescription(text(R.string.bench_open)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(R.string.bench_hold_glow)) and hasClickAction()).performClick()
+        node(hasText(text(R.string.bench_hub_large)) and hasClickAction()).performClick()
+        idle()
+        assertEquals(SessionLook(hub = BreathHub.LARGE, hold = HoldShape.GLOW), benchLook)
+        assertEquals(before, runBlocking { settings.sessionDisplay.first() to settings.cueSettings.first() })
+        node(hasText(text(R.string.bench_hold_dot)) and hasClickAction()).performClick()
+        node(hasText(text(R.string.bench_hub_medium)) and hasClickAction()).performClick()
+        idle()
+        assertEquals(SessionLook(), benchLook)
+        closeSheet()
         stopBreathing()
     }
 

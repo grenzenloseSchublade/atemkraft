@@ -209,7 +209,7 @@ const val FLOW_DETAIL_TAG = "ablauf-detail"
  * Countdown Abbrechen ohne Eintrag, im Lauf minimieren (Predictive Back: das Vollbild schrumpft mit dem
  * Finger), im Nachklang überspringen, am Ende zurück in den Raum. Quer (niedriges Fenster, RN-40): Form
  * mittig, Führung und Kacheln rechts untereinander. Die eine Live-Region sagt, was [announcement]
- * meldet (gedrosselt im ViewModel).
+ * meldet (gedrosselt im ViewModel). [bench]: nur im Debug-Build der Eintrag des Prüfstands im Kopf (Paket 3), sonst null.
  */
 @Composable
 fun AblaufOverlay(
@@ -218,6 +218,7 @@ fun AblaufOverlay(
     announcement: Announcement?,
     actions: AblaufActions,
     modifier: Modifier = Modifier,
+    bench: (@Composable () -> Unit)? = null,
 ) {
     var shrink by remember { mutableFloatStateOf(0f) }
     // A11Y-07: Verschwindet der Nachklang (fokussiert), geht der Fokus an den Kopf des Endes.
@@ -267,7 +268,7 @@ fun AblaufOverlay(
                     state.stage == Stage.ENDED && state.afterglow -> AfterglowContent(state, actions)
                     state.stage == Stage.ENDED -> EndContent(state, actions, focusFirst = afterAfterglow)
                     state.stage == Stage.HIDDEN -> Unit
-                    else -> RunningContent(state, anchor, actions, landscape)
+                    else -> RunningContent(state, anchor, actions, landscape, bench)
                 }
             }
         }
@@ -311,7 +312,7 @@ private const val DARK_BRIGHTNESS = 0.01f
  * Schleier weckt nur (auch auf „Beenden“), lang drücken fragt „Wo bin ich?“; ein Tonverlust weckt einmal.
  */
 @Composable
-private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> PhaseAnchor, actions: AblaufActions, landscape: Boolean) {
+private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> PhaseAnchor, actions: AblaufActions, landscape: Boolean, bench: (@Composable () -> Unit)?) {
     val assistance = rememberAssistanceActive()
     // Jede Berührung schiebt die automatische Ruhe auf (sinne §7); verborgen wird nur durch Warten oder einen Tipp.
     var touches by remember { mutableIntStateOf(0) }
@@ -380,7 +381,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
     ) {
         if (landscape) {
             Column(Modifier.fillMaxSize()) {
-                FlowHeader(state, actions, Modifier.alpha(hidden))
+                FlowHeader(state, actions, Modifier.alpha(hidden), bench)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode), landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
                     Column(
@@ -394,7 +395,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                FlowHeader(state, actions, Modifier.alpha(hidden))
+                FlowHeader(state, actions, Modifier.alpha(hidden), bench)
                 Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode), landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.alpha(hidden)) {
                     GuidanceZone(state, actions)
@@ -830,9 +831,12 @@ private fun SoundLossLine(loss: SoundLossNotice, onReclaim: () -> Unit, modifier
     }
 }
 
-/** Zone A: Minimieren · Name · Ton (RN-4 `.atm-kopf`); bei Tonverlust zeigt der Ton-Knopf „pausiert“ (RN-43). */
+/**
+ * Zone A: Minimieren · Name · Ton (RN-4 `.atm-kopf`); bei Tonverlust zeigt der Ton-Knopf „pausiert“ (RN-43). Im Debug-Build steht
+ * vor dem Ton der Prüfstand ([bench]).
+ */
 @Composable
-private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, modifier: Modifier = Modifier) {
+private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, modifier: Modifier = Modifier, bench: (@Composable () -> Unit)? = null) {
     Row(
         modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemDimens.GapTiny),
         verticalAlignment = Alignment.CenterVertically,
@@ -849,6 +853,7 @@ private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, modifier: M
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall).semantics { heading() },
         )
+        bench?.invoke()
         if (state.soundLoss != null) {
             AtemIconButton(
                 icon = AtemIcons.SoundOff,

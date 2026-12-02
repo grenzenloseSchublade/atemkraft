@@ -4,4 +4,24 @@
      (docs/spec/v3-migration.md). -->
 <resources>
     <string name="app_name">Atemkraft 3 (Vorschau)</string>
+
+    <!-- Prüfstand der Atem-Sitzung (Paket 3, R1): nur im Debug-Build, die Wahl liegt nur im Speicher. -->
+    <string name="bench_open">Prüfstand der Atemfigur öffnen</string>
+    <string name="bench_title">Prüfstand</string>
+    <string name="bench_subtitle">Wie die Figur atmet – nur in dieser Vorschau</string>
+    <string name="bench_hub">Hub</string>
+    <string name="bench_hub_small">klein</string>
+    <string name="bench_hub_medium">mittel</string>
+    <string name="bench_hub_large">groß</string>
+    <string name="bench_hold">Halten</string>
+    <string name="bench_hold_dot">Lichtpunkt</string>
+    <string name="bench_hold_glow">Glimmen</string>
+    <string name="bench_hold_color">Farbe</string>
+    <string name="bench_sigh">Seufzer: erstes Einatmen bis</string>
+    <string name="bench_sigh_now">0,65</string>
+    <string name="bench_sigh_before">0,8 (bisher)</string>
+    <string name="bench_announce">Wechsel ankündigen</string>
+    <string name="bench_on">an</string>
+    <string name="bench_off">aus</string>
+    <string name="bench_note">Die Wahl gilt, bis die App beendet wird, und wird nie gespeichert. Den Fortschritt schaltest du in den Einstellungen unter „Beim Atmen“. Haptik und Ton für Halten und Wechsel kommen mit dem Dunkel-Modus.</string>
 </resources>
