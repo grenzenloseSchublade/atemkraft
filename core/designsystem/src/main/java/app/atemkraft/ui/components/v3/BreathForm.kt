@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -41,13 +42,16 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.util.lerp
+import app.atemkraft.domain.BreathEase
 import app.atemkraft.domain.BreathLevel
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.PhaseAnchor
@@ -61,6 +65,7 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemMotion
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sqrt
 
@@ -180,10 +185,10 @@ fun BreathForm(
 val LocalBreathClock = staticCompositionLocalOf<() -> Long> { SystemClock::elapsedRealtime }
 
 /**
- * Testsonde der Figur (Bewegungstest): bekommt jeden gezeichneten Füllstand. Ab Werk null; nur Tests
- * setzen sie, um zu prüfen, dass sich die Figur zwischen zwei Bildern bewegt.
+ * Testsonde der Figur (Bewegungstest): bekommt jeden gezeichneten Zustand – Füllstand und Lage im Atemzug (das Band der Kurve
+ * mit Stift). Ab Werk null; nur Tests setzen sie, um zu prüfen, dass sich die Figur zwischen zwei Bildern bewegt.
  */
-val LocalFormProbe = staticCompositionLocalOf<((Float) -> Unit)?> { null }
+val LocalFormProbe = staticCompositionLocalOf<((BreathFormState) -> Unit)?> { null }
 
 /**
  * Zustand der Figur je Bild aus [anchor] (nach dem Vorbild von [rememberBreathLoop]): Die Uhr läuft im
@@ -276,12 +281,12 @@ private fun BreathFormFrame(
             .clearAndSetSemantics {} // Abweichung A11Y-02: reine Zeichnung ohne Klick; die Phase sagt das Phasenwort
             .drawWithCache {
                 val pebble = if (style == BreathFormStyle.LIGHT_PEBBLE) PebbleCache() else null
-                val pen = if (style == BreathFormStyle.CURVE_PEN && shownRhythm != null) penCache(shownRhythm) else null
+                val pen = if (style == BreathFormStyle.CURVE_PEN && shownRhythm != null) penCache(shownRhythm, edgeFade = fade) else null
                 val wave = if (pebble == null && pen == null) waveStrokes(size) else null
                 val fadeBrush = Brush.verticalGradient(fadeStart to Color.Black, 1f to Color.Transparent)
                 onDrawBehind {
                     val now = state()
-                    probe?.invoke(now.fraction)
+                    probe?.invoke(now)
                     val pose = Pose(now, stillness, reduceMotion, look)
                     when {
                         pebble != null -> drawPebble(pebble, pose)
@@ -644,14 +649,12 @@ private fun radial(bounds: Rect, cx: Float, cy: Float, r: Float, stops: Array<Pa
     radius = r * (bounds.width + bounds.height) / 2,
 )
 
-// Kurve mit Stift im Raster 200 × 160: x 20…180, voll oben 40, leer unten 120, Grundlinie 134.
+// Kurve mit Stift im Raster 200 × 160: voll oben 40, leer unten 120, Grundlinie 134; ein Atemzug ist 160 breit (x 20…180).
 private const val PEN_LEFT = 20f
 private const val PEN_RIGHT = 180f
 private const val PEN_FULL = 40f
 private const val PEN_EMPTY = 120f
 private const val PEN_BASE = 134f
-private const val PEN_BASE_LEFT = 12f
-private const val PEN_BASE_RIGHT = 188f
 private const val PEN_STILL_Y = 100f
 private const val PEN_STROKE = 3f
 private const val PEN_BASE_STROKE = 1.5f
@@ -661,76 +664,147 @@ private const val PEN_DOT = 6f
 /** So viel größer wird der Schein des Lichtpunkts beim Nachatmen und in der letzten Sekunde einer Phase. */
 private const val PEN_DOT_SWELL = 1.2f
 
-/** Ein Abschnitt der Kurve mit Stift: Weg, Vermessung, Lage im Atemzug [start] … [end] (ms), gestrichelt bei Halten. */
-private class PenSegment(val path: Path, val measure: PathMeasure, val length: Float, val start: Long, val end: Long, val millis: Long, val hold: Boolean) {
-    /** Der helle Teil bis „jetzt“; je Bild nur zurückgesetzt, nicht neu angelegt. */
-    val drawn = Path()
-}
+/** Der feste Lichtpunkt steht bei diesem Anteil der Breite: links das Gewesene, rechts der Weg voraus (R3). */
+private const val PEN_DOT_AT = 0.35f
 
-/** Was die Kurve mit Stift je Größe und Rhythmus braucht: Abschnitte, Grundlinie, Striche (einmal angelegt, W10). */
+/** So viel der Breite blendet das Band an jedem Rand aus (nur auf der Bühne und im Band, die eine eigene Ebene haben). */
+private const val PEN_EDGE = 0.12f
+
+/** Punkte je Ein- oder Ausatmen: Das Band folgt der Kurve der Phase ([BreathEase]), auf der auch der Lichtpunkt läuft. */
+private const val PEN_SAMPLES = 24
+
+/** Ein Abschnitt des Bands: Weg eines Atemzugs ab x 0, Lage im Atemzug [start] … [end] (ms), gestrichelt bei Halten. */
+private class PenSegment(val path: Path, val start: Long, val end: Long, val hold: Boolean)
+
+/**
+ * Was das laufende Band je Größe und Rhythmus braucht (einmal angelegt, W10): Abschnitte eines Atemzugs, [cycleW] Pixel je
+ * Atemzug, der feste Lichtpunkt bei [dotX], die Breite [left] … [right], Striche und das Ausblenden an den Rändern ([edge]).
+ */
 private class PenCache(
     val k: Float,
     val origin: Offset,
-    val cycle: Float,
+    val rhythm: BreathRhythm,
+    val cycleMs: Float,
+    val cycleW: Float,
+    val dotX: Float,
+    val left: Float,
+    val right: Float,
     val segments: List<PenSegment>,
     val solid: Stroke,
     val dashed: Stroke,
+    val edge: Brush?,
 )
 
-private fun CacheDrawScope.penCache(rhythm: BreathRhythm): PenCache {
+private fun CacheDrawScope.penCache(rhythm: BreathRhythm, edgeFade: Boolean): PenCache {
     val k = minOf(size.width / SMALL_W, size.height / SMALL_H)
     val origin = Offset((size.width - SMALL_W * k) / 2, (size.height - SMALL_H * k) / 2)
-    fun p(x: Float, y: Float) = Offset(origin.x + x * k, origin.y + y * k)
     val cycle = rhythm.cycleMillis.coerceAtLeast(1L).toFloat()
+    val cycleW = (PEN_RIGHT - PEN_LEFT) * k
+    fun y(level: Float) = origin.y + lerp(PEN_EMPTY, PEN_FULL, level) * k
     var t = 0L
     val segments = rhythm.steps.map { step ->
         val start = t
         t += step.millis
-        val a = p(PEN_LEFT + (PEN_RIGHT - PEN_LEFT) * start / cycle, lerp(PEN_EMPTY, PEN_FULL, step.level.from))
-        val b = p(PEN_LEFT + (PEN_RIGHT - PEN_LEFT) * t / cycle, lerp(PEN_EMPTY, PEN_FULL, step.level.to))
+        val x0 = cycleW * start / cycle
+        val x1 = cycleW * t / cycle
         val path = Path().apply {
-            moveTo(a.x, a.y)
-            if (!step.hold && a.y != b.y) cubicTo((a.x + b.x) / 2, a.y, (a.x + b.x) / 2, b.y, b.x, b.y) else lineTo(b.x, b.y)
+            moveTo(x0, y(step.level.from))
+            if (step.hold || step.level.from == step.level.to) {
+                // Halten ist ein Plateau.
+                lineTo(x1, y(step.level.to))
+            } else {
+                // Ein, aus, nach: entlang der Kurve der Phase – das Nachatmen steigt schnell an (eine Stufe).
+                val ease = BreathEase.of(step.type)
+                for (i in 1..PEN_SAMPLES) {
+                    val f = i.toFloat() / PEN_SAMPLES
+                    lineTo(x0 + (x1 - x0) * f, y(lerp(step.level.from, step.level.to, ease.at(f))))
+                }
+            }
         }
-        val measure = PathMeasure().apply { setPath(path, false) }
-        PenSegment(path, measure, measure.length, start, t, step.millis, step.hold)
+        PenSegment(path, start, t, step.hold)
     }
     val stroke = PEN_STROKE * k
     val dash = PathEffect.dashPathEffect(floatArrayOf(AtemDimens.FormDashOn.toPx(), AtemDimens.FormDashOff.toPx()))
-    return PenCache(k, origin, cycle, segments, Stroke(stroke, cap = StrokeCap.Round), Stroke(stroke, cap = StrokeCap.Round, pathEffect = dash))
+    val edge = if (edgeFade) {
+        Brush.horizontalGradient(0f to Color.Transparent, PEN_EDGE to Color.Black, 1f - PEN_EDGE to Color.Black, 1f to Color.Transparent)
+    } else {
+        null
+    }
+    return PenCache(
+        k = k,
+        origin = origin,
+        rhythm = rhythm,
+        cycleMs = cycle,
+        cycleW = cycleW,
+        dotX = size.width * PEN_DOT_AT,
+        left = 0f,
+        right = size.width,
+        segments = segments,
+        solid = Stroke(stroke, cap = StrokeCap.Round),
+        dashed = Stroke(stroke, cap = StrokeCap.Round, pathEffect = dash),
+        edge = edge,
+    )
 }
 
+/**
+ * Wo der Atemzug beginnt, in dem der Lichtpunkt gerade steht (R3): Das Band läuft von rechts nach links durch den festen Punkt
+ * bei [dotX]; nach [progress] des Atemzugs (0…1) ist es um diesen Anteil von [cycleW] weitergezogen. Bei reduzierter Bewegung
+ * ([standing]) steht es: Der Atemzug beginnt am Punkt, die Lage markiert der Punkt auf dem Band.
+ */
+internal fun penCycleStart(dotX: Float, cycleW: Float, progress: Float, standing: Boolean): Float =
+    if (standing) dotX else dotX - progress.coerceIn(0f, 1f) * cycleW
+
+/**
+ * Kurve mit Stift als laufendes Band (R3 „Der Weg voraus“, Entscheidung 2026-12-02): Der Rhythmus der laufenden Übung zieht
+ * ohne Zahlen von rechts nach links durch einen festen Lichtpunkt – rechts sieht man den kommenden Atem, links leuchtet das
+ * Gewesene. Halten ist ein Plateau, das Nachatmen eine Stufe. Bei „Bewegung reduzieren“ steht das Band, der Abschnitt der Phase
+ * leuchtet, der Punkt steht in seiner Mitte.
+ */
 private fun DrawScope.drawCurvePen(pen: PenCache, pose: Pose) {
     val k = pen.k
-    fun p(x: Float, y: Float) = Offset(pen.origin.x + x * k, pen.origin.y + y * k)
-    drawLine(AtemColors.Line, p(PEN_BASE_LEFT, PEN_BASE), p(PEN_BASE_RIGHT, PEN_BASE), PEN_BASE_STROKE * k)
-    val now = pose.progress.coerceIn(0f, 1f) * pen.cycle
     val curve = 1f - pose.still
-    // Halten in Farbe: die gestrichelten Abschnitte im Gold des Haltens.
+    val t = pose.progress.coerceIn(0f, 1f) * pen.cycleMs
+    val start = penCycleStart(pen.dotX, pen.cycleW, pose.progress, pose.reduceMotion)
+    // Halten in Farbe: die Plateaus im Gold des Haltens.
     val holdTint = if (pose.look.hold == HoldShape.COLOR) AtemColors.FigureHold else AtemColors.Ember
-    var dot: Offset? = null
-    pen.segments.forEach { seg ->
-        val style = if (seg.hold) pen.dashed else pen.solid
-        val color = if (seg.hold) holdTint else AtemColors.Ember
-        drawPath(seg.path, color, alpha = AtemAlpha.CurveTrack * curve, style = style)
-        // Abschnitt bis „jetzt“ hell; bei reduzierter Bewegung der ganze Abschnitt der Phase.
-        val local = when {
-            now >= seg.end -> 1f
-            now < seg.start -> 0f
-            pose.reduceMotion -> 1f
-            else -> (now - seg.start) / seg.millis
+    val base = pen.origin.y + PEN_BASE * k
+    drawLine(AtemColors.Line, Offset(pen.left, base), Offset(pen.right, base), PEN_BASE_STROKE * k)
+    if (curve > 0f) {
+        // Die ganze Breite mit Atemzügen füllen: der laufende, die davor und die danach.
+        val before = ceil((start - pen.left) / pen.cycleW).toInt()
+        fun band(alpha: Float, only: PenSegment? = null) {
+            var i = 0
+            while (start + (i - before) * pen.cycleW < pen.right) {
+                // Nur einen Abschnitt: den im laufenden Atemzug (Index [before]).
+                if (only == null || i == before) {
+                    translate(left = start + (i - before) * pen.cycleW) {
+                        pen.segments.forEach { seg ->
+                            if (only == null || seg === only) {
+                                drawPath(seg.path, if (seg.hold) holdTint else AtemColors.Ember, alpha = alpha, style = if (seg.hold) pen.dashed else pen.solid)
+                            }
+                        }
+                    }
+                }
+                i++
+            }
         }
-        if (local > 0f) {
-            seg.drawn.reset()
-            seg.measure.getSegment(0f, seg.length * local, seg.drawn, true)
-            drawPath(seg.drawn, color, alpha = curve, style = style)
+        band(AtemAlpha.CurveTrack * curve)
+        if (pose.reduceMotion) {
+            // Steht: Der Abschnitt der Phase leuchtet.
+            pen.segments.firstOrNull { t >= it.start && t < it.end }?.let { band(curve, only = it) }
+        } else {
+            // Läuft: Was den Punkt schon passiert hat, leuchtet.
+            clipRect(left = pen.left, right = pen.dotX) { band(curve) }
         }
-        // Der Lichtpunkt steht im laufenden Abschnitt (am Ende des Atemzugs auf dem letzten).
-        if (now >= seg.start && (now < seg.end || seg.end.toFloat() >= pen.cycle)) dot = seg.measure.getPosition(seg.length * local)
+        pen.edge?.let { drawRect(it, topLeft = Offset(pen.left, 0f), size = Size(pen.right - pen.left, size.height), blendMode = BlendMode.DstIn) }
+        // Der Lichtpunkt steht auf dem Band, wo es den Punkt gerade kreuzt; reduziert in der Mitte der Phase.
+        val dotX = if (pose.reduceMotion) start + pen.cycleW * t / pen.cycleMs else pen.dotX
+        val dotY = pen.origin.y + lerp(PEN_EMPTY, PEN_FULL, pen.rhythm.levelAt(t.toLong())) * k
+        // Der Schein wächst beim Nachatmen, in der letzten Sekunde und im Glimmen des Haltens (G8).
+        drawPenDot(Offset(dotX, dotY), k * (1f + PEN_DOT_SWELL * pose.accent), k, AtemColors.Ember, curve)
     }
-    // Der Schein wächst beim Nachatmen, in der letzten Sekunde und im Glimmen des Haltens (G8).
-    dot?.let { drawPenDot(it, k * (1f + PEN_DOT_SWELL * pose.accent), k, AtemColors.Ember, curve) }
     if (pose.still > 0f) {
+        fun p(x: Float, y: Float) = Offset(pen.origin.x + x * k, pen.origin.y + y * k)
         drawLine(AtemColors.Still, p(PEN_LEFT, PEN_STILL_Y), p(PEN_RIGHT, PEN_STILL_Y), PEN_STROKE * k, cap = StrokeCap.Round, alpha = pose.still)
         drawPenDot(p((PEN_LEFT + PEN_RIGHT) / 2, PEN_STILL_Y), k, k, AtemColors.Still, pose.still)
     }

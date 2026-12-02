@@ -17,23 +17,30 @@ import app.atemkraft.cue.toCueEvent
 import app.atemkraft.cue.tts.VoiceModelManager
 import app.atemkraft.data.CueSettings
 import app.atemkraft.domain.BreathEase
+import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.supervisedScope
 import app.atemkraft.playback.engine.AudioCapabilities
 import app.atemkraft.playback.engine.AudioIntent
+import app.atemkraft.playback.engine.DarkGuide
+import app.atemkraft.playback.engine.DarkPulse
 import app.atemkraft.playback.engine.EngineEvent
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.FocusIntent
 import app.atemkraft.playback.engine.GongKind
 import app.atemkraft.playback.engine.HapticIntent
+import app.atemkraft.playback.engine.PhaseMoment
 import app.atemkraft.playback.engine.Segment
 import app.atemkraft.playback.engine.SessionEngine
 import app.atemkraft.playback.engine.SessionPlan
 import app.atemkraft.playback.engine.SoundLoss
 import app.atemkraft.playback.engine.ToneIntent
 import app.atemkraft.playback.engine.audioIntent
+import app.atemkraft.playback.engine.darkAllowed
+import app.atemkraft.playback.engine.darkCueAt
 import app.atemkraft.playback.engine.gongAudible
 import app.atemkraft.playback.engine.noticeableSoundLoss
 import app.atemkraft.playback.engine.phaseStartIntent
+import app.atemkraft.playback.engine.voiceRestsAt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,6 +51,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -81,6 +89,8 @@ class EngineAudioAdapter(
     private val activeVoice: Flow<String?>,
     phaseWords: PhaseWordTexts,
     dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    sessionDark: Flow<Boolean> = flowOf(false),
+    private val darkGuide: StateFlow<DarkGuide> = MutableStateFlow(DarkGuide()),
 ) {
     private val scope = supervisedScope(dispatcher)
     private val tonePlayer = ToneCuePlayer()
@@ -100,6 +110,9 @@ class EngineAudioAdapter(
     }
 
     private val cues: StateFlow<CueSettings> = settings.stateIn(scope, SharingStarted.Eagerly, CueSettings())
+
+    /** „Beim Atmen dunkel“ an und erlaubt (ein Kanal führt, [darkAllowed]): Halten und Wechsel werden spürbar, die Stimme ruht nach den ersten Atemzügen (R2). */
+    private val dark: StateFlow<Boolean> = combine(sessionDark, cues) { on, c -> on && darkAllowed(c) }.stateIn(scope, SharingStarted.Eagerly, false)
 
     /**
      * Spricht eine Stimme (installierte Stimme oder Sprachausgabe des Geräts)? Für „Stille einrichten“,
@@ -336,7 +349,9 @@ class EngineAudioAdapter(
     private fun onEvent(event: EngineEvent) {
         val e = engine ?: return
         when (event) {
-            is EngineEvent.PhaseStarted -> onPhase(event.audio, event.fresh, e.muted.value, e.voiceMuted.value)
+            is EngineEvent.PhaseStarted -> onPhase(event, e.muted.value, e.voiceMuted.value)
+
+            is EngineEvent.PhaseEndingSoon -> onEnding(event.type, e.muted.value, e.voiceMuted.value)
 
             is EngineEvent.Gong -> {
                 if (event.kind == GongKind.BREATH_FINISH) {
@@ -359,20 +374,33 @@ class EngineAudioAdapter(
         }
     }
 
-    /** Beginn einer Atemphase (auch beim Fortsetzen mitten in ihr, dann ohne Wechselton und Ansage). */
-    private fun onPhase(audio: PhaseAudio, fresh: Boolean, muted: Boolean, voiceMuted: Boolean) {
+    /**
+     * Beginn einer Atemphase (auch beim Fortsetzen mitten in ihr, dann ohne Wechselton und Ansage). Bei „Beim Atmen dunkel“
+     * ([dark]) ruht die Stimme nach den ersten Atemzügen, das Nachatmen wird eine Stufe, Halten auf Wunsch hörbar ([darkCueAt]).
+     */
+    private fun onPhase(event: EngineEvent.PhaseStarted, muted: Boolean, voiceMuted: Boolean) {
         val plan = plan ?: return
-        val intent = phaseStartIntent(plan, cues.value, muted, focusLost = false, caps = caps(), voiceMuted = voiceMuted)
+        val audio = event.audio
+        val fresh = event.fresh
+        val dark = dark.value
+        val rests = voiceRestsAt(dark, event.breath)
+        val intent = phaseStartIntent(plan, cues.value, muted, focusLost = false, caps = caps(), voiceMuted = voiceMuted, voiceRests = rests)
+        val extra = darkCueAt(PhaseMoment.START, audio.type, intent, dark, darkGuide.value)
+        val step = extra.pulse == DarkPulse.STEP
         val cue = audio.type.toCueEvent()
-        // Welle: folgt dem Füllstand, auch beim Fortsetzen mitten in der Phase.
+        // Welle: folgt dem Füllstand, auch beim Fortsetzen mitten in der Phase; die Stufe des Nachatmens ersetzt sie (R2).
         val level = audio.level
-        if (intent.haptics == HapticIntent.WAVE && !audio.open && level != null) {
+        if (intent.haptics == HapticIntent.WAVE && !audio.open && level != null && !step) {
             hapticPlayer.wave(level.from, level.to, audio.durationMs, audio.elapsedMs, enabled = true, ease = BreathEase.of(audio.type))
         }
         // Halten bleibt ein Impuls; Ein- und Ausatmen trägt die Welle selbst.
         val waveCarries = intent.haptics == HapticIntent.WAVE && (cue == CueEvent.INHALE || cue == CueEvent.EXHALE)
-        if (fresh && intent.haptics != HapticIntent.OFF && !waveCarries) hapticPlayer.play(cue, enabled = true)
+        when {
+            fresh && step -> hapticPlayer.topUpStep(enabled = true)
+            fresh && intent.haptics != HapticIntent.OFF && !waveCarries -> hapticPlayer.play(cue, enabled = true)
+        }
         if (fresh && intent.phaseTones && focusForSound(0L)) tonePlayer.play(cue)
+        if (fresh && extra.tone && focusForSound(0L)) tonePlayer.play(cue)
         if (intent.phaseWords) announce(audio, intent)
         if (intent.continuous != ToneIntent.OFF) {
             if (intent.focus == FocusIntent.HOLD) audioFocus.request()
@@ -385,6 +413,16 @@ class EngineAudioAdapter(
                 elapsedMs = audio.elapsedMs,
             )
         }
+    }
+
+    /** Vorankündigung 1 s vor dem Wechsel ([EngineEvent.PhaseEndingSoon]): nur bei „Beim Atmen dunkel“, nach [darkCueAt]. */
+    private fun onEnding(type: PhaseType, muted: Boolean, voiceMuted: Boolean) {
+        val plan = plan ?: return
+        if (!dark.value) return
+        val intent = phaseStartIntent(plan, cues.value, muted, focusLost = audioFocus.lost, caps = caps(), voiceMuted = voiceMuted)
+        val extra = darkCueAt(PhaseMoment.ENDING, type, intent, dark = true, darkGuide.value)
+        if (extra.pulse == DarkPulse.NOTICE) hapticPlayer.notice(enabled = true)
+        if (extra.tone && focusForSound(0L)) tonePlayer.playNotice()
     }
 
     /** Das Wort zur Phase, oder – zu kurz für ein Wort – der Wechselton, wenn er sonst klänge. */

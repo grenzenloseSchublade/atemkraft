@@ -176,6 +176,8 @@ class AppContainer(context: Context) {
             voiceModelManager = voiceModelManager,
             activeVoice = settingsRepository.neuralVoiceId,
             phaseWords = playbackResources.phaseWords,
+            sessionDark = settingsRepository.sessionDark,
+            darkGuide = benchDarkGuide,
         )
     }
 

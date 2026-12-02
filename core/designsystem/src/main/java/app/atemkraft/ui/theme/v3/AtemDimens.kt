@@ -145,6 +145,9 @@ object AtemDimens {
     /** Bühne der Atemfigur höchstens so breit (Raum quer, Tablet): sonst würde sie höher als der Bildschirm. */
     val FormStageMaxWidth = 390.dp
 
+    /** „Beim Atmen dunkel“ (R2): Glutsaum am unteren Rand, so hoch bei voller Lunge (bei leerer ein Drittel davon). */
+    val DarkSeamHeight = 56.dp
+
     /** Fortschritt beim Atmen als Haarlinie am unteren Rand der Bühne (G3, nie auf der Figur): Strich. */
     val ProgressHairline = 2.dp
 

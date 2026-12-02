@@ -13,6 +13,7 @@ import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.SessionConfig
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.adjusted
+import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.buildTimeline
 import app.atemkraft.playback.planMeditationSpeech
 import kotlin.random.Random
@@ -183,6 +184,8 @@ object SessionPlanFactory {
         rounds = adjusted.rounds,
         activating = adjusted.activating,
         finishGong = finishGongAudible(cues),
+        // W2: die Kurve mit Stift zeichnet den Takt, der läuft – nicht den der unangepassten Übung.
+        rhythm = adjusted.breathRhythm(),
     )
 
     /** Der Abschluss-Gong der Atemübung klingt in beiden Ton-Modi, nicht bei „Aus“ (wie 2.11). */

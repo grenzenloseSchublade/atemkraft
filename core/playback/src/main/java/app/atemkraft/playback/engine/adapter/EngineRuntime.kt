@@ -7,18 +7,24 @@ import app.atemkraft.cue.tts.VoiceModelManager
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.playback.ForegroundLink
+import app.atemkraft.playback.engine.DarkGuide
 import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.SessionEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Der Ablauf-Kern samt seinen Adaptern, so wie die App ihn braucht (docs/spec/ablauf-kern.md,
  * „Umsetzung“): [SessionEngine] mit [ElapsedRealtimeClock], [RoomLogbookPort], [ServiceForegroundPort] am
  * eigenen Halter „engine“ und [EngineAudioAdapter]. Die App legt ihn beim ersten Zugriff an; seit 3.0 führt nur
  * er Sitzungen, und seine Stimme ist die einzige geladene neuronale Stimme der App ([deleteVoice]).
+ *
+ * [sessionDark] ist „Beim Atmen dunkel“ (`session_dark`): Halten und Wechsel werden spürbar, die Stimme ruht nach den ersten
+ * Atemzügen (R2); [darkGuide] wie genau – ab Werk die Vorgabe, im Debug-Build die Wahl des Prüfstands.
  *
  * Thread-Vertrag des Kerns: [dispatcher] ist `Dispatchers.Main.immediate`; alle Aufrufe am [engine]
  * kommen vom Main-Thread (Oberfläche, Service, Rückrufe von Fokus und Kopfhörer).
@@ -33,8 +39,10 @@ class EngineRuntime(
     activeVoice: Flow<String?>,
     phaseWords: PhaseWordTexts,
     dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    sessionDark: Flow<Boolean> = flowOf(false),
+    darkGuide: StateFlow<DarkGuide> = MutableStateFlow(DarkGuide()),
 ) {
-    private val audio = EngineAudioAdapter(context, cueSettings, hapticPlayer, voiceModelManager, activeVoice, phaseWords, dispatcher)
+    private val audio = EngineAudioAdapter(context, cueSettings, hapticPlayer, voiceModelManager, activeVoice, phaseWords, dispatcher, sessionDark, darkGuide)
 
     val engine: SessionEngine = SessionEngine(
         clock = ElapsedRealtimeClock,

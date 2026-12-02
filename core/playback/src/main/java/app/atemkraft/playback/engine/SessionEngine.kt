@@ -1,6 +1,7 @@
 package app.atemkraft.playback.engine
 
 import app.atemkraft.cue.PhaseAudio
+import app.atemkraft.domain.ANNOUNCE_MS
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingAnswer
@@ -386,6 +387,7 @@ class SessionEngine(
                 r.phaseIndex = 0
                 r.phaseStartActive = now
                 r.phaseFresh = true
+                r.endingSent = false
                 r.progress = SessionProgress(seg.timeline)
             }
 
@@ -402,17 +404,24 @@ class SessionEngine(
 
     private suspend fun runBreath(r: Run, seg: Segment.Breath) {
         val timeline = seg.timeline
+        val breaths = breathNumbers(timeline)
         while (r.phaseIndex < timeline.size) {
             val phase = timeline[r.phaseIndex]
+            val breath = breaths[r.phaseIndex]
             when (val d = phase.duration) {
                 is PhaseDuration.Fixed -> {
                     val done = (r.activeNow(clock.nowMs()) - r.phaseStartActive).coerceIn(0L, d.millis)
-                    emit(EngineEvent.PhaseStarted(PhaseAudio(phase.type, d.millis - done, false, phase.circle, done), r.phaseFresh))
+                    emit(EngineEvent.PhaseStarted(PhaseAudio(phase.type, d.millis - done, false, phase.circle, done), r.phaseFresh, breath))
                     r.phaseFresh = false
                     val end = r.phaseStartActive + d.millis
                     while (true) {
                         val left = end - r.activeNow(clock.nowMs())
                         if (left <= 0L) break
+                        // Vorankündigung (R2): einmal je Phase, auch nach einem Weiter in ihrer letzten Sekunde.
+                        if (left <= ANNOUNCE_MS && !r.endingSent && d.millis >= MIN_ANNOUNCED_PHASE_MS) {
+                            r.endingSent = true
+                            emit(EngineEvent.PhaseEndingSoon(phase.type))
+                        }
                         publish(r)
                         maybeCheckpoint(r)
                         delay(min(left, SessionTiming.FRAME_MS))
@@ -422,7 +431,7 @@ class SessionEngine(
                 }
 
                 PhaseDuration.OpenEnded, PhaseDuration.UntilUrge -> {
-                    emit(EngineEvent.PhaseStarted(PhaseAudio(phase.type, 0L, true, phase.circle), r.phaseFresh))
+                    emit(EngineEvent.PhaseStarted(PhaseAudio(phase.type, 0L, true, phase.circle), r.phaseFresh, breath))
                     r.phaseFresh = false
                     waitForPerson(r)
                     r.phaseStartActive = r.activeNow(clock.nowMs())
@@ -430,6 +439,7 @@ class SessionEngine(
             }
             r.phaseIndex++
             r.phaseFresh = true
+            r.endingSent = false
         }
     }
 
@@ -820,6 +830,9 @@ class SessionEngine(
         var phaseIndex = 0
         var phaseStartActive = 0L
         var phaseFresh = true
+
+        /** [EngineEvent.PhaseEndingSoon] der laufenden Phase ist schon gemeldet. */
+        var endingSent = false
         var waiting = false
         var signal: CompletableDeferred<Unit>? = null
         var progress = SessionProgress(emptyList())

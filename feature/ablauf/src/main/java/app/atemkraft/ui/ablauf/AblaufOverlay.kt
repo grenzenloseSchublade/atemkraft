@@ -334,9 +334,10 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
     }
     // Ein Tonverlust und „Wo bin ich?“ wecken einmal (RN-43: der Bildschirm geht dafür an).
     LaunchedEffect(state.soundLoss) { if (state.soundLoss != null) wakeUp() }
-    LaunchedEffect(state.whereSeq) { if (state.whereSeq > 0) wakeUp() }
+    // Dunkel mit Stimme antwortet die Stimme, der Schirm bleibt schwarz (R2: Augen zu).
     val veiled = hiddenWish && hideable
     val dark = veiled && darkMode
+    LaunchedEffect(state.whereSeq) { if (state.whereSeq > 0 && !(dark && state.guidance.voice)) wakeUp() }
     val calm = veiled && !dark
     // Tipp auf freie Fläche (nicht auf Knopf oder Form): im Countdown beginnen, im offenen Halten weiter, dunkel
     // Pause/Weiter, sonst die Schicht verbergen (zeigen tut der Schleier).
@@ -403,7 +404,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
                 }
             }
         }
-        if (veiled) Veil(state, dark, onWake = wakeUp, onWhere = actions.onWhere)
+        if (veiled) Veil(state, dark, anchor, onWake = wakeUp, onWhere = actions.onWhere)
     }
     // Zone E: Beenden bzw. Abbrechen, immer an derselben Stelle – auch in Ruhe und dunkel.
     Row(Modifier.fillMaxWidth().padding(bottom = AtemDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
@@ -680,7 +681,7 @@ private fun flowCustomActions(state: AblaufUiState, actions: AblaufActions): Lis
  * Tippen weckt, lang drücken fragt „Wo bin ich?“.
  */
 @Composable
-private fun BoxScope.Veil(state: AblaufUiState, dark: Boolean, onWake: () -> Unit, onWhere: () -> Unit) {
+private fun BoxScope.Veil(state: AblaufUiState, dark: Boolean, anchor: () -> PhaseAnchor, onWake: () -> Unit, onWhere: () -> Unit) {
     val word = state.phaseLabel ?: phaseWord(state.phase)
     val spoken = if (dark) {
         stringResource(R.string.ablauf_dark_wake_spoken, flowTitle(state))
@@ -703,6 +704,8 @@ private fun BoxScope.Veil(state: AblaufUiState, dark: Boolean, onWake: () -> Uni
             },
         contentAlignment = Alignment.BottomCenter,
     ) {
+        // Dunkel atmet unten ein schwacher Glutsaum mit (R2); er liegt hinter dem Satz.
+        if (dark) DarkSeam(anchor())
         Text(
             if (dark) darkLine(state) else stringResource(R.string.ablauf_calm_hint),
             style = MaterialTheme.typography.bodyMedium,

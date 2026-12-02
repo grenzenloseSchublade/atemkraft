@@ -92,6 +92,24 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
     }
 
     /**
+     * Stufe des Nachatmens bei „Beim Atmen dunkel“ (R2, W7: „noch ein“ ist zu kurz für ein Wort): zwei Impulse, der zweite
+     * stärker – ein Schritt nach oben statt des gewöhnlichen Einatem-Impulses. Ohne Stärkeregelung zwei gleich starke.
+     */
+    fun topUpStep(enabled: Boolean) {
+        if (!enabled) return
+        vibrate(VibrationEffect.createWaveform(longArrayOf(0, 50, 50, 90), intArrayOf(0, STEP_LOW_AMPLITUDE, 0, 255), -1), touch = false)
+    }
+
+    /**
+     * Vorankündigung des Wechsels bei „Beim Atmen dunkel“ (R2): ein kurzer, leichter Impuls 1 s vor dem Ende des Haltens –
+     * kürzer als der Halte-Impuls (70 ms), damit er nicht wie ein Wechsel wirkt, aber lang genug für träge Motoren.
+     */
+    fun notice(enabled: Boolean) {
+        if (!enabled) return
+        vibrate(VibrationEffect.createOneShot(NOTICE_MS, NOTICE_AMPLITUDE), touch = false)
+    }
+
+    /**
      * Tonverlust spürbar machen (RN-43, Entscheidung 2026-12-01): zweimal kurz, deutlich anders als die
      * Phasen-Impulse und das Doppel-Muster am Ende. Nur bei eingeschaltetem App-Schalter „Vibration“.
      */
@@ -224,6 +242,11 @@ private fun primitiveTick(strong: Boolean): VibrationEffect {
 
 @RequiresApi(Build.VERSION_CODES.Q)
 private fun predefinedTick(strong: Boolean): VibrationEffect = VibrationEffect.createPredefined(if (strong) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_TICK)
+
+// Stufe des Nachatmens und Vorankündigung (R2): leiser erster Schritt, kurzer leichter Hinweis.
+private const val STEP_LOW_AMPLITUDE = 120
+private const val NOTICE_MS = 45L
+private const val NOTICE_AMPLITUDE = 160
 
 // Mindestabstand nach einem Tick bzw. Klick (länger als der One-Shot, damit nichts abreißt).
 internal const val TICK_GAP_MS = 40L

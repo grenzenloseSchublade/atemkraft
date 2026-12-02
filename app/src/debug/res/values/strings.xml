@@ -23,5 +23,13 @@
     <string name="bench_announce">Wechsel ankündigen</string>
     <string name="bench_on">an</string>
     <string name="bench_off">aus</string>
-    <string name="bench_note">Die Wahl gilt, bis die App beendet wird, und wird nie gespeichert. Den Fortschritt schaltest du in den Einstellungen unter „Beim Atmen“. Haptik und Ton für Halten und Wechsel kommen mit dem Dunkel-Modus.</string>
+    <string name="bench_dark">Beim Atmen dunkel</string>
+    <string name="bench_dark_hold">Halten beginnt mit</string>
+    <string name="bench_dark_pulse">Impuls</string>
+    <string name="bench_dark_pulse_tone">Impuls und Ton</string>
+    <string name="bench_dark_ending">1 s vor dem Wechsel</string>
+    <string name="bench_dark_ending_where">Ankündigen vor dem Ende von</string>
+    <string name="bench_dark_ending_hold">Halten</string>
+    <string name="bench_dark_ending_all">jeder Phase</string>
+    <string name="bench_note">Die Wahl gilt, bis die App beendet wird, und wird nie gespeichert. Den Fortschritt schaltest du in den Einstellungen unter „Beim Atmen“. Haptik und Ton wirken nur bei „Beim Atmen dunkel“; der Ton nur, wo Töne gerade klingen.</string>
 </resources>

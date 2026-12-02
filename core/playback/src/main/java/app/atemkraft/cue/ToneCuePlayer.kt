@@ -86,22 +86,31 @@ class ToneCuePlayer {
         }
     }
 
+    /**
+     * Vorankündigung des Wechsels bei „Beim Atmen dunkel“ (R2): ein kurzer, leiser Ton über dem Halte-Ton (Quinte von 440 Hz),
+     * halb so laut und halb so lang wie ein Wechselton – ein Hinweis, kein neuer Wechsel.
+     */
+    fun playNotice() {
+        if (released) return
+        playCue(NOTICE_HZ, CUE_MS / 2, NOTICE_VOLUME)
+    }
+
     /** Blendet einen noch klingenden Gong kurz aus (eine neue Sitzung beginnt); ein wartender entfällt. */
     fun silenceGong() {
         gongSerial.incrementAndGet()
     }
 
     /** Kurzer Wechselton (Synthese: [synthesizeCue]); der Auftrag kehrt nach dem Start des Tracks zurück. */
-    private fun playCue(frequencyHz: Double) {
+    private fun playCue(frequencyHz: Double, durationMs: Int = CUE_MS, softer: Float = 1f) {
         val serial = cueSerial.incrementAndGet()
         submit(cueExecutor) {
             // Überholt, bevor er dran war: lieber auslassen als verspätet nachspielen.
             if (released || serial != cueSerial.get()) return@submit
-            val track = startTrack(synthesizeCue(frequencyHz, CUE_MS, volumeScale)) ?: return@submit
+            val track = startTrack(synthesizeCue(frequencyHz, durationMs, volumeScale * softer)) ?: return@submit
             // Reserve über die Puffer-Dauer hinaus: stop() darf nie in noch klingendes Audio fallen
             // (HAL-/Bluetooth-Latenz). Das Pufferende ist ohnehin Stille.
             try {
-                cueExecutor.schedule({ stopAndRelease(track) }, (CUE_MS + RELEASE_RESERVE_MS).toLong(), TimeUnit.MILLISECONDS)
+                cueExecutor.schedule({ stopAndRelease(track) }, (durationMs + RELEASE_RESERVE_MS).toLong(), TimeUnit.MILLISECONDS)
             } catch (_: RejectedExecutionException) {
                 stopAndRelease(track) // freigegeben, während der Ton anlief
             }
@@ -203,6 +212,10 @@ class ToneCuePlayer {
 
         /** Länge der Wechseltöne. */
         const val CUE_MS = 180
+
+        /** Ton der Vorankündigung (R2): die Quinte über dem Halte-Ton, leiser ([NOTICE_VOLUME]). */
+        const val NOTICE_HZ = 660.0
+        const val NOTICE_VOLUME = 0.5f
 
         /** Reserve nach dem Pufferende, bevor ein Track gestoppt wird (HAL-/Bluetooth-Latenz). */
         const val RELEASE_RESERVE_MS = 300

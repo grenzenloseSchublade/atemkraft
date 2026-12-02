@@ -72,6 +72,8 @@ class SessionPlanFactoryTest {
         // Wie die Detailseite von 2.11: Runden in den Grenzen des Steppers, eigene Phasenlänge.
         assertEquals(15, breath.rounds)
         assertEquals(PhaseDuration.Fixed(6_000L), breath.timeline.first { it.type == PhaseType.INHALE }.duration)
+        // W2: Die Kurve mit Stift zeichnet den Takt, der läuft – 6 s ein statt 4 s.
+        assertEquals(6_000L, breath.rhythm?.steps?.first()?.millis)
         assertTrue(breath.finishGong)
         assertTrue(adjusted.countdown)
 

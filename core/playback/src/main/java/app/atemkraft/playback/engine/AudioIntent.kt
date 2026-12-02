@@ -1,6 +1,7 @@
 package app.atemkraft.playback.engine
 
 import app.atemkraft.data.CueSettings
+import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
 
 /**
@@ -46,6 +47,8 @@ data class AudioIntent(
  * Stummschalter „Ton“ nur die Töne (Wechselton, Dauerton, Abschluss-Gong), nicht die Worte der Stimme
  * (Entscheidung 2026-12-02, sinne §3); die Stimme schweigt bei Fokusverlust und bei [voiceMuted] (Kopfhörer ab).
  * In der Stille nimmt „Ton“ weiter Gong und Sätze – dort gibt es keinen eigenen Schalter für die Stimme.
+ * [voiceRests]: Die Stimme sagt diese Phase nicht an, obwohl sie an ist („Beim Atmen dunkel“ nach den ersten Atemzügen,
+ * [voiceRestsAt]); dann führt wie ohne Stimme der Wechselton. Geladen bleibt sie („Wo bin ich?“ antwortet weiter).
  */
 fun audioIntent(
     state: EngineState,
@@ -54,6 +57,7 @@ fun audioIntent(
     focusLost: Boolean,
     caps: AudioCapabilities = AudioCapabilities(),
     voiceMuted: Boolean = false,
+    voiceRests: Boolean = false,
 ): AudioIntent {
     val silent = muted || focusLost
     val speechOn = cues.speakPhases && caps.voiceReady
@@ -71,11 +75,12 @@ fun audioIntent(
             is Segment.Breath -> {
                 val playing = !state.paused
                 val audible = playing && !silent
-                val speaking = playing && speechOn && !focusLost && !voiceMuted
+                val words = speechOn && !voiceRests
+                val speaking = playing && words && !focusLost && !voiceMuted
                 val tones = !muted && cues.soundMode != SoundMode.OFF
                 AudioIntent(
                     focus = if (playing && (tones || (speechOn && !voiceMuted))) FocusIntent.HOLD else FocusIntent.NONE,
-                    phaseTones = audible && cues.soundMode == SoundMode.CUES && !speechOn,
+                    phaseTones = audible && cues.soundMode == SoundMode.CUES && !words,
                     phaseWords = speaking,
                     wordFallbackTone = speaking && audible && cues.soundMode == SoundMode.CUES,
                     continuous = when {
@@ -157,12 +162,85 @@ fun phaseStartIntent(
     focusLost: Boolean,
     caps: AudioCapabilities = AudioCapabilities(),
     voiceMuted: Boolean = false,
+    voiceRests: Boolean = false,
 ): AudioIntent {
     val i = plan.segments.indexOfFirst { it is Segment.Breath }
     if (i < 0) return AudioIntent()
     val running = EngineState.Active(plan, i, 0, null, 0L, 0L, paused = false, waiting = false, activeMs = 0L, progress = 0f, muted = muted)
-    return audioIntent(running, cues, muted, focusLost, caps, voiceMuted)
+    return audioIntent(running, cues, muted, focusLost, caps, voiceMuted, voiceRests)
 }
+
+/**
+ * „Beim Atmen dunkel“ (R2, Entscheidung 2026-12-02): Die Stimme sagt die Phasen nur in den ersten [DARK_VOICE_BREATHS]
+ * Atemzügen an ([EngineEvent.PhaseStarted.breath]); danach führen Welle und Ton, die Stimme schweigt bis „Wo bin ich?“.
+ */
+fun voiceRestsAt(dark: Boolean, breath: Int): Boolean = dark && breath > DARK_VOICE_BREATHS
+
+/** So viele Atemzüge sagt die Stimme bei „Beim Atmen dunkel“ an (R2). */
+const val DARK_VOICE_BREATHS = 3
+
+/** Vorankündigung des Wechsels bei „Beim Atmen dunkel“ (R2): [OFF], ein [PULSE] oder Impuls und leiser Ton ([PULSE_TONE]). */
+enum class EndingCue { OFF, PULSE, PULSE_TONE }
+
+/**
+ * Wie „Beim Atmen dunkel“ Halten und Wechsel spüren lässt (R2). Die Werte ab Werk sind die Vorgabe; nur der Prüfstand des
+ * Debug-Builds stellt andere ein, im Speicher, nie gespeichert (Paket 5 löscht die übrigen nach der Wahl am Gerät).
+ *
+ * - [holdTone]: Halten beginnt mit dem Impuls und zusätzlich mit dem Halte-Ton, wo sonst keiner klänge (Dauerton).
+ * - [ending]: Vorankündigung 1 s vor dem Wechsel.
+ * - [endingEveryPhase]: Vorankündigung vor jedem Wechsel statt nur am Ende des Haltens (dort ändert sich sonst nichts).
+ */
+data class DarkGuide(
+    val holdTone: Boolean = false,
+    val ending: EndingCue = EndingCue.PULSE,
+    val endingEveryPhase: Boolean = false,
+)
+
+/** Augenblick einer Atemphase, zu dem „Beim Atmen dunkel“ etwas spüren lässt: ihr Beginn oder 1 s vor ihrem Ende. */
+enum class PhaseMoment { START, ENDING }
+
+/** Impuls bei „Beim Atmen dunkel“: [STEP] die Stufe des Nachatmens (W7), [NOTICE] die Vorankündigung. */
+enum class DarkPulse { STEP, NOTICE }
+
+/** Was „Beim Atmen dunkel“ zusätzlich spüren ([pulse]) und hören ([tone]) lässt; leer = nichts über den Phasenbeginn hinaus. */
+data class DarkCue(val pulse: DarkPulse? = null, val tone: Boolean = false)
+
+/**
+ * Rein und tabellarisch testbar (R2): was „Beim Atmen dunkel“ zu [moment] einer Phase [type] über den gewöhnlichen
+ * Phasenbeginn ([intent] aus [phaseStartIntent]) hinaus spüren und hören lässt. Ohne [dark] nichts.
+ *
+ * - **Beginn:** Das Nachatmen (1 s, zu kurz für ein Wort, W7) wird eine fühlbare Stufe statt eines gewöhnlichen Impulses bzw.
+ *   eines Stücks Welle. Halten beginnt wie immer mit seinem Impuls; mit [DarkGuide.holdTone] dazu der Halte-Ton, aber nur,
+ *   wo sonst weder Ton noch Wort klänge.
+ * - **Vorankündigung** ([EngineEvent.PhaseEndingSoon]): ein kurzer, leichter Impuls, mit [EndingCue.PULSE_TONE] dazu ein
+ *   leiser Ton – nach Vorgabe nur am Ende des Haltens. Mitten in einer Welle kein Impuls: Er bräche sie ab.
+ *
+ * Vibration nur mit eingeschalteter Vibration, Töne nur, wo Töne gerade klingen dürfen ([tonesAudible]).
+ */
+fun darkCueAt(moment: PhaseMoment, type: PhaseType, intent: AudioIntent, dark: Boolean, guide: DarkGuide = DarkGuide()): DarkCue {
+    if (!dark) return DarkCue()
+    val haptic = intent.haptics != HapticIntent.OFF
+    val hold = type == PhaseType.HOLD_FULL || type == PhaseType.HOLD_EMPTY
+    return when (moment) {
+        PhaseMoment.START -> when {
+            type == PhaseType.INHALE_TOP_UP -> DarkCue(pulse = DarkPulse.STEP.takeIf { haptic })
+            hold -> DarkCue(tone = guide.holdTone && tonesAudible(intent) && !intent.phaseTones && !intent.phaseWords)
+            else -> DarkCue()
+        }
+
+        PhaseMoment.ENDING -> {
+            if (guide.ending == EndingCue.OFF || (!hold && !guide.endingEveryPhase)) return DarkCue()
+            val waving = intent.haptics == HapticIntent.WAVE && !hold && type != PhaseType.REST
+            DarkCue(
+                pulse = DarkPulse.NOTICE.takeIf { haptic && !waving },
+                tone = guide.ending == EndingCue.PULSE_TONE && tonesAudible(intent),
+            )
+        }
+    }
+}
+
+/** Dürfen beim Atmen gerade Töne klingen (Wechselton, Ersatz-Ton des Worts oder hörbarer Dauerton)? */
+fun tonesAudible(intent: AudioIntent): Boolean = intent.phaseTones || intent.wordFallbackTone || intent.continuous == ToneIntent.AUDIBLE
 
 /**
  * Klingt ein Gong ([EngineEvent.Gong])? Dieselbe Regel wie `gongs` in [audioIntent], unabhängig vom

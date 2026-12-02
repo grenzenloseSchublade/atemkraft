@@ -59,6 +59,41 @@ class PhaseAnchorTest {
         assertEquals(0.15f, cycleAt(standing, 0), EPS)
     }
 
+    /**
+     * Lage im Atemzug (R3, W1): Die Anker der Phasen eines Atemzugs – so, wie das Vollbild sie je Phase meldet – ergeben eine Lage,
+     * die über den Atemzug gleichmäßig mit der Zeit wächst, an den Phasengrenzen ohne Sprung, auch durchs Halten. Daran zieht das
+     * Band der Kurve mit Stift durch den festen Punkt; der Füllstand an der Lage ist der des Rhythmus.
+     */
+    @Test
+    fun `Lage im Atemzug - waechst gleichmaessig ueber alle Phasen, ohne Sprung an den Grenzen`() {
+        // Physiological Sigh mit Halten: 2 s ein, 1 s nach, 4 s halten, 6 s aus (13 s).
+        val rhythm = BreathRhythm(
+            listOf(
+                BreathStep(PhaseType.INHALE, null, 2_000, BreathLevel(0f, CircleFractions.PARTIAL_FULL)),
+                BreathStep(PhaseType.INHALE_TOP_UP, null, 1_000, BreathLevel(CircleFractions.PARTIAL_FULL, 1f)),
+                BreathStep(PhaseType.HOLD_FULL, null, 4_000, BreathLevel.at(1f)),
+                BreathStep(PhaseType.EXHALE, null, 6_000, BreathLevel(1f, 0f)),
+            ),
+        )
+        var start = 0L
+        val anchors = rhythm.steps.map { step ->
+            PhaseAnchor(step.type, step.level.from, step.level.to, step.millis, atMs = start, running = true, cycleStartMs = start, cycleStepMs = step.millis, cycleMs = rhythm.cycleMillis)
+                .also { start += step.millis }
+        }
+        // Jede 100 ms über den ganzen Atemzug: Lage = Zeit / 13 s, Füllstand = der des Rhythmus.
+        for (t in 0L until rhythm.cycleMillis step 100) {
+            val a = anchors.last { it.atMs <= t }
+            assertEquals("Lage bei $t ms", t.toFloat() / rhythm.cycleMillis, cycleAt(a, t), EPS)
+            assertEquals("Füllstand bei $t ms", rhythm.levelAt(t), levelAt(a, t), EPS)
+        }
+        // Halten: Die Lage wächst weiter, der Füllstand steht (das Plateau zieht durch den Punkt).
+        val hold = anchors[2]
+        assertTrue(cycleAt(hold, 5_000) > cycleAt(hold, 4_000))
+        assertEquals(levelAt(hold, 4_000), levelAt(hold, 5_000), EPS)
+        // Ende einer Phase = Anfang der nächsten.
+        anchors.zipWithNext().forEach { (a, b) -> assertEquals(cycleAt(b, b.atMs), cycleAt(a, b.atMs), EPS) }
+    }
+
     @Test
     fun `Seufzer - Nachschub hebt schnell, Ausatmen beginnt weich`() {
         // Physiological Sigh: ein 2 s bis 0,65, noch ein 1 s bis voll, aus 5 s.

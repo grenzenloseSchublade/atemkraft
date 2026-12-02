@@ -498,6 +498,75 @@ class SessionEngineTest {
     }
 
     @Test
+    fun dunkel_vorankuendigungEinmalJePhase_atemzuegeGezaehlt() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        // Physiological Sigh mit Halten: 2 s ein, 1 s nach, 4 s halten, 6 s aus – dreimal.
+        val sigh = breath(phase(PhaseType.INHALE, 2_000), phase(PhaseType.INHALE_TOP_UP, 1_000), phase(PhaseType.HOLD_FULL, 4_000), phase(PhaseType.EXHALE, 6_000), rounds = 3)
+        engine.start(SessionPlan(listOf(sigh), countdown = false))
+        // 1 s vor dem Ende des ersten Einatmens (2 s) kündigt sich der Wechsel an, das Nachatmen (1 s) nie.
+        advanceTimeBy(999)
+        assertTrue(events.none { it is EngineEvent.PhaseEndingSoon })
+        advanceTimeBy(40)
+        assertEquals(listOf(EngineEvent.PhaseEndingSoon(PhaseType.INHALE)), events.filterIsInstance<EngineEvent.PhaseEndingSoon>())
+        // Pause und Weiter in der letzten Sekunde des Haltens melden nicht noch einmal.
+        advanceTimeBy(2_000 + 3_000 + 100 - 1_039)
+        engine.pause()
+        engine.resume()
+        advanceTimeBy(3 * 13_000L)
+        val ending = events.filterIsInstance<EngineEvent.PhaseEndingSoon>().map { it.type }
+        assertEquals(List(3) { listOf(PhaseType.INHALE, PhaseType.HOLD_FULL, PhaseType.EXHALE) }.flatten(), ending)
+        // Jeder Phasenbeginn kennt seinen Atemzug; das Nachatmen gehört zum Einatmen davor.
+        val fresh = events.filterIsInstance<EngineEvent.PhaseStarted>().filter { it.fresh }.map { it.breath }
+        assertEquals(listOf(1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3), fresh)
+        assertEquals(listOf(1, 1, 1, 2), breathNumbers(listOf(phase(PhaseType.EXHALE, 500), phase(PhaseType.INHALE, 500), phase(PhaseType.EXHALE, 500), phase(PhaseType.INHALE, 500))).toList())
+    }
+
+    @Test
+    fun dunkel_stimmeRuhtNachDreiAtemzuegen_halteImpulsUndVorankuendigung_alsTabelle() {
+        val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000))))
+        val cues = CueSettings(soundMode = SoundMode.CUES, haptics = true)
+        val wave = cues.copy(hapticWave = true)
+        val continuous = cues.copy(soundMode = SoundMode.CONTINUOUS)
+        fun start(c: CueSettings, muted: Boolean = false, rests: Boolean = false) = phaseStartIntent(plan, c, muted, focusLost = false, voiceRests = rests)
+
+        // Die Stimme sagt nur die ersten drei Atemzüge an, danach führt der Wechselton; geladen bleibt sie („Wo bin ich?“).
+        assertFalse(voiceRestsAt(dark = true, breath = DARK_VOICE_BREATHS))
+        assertTrue(voiceRestsAt(dark = true, breath = DARK_VOICE_BREATHS + 1))
+        assertFalse(voiceRestsAt(dark = false, breath = 40))
+        assertEquals(
+            AudioIntent(FocusIntent.HOLD, phaseTones = true, haptics = HapticIntent.PULSES, gongs = true, voiceLoaded = true, watchUnplug = true),
+            start(cues.copy(speakPhases = true), rests = true),
+        )
+        assertTrue(start(cues.copy(speakPhases = true)).phaseWords)
+
+        val hold = DarkGuide(holdTone = true)
+        val toned = DarkGuide(ending = EndingCue.PULSE_TONE)
+        val every = DarkGuide(endingEveryPhase = true)
+        data class Row(val name: String, val actual: DarkCue, val expected: DarkCue)
+        val rows = listOf(
+            Row("nicht dunkel: nichts dazu", darkCueAt(PhaseMoment.START, PhaseType.INHALE_TOP_UP, start(cues), dark = false), DarkCue()),
+            Row("Nachatmen: Stufe (W7)", darkCueAt(PhaseMoment.START, PhaseType.INHALE_TOP_UP, start(cues), dark = true), DarkCue(DarkPulse.STEP)),
+            Row("Nachatmen mit Welle: Stufe statt Welle", darkCueAt(PhaseMoment.START, PhaseType.INHALE_TOP_UP, start(wave), dark = true), DarkCue(DarkPulse.STEP)),
+            Row("Nachatmen ohne Vibration", darkCueAt(PhaseMoment.START, PhaseType.INHALE_TOP_UP, start(cues.copy(haptics = false)), dark = true), DarkCue()),
+            Row("Halten: der Impuls wie immer, nichts dazu", darkCueAt(PhaseMoment.START, PhaseType.HOLD_FULL, start(cues), dark = true), DarkCue()),
+            Row("Halten mit Ton beim Dauerton", darkCueAt(PhaseMoment.START, PhaseType.HOLD_FULL, start(continuous), dark = true, hold), DarkCue(tone = true)),
+            Row("Halten mit Ton: Wechselton klingt schon", darkCueAt(PhaseMoment.START, PhaseType.HOLD_FULL, start(cues), dark = true, hold), DarkCue()),
+            Row("Halten mit Ton, aber stumm", darkCueAt(PhaseMoment.START, PhaseType.HOLD_FULL, start(continuous, muted = true), dark = true, hold), DarkCue()),
+            Row("1 s vor Ende des Haltens: Impuls", darkCueAt(PhaseMoment.ENDING, PhaseType.HOLD_EMPTY, start(cues), dark = true), DarkCue(DarkPulse.NOTICE)),
+            Row("… mit leisem Ton", darkCueAt(PhaseMoment.ENDING, PhaseType.HOLD_FULL, start(cues), dark = true, toned), DarkCue(DarkPulse.NOTICE, tone = true)),
+            Row("… mit Ton, aber stumm", darkCueAt(PhaseMoment.ENDING, PhaseType.HOLD_FULL, start(cues, muted = true), dark = true, toned), DarkCue(DarkPulse.NOTICE)),
+            Row("… ohne Vibration nur der Ton", darkCueAt(PhaseMoment.ENDING, PhaseType.HOLD_FULL, start(cues.copy(haptics = false)), dark = true, toned), DarkCue(tone = true)),
+            Row("Vorankündigung aus", darkCueAt(PhaseMoment.ENDING, PhaseType.HOLD_FULL, start(cues), dark = true, DarkGuide(ending = EndingCue.OFF)), DarkCue()),
+            Row("Ausatmen: ab Werk nur das Halten", darkCueAt(PhaseMoment.ENDING, PhaseType.EXHALE, start(cues), dark = true), DarkCue()),
+            Row("Ausatmen bei jedem Wechsel", darkCueAt(PhaseMoment.ENDING, PhaseType.EXHALE, start(cues), dark = true, every), DarkCue(DarkPulse.NOTICE)),
+            Row("… mit Welle: kein Impuls mitten in ihr", darkCueAt(PhaseMoment.ENDING, PhaseType.EXHALE, start(wave), dark = true, every), DarkCue()),
+            Row("nicht dunkel: keine Vorankündigung", darkCueAt(PhaseMoment.ENDING, PhaseType.HOLD_FULL, start(cues), dark = false), DarkCue()),
+        )
+        rows.forEach { assertEquals(it.name, it.expected, it.actual) }
+    }
+
+    @Test
     fun audioIntent_alsTabelle() {
         val breathPlan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000))))
         val breathActive = active(breathPlan)

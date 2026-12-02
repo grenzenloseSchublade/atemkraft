@@ -19,7 +19,6 @@ import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
-import app.atemkraft.domain.breathRhythm
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.GongKind
@@ -310,12 +309,6 @@ class AblaufViewModel(
     private val _anchor = MutableStateFlow(PhaseAnchor())
 
     /**
-     * Rhythmus der laufenden Übung für die Lage im Atemzug, je Übung einmal gelesen (der Kern taktet 30-mal je Sekunde).
-     * Steht vor `init`: Der Kern meldet sich schon beim ersten Sammeln.
-     */
-    private var rhythmOf: Pair<String?, BreathRhythm?> = null to null
-
-    /**
      * Anker der laufenden Phase für die Atemfigur (G1): wechselt nur mit der Phase, mit Pause und Weiter – nicht mit
      * jedem Takt des Kerns. Den Füllstand rechnet die Figur in jedem Bild selbst (`BreathForm` mit Anker); Vollbild,
      * Mini-Leiste und Raum sammeln ihn mit `collectAsStateWithLifecycle`.
@@ -366,7 +359,6 @@ class AblaufViewModel(
             voiceLoading = x.voiceLoading && base.stage == Stage.BREATH,
             dark = p.dark && darkAllowed(p.cues),
             afterglow = x.afterglow && base.stage == Stage.ENDED,
-            rhythm = base.exerciseId?.let { exercises.byId(it)?.breathRhythm() },
             formStyle = p.form,
             askStop = ask && running,
         ).shownWith(p.display, p.stillnessDisplay)
@@ -619,6 +611,8 @@ class AblaufViewModel(
             silenceMinutes = silence?.durationMs?.let { (it / MINUTE_MS).toInt() },
             silenceOpen = silence != null && silence.durationMs == null,
             keepScreenOn = s.keepsScreenOn && (s as? EngineState.Active)?.paused != true,
+            // W2: der Takt der angepassten Übung, wie er läuft (aus dem Plan, nicht aus der Übung).
+            rhythm = breath?.rhythm,
         )
         return when (s) {
             EngineState.Idle -> AblaufUiState()
@@ -743,11 +737,6 @@ class AblaufViewModel(
     /** Minuten, mit denen der Lauf beim Beenden ins Logbuch käme (wie die Nachfrage im Raum); null = unter 1 min. */
     private fun loggedMinutes(s: EngineState.Active): Int? = (s.activeMs / MINUTE_MS).toInt().takeIf { it >= 1 }
 
-    private fun rhythmFor(exerciseId: String?): BreathRhythm? {
-        if (rhythmOf.first != exerciseId) rhythmOf = exerciseId to exerciseId?.let { exercises.byId(it)?.breathRhythm() }
-        return rhythmOf.second
-    }
-
     /** Anker zum Zustand des Kerns zur Zeit [now] (Uhr des Kerns). */
     private fun anchorOf(s: EngineState, now: Long): PhaseAnchor = when (s) {
         is EngineState.Preparing -> {
@@ -762,7 +751,7 @@ class AblaufViewModel(
                 PhaseAnchor.standing(0f, still = seg is Segment.Silence)
             } else {
                 val total = (phase.duration as? PhaseDuration.Fixed)?.millis ?: 0L
-                val cycle = rhythmFor(seg.exerciseId)?.takeIf { it.steps.isNotEmpty() }
+                val cycle = seg.rhythm?.takeIf { it.steps.isNotEmpty() }
                 // Lage im Atemzug (W1): der Abschnitt der Kurve, der zu dieser Phase gehört – nicht der Fortschritt der Übung.
                 val k = cycle?.let { s.phaseIndex % it.steps.size }?.takeIf { cycle.steps[it].type == phase.type }
                 PhaseAnchor(

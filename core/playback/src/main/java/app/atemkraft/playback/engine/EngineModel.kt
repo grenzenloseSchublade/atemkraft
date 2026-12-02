@@ -1,9 +1,12 @@
 package app.atemkraft.playback.engine
 
 import app.atemkraft.cue.PhaseAudio
+import app.atemkraft.domain.ANNOUNCE_MS
+import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.BreathingFamily
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingAnswer
+import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.RuntimePhase
 import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.playback.SpeechCue
@@ -17,7 +20,8 @@ sealed interface Segment {
      * Eine Atemübung als fertige Phasenliste ([timeline] aus `Exercise.buildTimeline`). [activating]
      * wählt die Antwortreihe „wacher · wie vorher · müder“ ([Feeling.scaleFor]). [finishGong]: der
      * Abschluss-Gong ist hörbar (Ton-Modus nicht AUS); das ViewModel setzt es aus den Einstellungen wie
-     * die Gongs der Stille. Das Doppel-Muster der Vibration am Ende kommt unabhängig davon.
+     * die Gongs der Stille. Das Doppel-Muster der Vibration am Ende kommt unabhängig davon. [rhythm]: ein Atemzug der
+     * **angepassten** Übung (W2) für die Kurve mit Stift – derselbe Takt, der läuft; null, wo die Kurve nichts Wahres zeigt.
      */
     data class Breath(
         val exerciseId: String,
@@ -27,6 +31,7 @@ sealed interface Segment {
         val rounds: Int,
         val activating: Boolean = false,
         val finishGong: Boolean = true,
+        val rhythm: BreathRhythm? = null,
     ) : Segment
 
     /**
@@ -140,8 +145,18 @@ sealed interface EngineState {
 
 /** Einmalige Ereignisse für die Adapter; ob etwas hörbar ist, sagt [audioIntent]. */
 sealed interface EngineEvent {
-    /** Phasenbeginn; [fresh] false beim Fortsetzen mitten in der Phase (kein Wechselton, Glide geht weiter). */
-    data class PhaseStarted(val audio: PhaseAudio, val fresh: Boolean) : EngineEvent
+    /**
+     * Phasenbeginn; [fresh] false beim Fortsetzen mitten in der Phase (kein Wechselton, Glide geht weiter). [breath]: der
+     * wievielte Atemzug des Segments (1 …, [breathNumbers]) – „Beim Atmen dunkel“ spricht nur in den ersten (R2).
+     */
+    data class PhaseStarted(val audio: PhaseAudio, val fresh: Boolean, val breath: Int = 1) : EngineEvent
+
+    /**
+     * Vorankündigung des Wechsels (R2): Eine feste Phase von mindestens [MIN_ANNOUNCED_PHASE_MS] hat noch
+     * [ANNOUNCE_MS] – einmal je Phase, nur im Lauf. Ob und wie man es spürt oder hört, sagt
+     * [darkCueAt] („Beim Atmen dunkel“); die Figur kündigt den Wechsel selbst an (`endingAt`).
+     */
+    data class PhaseEndingSoon(val type: PhaseType) : EngineEvent
 
     data class Gong(val kind: GongKind) : EngineEvent
 
@@ -151,6 +166,24 @@ sealed interface EngineEvent {
 
     /** Nächstes Segment beginnt (Oberfläche: Stille blendet ein). */
     data class SegmentChanged(val to: Int) : EngineEvent
+}
+
+/**
+ * Kürzeste Phase mit [EngineEvent.PhaseEndingSoon]: doppelt so lang wie die Vorankündigung, sonst fiele der Impuls in die
+ * erste Hälfte der Phase und wäre von ihrem Beginn nicht zu trennen (das Nachatmen von 1 s, Feueratmung).
+ */
+const val MIN_ANNOUNCED_PHASE_MS = 2 * ANNOUNCE_MS
+
+/**
+ * Der wievielte Atemzug (1 …) jede Phase von [timeline] ist: Ein Atemzug beginnt mit jedem Einatmen; Nachatmen, Halten und
+ * Ausatmen gehören zu ihm. Was vor dem ersten Einatmen liegt (Übungen, die mit dem Ausatmen beginnen), zählt zum ersten.
+ */
+fun breathNumbers(timeline: List<RuntimePhase>): IntArray {
+    var n = 0
+    return IntArray(timeline.size) { i ->
+        if (timeline[i].type == PhaseType.INHALE) n++
+        n.coerceAtLeast(1)
+    }
 }
 
 /** Monotone Uhr ohne Zustand (B7): in der App `elapsedRealtime`, im Test die virtuelle Zeit. */

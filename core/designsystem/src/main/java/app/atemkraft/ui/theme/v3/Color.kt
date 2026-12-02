@@ -133,6 +133,9 @@ object AtemAlpha {
     /** Kurve mit Stift: Schein um den Lichtpunkt. */
     val CurveDotHalo = 0.25f
 
+    /** „Beim Atmen dunkel“ (R2): so hell glimmt der Glutsaum am unteren Rand bei voller Lunge (bei leerer ein Drittel davon). */
+    val DarkSeam = 0.5f
+
     /** Atemfigur im Countdown (Tafel RN-18 `.cd-figur`: 0,8). */
     val FormCountdown = 0.8f
 

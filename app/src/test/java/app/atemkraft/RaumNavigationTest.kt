@@ -107,6 +107,8 @@ import app.atemkraft.ui.ablauf.FLOW_VEIL_TAG
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.components.v3.BreathFormState
+import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.BreathHub
 import app.atemkraft.ui.components.v3.HoldShape
 import app.atemkraft.ui.components.v3.LocalFormProbe
@@ -1955,7 +1957,7 @@ class RaumNavigationTest {
             settings.setShowProgress(false)
         }
         val drawn = mutableListOf<Float>()
-        rule.setContent { CompositionLocalProvider(LocalFormProbe provides { drawn += it }) { App() } }
+        rule.setContent { CompositionLocalProvider(LocalFormProbe provides { drawn += it.fraction }) { App() } }
         idle()
         node(hasContentDescription("Resonanz-Atmung beginnen", substring = true) and hasClickAction()).performClick()
         idle()
@@ -1983,6 +1985,55 @@ class RaumNavigationTest {
         rule.mainClock.advanceTimeBy(FRAME_GAP_MS)
         val exhaleB = frame()
         assertTrue("Ausatmen fällt zwischen zwei Bildern: $exhaleA → $exhaleB", exhaleB < exhaleA)
+        rule.mainClock.autoAdvance = true
+    }
+
+    /**
+     * Bewegungstest für das Band (R3, Paket 4): Kurve mit Stift in Box 4-4-4-4. Zwischen zwei Bildern 100 ms auseinander zieht
+     * das Band weiter (die Lage im Atemzug wächst um 100 ms von 16 s) – auch im Halten, wo der Füllstand steht: Das Plateau
+     * läuft durch den festen Lichtpunkt, statt dass die Figur wie „hängt“ dasteht. Die Lage kommt aus dem Takt der angepassten
+     * Übung im Plan (W2).
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `Kurve mit Stift - das Band laeuft weiter, auch im Halten`() {
+        runBlocking { settings.setBreathFormName(BreathFormStyle.CURVE_PEN.name) }
+        val box = BuiltInExercises.all.single { it.id == "box-4-4-4-4" }
+        val drawn = mutableListOf<BreathFormState>()
+        rule.setContent { CompositionLocalProvider(LocalFormProbe provides { drawn += it }) { App() } }
+        idle()
+        // Erst ohne selbstlaufende Uhr starten: Sonst hält der Test die endlose Bild-Uhr der Figur an.
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread {
+            notes.start(engine, SessionPlanFactory.breath(box, null, CueSettings(), false, MeditationConfig()), null)
+            engine.skipCountdown()
+        }
+        fun frame(): BreathFormState {
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+            rule.onRoot().captureToImage()
+            return drawn.last()
+        }
+        // Eine Sekunde ins Einatmen: Füllstand und Band steigen bzw. ziehen weiter.
+        advance(1_000L)
+        frame()
+        val inA = frame()
+        rule.mainClock.advanceTimeBy(FRAME_GAP_MS)
+        val inB = frame()
+        assertTrue("Einatmen steigt: ${inA.fraction} → ${inB.fraction}", inB.fraction > inA.fraction)
+        // 100 ms und ein, zwei Bilder (das Aufnehmen läuft ein Bild weiter) von 16 s.
+        val bandMs = (inB.cycleProgress - inA.cycleProgress) * BOX_CYCLE_MS
+        assertTrue("Band zieht etwa 100 ms von 16 s weiter: $bandMs ms", bandMs in FRAME_GAP_MS.toFloat()..FRAME_GAP_MS + BAND_SLACK_MS)
+        // Halten voll: Der Füllstand steht, das Band läuft weiter.
+        advance(4_000L)
+        frame()
+        val holdA = frame()
+        rule.mainClock.advanceTimeBy(FRAME_GAP_MS)
+        val holdB = frame()
+        assertEquals(PhaseType.HOLD_FULL, holdA.phase)
+        assertEquals("Halten steht", holdA.fraction, holdB.fraction, 0.0001f)
+        val plateauMs = (holdB.cycleProgress - holdA.cycleProgress) * BOX_CYCLE_MS
+        assertTrue("Plateau zieht durch den Punkt: $plateauMs ms", plateauMs in FRAME_GAP_MS.toFloat()..FRAME_GAP_MS + BAND_SLACK_MS)
         rule.mainClock.autoAdvance = true
     }
 
@@ -2472,6 +2523,12 @@ class RaumNavigationTest {
 
         /** Abstand zweier Bilder im Bewegungstest. */
         const val FRAME_GAP_MS = 100L
+
+        /** Box 4-4-4-4: ein Atemzug in Millisekunden (für das Band der Kurve mit Stift). */
+        const val BOX_CYCLE_MS = 16_000f
+
+        /** Spielraum des Bands zwischen zwei Bildern: das Bild, das das Aufnehmen weiterläuft, und das Raster der Bild-Uhr. */
+        const val BAND_SLACK_MS = 50f
 
         /** Länger als die Ruhe des Auto-Speicherns (800 ms). */
         const val AUTO_SAVE_WAIT_MS = 1_000L
