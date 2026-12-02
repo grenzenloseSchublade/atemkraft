@@ -2,6 +2,7 @@ package app.atemkraft.ui.components.v3
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -43,8 +45,9 @@ import app.atemkraft.ui.theme.v3.ListChoiceSelection
  * [AtemColors.Edge] 1,5 dp, `labelLarge` (immer fett: Auswahl wechselt nie das Gewicht, TYPO-01).
  * Gewählt ([selected]) nach [ChoiceSelectionStyle]: Glut gefüllt oder tonal (offen E-11), **kein
  * Häkchen**. Die Reihe bricht zwischen ganzen Wörtern um (kein seitliches Scrollen); mit [centered]
- * steht sie mittig (Raum). TalkBack: Gruppe [groupName], jedes Wort ein Optionsfeld mit Zustand.
- * [label] liefert das Wort zu einer Option.
+ * steht sie mittig (Raum). TalkBack: Gruppe [groupName], jedes Wort ein Optionsfeld mit Zustand;
+ * ohne [groupName] (null), wenn eine Überschrift direkt darüber die Reihe schon nennt ([SectionLabel]) –
+ * sonst stünde ein zweiter, leerer Stopp mit demselben Wort da. [label] liefert das Wort zu einer Option.
  *
  * Was gerade nicht geht ([enabled] false, RN-24 „Klang & Stimme“), bleibt sichtbar: Rand
  * [AtemColors.Surface2], Wort [AtemColors.Text3], nicht wählbar, für TalkBack „deaktiviert“; als
@@ -60,7 +63,7 @@ fun <T> ChoiceRow(
     selected: T?,
     onSelect: (T) -> Unit,
     label: (T) -> String,
-    groupName: String,
+    groupName: String?,
     modifier: Modifier = Modifier,
     centered: Boolean = false,
     enabled: (T) -> Boolean = { true },
@@ -70,7 +73,7 @@ fun <T> ChoiceRow(
     FlowRow(
         modifier = modifier
             .selectableGroup()
-            .semantics { contentDescription = groupName },
+            .then(if (groupName != null) Modifier.semantics { contentDescription = groupName } else Modifier),
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, if (centered) Alignment.CenterHorizontally else Alignment.Start),
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {
@@ -93,9 +96,11 @@ fun <T> ChoiceRow(
  * zweiter Tipp hebt sie auf) und Filter (mehrere, UND). Jedes Wort eine Pille wie in [ChoiceRow],
  * mindestens 48 dp hoch; die Reihe bricht zwischen ganzen Chips um, nie seitwärts scrollen (SA-09,
  * KL-16). Gewählt nach [selection], in Listen der Glut-Rand ([ListChoiceSelection]), kein Häkchen.
- * TalkBack: Gruppe [groupName], jeder Chip ein Kontrollkästchen (`toggleable`, `Role.Checkbox`) mit
- * Zustand – „gewählt“/„nicht gewählt“ oder, was [stateDescription] sagt (etwa „gewählt, tippen hebt
- * den Anlass auf“). [isOn] sagt, ob ein Chip gewählt ist, [onToggle] bekommt den neuen Wert.
+ * TalkBack: Gruppe [groupName] (null, wenn eine Überschrift direkt darüber sie nennt, wie bei
+ * [ChoiceRow]), jeder Chip ein Kontrollkästchen (`Role.Checkbox` mit Schaltzustand) mit kurzem Zustand
+ * – „gewählt“/„nicht gewählt“ oder, was [stateDescription] sagt – und, was ein Doppeltipp tut, als
+ * Name der Aktion ([clickLabel], etwa „Anlass aufheben“; TalkBack „Doppeltippen, um …“). [isOn] sagt,
+ * ob ein Chip gewählt ist, [onToggle] bekommt den neuen Wert.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -104,16 +109,17 @@ fun <T> ToggleChipRow(
     isOn: (T) -> Boolean,
     onToggle: (T, Boolean) -> Unit,
     label: (T) -> String,
-    groupName: String,
+    groupName: String?,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     selection: ChoiceSelection = ListChoiceSelection,
     stateDescription: ((T, Boolean) -> String)? = null,
+    clickLabel: ((T, Boolean) -> String)? = null,
 ) {
     val chosen = stringResource(R.string.v3_chosen)
     val notChosen = stringResource(R.string.v3_not_chosen)
     FlowRow(
-        modifier = modifier.semantics { contentDescription = groupName },
+        modifier = modifier.then(if (groupName != null) Modifier.semantics { contentDescription = groupName } else Modifier),
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {
@@ -126,8 +132,11 @@ fun <T> ToggleChipRow(
                 selection = selection,
                 compact = compact,
                 interactionModifier = Modifier
-                    .toggleable(value = on, role = Role.Checkbox, onValueChange = { onToggle(option, it) })
-                    .semantics { this.stateDescription = state },
+                    .semantics {
+                        toggleableState = ToggleableState(on)
+                        this.stateDescription = state
+                    }
+                    .clickable(role = Role.Checkbox, onClickLabel = clickLabel?.invoke(option, on)) { onToggle(option, !on) },
             )
         }
     }

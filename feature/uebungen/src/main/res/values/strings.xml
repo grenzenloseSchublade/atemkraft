@@ -53,12 +53,18 @@
     </plurals>
     <string name="uebungen_own_more">Neue Muster entstehen in Meins ›</string>
     <string name="uebungen_legend">hinter dem Namen: Tut mir gut – deine Markierung, keine Bewertung</string>
+    <!-- Für TalkBack: Das Zeichen ◉ ist stumm, der Satz nennt es. -->
+    <string name="uebungen_legend_spoken">Zeichen Tut mir gut hinter dem Namen: deine Markierung, keine Bewertung</string>
 
     <!-- Suche und Anlässe (RN-14, RN-46): Zustände derselben Seite; der Suchtext wird nie gespeichert (SEC-PRIV-06). -->
     <string name="uebungen_back_all">Zurück zu Alle Übungen</string>
     <string name="uebungen_search_placeholder">Name, Anlass oder Wort</string>
+    <!-- Name der Suchpille für TalkBack (RN-13, RN-14 aria-label); sichtbar bleibt der Platzhalter. -->
+    <string name="uebungen_search_label">Suchen: Name, Anlass oder Wort</string>
     <string name="uebungen_anlaesse">Anlässe</string>
-    <string name="uebungen_anlass_chosen">gewählt. Tippen hebt den Anlass auf</string>
+    <!-- Was ein Doppeltipp auf einen Anlass-Chip tut (TalkBack „Doppeltippen, um …“); der Zustand heißt nur „gewählt“. -->
+    <string name="uebungen_anlass_choose">Anlass wählen</string>
+    <string name="uebungen_anlass_clear">Anlass aufheben</string>
     <string name="uebungen_anlass_gentle">Sanft</string>
     <string name="uebungen_anlass_strong">Kräftig</string>
     <string name="uebungen_anlass_habits_sentence">Ohne Takt, für den Alltag über Wochen.</string>

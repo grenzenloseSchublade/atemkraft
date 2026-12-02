@@ -1,7 +1,8 @@
 package app.atemkraft.ui.screenshots
 
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.Pranayama
@@ -111,7 +112,8 @@ internal object V3Uebungen {
 internal fun V3UebungenScene(state: UebungenUiState, minimized: Boolean = false, safety: Boolean = false, query: String = "") {
     AtemraumTheme {
         UebungenScreen(
-            query = rememberTextFieldState(query),
+            // Je Eingabe ein eigener Zustand: Der Harness setzt alle Szenen in derselben Komposition.
+            query = remember(query) { TextFieldState(query) },
             state = state,
             actions = V3Uebungen.actions,
             fromMore = true,

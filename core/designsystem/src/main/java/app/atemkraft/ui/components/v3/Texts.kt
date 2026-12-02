@@ -1,6 +1,7 @@
 package app.atemkraft.ui.components.v3
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.atemkraft.core.designsystem.R
@@ -59,3 +60,20 @@ private fun evidenceWordRes(level: EvidenceLevel): Int = when (level) {
 }
 
 private const val SECONDS_PER_MINUTE = 60
+
+/**
+ * Ein Satz für TalkBack (A11Y-06): Sekunden ausgeschrieben („Einatmen 4 s · Ausatmen 8 s“ → „Einatmen 4
+ * Sekunden, Ausatmen 8 Sekunden“), Trennpunkte als Komma. Gilt für die erzeugten Sätze eigener Muster
+ * ([app.atemkraft.domain.FreePattern.hint]); andere Sätze bleiben, wie sie sind.
+ */
+@Composable
+fun spokenSentence(text: String): String {
+    val resources = LocalResources.current
+    return SECONDS.replace(text) { match ->
+        val seconds = match.groupValues[1].toInt()
+        resources.getQuantityString(R.plurals.v3_seconds_spoken, seconds, seconds)
+    }.replace(DOT, ", ")
+}
+
+private val SECONDS = Regex("(\\d+)[\\u00A0\\u202F ]s\\b")
+private val DOT = Regex("[\\u00A0 ]?·\\s*")

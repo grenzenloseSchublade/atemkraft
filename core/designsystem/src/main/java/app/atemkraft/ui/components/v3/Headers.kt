@@ -113,7 +113,8 @@ fun RaumHeader(onMore: () -> Unit, modifier: Modifier = Modifier) {
  * Abschnittslabel (Tafel `.rn-label`): kleines Wort in Versalien, `labelSmall` (fett, gesperrt) in
  * [AtemColors.Text3], als Überschrift – „Anlässe“, „Filter“, „Ordnen nach“, „Nach Name“ (RN-13, RN-14).
  * Rechts optional [status] (`bodyMedium`, [AtemColors.Text3]), etwa die Trefferzahl „17 Übungen“; passt
- * beides nicht in eine Zeile, rutscht der Status unter das Label. Eine Live-Region setzt der Aufrufer
+ * beides nicht in eine Zeile, rutscht der Status unter das Label, ein Status mit Trennpunkt („4 Übungen ·
+ * 1 Muster“) bricht nur an ihm um ([DotText]). Eine Live-Region setzt der Aufrufer
  * über [statusModifier] (eine je Zustandswechsel, entprellt). Die Versalien sind nur Zeichnung:
  * TalkBack liest das Wort, wie [text] es schreibt. [labelModifier] erreicht das Wort (etwa ein Fokus-Ziel
  * für einen Sprung an den Seitenanfang, KL-13).
@@ -144,7 +145,7 @@ fun SectionLabel(
                     contentDescription = text
                 },
         )
-        if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = statusModifier)
+        if (status != null) DotText(status, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = statusModifier)
     }
 }
 

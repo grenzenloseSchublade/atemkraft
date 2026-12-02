@@ -530,9 +530,20 @@ class RaumNavigationTest {
         assertTrue(nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute"))
         assertEquals(2, depth())
         node(hasText(text(RaumR.string.raum_placeholder_plate, "Box-Atmung"))).assertExists()
+        // Der Knopf sagt, wohin Zurück führt (RN-47).
+        node(hasContentDescription(text(RaumR.string.raum_back_all)) and hasClickAction()).assertExists()
         back()
         node(hasContentDescription("Tafel: Box-Atmung", substring = true)).assertIsDisplayed()
         node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
+        // „Filter zurücksetzen“ verschwindet mit dem Tipp: Der Fokus geht auf „Filter“, nicht ins Leere (A11Y-07).
+        val reset = hasText(text(UebungenR.string.uebungen_reset)) and hasClickAction()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(reset)
+        node(reset).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) {
+            rule.onAllNodes(hasContentDescription(text(UebungenR.string.uebungen_filter)) and isHeading() and isFocused()).fetchSemanticsNodes().isNotEmpty()
+        }
+        node(reset).assertDoesNotExist()
     }
 
     /**
@@ -594,6 +605,8 @@ class RaumNavigationTest {
         // Suche: Zurück erst Tastatur, dann Suche, dann Seite (Mehr ist wieder offen, NF6).
         rule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
         idle()
+        // Die Pille heißt, was sie tut (RN-14 „Suchen: Name, Anlass oder Wort“); sichtbar bleibt der Platzhalter.
+        node(hasSetTextAction() and hasText(text(UebungenR.string.uebungen_search_label))).assertExists()
         node(hasSetTextAction()).performTextInput("Wechsel")
         idle()
         node(hasContentDescription("Tafel: Nadi Shodhana", substring = true)).assertExists()

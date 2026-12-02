@@ -35,6 +35,7 @@ import app.atemkraft.ui.einstellungen.EinstellungenUiState
 import app.atemkraft.ui.raum.ConflictAsk
 import app.atemkraft.ui.raum.LiveKind
 import app.atemkraft.ui.raum.MehrSheet
+import app.atemkraft.ui.raum.PlaceholderBack
 import app.atemkraft.ui.raum.PlaceholderScreen
 import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.raum.RaumActions
@@ -343,7 +344,7 @@ internal fun V3PlaceholderScene() {
         PlaceholderScreen(
             target = PlaceholderTarget.PLATE,
             exerciseName = "Nadi Shodhana (Wechselatmung)",
-            fromMore = false,
+            back = PlaceholderBack.LIST,
             onBack = {},
             miniBar = { MiniFlowBar(V3Raum.breathing.copy(paused = true), { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
         )

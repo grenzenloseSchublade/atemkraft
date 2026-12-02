@@ -76,8 +76,10 @@ class UebungenListTest {
         // Der Warnsatz steht über „Aktivieren“, sonst nirgends.
         assertEquals(listOf(WarningPlace.NONE, WarningPlace.ABOVE, WarningPlace.NONE, WarningPlace.NONE, WarningPlace.NONE, WarningPlace.NONE), v.groups.map { it.warningPlace })
         val habits = v.groups.single { it.title == GroupTitle.Habits }.items
-        assertEquals(setOf("Nasenatmung (Basis)", "Buteyko", "Sudarshan Kriya (SKY)"), habits.map { it.name }.toSet())
+        // Von der Basis zum Kursprogramm (RN-13), nicht in der Reihenfolge der Daten.
+        assertEquals(listOf("nasenatmung", "buteyko", "sky"), habits.map { it.id })
         assertTrue("Gewohnheiten ohne Sitzung, Kurve und ▶", habits.all { !it.startable && it.rhythm == null })
+        assertTrue("jede Übung mit Sitzung hat ihre Kurve", v.groups.flatMap { it.items }.filter { it.startable }.all { it.rhythm != null })
         assertEquals(setOf("Nadi Shodhana (Wechselatmung)", "Abendwelle"), v.groups.flatMap { it.items }.filter { it.marked }.map { it.name }.toSet())
         // Was dasteht, ist, was läuft: Abendwelle mit ihrer Anpassung.
         val abend = v.groups.single { it.title == GroupTitle.Own }.items.first()
@@ -104,7 +106,14 @@ class UebungenListTest {
         // Eigene Muster gelten wie die übrigen: ohne Halten passt die Abendwelle, Ruhig ausklingen nicht.
         val noHold = view(setOf(ExerciseFilter.NO_HOLD))
         assertEquals(listOf("Abendwelle"), noHold.groups.single { it.title == GroupTitle.Own }.items.map { it.name })
+        assertEquals(1, noHold.ownCount)
         assertFalse(noHold.groups.any { it.title == GroupTitle.Habits })
+        // Passen nur eigene Muster, zählt die Zahl sie mit (sonst stünde „0 Übungen“ über einem Treffer).
+        val onlyOwn = uebungenView(
+            UebungenInput(emptyList(), emptyList(), listOf(evening), emptyMap(), emptySet(), setOf(ExerciseFilter.NO_HOLD), UebungenOrder.FAMILY, emptySet()),
+        )
+        assertEquals(0 to 1, onlyOwn.count to onlyOwn.ownCount)
+        assertFalse(onlyOwn.empty)
     }
 
     @Test
@@ -176,6 +185,11 @@ class UebungenListTest {
         assertTrue(evening.names.isEmpty())
         assertEquals(listOf(Situation.SLEEP), evening.anlaesse.map { it.situation })
         assertTrue(view(query = "Kopfschmerzen").search!!.empty)
+        // Gewohnheiten stehen auf der Seite, also findet die Suche sie beim Namen – ohne ▶, nicht über „Yoga“.
+        val sky = view(query = "Sudarshan").search!!.names.single()
+        assertEquals("sky", sky.id)
+        assertFalse(sky.startable)
+        assertTrue(yoga.names.all { it.startable })
         assertNull("„ab“ ist noch kein Suchwort", view(query = "ab").search)
         assertEquals(17, view(query = "ab").count)
     }

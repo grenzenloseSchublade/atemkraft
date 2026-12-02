@@ -43,6 +43,9 @@ import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -58,11 +61,13 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * Rand [AtemColors.Text3], wo getippt wird.
  *
  * Ein Zustand: Der Text lebt allein im gehobenen [state] (`rememberTextFieldState` beim Aufrufer,
- * also `rememberSaveable`), wie im Suchfeld von 2.11. [placeholder] ist zugleich der Name des Felds:
- * Er bleibt im Baum und wird nur bei leerem Feld gezeichnet (TalkBack „Name, Anlass oder Wort“ auch
- * mit Text, A11Y-01); bei großer Schrift bricht er an Wortgrenzen um, die Pille wächst mit.
- * [inputTransformation] läuft nur bei Eingaben, nicht bei `clearText()`; [interactionSource] gibt
- * dem Aufrufer den Fokus, [focusRequester] den Sprung ins Feld. [onClear] leert, der Fokus bleibt.
+ * also `rememberSaveable`), wie im Suchfeld von 2.11. Der Platzhalter bleibt im Baum und wird nur bei
+ * leerem Feld gezeichnet; er trägt den Namen des Felds [label] (ohne Angabe [placeholder] selbst, etwa
+ * „Suchen: Name, Anlass oder Wort“ zum sichtbaren „Name, Anlass oder Wort“), auch mit Text (A11Y-01);
+ * bei großer Schrift bricht er an Wortgrenzen um, die Pille wächst mit. [inputTransformation] läuft
+ * nur bei Eingaben, nicht bei `clearText()`; [interactionSource] gibt dem Aufrufer den Fokus,
+ * [focusRequester] den Sprung ins Feld. ✕ leert ([onClear]) und gibt dem Feld den Fokus: Der Knopf
+ * verschwindet, der Fokus fällt nicht ins Leere (A11Y-07).
  *
  * Datenschutz (SEC-PRIV-06): keine Autokorrektur, und [NoPersonalizedLearning] – die Tastatur lernt und
  * synchronisiert die Wörter nicht. Die Pille speichert nichts. Die IME-Aktion „Suchen“ schließt nur
@@ -73,6 +78,7 @@ fun SearchPill(
     state: TextFieldState,
     placeholder: String,
     modifier: Modifier = Modifier,
+    label: String = placeholder,
     interactionSource: MutableInteractionSource? = null,
     focusRequester: FocusRequester? = null,
     inputTransformation: InputTransformation? = null,
@@ -80,6 +86,7 @@ fun SearchPill(
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val source = interactionSource ?: remember { MutableInteractionSource() }
+    val fieldFocus = focusRequester ?: remember { FocusRequester() }
     val focused by source.collectIsFocusedAsState()
     val empty = state.text.isEmpty()
     val ring = if (focused || !empty) AtemColors.Text3 else AtemColors.Surface2
@@ -104,7 +111,7 @@ fun SearchPill(
                     .weight(1f)
                     // Das Feld selbst ist die Tippfläche (A11Y-05), nicht nur die Pille um es herum.
                     .heightIn(min = AtemDimens.MinTouchTarget)
-                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
+                    .focusRequester(fieldFocus),
                 inputTransformation = inputTransformation,
                 textStyle = textStyle.copy(color = AtemColors.Text),
                 cursorBrush = SolidColor(AtemColors.Text),
@@ -125,14 +132,23 @@ fun SearchPill(
                             text = placeholder,
                             style = textStyle,
                             color = AtemColors.Text3,
-                            modifier = Modifier.drawWithContent { if (empty) drawContent() },
+                            modifier = Modifier
+                                .drawWithContent { if (empty) drawContent() }
+                                .then(if (label != placeholder) Modifier.clearAndSetSemantics { text = AnnotatedString(label) } else Modifier), // Abweichung A11Y-02: der Name des Felds statt des gezeichneten Platzhalters, kein verdeckter Kind-Text
                         )
                         inner()
                     }
                 },
             )
             if (!empty) {
-                AtemIconButton(AtemIcons.Close, contentDescription = stringResource(R.string.v3_search_clear), onClick = onClear)
+                AtemIconButton(
+                    AtemIcons.Close,
+                    contentDescription = stringResource(R.string.v3_search_clear),
+                    onClick = {
+                        onClear()
+                        fieldFocus.requestFocus()
+                    },
+                )
             } else {
                 Spacer(Modifier.size(AtemDimens.MinTouchTarget))
             }

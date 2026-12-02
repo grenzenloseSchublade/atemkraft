@@ -6,6 +6,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +43,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -74,7 +77,6 @@ import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.ListChoiceSelection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import app.atemkraft.core.designsystem.R as DesignR
 
 /**
  * Was „Alle Übungen“ auslöst. [onOpen] führt zur Tafel einer Übung (bis Scheibe 4 ein ehrlicher Platzhalter;
@@ -115,13 +117,16 @@ class UebungenActions(
  *
  * Die Eingabe lebt allein in [query] (`rememberTextFieldState`, also `rememberSaveable`, SEC-PRIV-06) und geht nur
  * als Wert ins ViewModel ([UebungenActions.onQuery]). Eine Eingabe hebt den Anlass auf, ein Chip leert die Eingabe.
- * Zurück (System und Kopf) wie 2.11: Mit Fokus im Feld schließt es nur die Tastatur; sonst leert es Suche bzw. Anlass
- * (der Kopf heißt dann „Zurück zu Alle Übungen“); erst danach verlässt es die Seite.
+ * Zurück (System) wie 2.11: Mit Fokus im Feld schließt es nur die Tastatur; sonst leert es Eingabe bzw. Anlass;
+ * erst danach verlässt es die Seite. Der Kopf heißt „Zurück zu Alle Übungen“ und leert, solange Suche oder Anlass
+ * gelten – eine Eingabe unter drei Buchstaben ist noch keine Suche, dort führt er zurück, wohin sein Name sagt.
  *
  * Eine Live-Region je Zustandswechsel, höflich und entprellt ([AtemMotion.SearchStatusSettle]): die Trefferzahl der
- * Filter, die Zahl des Anlasses bzw. die Zusammenfassung der Suche. Sprünge setzen den Fokus (KL-13, SA-14): „Mehr:
- * <Familie> ›“ und „Alle 9 zeigen“ führen zur ganzen Liste, scrollen zum Familienkopf und geben ihm den Fokus;
- * „Alle Übungen ›“ springt an den Anfang zu „Anlässe“. Der Scroll-Stand ([listState]) übersteht Tafel und Zurück.
+ * Filter, die Zahl des Anlasses bzw. die Zusammenfassung der Suche ([liveStatus]: sichtbar sofort, angesagt erst,
+ * wenn es feststeht). Sprünge setzen den Fokus (KL-13, SA-14, A11Y-07): „Mehr: <Familie> ›“ und „Alle 9 zeigen“
+ * führen zur ganzen Liste, scrollen zum Familienkopf und geben ihm den Fokus; „Alle Übungen ›“ springt an den
+ * Anfang zu „Anlässe“; verschwindet, was getippt wurde („Filter zurücksetzen“, ein Anlass aus der Suche), bekommt
+ * „Filter“ bzw. der Kopf des Anlasses den Fokus. Der Scroll-Stand ([listState]) übersteht Tafel und Zurück.
  */
 @Composable
 fun UebungenScreen(
@@ -142,27 +147,33 @@ fun UebungenScreen(
     val onAnlass by rememberUpdatedState(actions.onAnlass)
     val hasAnlass by rememberUpdatedState(state.anlass != null)
     val onInput = remember { InputTransformation { if (length > 0 && hasAnlass) onAnlass(null) } }
-    val inState = query.text.isNotEmpty() || state.anlass != null
+    // Suche oder Anlass gelten (eine Eingabe unter drei Buchstaben ist noch keine Suche): Der Kopf führt zur Liste.
+    val inState = view.search != null || state.anlass != null
     val showAll = {
         query.clearText()
         actions.onAnlass(null)
         focusManager.clearFocus()
     }
-    BackHandler(enabled = pillFocused || inState) { if (pillFocused) focusManager.clearFocus() else showAll() }
+    BackHandler(enabled = pillFocused || query.text.isNotEmpty() || state.anlass != null) { if (pillFocused) focusManager.clearFocus() else showAll() }
 
-    // Sprung: Schlüssel des Kopfs, zu dem die Liste scrollt und der dann den Fokus bekommt.
-    var jump by remember { mutableStateOf<String?>(null) }
+    // Sprung: Schlüssel des Eintrags, der den Fokus bekommt; [Jump.scroll] die Liste scrollt ihn nach oben, sonst
+    // nur, wenn er nicht im Bild ist.
+    var jump by remember { mutableStateOf<Jump?>(null) }
     var focusKey by remember { mutableStateOf<String?>(null) }
     val jumpFocus = remember { FocusRequester() }
     val toFamily: (BreathingFamily) -> Unit = { family ->
         query.clearText()
         focusManager.clearFocus()
         actions.onShowFamilies()
-        jump = headKey(GroupTitle.Family(family))
+        jump = Jump(headKey(GroupTitle.Family(family)))
     }
     val toTop: () -> Unit = {
         showAll()
-        jump = ANLAESSE_KEY
+        jump = Jump(ANLAESSE_KEY)
+    }
+    val resetFilters: () -> Unit = {
+        actions.onResetFilters()
+        jump = Jump(FILTER_KEY, scroll = false)
     }
 
     val entries = remember(state) { entriesOf(state) }
@@ -170,10 +181,15 @@ fun UebungenScreen(
     val reduceMotion = rememberReduceMotion()
     LaunchedEffect(jump) {
         val target = jump ?: return@LaunchedEffect
-        // Erst, wenn die ganze Liste wieder dasteht (Anlass und Filter sind aufgehoben).
-        val index = snapshotFlow { currentEntries.indexOfFirst { it.key == target } }.first { it >= 0 }
-        focusKey = target
-        if (reduceMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+        // Erst, wenn das Ziel dasteht (etwa die ganze Liste, nachdem Anlass und Filter aufgehoben sind).
+        val index = snapshotFlow { currentEntries.indexOfFirst { it.key == target.key } }.first { it >= 0 }
+        focusKey = target.key
+        val visible = listState.layoutInfo.visibleItemsInfo.any { it.index == index }
+        when {
+            !target.scroll && visible -> Unit
+            reduceMotion -> listState.scrollToItem(index)
+            else -> listState.animateScrollToItem(index)
+        }
         withFrameNanos {}
         try {
             jumpFocus.requestFocus()
@@ -183,10 +199,22 @@ fun UebungenScreen(
         jump = null
     }
 
-    val status = statusOf(state)
-    val settled = settledStatus(status)
-    val live = LiveStatus(status, settled)
-    val scope = Scope(state, actions, query, pillSource, onInput, live, focusKey, jumpFocus, toFamily, toTop, clearFocus = { focusManager.clearFocus() })
+    val live = settledStatus(statusOf(state), state.loaded)
+    val scope = Scope(
+        state = state,
+        actions = actions,
+        query = query,
+        pillSource = pillSource,
+        onInput = onInput,
+        live = live,
+        focusKey = focusKey,
+        jumpFocus = jumpFocus,
+        toFamily = toFamily,
+        toTop = toTop,
+        resetFilters = resetFilters,
+        toAnlass = { jump = Jump(ANLASS_HEAD_KEY, scroll = false) },
+        clearFocus = { focusManager.clearFocus() },
+    )
 
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
         PageHeader(
@@ -214,6 +242,15 @@ fun UebungenScreen(
 /** Schlüssel des Eintrags „Anlässe“ (Ziel von „Alle Übungen ›“). */
 private const val ANLAESSE_KEY = "anlaesse"
 
+/** Schlüssel des Eintrags „Filter“ (Ziel nach „Filter zurücksetzen“). */
+private const val FILTER_KEY = "filter"
+
+/** Schlüssel des Kopfs eines gewählten Anlasses (Ziel nach der Wahl aus der Suche). */
+private const val ANLASS_HEAD_KEY = "anlass-head"
+
+/** Ein Sprung zum Eintrag [key]; mit [scroll] steht er danach oben, sonst scrollt die Liste nur, wenn er nicht im Bild ist. */
+private data class Jump(val key: String, val scroll: Boolean = true)
+
 /** Schlüssel des Kopfs einer Gruppe der ganzen Liste (Ziel eines Sprungs zur Familie). */
 private fun headKey(title: GroupTitle) = "head-$title"
 
@@ -239,7 +276,7 @@ private sealed interface Entry {
     }
 
     data object Filter : Entry {
-        override val key = "filter"
+        override val key = FILTER_KEY
     }
 
     data object Order : Entry {
@@ -276,7 +313,7 @@ private sealed interface Entry {
     }
 
     data class AnlassHead(val anlass: AnlassView) : Entry {
-        override val key = "anlass-head"
+        override val key = ANLASS_HEAD_KEY
     }
 
     /** Kleines Label in Versalien („Sanft“, „Kräftig“) als Überschrift. */
@@ -296,8 +333,8 @@ private sealed interface Entry {
         override val key = "yoga-link"
     }
 
-    /** Kopf einer Gruppe der Suche; der erste trägt die Live-Region ([status]). */
-    data class SearchHead(override val key: String, val group: SearchGroup, val count: Int, val status: Boolean) : Entry
+    /** Kopf einer Gruppe der Suche mit [count] Übungen und [habits] Gewohnheiten; der erste trägt die Live-Region ([status]). */
+    data class SearchHead(override val key: String, val group: SearchGroup, val count: Int, val status: Boolean, val habits: Int = 0) : Entry
 
     data class FamilyHead(override val key: String, val hit: FamilyHit, val status: Boolean) : Entry
 
@@ -360,7 +397,8 @@ private fun entriesOf(state: UebungenUiState): List<Entry> = buildList {
             var first = true
             fun status() = first.also { first = false }
             if (search.names.isNotEmpty()) {
-                add(Entry.SearchHead("status", if (search.yoga) SearchGroup.YOGA else SearchGroup.NAMES, search.names.size, status()))
+                val habits = search.names.count { !it.startable }
+                add(Entry.SearchHead("status", if (search.yoga) SearchGroup.YOGA else SearchGroup.NAMES, search.names.size - habits, status(), habits))
                 if (search.yoga) {
                     add(Entry.Lead("search-yoga-order", R.string.uebungen_yoga_order))
                     add(Entry.YogaLink)
@@ -413,49 +451,72 @@ private fun entriesOf(state: UebungenUiState): List<Entry> = buildList {
     add(Entry.End)
 }
 
-/** Was die Live-Region des Zustands sagt: Trefferzahl der Filter, Zahl des Anlasses, Zusammenfassung der Suche. */
+/** Zu welchem Zustand eine Ansage gehört; ein Knoten der Live-Region trägt nur die Ansage seines Zustands. */
+private enum class LiveKind { LIST, ANLASS, SEARCH, NO_HITS }
+
+/**
+ * Die eine Live-Region des Zustands: [kind] und was sie sagt ([text]) – Trefferzahl der Filter, Zahl des Anlasses,
+ * Zusammenfassung der Suche oder „Nichts gefunden“.
+ */
+@Immutable
+private data class LiveStatus(val kind: LiveKind, val text: String)
+
+/** Was die Live-Region des Zustands sagt (siehe [LiveStatus]). */
 @Composable
-private fun statusOf(state: UebungenUiState): String {
+private fun statusOf(state: UebungenUiState): LiveStatus {
     val view = state.view
     val anlass = view.anlass
     val search = view.search
     return when {
-        anlass != null -> "${anlass.label}, ${anlassCount(anlass.exerciseCount, anlass.habits.size)}"
+        anlass != null -> LiveStatus(LiveKind.ANLASS, "${anlass.label}, ${anlassCount(anlass.exerciseCount, anlass.habits.size)}")
 
-        search != null && search.empty -> stringResource(R.string.uebungen_search_none)
+        search != null && search.empty -> LiveStatus(LiveKind.NO_HITS, stringResource(R.string.uebungen_search_none))
 
-        search != null -> buildList {
-            if (search.names.isNotEmpty()) add(part(searchLabel(if (search.yoga) SearchGroup.YOGA else SearchGroup.NAMES), searchCount(SearchGroup.NAMES, search.names.size)))
-            if (search.own.isNotEmpty()) add(part(searchLabel(SearchGroup.OWN), searchCount(SearchGroup.OWN, search.own.size)))
-            search.families.forEach { add(part(familyName(it.family), familyCount(it.total))) }
-            if (search.anlaesse.isNotEmpty()) add(part(searchLabel(SearchGroup.ANLASS), searchCount(SearchGroup.ANLASS, search.anlaesse.size)))
-        }.joinToString(", ")
+        search != null -> LiveStatus(
+            LiveKind.SEARCH,
+            buildList {
+                if (search.names.isNotEmpty()) {
+                    val habits = search.names.count { !it.startable }
+                    add(part(searchLabel(if (search.yoga) SearchGroup.YOGA else SearchGroup.NAMES), searchCount(SearchGroup.NAMES, search.names.size - habits, habits)))
+                }
+                if (search.own.isNotEmpty()) add(part(searchLabel(SearchGroup.OWN), searchCount(SearchGroup.OWN, search.own.size)))
+                search.families.forEach { add(part(familyName(it.family), familyCount(it.total))) }
+                if (search.anlaesse.isNotEmpty()) add(part(searchLabel(SearchGroup.ANLASS), searchCount(SearchGroup.ANLASS, search.anlaesse.size)))
+            }.joinToString(", "),
+        )
 
-        view.empty -> stringResource(R.string.uebungen_empty)
+        view.empty -> LiveStatus(LiveKind.LIST, stringResource(R.string.uebungen_empty))
 
-        else -> pluralStringResource(R.plurals.uebungen_count, view.count, view.count)
+        else -> LiveStatus(LiveKind.LIST, filterCount(view.count, view.ownCount))
     }
 }
+
+/** Trefferzahl der Filter: „4 Übungen“, mit passenden eigenen Mustern „4 Übungen · 1 Muster“ oder nur „1 Muster“. */
+@Composable
+private fun filterCount(exercises: Int, own: Int): String = listOfNotNull(
+    pluralStringResource(R.plurals.uebungen_count, exercises, exercises).takeIf { exercises > 0 || own == 0 },
+    pluralStringResource(R.plurals.uebungen_own_count, own, own).takeIf { own > 0 },
+).joinToString(DOT_SEPARATOR)
 
 @Composable
 private fun part(label: String, count: String) = stringResource(R.string.uebungen_status_part, label, count)
 
 /**
  * Die Ansage, erst wenn sie [AtemMotion.SearchStatusSettle] lang feststeht: Beim Tippen spricht die Live-Region
- * nicht je Buchstabe, und „Nichts gefunden“ blitzt nicht mitten im Wort auf (wie 2.11). Beim Öffnen gilt sie
- * sofort (keine Ansage, die Seite sagt ihr Name).
+ * nicht je Buchstabe, und „Nichts gefunden“ blitzt nicht mitten im Wort auf (wie 2.11). Beim Öffnen und sobald die
+ * gespeicherten Werte gelesen sind ([loaded]) gilt sie sofort: keine Ansage, die Seite sagt ihr Name.
  */
 @Composable
-private fun settledStatus(status: String): String {
-    var settled by remember { mutableStateOf(status) }
-    LaunchedEffect(status) {
+private fun settledStatus(status: LiveStatus, loaded: Boolean): LiveStatus {
+    var settled by remember(loaded) { mutableStateOf(status) }
+    LaunchedEffect(status, loaded) {
         delay(AtemMotion.SearchStatusSettle.toLong())
         settled = status
     }
     return settled
 }
 
-/** Zahl eines Anlasses: „2 Übungen“ oder „2 Übungen · 2 Gewohnheiten“. */
+/** Zahl eines Anlasses: „2 Übungen“ oder „2 Übungen · 2 Gewohnheiten“ (auch die Treffer nach Name). */
 @Composable
 private fun anlassCount(exercises: Int, habits: Int): String {
     val count = pluralStringResource(R.plurals.uebungen_count, exercises, exercises)
@@ -477,26 +538,28 @@ private fun searchLabel(group: SearchGroup): String = stringResource(
 )
 
 @Composable
-private fun searchCount(group: SearchGroup, count: Int): String = when (group) {
-    SearchGroup.NAMES, SearchGroup.YOGA -> pluralStringResource(R.plurals.uebungen_count, count, count)
+private fun searchCount(group: SearchGroup, count: Int, habits: Int = 0): String = when (group) {
+    SearchGroup.NAMES, SearchGroup.YOGA -> if (count == 0) pluralStringResource(R.plurals.uebungen_habits_plain, habits, habits) else anlassCount(count, habits)
     SearchGroup.OWN -> pluralStringResource(R.plurals.uebungen_own_count, count, count)
     SearchGroup.ANLASS -> pluralStringResource(R.plurals.uebungen_search_anlass_count, count, count)
 }
 
-/**
- * Die eine Live-Region des Zustands: [status] ist, was sie sagt, [settled] dasselbe, sobald es feststeht. Erst dann
- * trägt der Knoten die Ansage – er ändert sich, und TalkBack sagt sie einmal an (höflich).
- */
-@Immutable
-private class LiveStatus(val status: String, val settled: String)
-
 /** Ziel eines Sprungs mit Schlüssel [key]: Fokus erst nach dem Scrollen (der Kopf muss zusammengesetzt sein). */
 private fun Modifier.jumpTarget(scope: Scope, key: String): Modifier = if (key == scope.focusKey) focusRequester(scope.jumpFocus).focusable() else this
 
-/** Trägt die Live-Region [live] (siehe [LiveStatus]). */
-private fun Modifier.liveStatus(live: LiveStatus): Modifier = semantics(mergeDescendants = true) {
-    liveRegion = LiveRegionMode.Polite
-    if (live.settled == live.status) contentDescription = live.status
+/**
+ * Trägt die Live-Region des Zustands [kind] ([live] = die feststehende Ansage): Der sichtbare Text wechselt sofort,
+ * für TalkBack zählt allein die Ansage (`clearAndSetSemantics`) – so ändert sich der Knoten einmal je Zustandswechsel,
+ * nicht je Buchstabe oder Tipp, und spricht dann einmal (höflich). Gehört die Ansage noch zu einem anderen Zustand
+ * (der Knoten ist eben erst erschienen), ist er bis dahin stumm. [heading]: der Knoten ist zugleich Überschrift.
+ */
+private fun Modifier.liveStatus(live: LiveStatus, kind: LiveKind, heading: Boolean = false): Modifier {
+    val properties: SemanticsPropertyReceiver.() -> Unit = {
+        liveRegion = LiveRegionMode.Polite
+        if (heading) heading()
+        if (live.kind == kind) contentDescription = live.text
+    }
+    return clearAndSetSemantics(properties) // Abweichung A11Y-02: die Ansage ist der sichtbare Text, erst wenn er feststeht
 }
 
 /** Was die Einträge zum Zeichnen brauchen: Zustand, Wege, Feld, die Live-Region und das Ziel eines Sprungs. */
@@ -511,14 +574,21 @@ private class Scope(
     val jumpFocus: FocusRequester,
     val toFamily: (BreathingFamily) -> Unit,
     val toTop: () -> Unit,
+    val resetFilters: () -> Unit,
+    val toAnlass: () -> Unit,
     val clearFocus: () -> Unit,
 ) {
 
-    /** Ein Chip wählt den Anlass und leert die Eingabe (die Tastatur schließt); ein zweiter Tipp hebt ihn auf. */
+    /**
+     * Ein Chip wählt den Anlass und leert die Eingabe (die Tastatur schließt); ein zweiter Tipp hebt ihn auf. Aus der
+     * Suche (Band, „Vielleicht passt ein Anlass“) verschwindet, was getippt wurde: Der Kopf des Anlasses bekommt den Fokus.
+     */
     fun choose(situation: Situation, on: Boolean) {
+        val fromSearch = state.view.search != null
         if (on) query.clearText()
         clearFocus()
         actions.onAnlass(if (on) situation else null)
+        if (on && fromSearch) toAnlass()
     }
 }
 
@@ -528,6 +598,7 @@ private fun Scope.EntryContent(entry: Entry) {
         Entry.Search -> SearchPill(
             state = query,
             placeholder = stringResource(R.string.uebungen_search_placeholder),
+            label = stringResource(R.string.uebungen_search_label),
             modifier = Inset.padding(top = AtemDimens.GapSmall),
             interactionSource = pillSource,
             inputTransformation = onInput,
@@ -535,7 +606,7 @@ private fun Scope.EntryContent(entry: Entry) {
 
         Entry.Anlaesse -> AnlaessePart(R.string.uebungen_anlaesse, Modifier.padding(top = AtemDimens.SectionGap))
 
-        Entry.Filter -> FilterPart(state, actions, live)
+        Entry.Filter -> FilterPart(this)
 
         Entry.Order -> OrderPart(state.order, actions.onOrder)
 
@@ -548,7 +619,7 @@ private fun Scope.EntryContent(entry: Entry) {
 
         is Entry.Lead -> Lead(if (entry.res != 0) stringResource(entry.res) else entry.text)
 
-        Entry.EmptyFilter -> EmptyPart(actions.onResetFilters)
+        Entry.EmptyFilter -> EmptyPart(resetFilters)
 
         is Entry.Head -> GroupHead(entry.group)
 
@@ -556,7 +627,7 @@ private fun Scope.EntryContent(entry: Entry) {
 
         is Entry.Row -> ExerciseLine(entry.item, entry.sentence, actions)
 
-        Entry.OwnMore -> TextLink(stringResource(R.string.uebungen_own_more), onClick = actions.onMine, modifier = Inset)
+        Entry.OwnMore -> StartLink(stringResource(R.string.uebungen_own_more), onClick = actions.onMine, modifier = Inset)
 
         Entry.Legend -> Legend()
 
@@ -565,8 +636,9 @@ private fun Scope.EntryContent(entry: Entry) {
         is Entry.AnlassHead -> GroupHeader(
             title = entry.anlass.label,
             modifier = Content.padding(top = AtemDimens.GapSmall),
+            titleModifier = Modifier.jumpTarget(this, ANLASS_HEAD_KEY),
             count = anlassCount(entry.anlass.exerciseCount, entry.anlass.habits.size),
-            countModifier = Modifier.liveStatus(live),
+            countModifier = Modifier.liveStatus(live, LiveKind.ANLASS),
         )
 
         is Entry.Label -> SectionLabel(stringResource(entry.res), Inset.padding(top = AtemDimens.ListGap, bottom = AtemDimens.GapTiny))
@@ -576,28 +648,28 @@ private fun Scope.EntryContent(entry: Entry) {
             Lead(stringResource(R.string.uebungen_anlass_habits_sentence))
         }
 
-        is Entry.MoreFamily -> TextLink(
+        is Entry.MoreFamily -> StartLink(
             stringResource(R.string.uebungen_more_family, familyName(entry.family)),
             onClick = { toFamily(entry.family) },
             modifier = Inset.padding(top = AtemDimens.GapSmall),
         )
 
-        Entry.AllLink -> TextLink(stringResource(R.string.uebungen_all_link), onClick = toTop, modifier = Inset)
+        Entry.AllLink -> StartLink(stringResource(R.string.uebungen_all_link), onClick = toTop, modifier = Inset)
 
-        Entry.YogaLink -> TextLink(stringResource(R.string.uebungen_yoga_link), onClick = actions.onYoga, modifier = Inset)
+        Entry.YogaLink -> StartLink(stringResource(R.string.uebungen_yoga_link), onClick = actions.onYoga, modifier = Inset)
 
         is Entry.SearchHead -> SectionLabel(
             text = searchLabel(entry.group),
             modifier = Inset.padding(top = AtemDimens.SectionGap, bottom = AtemDimens.GapTiny),
-            status = searchCount(entry.group, entry.count),
-            statusModifier = if (entry.status) Modifier.liveStatus(live) else Modifier,
+            status = searchCount(entry.group, entry.count, entry.habits),
+            statusModifier = if (entry.status) Modifier.liveStatus(live, LiveKind.SEARCH) else Modifier,
         )
 
         is Entry.FamilyHead -> GroupHeader(
             title = familyName(entry.hit.family),
             modifier = Content.padding(top = AtemDimens.GapSmall),
             count = familyCount(entry.hit.total),
-            countModifier = if (entry.status) Modifier.liveStatus(live) else Modifier,
+            countModifier = if (entry.status) Modifier.liveStatus(live, LiveKind.SEARCH) else Modifier,
         )
 
         is Entry.FamilyMore -> FamilyMore(entry.hit) { toFamily(entry.hit.family) }
@@ -616,57 +688,65 @@ private fun Scope.EntryContent(entry: Entry) {
 
         Entry.Maybe -> AnlaessePart(R.string.uebungen_search_maybe, Modifier.padding(top = AtemDimens.SectionGap))
 
-        Entry.ShowAll -> TextLink(stringResource(R.string.uebungen_search_show_all), onClick = toTop, modifier = Inset.padding(top = AtemDimens.GapSmall))
+        Entry.ShowAll -> StartLink(stringResource(R.string.uebungen_search_show_all), onClick = toTop, modifier = Inset.padding(top = AtemDimens.GapSmall))
     }
 }
 
 /**
  * „Anlässe“ (bzw. „Vielleicht passt ein Anlass“ im leeren Zustand) mit den sieben Chips: umschaltbar mit
- * Glut-Rand, eine Wahl; der gewählte sagt „gewählt. Tippen hebt den Anlass auf“ (RN-46). Ziel des Sprungs an den
- * Seitenanfang.
+ * Glut-Rand, eine Wahl; der gewählte heißt „gewählt“, ein Doppeltipp „Anlass aufheben“ (RN-46: „gewählt. Tippen
+ * hebt den Anlass auf“, als Zustand und Name der Aktion). Die Überschrift nennt die Reihe; Ziel des Sprungs an
+ * den Seitenanfang.
  */
 @Composable
 private fun Scope.AnlaessePart(title: Int, modifier: Modifier = Modifier) {
-    val group = stringResource(title)
-    val chosen = stringResource(R.string.uebungen_anlass_chosen)
-    val notChosen = stringResource(DesignR.string.v3_not_chosen)
+    val choose = stringResource(R.string.uebungen_anlass_choose)
+    val clear = stringResource(R.string.uebungen_anlass_clear)
     val chips = state.view.chips
     Column(Inset.then(modifier), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-        SectionLabel(text = group, labelModifier = if (title == R.string.uebungen_anlaesse) Modifier.jumpTarget(this@AnlaessePart, ANLAESSE_KEY) else Modifier)
+        SectionLabel(text = stringResource(title), labelModifier = if (title == R.string.uebungen_anlaesse) Modifier.jumpTarget(this@AnlaessePart, ANLAESSE_KEY) else Modifier)
         ToggleChipRow(
             options = chips,
             isOn = { it.situation == state.anlass },
             onToggle = { chip, on -> choose(chip.situation, on) },
             label = { it.label },
-            groupName = group,
+            groupName = null,
             compact = true,
-            stateDescription = { _, on -> if (on) chosen else notChosen },
+            clickLabel = { _, on -> if (on) clear else choose },
         )
     }
 }
 
-/** „Filter“ mit der Zahl (Live-Region [live]), die Chips, „Filter zurücksetzen“ und „Mehr in der Yoga-Lehre ›“. */
+/**
+ * „Filter“ mit der Zahl (Live-Region), die Chips, „Filter zurücksetzen“ und „Mehr in der Yoga-Lehre ›“. „Filter“
+ * ist das Ziel des Fokus, nachdem „Filter zurücksetzen“ verschwunden ist.
+ */
 @Composable
-private fun FilterPart(state: UebungenUiState, actions: UebungenActions, live: LiveStatus) {
+private fun FilterPart(scope: Scope) {
+    val state = scope.state
     val view = state.view
-    val count = if (view.empty) stringResource(R.string.uebungen_count_none) else pluralStringResource(R.plurals.uebungen_count, view.count, view.count)
-    val group = stringResource(R.string.uebungen_filter)
+    val count = if (view.empty) stringResource(R.string.uebungen_count_none) else filterCount(view.count, view.ownCount)
     val labels = ExerciseFilter.entries.associateWith { filterLabel(it) }
     Column(
         Inset.padding(top = AtemDimens.SectionGap, bottom = AtemDimens.GapSmall),
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {
-        SectionLabel(text = group, status = count, statusModifier = Modifier.liveStatus(live))
+        SectionLabel(
+            text = stringResource(R.string.uebungen_filter),
+            status = count,
+            statusModifier = Modifier.liveStatus(scope.live, LiveKind.LIST),
+            labelModifier = Modifier.jumpTarget(scope, FILTER_KEY),
+        )
         ToggleChipRow(
             options = ExerciseFilter.entries,
             isOn = { it in state.filters },
-            onToggle = actions.onFilter,
+            onToggle = scope.actions.onFilter,
             label = { labels.getValue(it) },
-            groupName = group,
+            groupName = null,
             compact = true,
         )
-        if (state.filters.isNotEmpty() && !view.empty) TextLink(stringResource(R.string.uebungen_reset), onClick = actions.onResetFilters)
-        TextLink(stringResource(R.string.uebungen_yoga_link), onClick = actions.onYoga)
+        if (state.filters.isNotEmpty() && !view.empty) TextLink(stringResource(R.string.uebungen_reset), onClick = scope.resetFilters)
+        TextLink(stringResource(R.string.uebungen_yoga_link), onClick = scope.actions.onYoga)
     }
 }
 
@@ -694,7 +774,7 @@ private fun OrderPart(order: UebungenOrder, onOrder: (UebungenOrder) -> Unit) {
             selected = order,
             onSelect = onOrder,
             label = { labels.getValue(it) },
-            groupName = group,
+            groupName = null,
             selection = ListChoiceSelection,
             compact = true,
         )
@@ -826,18 +906,22 @@ private fun NoHitsPart(live: LiveStatus) {
             stringResource(R.string.uebungen_search_none),
             style = MaterialTheme.typography.titleLarge,
             color = AtemColors.Text,
-            modifier = Modifier.liveStatus(live).semantics { heading() },
+            modifier = Modifier.liveStatus(live, LiveKind.NO_HITS, heading = true),
         )
         Text(stringResource(R.string.uebungen_search_none_hint), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
     }
 }
 
-/** Fuß (Tafel `.au-fuss`): „◉ hinter dem Namen: Tut mir gut – deine Markierung, keine Bewertung“. */
+/**
+ * Fuß (Tafel `.au-fuss`): „◉ hinter dem Namen: Tut mir gut – deine Markierung, keine Bewertung“. Das Zeichen ist
+ * stumm, also sagt TalkBack einen eigenen Satz, der es nennt.
+ */
 @Composable
 private fun Legend() {
+    val spoken = stringResource(R.string.uebungen_legend_spoken)
     Band(Content.padding(top = AtemDimens.SectionGap)) {
         Row(
-            Modifier.semantics(mergeDescendants = true) {},
+            Modifier.clearAndSetSemantics { contentDescription = spoken }, // Abweichung A11Y-02: der Satz nennt das stumme Zeichen ◉
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
         ) {
@@ -845,4 +929,10 @@ private fun Legend() {
             Text(stringResource(R.string.uebungen_legend), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         }
     }
+}
+
+/** Ein Link am Anfang der Zeile (Tafeln `.au-mehr .rn-link`, `.an-mehr`: `flex-start`), wie die Links unter „Filter“. */
+@Composable
+private fun StartLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier) { TextLink(text, onClick = onClick) }
 }

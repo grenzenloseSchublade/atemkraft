@@ -2,6 +2,7 @@ package app.atemkraft.ui.uebungen
 
 import androidx.compose.runtime.Immutable
 import app.atemkraft.data.Areas
+import app.atemkraft.data.Habits
 import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.JvmUnicodeNormalizer
 import app.atemkraft.data.Situations
@@ -17,10 +18,10 @@ import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Situation
 import app.atemkraft.domain.SituationRecommendation
 import app.atemkraft.domain.SituationSearch
-import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.breathShapeOf
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
+import app.atemkraft.domain.listRhythm
 import app.atemkraft.domain.moreFamilyFor
 import app.atemkraft.playback.engine.SessionPlanFactory
 import java.text.Normalizer
@@ -30,8 +31,8 @@ enum class UebungenOrder { FAMILY, SHAPE, AZ }
 
 /**
  * Eine Zeile der Liste (Tafel `.au-ueb`): die Übung, wie ein Tipp auf ▶ sie startet – [seconds],
- * [openEnded] und [rhythm] sind mit der gespeicherten Anpassung gerechnet. [startable] false bei
- * Gewohnheiten (keine Sitzung, kein ▶, keine Kurve); [own] bei eigenen Mustern.
+ * [openEnded] und [rhythm] (eine ganze Runde, [listRhythm]) sind mit der gespeicherten Anpassung gerechnet.
+ * [startable] false bei Gewohnheiten (keine Sitzung, kein ▶, keine Kurve); [own] bei eigenen Mustern.
  */
 @Immutable
 data class UebungItem(
@@ -81,12 +82,14 @@ data class UebungenGroup(
 
 /**
  * Was „Alle Übungen“ zeigt (RN-13, RN-14 #bis3/#filter/#az/#reg-form, RN-42 #filter-leer): [count] eingebaute
- * Übungen mit Sitzung, die alle Filter treffen (ohne Filter 17); [groups] in Reihenfolge; [filtering]: mindestens
- * ein Filter gilt – dann eine Trefferliste ohne Ordnen und ohne „Muster des Tages“; [empty]: nichts passt.
+ * Übungen mit Sitzung, die alle Filter treffen (ohne Filter 17), [ownCount] die eigenen Muster darunter (nur mit
+ * Filtern; sonst zählt ihre Gruppe selbst); [groups] in Reihenfolge; [filtering]: mindestens ein Filter gilt –
+ * dann eine Trefferliste ohne Ordnen und ohne „Muster des Tages“; [empty]: nichts passt.
  */
 @Immutable
 data class UebungenView(
     val count: Int = 0,
+    val ownCount: Int = 0,
     val groups: List<UebungenGroup> = emptyList(),
     val filtering: Boolean = false,
     val yogaOrder: Boolean = false,
@@ -149,8 +152,8 @@ data class FamilyHit(
 data class AnlassHit(val situation: Situation, val label: String, val exercises: Int, val habits: Int)
 
 /**
- * Ergebnis der Suche (RN-14), Reihenfolge der Tafel: Übungen nach Name ([names]; bei „Yoga“/„Pranayama“
- * [yoga] die Übungen aus dem Yoga in der Reihenfolge der Lehre, dann weitere Namens-Treffer), eigene
+ * Ergebnis der Suche (RN-14), Reihenfolge der Tafel: Übungen und Gewohnheiten nach Name ([names]; bei
+ * „Yoga“/„Pranayama“ [yoga] die Übungen aus dem Yoga in der Reihenfolge der Lehre, dann weitere Namens-Treffer), eigene
  * Muster ([own], AB-05), getroffene Familien ([families]) und Anlässe ([anlaesse]). [digits]: Die Eingabe
  * hat Ziffern ab drei – darunter steht, dass „478“ und „4-7-8“ dasselbe finden. Leer ([empty]): „Nichts
  * gefunden“ – Beschwerden und Diagnosen treffen nie (die Regeln liegen allein in [SituationSearch]).
@@ -174,7 +177,8 @@ data class SucheView(
  * [yogaIds] sind die Übungen aus dem Yoga in der Reihenfolge der Lehre (`Pranayama.exerciseIds`).
  * [anlass] ist der gewählte Anlass, [query] die Eingabe der Suche (nur im Speicher, SEC-PRIV-06); höchstens
  * eins von beiden gilt (ein Anlass leert die Eingabe, eine Eingabe hebt den Anlass auf). [situations] und
- * [areas] sind die Anlässe und Familien mit ihren Suchwörtern aus `:core:content`.
+ * [areas] sind die Anlässe und Familien mit ihren Suchwörtern aus `:core:content`; [habitOrder] ist die
+ * Reihenfolge der Gewohnheiten ([Habits.order], fehlende Ids am Ende).
  */
 data class UebungenInput(
     val guidedByFamily: List<Pair<BreathingFamily, List<Exercise>>>,
@@ -189,6 +193,7 @@ data class UebungenInput(
     val query: String = "",
     val situations: List<SituationRecommendation> = Situations.all,
     val areas: List<BreathingArea> = Areas.all,
+    val habitOrder: List<String> = Habits.order,
 )
 
 /**
@@ -204,7 +209,9 @@ data class UebungenInput(
  * Mit Filtern (UND): eine Trefferliste in Familien-Reihenfolge, mit „Aus dem Yoga“ in der Reihenfolge der
  * Lehre; passende eigene Muster darunter; Gewohnheiten nie (sie haben keine Dauer und keinen Takt).
  */
-fun uebungenView(input: UebungenInput): UebungenView {
+fun uebungenView(raw: UebungenInput): UebungenView {
+    val rank = raw.habitOrder.withIndex().associate { (i, id) -> id to i }
+    val input = raw.copy(habits = raw.habits.sortedBy { rank[it.id] ?: Int.MAX_VALUE })
     val chips = input.situations.map { AnlassChip(it.situation, it.shortLabel) }
     val rec = input.anlass?.let { a -> input.situations.firstOrNull { it.situation == a } }
     if (rec != null) return UebungenView(chips = chips, anlass = anlassView(rec, input))
@@ -228,7 +235,7 @@ private fun listView(input: UebungenInput): UebungenView {
             UebungenGroup(GroupTitle.Hits, hits.map { item(it, own = false) }, warningOf(hits, above = false)).takeIf { hits.isNotEmpty() },
             UebungenGroup(GroupTitle.Own, ownHits.map { item(it, own = true) }, warningOf(ownHits, above = false)).takeIf { ownHits.isNotEmpty() },
         )
-        return UebungenView(count = hits.size, groups = groups, filtering = true, yogaOrder = yoga, empty = groups.isEmpty())
+        return UebungenView(count = hits.size, ownCount = ownHits.size, groups = groups, filtering = true, yogaOrder = yoga, empty = groups.isEmpty())
     }
 
     val ownItems = input.own.map { item(it, own = true) }
@@ -280,7 +287,7 @@ private fun itemOf(exercise: Exercise, shown: Exercise, own: Boolean, marked: Se
     intense = exercise.caution,
     own = own,
     marked = exercise.id in marked,
-    rhythm = shown.breathRhythm(),
+    rhythm = shown.listRhythm(),
     startable = true,
 )
 
@@ -310,10 +317,10 @@ private fun anlassView(rec: SituationRecommendation, input: UebungenInput): Anla
 }
 
 /**
- * Die Suche (RN-14) über [SituationSearch] – keine eigene Regel: eingebaute Übungen mit Sitzung und eigene
- * Muster als Namen (Gewohnheiten bleiben bei ihrem Anlass, wie 2.11), Anlässe und Familien mit ihren
- * Suchwörtern; eigene Muster getrennt über [ExerciseIds.savedIdOf]. `null`, solange die Eingabe kein Suchwort
- * hat (dann gilt die ganze Liste).
+ * Die Suche (RN-14) über [SituationSearch] – keine eigene Regel: eingebaute Übungen, Gewohnheiten (sie stehen auf
+ * dieser Seite als Zeilen, also findet sie ihr Name; „Yoga“ zeigt nur Übungen mit Sitzung) und eigene Muster als
+ * Namen, Anlässe und Familien mit ihren Suchwörtern; eigene Muster getrennt über [ExerciseIds.savedIdOf].
+ * `null`, solange die Eingabe kein Suchwort hat (dann gilt die ganze Liste).
  */
 private fun sucheView(input: UebungenInput): SucheView? {
     if (input.query.isBlank()) return null
@@ -322,12 +329,16 @@ private fun sucheView(input: UebungenInput): SucheView? {
         query = input.query,
         situations = input.situations,
         areas = input.areas,
-        exercises = guided + input.own,
-        yogaIds = input.yogaIds,
+        exercises = guided + input.habits + input.own,
+        yogaIds = input.yogaIds.filterTo(LinkedHashSet()) { id -> guided.any { it.id == id } },
         unicode = JvmUnicodeNormalizer,
     ) ?: return null
     val adjusted = adjustedOf(input)
-    fun item(exercise: Exercise) = itemOf(exercise, adjusted.getValue(exercise.id), own = ExerciseIds.savedIdOf(exercise.id) != null, input.marked)
+    fun item(exercise: Exercise) = if (!exercise.guided) {
+        habitItem(exercise, input.marked)
+    } else {
+        itemOf(exercise, adjusted.getValue(exercise.id), own = ExerciseIds.savedIdOf(exercise.id) != null, input.marked)
+    }
     val (own, builtIn) = results.exercises.partition { ExerciseIds.savedIdOf(it.id) != null }
     // „Yoga“: die Übungen aus dem Yoga in der Reihenfolge der Lehre, dann, was ein weiteres Wort beim Namen trifft.
     val names = if (results.yoga) {

@@ -34,6 +34,7 @@ import app.atemkraft.playback.engine.SessionPlanFactory
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.breathFormStyleOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -251,6 +252,9 @@ class RaumViewModel(
         startChecked(option, before)
     }
 
+    /** Ein Beginnen aus [startExercise], das noch die gespeicherte Anpassung liest. */
+    private var startingExercise: Job? = null
+
     /**
      * ▶ an einer Übung außerhalb des Raums („Alle Übungen“, RN-13; eingebaut oder eigenes Muster, `muster-7`):
      * mit ihrer gespeicherten Anpassung wie jedes Beginnen im Raum – intensiv erst die Sicherheitsfrage, läuft
@@ -259,7 +263,9 @@ class RaumViewModel(
      */
     fun startExercise(exerciseId: String) {
         val exercise = exercises.byId(exerciseId)?.takeIf { it.guided } ?: return
-        viewModelScope.launch {
+        // Ein zweiter Tipp, solange die Anpassung noch gelesen wird, beginnt nichts doppelt und fragt nicht nach.
+        if (startingExercise?.isActive == true) return
+        startingExercise = viewModelScope.launch {
             val overrides = settings.exerciseIntervals(exercise.id).first()
             start(breathOption(exercise, overrides, silenceAfter.value, stillness.value))
         }

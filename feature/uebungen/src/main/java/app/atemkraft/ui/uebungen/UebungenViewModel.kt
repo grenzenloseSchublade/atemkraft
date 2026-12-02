@@ -27,7 +27,8 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * Zustand von „Alle Übungen“ (RN-13): die Liste ([view]), die gewählten [filters] und die [order], dazu die
  * Zeile „Muster des Tages“ ([dailyActivating]: „Heute sanft aktivierend“ statt „Heute ruhig“). [loaded]: Die
- * gespeicherten Anpassungen und Markierungen sind gelesen (vorher steht die Liste mit Standardwerten).
+ * gespeicherten Anpassungen, Markierungen und eigenen Muster sind gelesen; vorher steht die Liste mit
+ * Standardwerten (alle eingebauten Übungen, Anlässe und Zahl wie geladen, ohne eigene Muster und Zeichen).
  * [anlass]: der gewählte Anlass (RN-46); ob die Seite einen Anlass, die Suche oder die Liste zeigt, sagt [view].
  */
 @Immutable
@@ -58,7 +59,7 @@ data class UebungenUiState(
 class UebungenViewModel(
     settings: SettingsRepository,
     patterns: SavedPatternsRepository,
-    exercises: ExerciseRepository,
+    private val exercises: ExerciseRepository,
     private val saved: SavedStateHandle? = null,
 ) : ViewModel() {
 
@@ -75,6 +76,30 @@ class UebungenViewModel(
         if (ids.isEmpty()) flowOf(emptyMap()) else combine(ids.map { id -> settings.exerciseIntervals(id).map { id to it } }) { it.toMap() }
     }
 
+    /** Die Liste mit Standardwerten für den ersten Frame: keine leere Seite und keine Zahl, die gleich wechselt. */
+    private fun view(
+        list: List<Exercise>,
+        map: Map<String, IntervalOverrides?>,
+        marked: Set<String>,
+        active: Set<ExerciseFilter>,
+        sort: UebungenOrder,
+        chosen: Situation?,
+        text: String,
+    ) = uebungenView(
+        UebungenInput(
+            guidedByFamily = exercises.guidedByFamily,
+            habits = exercises.programs,
+            own = list,
+            overrides = map,
+            marked = marked,
+            filters = active,
+            order = sort,
+            yogaIds = Pranayama.exerciseIds,
+            anlass = chosen,
+            query = text,
+        ),
+    )
+
     val state: StateFlow<UebungenUiState> = combine(
         combine(own, overrides, settings.markedExercises) { list, map, marked -> Triple(list, map, marked) },
         combine(filters, order) { active, sort -> active to sort },
@@ -82,22 +107,17 @@ class UebungenViewModel(
         query,
         exercises.daily,
     ) { (list, map, marked), (active, sort), chosen, text, daily ->
-        val view = uebungenView(
-            UebungenInput(
-                guidedByFamily = exercises.guidedByFamily,
-                habits = exercises.programs,
-                own = list,
-                overrides = map,
-                marked = marked,
-                filters = active,
-                order = sort,
-                yogaIds = Pranayama.exerciseIds,
-                anlass = chosen,
-                query = text,
-            ),
-        )
-        UebungenUiState(view = view, filters = active, order = sort, dailyActivating = daily.activating, loaded = true, anlass = chosen)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, UebungenUiState(filters = filters.value, order = order.value, anlass = anlass.value))
+        UebungenUiState(view = view(list, map, marked, active, sort, chosen, text), filters = active, order = sort, dailyActivating = daily.activating, loaded = true, anlass = chosen)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        UebungenUiState(
+            view = view(emptyList(), emptyMap(), emptySet(), filters.value, order.value, anlass.value, ""),
+            filters = filters.value,
+            order = order.value,
+            anlass = anlass.value,
+        ),
+    )
 
     /** Einen Filter an- oder abschalten (UND mit den übrigen). */
     fun setFilter(filter: ExerciseFilter, on: Boolean) = keepFilters(if (on) filters.value + filter else filters.value - filter)

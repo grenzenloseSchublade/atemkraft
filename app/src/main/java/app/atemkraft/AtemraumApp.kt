@@ -14,8 +14,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +64,7 @@ import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.raum.MehrSheet
+import app.atemkraft.ui.raum.PlaceholderBack
 import app.atemkraft.ui.raum.PlaceholderScreen
 import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.raum.RaumActions
@@ -85,12 +88,13 @@ object RaumRoute
 
 /**
  * Ehrlicher Platzhalter einer Seite, die eine spätere Scheibe baut: [target] ist der Name eines
- * [PlaceholderTarget] (als Text, damit kein Enum-Serializer in die Routen muss). [fromMore]: aus der
- * Schicht „Mehr“ geöffnet – Zurück führt dann zu offenem Mehr (NF6). [exerciseId] bei der Tafel, [title]
- * ihr Name (auch eines eigenen Musters, das die eingebauten Übungen nicht kennen).
+ * [PlaceholderTarget] (als Text, damit kein Enum-Serializer in die Routen muss). [back]: Name eines
+ * [PlaceholderBack], woher die Seite kam und wie Zurück heißt – aus „Mehr“ führt es zu offenem Mehr (NF6), aus
+ * „Alle Übungen“ dorthin; unbekannt gilt der Raum (CODE-05). [exerciseId] bei der Tafel, [title] ihr Name (auch
+ * eines eigenen Musters, das die eingebauten Übungen nicht kennen).
  */
 @Serializable
-data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, val fromMore: Boolean = false, val title: String? = null)
+data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, val back: String = PlaceholderBack.ROOM.name, val title: String? = null)
 
 /**
  * „Alle Übungen“ (RN-13, Ebene 1): aus „Mehr“ ([fromMore], Zurück öffnet Mehr wieder, NF6) und aus dem Fuß von
@@ -233,7 +237,7 @@ internal fun AtemraumApp(
             when (target) {
                 PlaceholderTarget.SETTINGS -> navController.navigate(EinstellungenRoute(fromMore))
                 PlaceholderTarget.ALL_EXERCISES -> navController.navigate(UebungenRoute(fromMore))
-                else -> navController.navigate(PlatzhalterRoute(target.name, exerciseId, fromMore))
+                else -> navController.navigate(PlatzhalterRoute(target.name, exerciseId, back = (if (fromMore) PlaceholderBack.MORE else PlaceholderBack.ROOM).name))
             }
         }
     }
@@ -357,12 +361,13 @@ internal fun AtemraumApp(
                 }
                 composable<LehreUebergangRoute> { entry ->
                     LehreUebergang(
+                        miniBar = miniBar,
                         onBack = dropUnlessResumed { navController.popBackStack() },
                         // Eine Übung aus der Lehre ersetzt die Lehre im Stapel: Tiefe ≤ 2, Zurück führt zu „Alle Übungen“.
                         onOpenExercise = { id ->
                             if (entry.resumed()) {
                                 val name = BuiltInExercises.all.firstOrNull { it.id == id }?.name
-                                navController.navigate(PlatzhalterRoute(PlaceholderTarget.PLATE.name, id, title = name)) {
+                                navController.navigate(PlatzhalterRoute(PlaceholderTarget.PLATE.name, id, back = PlaceholderBack.LIST.name, title = name)) {
                                     popUpTo<LehreUebergangRoute> { inclusive = true }
                                 }
                             }
@@ -380,7 +385,7 @@ internal fun AtemraumApp(
                     PlaceholderScreen(
                         target = target,
                         exerciseName = route.title ?: route.exerciseId?.let { id -> BuiltInExercises.all.firstOrNull { it.id == id }?.name },
-                        fromMore = route.fromMore,
+                        back = PlaceholderBack.entries.firstOrNull { it.name == route.back } ?: PlaceholderBack.ROOM,
                         onBack = { navController.popBackStack() },
                         miniBar = miniBar,
                     )
@@ -463,16 +468,18 @@ private fun uebungenActions(
     fun go(route: Any) {
         if (entry.resumed()) nav.navigate(route)
     }
+    // Platzhalter aus dieser Seite: Zurück führt hierher und heißt „Zurück zu Alle Übungen“.
+    val fromList = PlaceholderBack.LIST.name
     return UebungenActions(
         onBack = { if (entry.resumed()) nav.popBackStack() },
         onFilter = vm::setFilter,
         onResetFilters = vm::resetFilters,
         onOrder = vm::setOrder,
-        onOpen = { id, name -> go(PlatzhalterRoute(PlaceholderTarget.PLATE.name, id, title = name)) },
+        onOpen = { id, name -> go(PlatzhalterRoute(PlaceholderTarget.PLATE.name, id, back = fromList, title = name)) },
         onStart = raum::startExercise,
-        onDaily = { go(PlatzhalterRoute(PlaceholderTarget.DAILY.name)) },
+        onDaily = { go(PlatzhalterRoute(PlaceholderTarget.DAILY.name, back = fromList)) },
         onYoga = { go(LehreUebergangRoute) },
-        onMine = { go(PlatzhalterRoute(PlaceholderTarget.MINE.name)) },
+        onMine = { go(PlatzhalterRoute(PlaceholderTarget.MINE.name, back = fromList)) },
         onAnlass = vm::setAnlass,
         onQuery = vm::setQuery,
         onShowFamilies = vm::showFamilies,
@@ -484,14 +491,18 @@ private fun NavBackStackEntry.resumed(): Boolean = lifecycle.currentState.isAtLe
 
 /**
  * Yoga-Lehre als Übergang bis zur Scheibe Wissen (RN-38 kommt dort): die Seite von 2.11 in ihrem alten Look, damit
- * „Mehr in der Yoga-Lehre ›“ und das Wort „Yoga“ nicht ins Leere führen (wie die Stimmen in Scheibe 2).
+ * „Mehr in der Yoga-Lehre ›“ und das Wort „Yoga“ nicht ins Leere führen (wie die Stimmen in Scheibe 2). Darunter die
+ * Mini-Leiste der neuen Oberfläche ([miniBar]): Eine minimierte Übung bleibt auch hier erreichbar (navigation.md).
  */
 @Composable
-private fun LehreUebergang(onBack: () -> Unit, onOpenExercise: (String) -> Unit) {
-    AtemkraftTheme {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            YogaLehreScreen(onBack = onBack, onOpenExercise = onOpenExercise)
+private fun LehreUebergang(miniBar: @Composable () -> Unit, onBack: () -> Unit, onOpenExercise: (String) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        AtemkraftTheme {
+            Surface(modifier = Modifier.weight(1f).fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
+                YogaLehreScreen(onBack = onBack, onOpenExercise = onOpenExercise)
+            }
         }
+        miniBar()
     }
 }
 

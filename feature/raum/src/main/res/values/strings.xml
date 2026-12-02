@@ -76,6 +76,7 @@
     <string name="raum_placeholder_plate">Die Tafel zu %1$s kommt mit einer späteren Vorschau: Mechanik, Studienlage und Lehre getrennt.</string>
     <string name="raum_back_more">Zurück zu Mehr</string>
     <string name="raum_back_room">Zurück in den Raum</string>
+    <string name="raum_back_all">Zurück zu Alle Übungen</string>
     <string name="raum_plate_title">Tafel</string>
     <string name="raum_daily_title">Muster des Tages</string>
     <string name="raum_placeholder_daily">Das Muster des Tages kommt mit einer späteren Vorschau. Bis dahin findest du es im Tab „Atmen“ der Atemkraft-App, die du kennst.</string>

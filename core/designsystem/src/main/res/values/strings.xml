@@ -85,6 +85,11 @@
     <string name="v3_own_pattern">eigenes Muster</string>
     <string name="v3_caution_healthy">nur gesund &amp; ausgeruht</string>
     <string name="v3_caution_healthy_spoken">nur gesund und ausgeruht</string>
+    <!-- Sekunden im Satz einer Zeile für TalkBack ausgeschrieben („Einatmen 4 s“ → „Einatmen 4 Sekunden“, A11Y-06). -->
+    <plurals name="v3_seconds_spoken">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
     <!-- Wort-Chips zum Umschalten (Anlässe, Filter). -->
     <string name="v3_chosen">gewählt</string>
     <string name="v3_not_chosen">nicht gewählt</string>

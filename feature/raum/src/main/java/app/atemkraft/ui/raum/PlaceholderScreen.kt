@@ -18,16 +18,20 @@ import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
+/** Wohin Zurück aus einem Platzhalter führt – und wie der Knopf heißt: Raum, offenes „Mehr“ (NF6) oder „Alle Übungen“. */
+enum class PlaceholderBack { ROOM, MORE, LIST }
+
 /**
  * Ehrlicher Platzhalter einer Seite, die erst in einer späteren Scheibe kommt (Meins, Wissen, Über,
  * Tafel, Muster des Tages): Kopf mit Zurück und ein Satz, was hier kommt. [exerciseName] ist bei der Tafel
- * der Name der Übung, auch eines eigenen Musters. Zurück führt dorthin, woher man kam (aus „Mehr“ zu offenem Mehr, NF6).
+ * der Name der Übung, auch eines eigenen Musters. Zurück führt dorthin, woher man kam ([back]: aus „Mehr“ zu
+ * offenem Mehr, NF6; aus „Alle Übungen“ dorthin), und der Knopf sagt es.
  */
 @Composable
 fun PlaceholderScreen(
     target: PlaceholderTarget,
     exerciseName: String?,
-    fromMore: Boolean,
+    back: PlaceholderBack,
     onBack: () -> Unit,
     miniBar: @Composable () -> Unit,
 ) {
@@ -49,7 +53,13 @@ fun PlaceholderScreen(
         PageHeader(
             title = title,
             onBack = onBack,
-            backDescription = stringResource(if (fromMore) R.string.raum_back_more else R.string.raum_back_room),
+            backDescription = stringResource(
+                when (back) {
+                    PlaceholderBack.ROOM -> R.string.raum_back_room
+                    PlaceholderBack.MORE -> R.string.raum_back_more
+                    PlaceholderBack.LIST -> R.string.raum_back_all
+                },
+            ),
         )
         Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Text(
