@@ -68,3 +68,18 @@ fun cycleAt(anchor: PhaseAnchor, nowMs: Long): Float {
     val inStep = anchor.cycleStepMs * anchor.progressAt(nowMs)
     return ((anchor.cycleStartMs + inStep) / anchor.cycleMs).coerceIn(0f, 1f)
 }
+
+/**
+ * Vorankündigung des Wechsels (G8, Bericht zum Test am S24): 0 bis zur letzten Sekunde der Phase, dann gleichmäßig bis 1 am
+ * Ende – die Figur hellt sich auf, bevor die Bewegung umkehrt. Phasen unter 2 s kündigen sich in ihrer zweiten Hälfte an
+ * (sonst wäre die ganze Phase Ankündigung, etwa das Nachatmen von 1 s). Ohne feste Dauer (offenes Halten, stehend): 0.
+ */
+fun endingAt(anchor: PhaseAnchor, nowMs: Long): Float {
+    if (anchor.durationMs <= 0L) return 0f
+    val window = minOf(ANNOUNCE_MS, anchor.durationMs / 2).coerceAtLeast(1L)
+    val left = anchor.durationMs - anchor.elapsedAt(nowMs)
+    return if (left >= window) 0f else (1f - left.toFloat() / window).coerceIn(0f, 1f)
+}
+
+/** So lange vor dem Ende einer Phase kündigt die Figur den Wechsel an. */
+const val ANNOUNCE_MS = 1_000L

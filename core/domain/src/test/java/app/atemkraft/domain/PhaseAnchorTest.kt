@@ -70,6 +70,21 @@ class PhaseAnchorTest {
         assertTrue("weicher Anfang des Ausatmens", 1f - levelAt(exhale, 100) < 0.01f)
     }
 
+    @Test
+    fun `Vorankuendigung - erst in der letzten Sekunde, kurze Phasen in der zweiten Haelfte, offen nie`() {
+        val exhale = PhaseAnchor(PhaseType.EXHALE, 1f, 0f, durationMs = 7_000, atMs = 0, running = true)
+        assertEquals(0f, endingAt(exhale, 5_900), EPS)
+        assertEquals(0.5f, endingAt(exhale, 6_500), EPS)
+        assertEquals(1f, endingAt(exhale, 7_000), EPS)
+        // Nachatmen 1 s: die zweite halbe Sekunde.
+        val topUp = PhaseAnchor(PhaseType.INHALE_TOP_UP, CircleFractions.PARTIAL_FULL, 1f, durationMs = 1_000, atMs = 0, running = true)
+        assertEquals(0f, endingAt(topUp, 400), EPS)
+        assertEquals(0.5f, endingAt(topUp, 750), EPS)
+        // Offenes Halten und Pause: kein Wechsel in Sicht bzw. die Zeit steht.
+        assertEquals(0f, endingAt(PhaseAnchor(PhaseType.HOLD_EMPTY, 0f, 0f, durationMs = 0, atMs = 0, running = true), 60_000), EPS)
+        assertEquals(0f, endingAt(exhale.copy(running = false, elapsedMs = 1_000), 99_000), EPS)
+    }
+
     private companion object {
         const val EPS = 1e-4f
         const val H = 0.005f

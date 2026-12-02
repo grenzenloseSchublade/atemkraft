@@ -78,6 +78,9 @@ object AtemColors {
 
     /** Mittlerer Kiesel, Rand des Verlaufs. */
     val FigureMantleEdge = Color(0xFF5A3222) // dekorativ: Atemfigur
+
+    /** Halten in der Gestalt „Farbe“ (G8, Prüfstand): der Rand der Figur wie das Gold des Haltens in 2.11. */
+    val FigureHold = Color(0xFFF2CF7A) // dekorativ: Atemfigur
 }
 
 /**
@@ -100,8 +103,17 @@ object AtemAlpha {
     /** Glut-Welle: Schein außen am Rand. */
     val FormHalo = 0.18f
 
-    /** Gestrichelte Linie „ganz voll“. */
-    val FormFullLine = 0.35f
+    /** Gestrichelte Linie „ganz voll“: deckend genug, dass man sieht, woran gehalten wird (G8; bis 2.12 0,35). */
+    val FormFullLine = 0.55f
+
+    /** Nachatmen (G8): so hell leuchtet der Rand am Anfang des zweiten Hubs auf und klingt dann ab. */
+    val FormAccent = 0.8f
+
+    /** Vorankündigung (G8): so hell wird der Rand bis zum Ende der letzten Sekunde einer Phase. */
+    val FormAnnounce = 0.5f
+
+    /** Halten „Glimmen“ (G8): Höchstwert des langsamen Glimmens. */
+    val FormHoldGlow = 0.45f
 
     /** Glut-Welle in der Stille: Füllung halb. */
     val FormStillFill = 0.5f
