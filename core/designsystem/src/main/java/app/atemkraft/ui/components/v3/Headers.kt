@@ -4,6 +4,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,8 +37,8 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
- * Kennung der Laufschrift im Titel eines Kopfs (nur Prüfung, `UEBERDECKT`): Ihr Textknoten ist so lang wie der ganze
- * Text, gezeichnet wird er nur im Rahmen seiner Hülle.
+ * Kennung der Laufschrift im Titel eines Kopfs (nur Prüfung, `UEBERDECKT`, `ABGESCHNITTEN`): Sie sitzt vor der
+ * Laufschrift, ihr Knoten hat also die Breite der Hülle – das Textlayout die des ganzen Texts.
  */
 const val MARQUEE_TITLE_TAG = "laufschrift-titel"
 
@@ -54,6 +56,8 @@ const val MARQUEE_TITLE_TAG = "laufschrift-titel"
  * Mit [onTitleClick] ist der Titel selbst ein Knopf (Editor RN-27 `.ed-name`: Tipp benennt um): direkt hinter dem Namen
  * ein kleiner Stift ✎ in [AtemColors.Text2], der stehen bleibt, während der Name die Restbreite bekommt; mindestens
  * 48 dp hoch, Rolle Schaltfläche, Name [titleClickDescription] („Name: Langes Halten, umbenennen“), weiter Überschrift.
+ * Ab Schrift 1,5 steht dieser Name in einer eigenen Zeile unter dem Kopf und bricht zwischen Wörtern um: Neben Zurück,
+ * „gespeichert“, ▦ und Diskette blieben ihm sonst nur ein paar Buchstaben (LAYOUT-03).
  */
 @Composable
 fun PageHeader(
@@ -69,64 +73,86 @@ fun PageHeader(
 ) {
     val pane = paneTitle
     val reduceMotion = rememberReduceMotion()
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = AtemDimens.HeaderHeight)
-            .padding(horizontal = AtemDimens.GapTiny)
-            .semantics { this.paneTitle = pane },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
-    ) {
-        AtemIconButton(icon = AtemIcons.Back, contentDescription = backDescription, onClick = onBack)
-        val titleModifier = Modifier
-            .weight(1f)
-            .padding(horizontal = AtemDimens.GapSmall)
-            .semantics { heading() }
-        if (!showTitle) {
-            Spacer(Modifier.weight(1f))
-        } else if (onTitleClick != null) {
-            val description = titleClickDescription ?: title
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = AtemDimens.MinTouchTarget)
-                    // Ohne runde Form: Sie schnitte die Laufschrift an (ZUGESCHNITTEN).
-                    .clickable(role = Role.Button, onClick = onTitleClick)
-                    .semantics(mergeDescendants = true) {
-                        heading()
-                        contentDescription = description
-                    }
-                    .padding(horizontal = AtemDimens.GapSmall),
-                contentAlignment = Alignment.CenterStart,
-            ) { TitleWithPencil(title, reduceMotion) }
-        } else if (reduceMotion) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = titleModifier)
-        } else {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = AtemColors.Text,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-                modifier = titleModifier.basicMarquee(iterations = 1).testTag(MARQUEE_TITLE_TAG),
+    // Ab Schrift 1,5 bekäme ein umbenennbarer Name neben Zurück und den Aktionen nur ein paar Buchstaben (LAYOUT-03): Er
+    // steht dann in einer eigenen Zeile unter dem Kopf und bricht zwischen Wörtern um.
+    val titleBelow = showTitle && onTitleClick != null && LocalDensity.current.fontScale >= LEADING_MAX_FONT_SCALE
+    Column(modifier = modifier.fillMaxWidth().semantics { this.paneTitle = pane }) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = AtemDimens.HeaderHeight)
+                .padding(horizontal = AtemDimens.GapTiny),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        ) {
+            AtemIconButton(icon = AtemIcons.Back, contentDescription = backDescription, onClick = onBack)
+            val titleModifier = Modifier
+                .weight(1f)
+                .padding(horizontal = AtemDimens.GapSmall)
+                .semantics { heading() }
+            if (!showTitle || titleBelow) {
+                Spacer(Modifier.weight(1f))
+            } else if (onTitleClick != null) {
+                TitleButton(title, titleClickDescription, reduceMotion, onTitleClick, Modifier.weight(1f))
+            } else if (reduceMotion) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = titleModifier)
+            } else {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = AtemColors.Text,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                    modifier = titleModifier.testTag(MARQUEE_TITLE_TAG).basicMarquee(iterations = 1),
+                )
+            }
+            action?.invoke(this)
+        }
+        if (titleBelow && onTitleClick != null) {
+            TitleButton(
+                title = title,
+                description = titleClickDescription,
+                wrap = true,
+                onClick = onTitleClick,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH - AtemDimens.GapSmall),
             )
         }
-        action?.invoke(this)
     }
 }
 
 /**
- * Name mit Stift dahinter ([PageHeader] mit `onTitleClick`): Der Stift steht immer, der Name bekommt höchstens die
- * Restbreite (eigenes Layout statt `weight(fill = false)`, LAYOUT-03) und läuft als Laufschrift; bei „Bewegung
- * reduzieren“ bricht er zwischen Wörtern um. Der Stift steht mittig auf der ersten Zeile.
+ * Der Name als Knopf zum Umbenennen ([PageHeader] mit `onTitleClick`): mindestens 48 dp hoch, Rolle Schaltfläche, Name
+ * [description] (sonst [title]), weiter Überschrift; darin [TitleWithPencil]. Mit [wrap] bricht der Name zwischen
+ * Wörtern um (Laufschrift sonst).
  */
 @Composable
-private fun TitleWithPencil(title: String, reduceMotion: Boolean) {
+private fun TitleButton(title: String, description: String?, wrap: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val name = description ?: title
+    Box(
+        modifier = modifier
+            .heightIn(min = AtemDimens.MinTouchTarget)
+            // Ohne runde Form: Sie schnitte die Laufschrift an (ZUGESCHNITTEN).
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                heading()
+                contentDescription = name
+            }
+            .padding(horizontal = AtemDimens.GapSmall),
+        contentAlignment = Alignment.CenterStart,
+    ) { TitleWithPencil(title, wrap) }
+}
+
+/**
+ * Name mit Stift dahinter ([PageHeader] mit `onTitleClick`): Der Stift steht immer, der Name bekommt höchstens die
+ * Restbreite (eigenes Layout statt `weight(fill = false)`, LAYOUT-03) und läuft als Laufschrift; mit [wrap] („Bewegung
+ * reduzieren“, eigene Zeile ab Schrift 1,5) bricht er zwischen Wörtern um. Der Stift steht mittig auf der ersten Zeile.
+ */
+@Composable
+private fun TitleWithPencil(title: String, wrap: Boolean) {
     Layout(
         content = {
-            if (reduceMotion) {
+            if (wrap) {
                 Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text)
             } else {
                 Text(
@@ -136,7 +162,7 @@ private fun TitleWithPencil(title: String, reduceMotion: Boolean) {
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip,
-                    modifier = Modifier.basicMarquee(iterations = 1).testTag(MARQUEE_TITLE_TAG),
+                    modifier = Modifier.testTag(MARQUEE_TITLE_TAG).basicMarquee(iterations = 1),
                 )
             }
             Icon(AtemIcons.Edit, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: der Titel sagt „umbenennen“
@@ -147,7 +173,7 @@ private fun TitleWithPencil(title: String, reduceMotion: Boolean) {
         val gap = AtemDimens.GapTiny.roundToPx()
         val text = measurables[0].measure(loose.copy(maxWidth = (constraints.maxWidth - pencil.width - gap).coerceAtLeast(0)))
         val height = maxOf(text.height, pencil.height)
-        val firstLine = if (reduceMotion) minOf(text.height, pencil.height * 2) else text.height
+        val firstLine = if (wrap) minOf(text.height, pencil.height * 2) else text.height
         layout(minOf(constraints.maxWidth, text.width + gap + pencil.width), height) {
             text.placeRelative(0, (height - text.height) / 2)
             pencil.placeRelative(text.width + gap, ((firstLine - pencil.height) / 2).coerceAtLeast(0))

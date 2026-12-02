@@ -53,6 +53,7 @@ import androidx.navigation.toRoute
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.Exercise
+import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Situation
 import app.atemkraft.ui.ablauf.AblaufActions
 import app.atemkraft.ui.ablauf.AblaufOverlay
@@ -223,7 +224,11 @@ internal fun AtemraumApp(
                 if (ended) {
                     moreOnReturn = false
                     // Ein ungespeicherter Entwurf im Editor darunter geht nicht still verloren (F-01): Er wartet auf die Nachfrage.
-                    navController.entryOf<EditorRoute>()?.let { editor -> editorDrafts.unsaved(editor.id)?.let(editorDrafts::keep) }
+                    // Der Editor selbst geht – abgemeldet, sonst käme der Entwurf nach „Verwerfen“ beim Ende der Activity wieder.
+                    navController.entryOf<EditorRoute>()?.let { editor ->
+                        editorDrafts.unsaved(editor.id)?.let(editorDrafts::keep)
+                        editorDrafts.release(editor.id)
+                    }
                     navController.popBackStack(RaumRoute, inclusive = false)
                 }
             },
@@ -238,17 +243,38 @@ internal fun AtemraumApp(
             onReclaimSound = ablaufViewModel::reclaimSound,
             onSkipAfterglow = ablaufViewModel::skipAfterglow,
             // „Anpassen“ (RN-5b, RN-21 #ende): Ende schließen, der Eintrag bleibt; nach einer eingerichteten Stille dann
-            // Stille einrichten mit der letzten Wahl, nach einer Übung ihre Tafel mit offenem Blatt „Anpassen“ (KL-7).
+            // Stille einrichten mit der letzten Wahl, nach einer Übung ihre Tafel mit offenem Blatt „Anpassen“ (KL-7). Ein
+            // Probelauf aus dem Editor (Entwurf) hat keine Tafel: Das Ende zeigt dafür kein „Anpassen“.
             onAdjust = {
                 val ended = ablaufViewModel.state.value
                 ablaufViewModel.closeEnd()
                 val id = ended.exerciseId
-                if (ended.ownStillness || id == null) {
-                    openStille()
-                } else {
-                    moreOnReturn = false
-                    val back = if (navController.currentBackStackEntry?.destination?.hasRoute<UebungenRoute>() == true) TafelBack.LIST else TafelBack.ROOM
-                    navController.openTafel(id, back.name, ended.name, adjust = true)
+                val current = navController.currentBackStackEntry
+                when {
+                    ended.ownStillness || id == null -> openStille()
+
+                    id == ExerciseIds.DRAFT -> Unit
+
+                    // Im Editor begonnen: Die Tafel tritt an seine Stelle (er schreibt beim Gehen), Zurück führt dorthin,
+                    // woher er kam – nicht über eine Tafel, die „Zurück in den Raum“ sagt und doch in den Editor führt.
+                    current?.destination?.hasRoute<EditorRoute>() == true -> {
+                        moreOnReturn = false
+                        editorDrafts.unsaved(current.id)?.let(editorDrafts::keep)
+                        editorDrafts.release(current.id)
+                        navController.replaceEditorByTafel(id, ended.name, editorBackOf(current.toRoute<EditorRoute>().back), adjust = true)
+                    }
+
+                    else -> {
+                        moreOnReturn = false
+                        val back = if (current?.destination?.hasRoute<UebungenRoute>() == true) TafelBack.LIST else TafelBack.ROOM
+                        // Liegt ein Editor mit ungespeichertem Entwurf im Stapel, kommt die Tafel obenauf: `openTafel` räumte
+                        // sonst eine Tafel samt allem darüber ab, womöglich den Editor – der Entwurf ginge still verloren (F-01).
+                        if (navController.entryOf<EditorRoute>()?.let { editorDrafts.unsaved(it.id) } != null) {
+                            navController.navigate(TafelRoute(id, back.name, ended.name, adjust = true))
+                        } else {
+                            navController.openTafel(id, back.name, ended.name, adjust = true)
+                        }
+                    }
                 }
             },
         )
@@ -438,6 +464,10 @@ internal fun AtemraumApp(
                     val route = entry.toRoute<MeinsRoute>()
                     val meins: MeinsViewModel = viewModel(factory = meinsFactory)
                     val meinsState by meins.state.collectAsStateWithLifecycle()
+                    LifecycleResumeEffect(meins) {
+                        meins.refreshDay()
+                        onPauseOrDispose { }
+                    }
                     MeinsScreen(
                         state = meinsState,
                         actions = remember(meins, entry) { meinsActions(meins, navController, entry, openStilleFrom, onDaily = { dailyFrom = DAILY_FROM_MINE }) },
@@ -449,6 +479,10 @@ internal fun AtemraumApp(
                     val route = entry.toRoute<LogbuchRoute>()
                     val logbuch: LogbuchViewModel = viewModel(factory = logbuchFactory)
                     val logbuchState by logbuch.state.collectAsStateWithLifecycle()
+                    LifecycleResumeEffect(logbuch) {
+                        logbuch.refreshDay()
+                        onPauseOrDispose { }
+                    }
                     LogbuchScreen(
                         state = logbuchState,
                         actions = remember(logbuch, entry) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,9 +48,12 @@ import app.atemkraft.playback.PreviewSoundOutput
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.CautionButton
+import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.SecondaryButton
+import app.atemkraft.ui.components.v3.focusMoveTarget
+import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -174,7 +178,9 @@ fun EditorScreen(
     }
     val reduceMotion = rememberReduceMotion()
     val previewTime: (() -> Float)? = if (preview.playing && !reduceMotion) ({ preview.time }) else null
-    val curve = CurveInputs(preview, sound, previewTime)
+    // A11Y-07: Diskette (nach dem ersten Speichern) und „Rückgängig“ gehen mit dem Tipp; der Fokus geht an ▦ im Kopf.
+    val focus = rememberFocusMove()
+    val curve = CurveInputs(preview, sound, previewTime, focus)
     val backDescription = if (unsaved) stringResource(R.string.editor_back_ask) else backDescriptionOf(back, plateName)
     val title = when (state) {
         is EditorUiState.Ready -> state.edit.savedName
@@ -191,7 +197,14 @@ fun EditorScreen(
             titleClickDescription = stringResource(R.string.editor_name_spoken, title),
             action = ready?.let { r ->
                 {
-                    HeaderStatus(r, actions.onSave) {
+                    HeaderStatus(
+                        ready = r,
+                        onSave = {
+                            actions.onSave()
+                            focus.request()
+                        },
+                        focus = focus,
+                    ) {
                         preview.pause()
                         startOpen = true
                     }
@@ -269,15 +282,18 @@ fun EditorScreen(
     }
 }
 
-/** Was die Kurvenkarte für die Vorschau braucht: Zustand, Ton und – solange ein Punkt läuft – seine Zeit. */
+/**
+ * Was die Kurvenkarte für die Vorschau braucht: Zustand, Ton und – solange ein Punkt läuft – seine Zeit; dazu das Fokus-Ziel
+ * nach „Rückgängig“ ([focus], ▦ im Kopf).
+ */
 @Immutable
-private class CurveInputs(val preview: EditorPreview, val sound: EditorSound, val previewTime: (() -> Float)?)
+private class CurveInputs(val preview: EditorPreview, val sound: EditorSound, val previewTime: (() -> Float)?, val focus: FocusMove)
 
 /** Infozeile, „Rückgängig“ und die Kurvenkarte mit der Vorschau (quer die linke Spalte). */
 @Composable
 private fun ColumnScope.CurvePart(ready: EditorUiState.Ready, actions: EditorActions, curve: CurveInputs) {
     InfoLine(ready, curve.preview)
-    UndoLine(ready.edit, actions.onUndoTemplate)
+    UndoLine(ready.edit, actions.onUndoTemplate, curve.focus)
     Column(Modifier.fillMaxWidth().background(AtemColors.Surface1).padding(top = AtemDimens.GapSmall)) {
         EditorCurve(
             pattern = ready.edit.pattern,
@@ -304,11 +320,11 @@ private fun ColumnScope.ToolPart(ready: EditorUiState.Ready, actions: EditorActi
 
 /**
  * Kopf rechts: „gespeichert“, sobald der Stand geschrieben ist (beim ersten Schreiben der Sitzung einmal angesagt,
- * danach still – sonst spräche TalkBack nach jedem Zug), ▦ „Startpunkt wählen“ ([onStart], RN-28) und im Entwurf die
- * Diskette „In „Meins“ speichern“.
+ * danach still – sonst spräche TalkBack nach jedem Zug), ▦ „Startpunkt wählen“ ([onStart], RN-28; Fokus-Ziel [focus],
+ * wenn Diskette oder „Rückgängig“ verschwinden) und im Entwurf die Diskette „In „Meins“ speichern“.
  */
 @Composable
-private fun HeaderStatus(ready: EditorUiState.Ready, onSave: () -> Unit, onStart: () -> Unit) {
+private fun RowScope.HeaderStatus(ready: EditorUiState.Ready, onSave: () -> Unit, focus: FocusMove, onStart: () -> Unit) {
     val edit = ready.edit
     if (edit.saved) {
         Text(
@@ -320,7 +336,7 @@ private fun HeaderStatus(ready: EditorUiState.Ready, onSave: () -> Unit, onStart
                 .semantics { if (edit.announceSaved) liveRegion = LiveRegionMode.Polite },
         )
     }
-    AtemIconButton(icon = AtemIcons.Grid, contentDescription = stringResource(R.string.editor_start_button), onClick = onStart)
+    AtemIconButton(icon = AtemIcons.Grid, contentDescription = stringResource(R.string.editor_start_button), onClick = onStart, modifier = Modifier.focusMoveTarget(focus))
     if (ready.draft) AtemIconButton(icon = AtemIcons.Save, contentDescription = stringResource(R.string.editor_save), onClick = onSave, tint = AtemColors.Text)
 }
 

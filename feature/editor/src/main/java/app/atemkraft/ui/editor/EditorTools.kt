@@ -28,8 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -70,6 +68,8 @@ import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.Stepper
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.italicSanskrit
+import app.atemkraft.ui.components.v3.selectedRowMark
+import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import kotlin.math.ceil
@@ -298,6 +298,7 @@ internal fun SequenceSection(edit: PatternEdit, onSelect: (Int) -> Unit) {
             expanded = open,
             onExpandedChange = { open = it },
             meta = stringResource(R.string.editor_sequence_meta, pattern.phases.size, FreePattern.MAX_PHASES, FreePattern.MIN_SECONDS, FreePattern.MAX_SECONDS),
+            metaSpoken = stringResource(R.string.editor_sequence_meta_spoken, pattern.phases.size, FreePattern.MAX_PHASES, FreePattern.MIN_SECONDS, FreePattern.MAX_SECONDS),
             modifier = Modifier.semantics { heading() },
         )
         if (open) {
@@ -313,7 +314,7 @@ internal fun SequenceSection(edit: PatternEdit, onSelect: (Int) -> Unit) {
     }
 }
 
-/** Eine Zeile des Ablaufs (`.ed-ph`): mindestens 48 dp, gewählt mit Fläche [AtemColors.Surface2] und Glut-Kante links. */
+/** Eine Zeile des Ablaufs (`.ed-ph`): mindestens 48 dp, gewählt mit Fläche und Glut-Kante links ([selectedRowMark]). */
 @Composable
 private fun SequenceRow(index: Int, name: String, seconds: Int, selected: Boolean, onClick: () -> Unit) {
     val spoken = stringResource(R.string.editor_sequence_row, index + 1, name, pluralStringResource(R.plurals.editor_seconds_spoken, seconds, seconds))
@@ -322,13 +323,7 @@ private fun SequenceRow(index: Int, name: String, seconds: Int, selected: Boolea
             .fillMaxWidth()
             .heightIn(min = AtemDimens.MinTouchTarget)
             .clip(MaterialTheme.shapes.medium)
-            .background(if (selected) AtemColors.Surface2 else AtemColors.Night)
-            .drawBehind {
-                if (selected) {
-                    val w = AtemDimens.BorderLore.toPx()
-                    drawLine(AtemColors.Ember, Offset(w / 2, 0f), Offset(w / 2, size.height), w)
-                }
-            }
+            .selectedRowMark(selected, color = AtemColors.Night)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall),
@@ -336,7 +331,8 @@ private fun SequenceRow(index: Int, name: String, seconds: Int, selected: Boolea
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
     ) {
         Text("${index + 1}", style = MaterialTheme.typography.labelLarge, color = AtemColors.Text3, modifier = Modifier.widthIn(min = AtemDimens.IconDefault))
-        Text(name, style = if (selected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.weight(1f))
+        // Gleiche Rolle in beiden Zuständen: Die Auswahl zeigen Fläche und Kante, nie ein anderes Gewicht (TYPO-01).
+        Text(name, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.editor_seconds, seconds), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
     }
 }
@@ -436,10 +432,7 @@ internal fun EditorStartBar(ready: EditorUiState.Ready, actions: EditorActions) 
         modifier = Modifier
             .fillMaxWidth()
             .background(AtemColors.Night)
-            .drawBehind {
-                val stroke = AtemDimens.BorderThin.toPx()
-                drawLine(AtemColors.Line, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), stroke)
-            }
+            .topLine()
             .padding(start = AtemDimens.ScreenPadding, end = AtemDimens.ScreenPadding, top = AtemDimens.ListGap, bottom = AtemDimens.ListGap),
     ) { (stepperPart, buttonPart), constraints ->
         val width = constraints.maxWidth

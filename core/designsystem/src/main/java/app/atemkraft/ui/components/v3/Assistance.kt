@@ -4,10 +4,17 @@ import android.animation.ValueAnimator
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -35,3 +42,41 @@ fun rememberAssistanceActive(): Boolean {
     }
     return enabled
 }
+
+/**
+ * Fokus nach einem Tipp, der sein eigenes Bedienelement verschwinden lässt (A11Y-07): „Befinden entfernen“, „Rückgängig“,
+ * „Alle n zeigen“, die Diskette nach dem ersten Speichern, „Löschen“ beim Leeren des Logbuchs. [request] im Tipp merkt den
+ * Wunsch; ein Bild später geht der Fokus an das Ziel mit [focusMoveTarget] – an ein Bedienelement oder eine Gruppe (dann an
+ * ihr erstes). Ohne Ziel (noch nicht zusammengesetzt) bleibt er, wo er ist. Ein Weg für alle Seiten statt eines
+ * `FocusRequester` je Stelle.
+ */
+@Stable
+class FocusMove internal constructor() {
+    internal val requester = FocusRequester()
+    internal var requests by mutableIntStateOf(0)
+
+    /** Nach dem nächsten Bild geht der Fokus an das Ziel ([focusMoveTarget]). */
+    fun request() {
+        requests++
+    }
+}
+
+/** Ein [FocusMove] für diese Seite; das Ziel setzt [focusMoveTarget]. */
+@Composable
+fun rememberFocusMove(): FocusMove {
+    val move = remember { FocusMove() }
+    LaunchedEffect(move.requests) {
+        if (move.requests == 0) return@LaunchedEffect
+        // Ein Bild warten: Das Ziel erscheint oft erst mit dem Tipp (das alte Element geht im selben Bild).
+        withFrameNanos { }
+        try {
+            move.requester.requestFocus()
+        } catch (_: IllegalStateException) {
+            // Kein Ziel zusammengesetzt: Der Fokus bleibt, wo er ist.
+        }
+    }
+    return move
+}
+
+/** Ziel eines [FocusMove]: ein Bedienelement oder eine Gruppe (der Fokus geht an ihr erstes). */
+fun Modifier.focusMoveTarget(move: FocusMove): Modifier = focusRequester(move.requester)

@@ -172,7 +172,10 @@ internal object V3Meins {
     private const val MINUTE = 60_000L
 }
 
-/** Meins aus „Mehr“; mit [minimized] die Mini-Leiste einer laufenden Übung, mit [daily] das Blatt „Muster des Tages“ darüber. */
+/**
+ * Meins aus „Mehr“; mit [minimized] die Mini-Leiste einer laufenden Übung, mit [daily] das Blatt „Muster des Tages“ darüber
+ * ([dailyStatus] die letzte Ansage, [dailyArmed] „Entfernen?“ nach dem ersten Tipp auf das gespeicherte Zeichen).
+ */
 @Composable
 internal fun V3MeinsScene(
     state: MeinsUiState,
@@ -180,6 +183,7 @@ internal fun V3MeinsScene(
     markedOpen: Boolean = false,
     daily: DailyUiState? = null,
     dailyStatus: DailyStatus? = null,
+    dailyArmed: Boolean = false,
 ) {
     AtemraumTheme {
         MeinsScreen(
@@ -190,7 +194,7 @@ internal fun V3MeinsScene(
             zone = V3Meins.zone,
             markedOpenInitially = markedOpen,
         )
-        if (daily != null) DailySheet(daily, V3Meins.dailyActions, initialStatus = dailyStatus)
+        if (daily != null) DailySheet(daily, V3Meins.dailyActions, initialStatus = dailyStatus, initialArmed = dailyArmed)
     }
 }
 

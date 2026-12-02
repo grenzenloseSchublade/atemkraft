@@ -44,7 +44,9 @@ import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.WeekDots
 import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
+import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.italicSanskrit
+import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.weekSummary
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -205,9 +207,13 @@ private fun MarkedSection(view: MeinsView, open: Boolean, onShowAll: () -> Unit,
             return@PlateSection
         }
         val shown = markedShown(view.marked, open)
+        // A11Y-07: „Alle n zeigen“ verschwindet mit dem Tipp; der Fokus geht an die erste neu gezeigte Pille.
+        val focus = rememberFocusMove()
+        val firstNew = view.marked.getOrNull(MARKED_PREVIEW)
         val labels = shown.associateWith { item ->
             when (item) {
-                is MarkedItem.Practice -> italicSanskrit(item.name) to stringResource(R.string.meins_marked_open, item.name)
+                // Kurz wie RN-6 („Nadi Shodhana“); TalkBack nennt den vollen Namen.
+                is MarkedItem.Practice -> italicSanskrit(item.pillName()) to stringResource(R.string.meins_marked_open, item.name)
 
                 is MarkedItem.Stillness -> {
                     val seconds = item.minutes * SECONDS_PER_MINUTE
@@ -226,9 +232,16 @@ private fun MarkedSection(view: MeinsView, open: Boolean, onShowAll: () -> Unit,
                     is MarkedItem.Stillness -> actions.onStillness()
                 }
             },
+            itemModifier = { item -> if (item == firstNew) Modifier.focusMoveTarget(focus) else Modifier },
         )
         if (hasMoreMarked(view.marked) && !open) {
-            TextLink(pluralStringResource(R.plurals.meins_marked_all, view.marked.size, view.marked.size), onClick = onShowAll)
+            TextLink(
+                pluralStringResource(R.plurals.meins_marked_all, view.marked.size, view.marked.size),
+                onClick = {
+                    onShowAll()
+                    focus.request()
+                },
+            )
         }
     }
 }

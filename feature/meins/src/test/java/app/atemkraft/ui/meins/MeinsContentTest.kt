@@ -9,7 +9,6 @@ import app.atemkraft.domain.SessionKind
 import app.atemkraft.domain.SessionLogEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -119,6 +118,9 @@ class MeinsContentTest {
         assertTrue(hasMoreMarked(nine))
         assertEquals(MARKED_PREVIEW, markedShown(nine, expanded = false).size)
         assertEquals(nine, markedShown(nine, expanded = true))
+        // Kurz in der Pille wie RN-6; ein eigenes Muster heißt, wie es benannt ist.
+        assertEquals("Nadi Shodhana", MarkedItem.Practice("nadi-shodhana", "Nadi Shodhana (Wechselatmung)").pillName())
+        assertEquals("Abends (lang)", MarkedItem.Practice(ExerciseIds.saved(3L), "Abends (lang)").pillName())
     }
 
     @Test
@@ -130,20 +132,17 @@ class MeinsContentTest {
         val evening = lines.getValue(121L)
         assertTrue(evening.toSilence)
         assertEquals(LogOpen.PLATE, evening.open)
-        assertNotNull(evening.rhythm)
         assertEquals(Feeling.CALM_SCALE, evening.scale)
         // Feueratmung: aktivierend – wacher · wie vorher · müder (RN-30 #aktiv).
         assertEquals(Feeling.ACTIVATING_SCALE, lines.getValue(2607L).scale)
-        // Stille: flache Linie statt Kurve, „Übung öffnen“ führt zu „Stille einrichten“.
+        // Stille: „Übung öffnen“ führt zu „Stille einrichten“.
         val stillness = lines.getValue(2807L)
         assertTrue(stillness.stillness)
         assertEquals(LogOpen.STILLNESS, stillness.open)
-        assertNull(stillness.rhythm)
-        // Ein gelöschtes Muster bleibt als „Abendwelle · gelöscht“ stehen, ohne Weg und ohne Kurve (RN-42 lf6).
+        // Ein gelöschtes Muster bleibt als „Abendwelle · gelöscht“ stehen, ohne Weg (RN-42 lf6).
         val wave = lines.getValue(2521L)
         assertTrue(wave.deleted)
         assertNull(wave.open)
-        assertNull(wave.rhythm)
         // Das Muster des Tages ist heute ein anderes: kein Weg, nicht „gelöscht“.
         val daily = logLine(entry(ExerciseIds.DAILY, nov(27), 8, 5), today, zone, lookup)
         assertNull(daily.open)

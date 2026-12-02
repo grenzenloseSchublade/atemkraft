@@ -43,9 +43,9 @@
     <string name="editor_remove_locked_kind">Phase entfernen, gesperrt: Ein Einatmen und ein Ausatmen bleiben</string>
     <string name="editor_after">Nach Phase %1$d:</string>
     <string name="editor_after_spoken">Neue Phase nach Phase %1$d, %2$s</string>
-    <string name="editor_add_in">+ Ein</string>
-    <string name="editor_add_hold">+ Halten</string>
-    <string name="editor_add_out">+ Aus</string>
+    <string name="editor_add_in">+ Ein</string>
+    <string name="editor_add_hold">+ Halten</string>
+    <string name="editor_add_out">+ Aus</string>
     <string name="editor_add_in_spoken">Einatmen hinzufügen</string>
     <string name="editor_add_hold_spoken">Halten hinzufügen</string>
     <string name="editor_add_out_spoken">Ausatmen hinzufügen</string>
@@ -63,6 +63,7 @@
     <!-- Ablauf (RN-27 .ed-ablauf): Liste der Phasen, gewählte ohne Häkchen. -->
     <string name="editor_sequence">Ablauf</string>
     <string name="editor_sequence_meta" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen · je %3$d bis %4$d s</string>
+    <string name="editor_sequence_meta_spoken" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen, je %3$d bis %4$d Sekunden</string>
     <string name="editor_sequence_row">Phase %1$d: %2$s, %3$s</string>
     <string name="editor_sequence_new">Neue Phasen kommen hinter die gewählte. Bis zu 12 Phasen.</string>
     <string name="editor_sequence_saved">Jede Änderung ist nach einem Moment gespeichert; die vorige Fassung holst du auf der Tafel zurück.</string>
@@ -122,16 +123,23 @@
     <string name="editor_start_desc_sigh">3\u00A0s ein, 1\u00A0s nachatmen, 6\u00A0s aus</string>
     <string name="editor_start_desc_viloma">in 3 Stufen ein, 6\u00A0s aus</string>
     <string name="editor_start_desc_switch">erst 3\u00A0·\u00A03, dann 4\u00A0·\u00A02\u00A0·\u00A08\u00A0s</string>
+    <!-- Dieselben Takte für TalkBack, ausgeschrieben und ohne „·“ (A11Y-06). -->
+    <string name="editor_start_desc_resonance_spoken">4 Sekunden ein, 6 Sekunden aus</string>
+    <string name="editor_start_desc_box_spoken">je 4 Sekunden: ein, halten, aus, halten</string>
+    <string name="editor_start_desc_478_spoken">4 Sekunden ein, 7 Sekunden halten, 8 Sekunden aus</string>
+    <string name="editor_start_desc_sigh_spoken">3 Sekunden ein, 1 Sekunde nachatmen, 6 Sekunden aus</string>
+    <string name="editor_start_desc_viloma_spoken">in 3 Stufen ein, 6 Sekunden aus</string>
+    <string name="editor_start_desc_switch_spoken">erst 3 und 3, dann 4, 2 und 8 Sekunden</string>
 
     <!-- Rückmeldungen als Zeile im Editor (RN-51 #rueckgaengig, #grenze): kein Toast, keine Snackbar. -->
     <string name="editor_undo_line">Startpunkt „%1$s“ übernommen.</string>
     <string name="editor_undo">Rückgängig</string>
     <string name="editor_undo_spoken">Rückgängig: voriger Ablauf</string>
+    <string name="editor_undone">Voriger Ablauf zurück.</string>
     <string name="editor_limit" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen. Entferne eine, um eine neue einzufügen.</string>
 
     <!-- Umbenennen (RN-51 #name). -->
     <string name="editor_rename_title">Name des Musters</string>
-    <string name="editor_rename_label">Name</string>
     <string name="editor_rename_field_spoken" tools:ignore="PluralsCandidate">Name, höchstens %1$d Zeichen</string>
     <string name="editor_rename_count" tools:ignore="PluralsCandidate">%1$d von %2$d Zeichen</string>
     <string name="editor_rename_hint">Ohne eigenen Namen heißt es nach seiner Form, etwa „%1$s“.</string>
@@ -142,6 +150,8 @@
     <string name="editor_preview">Vorschau</string>
     <string name="editor_preview_play">Vorschau abspielen</string>
     <string name="editor_preview_pause">Vorschau anhalten</string>
+    <string name="editor_preview_running">läuft</string>
+    <string name="editor_preview_stopped">angehalten</string>
     <string name="editor_preview_sound">Ton der Vorschau</string>
     <string name="editor_preview_sound_off">Ton der Vorschau, gesperrt: Der Klang ist in den Einstellungen aus</string>
     <string name="editor_info_remaining" tools:ignore="PluralsCandidate">noch %1$d\u00A0s</string>

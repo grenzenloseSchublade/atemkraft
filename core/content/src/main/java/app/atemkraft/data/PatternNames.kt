@@ -32,10 +32,12 @@ object PatternNames {
      *    das Ende der Folge) ist länger als das Einatmen und mindestens so lang wie das Ausatmen eines
      *    Atemzugs (RN-27: 4 · 12 · 8).
      * 2. **In Stufen:** ein Einatmen endet vor „voll“ oder ein Ausatmen vor „leer“ (Viloma, Seufzer).
-     * 3. **Langes Ausatmen:** Ausatmen mindestens anderthalbmal so lang wie Einatmen (4 · 6, 4 · 8, 4-7-8).
+     * 3. **Langes Ausatmen:** Ausatmen länger als Einatmen (4 · 5, 4 · 6, 4-7-8).
      * 4. **Langes Einatmen:** Einatmen länger als Ausatmen.
-     * 5. sonst **Gleichmaß** (Box, 4 · 4).
-     * Ein- und Ausatmen zählen je Atemzug (Summe geteilt durch [FreePattern.breathCount]).
+     * 5. sonst **Gleichmaß** (Box, 4 · 4): Ein- und Ausatmen gleich lang.
+     * Ein- und Ausatmen zählen je Atemzug (Summe geteilt durch [FreePattern.breathCount]). Die Regeln 3–5 sind
+     * dieselbe Grenze wie die Einordnung in die Lehre ([app.atemkraft.domain.PatternLore.atemlehreRefs]:
+     * *laṅghana*, *bṛṁhaṇa*, *samāna*), damit Name und Lehre auf einer Karte einander nie widersprechen.
      */
     fun formOf(pattern: FreePattern): PatternForm {
         val breaths = pattern.breathCount().coerceAtLeast(1).toDouble()
@@ -50,7 +52,7 @@ object PatternNames {
         return when {
             hold > inhale && hold >= exhale -> PatternForm.LONG_HOLD
             stepped -> PatternForm.STEPS
-            exhale * 2 >= inhale * 3 -> PatternForm.LONG_EXHALE
+            exhale > inhale -> PatternForm.LONG_EXHALE
             inhale > exhale -> PatternForm.LONG_INHALE
             else -> PatternForm.EVEN
         }

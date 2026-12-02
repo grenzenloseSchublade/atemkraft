@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.atemkraft.cue.PhaseAudio
@@ -221,13 +222,15 @@ private fun phaseAudio(exercise: Exercise, index: Int, remainingMs: Long): Phase
 
 /**
  * Zeile „Vorschau“ am unteren Rand der Kurvenkarte (Tafel RN-27 `.ed-vorschau`): links ▶/❚❚ mit dem Wort „Vorschau“ als
- * ein Knopf („Vorschau abspielen“ / „Vorschau anhalten“), rechts der Schalter „Ton der Vorschau“ (Lautsprecher, an/aus;
+ * ein Knopf („Vorschau abspielen“ / „Vorschau anhalten“, Zustand „läuft“/„angehalten“), rechts der Schalter „Ton der Vorschau“ (Lautsprecher, an/aus;
  * gesperrt mit Grund, wenn der Klang der App „Aus“ ist). Keine Glut: die gehört dem Beginnen.
  */
 @Composable
 internal fun PreviewRow(preview: EditorPreview, sound: EditorSound) {
     val playing = preview.playing
     val name = stringResource(if (playing) R.string.editor_preview_pause else R.string.editor_preview_play)
+    // Der Zustand am Knopf: TalkBack sagt „läuft“/„angehalten“ an, auch wenn der Ton aus ist (A11Y-04).
+    val state = stringResource(if (playing) R.string.editor_preview_running else R.string.editor_preview_stopped)
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.GapTiny),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -238,7 +241,10 @@ internal fun PreviewRow(preview: EditorPreview, sound: EditorSound) {
                 .heightIn(min = AtemDimens.MinTouchTarget)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = preview::toggle)
-                .semantics(mergeDescendants = true) { contentDescription = name }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = name
+                    stateDescription = state
+                }
                 .padding(start = AtemDimens.ListGap, end = AtemDimens.ListGap),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),

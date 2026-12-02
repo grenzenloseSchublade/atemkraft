@@ -1085,7 +1085,9 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
     ) {
         val again = stringResource(if (state.silenceOnly) R.string.ablauf_again_silence_spoken else R.string.ablauf_again_spoken)
         val exerciseId = state.exerciseId
-        val adjustable = state.origin == PlanOrigin.STILLNESS || (exerciseId != null && exerciseId != ExerciseIds.DAILY && !state.silenceOnly)
+        // Kein „Anpassen“ ohne Tafel: das Muster des Tages (heute ein anderes) und der Probelauf eines Entwurfs aus dem Editor.
+        val adjustable = state.origin == PlanOrigin.STILLNESS ||
+            (exerciseId != null && exerciseId != ExerciseIds.DAILY && exerciseId != ExerciseIds.DRAFT && !state.silenceOnly)
         if (adjustable) {
             val adjust = stringResource(if (state.origin == PlanOrigin.STILLNESS) R.string.ablauf_adjust_spoken else R.string.ablauf_adjust_exercise_spoken)
             EvenRow(Modifier.fillMaxWidth()) {

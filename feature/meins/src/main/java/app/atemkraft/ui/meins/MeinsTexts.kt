@@ -9,8 +9,6 @@ import app.atemkraft.data.LogPeriod
 import app.atemkraft.data.LogTotals
 import app.atemkraft.feature.meins.R
 import app.atemkraft.ui.components.v3.LogRow
-import app.atemkraft.ui.components.v3.RhythmLine
-import app.atemkraft.ui.components.v3.StillnessLine
 import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
 import app.atemkraft.ui.components.v3.feelingWord
@@ -96,9 +94,8 @@ private fun clockSpoken(at: ZonedDateTime): String = if (at.minute == 0) {
 internal val LogLine.seconds: Int get() = (entry.durationMs / MILLIS_PER_SECOND).toInt()
 
 /**
- * Eine Zeile des Logbuchs ([LogRow]): vorn die graue Kurve der Übung (Stille: flache Linie; gelöscht, Muster des
- * Tages und Entwurf ohne), darunter die Zeit ([time], sonst nach der Gruppe) und „danach <b>ruhiger</b>“ bzw.
- * „noch ohne Befinden“. Ein Stopp, alles ausgeschrieben.
+ * Eine Zeile des Logbuchs ([LogRow]): Name, darunter die Zeit ([time], sonst nach der Gruppe) und „danach
+ * <b>ruhiger</b>“ bzw. „noch ohne Befinden“; ohne Kurve vorn (RN-29, RN-6). Ein Stopp, alles ausgeschrieben.
  */
 @Composable
 internal fun LogLineRow(line: LogLine, zone: ZoneId, onClick: () -> Unit, modifier: Modifier = Modifier, time: Pair<String, String>? = null) {
@@ -106,7 +103,6 @@ internal fun LogLineRow(line: LogLine, zone: ZoneId, onClick: () -> Unit, modifi
     val word = line.entry.feeling?.let { feelingWord(it) }
     val feelingSpoken = word?.let { stringResource(R.string.log_after_spoken, it) } ?: stringResource(R.string.log_no_feeling)
     val spoken = listOf(lineTitleSpoken(line), spokenTime, durationSpoken(line.seconds), feelingSpoken).joinToString(", ")
-    val rhythm = line.rhythm
     LogRow(
         title = lineTitle(line),
         duration = durationLabel(line.seconds),
@@ -116,11 +112,6 @@ internal fun LogLineRow(line: LogLine, zone: ZoneId, onClick: () -> Unit, modifi
         modifier = modifier,
         feeling = word,
         note = if (word == null) stringResource(R.string.log_no_feeling) else null,
-        leading = when {
-            line.stillness -> ({ StillnessLine() })
-            rhythm != null -> ({ RhythmLine(rhythm) })
-            else -> null
-        },
     )
 }
 
@@ -131,6 +122,16 @@ internal fun totalsText(period: LogPeriod, totals: LogTotals): String {
     return when (period) {
         LogPeriod.Today, LogPeriod.Yesterday -> minutes
         else -> stringResource(R.string.logbuch_totals, pluralStringResource(R.plurals.logbuch_sessions, totals.sessions, totals.sessions), minutes)
+    }
+}
+
+/** Dieselbe Summe für TalkBack, ausgeschrieben und ohne „·“ (A11Y-06): „17 Minuten“, „5 Sitzungen, 38 Minuten“. */
+@Composable
+internal fun totalsSpoken(period: LogPeriod, totals: LogTotals): String {
+    val minutes = pluralStringResource(DesignR.plurals.v3_minutes_spoken, totals.minutes.toInt(), totals.minutes.toInt())
+    return when (period) {
+        LogPeriod.Today, LogPeriod.Yesterday -> minutes
+        else -> stringResource(R.string.logbuch_totals_spoken, pluralStringResource(R.plurals.logbuch_sessions, totals.sessions, totals.sessions), minutes)
     }
 }
 

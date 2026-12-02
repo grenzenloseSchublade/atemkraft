@@ -177,10 +177,22 @@ internal fun TitleRow(
     }
 }
 
-/** Linie [AtemColors.Line] oben über die ganze Breite (dekorativ, ohne Semantik). */
-internal fun Modifier.topLine(): Modifier = drawBehind {
+/** Linie [AtemColors.Line] oben über die ganze Breite (dekorativ, ohne Semantik), wie `border-top` der Tafeln. */
+fun Modifier.topLine(): Modifier = drawBehind {
     val stroke = AtemDimens.BorderThin.toPx()
     drawLine(AtemColors.Line, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), stroke)
+}
+
+/**
+ * Die gewählte Zeile einer Liste (Ablauf im Editor `.ed-ph`, Startpunkt `.sp-zeile`): gewählt Fläche [selectedColor]
+ * mit Glut-Kante links ([AtemDimens.BorderSelected]), sonst [color] – ohne Häkchen und ohne Gewichtswechsel (§4.5,
+ * TYPO-01). Den Zustand für TalkBack setzt die Zeile selbst (`selectable`).
+ */
+fun Modifier.selectedRowMark(selected: Boolean, color: Color, selectedColor: Color = AtemColors.Surface2): Modifier = background(if (selected) selectedColor else color).drawBehind {
+    if (selected) {
+        val w = AtemDimens.BorderSelected.toPx()
+        drawLine(AtemColors.Ember, Offset(w / 2, 0f), Offset(w / 2, size.height), w)
+    }
 }
 
 /** Höhe einer Textzeile in [style] bei der aktuellen Schriftgröße (nichtlinear wie das Layout). */

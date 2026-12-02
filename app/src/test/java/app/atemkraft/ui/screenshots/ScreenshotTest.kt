@@ -1,5 +1,6 @@
 package app.atemkraft.ui.screenshots
 
+import android.animation.ValueAnimator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -840,7 +841,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
     /**
      * Blatt „Muster des Tages“ über Meins (RN-26, eigenes Fenster in Gerätegröße): ungespeichert („Morgen kommt ein
-     * neues.“) und gespeichert mit der Bestätigung. Bei Schrift 2,0 auch 412 dp breit ([wideSheetMusterDesTages]).
+     * neues.“), gespeichert mit der Bestätigung, „Entfernen?“ nach dem ersten Tipp, entfernt und nach ↻ („Neues Muster: …“). Bei Schrift 2,0 auch 412 dp breit ([wideSheetMusterDesTages]).
      */
     @Test
     fun v3MusterDesTages() = musterDesTages("")
@@ -859,6 +860,15 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_muster_des_tages_gespeichert$x", heightDp = h, widthDp = w, screen = true) {
             V3MeinsScene(V3Meins.full, daily = V3Meins.dailySaved, dailyStatus = DailyStatus.SAVED)
         }
+        snap("v3_muster_des_tages_entfernen$x", heightDp = h, widthDp = w, screen = true) {
+            V3MeinsScene(V3Meins.full, daily = V3Meins.dailySaved, dailyStatus = DailyStatus.SAVED, dailyArmed = true)
+        }
+        snap("v3_muster_des_tages_entfernt$x", heightDp = h, widthDp = w, screen = true) {
+            V3MeinsScene(V3Meins.full, daily = V3Meins.daily, dailyStatus = DailyStatus.REMOVED)
+        }
+        snap("v3_muster_des_tages_neu$x", heightDp = h, widthDp = w, screen = true) {
+            V3MeinsScene(V3Meins.full, daily = V3Meins.daily, dailyStatus = DailyStatus.REROLLED)
+        }
     }
 
     /**
@@ -866,7 +876,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
      * Abendwelle beim Bearbeiten (gespeichert, „Danach Stille“ 5 min), zwölf Phasen an der Grenze (RN-51 #grenze:
      * Hinzufügen gesperrt, der Satz darunter, Kurve eng), nach dem Startpunkt 4-7-8 mit „Rückgängig“ (RN-51 #rueckgaengig)
      * und mit laufender Vorschau (Punkt auf der Kurve, Phase in der Infozeile); in Gerätehöhe mit der Mini-Leiste (die
-     * Startleiste bleibt ganz). Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
+     * Startleiste bleibt ganz); Abendwelle bei „Bewegung reduzieren“ (Name ohne Laufschrift). Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
      */
     @Test
     fun v3Editor() {
@@ -879,6 +889,22 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_editor_rueckgaengig$x", widthDp = width) { V3EditorScene(V3Editor.undo) }
             snap("v3_editor_vorschau$x", widthDp = width) { V3EditorScene(V3Editor.fresh, initial = EditorInitial(previewAt = PREVIEW_AT_S)) }
             snap("v3_editor_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3EditorScene(V3Editor.fresh, minimized = true) }
+            // „Bewegung reduzieren“: Der Name im Kopf bricht zwischen Wörtern um statt als Laufschrift (LAYOUT-03).
+            withReducedMotion { snap("v3_editor_ruhig$x", widthDp = width) { V3EditorScene(V3Editor.editing, plate = true) } }
+        }
+    }
+
+    /**
+     * [block] mit „Animationen entfernen“ (Animator-Skala 0, `rememberReduceMotion`); danach wie vorher. Der Setter ist im
+     * SDK verborgen, unter Robolectric aber da (Reflexion, nur im Test).
+     */
+    private fun withReducedMotion(block: () -> Unit) {
+        val scale = ValueAnimator::class.java.getMethod("setDurationScale", Float::class.javaPrimitiveType)
+        scale.invoke(null, 0f)
+        try {
+            block()
+        } finally {
+            scale.invoke(null, 1f)
         }
     }
 

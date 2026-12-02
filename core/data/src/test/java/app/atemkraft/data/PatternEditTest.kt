@@ -4,7 +4,11 @@ import app.atemkraft.domain.FreePattern
 import app.atemkraft.domain.FreePatternTemplates
 import app.atemkraft.domain.FreePhase
 import app.atemkraft.domain.FreePhaseType
+import app.atemkraft.domain.LoreIds
+import app.atemkraft.domain.PatternLore
 import app.atemkraft.domain.PatternSpec
+import app.atemkraft.domain.RandomPatternGenerator
+import app.atemkraft.domain.toFreePattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -128,6 +132,27 @@ class PatternEditTest {
         assertEquals("Ruhig ausklingen", PatternNames.dailyTitle(PatternSpec(4.0, 2.0, 6.0, null, activating = false)))
         assertEquals("Sanft wach", PatternNames.dailyTitle(PatternSpec(4.0, null, 3.0, null, activating = true)))
         assertTrue(PatternNames.DAILY_TITLES.none { title -> title.any(Char::isDigit) })
+    }
+
+    @Test
+    fun nameAndLoreNeverContradict() {
+        // Name und Lehre stehen auf derselben Karte (RN-26, RN-27): „Gleichmaß“ nur bei *samāna*,
+        // „Langes Ausatmen“ bzw. „Ruhig ausklingen“ nur bei *laṅghana* – über alle Stile des Tagesmusters.
+        val lore = mapOf(
+            PatternForm.LONG_EXHALE to LoreIds.LANGHANA,
+            PatternForm.LONG_INHALE to LoreIds.BRMHANA,
+            PatternForm.EVEN to LoreIds.SAMANA,
+        )
+        (0L until 2000L).map(RandomPatternGenerator::forSeed).forEach { daily ->
+            val free = daily.spec.toFreePattern()
+            val refs = PatternLore.atemlehreRefs(daily.spec).patternId
+            lore[PatternNames.formOf(free)]?.let { assertEquals("${daily.spec}", it, refs) }
+            when (PatternNames.dailyTitle(daily.spec)) {
+                "Ruhig ausklingen" -> assertEquals("${daily.spec}", LoreIds.LANGHANA, refs)
+                "Ruhig im Gleichmaß" -> assertEquals("${daily.spec}", LoreIds.SAMANA, refs)
+            }
+        }
+        assertEquals(PatternForm.LONG_EXHALE, PatternNames.formOf(pattern(FreePhaseType.IN to 4, FreePhaseType.OUT to 5)))
     }
 
     @Test

@@ -147,7 +147,8 @@ fun <T> ToggleChipRow(
  * Verweise als Wort-Pillen (Tafel `.rn-wahlen` mit `a.rn-wahl`, RN-3 „Begriffe“ und „Siehe auch“): gezeichnet wie
  * [ChoiceRow], doch jede Pille ist ein Knopf (`Role.Button`) ohne Auswahlzustand – sie öffnet ein Blatt oder führt
  * weiter. [label] liefert das Wort (Sanskrit kursiv, [italicSanskrit]), [spoken] den Namen für TalkBack (etwa „Begriff
- * HRV erklären“). Die Reihe bricht zwischen ganzen Pillen um, nie im Wort.
+ * HRV erklären“). Die Reihe bricht zwischen ganzen Pillen um, nie im Wort. [itemModifier] erreicht eine Pille (etwa ein Fokus-Ziel
+ * nach „Alle n zeigen“, [focusMoveTarget]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -157,6 +158,7 @@ fun <T> LinkChipRow(
     spoken: (T) -> String,
     onClick: (T) -> Unit,
     modifier: Modifier = Modifier,
+    itemModifier: (T) -> Modifier = { Modifier },
 ) {
     FlowRow(
         modifier = modifier,
@@ -169,6 +171,7 @@ fun <T> LinkChipRow(
                 text = "",
                 annotated = label(item),
                 selected = false,
+                modifier = itemModifier(item),
                 interactionModifier = Modifier
                     .clickable(role = Role.Button) { onClick(item) }
                     .semantics { contentDescription = name },

@@ -379,18 +379,19 @@ internal fun NavHostController.openEditor(route: EditorRoute) {
 /**
  * Nach „Speichern“ im Dialog (RN-51): Der Editor geht, die Tafel des neuen Musters [exerciseId] kommt an seine Stelle –
  * kam er von einer Tafel (Muster des Tages), ersetzt die neue jene und übernimmt ihren Zurück-Weg (keine Tafel-Ketten);
- * sonst führt Zurück dorthin, woher der Editor kam ([back]: Meins, „Alle Übungen“ oder der Raum).
+ * sonst führt Zurück dorthin, woher der Editor kam ([back]: Meins, „Alle Übungen“ oder der Raum). Mit [adjust] öffnet die
+ * Tafel das Blatt „Anpassen“ („Anpassen“ am Ende eines im Editor begonnenen Musters).
  */
-internal fun NavHostController.replaceEditorByTafel(exerciseId: String, name: String, back: EditorBack) {
+internal fun NavHostController.replaceEditorByTafel(exerciseId: String, name: String, back: EditorBack, adjust: Boolean = false) {
     if (hasTafel()) {
-        openTafel(exerciseId, TafelBack.MINE.name, name)
+        openTafel(exerciseId, TafelBack.MINE.name, name, adjust)
     } else {
         val tafelBack = when (back) {
             EditorBack.LIST -> TafelBack.LIST
             EditorBack.ROOM -> TafelBack.ROOM
             else -> TafelBack.MINE
         }
-        navigate(TafelRoute(exerciseId, tafelBack.name, name)) {
+        navigate(TafelRoute(exerciseId, tafelBack.name, name, adjust)) {
             popUpTo<EditorRoute> { inclusive = true }
         }
     }

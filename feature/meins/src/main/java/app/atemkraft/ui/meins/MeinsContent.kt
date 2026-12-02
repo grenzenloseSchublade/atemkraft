@@ -19,7 +19,6 @@ import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.SessionKind
 import app.atemkraft.domain.SessionLogEntry
-import app.atemkraft.domain.listRhythm
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -55,8 +54,8 @@ enum class LogOpen { PLATE, STILLNESS }
  * Eine Zeile im Logbuch und unter „Logbuch“ in „Meins“ (RN-29 `.lb-e`, RN-6). [stillness]: Eintrag einer Stille;
  * [toSilence]: Atmen mit Stille danach in einem Eintrag („Resonanz-Atmung, dann Stille“, Abdeckung 109); [deleted]: ein
  * gespeichertes Muster, das es nicht mehr gibt („Abendwelle · gelöscht“, ohne Weg, RN-42 lf6). [open] null: kein
- * „Übung öffnen ›“ (gelöscht, Muster des Tages – heute ein anderes –, Entwurf). [rhythm] die graue Kurve, nur wo
- * sich die Übung auflösen lässt (Stille: flache Linie über [stillness]). [scale] die Befinden-Reihe des Blatts
+ * „Übung öffnen ›“ (gelöscht, Muster des Tages – heute ein anderes –, Entwurf). Keine Kurve vorn: RN-29, RN-6 und
+ * die Entscheidung 2026-12-01 („Meins = schlichte Punkte“) zeichnen dort keine. [scale] die Befinden-Reihe des Blatts
  * ([Feeling.scaleForEntry]); [period] bestimmt das Zeitformat (RN-29: „21:41“, „So 07:15“, „24. Nov. 21:40“).
  */
 @Immutable
@@ -66,7 +65,6 @@ data class LogLine(
     val toSilence: Boolean,
     val deleted: Boolean,
     val open: LogOpen?,
-    val rhythm: BreathRhythm?,
     val scale: List<Feeling>,
     val period: LogPeriod,
 ) {
@@ -162,6 +160,12 @@ fun meinsView(input: MeinsInput): MeinsView {
 }
 
 /**
+ * Name in der Wort-Pille (RN-6 „Nadi Shodhana“): eine eingebaute Übung ohne ihren Zusatz in Klammern („(Wechselatmung)“),
+ * damit die Reihe kurze Pillen bleibt; ein eigenes Muster heißt, wie es benannt ist. TalkBack nennt den vollen Namen.
+ */
+fun MarkedItem.Practice.pillName(): String = if (ExerciseIds.savedIdOf(id) != null) name else name.substringBefore(" (").trim().ifEmpty { name }
+
+/**
  * Die Markierungen, die „Tut mir gut“ zeigt: alle bis sechs; ab sieben zuerst sechs und „Alle n zeigen“, bis
  * [expanded] (an Ort und Stelle aufgeklappt, F9 offen).
  */
@@ -201,7 +205,6 @@ private fun logLine(entry: SessionLogEntry, period: LogPeriod, lookup: ExerciseL
             exercise != null -> LogOpen.PLATE
             else -> null
         },
-        rhythm = exercise?.listRhythm(),
         scale = Feeling.scaleForEntry(entry),
         period = period,
     )

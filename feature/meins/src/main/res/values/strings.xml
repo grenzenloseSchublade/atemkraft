@@ -52,6 +52,7 @@
         <item quantity="other">%1$d Sitzungen</item>
     </plurals>
     <string name="logbuch_totals">%1$s\u00A0· %2$s</string>
+    <string name="logbuch_totals_spoken">%1$s, %2$s</string>
     <string name="logbuch_clear">Logbuch leeren</string>
     <string name="logbuch_clear_hint">Muster, „Tut mir gut“ und Einstellungen bleiben.</string>
     <plurals name="logbuch_clear_question">
@@ -85,6 +86,7 @@
     <!-- Eintrag (RN-30): Befinden als Wort, Übung öffnen, Löschen in zwei Stufen. Keine Körperzone (E-9 offen). -->
     <string name="entry_title">Eintrag</string>
     <string name="entry_when">%1$s\u00A0· %2$s</string>
+    <string name="entry_when_spoken">%1$s, %2$s</string>
     <string name="entry_feeling_after">Befinden danach</string>
     <string name="entry_feeling_set">Befinden setzen</string>
     <string name="entry_feeling_hint">Ein Tipp setzt es; ändern kannst du es jederzeit.</string>
@@ -103,6 +105,7 @@
     <string name="daily_calm">heute ruhig</string>
     <string name="daily_active">heute sanft aktivierend</string>
     <string name="daily_cycle">%1$s s je Atemzug</string>
+    <string name="daily_cycle_spoken">%1$s Sekunden je Atemzug</string>
     <plurals name="daily_per_minute">
         <item quantity="one">%1$s Atemzug pro Minute</item>
         <item quantity="other">%1$s Atemzüge pro Minute</item>
@@ -129,5 +132,7 @@
         <item quantity="other">%2$s ausprobieren, %3$s, danach %1$d Minuten Stille</item>
     </plurals>
     <string name="daily_tomorrow">Morgen kommt ein neues.</string>
+    <string name="daily_rerolled_status">Neues Muster: %1$s.</string>
+    <string name="daily_armed_status">Ein zweiter Tipp nimmt es aus „Meins“.</string>
     <string name="daily_own">Selbst gestalten ›</string>
 </resources>

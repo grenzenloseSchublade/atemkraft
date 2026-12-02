@@ -1039,6 +1039,7 @@ class RaumNavigationTest {
         node(hasContentDescription(text(MeinsR.string.daily_saved_spoken)) and hasClickAction()).performScrollTo().performClick()
         idle()
         assertEquals(1, runBlocking { patterns.patterns.first() }.size)
+        node(hasText(text(MeinsR.string.daily_armed_status))).assertExists()
         node(hasContentDescription(text(MeinsR.string.daily_remove_spoken)) and hasClickAction()).performScrollTo().performClick()
         idle()
         rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.isEmpty() }
@@ -1051,6 +1052,8 @@ class RaumNavigationTest {
         }
         val rolled = dailyExercises.daily.value
         assertTrue(rolled.spec != daily.spec)
+        // Die Live-Region nennt das neue Muster (A11Y-04), nicht mehr „Aus „Meins“ entfernt“.
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(MeinsR.string.daily_rerolled_status, PatternNames.dailyTitle(rolled.spec)))).fetchSemanticsNodes().isNotEmpty() }
         // „Ausprobieren“ beginnt genau das gezeigte Muster; das Blatt schließt, Meins bleibt darunter.
         node(hasContentDescription(text(MeinsR.string.daily_try_spoken, PatternNames.dailyTitle(rolled.spec), ""), substring = true) and hasClickAction()).performScrollTo().performClick()
         idle()
@@ -1284,6 +1287,41 @@ class RaumNavigationTest {
         idle()
         rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.size == 1 }
         assertEquals(name.pattern, runBlocking { patterns.patterns.first() }.single().pattern)
+    }
+
+    /**
+     * Probelauf eines Entwurfs (F-01): Am Ende steht kein „Anpassen“ (ein Entwurf hat keine Tafel). „Zurück in den Raum“
+     * lässt den Entwurf auf die Nachfrage der Schale warten; nach „Verwerfen“ kommt er auch beim Ende der Activity nicht
+     * wieder, und angelegt ist nichts.
+     */
+    @Test
+    fun `Editor - Probelauf eines Entwurfs ohne Anpassen, Verwerfen bleibt verworfen`() {
+        show()
+        openMeins()
+        openNewPattern()
+        stepSeconds(more = true)
+        node(hasContentDescription(text(EditorR.string.editor_start), substring = true) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { engine.state.value is EngineState.Preparing }
+        val plan = (engine.state.value as EngineState.Preparing).plan
+        val total = (plan.segments.first() as Segment.Breath).timeline.sumOf { (it.duration as PhaseDuration.Fixed).millis }
+        advance(COUNTDOWN_MS + total + SLACK_MS)
+        assertTrue(engine.state.value is EngineState.Finished)
+        node(hasContentDescription(text(AblaufR.string.ablauf_afterglow_skip)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(AblaufR.string.ablauf_back_room)) and hasClickAction()).assertExists()
+        node(hasText(text(AblaufR.string.ablauf_adjust))).assertDoesNotExist()
+        node(hasText(text(AblaufR.string.ablauf_back_room)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(EditorR.string.editor_leave_title))).assertExists()
+        node(hasText(text(EditorR.string.editor_leave_discard)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(drafts.orphans.value.isEmpty())
+        rule.runOnUiThread { drafts.finished() }
+        idle()
+        assertTrue(drafts.orphans.value.isEmpty())
+        node(hasText(text(EditorR.string.editor_leave_title))).assertDoesNotExist()
+        assertTrue(runBlocking { patterns.patterns.first() }.isEmpty())
     }
 
     /** Eine Zeile im Blatt „Startpunkt“ ([label] wie in `FreePatternTemplates`, „4·6“ heißt „Resonanz“). */

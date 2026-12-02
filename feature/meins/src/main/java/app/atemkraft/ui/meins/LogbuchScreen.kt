@@ -25,6 +25,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -32,10 +33,13 @@ import app.atemkraft.data.LogPeriod
 import app.atemkraft.domain.Feeling
 import app.atemkraft.feature.meins.R
 import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.InlineConfirm
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PlateSection
 import app.atemkraft.ui.components.v3.TextLink
+import app.atemkraft.ui.components.v3.focusMoveTarget
+import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import java.time.ZoneId
@@ -102,7 +106,14 @@ fun LogbuchScreen(
 ) {
     var entryId by rememberSaveable { mutableStateOf(initial.entryId) }
     var clearAsk by rememberSaveable { mutableStateOf(initial.clearAsk) }
+    // Die Ansage bleibt bis zum nächsten Eintrag stehen: Wer einen öffnet, hat sie gehört; so sagt jedes Löschen sich neu an.
     var status by rememberSaveable { mutableStateOf(initial.status) }
+    // A11Y-07: Nach „Löschen“ geht die Liste samt Knopf; der Fokus geht an den Weg „Zurück in den Raum“.
+    val clearedFocus = rememberFocusMove()
+    val open: (Long) -> Unit = { id ->
+        status = null
+        entryId = id
+    }
     // Monate, deren Zustand vom Grundzustand abweicht (der neueste offen, die übrigen zu), als Text „2026-11,2026-10“.
     var toggled by rememberSaveable { mutableStateOf("") }
     val sections = state.sections
@@ -144,7 +155,7 @@ fun LogbuchScreen(
             }
             if (sections == null) return@Column
             if (sections.isEmpty()) {
-                EmptyLog(actions.onRoom)
+                EmptyLog(actions.onRoom, clearedFocus)
                 return@Column
             }
             Column(Content) {
@@ -156,18 +167,19 @@ fun LogbuchScreen(
                             PlateSection(stringResource(R.string.logbuch_earlier)) {}
                             earlierShown = true
                         }
-                        val open = isOpen(period)
+                        val expanded = isOpen(period)
                         Disclosure(
                             title = monthTitle(period, state.year),
-                            expanded = open,
+                            expanded = expanded,
                             onExpandedChange = { toggle(period) },
                             meta = totalsText(period, section.totals),
+                            metaSpoken = totalsSpoken(period, section.totals),
                             modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
                         )
-                        if (open) Lines(section, zone) { entryId = it }
+                        if (expanded) Lines(section, zone, open)
                     } else {
-                        PlateSection(stringResource(periodLabel(period)), trailing = { Totals(totalsText(period, section.totals)) }) {}
-                        Lines(section, zone) { entryId = it }
+                        PlateSection(stringResource(periodLabel(period)), trailing = { Totals(totalsText(period, section.totals), totalsSpoken(period, section.totals)) }) {}
+                        Lines(section, zone, open)
                     }
                 }
                 ClearFoot(
@@ -182,6 +194,7 @@ fun LogbuchScreen(
                         clearAsk = false
                         status = LogbuchStatus.CLEARED
                         actions.onClear()
+                        clearedFocus.request()
                     },
                     onBackup = actions.onBackup,
                 )
@@ -222,10 +235,10 @@ private fun Lines(section: LogSection, zone: ZoneId, onOpen: (Long) -> Unit) {
     }
 }
 
-/** Die Summe rechts im Kopf einer Gruppe („17 min“, „5 Sitzungen · 38 min“). */
+/** Die Summe rechts im Kopf einer Gruppe („17 min“, „5 Sitzungen · 38 min“); gesprochen ausgeschrieben ([spoken]). */
 @Composable
-private fun Totals(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
+private fun Totals(text: String, spoken: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = Modifier.semantics { contentDescription = spoken })
 }
 
 /**
@@ -263,9 +276,12 @@ private fun ClearFoot(count: Int, asking: Boolean, onAsk: () -> Unit, onKeep: ()
     }
 }
 
-/** Leer (RN-29 #leer, RN-42 lf3): ein Satz, nur auf diesem Gerät, und genau ein Weg zurück in den Raum. */
+/**
+ * Leer (RN-29 #leer, RN-42 lf3): ein Satz, nur auf diesem Gerät, und genau ein Weg zurück in den Raum (Fokus-Ziel
+ * [focus] nach dem Leeren).
+ */
 @Composable
-private fun EmptyLog(onRoom: () -> Unit) {
+private fun EmptyLog(onRoom: () -> Unit, focus: FocusMove) {
     Column(Content.padding(horizontal = AtemDimens.BandPaddingH), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
         Text(
             stringResource(R.string.logbuch_empty_title),
@@ -274,7 +290,7 @@ private fun EmptyLog(onRoom: () -> Unit) {
             modifier = Modifier.semantics { heading() },
         )
         Text(stringResource(R.string.logbuch_empty_text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-        TextLink(stringResource(R.string.logbuch_to_room), onClick = onRoom)
+        TextLink(stringResource(R.string.logbuch_to_room), onClick = onRoom, modifier = Modifier.focusMoveTarget(focus))
     }
 }
 

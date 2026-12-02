@@ -67,8 +67,11 @@ class DailyActions(
     val onOwn: () -> Unit,
 )
 
-/** Was das Blatt nach einem Tipp auf das Speicherzeichen einmal sagt (eine Live-Region je Wechsel). */
-enum class DailyStatus { SAVED, REMOVED }
+/**
+ * Was das Blatt nach einem Tipp einmal sagt (eine Live-Region je Wechsel): gespeichert, entfernt oder – nach ↻ – das neue
+ * Muster mit Namen.
+ */
+enum class DailyStatus { SAVED, REMOVED, REROLLED }
 
 /**
  * Blatt „Muster des Tages“ (RN-26) über Meins oder „Alle Übungen“ – Schließen führt dorthin zurück, nie in den Raum:
@@ -93,6 +96,8 @@ fun DailySheet(
 ) {
     var status by rememberSaveable { mutableStateOf(initialStatus) }
     var armed by rememberSaveable { mutableStateOf(initialArmed) }
+    // Das Muster vor ↻: Die Ansage „Neues Muster: …“ kommt erst, wenn das neue da ist (sonst spräche sie den alten Namen).
+    var rolledFrom by rememberSaveable { mutableStateOf<String?>(null) }
     val daily = state.daily
     val spec = daily.spec
     val pattern = spec.toFreePattern()
@@ -118,11 +123,22 @@ fun DailySheet(
                 pluralStringResource(R.plurals.daily_per_minute, perMinuteCount(pattern.breathsPerMinuteText()), pattern.breathsPerMinuteText()),
                 stringResource(R.string.daily_belly).takeIf { !daily.activating },
             ).joinToString(DOT_SEPARATOR)
+            // Gesprochen ausgeschrieben und ohne „·“ (A11Y-06).
+            val valuesSpoken = listOfNotNull(
+                stringResource(R.string.daily_cycle_spoken, pattern.totalSeconds.toDouble().formatDecimal()),
+                pluralStringResource(R.plurals.daily_per_minute, perMinuteCount(pattern.breathsPerMinuteText()), pattern.breathsPerMinuteText()),
+                stringResource(R.string.daily_belly).takeIf { !daily.activating },
+            ).joinToString(", ")
             // Über die volle Breite: Unter dem Kopf mit ✕ läuft Fließtext bis zur Inhaltskante (ANATOMIE), auch an Punkten geteilt.
             val measurer = rememberTextMeasurer()
             val style = MaterialTheme.typography.bodyMedium
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                Text(dotLines(values, style, constraints.maxWidth, measurer), style = style, color = AtemColors.Text2, modifier = Modifier.fillMaxWidth())
+                Text(
+                    dotLines(values, style, constraints.maxWidth, measurer),
+                    style = style,
+                    color = AtemColors.Text2,
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = valuesSpoken },
+                )
             }
             Text(stringResource(R.string.daily_study), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
             val underSpoken = stringResource(R.string.daily_under_spoken, title)
@@ -148,7 +164,8 @@ fun DailySheet(
                 stringResource(R.string.daily_reroll),
                 onClick = {
                     armed = false
-                    status = null
+                    rolledFrom = spec.toString()
+                    status = DailyStatus.REROLLED
                     actions.onReroll()
                 },
                 icon = AtemIcons.Again,
@@ -191,16 +208,22 @@ fun DailySheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
+            // Eine Zeile, eine Live-Region: was der letzte Tipp bewirkt hat; ↻ nennt das neue Muster, der erste Tipp auf das
+            // gespeicherte Zeichen sagt, was der zweite tut (A11Y-04).
+            val rerolled = status == DailyStatus.REROLLED && rolledFrom != spec.toString()
             val note = when {
+                armed && state.saved -> stringResource(R.string.daily_armed_status)
                 status == DailyStatus.SAVED && state.saved -> stringResource(R.string.daily_saved_status)
                 status == DailyStatus.REMOVED && !state.saved -> stringResource(R.string.daily_removed_status)
+                rerolled -> stringResource(R.string.daily_rerolled_status, title)
                 !state.saved -> stringResource(R.string.daily_tomorrow)
                 else -> null
             }
+            val told = armed || (status != null && status != DailyStatus.REROLLED) || rerolled
             Text(
                 note.orEmpty(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (status != null) AtemColors.Text else AtemColors.Text2,
+                color = if (told) AtemColors.Text else AtemColors.Text2,
                 modifier = Modifier.padding(end = AtemDimens.ListGap).semantics { liveRegion = LiveRegionMode.Polite },
             )
             TextLink(stringResource(R.string.daily_own), onClick = { sheet.closeThen(actions.onOwn) })

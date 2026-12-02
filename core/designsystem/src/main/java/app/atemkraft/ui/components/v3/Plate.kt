@@ -335,7 +335,8 @@ fun AdjustStepRow(
  * [title] `labelLarge` in [AtemColors.Text], am Ende der Pfeil ([AtemColors.Text3]), aufgeklappt nach oben
  * gedreht. Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“; den Inhalt zeigt der Aufrufer darunter. Optional
  * unter dem Titel [meta] (`bodyMedium` [AtemColors.Text2], bricht nur an ihren Punkten um), etwa „11 Sitzungen ·
- * 96 min“ unter einem Monat im Logbuch (RN-29); der Pfeil bleibt auf der ersten Titelzeile.
+ * 96 min“ unter einem Monat im Logbuch (RN-29); der Pfeil bleibt auf der ersten Titelzeile. Mit [metaSpoken] (dieselbe
+ * Meta ausgeschrieben, ohne „·“, A11Y-06) heißt der Knopf „November, 11 Sitzungen, 96 Minuten“.
  */
 @Composable
 fun Disclosure(
@@ -344,6 +345,7 @@ fun Disclosure(
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     meta: String? = null,
+    metaSpoken: String? = null,
 ) {
     val state = stringResource(if (expanded) R.string.v3_expanded else R.string.v3_collapsed)
     val reduceMotion = rememberReduceMotion()
@@ -359,7 +361,10 @@ fun Disclosure(
             .fillMaxWidth()
             .heightIn(min = AtemDimens.MinTouchTarget)
             .clickable(role = Role.Button) { onExpandedChange(!expanded) }
-            .semantics { stateDescription = state },
+            .semantics {
+                stateDescription = state
+                if (metaSpoken != null) contentDescription = "$title, $metaSpoken"
+            },
         verticalAlignment = if (meta == null) Alignment.CenterVertically else Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {

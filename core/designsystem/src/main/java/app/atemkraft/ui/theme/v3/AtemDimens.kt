@@ -73,6 +73,9 @@ object AtemDimens {
     /** Linie links am Lehre- und Warn-Abschnitt. */
     val BorderLore = 3.dp
 
+    /** Glut-Kante links an der gewählten Zeile einer Liste (Ablauf im Editor, Startpunkt; Auswahl ohne Häkchen). */
+    val BorderSelected = 3.dp
+
     /** Griff der Schicht und der Lasche: Breite. */
     val GripWidth = 40.dp
 

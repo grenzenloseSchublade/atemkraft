@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import app.atemkraft.domain.FreePattern
@@ -64,7 +63,7 @@ import kotlin.math.roundToInt
  * weiche Bögen, Halten waagrecht –, oben „voll“, unten „leer“ (gestrichelt in [AtemColors.Line], die Wörter in
  * [AtemColors.Text3]), darunter die Zeitleiste mit Sekunden. Hinter dem letzten Griff deutet ein gestrichelter Rest den
  * nächsten Atemzug an. Über der gewählten Phase [selected] liegt eine leise Fläche, ihr Griff ist hell mit Schein, ihre
- * Sekunden stehen fett in [AtemColors.Text] (die übrigen in [AtemColors.Text2]). Phasen unterscheiden sich durch Lage und
+ * Sekunden stehen in [AtemColors.Text] (die übrigen in [AtemColors.Text2], gleiches Gewicht). Phasen unterscheiden sich durch Lage und
  * Wort (Werkzeug, Ablauf), nicht durch Farbe.
  *
  * Bedienung wie 2.11 (MUSTER-10, Geometrie aus `ui/components/v3/curve`): Ein Tipp auf einen Griff oder eine Linie wählt
@@ -97,7 +96,6 @@ internal fun EditorCurve(
     val haptic = LocalHapticFeedback.current
     val metrics = rememberEditorCurveMetrics()
     val reduceMotion = rememberReduceMotion()
-    val selectedStyle = metrics.phaseStyle.copy(fontWeight = MaterialTheme.typography.labelLarge.fontWeight)
 
     // Ziehen: welche Phase, und die Achse, die bis zum Loslassen stehen bleibt.
     var drag by remember { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -174,7 +172,7 @@ internal fun EditorCurve(
         drawGrid(layout)
         drawSelection(pattern, selected, layout)
         drawLine(pattern, layout)
-        drawLabels(pattern, selected, layout, metrics, selectedStyle)
+        drawLabels(pattern, selected, layout, metrics)
         curveHandles(pattern, layout).sortedBy { it.index == selected }.forEach { drawHandle(it, it.index == selected) }
         previewTime?.let { time -> drawCircle(AtemColors.Text, radius = AtemDimens.MechanicsDot.toPx() / 2f, center = pattern.pointAt(time(), layout)) }
     }
@@ -286,11 +284,12 @@ private fun DrawScope.drawLine(pattern: FreePattern, layout: CurveLayout) {
     drawPath(path, AtemColors.Ember, style = Stroke(width = AtemDimens.CurveStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-/** „4 s“ je Phase, nur wo frei (`curveLabelSpots`: kein Griff, kein Wort, keine Linie berührt); die gewählte zuerst und fett. */
-private fun DrawScope.drawLabels(pattern: FreePattern, selected: Int, layout: CurveLayout, metrics: CurveMetrics, selectedStyle: TextStyle) {
-    val texts = pattern.phases.mapIndexed { i, phase ->
-        layout.measurer.measure(layout.phaseLabel(phase.seconds), if (i == selected) selectedStyle else metrics.phaseStyle)
-    }
+/**
+ * „4 s“ je Phase, nur wo frei (`curveLabelSpots`: kein Griff, kein Wort, keine Linie berührt); die gewählte zuerst und in
+ * [AtemColors.Text] statt [AtemColors.Text2] – gleiches Gewicht, die Breite springt nicht (TYPO-01).
+ */
+private fun DrawScope.drawLabels(pattern: FreePattern, selected: Int, layout: CurveLayout, metrics: CurveMetrics) {
+    val texts = pattern.phases.map { phase -> layout.measurer.measure(layout.phaseLabel(phase.seconds), metrics.phaseStyle) }
     val spots = curveLabelSpots(pattern, selected, layout, size.width, texts.map { Size(it.size.width.toFloat(), it.size.height.toFloat()) })
     spots.forEachIndexed { i, spot ->
         if (spot != null) drawText(texts[i], if (i == selected) AtemColors.Text else AtemColors.Text2, spot.topLeft)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
@@ -31,11 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -66,10 +65,13 @@ import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BAND_HEADER_TAG
 import app.atemkraft.ui.components.v3.BAND_TITLE_TAG
 import app.atemkraft.ui.components.v3.DotText
+import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.NoPersonalizedLearning
 import app.atemkraft.ui.components.v3.RhythmLine
 import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.TextLink
+import app.atemkraft.ui.components.v3.selectedRowMark
+import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
@@ -102,7 +104,7 @@ internal fun StartSheet(fresh: Boolean, current: FreeTemplate?, onPick: (FreeTem
             nowLine(stringResource(R.string.editor_start_now, word), word, tail),
             style = MaterialTheme.typography.bodyMedium,
             color = AtemColors.Text2,
-            modifier = Modifier.fillMaxWidth().topRule().padding(vertical = AtemDimens.ListGap),
+            modifier = Modifier.fillMaxWidth().topLine().padding(vertical = AtemDimens.ListGap),
         )
         Column(Modifier.fillMaxWidth().selectableGroup()) {
             FreePatternTemplates.all.forEach { template ->
@@ -138,20 +140,14 @@ private fun StartRow(template: FreeTemplate, selected: Boolean, onClick: () -> U
     val name = templateName(template)
     val description = templateDescription(template)
     val total = template.pattern.totalSeconds
-    val spoken = stringResource(R.string.editor_start_row_spoken, name, description, pluralStringResource(R.plurals.editor_seconds_spoken, total, total))
+    val spoken = stringResource(R.string.editor_start_row_spoken, name, templateDescriptionSpoken(template), pluralStringResource(R.plurals.editor_seconds_spoken, total, total))
     val showCurve = LocalDensity.current.fontScale < CURVE_MAX_FONT_SCALE
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = AtemDimens.BandRowHeight)
-            .topRule()
-            .background(if (selected) AtemColors.Surface2 else AtemColors.Surface1)
-            .drawBehind {
-                if (selected) {
-                    val w = AtemDimens.BorderLore.toPx()
-                    drawLine(AtemColors.Ember, Offset(w / 2, 0f), Offset(w / 2, size.height), w)
-                }
-            }
+            .topLine()
+            .selectedRowMark(selected, color = AtemColors.Surface1)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall),
@@ -191,21 +187,53 @@ private fun templateDescription(template: FreeTemplate): String = when (FreePatt
     else -> template.pattern.hint()
 }
 
-/** Linie über einer Zeile wie `border-top: 1px var(--rn-linie)`. */
-private fun Modifier.topRule(): Modifier = drawBehind {
-    val stroke = AtemDimens.BorderThin.toPx()
-    drawLine(AtemColors.Line, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), stroke)
+/** Derselbe Takt für TalkBack, ausgeschrieben und ohne „·“ (A11Y-06); eine unbekannte Vorlage liest ihre Folge. */
+@Composable
+private fun templateDescriptionSpoken(template: FreeTemplate): String = when (FreePatternTemplates.all.indexOf(template)) {
+    RESONANCE -> stringResource(R.string.editor_start_desc_resonance_spoken)
+    BOX -> stringResource(R.string.editor_start_desc_box_spoken)
+    FOUR_SEVEN_EIGHT -> stringResource(R.string.editor_start_desc_478_spoken)
+    SIGH -> stringResource(R.string.editor_start_desc_sigh_spoken)
+    VILOMA -> stringResource(R.string.editor_start_desc_viloma_spoken)
+    SWITCH -> stringResource(R.string.editor_start_desc_switch_spoken)
+    else -> template.pattern.spokenDescription()
 }
 
 /**
  * „Startpunkt „4-7-8“ übernommen. Rückgängig“ (RN-51 #rueckgaengig, `.ed-zurueck`): steht unter der Infozeile, solange
  * die letzte Vorlage sich zurücknehmen lässt ([PatternEdit.undoable]: bis die Folge sich ändert). Der Satz ist eine
- * höfliche Live-Region (einmal angesagt, wenn er erscheint); „Rückgängig“ holt den Ablauf davor ([onUndo]).
+ * höfliche Live-Region (einmal angesagt, wenn er erscheint); „Rückgängig“ holt den Ablauf davor ([onUndo]). Danach steht
+ * an derselben Stelle „Voriger Ablauf zurück.“ (Live-Region, bis die Folge sich ändert), und der Fokus geht an [focus]
+ * (▦ im Kopf) – der Knopf ist mit dem Tipp weg (A11Y-04, A11Y-07).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun UndoLine(edit: PatternEdit, onUndo: () -> Unit) {
-    if (!edit.undoable) return
+internal fun UndoLine(edit: PatternEdit, onUndo: () -> Unit, focus: FocusMove) {
+    // Nach „Rückgängig“: der zurückgeholte Ablauf, solange er dasteht.
+    var undoing by remember { mutableStateOf(false) }
+    var restored by remember { mutableStateOf<FreePattern?>(null) }
+    LaunchedEffect(edit) {
+        if (undoing) {
+            undoing = false
+            restored = edit.pattern
+        }
+    }
+    if (!edit.undoable) {
+        if (restored != null && restored == edit.pattern) {
+            Text(
+                stringResource(R.string.editor_undone),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AtemDimens.BandPaddingH)
+                    .heightIn(min = AtemDimens.MinTouchTarget)
+                    .wrapContentHeight(Alignment.CenterVertically)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        return
+    }
     val name = edit.template?.let { templateName(it) } ?: return
     val spoken = stringResource(R.string.editor_undo_spoken)
     FlowRow(
@@ -219,7 +247,15 @@ internal fun UndoLine(edit: PatternEdit, onUndo: () -> Unit) {
             color = AtemColors.Text,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        TextLink(stringResource(R.string.editor_undo), onClick = onUndo, modifier = Modifier.semantics { contentDescription = spoken })
+        TextLink(
+            stringResource(R.string.editor_undo),
+            onClick = {
+                undoing = true
+                onUndo()
+                focus.request()
+            },
+            modifier = Modifier.semantics { contentDescription = spoken },
+        )
     }
 }
 
@@ -240,7 +276,7 @@ internal fun LimitLine(edit: PatternEdit) {
 
 /**
  * „Name des Musters“ (RN-51 #name, Tipp auf den Namen im Kopf): ein Feld, einzeilig, höchstens [PatternEdit.NAME_MAX]
- * Zeichen; der Zähler „18 von 80 Zeichen“ ist eine höfliche Live-Region. Darunter, dass ein leerer Name der Form folgt
+ * Zeichen; der Zähler „18 von 80 Zeichen“ ist ab 71 Zeichen eine höfliche Live-Region. Darunter, dass ein leerer Name der Form folgt
  * (der Vorschlagsname). Folgt der Name gerade der Form, beginnt das Feld leer (Platzhalter: der Vorschlagsname).
  * „Abbrechen“ ändert nichts, „Fertig“ (auch auf der Tastatur) übernimmt ([onDone]: ein leerer Name heißt nach der Form);
  * unverändert bleibt alles, wie es war. Zeichen, die der Import nicht annimmt, nimmt das Feld gar nicht erst an
@@ -254,7 +290,6 @@ internal fun RenameDialog(edit: PatternEdit, onDone: (String) -> Unit, onDismiss
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     val title = stringResource(R.string.editor_rename_title)
-    val fieldName = stringResource(R.string.editor_rename_field_spoken, PatternEdit.NAME_MAX)
     val done = { if (text == start) onDismiss() else onDone(text) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -269,8 +304,7 @@ internal fun RenameDialog(edit: PatternEdit, onDone: (String) -> Unit, onDismiss
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(focus)
-                            .onFocusChanged { focused = it.hasFocus }
-                            .semantics { contentDescription = fieldName },
+                            .onFocusChanged { focused = it.hasFocus },
                         lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = AtemColors.Text),
                         cursorBrush = SolidColor(AtemColors.Text),
@@ -292,7 +326,9 @@ internal fun RenameDialog(edit: PatternEdit, onDone: (String) -> Unit, onDismiss
                                     .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall),
                                 verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
                             ) {
-                                Text(stringResource(R.string.editor_rename_label), style = MaterialTheme.typography.labelMedium, color = AtemColors.Text2)
+                                // Das Etikett steht im Feld: TalkBack liest es mit dem Inhalt als einen Knoten (wie 2.11) – kein
+                                // contentDescription am Feld, der den getippten Text verdecken würde.
+                                Text(stringResource(R.string.editor_rename_field_spoken, PatternEdit.NAME_MAX), style = MaterialTheme.typography.labelMedium, color = AtemColors.Text2)
                                 Box {
                                     if (text.isEmpty()) Text(edit.suggestedName, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text3, maxLines = 1)
                                     inner()
@@ -301,11 +337,13 @@ internal fun RenameDialog(edit: PatternEdit, onDone: (String) -> Unit, onDismiss
                         },
                     )
                 }
+                // Erst nahe der Grenze eine Live-Region: Sonst spräche nach jedem Zeichen der Zähler neben dem Echo der Tastatur.
+                val nearLimit = text.length > PatternEdit.NAME_MAX - COUNT_SPOKEN_FROM_END
                 Text(
                     stringResource(R.string.editor_rename_count, text.length, PatternEdit.NAME_MAX),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AtemColors.Text2,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier.semantics { if (nearLimit) liveRegion = LiveRegionMode.Polite },
                 )
                 Text(stringResource(R.string.editor_rename_hint, edit.suggestedName), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             }
@@ -331,6 +369,9 @@ private object NameInput : InputTransformation {
 
 /** Ein Trennpunkt, an dem eine Zeile umbrechen darf (dahinter ein gewöhnliches Leerzeichen). */
 private const val LOOSE_DOT = "· "
+
+/** So viele Zeichen vor der Grenze sagt der Zähler im Namensfeld sich an. */
+private const val COUNT_SPOKEN_FROM_END = 10
 
 /** Ab dieser Schriftgröße entfällt die Rhythmuskurve vorn (wie in Listen), damit der Name ganz bleibt. */
 private const val CURVE_MAX_FONT_SCALE = 1.5f

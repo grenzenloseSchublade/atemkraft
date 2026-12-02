@@ -24,6 +24,7 @@ import app.atemkraft.playback.engine.SessionPlanFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -67,6 +68,9 @@ class MeinsViewModel(
 
     private val saved: Flow<List<SavedPattern>> = patterns.patterns
 
+    /** Der Kalendertag der Seite; [refreshDay] bei jeder Rückkehr – nach Mitternacht rücken Woche, Gruppen und Serie mit. */
+    private val day = MutableStateFlow(today())
+
     /** Je eigenes Muster die gespeicherte Anpassung: Dauer und Kurve der Zeile sind, was die Tafel beginnt. */
     private val overrides: Flow<Map<String, IntervalOverrides?>> = saved.map { list -> list.map { it.exercise.id } }.distinctUntilChanged().flatMapLatest { ids ->
         if (ids.isEmpty()) flowOf(emptyMap()) else combine(ids.map { id -> settings.exerciseIntervals(id).map { id to it } }) { it.toMap() }
@@ -84,9 +88,9 @@ class MeinsViewModel(
     val state: StateFlow<MeinsUiState> = combine(
         combine(logbook.entries, saved, overrides) { entries, list, map -> Triple(entries, list, map) },
         personal,
-        settings.historyWeeksOpen,
+        combine(settings.historyWeeksOpen, day) { weeksOpen, date -> weeksOpen to date },
         exercises.daily,
-    ) { (entries, list, map), (marked, stillness, streak), weeksOpen, daily ->
+    ) { (entries, list, map), (marked, stillness, streak), (weeksOpen, date), daily ->
         val view = meinsView(
             MeinsInput(
                 entries = entries,
@@ -94,13 +98,18 @@ class MeinsViewModel(
                 stillness = stillness,
                 patterns = list.map { patternItem(it, map[it.exercise.id]) },
                 showStreak = streak,
-                today = today(),
+                today = date,
                 zone = zone,
                 lookup = lookupOf(list),
             ),
         )
         MeinsUiState(view = view, weeksOpen = weeksOpen, dailyActivating = daily.activating)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MeinsUiState())
+
+    /** Beim Öffnen und bei jeder Rückkehr: Ein neuer Tag rückt Woche, Bilanz und Serie weiter (wie 2.11 bei jedem Zeichnen). */
+    fun refreshDay() {
+        day.value = today()
+    }
 
     /** „Vier Wochen“ auf- oder zuklappen; gemerkt wie im Tab „Eigene“ von 2.11. */
     fun setWeeksOpen(open: Boolean) {
@@ -131,10 +140,17 @@ class LogbuchViewModel(
     private val zone: ZoneId,
 ) : ViewModel() {
 
-    val state: StateFlow<LogbuchUiState> = combine(logbook.entries, patterns.patterns) { entries, list ->
-        val day = today()
-        LogbuchUiState(logbuchView(entries, day, zone, lookupOf(list)), entries.size, day.year)
+    /** Der Kalendertag der Seite; [refreshDay] bei jeder Rückkehr – nach Mitternacht wandern „Heute“ und „Gestern“ mit. */
+    private val day = MutableStateFlow(today())
+
+    val state: StateFlow<LogbuchUiState> = combine(logbook.entries, patterns.patterns, day) { entries, list, date ->
+        LogbuchUiState(logbuchView(entries, date, zone, lookupOf(list)), entries.size, date.year)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LogbuchUiState())
+
+    /** Beim Öffnen und bei jeder Rückkehr: Ein neuer Tag ordnet die Gruppen neu. */
+    fun refreshDay() {
+        day.value = today()
+    }
 
     /** Befinden setzen, ändern oder mit null entfernen (RN-30). */
     fun setFeeling(id: Long, feeling: Feeling?) {

@@ -71,8 +71,14 @@ internal class EditorDrafts {
         orphanFlow.update { if (state in it) it else it + state }
     }
 
-    /** Über den ersten der [orphans] ist entschieden (gespeichert oder verworfen); gibt ihn zurück. */
-    fun resolve(): DraftHandle? = orphanFlow.value.firstOrNull()?.also { first -> orphanFlow.update { it - first } }
+    /**
+     * Über den ersten der [orphans] ist entschieden (gespeichert, verworfen oder wieder geöffnet); gibt ihn zurück. Ein
+     * Editor-Eintrag, der noch auf ihn zeigt, fällt mit heraus – sonst käme er beim Ende der Activity wieder ([finished]).
+     */
+    fun resolve(): DraftHandle? = orphanFlow.value.firstOrNull()?.also { first ->
+        orphanFlow.update { it - first }
+        open.values.removeAll { it === first }
+    }
 
     /** „Weiter bearbeiten“: Der erste der [orphans] geht an den Editor, der als Nächstes öffnet ([takeReopened]). */
     fun reopen() {

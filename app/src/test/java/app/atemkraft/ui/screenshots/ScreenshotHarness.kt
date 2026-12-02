@@ -68,6 +68,7 @@ import app.atemkraft.ui.components.LocalCompactHeight
 import app.atemkraft.ui.components.MARQUEE_TEXT_TAG
 import app.atemkraft.ui.components.TITLE_ROW_TITLE_TAG
 import app.atemkraft.ui.components.badBreakAt
+import app.atemkraft.ui.components.v3.MARQUEE_TITLE_TAG
 import app.atemkraft.ui.meditation.MeditationHeader
 import app.atemkraft.ui.meditation.MeditationScreen
 import app.atemkraft.ui.navigation.AppTabBar
@@ -166,6 +167,9 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
 
         /** Szenen der Vorschau v3 und ihr Trennpunkt (Zeile endet mit „·“, nur dort geprüft). */
         private const val V3_PREFIX = "v3_"
+
+        /** So viele Zeichen muss eine Laufschrift im Kopf v3 nach ihrem Lauf mindestens zeigen (LAYOUT-03). */
+        private const val MARQUEE_MIN_CHARS = 6
         private const val DOT_SEPARATOR = '·'
 
         /** Ordner der Referenzbilder im Repo, relativ zum Arbeitsordner des Tests (app/). */
@@ -644,11 +648,28 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
                 // Ausnahme (LAYOUT-03): Laufschrift-Titel enden nach ihrem Lauf mit „…“.
                 val marqueeDone = node.config.getOrNull(SemanticsProperties.TestTag) == MARQUEE_TEXT_TAG && layout.lineCount == 1
                 val clipped = if (truncated && !marqueeDone) listOf("ABGESCHNITTEN\t$screen\t$text") else emptyList()
+                // Laufschrift im Kopf v3: Nach ihrem einen Lauf bleibt stehen, was in ihre Hülle passt. Zeigt sie dann
+                // weniger als [MARQUEE_MIN_CHARS] Zeichen („Abe“ neben „gespeichert“ und ▦), ist der Name praktisch weg.
+                val marqueeStump = marqueeStump(node, layout, text)?.let { listOf("ABGESCHNITTEN\t$screen\tLaufschrift zeigt nur $it Zeichen: $text") }.orEmpty()
                 // Chips bleiben einzeilig; zu viele Chips brechen zwischen den Chips um (TitleWithChips).
                 val chipWrap = node.config.getOrNull(SemanticsProperties.TestTag) == CHIP_TEXT_TAG && layout.lineCount > 1
-                breaks + clipped + if (chipWrap) listOf("CHIP_UMBRUCH\t$screen\t$text") else emptyList()
+                breaks + clipped + marqueeStump + if (chipWrap) listOf("CHIP_UMBRUCH\t$screen\t$text") else emptyList()
             } + TextClipFindings.findings(node).map { "ZUGESCHNITTEN\t$screen\t$it" }
         }.map { "${device.name}\tfs${(fontScale * 100).toInt()}\t$it".replace("\n", "⏎") }
+    }
+
+    /**
+     * Wie viele Zeichen eine Laufschrift im Kopf v3 ([MARQUEE_TITLE_TAG]) sichtbar lässt, wenn es weniger als
+     * [MARQUEE_MIN_CHARS] (bzw. der ganze Text) sind; sonst null. Die Breite des Knotens ist die Hülle der Laufschrift,
+     * das Textlayout der ganze Text.
+     */
+    private fun marqueeStump(node: SemanticsNode, layout: TextLayoutResult, text: String): Int? {
+        if (node.config.getOrNull(SemanticsProperties.TestTag) != MARQUEE_TITLE_TAG || text.isEmpty()) return null
+        val full = layout.size.width.toFloat()
+        val shown = node.boundsInRoot.width
+        if (full <= 0f || shown >= full - 1f) return null
+        val chars = (shown / (full / text.length)).toInt()
+        return chars.takeIf { it < minOf(text.length, MARQUEE_MIN_CHARS) }
     }
 
     @Composable
