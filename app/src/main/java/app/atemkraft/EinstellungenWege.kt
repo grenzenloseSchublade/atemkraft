@@ -166,8 +166,12 @@ private fun SicherungDestination(
         actions = remember(vm, entry) {
             SicherungActions(
                 onBack = { if (entry.resumed()) nav.popBackStack() },
-                onExport = { if (entry.resumed()) launchSafely { currentCreate.launch("atemkraft-sicherung-${LocalDate.now()}.json") } },
-                onImport = { if (entry.resumed()) launchSafely { currentOpen.launch(arrayOf(MIME_JSON, "text/plain", "application/octet-stream")) } },
+                onExport = {
+                    if (entry.resumed() && !launchSafely { currentCreate.launch("atemkraft-sicherung-${LocalDate.now()}.json") }) vm.pickerMissing(export = true)
+                },
+                onImport = {
+                    if (entry.resumed() && !launchSafely { currentOpen.launch(arrayOf(MIME_JSON, "text/plain", "application/octet-stream")) }) vm.pickerMissing(export = false)
+                },
                 onWithSettings = vm::setWithSettings,
                 onApply = vm::confirm,
                 onCancel = vm::cancel,
@@ -178,13 +182,12 @@ private fun SicherungDestination(
     )
 }
 
-/** Startet die Dateiauswahl; fehlt sie auf dem Gerät (ActivityNotFound), geschieht nichts statt eines Absturzes. */
-private fun launchSafely(launch: () -> Unit) {
-    try {
-        launch()
-    } catch (_: ActivityNotFoundException) {
-        // Kein Dateimanager auf dem Gerät: Die Seite bleibt, wie sie ist.
-    }
+/** Startet die Dateiauswahl; fehlt sie auf dem Gerät (ActivityNotFound), false statt eines Absturzes – die Seite sagt es (RN-42). */
+private fun launchSafely(launch: () -> Unit): Boolean = try {
+    launch()
+    true
+} catch (_: ActivityNotFoundException) {
+    false
 }
 
 private const val MIME_JSON = "application/json"

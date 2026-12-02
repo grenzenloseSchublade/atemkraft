@@ -57,7 +57,8 @@ import app.atemkraft.ui.theme.v3.ListChoiceSelection
  * gewählt zeigt es sich nie. Den Grund sagt der Aufrufer als Satz darunter.
  *
  * In Listen („Ordnen nach“, RN-13) wählt [selection] den Glut-Rand ([ListChoiceSelection]) und
- * [compact] die kleine Wahl der Tafel (`.au-filter`: `labelMedium`, Innenrand 12).
+ * [compact] die kleine Wahl der Tafel (`.au-filter`: `labelMedium`, Innenrand 12). [spoken] nennt eine Option für TalkBack
+ * ausgeschrieben, wo sichtbar Ziffern stehen („8 Uhr“ statt „08“, RN-54; A11Y-06).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -72,6 +73,7 @@ fun <T> ChoiceRow(
     enabled: (T) -> Boolean = { true },
     selection: ChoiceSelection = ChoiceSelectionStyle,
     compact: Boolean = false,
+    spoken: ((T) -> String)? = null,
 ) {
     FlowRow(
         modifier = modifier
@@ -88,7 +90,9 @@ fun <T> ChoiceRow(
                 enabled = active,
                 selection = selection,
                 compact = compact,
-                interactionModifier = Modifier.selectable(selected = active && option == selected, enabled = active, role = Role.RadioButton, onClick = { onSelect(option) }),
+                interactionModifier = Modifier
+                    .selectable(selected = active && option == selected, enabled = active, role = Role.RadioButton, onClick = { onSelect(option) })
+                    .then(spoken?.let { name -> Modifier.semantics { contentDescription = name(option) } } ?: Modifier),
             )
         }
     }
@@ -132,12 +136,13 @@ fun <T> ToggleChipRow(
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {
         options.forEach { option ->
-            val on = isOn(option)
+            // Gesperrt nie gewählt – gezeichnet und gesprochen gleich (wie ChoiceRow).
+            val on = isOn(option) && enabled
             val state = stateDescription?.invoke(option, on) ?: if (on) chosen else notChosen
             val name = spoken?.invoke(option)
             ChoicePill(
                 text = label(option),
-                selected = on && enabled,
+                selected = on,
                 enabled = enabled,
                 selection = selection,
                 compact = compact,

@@ -519,11 +519,27 @@ def code_lines(path: str) -> list[str]:
 
 
 def sec_privacy_link(_: Check) -> dict[str, list[int]]:
-    """SEC-PRIV-05: Datenschutzerklärung existiert und ist im Über-Screen verlinkt."""
-    about = src_file("ui/about/AboutScreen.kt")
+    """SEC-PRIV-05: Datenschutzerklärung existiert und ist im Über-Screen verlinkt – in 2.11 (`ui/about/AboutScreen.kt`) und,
+    solange es sie gibt, in der neuen Oberfläche (`ui/einstellungen/UeberScreen.kt` über `AppLinks.PRIVACY` aus
+    `data/AppLinks.kt`). Nach dem Umschalten (ohne AboutScreen) prüft er nur noch v3; fehlen beide Seiten, ist das ein Fund."""
     if not (ROOT / "docs/PRIVACY.md").is_file():
         return {"docs/PRIVACY.md": [0]}
-    return {} if "blob/main/docs/PRIVACY.md" in read(about) else {about: [0]}
+    link = "blob/main/docs/PRIVACY.md"
+    hits: dict[str, list[int]] = {}
+    about = src_file("ui/about/AboutScreen.kt")
+    ueber = src_file("ui/einstellungen/UeberScreen.kt")
+    links = src_file("data/AppLinks.kt")
+    has_about, has_ueber = (ROOT / about).is_file(), (ROOT / ueber).is_file()
+    if not has_about and not has_ueber:
+        return {about: [0]}
+    if has_about and link not in read(about):
+        hits[about] = [0]
+    if has_ueber:
+        if "AppLinks.PRIVACY" not in read(ueber):
+            hits[ueber] = [0]
+        if link not in read(links):
+            hits[links] = [0]
+    return hits
 
 
 def sec_tls_config(_: Check) -> dict[str, list[int]]:
@@ -851,7 +867,7 @@ CHECKS: list[Check] = [
     Check("sec-device-leaks", "SEC-PRIV-03", SEC_JAVA,
           [r"ANDROID_ID|AdvertisingIdClient|getDeviceId|getImei|Build\.SERIAL",
            r"\bLog\.[vdiwe]\(|\bprintln\(|printStackTrace\(|\bTimber\.", r"ClipboardManager|setPrimaryClip"], baseline=False),
-    Check("sec-privacy-link", "SEC-PRIV-05", [], custom=sec_privacy_link, baseline=False, scope="`docs/PRIVACY.md`, `ui/about/AboutScreen.kt`"),
+    Check("sec-privacy-link", "SEC-PRIV-05", [], custom=sec_privacy_link, baseline=False, scope="`docs/PRIVACY.md`, `ui/about/AboutScreen.kt`, `ui/einstellungen/UeberScreen.kt`, `data/AppLinks.kt`"),
     Check("sec-wakelock", "SEC-PERM-02", SEC_JAVA,
           [r"newWakeLock\((?!\s*(PowerManager\.)?PARTIAL_WAKE_LOCK)", r"\bacquire\(\s*\)"], baseline=False),
     Check("sec-tls", "SEC-NET-01", main("*.kt", "*.java", "*.xml"),

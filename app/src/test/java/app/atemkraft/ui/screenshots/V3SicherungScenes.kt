@@ -42,6 +42,10 @@ internal object V3Sicherung {
     /** RN-42: die übrigen Fehler und Hinweise – zu groß; nichts übernehmbar; gekürzt gelesen. */
     val zuGross = SicherungUiState(imported = ImportStatus.TooLarge)
     val nichts = SicherungUiState(exported = ExportStatus.Done(null), imported = ImportStatus.Nothing)
+
+    /** RN-42: keine Dateiauswahl auf dem Gerät (Exportieren) und eine Datei nur mit Einstellungen, die bleiben sollten. */
+    val ohneAuswahl = SicherungUiState(exported = ExportStatus.NoPicker, imported = ImportStatus.SettingsKept)
+
     val gekuerzt = SicherungUiState(imported = ImportStatus.Done(added = 500, duplicates = 0, settingsApplied = false, patternsCut = true, logCut = true))
 
     val actions = SicherungActions(onBack = {}, onExport = {}, onImport = {}, onWithSettings = {}, onApply = {}, onCancel = {})

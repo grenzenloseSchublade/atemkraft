@@ -82,7 +82,7 @@ Erzeugt aus `scripts/check-style.sh --list` (`check-table` meldet Abweichungen; 
 | `sec-net-endpoints` | SEC-PRIV-02 | java/*.kt, java/*.java ohne src/domain/VoiceCatalog.kt, src/ui/about/AboutScreen.kt, src/data/AppLinks.kt | MUSS, ohne Baseline |
 | `sec-net-client` | SEC-NET-02 | java/*.kt, java/*.java ohne src/cue/tts/VoiceModelManager.kt | MUSS, ohne Baseline |
 | `sec-device-leaks` | SEC-PRIV-03 | java/*.kt, java/*.java | MUSS, ohne Baseline |
-| `sec-privacy-link` | SEC-PRIV-05 | `docs/PRIVACY.md`, `ui/about/AboutScreen.kt` | MUSS, ohne Baseline |
+| `sec-privacy-link` | SEC-PRIV-05 | `docs/PRIVACY.md`, `ui/about/AboutScreen.kt`, `ui/einstellungen/UeberScreen.kt`, `data/AppLinks.kt` | MUSS, ohne Baseline |
 | `sec-wakelock` | SEC-PERM-02 | java/*.kt, java/*.java | MUSS, ohne Baseline |
 | `sec-tls` | SEC-NET-01 | main/*.kt, main/*.java, main/*.xml ohne main/assets/licenses/* | MUSS, ohne Baseline |
 | `sec-tls-config` | SEC-NET-01 | `res/xml/network_security_config.xml`, Manifest | MUSS, ohne Baseline |

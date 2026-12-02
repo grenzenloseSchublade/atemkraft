@@ -33,11 +33,16 @@ interface BackupFiles {
     fun displayName(uri: String): String?
 }
 
-/** Ergebnis von „Exportieren“ (eine Zeile unter dem Knopf, RN-35): gesichert in [fileName] (null = Name unbekannt) oder gescheitert. */
+/**
+ * Ergebnis von „Exportieren“ (eine Zeile unter dem Knopf, RN-35): gesichert in [fileName] (null = Name unbekannt), gescheitert
+ * oder ohne Dateiauswahl auf dem Gerät ([NoPicker], RN-42).
+ */
 sealed interface ExportStatus {
     data class Done(val fileName: String?) : ExportStatus
 
     data object Failed : ExportStatus
+
+    data object NoPicker : ExportStatus
 }
 
 /**
@@ -65,7 +70,13 @@ sealed interface ImportStatus {
 
     data object Nothing : ImportStatus
 
+    /** Die Datei enthielt nur Einstellungen, „Einstellungen ersetzen“ war aus: nichts geschrieben – kein Erfolg. */
+    data object SettingsKept : ImportStatus
+
     data object Failed : ImportStatus
+
+    /** Auf dem Gerät fehlt die Dateiauswahl von Android (RN-42): Es ließ sich keine Datei öffnen. */
+    data object NoPicker : ImportStatus
 }
 
 /**
@@ -122,12 +133,19 @@ class SicherungViewModel(
         if (_state.value.working) return
         _state.update { it.copy(working = true, exported = null) }
         viewModelScope.launch {
-            val status = guarded(ExportStatus.Failed) {
+            val written = guarded(false) {
                 service.export(now()) { files.openOutput(uri) }
-                ExportStatus.Done(nameOf(uri))
+                true
             }
+            // Der Name ist nur Beiwerk: Scheitert die Abfrage nach dem Schreiben, ist die Datei trotzdem gesichert.
+            val status = if (written) ExportStatus.Done(guarded(null) { nameOf(uri) }) else ExportStatus.Failed
             _state.update { it.copy(working = false, exported = status) }
         }
+    }
+
+    /** Die Dateiauswahl von Android fehlt („Exportieren“ bzw. „Importieren“ öffnet nichts): ein Satz statt Stille (RN-42). */
+    fun pickerMissing(export: Boolean) {
+        _state.update { if (export) it.copy(exported = ExportStatus.NoPicker) else it.copy(imported = ImportStatus.NoPicker) }
     }
 
     /** „Importieren“: liest und prüft [uri]; geschrieben wird nichts. Eine lesbare Datei zeigt die Vorschau. */
@@ -168,6 +186,11 @@ class SicherungViewModel(
         if (_state.value.working) return
         val withSettings = _state.value.withSettings && decoded.settings != null
         pending = null
+        if (!withSettings && decoded.entries.isEmpty() && decoded.logbook.isEmpty() && decoded.marked.isEmpty()) {
+            // Nur Einstellungen in der Datei, und die sollen bleiben: Es gibt nichts zu schreiben und nichts zu melden als das.
+            _state.update { it.copy(preview = null, imported = ImportStatus.SettingsKept, withSettings = false) }
+            return
+        }
         _state.update { it.copy(working = true, preview = null) }
         viewModelScope.launch {
             val status = guarded<ImportStatus>(ImportStatus.Failed) {

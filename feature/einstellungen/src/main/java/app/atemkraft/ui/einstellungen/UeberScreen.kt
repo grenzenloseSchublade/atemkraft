@@ -97,8 +97,9 @@ fun UeberScreen(
         ) {
             Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()) {
                 lastError?.let {
+                    // Laiensprache statt Klassenname (MUSTER-04): „Speicher voll“ erkennbar, sonst „ein Vorgang“.
                     CautionLine(
-                        stringResource(R.string.ueber_last_error, it),
+                        stringResource(if (it.contains(FULL_STORAGE)) R.string.ueber_last_error_full else R.string.ueber_last_error),
                         modifier = Modifier.padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.ListGap),
                     )
                 }
@@ -258,3 +259,6 @@ private const val SLASH = "/"
 
 /** Ende des Schemas („https://“): Gezeigt wird die Adresse ohne es. */
 private const val SCHEME_END = "://"
+
+/** Teil des Klassennamens bei vollem Speicher (`SQLiteFullException`). */
+private const val FULL_STORAGE = "Full"

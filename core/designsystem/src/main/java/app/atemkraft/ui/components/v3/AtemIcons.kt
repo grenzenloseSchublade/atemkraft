@@ -59,6 +59,16 @@ object AtemIcons {
     /** „Wo bin ich?“: Ring mit Punkt wie auf der Tafel RN-4 (dasselbe Zeichen, eigene Bedeutung durch das Wort). */
     val WhereAmI: ImageVector by lazy { markIcon("v3.whereAmI", ringStroke = LINE_STROKE) }
 
+    /** Zeichen der App, drei Ringe wie im Launcher (RN-34 `.er-app`, Vorschau der Benachrichtigung) – nicht das ◉ „Tut mir gut“. */
+    val AppMark: ImageVector by lazy {
+        lineIcon(
+            "v3.appMark",
+            "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0",
+            "M6.5 12a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0",
+            "M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+        )
+    }
+
     /** Minimieren der laufenden Übung: Pfeil nach unten auf eine Linie. */
     val Minimize: ImageVector by lazy { lineIcon("v3.minimize", "M6 9l6 6 6-6", "M5 20h14") }
 

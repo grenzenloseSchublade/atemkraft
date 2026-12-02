@@ -66,7 +66,7 @@ class SicherungViewModelTest {
 
         override fun openInput(uri: String): InputStream = ByteArrayInputStream(files[uri] ?: throw IOException())
 
-        override fun displayName(uri: String): String = "$uri.json"
+        override fun displayName(uri: String): String = if (uri == NAMELESS) throw SecurityException() else "$uri.json"
     }
 
     @Before
@@ -100,6 +100,9 @@ class SicherungViewModelTest {
         assertEquals(ExportStatus.Done("sicherung.json"), source.settled().exported)
         source.exportTo(BROKEN)
         assertEquals(ExportStatus.Failed, source.settled().exported)
+        // Geschrieben, nur der Name fehlt (fremder Dateimanager): trotzdem gesichert.
+        source.exportTo(NAMELESS)
+        assertEquals(ExportStatus.Done(null), source.settled().exported)
         files["gut"] = written.getValue("sicherung").toByteArray()
 
         // Ziel: leer, Töne in der Mitte.
@@ -147,6 +150,17 @@ class SicherungViewModelTest {
         assertEquals(ImportStatus.Done(added = 0, duplicates = 1, settingsApplied = true), target.settled().imported)
         assertEquals(ToneVolume.QUIET, targetSettings.cueSettings.first().volume)
         assertEquals(false, target.state.value.withSettings)
+
+        // Nur Einstellungen in der Datei, „Einstellungen ersetzen“ aus: kein Erfolg gemeldet, nichts geschrieben.
+        val bare = newViewModel(PatternTransferService(SavedPatternsRepository(FakeSavedPatternDao()), settings("nur"), LogbookRepository(FakeLogbookDao())))
+        bare.exportTo("nur")
+        bare.settled()
+        files["nur"] = written.getValue("nur").toByteArray()
+        target.importFrom("nur")
+        assertEquals(SicherungPreview("nur.json", patterns = 0, logbook = 0, marked = 0, hasSettings = true), target.settled().preview)
+        target.confirm()
+        assertEquals(ImportStatus.SettingsKept, target.settled().imported)
+        assertEquals(ToneVolume.QUIET, targetSettings.cueSettings.first().volume)
     }
 
     private companion object {
@@ -155,6 +169,9 @@ class SicherungViewModelTest {
 
         /** Eine Adresse, an die sich nicht schreiben lässt. */
         const val BROKEN = "kaputt"
+
+        /** Eine Adresse, deren Name der Dateimanager nicht verrät (wirft). */
+        const val NAMELESS = "namenlos"
 
         val ENTRY = SessionLogEntry(
             exerciseId = "resonanz",

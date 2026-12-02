@@ -153,13 +153,23 @@ class EinstellungenViewModel(
 
     fun setHaptics(enabled: Boolean) = edit { settings.setHaptics(enabled) }
 
-    /** „Führen mit · Ton“: an = Töne, wenn vorher aus; die Art wählt „Ton und Welle“. */
-    fun setTone(enabled: Boolean) = edit {
+    /**
+     * Art des Tons vor dem letzten „aus“ auf dieser Seite – nur im Speicher, kein neuer Schlüssel. Aus und wieder an holt
+     * so „Dauerton“ zurück; nach dem Verlassen der Seite (oder von Anfang an aus) wird es „Töne“ wie bisher.
+     */
+    private var toneBeforeOff: SoundMode = SoundMode.CUES
+
+    /** „Führen mit · Ton“: an = die Art von vorhin (sonst Töne), wenn vorher aus; die Art wählt „Ton und Welle“. */
+    fun setTone(enabled: Boolean) {
         val mode = state.value.cues.soundMode
-        if (!enabled) {
-            settings.setSoundMode(SoundMode.OFF)
-        } else if (mode == SoundMode.OFF) {
-            settings.setSoundMode(SoundMode.CUES)
+        if (!enabled && mode != SoundMode.OFF) toneBeforeOff = mode
+        val restore = toneBeforeOff
+        edit {
+            if (!enabled) {
+                settings.setSoundMode(SoundMode.OFF)
+            } else if (mode == SoundMode.OFF) {
+                settings.setSoundMode(restore)
+            }
         }
     }
 

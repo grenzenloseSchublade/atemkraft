@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -76,10 +79,10 @@ class StilleActions(
  * „Vorher atmen“ „· ca. 23 min“ wie 2.11), die eine Glut-Fläche, und „Kommt ins Logbuch …“. Kein ◉
  * (das steht am Ende, RN-5b).
  *
- * Die Form nimmt, was übrig bleibt, und entfällt, wenn es zu wenig ist ([SetupContent]); quer (Fenster
- * unter [AtemDimens.CompactHeightMax]) entfällt sie immer. Der Inhalt scrollt nur als Notlösung (große
- * Schrift); dann und quer scrollt auch der Satz zum Logbuch mit, fest bleibt nur der Knopf; quer scrollt auch „Klang &
- * Stimme“ mit (SEITE-03: sonst blieben bei Schrift 2,0 unter 120 dp Inhalt). Darunter die
+ * Die Form nimmt, was übrig bleibt, und entfällt, wenn es zu wenig ist ([SetupContent]). Quer (Fenster unter
+ * [AtemDimens.CompactHeightMax], RN-40) steht sie links ([QUER_FORM_SHARE] der Breite), rechts die Wahl mit der Startleiste.
+ * Der Inhalt scrollt nur als Notlösung (große Schrift); dann und quer scrollt auch der Satz zum Logbuch mit, fest bleibt nur
+ * der Knopf; quer scrollt auch „Klang & Stimme“ mit (SEITE-03: sonst blieben bei Schrift 2,0 unter 120 dp Inhalt). Darunter die
  * Mini-Leiste eines laufenden Laufs. [initialSheet] öffnet eine Schicht gleich (Szenen); sonst merkt sich
  * die Seite die offene Schicht, auch über den Weg zu den Stimmen. [backDescription] nennt Zurück, wenn die Seite
  * weder aus dem Raum noch aus „Mehr“ kam („Zurück zu Meins“, „Zurück zum Logbuch“).
@@ -113,22 +116,44 @@ fun StilleScreen(
                 onBack = actions.onBack,
                 backDescription = backDescription ?: stringResource(if (fromMore) R.string.stille_back_more else R.string.ablauf_back_room),
             )
-            SetupContent(
-                state = state,
-                actions = actions,
-                withForm = !compact,
-                sentence = {
-                    Column {
-                        // Quer scrollt „Klang & Stimme“ mit: Fest blieben sonst bei Schrift 2,0 unter 120 dp Inhalt (SEITE-03).
-                        if (compact) SoundBand(state) { sheet = StilleSheet.SOUND }
-                        if (!sentenceFixed) LogbookSentence()
+            if (compact) {
+                // Quer (RN-40): die Form links, ruhend wie im Stille-Zustand; rechts die Wahl mit fester Startleiste.
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    Box(
+                        Modifier.weight(QUER_FORM_SHARE).fillMaxHeight().padding(horizontal = AtemDimens.GapSmall),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BreathForm(state.form, BreathFormState(fraction = 0f, still = true), modifier = Modifier.widthIn(max = AtemDimens.FormStageMaxWidth))
                     }
-                },
-                modifier = Modifier.weight(1f),
-            )
-            // „Klang & Stimme“ steht fest über dem Knopf (RN-23): der einzige Weg zu Gong, Anleitung und Ende.
-            if (!compact) SoundBand(state) { sheet = StilleSheet.SOUND }
-            StartBar(state, actions.onBegin, sentence = sentenceFixed)
+                    Column(Modifier.weight(1f - QUER_FORM_SHARE).fillMaxHeight()) {
+                        SetupContent(
+                            state = state,
+                            actions = actions,
+                            withForm = false,
+                            sentence = {
+                                // Quer scrollt „Klang & Stimme“ mit: Fest blieben sonst bei Schrift 2,0 unter 120 dp Inhalt (SEITE-03).
+                                Column {
+                                    SoundBand(state) { sheet = StilleSheet.SOUND }
+                                    LogbookSentence()
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        StartBar(state, actions.onBegin, sentence = false)
+                    }
+                }
+            } else {
+                SetupContent(
+                    state = state,
+                    actions = actions,
+                    withForm = true,
+                    sentence = { if (!sentenceFixed) LogbookSentence() },
+                    modifier = Modifier.weight(1f),
+                )
+                // „Klang & Stimme“ steht fest über dem Knopf (RN-23): der einzige Weg zu Gong, Anleitung und Ende.
+                SoundBand(state) { sheet = StilleSheet.SOUND }
+                StartBar(state, actions.onBegin, sentence = sentenceFixed)
+            }
             miniBar()
         }
     }
@@ -309,3 +334,6 @@ private fun LogbookSentence() {
         modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall),
     )
 }
+
+/** Anteil der Form an der Breite quer (RN-40, wie der Raum quer: etwa 40 %). */
+private const val QUER_FORM_SHARE = 0.4f

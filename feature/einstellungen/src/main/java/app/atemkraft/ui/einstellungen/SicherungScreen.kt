@@ -160,6 +160,7 @@ private fun ExportLine(status: ExportStatus) {
     when (status) {
         is ExportStatus.Done -> DoneLine(stringResource(R.string.sicherung_export_done), status.fileName, emptyList())
         ExportStatus.Failed -> ErrorLine(stringResource(R.string.sicherung_error_io))
+        ExportStatus.NoPicker -> ErrorLine(stringResource(R.string.sicherung_error_no_picker))
     }
 }
 
@@ -188,7 +189,11 @@ private fun ImportLine(status: ImportStatus) {
 
         ImportStatus.Nothing -> ErrorLine(stringResource(R.string.sicherung_error_nothing))
 
+        ImportStatus.SettingsKept -> NoteLine(stringResource(R.string.sicherung_import_settings_kept))
+
         ImportStatus.Failed -> ErrorLine(stringResource(R.string.sicherung_error_io))
+
+        ImportStatus.NoPicker -> ErrorLine(stringResource(R.string.sicherung_error_no_picker))
     }
 }
 
@@ -214,6 +219,17 @@ private fun DoneLine(title: String, fileName: String?, lines: List<String>, titl
         fileName?.let { FileName(it) }
         lines.forEach { Hint(it) }
     }
+}
+
+/** Weder Erfolg noch Fehler (nichts übernommen): ein Satz in [AtemColors.Text], eine Ansage, wenn er erscheint. */
+@Composable
+private fun NoteLine(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = AtemColors.Text,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 /** Fehler (Tafel `.sg-fehler`, RN-42): Warnzeichen und ganzer Satz in der Warnfarbe; eine Ansage, wenn er erscheint. */

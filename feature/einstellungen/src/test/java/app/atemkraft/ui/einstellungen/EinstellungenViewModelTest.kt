@@ -115,6 +115,12 @@ class EinstellungenViewModelTest {
         val shown = withTimeout(WAIT_MS) { vm.state.first { it.showStreak && !it.display.showSeconds && !it.askFeeling } }
         assertEquals(BreathFormStyle.LIGHT_PEBBLE, shown.form)
         assertTrue(shown.display.silenceAfter)
+        // „Führen mit · Ton“ aus und wieder an behält „Dauerton“ (nicht zurück auf „Töne“).
+        assertEquals(SoundMode.CONTINUOUS, shown.cues.soundMode)
+        vm.setTone(false)
+        withTimeout(WAIT_MS) { vm.state.first { it.cues.soundMode == SoundMode.OFF } }
+        vm.setTone(true)
+        assertEquals(SoundMode.CONTINUOUS, withTimeout(WAIT_MS) { vm.state.first { it.cues.soundMode != SoundMode.OFF } }.cues.soundMode)
     }
 
     @Test

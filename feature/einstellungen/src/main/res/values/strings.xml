@@ -10,7 +10,8 @@
     <string name="einst_reset_ok">Verstanden</string>
     <!-- Atemfigur. -->
     <string name="einst_form_title">Atemfigur</string>
-    <string name="einst_form_question">Wie sieht die Form aus? Eine Wahl, überall dieselbe.</string>
+    <string name="einst_form_question">Wie sieht die Form aus?</string>
+    <string name="einst_form_hint">Eine Wahl, überall dieselbe.</string>
     <string name="einst_form_ember">Glut-Welle</string>
     <string name="einst_form_pebble">Lichtkiesel</string>
     <string name="einst_form_curve">Kurve mit Stift</string>
@@ -71,10 +72,12 @@
     <!-- In der Stille (RN-11 „Was siehst du …?“, Schlüssel med_auto_calm und med_show_time von 2.11). -->
     <string name="einst_stillness_title">In der Stille</string>
     <string name="einst_stillness_calm">Knöpfe ausblenden</string>
-    <string name="einst_stillness_calm_meta">Nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
+    <string name="einst_stillness_calm_meta">In der Stille nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
+    <string name="einst_seen_calm_meta">Beim Atmen nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
     <string name="einst_stillness_time">Zeit in der Stille</string>
     <string name="einst_stillness_ring">Fortschritt als Ring</string>
-    <string name="einst_stillness_ring_meta">Ein feiner Ring zeigt, wie viel vorbei ist.</string>
+    <string name="einst_stillness_ring_meta">Ein feiner Ring zeigt, wie viel der Stille vorbei ist.</string>
+    <string name="einst_seen_ring_meta">Ein feiner Ring zeigt, wie viel der Übung vorbei ist.</string>
     <string name="einst_stillness_time_meta">Die Restzeit, bei ∞\u00A0offen die Zeit seit Beginn.</string>
     <!-- Was siehst du beim Atmen? (Schlüssel session_auto_calm, show_session_seconds, show_next_phase, show_session_progress,
          session_afterglow von 2.11; „Knöpfe ausblenden“ und „Fortschritt als Ring“ mit den Texten der Stille). -->
@@ -123,6 +126,9 @@
     <string name="einst_reminder_off">aus</string>
     <string name="einst_reminder_daily">%1$s\u00A0· jeden Tag</string>
     <string name="einst_reminder_days">%1$s\u00A0· %2$s</string>
+    <string name="einst_reminder_spoken">Erinnerung: %1$s</string>
+    <string name="einst_reminder_spoken_daily">Erinnerung: %1$s, jeden Tag</string>
+    <string name="einst_reminder_spoken_days">Erinnerung: %1$s, %2$s</string>
     <!-- Stimmen (RN-33, RN-33b, RN-42 „Stimme lädt nicht“). -->
     <string name="stimmen_title">Stimmen</string>
     <string name="stimmen_back_settings">Zurück zu Einstellungen</string>
@@ -222,6 +228,11 @@
     <string name="uhrzeit_now">%1$s Uhr</string>
     <string name="uhrzeit_hint">In Viertelstunden. Android stellt die Erinnerung etwa zu dieser Zeit zu.</string>
     <string name="uhrzeit_ok">OK</string>
+    <string name="uhrzeit_hour_spoken">%1$d Uhr</string>
+    <plurals name="uhrzeit_minute_spoken">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
     <!-- Sicherung (RN-35, RN-55, RN-55b, RN-55c, RN-42 „Sicherung klappt nicht“). Kein „Noch keine Sicherung …“: Wann und
          wohin zuletzt gesichert wurde, speichert die App nicht (E-9). -->
     <string name="sicherung_title">Sicherung</string>
@@ -261,6 +272,8 @@
     <string name="sicherung_error_not_backup">Das ist keine Atemkraft-Sicherung. Bitte eine exportierte .json-Datei wählen.</string>
     <string name="sicherung_error_too_large">Die Datei ist zu groß für eine Atemkraft-Sicherung. Bitte eine in Atemkraft exportierte .json-Datei wählen.</string>
     <string name="sicherung_error_nothing">In der Datei war nichts, das sich übernehmen lässt. Bitte eine andere Sicherung wählen.</string>
+    <string name="sicherung_error_no_picker">Auf diesem Gerät fehlt die Dateiauswahl von Android. Ohne sie lässt sich keine Datei anlegen oder öffnen.</string>
+    <string name="sicherung_import_settings_kept">Nichts übernommen: In der Datei stehen nur Einstellungen, und „Einstellungen ersetzen“ war aus.</string>
     <string name="sicherung_error_io">Die Datei ließ sich nicht lesen oder schreiben. Bitte einen anderen Speicherort wählen.</string>
     <string name="sicherung_transfer">Beim Handywechsel?</string>
     <string name="sicherung_transfer_text">Ab Android 12 kann die direkte Übertragung von Gerät zu Gerät (z.\u00A0B. Smart Switch per Kabel) Logbuch, eigene Muster und Einstellungen ohne Cloud mitnehmen, je nach Hersteller. Stimmen lädst du neu. Sicher mitnehmen kannst du alles mit „Exportieren“.</string>
@@ -298,7 +311,8 @@
     <string name="ueber_privacy_meta">Was die App speichert und was nicht</string>
     <string name="ueber_open_link">im Browser öffnen</string>
     <string name="ueber_no_browser">Kein Browser gefunden, der den Link öffnen kann.</string>
-    <string name="ueber_last_error">Ein Vorgang im Hintergrund ist fehlgeschlagen (%1$s). Die App läuft weiter; eine Änderung wurde womöglich nicht gespeichert. Sieh nach, ob deine letzte Änderung da ist, und mach sie sonst noch einmal.</string>
+    <string name="ueber_last_error">Ein Vorgang im Hintergrund ist fehlgeschlagen. Die App läuft weiter; eine Änderung wurde womöglich nicht gespeichert. Sieh nach, ob deine letzte Änderung da ist, und mach sie sonst noch einmal.</string>
+    <string name="ueber_last_error_full">Speichern ist fehlgeschlagen, weil der Speicher des Geräts voll ist. Die App läuft weiter; mach Platz frei, sieh nach, ob deine letzte Änderung da ist, und mach sie sonst noch einmal.</string>
     <string name="ueber_licenses">Lizenzen</string>
     <string name="ueber_licenses_meta">Atemkraft steht unter MIT-Lizenz und nutzt freie Bausteine; Stimmen haben eigene Lizenzen.</string>
     <string name="ueber_licenses_app">In der App</string>

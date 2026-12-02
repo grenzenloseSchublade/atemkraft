@@ -12,7 +12,7 @@ Die Tafel RN-23 zeichnet „Stille einrichten“ als **Seite** mit Kopf „Still
 |---|---|---|
 | Kopf | Zurück („Zurück in den Raum“), Titel „Stille“ | `PageHeader`, `paneTitle` „Stille“ |
 | Satz | „Kein Takt, nichts zu tun. Die Form legt sich hin, du bleibst da.“ | `bodyLarge`, `Text2`, mittig |
-| Form | Atemfigur im Stille-Zustand als Band (bis 110 dp, `BreathFormSize.BAND`) | KOMP-04: hier beginnt eine Stille; sie nimmt, was Satz, Dauer und Hinweis übrig lassen, unter 56 dp (`FormStageMinHeight`) entfällt sie, quer (Fenster unter 480 dp) immer |
+| Form | Atemfigur im Stille-Zustand als Band (bis 110 dp, `BreathFormSize.BAND`) | KOMP-04: hier beginnt eine Stille; sie nimmt, was Satz, Dauer und Hinweis übrig lassen, unter 56 dp (`FormStageMinHeight`) entfällt sie; quer (Fenster unter 480 dp, RN-40) steht sie links in voller Bühne (40 % der Breite), rechts Wahl und Startleiste |
 | Dauer | − · Zahl „20 Minuten“ · +; darunter Lineal 1–60 und „∞ offen“ | `DurationChooser`; ± minutenweise, Ziehen und Tippen rasten je 5 min (1 → 5 → 10 …); offen: Mitte „∞ · offen, zählt hoch“, ± und Lineal leise; Raste mit Haptik wie der Zeitring von 2.11 (`dialTick`, kräftiger bei 1/15/30/45/60) |
 | Hinweis | „Ziehen rastet alle 5 min ein, − und + gehen minutenweise. Mit „∞ offen“ zählt die Zeit hoch, bis du endest.“ | `bodyMedium`, `Text3` |
 | Band (fest) | Notenzeichen, „Klang & Stimme“, Wahl in einer Zeile („Gong alle 10 min · Body-Scan mit Stimme · vorher 3 min atmen“), Chevron; mit Fläche | `BandRow`, öffnet RN-24; steht fest über dem Knopf (einziger Weg zu Gong, Anleitung und Ende), quer scrollt es mit dem Inhalt (SEITE-03, Scheibe 7 P4); Zeile aus `stillnessSummary` (dieselbe wie RN-44), bricht nur an den Punkten um; ohne Stimme sagt sie „ohne Stimme“ |

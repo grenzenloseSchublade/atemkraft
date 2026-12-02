@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.atemkraft.data.BuiltInExercises
@@ -79,12 +80,15 @@ internal fun ColumnScope.EinstellungenSections(
     KeepBand(state, actions, version, onClear, cleared, afterClear)
 }
 
-/** „Wie sieht die Form aus?“: kleine Vorschau der gewählten Figur, die im Takt der Resonanz-Atmung atmet, und die Wahl. */
+/**
+ * „Wie sieht die Form aus?“ als Kopf wie jede Frage der Seite (RN-11), darunter die kleine Vorschau der gewählten Figur, die
+ * im Takt der Resonanz-Atmung atmet, und die Wahl „Atemfigur“ (sichtbar als Zeile, gesprochen als Name der Gruppe).
+ */
 @Composable
 private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions, modifier: Modifier = Modifier) {
     Band(modifier) {
-        BandHeader(stringResource(R.string.einst_form_title))
-        Text(stringResource(R.string.einst_form_question), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+        BandHeader(stringResource(R.string.einst_form_question))
+        Hint(R.string.einst_form_hint)
         val rhythm = remember { BuiltInExercises.all.firstOrNull { it.id == PREVIEW_EXERCISE }?.breathRhythm() }
         if (rhythm != null) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -97,6 +101,13 @@ private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions,
             BreathFormStyle.CURVE_PEN to stringResource(R.string.einst_form_curve),
         )
         val title = stringResource(R.string.einst_form_title)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = AtemColors.Text,
+            // Gesprochen trägt die Wahl den Namen (groupName); die Zeile wäre sonst ein zweiter Stopp mit demselben Wort.
+            modifier = Modifier.padding(top = AtemDimens.GapSmall).semantics { hideFromAccessibility() },
+        )
         ChoiceRow(BreathFormStyle.entries, state.form, actions.onForm, label = { names.getValue(it) }, groupName = title)
         Text(stringResource(R.string.einst_form_standard), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
     }
@@ -157,7 +168,7 @@ private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions)
         BandHeader(stringResource(R.string.einst_seen_title))
         SwitchRow(
             title = stringResource(R.string.einst_stillness_calm),
-            meta = stringResource(R.string.einst_stillness_calm_meta),
+            meta = stringResource(R.string.einst_seen_calm_meta),
             checked = state.display.autoCalm,
             onCheckedChange = actions.onAutoCalm,
         )
@@ -175,7 +186,7 @@ private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions)
         )
         SwitchRow(
             title = stringResource(R.string.einst_stillness_ring),
-            meta = stringResource(R.string.einst_stillness_ring_meta),
+            meta = stringResource(R.string.einst_seen_ring_meta),
             checked = state.display.showProgress,
             onCheckedChange = actions.onShowProgress,
         )
@@ -189,7 +200,11 @@ private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions)
     }
 }
 
-/** „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht), den Ring und die Zeit zeigen, wie der Meditations-Tab von 2.11. */
+/**
+ * „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht), den Ring und die Zeit zeigen, wie der Meditations-Tab von 2.11 – eigene
+ * Schlüssel (`med_*`), deshalb eigene Schalter neben denen beim Atmen (`session_*`). Der Satz nennt die Stille, damit die
+ * gleichnamigen Schalter auch ohne Überschrift unterscheidbar sind (A11Y-06); das Zusammenlegen wie RN-11 ist E-5/F4.
+ */
 @Composable
 private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenActions) {
     Band {
@@ -273,7 +288,13 @@ private fun ColumnScope.KeepBand(state: EinstellungenUiState, actions: Einstellu
             )
         }
     }
-    BandRow(title = stringResource(R.string.einst_reminder), meta = reminderMeta(state.reminder), onClick = actions.onReminder)
+    val reminderSpoken = reminderSpoken(state.reminder)
+    BandRow(
+        title = stringResource(R.string.einst_reminder),
+        meta = reminderMeta(state.reminder),
+        onClick = actions.onReminder,
+        modifier = Modifier.semantics { contentDescription = reminderSpoken },
+    )
     BandRow(title = stringResource(R.string.einst_backup), meta = stringResource(R.string.einst_backup_meta), onClick = actions.onBackup)
     if (state.logCount > 0) {
         BandRow(
@@ -299,6 +320,16 @@ private fun reminderMeta(reminder: ReminderSettings): String {
     if (reminder.days.size == DayOfWeek.entries.size) return stringResource(R.string.einst_reminder_daily, time)
     val short = stringArrayResource(R.array.erinnerung_days_short)
     return stringResource(R.string.einst_reminder_days, time, reminder.days.sorted().joinToString(", ") { short[it.value - 1] })
+}
+
+/** Gesprochen: „Erinnerung: 8:00 Uhr, Montag, Mittwoch, Freitag“ – ganze Tagesnamen, Zeit mit „Uhr“, kein „·“ (A11Y-06). */
+@Composable
+private fun reminderSpoken(reminder: ReminderSettings): String {
+    if (!reminder.enabled) return stringResource(R.string.einst_reminder_spoken, stringResource(R.string.einst_reminder_off))
+    val time = timeSpoken(reminder.minuteOfDay)
+    if (reminder.days.size == DayOfWeek.entries.size) return stringResource(R.string.einst_reminder_spoken_daily, time)
+    val long = stringArrayResource(R.array.erinnerung_days_long)
+    return stringResource(R.string.einst_reminder_spoken_days, time, reminder.days.sorted().joinToString(", ") { long[it.value - 1] })
 }
 
 @Composable

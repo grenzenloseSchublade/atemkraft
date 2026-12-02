@@ -61,6 +61,9 @@ object AtemDimens {
     /** Zeichen in der Statuszeile und vor der Warnzeile. */
     val IconMark = 18.dp
 
+    /** Rundes Feld um das Zeichen der App (Vorschau der Erinnerung, RN-34 `.er-app`). */
+    val AppMarkField = 32.dp
+
     /** Linie über dem Band, Trenner. */
     val BorderThin = 1.dp
 

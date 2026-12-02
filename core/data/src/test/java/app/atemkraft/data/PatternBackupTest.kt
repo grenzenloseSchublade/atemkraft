@@ -284,7 +284,12 @@ class PatternBackupTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             fun settings(name: String) = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "$name.preferences_pb") })
-            fun service(settings: SettingsRepository) = PatternTransferService(SavedPatternsRepository(FakeSavedPatternDao()), settings, LogbookRepository(FakeLogbookDao()))
+            fun service(settings: SettingsRepository, newUi: Boolean = true) = PatternTransferService(
+                SavedPatternsRepository(FakeSavedPatternDao()),
+                settings,
+                LogbookRepository(FakeLogbookDao()),
+                newUiFields = newUi,
+            )
             suspend fun exported(settings: SettingsRepository): String = ByteArrayOutputStream().also { out -> service(settings).export(1_000) { out } }.toString(Charsets.UTF_8)
 
             // Nie gewählt (Release): kein neues Feld in der Datei.
@@ -299,6 +304,10 @@ class PatternBackupTest {
             val target = settings("ziel")
             val read = service(target).read { ByteArrayInputStream(chosen) } as PatternTransferService.ReadOutcome.Preview
             service(target).apply(read.decoded, withSettings = false)
+            assertNull(target.breathFormName.first())
+            assertFalse(target.sessionDark.first())
+            // Die Sicherung von 2.11 (Release) übernimmt sie nicht, auch nicht mit „Einstellungen ersetzen“.
+            service(target, newUi = false).apply(read.decoded, withSettings = true)
             assertNull(target.breathFormName.first())
             assertFalse(target.sessionDark.first())
             service(target).apply(read.decoded, withSettings = true)

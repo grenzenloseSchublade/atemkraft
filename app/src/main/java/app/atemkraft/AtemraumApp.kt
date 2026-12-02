@@ -337,7 +337,8 @@ internal fun AtemraumApp(
         when (shortcut) {
             AppShortcut.RESONANCE -> raumViewModel.feature(AppShortcut.RESONANCE_EXERCISE_ID)
             AppShortcut.MEDITATION -> openStille()
-            AppShortcut.LAST, null -> Unit
+            AppShortcut.LAST -> raumViewModel.openedForLast()
+            null -> Unit
         }
     }
     val live = flow.stage == Stage.COUNTDOWN || flow.stage == Stage.BREATH || flow.stage == Stage.SILENCE

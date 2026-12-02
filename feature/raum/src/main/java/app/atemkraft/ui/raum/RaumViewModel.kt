@@ -99,8 +99,10 @@ data class SafetyAsk(val name: String, val cautions: List<String>)
  * [mood] das gewählte Wort „Wie ist dir gerade?“ mit seinen [moodOptions] (RN-2, offen, solange es
  * gewählt ist); [live] eine laufende Sitzung, mit der die Form atmet (RN-22); [safety] die offene
  * Sicherheitsfrage. [welcome]: Erststart (RN-32), das Band „Neu hier?“ steht, bis „Verstanden“ getippt ist
- * (`welcome_dismissed` wie die Willkommenskarte von 2.11). [lastGone]: Name eines Musters, das zuletzt geübt und
- * dann gelöscht wurde (RN-42 „Muster fehlt“); „Zuletzt“ zeigt dann, was davor geübt wurde.
+ * (`welcome_dismissed` wie die Willkommenskarte von 2.11); [welcomeKnown] false, solange der Schlüssel noch nicht gelesen ist
+ * (dann stehen weder Gruß noch Vorschlag da, damit beim allerersten Bild nichts springt). [lastGone]: Name eines Musters, das
+ * zuletzt geübt und dann gelöscht wurde (RN-42 „Muster fehlt“) – nur, wenn der Raum über „Zuletzt“ (Shortcut oder
+ * Erinnerung) geöffnet wurde, bis zum nächsten Beginnen; „Zuletzt“ zeigt dann, was davor geübt wurde.
  */
 @Immutable
 data class RaumUiState(
@@ -116,6 +118,7 @@ data class RaumUiState(
     val conflict: ConflictAsk? = null,
     val formStyle: BreathFormStyle = BreathFormStyle.EMBER_WAVE,
     val welcome: Boolean = false,
+    val welcomeKnown: Boolean = true,
     val lastGone: String? = null,
 )
 
@@ -162,11 +165,19 @@ class RaumViewModel(
     private val silenceAfter: StateFlow<Boolean> = settings.sessionDisplay.map { it.silenceAfter }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private val safetySettings: StateFlow<SafetySettings> = settings.safetySettings.stateIn(viewModelScope, SharingStarted.Eagerly, SafetySettings())
 
-    /** Erststart (RN-32): ungeschlossen, solange `welcome_dismissed` fehlt; bis zum Lesen gilt er als geschlossen (nichts springt). */
-    private val welcomeOpen: StateFlow<Boolean> = combine(settings.welcomeDismissed, welcomeClosed) { dismissed, closed -> !dismissed && !closed }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /**
+     * Erststart (RN-32): offen, solange `welcome_dismissed` fehlt; null, bis der Schlüssel gelesen ist – dann zeigt der Raum
+     * weder Gruß noch Vorschlag, statt beim ersten Bild den Vorschlag der Tageszeit und ein paar Bilder später den Erststart.
+     */
+    private val welcomeOpen: StateFlow<Boolean?> = combine(settings.welcomeDismissed, welcomeClosed) { dismissed, closed -> !dismissed && !closed }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val suggestion: Flow<StartOption?> = combine(daypart, featured, welcomeOpen) { part, id, welcome -> Triple(part, id, welcome) }.flatMapLatest { (part, id, welcome) ->
+    /** Der Raum kam über „Zuletzt“ (Shortcut oder Erinnerung): Dann erklärt RN-42, wenn das Muster fehlt; bis zum nächsten Beginnen. */
+    private val lastAsked = MutableStateFlow(false)
+
+    private val suggestion: Flow<StartOption?> = combine(daypart, featured, welcomeOpen) { part, id, welcome -> Triple(part, id, welcome) }.flatMapLatest { (part, id, known) ->
+        if (known == null) return@flatMapLatest flowOf(null)
+        val welcome: Boolean = known
         val content = RaumContent.suggestionFor(part)
         val chosen = id?.let { featuredId -> BuiltInExercises.all.firstOrNull { it.id == featuredId } }
         // Erststart: die Resonanz-Atmung mit kurzer Dauer wie die Willkommenskarte von 2.11, nicht gespeichert.
@@ -219,7 +230,7 @@ class RaumViewModel(
         combine(mood, moodOptions) { m, list -> m to list },
         live,
         combine(pending, conflict, liveMinutes, featured) { ask, clash, minutes, chosen -> Asks(ask, clash, minutes, chosen != null) },
-        combine(settings.breathFormName, welcomeOpen, lastGone) { form, welcome, gone -> Triple(form, welcome, gone) },
+        combine(settings.breathFormName, welcomeOpen, lastGone, lastAsked) { form, welcome, gone, asked -> Triple(form, welcome, gone?.takeIf { asked }) },
     ) { front, (m, moodList), liveKind, asks, (form, welcome, gone) ->
         RaumUiState(
             daypart = front.daypart,
@@ -234,7 +245,8 @@ class RaumViewModel(
             safety = asks.safety?.option?.exercise?.let { SafetyAsk(it.name, it.cautions) },
             conflict = asks.conflict?.let { conflictOf(it, asks.liveMinutes) },
             formStyle = breathFormStyleOf(form),
-            welcome = welcome,
+            welcome = welcome == true,
+            welcomeKnown = welcome != null,
             // Nur mit „Zuletzt“: Der Satz sagt, dass dort jetzt die Übung davor steht (sonst fehlt die Zeile).
             lastGone = gone?.takeIf { front.last != null },
         )
@@ -242,6 +254,14 @@ class RaumViewModel(
 
     init {
         viewModelScope.launch { if (settings.meditationSettings.first().speech) checkSpeech() }
+    }
+
+    /**
+     * Shortcut „Zuletzt“ oder Erinnerung (beide `OPEN_LAST`): Fehlt das zuletzt geübte Muster, sagt der Raum es einmal
+     * (RN-42 „Statt leerer Seite der Raum“), bis zum nächsten Beginnen – nicht dauerhaft bei jedem Besuch.
+     */
+    fun openedForLast() {
+        lastAsked.value = true
     }
 
     /** Beim Zurückkommen in die App: Die Tageszeit kann sich geändert haben. */
@@ -280,6 +300,7 @@ class RaumViewModel(
     fun start(option: StartOption, before: MoodBefore? = null) {
         mood.value = null
         featured.value = null
+        lastAsked.value = false
         // RN-22 #konflikt: Läuft noch etwas, fragt Beginnen erst nach; nichts startet von selbst.
         if (running(engine.state.value)) {
             conflict.value = Pending(option, before)

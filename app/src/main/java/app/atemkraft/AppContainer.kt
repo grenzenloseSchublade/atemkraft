@@ -309,7 +309,8 @@ class AppContainer(context: Context) {
     fun sicherungViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             SicherungViewModel(
-                service = PatternTransferService(savedPatternsRepository, settingsRepository, logbookRepository),
+                // Atemfigur und „Beim Atmen dunkel“ nur hier, in der neuen Oberfläche (die Sicherung von 2.11 lässt sie liegen).
+                service = PatternTransferService(savedPatternsRepository, settingsRepository, logbookRepository, newUiFields = true),
                 files = ContentBackupFiles(appContext),
             )
         }

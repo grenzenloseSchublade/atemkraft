@@ -710,6 +710,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_sicherung_fehler$x", widthDp = w) { V3SicherungScene(V3Sicherung.fehler, transferOpen = true) }
             snap("v3_sicherung_zu_gross$x", widthDp = w) { V3SicherungScene(V3Sicherung.zuGross) }
             snap("v3_sicherung_nichts$x", widthDp = w) { V3SicherungScene(V3Sicherung.nichts) }
+            snap("v3_sicherung_ohne_auswahl$x", widthDp = w) { V3SicherungScene(V3Sicherung.ohneAuswahl) }
             snap("v3_sicherung_gekuerzt$x", widthDp = w) { V3SicherungScene(V3Sicherung.gekuerzt) }
             snap("v3_sicherung_meins$x", widthDp = w) { V3SicherungScene(back = SicherungBack.MINE, running = true) }
             snap("v3_sicherung_logbuch$x", widthDp = w) { V3SicherungScene(back = SicherungBack.LOG) }

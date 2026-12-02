@@ -38,12 +38,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.SpanStyle
@@ -210,17 +208,18 @@ private fun Greeting(state: RaumUiState, status: String?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
     ) {
-        // Erststart (RN-32): „Schön, dass du da bist.“; nach „Verstanden“ der Gruß der Tageszeit, einmal angesagt.
-        Text(
-            if (state.welcome) stringResource(R.string.raum_welcome_greeting) else greeting(state.daypart),
-            style = MaterialTheme.typography.headlineMedium,
-            color = AtemColors.Text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics {
-                heading()
-                liveRegion = LiveRegionMode.Polite
-            },
-        )
+        // Erststart (RN-32): „Schön, dass du da bist.“; nach „Verstanden“ der Gruß der Tageszeit. Keine Live-Region: Nach
+        // „Verstanden“ geht der Fokus an die Form (eine Ansage je Tipp, A11Y-04), und ein Wechsel der Tageszeit beim
+        // Zurückkehren sagt sich nicht ungefragt an. Ist noch nicht gelesen, ob es der Erststart ist, steht kein Gruß da.
+        if (state.welcomeKnown) {
+            Text(
+                if (state.welcome) stringResource(R.string.raum_welcome_greeting) else greeting(state.daypart),
+                style = MaterialTheme.typography.headlineMedium,
+                color = AtemColors.Text,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
         val reduceMotion = rememberReduceMotion()
         // Bei „Bewegung reduzieren“ steht die Form: Der Satz sagt das, statt „atmet schon“.
         val line = when {

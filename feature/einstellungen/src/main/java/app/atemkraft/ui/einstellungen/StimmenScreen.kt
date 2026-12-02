@@ -26,9 +26,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,9 +54,12 @@ import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.DotText
+import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.InlineConfirm
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.RadioPill
+import app.atemkraft.ui.components.v3.focusMoveTarget
+import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -171,23 +176,50 @@ private fun DeviceVoice(chosen: Boolean, speechAvailable: Boolean, onSelect: () 
 private fun VoiceItem(spec: VoiceSpec, state: VoiceDownloadState, chosen: Boolean, actions: StimmenActions) {
     var askDelete by rememberSaveable { mutableStateOf(false) }
     val name = spec.displayName
+    // A11Y-07: Laden, Abbrechen und Löschen lassen ihren Knopf verschwinden. Der Fokus folgt an dieselbe Stelle (die Aktion
+    // des neuen Zustands), sobald der Zustand wechselt – nur nach einem Tipp hier, nie von selbst (etwa am Ende des Ladens).
+    val trailingMove = rememberFocusMove()
+    val deleteMove = rememberFocusMove()
+    var followState by remember { mutableStateOf(false) }
+    LaunchedEffect(state::class) {
+        if (followState) {
+            followState = false
+            trailingMove.request()
+        }
+    }
     VoiceFrame(
         name = name,
         lead = { AtemIconButton(AtemIcons.Play, stringResource(R.string.stimmen_sample, name), onClick = { actions.onSample(spec) }) },
+        trailingFocus = trailingMove,
         trailing = {
             when (state) {
                 is VoiceDownloadState.Downloading ->
-                    AtemIconButton(AtemIcons.Close, stringResource(R.string.stimmen_cancel, name), onClick = { actions.onCancel(spec.id) })
+                    AtemIconButton(
+                        AtemIcons.Close,
+                        stringResource(R.string.stimmen_cancel, name),
+                        onClick = {
+                            followState = true
+                            actions.onCancel(spec.id)
+                        },
+                    )
 
                 VoiceDownloadState.Downloaded -> {
                     RadioPill(selected = chosen, onSelect = { actions.onSelect(spec.id) }, name = name)
-                    AtemIconButton(AtemIcons.Delete, stringResource(R.string.stimmen_delete, name), onClick = { askDelete = !askDelete })
+                    AtemIconButton(
+                        AtemIcons.Delete,
+                        stringResource(R.string.stimmen_delete, name),
+                        onClick = { askDelete = !askDelete },
+                        modifier = Modifier.focusMoveTarget(deleteMove),
+                    )
                 }
 
                 else -> AtemIconButton(
                     AtemIcons.Download,
                     stringResource(R.string.stimmen_load, name, spec.approxMb),
-                    onClick = { actions.onDownload(spec.id) },
+                    onClick = {
+                        followState = true
+                        actions.onDownload(spec.id)
+                    },
                     tint = AtemColors.Text,
                     bordered = true,
                 )
@@ -210,9 +242,13 @@ private fun VoiceItem(spec: VoiceSpec, state: VoiceDownloadState, chosen: Boolea
             detail = stringResource(R.string.stimmen_delete_detail, spec.approxMb),
             keepText = stringResource(R.string.stimmen_keep),
             confirmText = stringResource(R.string.stimmen_delete_confirm),
-            onKeep = { askDelete = false },
+            onKeep = {
+                askDelete = false
+                deleteMove.request()
+            },
             onConfirm = {
                 askDelete = false
+                followState = true
                 actions.onDelete(spec.id)
             },
             confirmSpoken = stringResource(R.string.stimmen_delete, name),
@@ -223,7 +259,8 @@ private fun VoiceItem(spec: VoiceSpec, state: VoiceDownloadState, chosen: Boolea
 /**
  * Rahmen einer Zeile (Tafel `.st-st`): Linie oben, Zeile 1 mit [lead] (Hörprobe, 48 dp), dem Namen `titleMedium` und
  * rechts [trailing]; die Aktionen stehen auf der ersten Zeile des Namens (bricht er bei großer Schrift um, bleiben sie
- * oben). Darunter [content], eingerückt unter den Namen.
+ * oben). Darunter [content], eingerückt unter den Namen. [trailingFocus] macht die Aktionen zum Fokus-Ziel (nach einem
+ * Zustandswechsel: das erste Bedienelement dort).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -231,6 +268,7 @@ private fun VoiceFrame(
     name: String,
     lead: @Composable () -> Unit,
     trailing: @Composable () -> Unit,
+    trailingFocus: FocusMove? = null,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -250,7 +288,11 @@ private fun VoiceFrame(
                 Box(Modifier.heightIn(min = AtemDimens.MinTouchTarget), contentAlignment = Alignment.CenterStart) {
                     Text(name, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) { trailing() }
+                Row(
+                    modifier = trailingFocus?.let { Modifier.focusMoveTarget(it) } ?: Modifier,
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+                ) { trailing() }
             }
         }
         Column(

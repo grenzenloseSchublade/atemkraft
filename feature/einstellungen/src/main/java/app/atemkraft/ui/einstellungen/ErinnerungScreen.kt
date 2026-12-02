@@ -2,6 +2,7 @@ package app.atemkraft.ui.einstellungen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -190,7 +193,10 @@ private fun Preview(time: String) {
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
         verticalAlignment = Alignment.Top,
     ) {
-        Icon(AtemIcons.WhereAmI, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: Zeichen der App
+        // Zeichen der App im runden Feld (RN-34 `.er-app`).
+        Box(Modifier.size(AtemDimens.AppMarkField).background(AtemColors.Surface1, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(AtemIcons.AppMark, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: die Vorschau hat einen Namen
+        }
         Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
             Text(stringResource(R.string.erinnerung_preview_app, time), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             Text(stringResource(R.string.erinnerung_preview_title), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
@@ -218,6 +224,8 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
                 color = AtemColors.Text,
                 modifier = Modifier.semantics { contentDescription = picked },
             )
+            val hourSpoken = hourWords()
+            val minuteSpoken = minuteWords()
             val hourName = stringResource(R.string.uhrzeit_hour)
             BandHeader(hourName)
             ChoiceRow(
@@ -227,6 +235,7 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
                 label = { twoDigits(it) },
                 groupName = hourName,
                 selection = ChoiceSelection.TONAL,
+                spoken = { hourSpoken(it) },
             )
             val minuteName = stringResource(R.string.uhrzeit_minute)
             BandHeader(minuteName)
@@ -237,6 +246,7 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
                 label = { twoDigits(it) },
                 groupName = minuteName,
                 selection = ChoiceSelection.TONAL,
+                spoken = { minuteSpoken(it) },
             )
             Hint(R.string.uhrzeit_hint)
             EvenRow(slots = 2, modifier = Modifier.padding(top = AtemDimens.GapSmall)) {
@@ -253,10 +263,24 @@ internal fun timeText(minuteOfDay: Int): String = stringResource(R.string.erinne
 
 /** „8:30 Uhr“ zum Sprechen. */
 @Composable
-private fun timeSpoken(minuteOfDay: Int): String = timeSpokenOf(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR)
+internal fun timeSpoken(minuteOfDay: Int): String = timeSpokenOf(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR)
 
 @Composable
 private fun timeSpokenOf(hour: Int, minute: Int): String = stringResource(R.string.erinnerung_time_spoken, hour, minute)
+
+/** „8 Uhr“ je Stunde zum Sprechen (A11Y-06: Zeiten ausgeschrieben, nicht „null acht“). */
+@Composable
+private fun hourWords(): (Int) -> String {
+    val words = (0 until HOURS).map { stringResource(R.string.uhrzeit_hour_spoken, it) }
+    return { words[it] }
+}
+
+/** „0 Minuten“, „15 Minuten“ … je Raster-Minute zum Sprechen. */
+@Composable
+private fun minuteWords(): (Int) -> String {
+    val words = (0 until MINUTES_PER_HOUR step STEP).associateWith { pluralStringResource(R.plurals.uhrzeit_minute_spoken, it, it) }
+    return { words.getValue(it) }
+}
 
 /** Zweistellig wie auf der Uhr („08“); Ziffern und Nullen, keine Übersetzung nötig. */
 private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
