@@ -3,8 +3,10 @@ package app.atemkraft.ui.screenshots
 import androidx.compose.runtime.Composable
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
+import app.atemkraft.data.MeditationDisplay
 import app.atemkraft.data.RaumContent
 import app.atemkraft.data.SessionDisplay
+import app.atemkraft.domain.CircleFractions
 import app.atemkraft.domain.Daypart
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
@@ -30,6 +32,7 @@ import app.atemkraft.ui.ablauf.EndInfo
 import app.atemkraft.ui.ablauf.Guidance
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
+import app.atemkraft.ui.ablauf.shownWith
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
@@ -415,9 +418,77 @@ internal fun V3SettingsScene(state: EinstellungenUiState = V3Raum.settings, init
     }
 }
 
+/** Vollbild im Zustand [state]; die Figur steht nach [anchor] (ab Werk wie die App ihn im Zustand zeigt, [V3Raum.formFor]). */
 @Composable
-internal fun V3FlowScene(state: AblaufUiState) {
+internal fun V3FlowScene(state: AblaufUiState, anchor: PhaseAnchor = V3Raum.formFor(state)) {
     AtemraumTheme {
-        AblaufOverlay(state = state, anchor = { V3Raum.formFor(state) }, announcement = null, actions = V3Raum.flowActions)
+        AblaufOverlay(state = state, anchor = { anchor }, announcement = null, actions = V3Raum.flowActions)
     }
+}
+
+/**
+ * Szenen „ab Werk“ (Paket 3, Bericht zum Test am S24 §4.4): je Zustand eine, gebaut aus den echten Vorgaben – Anzeige über
+ * [shownWith] wie im ViewModel ([SessionDisplay], [MeditationDisplay]), Führung aus [CueSettings] (eine Stimme spricht ab Werk
+ * nicht). Vorher zeigten die Szenen eigene Werte (`showProgress` aus, die App ab Werk an): Den Ring auf der Figur sah keine.
+ * Die Figur steht mitten in ihrer Phase, damit Halten (Lichtpunkt) und Nachatmen ihre Gestalt zeigen.
+ */
+internal object V3Werk {
+    private val cue = CueSettings()
+    private val guidance = Guidance(
+        haptics = cue.haptics,
+        wave = cue.hapticWave,
+        tone = cue.soundMode != SoundMode.OFF,
+        voice = cue.speakPhases,
+        gongEnds = true,
+        gongEveryMin = null,
+    )
+
+    private fun werk(state: AblaufUiState): AblaufUiState = state.copy(guidance = guidance).shownWith(SessionDisplay(), MeditationDisplay())
+
+    private fun exercise(id: String) = BuiltInExercises.all.first { it.id == id }
+
+    private fun breathOf(id: String, index: Int): AblaufUiState {
+        val exercise = exercise(id)
+        val phase = exercise.buildTimeline()[index]
+        return werk(
+            AblaufUiState(
+                stage = Stage.BREATH,
+                name = exercise.name,
+                exerciseId = exercise.id,
+                phase = phase.type,
+                phaseLabel = phase.label,
+                note = phase.note,
+                silenceAllowed = exercise.silenceAfterAllowed,
+                minutesLeft = 4,
+                rhythm = exercise.breathRhythm(),
+            ),
+        )
+    }
+
+    /** Atmen: Resonanz-Atmung, Einatmen. */
+    val breathing = breathOf("resonanz", 0)
+
+    /** Ruhe-Ansicht nach 5 s (ab Werk an). */
+    val calm = breathing
+
+    /** Pause nach gut 2 min. */
+    val paused = breathing.copy(paused = true, elapsedMs = 130_000L, plannedMs = 300_000L, next = Next.Phase(exercise("resonanz").buildTimeline()[1])).let(::werk)
+
+    /** „Wirklich beenden?“ aus der Pause. */
+    val askStop = paused.copy(askStop = true, stopLoggedMinutes = 2)
+
+    /** Box-Atmung hält voll. */
+    val hold = breathOf("box-4-4-4-4", 1)
+
+    /** Physiological Sigh: „noch ein“, der zweite Hub. */
+    val sigh = breathOf("physiological-sigh", 1)
+
+    /** Einatmen, gut ein Drittel vorbei. */
+    val breathingAnchor = PhaseAnchor(PhaseType.INHALE, 0f, 1f, durationMs = 5_500L, elapsedMs = 2_000L)
+
+    /** Halten voll, halb vorbei: Der Lichtpunkt steht in der Mitte des Bogens. */
+    val holdAnchor = PhaseAnchor(PhaseType.HOLD_FULL, 1f, 1f, durationMs = 4_000L, elapsedMs = 2_000L)
+
+    /** „noch ein“ kurz nach Beginn: Der Rand leuchtet auf. */
+    val sighAnchor = PhaseAnchor(PhaseType.INHALE_TOP_UP, CircleFractions.PARTIAL_FULL, 1f, durationMs = 1_000L, elapsedMs = 200L)
 }

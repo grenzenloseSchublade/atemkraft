@@ -185,6 +185,22 @@ data class AblaufUiState(
 }
 
 /**
+ * Was die Einstellungen am Vollbild zeigen – eine Stelle für das ViewModel und die Szenen „ab Werk“ (Bericht zum Test am S24, §4.4:
+ * die Szenen zeigten eigene Werte statt der Vorgaben, der Ring auf der Figur fiel so nicht auf). Ruhe-Ansicht: beim Atmen der
+ * Schalter der Übung, in der Stille der der Meditation (wie 2.11, F4 offen). „Zeit in der Stille“ (`med_show_time`) und
+ * „Fortschritt als Ring“ (`med_show_progress`, nur in der Stille) ab Werk an wie 2.11; „Was siehst du beim Atmen?“
+ * (`show_session_seconds`, `show_next_phase`, `show_session_progress`) ab Werk aus (Entscheidung 2026-12-02).
+ */
+fun AblaufUiState.shownWith(display: SessionDisplay, stillness: MeditationDisplay): AblaufUiState = copy(
+    autoCalm = if (stage == Stage.SILENCE) stillness.autoCalm else display.autoCalm,
+    showTime = stillness.showTime,
+    showRing = stillness.showProgress,
+    showSeconds = display.showSeconds,
+    showNext = display.showNextPhase,
+    showProgress = display.showProgress,
+)
+
+/**
  * Eine Ansage der einen Live-Region (RN-45 „Von außen, mit TalkBack“): [stage] und, beim Atmen, die
  * Phase. [seq] zählt, damit dieselbe Ansage zweimal hintereinander erkennbar bleibt. [text] steht
  * für sich („Wo bin ich?“); [soundLoss] sagt den Tonverlust einmal an (RN-43); [afterglow] den Nachklang.
@@ -348,22 +364,12 @@ class AblaufViewModel(
             whereSinceMs = since.takeIf { running },
             soundLoss = x.soundLoss.takeIf { running },
             voiceLoading = x.voiceLoading && base.stage == Stage.BREATH,
-            // Ruhe-Ansicht: beim Atmen der Schalter der Übung, in der Stille der der Meditation (wie 2.11, F4 offen).
-            autoCalm = if (base.stage == Stage.SILENCE) p.stillnessDisplay.autoCalm else p.display.autoCalm,
-            // „Zeit in der Stille“ (`med_show_time`, ab Werk an wie 2.11; E-5/F4 offen): in jeder Stille, wie die Ruhe.
-            showTime = p.stillnessDisplay.showTime,
-            // „Fortschritt als Ring“ (`med_show_progress`, ab Werk an wie 2.11; E-5/F4 offen): nur in der Stille.
-            showRing = p.stillnessDisplay.showProgress,
             dark = p.dark && darkAllowed(p.cues),
             afterglow = x.afterglow && base.stage == Stage.ENDED,
             rhythm = base.exerciseId?.let { exercises.byId(it)?.breathRhythm() },
             formStyle = p.form,
-            // „Was siehst du beim Atmen?“ (`show_session_seconds`, `show_next_phase`, `show_session_progress`; E-5/F4 offen).
-            showSeconds = p.display.showSeconds,
-            showNext = p.display.showNextPhase,
-            showProgress = p.display.showProgress,
             askStop = ask && running,
-        )
+        ).shownWith(p.display, p.stillnessDisplay)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AblaufUiState())
 
     init {

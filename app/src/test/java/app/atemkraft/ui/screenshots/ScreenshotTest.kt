@@ -208,6 +208,27 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
+     * Szenen „ab Werk“ (Paket 3): Atmen, Ruhe, Pause, „Wirklich beenden?“, Halten und Seufzer, wie sie nach der Installation zu
+     * sehen sind ([V3Werk], echte Vorgaben). Alle Gates laufen, auch `FIGUR-FREI`.
+     */
+    @Test
+    fun v3AbWerk() {
+        val h = windowDp.second
+        val w = windowDp.first
+        snap("v3_werk_atmen", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Werk.breathing, V3Werk.breathingAnchor) }
+        snap("v3_werk_ruhe", heightDp = h, widthDp = w, running = true, prepare = { idleFlow("Tippen zeigt und verbirgt die Knöpfe") }) { V3FlowScene(V3Werk.calm, V3Werk.breathingAnchor) }
+        snap("v3_werk_pause", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Werk.paused, V3Werk.breathingAnchor.copy(running = false)) }
+        snap("v3_werk_halten", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Werk.hold, V3Werk.holdAnchor) }
+        snap("v3_werk_seufzer", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Werk.sigh, V3Werk.sighAnchor) }
+    }
+
+    /** „Wirklich beenden?“ ab Werk (eigenes Fenster in Gerätegröße wie [v3FrageBeenden]). */
+    @Test
+    fun v3AbWerkFrage() {
+        snap("v3_werk_frage", heightDp = windowDp.second, widthDp = windowDp.first, running = true, screen = true) { V3FlowScene(V3Werk.askStop, V3Werk.breathingAnchor.copy(running = false)) }
+    }
+
+    /**
      * Feste Höhen beim Atmen (G7, `FIGUR-FEST`): Die Figur ist in jeder Phase gleich groß – mit und ohne Hinweis, beim Halten, im
      * Nachatmen und während „Wo bin ich?“. Vorher maßen sich die Worte zuerst, und die Form schrumpfte für „Wo bin ich?“ um ein
      * Drittel (Bericht zum Test am S24, 2.9 Nr. 3).
