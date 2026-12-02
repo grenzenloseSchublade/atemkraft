@@ -165,7 +165,7 @@ class AblaufActions(
     val onWhere: () -> Unit,
     val onAnswer: (Feeling) -> Unit,
     val onMarked: (Boolean) -> Unit,
-    val onWhereShown: (String) -> Unit = {},
+    val onWhereShown: (String) -> Boolean = { false },
     val onReclaimSound: () -> Unit = {},
     val onSkipAfterglow: () -> Unit = {},
     val onAdjust: () -> Unit = {},
@@ -334,7 +334,8 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
     }
     // Ein Tonverlust und „Wo bin ich?“ wecken einmal (RN-43: der Bildschirm geht dafür an).
     LaunchedEffect(state.soundLoss) { if (state.soundLoss != null) wakeUp() }
-    // Dunkel mit Stimme antwortet die Stimme, der Schirm bleibt schwarz (R2: Augen zu).
+    // Dunkel mit Stimme antwortet die Stimme, der Schirm bleibt schwarz (R2: Augen zu); kann sie gerade nicht sprechen
+    // (Kopfhörer ab, Fokus weg), weckt die Zeile doch ([MiddleGestures.onWhereUnspoken]).
     val veiled = hiddenWish && hideable
     val dark = veiled && darkMode
     LaunchedEffect(state.whereSeq) { if (state.whereSeq > 0 && !(dark && state.guidance.voice)) wakeUp() }
@@ -384,7 +385,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden), bench)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode), landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
+                    Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
                     Column(
                         Modifier.weight(SIDE_WEIGHT).fillMaxHeight().alpha(hidden).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
@@ -397,7 +398,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
         } else {
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden), bench)
-                Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode), landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
+                Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.alpha(hidden)) {
                     GuidanceZone(state, actions)
                     Tiles(state, actions, TileOptions(vertical = false, veiled = veiled, assistance = assistance, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
@@ -464,7 +465,7 @@ private fun requestFocusSafely(requester: FocusRequester) {
 }
 
 /** Gesten der Mitte: [enabled] ohne Bedienhilfe; [onFreeTap] ist der Tipp auf freie Fläche (RunningContent); [darkMode] „Beim Atmen dunkel“. */
-private class MiddleGestures(val enabled: Boolean, val onFreeTap: () -> Unit, val darkMode: Boolean)
+private class MiddleGestures(val enabled: Boolean, val onFreeTap: () -> Unit, val darkMode: Boolean, val onWhereUnspoken: () -> Unit = {})
 
 /**
  * Zone B (Mitte): Form, Phasenwort, Hinweis. Gesten (ohne Bedienhilfe; jede hat ihren Knopf): Tippen auf die Form =
@@ -585,7 +586,7 @@ private fun Middle(
                                 else -> if (state.paused) PausedMiddle(state, actions) else BreathMiddle(state, landscape)
                             }
                         }
-                        where?.let { WhereLine(it, state.whereSinceMs.takeIf { state.ownStillness }, actions.onWhereShown) }
+                        where?.let { WhereLine(it, state.whereSinceMs.takeIf { state.ownStillness }) { text -> if (!actions.onWhereShown(text)) gestures.onWhereUnspoken() } }
                     }
                 },
             )

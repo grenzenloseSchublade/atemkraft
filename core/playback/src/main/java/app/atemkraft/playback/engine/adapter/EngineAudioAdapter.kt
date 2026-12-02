@@ -39,6 +39,7 @@ import app.atemkraft.playback.engine.darkAllowed
 import app.atemkraft.playback.engine.darkCueAt
 import app.atemkraft.playback.engine.gongAudible
 import app.atemkraft.playback.engine.noticeableSoundLoss
+import app.atemkraft.playback.engine.othersLeadWith
 import app.atemkraft.playback.engine.phaseStartIntent
 import app.atemkraft.playback.engine.voiceRestsAt
 import kotlinx.coroutines.CoroutineDispatcher
@@ -383,7 +384,7 @@ class EngineAudioAdapter(
         val audio = event.audio
         val fresh = event.fresh
         val dark = dark.value
-        val rests = voiceRestsAt(dark, event.breath)
+        val rests = voiceRestsAt(dark, event.breath, othersLeadWith(cues.value, muted))
         val intent = phaseStartIntent(plan, cues.value, muted, focusLost = false, caps = caps(), voiceMuted = voiceMuted, voiceRests = rests)
         val extra = darkCueAt(PhaseMoment.START, audio.type, intent, dark, darkGuide.value)
         val step = extra.pulse == DarkPulse.STEP

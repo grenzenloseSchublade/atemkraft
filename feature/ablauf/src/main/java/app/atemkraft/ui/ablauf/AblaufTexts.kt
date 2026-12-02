@@ -257,18 +257,30 @@ internal fun soundLossTexts(loss: SoundLossNotice): Pair<String, String> {
     return title to text
 }
 
-/** „Bildschirm dunkel. Welle, Ton und Stimme führen weiter.“ – mit den Kanälen, die wirklich führen (RN-19 #4). */
+/**
+ * „Bildschirm dunkel. Welle und Ton führen weiter, die Stimme in den ersten Atemzügen.“ – mit den Kanälen, die wirklich führen
+ * (RN-19 #4). Führt neben der Stimme noch etwas, sagt sie dunkel nur die ersten Atemzüge an (R2, `voiceRestsAt` im Kern) –
+ * der Satz sagt das, statt die Stimme als dauernde Führung zu nennen.
+ */
 @Composable
 internal fun darkLine(state: AblaufUiState): String {
     val g = state.guidance
+    val voiceFirst = g.voice && (g.haptics || g.tone)
     val channels = listOfNotNull(
         if (g.haptics) stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration) else null,
         if (g.tone) stringResource(R.string.ablauf_guide_tone) else null,
-        if (g.voice) stringResource(R.string.ablauf_guide_voice) else null,
+        if (g.voice && !voiceFirst) stringResource(R.string.ablauf_guide_voice) else null,
     )
     val and = stringResource(R.string.ablauf_and)
     val joined = if (channels.size <= 1) channels.joinToString() else channels.dropLast(1).joinToString(", ") + " $and " + channels.last()
-    return stringResource(if (channels.size > 1) R.string.ablauf_dark_many else R.string.ablauf_dark_one, joined)
+    val many = channels.size > 1
+    val line = when {
+        voiceFirst && many -> R.string.ablauf_dark_many_voice_first
+        voiceFirst -> R.string.ablauf_dark_one_voice_first
+        many -> R.string.ablauf_dark_many
+        else -> R.string.ablauf_dark_one
+    }
+    return stringResource(line, joined)
 }
 
 /** Offenes Halten (RN-20): „Letzte Runde. Danach: ein.“ bzw. „Danach nachspüren.“ */

@@ -560,15 +560,17 @@ class AblaufViewModel(
     /**
      * Die Zeile „Wo bin ich?“ steht als [text]: Ist die Stimme an (und nichts nimmt den Ton), spricht sie
      * den Satz; sonst sagt ihn die eine Live-Region einmal an (nie beides, KL-13). Einmal je Frage: Kommt
-     * die Zeile nach dem Drehen oder Wiederöffnen erneut, bleibt sie still.
+     * die Zeile nach dem Drehen oder Wiederöffnen erneut, bleibt sie still. Gibt zurück, ob die Stimme ihn spricht (oder
+     * schon gesprochen hat): Sonst weckt „Beim Atmen dunkel“ den Schirm, damit die Antwort zu sehen ist (R2).
      */
-    fun whereShown(text: String) {
+    fun whereShown(text: String): Boolean {
         val s = state.value
-        if (whereSeq.value == whereSpoken) return
+        if (whereSeq.value == whereSpoken) return true
         whereSpoken = whereSeq.value
-        if (cues.value.speakPhases && sound.say(text)) return
+        if (cues.value.speakPhases && sound.say(text)) return true
         val last = _announcement.value
         _announcement.value = Announcement(++seq, s.stage, last?.phase, last?.label, s.paused, text = text)
+        return false
     }
 
     /** Antwort am Ende (Regel 8); beim ersten Anbieten gilt die Frage danach als angeboten (wie 2.11). */

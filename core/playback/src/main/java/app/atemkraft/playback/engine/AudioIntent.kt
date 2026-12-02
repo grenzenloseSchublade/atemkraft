@@ -173,8 +173,13 @@ fun phaseStartIntent(
 /**
  * „Beim Atmen dunkel“ (R2, Entscheidung 2026-12-02): Die Stimme sagt die Phasen nur in den ersten [DARK_VOICE_BREATHS]
  * Atemzügen an ([EngineEvent.PhaseStarted.breath]); danach führen Welle und Ton, die Stimme schweigt bis „Wo bin ich?“.
+ * Nur, wenn etwas anderes führt ([othersLead]: Vibration an oder Töne hörbar, [othersLeadWith]) – ist die Stimme der einzige
+ * Kanal, spricht sie weiter, sonst bliebe man im Dunkeln ohne Führung.
  */
-fun voiceRestsAt(dark: Boolean, breath: Int): Boolean = dark && breath > DARK_VOICE_BREATHS
+fun voiceRestsAt(dark: Boolean, breath: Int, othersLead: Boolean = true): Boolean = dark && othersLead && breath > DARK_VOICE_BREATHS
+
+/** Führt beim Atmen neben der Stimme noch etwas ([voiceRestsAt]): die Vibration oder Töne, die nicht stumm sind. */
+fun othersLeadWith(cues: CueSettings, muted: Boolean): Boolean = cues.haptics || (!muted && cues.soundMode != SoundMode.OFF)
 
 /** So viele Atemzüge sagt die Stimme bei „Beim Atmen dunkel“ an (R2). */
 const val DARK_VOICE_BREATHS = 3

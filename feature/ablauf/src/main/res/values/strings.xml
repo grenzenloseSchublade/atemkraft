@@ -153,6 +153,8 @@
     <string name="ablauf_dark_wake_spoken">Bildschirm wecken und Knöpfe zeigen. %1$s läuft</string>
     <string name="ablauf_dark_one">Bildschirm dunkel. %1$s führt weiter.</string>
     <string name="ablauf_dark_many">Bildschirm dunkel. %1$s führen weiter.</string>
+    <string name="ablauf_dark_one_voice_first">Bildschirm dunkel. %1$s führt weiter, die Stimme in den ersten Atemzügen.</string>
+    <string name="ablauf_dark_many_voice_first">Bildschirm dunkel. %1$s führen weiter, die Stimme in den ersten Atemzügen.</string>
     <string name="ablauf_and">und</string>
     <!-- Ton fehlt (RN-43). -->
     <string name="ablauf_sound_paused_spoken">Ton pausiert, tippen zum Fortsetzen</string>

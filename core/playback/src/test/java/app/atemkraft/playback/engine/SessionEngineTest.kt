@@ -534,6 +534,12 @@ class SessionEngineTest {
         assertFalse(voiceRestsAt(dark = true, breath = DARK_VOICE_BREATHS))
         assertTrue(voiceRestsAt(dark = true, breath = DARK_VOICE_BREATHS + 1))
         assertFalse(voiceRestsAt(dark = false, breath = 40))
+        // Ist die Stimme der einzige Kanal (Ton aus oder stumm, keine Vibration), spricht sie weiter: sonst führte nichts.
+        val voiceOnly = cues.copy(soundMode = SoundMode.OFF, haptics = false, speakPhases = true)
+        assertFalse(voiceRestsAt(dark = true, breath = 40, othersLead = othersLeadWith(voiceOnly, muted = false)))
+        assertFalse(voiceRestsAt(dark = true, breath = 40, othersLead = othersLeadWith(cues.copy(haptics = false), muted = true)))
+        assertTrue(voiceRestsAt(dark = true, breath = 40, othersLead = othersLeadWith(cues.copy(haptics = false), muted = false)))
+        assertTrue(voiceRestsAt(dark = true, breath = 40, othersLead = othersLeadWith(voiceOnly.copy(haptics = true), muted = true)))
         assertEquals(
             AudioIntent(FocusIntent.HOLD, phaseTones = true, haptics = HapticIntent.PULSES, gongs = true, voiceLoaded = true, watchUnplug = true),
             start(cues.copy(speakPhases = true), rests = true),
