@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
@@ -12,26 +11,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.atemkraft.R
-import app.atemkraft.data.PatternBackup
+import app.atemkraft.data.DraftHandle
+import app.atemkraft.data.PatternEdit
 import app.atemkraft.data.PatternVersion
-import app.atemkraft.data.SavedPattern
-import app.atemkraft.domain.AdjustLimits
 import app.atemkraft.domain.Exercise
-import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.FreePattern
-import app.atemkraft.domain.FreePatternTemplates
 import app.atemkraft.domain.FreePhaseType
 import app.atemkraft.domain.FreeTemplate
-import app.atemkraft.domain.GeneratedExercises
 import app.atemkraft.domain.PatternSpec
 import app.atemkraft.domain.SessionConfig
-import app.atemkraft.domain.toFreePattern
-import kotlin.random.Random
 
 /**
  * Zustand des Muster-Editors („Eigenes Muster“, MUSTER-10, Nachtrag 4 „Frei gestalten“), getrennt
  * von der Darstellung – nach dem Vorbild von `SessionAdjustState` (ARC-7). Kurve, Ablauf-Liste,
- * Hinzufügen-Knöpfe, Vorlagen, Name und Speichern lesen und ändern nur diesen Zustand.
+ * Hinzufügen-Knöpfe, Vorlagen, Name und Speichern lesen und ändern nur diesen Zustand. Die Regeln
+ * stehen rein in [PatternEdit] (`:core:data`, auch der Editor der Vorschau v3 nutzt sie); dieser
+ * Zustand hält ein [PatternEdit] in Compose-State und delegiert daran.
  *
  * **Invariante:** [pattern] ist immer eine gültige freie Folge ([FreePattern.isValid]): 2 bis 12
  * Phasen, jede 1 bis 30 s, mindestens ein Ein und ein Aus. Jede Änderung geht über die
@@ -67,149 +62,88 @@ import kotlin.random.Random
 @Stable
 class PatternEditorState internal constructor(
     val namePrefix: String,
-    pattern: FreePattern,
-    val initial: FreePattern,
-    selected: Int,
-    minutes: Int,
-    typedName: String,
-    nameEdited: Boolean,
-    keptName: String,
-    keptFor: FreePattern,
-    savedId: Long?,
-    snapshot: PatternVersion?,
-    /**
-     * Gab es den Eintrag schon vor dem Öffnen (Bearbeiten)? Dann legt das erste Schreiben der Sitzung
-     * den Stand beim Öffnen als vorherige Fassung ab ([previousToKeep]); ein in dieser Sitzung
-     * angelegtes Muster hat keine.
-     */
-    val existedBefore: Boolean,
-    resetTo: FreePattern = initial,
-    opened: PatternVersion? = null,
-    writes: Int = 0,
-    savePending: Boolean = false,
-    /**
-     * Kennung dieser Editor-Sitzung, überlebt Drehen und Prozesstod (Saver). Der Aufrufer merkt
-     * sich darunter ein angelegtes Muster außerhalb der Komposition: So erfährt der Zustand nach
-     * einem Drehen mitten im Anlegen die Id, statt ein zweites Muster anzulegen.
-     */
-    val sessionKey: Long = Random.nextLong(),
-) {
-    /**
-     * Wohin [reset] führt: der Stand vor der letzten Vorlage, die eine selbst geformte Kurve ersetzt
-     * hat; sonst [initial].
-     */
-    var resetTo: FreePattern by mutableStateOf(resetTo)
-        private set
+    start: PatternEdit,
+) : DraftHandle {
+    /** Der ganze Stand; jede Änderung ersetzt ihn ([PatternEdit] ist unveränderlich). */
+    private var model: PatternEdit by mutableStateOf(start)
+
+    /** Stand beim Öffnen. */
+    val initial: FreePattern get() = model.initial
+
+    /** Gab es den Eintrag schon vor dem Öffnen (Bearbeiten)? Siehe [PatternEdit.existedBefore]. */
+    val existedBefore: Boolean get() = model.existedBefore
+
+    /** Kennung dieser Editor-Sitzung ([PatternEdit.sessionKey]), überlebt Drehen und Prozesstod. */
+    val sessionKey: Long get() = model.sessionKey
+
+    /** Wohin [reset] führt ([PatternEdit.resetTo]). */
+    val resetTo: FreePattern get() = model.resetTo
 
     /** Die eingestellte Folge; immer gültig. */
-    var pattern: FreePattern by mutableStateOf(pattern)
-        private set
-
-    private var selectedValue: Int by mutableIntStateOf(selected.takeIf { it in pattern.phases.indices } ?: pattern.phases.lastIndex)
+    val pattern: FreePattern get() = model.pattern
 
     /** Die gewählte Phase (Index in [pattern]); es ist immer eine gewählt. */
-    val selected: Int get() = selectedValue
-
-    private var minutesValue: Int by mutableIntStateOf(minutes.coerceIn(AdjustLimits.MINUTES))
+    val selected: Int get() = model.selected
 
     /** Dauer in Minuten (1–30, geklemmt); ändert die Folge nie. */
     var minutes: Int
-        get() = minutesValue
+        get() = model.minutes
         set(value) {
-            minutesValue = value.coerceIn(AdjustLimits.MINUTES)
+            model = model.withMinutes(value)
         }
-
-    private var typedName: String by mutableStateOf(typedName.take(NAME_MAX))
-
-    /**
-     * Ein gespeicherter Name, der den Zahlen folgt („Tagesmuster 4·2·6“), gilt weiter, solange
-     * die Folge [keptFor] entspricht; danach greift der Vorschlagsname. Leer = keiner.
-     */
-    private val keptName: String = keptName
-    private val keptFor: FreePattern = keptFor
 
     /** Hat die Person den Namen selbst getippt? Sonst folgt er den Zahlen. */
-    var nameEdited: Boolean by mutableStateOf(nameEdited)
-        private set
+    val nameEdited: Boolean get() = model.nameEdited
 
     /** Id des gespeicherten Eintrags in „Eigene Kreationen“; null = noch nicht gespeichert. */
-    var savedId: Long? by mutableStateOf(savedId)
-        private set
+    val savedId: Long? get() = model.savedId
 
     /** Stand des gespeicherten Eintrags; null, solange nichts gespeichert ist. */
-    var snapshot: PatternVersion? by mutableStateOf(snapshot)
-        private set
+    val snapshot: PatternVersion? get() = model.snapshot
 
     /** Wie oft in dieser Sitzung geschrieben wurde (Anlegen und Auto-Speichern). */
-    var writes: Int by mutableIntStateOf(writes)
-        private set
+    val writes: Int get() = model.writes
 
     /** Ein Entwurf wird gerade angelegt (Diskette getippt, Schreiben steht aus); überlebt Drehen. */
-    var savePending: Boolean by mutableStateOf(savePending)
-        private set
+    val savePending: Boolean get() = model.savePending
 
     /** Die Vorlage, der die Folge gerade genau entspricht; null heißt „angepasst“. */
-    val template: FreeTemplate? get() = FreePatternTemplates.matching(pattern)
+    val template: FreeTemplate? get() = model.template
 
     /** Führt [reset] noch irgendwohin (dann zeigt der Start den Reset)? */
-    val modified: Boolean get() = pattern != initial || pattern != resetTo
+    val modified: Boolean get() = model.modified
 
     /** Ist noch Platz für eine weitere Phase (höchstens 12)? */
-    val canAdd: Boolean get() = pattern.canAdd
+    val canAdd: Boolean get() = model.canAdd
 
     /** Vorschlagsname der aktuellen Zahlen, z. B. „Eigenes Muster 4·1·6“. */
-    val suggestedName: String get() = suggestedName(namePrefix, pattern)
+    val suggestedName: String get() = model.suggestedName
 
-    /**
-     * Inhalt des Namensfelds: getippt, sonst der Vorschlagsname – beim Bearbeiten bis zur ersten
-     * Änderung der Folge noch der gespeicherte Name.
-     */
-    val name: String
-        get() = when {
-            nameEdited -> typedName
-            keptName.isNotEmpty() && pattern == keptFor -> keptName
-            else -> suggestedName
-        }
+    /** Inhalt des Namensfelds ([PatternEdit.name]). */
+    val name: String get() = model.name
 
-    /**
-     * Der Name, unter dem gespeichert wird – so bereinigt wie im Repository ([PatternBackup.cleanName]),
-     * damit „gespeichert“ nach dem Schreiben zum gespeicherten Eintrag passt; leer → Vorschlagsname.
-     */
-    val savedName: String get() = PatternBackup.cleanName(name).ifEmpty { suggestedName }
+    /** Der Name, unter dem gespeichert wird ([PatternEdit.savedName]). */
+    val savedName: String get() = model.savedName
 
     /** Entspricht der Entwurf dem gespeicherten Eintrag (Kopf: „· gespeichert“)? */
-    val saved: Boolean get() = savedId != null && snapshot == current()
+    val saved: Boolean get() = model.saved
 
     /** Bestehendes Muster mit Änderungen, die noch nicht geschrieben sind (Auto-Speichern steht aus). */
-    val needsWrite: Boolean get() = savedId != null && snapshot != current()
+    val needsWrite: Boolean get() = model.needsWrite
 
-    /**
-     * Entwurf, der vom Stand beim Öffnen abweicht und nicht gespeichert wird: Nur dann fragt
-     * „Zurück“ nach („Muster speichern?“). Ein unverändertes Tagesmuster ist keine Änderung.
-     */
-    val unsavedChanges: Boolean get() = savedId == null && !savePending && current() != opened
+    /** Entwurf mit Änderungen, über die „Zurück“ nachfragen muss ([PatternEdit.unsavedChanges]). */
+    override val unsavedChanges: Boolean get() = model.unsavedChanges
 
-    /**
-     * Sagt der Kopf „gespeichert“ an? Einmal je Sitzung, beim ersten Schreiben (A11Y-04): danach
-     * schweigt er, sonst spräche TalkBack nach jedem Zug an der Kurve.
-     */
-    val announceSaved: Boolean get() = writes == 1 && saved
+    /** Sagt der Kopf „gespeichert“ an? Einmal je Sitzung ([PatternEdit.announceSaved]). */
+    val announceSaved: Boolean get() = model.announceSaved
 
-    /**
-     * Was das nächste Schreiben als vorherige Fassung mitgibt: beim ersten Schreiben einer Sitzung,
-     * die ein schon vorhandenes Muster ändert, den Stand beim Öffnen; sonst nichts (die abgelegte
-     * Fassung bleibt, eine Stufe).
-     */
-    fun previousToKeep(): PatternVersion? = opened.takeIf { existedBefore && writes == 0 }
+    /** Was das nächste Schreiben als vorherige Fassung mitgibt ([PatternEdit.previousToKeep]). */
+    fun previousToKeep(): PatternVersion? = model.previousToKeep()
 
-    private val exercise: Exercise by derivedStateOf {
-        GeneratedExercises.exerciseFrom(
-            pattern = this.pattern,
-            id = this.savedId?.let(ExerciseIds::saved) ?: ExerciseIds.DRAFT,
-            name = savedName,
-            minutes = this.minutes,
-        )
-    }
+    /** Stand beim Öffnen (Folge, Minuten, Name): Maß für [unsavedChanges] und die vorherige Fassung. */
+    val opened: PatternVersion get() = model.opened
+
+    private val exercise: Exercise by derivedStateOf { model.exercise() }
 
     /**
      * Der Entwurf als lauffähige Übung (Dauer [minutes]): für „Starten“ ohne Speichern, den Ton
@@ -223,148 +157,90 @@ class PatternEditorState internal constructor(
 
     /** Phase [index] wählen (Werkzeugleiste, Kurve, Ablauf-Liste); außerhalb der Folge bleibt die Auswahl. */
     fun select(index: Int) {
-        if (index in pattern.phases.indices) selectedValue = index
+        model = model.select(index)
     }
 
     /** Phase [index] auf [seconds] setzen, geklemmt auf 1–30 s. */
     fun setSeconds(index: Int, seconds: Int) {
-        pattern = pattern.withSeconds(index, seconds)
+        model = model.setSeconds(index, seconds)
     }
 
-    /**
-     * Neue Phase vom Typ [type] hinter der gewählten, Ein und Aus mit 4 s, Halten mit 2 s; die
-     * neue ist danach gewählt. Bei 12 Phasen geschieht nichts.
-     */
+    /** Neue Phase vom Typ [type] hinter der gewählten ([PatternEdit.add]). */
     fun add(type: FreePhaseType) {
-        if (!pattern.canAdd) return
-        val at = pattern.insertIndex(selectedValue)
-        pattern = pattern.inserted(selectedValue, type)
-        selectedValue = at
+        model = model.add(type)
     }
 
     /** Darf Phase [index] weg, ohne dass die Folge ungültig wird? */
-    fun canRemove(index: Int): Boolean = pattern.canRemove(index)
+    fun canRemove(index: Int): Boolean = model.canRemove(index)
 
-    /**
-     * Entfernt Phase [index], wenn die Folge danach gültig bleibt; gewählt ist dann die Phase an
-     * ihrer Stelle (bzw. die neue letzte), wie in der Vorlage.
-     */
+    /** Entfernt Phase [index], wenn die Folge danach gültig bleibt ([PatternEdit.remove]). */
     fun remove(index: Int) {
-        if (!pattern.canRemove(index)) return
-        pattern = pattern.removed(index)
-        selectedValue = index.coerceAtMost(pattern.phases.lastIndex)
+        model = model.remove(index)
     }
 
-    /**
-     * Folge auf die Vorlage [template] setzen, ihre letzte Phase wählen; Minuten und Name bleiben.
-     * Ersetzt sie eine selbst geformte Kurve (keine Vorlage, nicht der Öffnungsstand), merkt sich
-     * [resetTo] diese Kurve; wer nur Vorlagen durchprobiert, behält das bisherige Ziel.
-     */
+    /** Folge auf die Vorlage [template] setzen ([PatternEdit.applyTemplate]). */
     fun applyTemplate(template: FreeTemplate) {
-        if (pattern != initial && this.template == null) resetTo = pattern
-        pattern = template.pattern
-        selectedValue = pattern.phases.lastIndex
+        model = model.applyTemplate(template)
     }
 
-    /**
-     * Folge zurück auf [resetTo] (der Stand vor der Vorlage), danach zielt ein weiteres Zurücksetzen
-     * auf den Öffnungsstand; letzte Phase gewählt; Minuten und Name bleiben.
-     */
+    /** Folge zurücksetzen ([PatternEdit.reset]). */
     fun reset() {
-        pattern = if (pattern != resetTo) resetTo else initial
-        resetTo = initial
-        selectedValue = pattern.phases.lastIndex
+        model = model.reset()
     }
 
     /** Name aus dem Textfeld, auf [NAME_MAX] Zeichen gekürzt; ab jetzt folgt er nicht mehr den Zahlen. */
     fun updateName(text: String) {
-        typedName = text.take(NAME_MAX)
-        nameEdited = true
+        model = model.rename(text)
     }
 
     /**
      * Der Stand, der gespeichert würde (Folge, Minuten, bereinigter Name). Der Aufrufer bildet
      * ihn **vor** dem Schreiben, schreibt genau diese Werte und gibt ihn an [markSaved] zurück.
      */
-    fun draft(): PatternVersion = current()
+    override fun draft(): PatternVersion = model.draft()
 
     /** Diskette getippt: Der Entwurf wird angelegt; bis dahin fragt „Zurück“ nicht nach. */
-    fun markSaving() {
-        savePending = true
+    override fun markSaving() {
+        model = model.markSaving()
     }
 
-    /**
-     * Das Anlegen ist gescheitert (Speicher voll) oder ging mit dem Prozess verloren: wieder ein
-     * Entwurf – die Diskette steht wieder da, und „Zurück“ fragt wieder nach.
-     */
-    fun markSaveFailed() {
-        savePending = false
+    /** Das Anlegen ist gescheitert: wieder ein Entwurf ([PatternEdit.markSaveFailed]). */
+    override fun markSaveFailed() {
+        model = model.markSaveFailed()
     }
 
-    /**
-     * Der Stand [written] wurde unter [id] gespeichert (neu angelegt oder aktualisiert); ab jetzt
-     * ist es ein bestehendes Muster. Hat sich der Entwurf während des Schreibens geändert (Kurve
-     * weitergezogen), steht das nächste Schreiben schon aus ([needsWrite]).
-     */
-    fun markSaved(id: Long, written: PatternVersion = current()) {
-        savedId = id
-        snapshot = written
-        writes += 1
-        savePending = false
+    /** Der Stand [written] wurde unter [id] gespeichert ([PatternEdit.markSaved]). */
+    fun markSaved(id: Long, written: PatternVersion = draft()) {
+        model = model.markSaved(id, written)
     }
-
-    private fun current() = PatternVersion(pattern, minutes, savedName)
-
-    /** Stand beim Öffnen (Folge, Minuten, Name): Maß für [unsavedChanges] und die vorherige Fassung. */
-    val opened: PatternVersion = opened ?: current()
 
     companion object {
         /** Höchstlänge des Namens (Nutzerentscheidung 2026-10-22). */
-        const val NAME_MAX = PatternBackup.MAX_NAME
+        const val NAME_MAX = PatternEdit.NAME_MAX
 
         /** Vorgabedauer eines neuen Musters, wie beim Muster des Tages (≈ 5 min). */
-        const val DEFAULT_MINUTES = SavedPattern.DEFAULT_MINUTES
+        const val DEFAULT_MINUTES = PatternEdit.DEFAULT_MINUTES
 
         /** Vorschlagsname zu [pattern], z. B. „Eigenes Muster 4·1·6“. */
         fun suggestedName(namePrefix: String, pattern: FreePattern): String = "$namePrefix ${pattern.numbers()}"
+
+        /** Der Vorschlagsname von 2.11 als Funktion für [PatternEdit]. */
+        private fun suggest(namePrefix: String): (FreePattern) -> String = { suggestedName(namePrefix, it) }
 
         /** Neues Muster: [pattern] (Vorgabe 4·6, [FreePattern.DEFAULT]), Dauer [minutes]. */
         fun new(
             namePrefix: String,
             pattern: FreePattern = FreePattern.DEFAULT,
             minutes: Int = DEFAULT_MINUTES,
-        ): PatternEditorState = PatternEditorState(
-            namePrefix = namePrefix,
-            pattern = pattern,
-            initial = pattern,
-            selected = pattern.phases.lastIndex,
-            minutes = minutes,
-            typedName = "",
-            nameEdited = false,
-            keptName = "",
-            keptFor = pattern,
-            savedId = null,
-            snapshot = null,
-            existedBefore = false,
-        )
+        ): PatternEditorState = PatternEditorState(namePrefix, PatternEdit.new(suggest(namePrefix), pattern, minutes))
+
+        /** Ein Muster des Tages als eigenes Muster anpassen ([PatternEdit.fromDaily]); noch nichts gespeichert. */
+        fun fromDaily(namePrefix: String, spec: PatternSpec, minutes: Int = DEFAULT_MINUTES): PatternEditorState = PatternEditorState(namePrefix, PatternEdit.fromDaily(suggest(namePrefix), spec, minutes))
 
         /**
-         * Ein Muster des Tages als eigenes Muster anpassen: seine vier Felder als freie Folge
-         * ([toFreePattern]: Ein, Halten voll, Aus, Halten leer; ganze Sekunden); noch nichts
-         * gespeichert.
-         */
-        fun fromDaily(namePrefix: String, spec: PatternSpec, minutes: Int = DEFAULT_MINUTES): PatternEditorState = new(namePrefix, spec.toFreePattern(), minutes)
-
-        /**
-         * Ein gespeichertes Muster bearbeiten ([pattern] = `SavedPattern.pattern`; ältere Muster
-         * mit vier Feldern kommen dort schon als Folge an): „gespeichert“, jede Änderung
-         * aktualisiert denselben Eintrag [id]. [minutes] null (Muster vor der Herkunfts-Spalte)
-         * heißt [DEFAULT_MINUTES].
-         *
-         * Der gespeicherte [name] folgt weiter den Zahlen, wenn er auf die Zahlen der Folge endet
-         * („Eigenes Muster 4·1·6“, „Tagesmuster 4·2·6“): Er bleibt, bis sich die Folge ändert,
-         * und heißt dann „Eigenes Muster …“ mit den neuen Zahlen, statt alte Zahlen im Namen zu
-         * behalten. Ein frei gewählter Name bleibt stehen.
+         * Ein gespeichertes Muster bearbeiten ([PatternEdit.forEdit]): Ein Name, der auf die Zahlen der
+         * Folge endet („Eigenes Muster 4·1·6“, „Tagesmuster 4·2·6“), folgt ihnen weiter; ein frei
+         * gewählter Name bleibt stehen.
          */
         fun forEdit(
             namePrefix: String,
@@ -372,116 +248,16 @@ class PatternEditorState internal constructor(
             pattern: FreePattern,
             minutes: Int?,
             name: String,
-        ): PatternEditorState {
-            val storedMinutes = (minutes ?: DEFAULT_MINUTES).coerceIn(AdjustLimits.MINUTES)
-            val followsNumbers = name.trim().endsWith(" ${pattern.numbers()}")
-            return PatternEditorState(
-                namePrefix = namePrefix,
-                pattern = pattern,
-                initial = pattern,
-                selected = pattern.phases.lastIndex,
-                minutes = storedMinutes,
-                typedName = if (followsNumbers) "" else name,
-                nameEdited = !followsNumbers,
-                keptName = if (followsNumbers) name.trim() else "",
-                keptFor = pattern,
-                savedId = id,
-                snapshot = PatternVersion(pattern, storedMinutes, PatternBackup.cleanName(name).ifEmpty { suggestedName(namePrefix, pattern) }),
-                existedBefore = true,
-            )
-        }
+        ): PatternEditorState = PatternEditorState(namePrefix, PatternEdit.forEdit(suggest(namePrefix), id, pattern, minutes, name))
 
         /**
-         * Sichert den ganzen Zustand über Konfigurationswechsel und Prozesstod. Nur Bundle-Typen
-         * ohne null: Folgen in Textform ([FreePattern.toCompact]), keine Id als −1 (Room vergibt
-         * Ids ab 1). Eine unlesbare Folge (kann nicht vorkommen) wird zur Vorgabe, eine Auswahl
-         * außerhalb der Folge zur letzten Phase.
+         * Sichert den ganzen Zustand über Konfigurationswechsel und Prozesstod, im Listenformat von
+         * [PatternEdit.toSaveList] (nur Bundle-Typen ohne null).
          */
         fun saver(namePrefix: String): Saver<PatternEditorState, *> = listSaver(
-            save = { state ->
-                val snap = state.snapshot
-                listOf(
-                    state.pattern.toCompact(),
-                    state.initial.toCompact(),
-                    state.selected,
-                    state.minutes,
-                    state.typedName,
-                    state.nameEdited,
-                    state.keptName,
-                    state.keptFor.toCompact(),
-                    state.savedId ?: NO_ID,
-                    snap != null,
-                    (snap?.pattern ?: state.pattern).toCompact(),
-                    snap?.minutes ?: state.minutes,
-                    snap?.name ?: "",
-                    state.existedBefore,
-                    state.resetTo.toCompact(),
-                    state.opened.pattern.toCompact(),
-                    state.opened.minutes,
-                    state.opened.name,
-                    state.writes,
-                    state.savePending,
-                    state.sessionKey,
-                )
-            },
-            restore = { list ->
-                val savedId = (list[SAVED_ID] as Long).takeIf { it != NO_ID }
-                val snapshot = if (list[HAS_SNAPSHOT] as Boolean) {
-                    PatternVersion(decode(list[SNAPSHOT_PATTERN]), list[SNAPSHOT_MINUTES] as Int, list[SNAPSHOT_NAME] as String)
-                } else {
-                    null
-                }
-                PatternEditorState(
-                    namePrefix = namePrefix,
-                    pattern = decode(list[PATTERN]),
-                    initial = decode(list[INITIAL]),
-                    selected = list[SELECTED] as Int,
-                    minutes = list[MINUTES] as Int,
-                    typedName = list[TYPED_NAME] as String,
-                    nameEdited = list[NAME_EDITED] as Boolean,
-                    keptName = list[KEPT_NAME] as String,
-                    keptFor = decode(list[KEPT_FOR]),
-                    savedId = savedId,
-                    snapshot = snapshot,
-                    existedBefore = list[EXISTED_BEFORE] as Boolean,
-                    // Ein vor diesem Feld gesicherter Stand kennt es nicht: dann der Öffnungsstand.
-                    resetTo = decode(list.getOrNull(RESET_TO) ?: list[INITIAL]),
-                    opened = if (list.size > OPENED_NAME) {
-                        PatternVersion(decode(list[OPENED_PATTERN]), list[OPENED_MINUTES] as Int, list[OPENED_NAME] as String)
-                    } else {
-                        null
-                    },
-                    writes = list.getOrNull(WRITES) as? Int ?: 0,
-                    savePending = list.getOrNull(SAVE_PENDING) as? Boolean ?: false,
-                    sessionKey = list.getOrNull(SESSION_KEY) as? Long ?: Random.nextLong(),
-                )
-            },
+            save = { state -> state.model.toSaveList() },
+            restore = { list -> PatternEditorState(namePrefix, PatternEdit.fromSaveList(list, suggest(namePrefix))) },
         )
-
-        private const val NO_ID = -1L
-        private const val PATTERN = 0
-        private const val INITIAL = 1
-        private const val SELECTED = 2
-        private const val MINUTES = 3
-        private const val TYPED_NAME = 4
-        private const val NAME_EDITED = 5
-        private const val KEPT_NAME = 6
-        private const val KEPT_FOR = 7
-        private const val SAVED_ID = 8
-        private const val HAS_SNAPSHOT = 9
-        private const val SNAPSHOT_PATTERN = 10
-        private const val SNAPSHOT_MINUTES = 11
-        private const val SNAPSHOT_NAME = 12
-        private const val EXISTED_BEFORE = 13
-        private const val RESET_TO = 14
-        private const val OPENED_PATTERN = 15
-        private const val OPENED_MINUTES = 16
-        private const val OPENED_NAME = 17
-        private const val WRITES = 18
-        private const val SAVE_PENDING = 19
-        private const val SESSION_KEY = 20
-
-        private fun decode(value: Any?): FreePattern = FreePattern.parse(value as String) ?: FreePattern.DEFAULT
     }
 }
 

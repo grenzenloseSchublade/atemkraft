@@ -50,13 +50,8 @@ internal fun LogEntrySheet(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // Welche Reihe: wie am Ende-Screen nach der Familie; ein schon gewähltes Wort der aktivierenden
-    // Reihe zeigt diese (eigene sanft aktivierende Muster kennt der Eintrag nur über sein Wort).
-    val scale = if (entry.feeling in Feeling.ACTIVATING_SCALE && entry.feeling != Feeling.SAME) {
-        Feeling.ACTIVATING_SCALE
-    } else {
-        Feeling.scaleFor(entry.family, activating = false)
-    }
+    // Welche Reihe: wie am Ende-Screen nach der Familie, ein Wort der aktivierenden Reihe zeigt diese.
+    val scale = Feeling.scaleForEntry(entry)
     val feelingLabel = stringResource(R.string.log_entry_feeling)
     AppBottomSheet(title = entry.exerciseName, onDismiss = onDismiss, intro = entryWhen(entry.startedAtEpochMs)) {
         // Löschen schließt erst das Blatt, dann verschwindet der Eintrag (closeThen).

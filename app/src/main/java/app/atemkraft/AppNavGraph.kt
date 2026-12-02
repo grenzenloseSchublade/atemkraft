@@ -85,6 +85,7 @@ import app.atemkraft.ui.own.OwnView
 import app.atemkraft.ui.patterns.EditorSilenceSource
 import app.atemkraft.ui.patterns.PatternEditorDestination
 import app.atemkraft.ui.patterns.PatternEditorPreload
+import app.atemkraft.ui.patterns.PatternEditorState
 import app.atemkraft.ui.settings.DevPages
 import app.atemkraft.ui.settings.SettingsScreen
 import app.atemkraft.ui.settings.SettingsViewModel
@@ -355,7 +356,7 @@ internal fun NavGraphBuilder.appGraph(
             },
             // Re-Tap und Ende der Activity fragen nach, statt einen Entwurf still zu verwerfen (F-01).
             onState = { drafts.track(entry.id, it) },
-            restored = drafts::takeReopened.takeIf { route.restoreDraft },
+            restored = { drafts.takeReopened() as? PatternEditorState }.takeIf { route.restoreDraft },
         )
     }
     pushComposable<SettingsRoute> { entry ->

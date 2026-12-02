@@ -15,16 +15,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.data.fourWeeks
+import app.atemkraft.data.recentDays
+import app.atemkraft.data.recentSummary
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SessionConfig
+import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.domain.adjusted
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
+import app.atemkraft.domain.listRhythm
 import app.atemkraft.domain.mechanics
 import app.atemkraft.domain.shortLabel
 import app.atemkraft.domain.withoutMarks
@@ -46,12 +53,14 @@ import app.atemkraft.ui.components.v3.CautionSection
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.Disclosure
 import app.atemkraft.ui.components.v3.DotText
+import app.atemkraft.ui.components.v3.EarlierWeekDots
 import app.atemkraft.ui.components.v3.EvidenceMark
 import app.atemkraft.ui.components.v3.ExerciseRow
 import app.atemkraft.ui.components.v3.GroupHeader
 import app.atemkraft.ui.components.v3.GuidancePart
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
 import app.atemkraft.ui.components.v3.InlineConfirm
+import app.atemkraft.ui.components.v3.LogRow
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.MechanicsCurve
 import app.atemkraft.ui.components.v3.PageHeader
@@ -69,14 +78,17 @@ import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.ToggleChipRow
 import app.atemkraft.ui.components.v3.TutMirGutMark
 import app.atemkraft.ui.components.v3.TutMirGutToggle
+import app.atemkraft.ui.components.v3.WeekDots
 import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
 import app.atemkraft.ui.components.v3.feelingWord
 import app.atemkraft.ui.components.v3.practicedWhen
+import app.atemkraft.ui.components.v3.weekSummary
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 import app.atemkraft.ui.theme.v3.ListChoiceSelection
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import app.atemkraft.core.designsystem.R as DesignR
@@ -155,6 +167,7 @@ internal fun V3BausteineScene() {
                 )
             }
             V3ListBausteine()
+            V3PracticeBausteine()
             Column(
                 Modifier.fillMaxWidth().padding(AtemDimens.ScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
@@ -270,6 +283,96 @@ private fun V3ListBausteine() {
         ExerciseRow(title = buteyko.name, onOpen = {}, sentence = buteyko.shortDescription, evidence = buteyko.evidence)
     }
 }
+
+/**
+ * Bausteine von „Meins“ und Logbuch (RN-6, RN-29) mit den Prototyp-Daten aus RN-NOTIZEN: Wochenpunkte Mi–Di
+ * (heute Di 1. Dezember), Bilanzsatz, drei frühere Wochen, Logbuch-Zeilen mit Rhythmuskurve, Stille, Befinden,
+ * ohne Befinden und ohne Kurve. Gerechnet wie auf der Seite – aus den Einträgen über `:core:data`.
+ */
+@Composable
+private fun V3PracticeBausteine() {
+    val zone = ZoneId.of("Europe/Berlin")
+    val today = LocalDate.of(2026, 12, 1)
+    val entries = PROTOTYPE_LOG.map { (day, minutes) ->
+        SessionLogEntry(
+            exerciseId = "resonanz",
+            exerciseName = "Resonanz-Atmung",
+            family = null,
+            startedAtEpochMs = day.atTime(7, 0).atZone(zone).toInstant().toEpochMilli(),
+            durationMs = minutes * 60_000L,
+            roundsCompleted = 0,
+        )
+    }
+    val week = recentDays(entries, today, zone)
+    val (summary, summarySpoken) = with(recentSummary(week)) { weekSummary(activeDays, minutes) }
+    val byId = BuiltInExercises.all.associateBy { it.id }
+    val resonance = checkNotNull(byId["resonanz"])
+    val fire = checkNotNull(byId["feueratmung"])
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.BandPaddingV),
+            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        ) {
+            SectionLabel("Letzte sieben Tage")
+            WeekDots(sessions = week.map { it.sessions }, firstDay = week.first().date, today = today)
+            Text(summary, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, modifier = Modifier.semantics { contentDescription = summarySpoken })
+            fourWeeks(entries, today, zone).forEach { earlier ->
+                EarlierWeekDots(start = earlier.start, practiced = earlier.days.map { it.practiced })
+            }
+        }
+        GroupHeader("Heute", count = "17 min")
+        LogRow(
+            title = "Resonanz-Atmung → Stille",
+            duration = "15 min",
+            time = "21:41",
+            feeling = feelingWord(Feeling.CALMER),
+            spoken = "Resonanz-Atmung, danach Stille, heute 21:41, 15 Minuten, danach ruhiger",
+            onClick = {},
+            leading = { RhythmLine(checkNotNull(resonance.listRhythm())) },
+        )
+        GroupHeader("Letzte 7 Tage", count = "5 Sitzungen · 38 min")
+        LogRow(
+            title = fire.name,
+            duration = "3 min",
+            time = "Do 07:05",
+            feeling = feelingWord(Feeling.MORE_AWAKE),
+            spoken = "Feueratmung, Donnerstag 07:05, 3 Minuten, danach wacher",
+            onClick = {},
+            leading = { RhythmLine(checkNotNull(fire.listRhythm())) },
+        )
+        LogRow(
+            title = "Stille mit Gong",
+            duration = "15 min",
+            time = "Sa 07:40",
+            note = "noch ohne Befinden",
+            spoken = "Stille mit Gong, Samstag 07:40, 15 Minuten, noch ohne Befinden",
+            onClick = {},
+            leading = { StillnessLine() },
+        )
+        LogRow(title = "Box-Atmung", duration = "4 min", time = "30. Okt. 18:05", spoken = "Box-Atmung, 30. Oktober 18:05, 4 Minuten", onClick = {})
+    }
+}
+
+/** Sitzungen der Prototyp-Daten (RN-NOTIZEN) im November und Dezember 2026: Tag und Minuten. */
+private val PROTOTYPE_LOG: List<Pair<LocalDate, Long>> = listOf(
+    LocalDate.of(2026, 12, 1) to 15L,
+    LocalDate.of(2026, 12, 1) to 2L,
+    LocalDate.of(2026, 11, 30) to 10L,
+    LocalDate.of(2026, 11, 29) to 6L,
+    LocalDate.of(2026, 11, 28) to 15L,
+    LocalDate.of(2026, 11, 26) to 4L,
+    LocalDate.of(2026, 11, 26) to 3L,
+    LocalDate.of(2026, 11, 25) to 10L,
+    LocalDate.of(2026, 11, 24) to 10L,
+    LocalDate.of(2026, 11, 22) to 10L,
+    LocalDate.of(2026, 11, 21) to 10L,
+    LocalDate.of(2026, 11, 18) to 10L,
+    LocalDate.of(2026, 11, 16) to 10L,
+    LocalDate.of(2026, 11, 12) to 10L,
+    LocalDate.of(2026, 11, 10) to 10L,
+    LocalDate.of(2026, 11, 6) to 10L,
+    LocalDate.of(2026, 11, 4) to 10L,
+)
 
 /**
  * Bausteine der Tafel (RN-3, RN-15, RN-16, RN-17, RN-31, RN-49): Kopf ohne Titel mit drei Aktionen, Mechanik im

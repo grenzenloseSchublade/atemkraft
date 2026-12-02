@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import app.atemkraft.data.DraftHandle
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.ui.navigation.PatternEditorRoute
 import app.atemkraft.ui.navigation.TopTab
 import app.atemkraft.ui.navigation.tapTab
 import app.atemkraft.ui.patterns.LeaveDialog
-import app.atemkraft.ui.patterns.PatternEditorState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +25,8 @@ import kotlinx.coroutines.launch
  * (`CLEAR_TASK`; statische Shortcuts setzt das System immer so) – auch ein Editor in einem
  * gemerkten Stapel eines anderen Tabs ging dabei verloren.
  *
- * Jeder Editor meldet seinen Zustand unter der Id seines Stapel-Eintrags an ([track]) und meldet
+ * Jeder Editor meldet seinen Zustand ([DraftHandle]: `PatternEditorState` in 2.11, die Sitzung des
+ * Editors in der Vorschau v3) unter der Id seines Stapel-Eintrags an ([track]) und meldet
  * sich ab, wenn er bewusst verlassen wird ([release]). Endet die Activity (nicht beim Drehen),
  * wird jeder noch ungespeicherte Entwurf – je Tab-Stapel kann einer liegen – zum [orphans]-Eintrag
  * ([finished]); die nächste Oberfläche im selben Prozess fragt dann mit demselben Dialog nach, einen
@@ -35,18 +36,18 @@ import kotlinx.coroutines.launch
  * Nur vom Main-Thread benutzt.
  */
 internal class EditorDrafts {
-    private val open = LinkedHashMap<String, PatternEditorState>()
-    private val orphanFlow = MutableStateFlow<List<PatternEditorState>>(emptyList())
-    private var reopening: PatternEditorState? = null
+    private val open = LinkedHashMap<String, DraftHandle>()
+    private val orphanFlow = MutableStateFlow<List<DraftHandle>>(emptyList())
+    private var reopening: DraftHandle? = null
 
     /** Entwürfe beendeter Activities, über die noch niemand entschieden hat; gefragt wird nach dem ersten. */
-    val orphans: StateFlow<List<PatternEditorState>> = orphanFlow.asStateFlow()
+    val orphans: StateFlow<List<DraftHandle>> = orphanFlow.asStateFlow()
 
     /**
      * Editor im Stapel-Eintrag [entryId] mit [state]. Unveränderte Editoren anderer Einträge fallen
      * heraus – sie zeigen sich beim nächsten Erscheinen wieder an.
      */
-    fun track(entryId: String, state: PatternEditorState) {
+    fun track(entryId: String, state: DraftHandle) {
         open.entries.removeAll { (id, other) -> id != entryId && !other.unsavedChanges }
         open[entryId] = state
     }
@@ -57,7 +58,7 @@ internal class EditorDrafts {
     }
 
     /** Ungespeicherter Entwurf des Editors in [entryId]; null, wenn es keinen gibt. */
-    fun unsaved(entryId: String): PatternEditorState? = open[entryId]?.takeIf { it.unsavedChanges }
+    fun unsaved(entryId: String): DraftHandle? = open[entryId]?.takeIf { it.unsavedChanges }
 
     /** Die Activity endet endgültig: Jeder ungespeicherte Entwurf, auch aus anderen Tab-Stapeln, wird zum [orphans]-Eintrag. */
     fun finished() {
@@ -66,12 +67,12 @@ internal class EditorDrafts {
     }
 
     /** [state] wartet (wieder) auf eine Entscheidung, etwa weil sein Speichern scheiterte. */
-    fun keep(state: PatternEditorState) {
+    fun keep(state: DraftHandle) {
         orphanFlow.update { if (state in it) it else it + state }
     }
 
     /** Über den ersten der [orphans] ist entschieden (gespeichert oder verworfen); gibt ihn zurück. */
-    fun resolve(): PatternEditorState? = orphanFlow.value.firstOrNull()?.also { first -> orphanFlow.update { it - first } }
+    fun resolve(): DraftHandle? = orphanFlow.value.firstOrNull()?.also { first -> orphanFlow.update { it - first } }
 
     /** „Weiter bearbeiten“: Der erste der [orphans] geht an den Editor, der als Nächstes öffnet ([takeReopened]). */
     fun reopen() {
@@ -79,7 +80,7 @@ internal class EditorDrafts {
     }
 
     /** Der Entwurf für einen Editor, der mit `restoreDraft` öffnet; null, wenn keiner wartet. */
-    fun takeReopened(): PatternEditorState? = reopening.also { reopening = null }
+    fun takeReopened(): DraftHandle? = reopening.also { reopening = null }
 }
 
 /** Id des Muster-Editors im aktuellen Stapel (höchstens einer liegt oben auf); null ohne Editor. */
@@ -120,7 +121,7 @@ internal fun EditorDraftDialogs(
     onLeaveTabChange: (TopTab?) -> Unit,
 ) {
     // Wie die Diskette im Editor: ein Eintrag mit Folge, Dauer und Name (MUSTER-14).
-    val save: (PatternEditorState) -> Unit = { state ->
+    val save: (DraftHandle) -> Unit = { state ->
         val draft = state.draft()
         state.markSaving()
         scope.launch {

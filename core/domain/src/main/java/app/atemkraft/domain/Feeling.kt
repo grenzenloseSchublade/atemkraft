@@ -30,6 +30,17 @@ enum class Feeling {
          */
         fun scaleFor(family: BreathingFamily?, activating: Boolean): List<Feeling> = if (activating || family == BreathingFamily.UPREGULATE) ACTIVATING_SCALE else CALM_SCALE
 
+        /**
+         * Die Reihe für einen Logbuch-Eintrag (Blatt „Eintrag“ in 2.11 und v3): nach seiner Familie wie am
+         * Ende einer Übung; ein schon gewähltes Wort der aktivierenden Reihe zeigt diese – eigene sanft
+         * aktivierende Muster kennt der Eintrag nur über sein Wort.
+         */
+        fun scaleForEntry(entry: SessionLogEntry): List<Feeling> = if (entry.feeling in ACTIVATING_SCALE && entry.feeling != SAME) {
+            ACTIVATING_SCALE
+        } else {
+            scaleFor(entry.family, activating = false)
+        }
+
         /** Gespeicherter Name → Wert; unbekannt (z. B. aus einer neueren Version) = nicht beantwortet. */
         fun fromName(name: String?): Feeling? = entries.firstOrNull { it.name == name }
     }

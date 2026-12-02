@@ -203,4 +203,64 @@
     <string name="v3_adjusted_spoken">%1$s, angepasst</string>
     <string name="v3_expanded">aufgeklappt</string>
     <string name="v3_collapsed">zugeklappt</string>
+    <!-- Meins und Logbuch (RN-6, RN-29): Wochenpunkte, Bilanz, Logbuch-Zeile. Zahlen in Worten für TalkBack. -->
+    <string-array name="v3_weekdays_short">
+        <item>Mo</item>
+        <item>Di</item>
+        <item>Mi</item>
+        <item>Do</item>
+        <item>Fr</item>
+        <item>Sa</item>
+        <item>So</item>
+    </string-array>
+    <string-array name="v3_months_short">
+        <item>Jan.</item>
+        <item>Feb.</item>
+        <item>März</item>
+        <item>Apr.</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>Aug.</item>
+        <item>Sept.</item>
+        <item>Okt.</item>
+        <item>Nov.</item>
+        <item>Dez.</item>
+    </string-array>
+    <string-array name="v3_times">
+        <item>nichts</item>
+        <item>einmal</item>
+        <item>zweimal</item>
+        <item>dreimal</item>
+        <item>viermal</item>
+        <item>fünfmal</item>
+        <item>sechsmal</item>
+        <item>siebenmal</item>
+        <item>achtmal</item>
+        <item>neunmal</item>
+        <item>zehnmal</item>
+        <item>elfmal</item>
+        <item>zwölfmal</item>
+    </string-array>
+    <string name="v3_times_many">%1$d-mal</string>
+    <string-array name="v3_on_days">
+        <item>an keinem Tag</item>
+        <item>an einem Tag</item>
+        <item>an zwei Tagen</item>
+        <item>an drei Tagen</item>
+        <item>an vier Tagen</item>
+        <item>an fünf Tagen</item>
+        <item>an sechs Tagen</item>
+        <item>an sieben Tagen</item>
+    </string-array>
+    <string name="v3_week_day_spoken">%1$s: %2$s</string>
+    <string name="v3_week_today_spoken">heute, %1$s: %2$s</string>
+    <string name="v3_week_from">vom %1$d.\u00A0%2$s</string>
+    <string name="v3_week_from_spoken">Woche vom %1$d. %2$s: %3$s geübt</string>
+    <string name="v3_week_summary">%1$s, zusammen %2$d\u00A0min.</string>
+    <plurals name="v3_week_summary_spoken">
+        <item quantity="one">%1$s, zusammen %2$d Minute.</item>
+        <item quantity="other">%1$s, zusammen %2$d Minuten.</item>
+    </plurals>
+    <string name="v3_log_after">danach %1$s</string>
 </resources>

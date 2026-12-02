@@ -5,9 +5,11 @@ import app.atemkraft.cue.CueEvent
 import app.atemkraft.cue.PhaseAudio
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.FakeLogbookDao
+import app.atemkraft.data.LogPeriod
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.MeditationCues
 import app.atemkraft.data.SettingsRepository
+import app.atemkraft.data.groupLogEntries
 import app.atemkraft.domain.BreathingFamily
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.MeditationConfig
@@ -18,8 +20,6 @@ import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.domain.SessionTiming
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.domain.UncaughtErrors
-import app.atemkraft.ui.log.LogPeriod
-import app.atemkraft.ui.log.groupLogEntries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

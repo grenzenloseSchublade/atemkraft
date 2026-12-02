@@ -32,6 +32,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.atemkraft.R
+import app.atemkraft.data.DayPart
+import app.atemkraft.data.NIGHT_END_HOUR
+import app.atemkraft.data.dayPartOf
+import app.atemkraft.data.streakDays
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.domain.minutesRounded
@@ -405,25 +409,9 @@ internal fun rememberMinutesPerDay(entries: List<SessionLogEntry>): Map<Long, Lo
         .mapValues { (_, list) -> list.sumOf { it.durationMs } / 60_000L }
 }
 
-/** Tage in Folge bis heute bzw. gestern ([currentStreak]). */
+/** Tage in Folge bis heute bzw. gestern ([streakDays], dieselbe Regel wie „Meins“ der Vorschau v3). */
 @Composable
-internal fun rememberLogStreak(entries: List<SessionLogEntry>, today: LocalDate): Int {
-    val activeDays = remember(entries) { entries.map { it.startedAtEpochMs.toEpochDay() }.toSet() }
-    return remember(activeDays, today) { currentStreak(activeDays, today) }
-}
-
-/** Aufeinanderfolgende Tage mit ≥1 Session, von heute (oder gestern) rückwärts. */
-private fun currentStreak(activeDays: Set<Long>, today: LocalDate): Int {
-    if (activeDays.isEmpty()) return 0
-    val todayEpoch = today.toEpochDay()
-    var day = if (todayEpoch in activeDays) todayEpoch else todayEpoch - 1
-    var streak = 0
-    while (day in activeDays) {
-        streak++
-        day--
-    }
-    return streak
-}
+internal fun rememberLogStreak(entries: List<SessionLogEntry>, today: LocalDate): Int = remember(entries, today) { streakDays(entries, today, ZoneId.systemDefault()) }
 
 /**
  * Die Serie „3 Tage in Folge“ in [TodayGold] (Eigentümer 2026-10-31): warm, ohne Lob – nur gezählt.

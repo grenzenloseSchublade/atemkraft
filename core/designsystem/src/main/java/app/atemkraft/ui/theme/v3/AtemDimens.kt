@@ -234,4 +234,28 @@ object AtemDimens {
 
     /** Zeile mit Stepper im Blatt „Anpassen“ (`.an-zeile`): Mindesthöhe. */
     val AdjustRowHeight = 56.dp
+
+    /** Wochenpunkt in „Meins“ (Tafel `.rn-pkt`): eine Sitzung, 8 dp, rund. */
+    val WeekDot = 8.dp
+
+    /** Tag ohne Übung (Tafel `.rn-pkt-0`): Strich, Breite. */
+    val WeekDashWidth = 12.dp
+
+    /** Tag ohne Übung: Strich, Höhe. */
+    val WeekDashHeight = 2.dp
+
+    /** Tag ohne Übung: Strich über der Grundlinie, auf Höhe der Punktmitte (Tafel `margin-bottom:3px`). */
+    val WeekDashLift = 3.dp
+
+    /** Platz für die Punkte eines Tages (Tafel `.mn-marken`): drei übereinander mit [GapTiny]. */
+    val WeekMarksHeight = 34.dp
+
+    /** „Vier Wochen“ (Tafel `.mn-wz`): Spalte „vom 18. Nov.“, mindestens. */
+    val WeekLabelWidth = 112.dp
+
+    /** „Vier Wochen“: Zeile, mindestens. */
+    val WeekRowHeight = 28.dp
+
+    /** Logbuch-Zeile (Tafel `.lb-e`): Innenrand senkrecht; die Zeile ist mindestens [BandRowHeight] hoch. */
+    val LogRowPaddingV = 6.dp
 }

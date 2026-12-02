@@ -46,6 +46,9 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.atemkraft.R
+import app.atemkraft.data.LogGroup
+import app.atemkraft.data.LogPeriod
+import app.atemkraft.data.groupLogEntries
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.Feeling
