@@ -5,6 +5,7 @@ import app.atemkraft.data.local.columnSpec
 import app.atemkraft.data.local.freePattern
 import app.atemkraft.domain.AdjustLimits
 import app.atemkraft.domain.BREATH_BEFORE_MAX_MINUTES
+import app.atemkraft.domain.BreathFormNames
 import app.atemkraft.domain.BreathingFamily
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
@@ -21,6 +22,8 @@ import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.domain.TransitionEmphasis
 import app.atemkraft.domain.withinGuardrails
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -107,7 +110,13 @@ data class LogBackupEntry(
  * Marken einer beschädigten Datei. Jedes Feld ist optional; ein fehlendes oder unplausibles lässt
  * die Einstellung auf dem Gerät, wie sie ist. [adjustments]: Anpassungen eingebauter Übungen (die
  * der Muster stehen am Muster).
+ *
+ * [breathForm] (Name einer Atemfigur, `breath_form_name`) und [sessionDark] („Beim Atmen dunkel“) kamen mit der neuen
+ * Oberfläche (3.0) dazu, ohne die [PatternBackup.VERSION] zu erhöhen: Sie stehen nur in der Datei, wenn sie auf dem Gerät
+ * gesetzt sind (`@EncodeDefault(NEVER)`), sonst ist die Datei Zeichen für Zeichen die von 2.12 (Release-Schutz,
+ * `PatternBackupTest`). Ältere App-Versionen überlesen sie (`ignoreUnknownKeys`).
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class SettingsBackup(
     @SerialName("soundMode")
@@ -168,6 +177,12 @@ data class SettingsBackup(
     val askFeeling: Boolean? = null,
     @SerialName("adjustments")
     val adjustments: Map<String, PatternBackupOverrides> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("breathForm")
+    val breathForm: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("sessionDark")
+    val sessionDark: Boolean? = null,
 )
 
 @Serializable
@@ -353,7 +368,7 @@ object PatternBackup {
     }
 
     /**
-     * Nur plausible Felder: Enum-Namen, die es gibt, Minuten in den Grenzen der App, Anpassungen nur
+     * Nur plausible Felder: Enum-Namen (auch der Atemfigur), die es gibt, Minuten in den Grenzen der App, Anpassungen nur
      * eingebauter Übungen in den Stepper-Grenzen. Alles andere wird `null` (bleibt auf dem Gerät).
      */
     private fun SettingsBackup.plausible(builtInIds: Set<String>): SettingsBackup = copy(
@@ -364,6 +379,7 @@ object PatternBackup {
         meditationMinutes = meditationMinutes?.takeIf { it in MEDITATION_MIN_MINUTES..MEDITATION_MAX_MINUTES },
         meditationBreathBefore = meditationBreathBefore?.takeIf { it in 0..BREATH_BEFORE_MAX_MINUTES },
         gongIntervalMinutes = gongIntervalMinutes?.takeIf { it in GONG_INTERVAL_MIN_MINUTES..GONG_INTERVAL_MAX_MINUTES },
+        breathForm = breathForm?.takeIf { it in BreathFormNames.all },
         adjustments = adjustments.entries.filter { (id, o) -> id in builtInIds && o.isPlausible() }.take(MAX_MARKED).associate { it.toPair() },
     )
 

@@ -83,7 +83,9 @@ import app.atemkraft.ui.editor.EditorInitial
 import app.atemkraft.ui.editor.EditorUiState
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
 import app.atemkraft.ui.einstellungen.ErinnerungSystem
+import app.atemkraft.ui.einstellungen.SicherungBack
 import app.atemkraft.ui.einstellungen.StimmenBack
+import app.atemkraft.ui.einstellungen.UeberBack
 import app.atemkraft.ui.glossary.GlossaryScreen
 import app.atemkraft.ui.learn.LearnActions
 import app.atemkraft.ui.learn.LearnScreen
@@ -682,6 +684,64 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
+     * Sicherung (RN-35, RN-55, RN-42) als ganze Seite: ab Werk aus den Einstellungen, gesichert und zurückgeholt (Haken,
+     * Datei, Hinweise), die Fehler (keine Sicherung und Schreibfehler mit offenem „Beim Handywechsel?“, zu groß, nichts
+     * übernehmbar) und gekürzt Gelesenes, aus Meins mit der Mini-Leiste (RN-55b) und aus dem Logbuch (RN-55c); bei Schrift
+     * 2,0 auch 412 dp breit. Das Blatt „In der Datei“ in [v3SicherungVorschau], quer in [v3Quer].
+     */
+    @Test
+    fun v3Sicherung() {
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { w ->
+            val x = if (w == device.widthDp) "" else "_$w"
+            snap("v3_sicherung$x", widthDp = w) { V3SicherungScene() }
+            snap("v3_sicherung_ok$x", widthDp = w) { V3SicherungScene(V3Sicherung.ok) }
+            snap("v3_sicherung_fehler$x", widthDp = w) { V3SicherungScene(V3Sicherung.fehler, transferOpen = true) }
+            snap("v3_sicherung_zu_gross$x", widthDp = w) { V3SicherungScene(V3Sicherung.zuGross) }
+            snap("v3_sicherung_nichts$x", widthDp = w) { V3SicherungScene(V3Sicherung.nichts) }
+            snap("v3_sicherung_gekuerzt$x", widthDp = w) { V3SicherungScene(V3Sicherung.gekuerzt) }
+            snap("v3_sicherung_meins$x", widthDp = w) { V3SicherungScene(back = SicherungBack.MINE, running = true) }
+            snap("v3_sicherung_logbuch$x", widthDp = w) { V3SicherungScene(back = SicherungBack.LOG) }
+        }
+    }
+
+    /**
+     * Blatt „In der Datei“ (RN-35 #vorschau) über der Sicherung: eigenes Fenster in Gerätegröße, mit Einstellungen in der
+     * Datei („Einstellungen ersetzen“ an) und ohne. Bei Schrift 2,0 auch 412 dp breit ([wideSheetSicherung]).
+     */
+    @Test
+    fun v3SicherungVorschau() = sicherungVorschau("")
+
+    /** [v3SicherungVorschau] im breitesten Fenster der Matrix (412 dp), nur bei Schrift 2,0 (LAYOUT-03). */
+    @Test
+    fun wideSheetSicherung() {
+        assumeTrue(worstCase)
+        sicherungVorschau("_$WIDE_DP")
+    }
+
+    private fun sicherungVorschau(x: String) {
+        val h = windowDp.second
+        val w = if (x.isEmpty()) windowDp.first else WIDE_DP
+        snap("v3_sicherung_vorschau$x", heightDp = h, widthDp = w, screen = true) { V3SicherungScene(V3Sicherung.vorschau) }
+        snap("v3_sicherung_vorschau_ohne$x", heightDp = h, widthDp = w, screen = true) { V3SicherungScene(V3Sicherung.vorschauOhne) }
+    }
+
+    /**
+     * Über (RN-36, RN-42) als ganze Seite: aus den Einstellungen, mit offenen Lizenzen (Atkinson Hyperlegible, Stimmen) und
+     * nach einem Fehler (Hintergrundfehler oben, „Kein Browser“ unter dem Quellcode), aus Mehr; bei Schrift 2,0 auch 412 dp.
+     */
+    @Test
+    fun v3Ueber() {
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { w ->
+            val x = if (w == device.widthDp) "" else "_$w"
+            snap("v3_ueber$x", widthDp = w) { V3UeberScene() }
+            snap("v3_ueber_lizenzen$x", widthDp = w) { V3UeberScene(licenses = true) }
+            snap("v3_ueber_fehler$x", widthDp = w) { V3UeberScene(back = UeberBack.MORE, lastError = V3Sicherung.LAST_ERROR, failedLink = V3_FAILED_SOURCE) }
+        }
+    }
+
+    /**
      * „Stille einrichten“ (RN-23) in Gerätehöhe: die letzte Wahl (20 min, Gong alle 10 min, Body-Scan),
      * „∞ offen“ mit „Vorher atmen“ und mit der Mini-Leiste einer laufenden Übung; bei Schrift 2,0 auch 412 dp
      * breit (quer in [v3Quer]). Ohne Mini-Leiste scrollt die Seite bis Schrift 1,3 nicht (`SCROLLT`):
@@ -1085,6 +1145,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_einstellungen_quer", heightDp = qh, widthDp = qw) { V3SettingsScene() }
         snap("v3_stimmen_quer", heightDp = qh, widthDp = qw) { V3StimmenScene(V3Stimmen.tafel) }
         snap("v3_erinnerung_quer", heightDp = qh, widthDp = qw) { V3ErinnerungScene(V3Stimmen.an) }
+        snap("v3_sicherung_quer", heightDp = qh, widthDp = qw) { V3SicherungScene(V3Sicherung.ok) }
+        snap("v3_ueber_quer", heightDp = qh, widthDp = qw) { V3UeberScene() }
         snap("v3_halten_offen_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Raum.waiting) }
         snap("v3_stille_einrichten_quer", heightDp = qh, widthDp = qw) { V3StilleScene(V3Stille.chosen) }
         snap("v3_stille_laeuft_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Stille.running) }

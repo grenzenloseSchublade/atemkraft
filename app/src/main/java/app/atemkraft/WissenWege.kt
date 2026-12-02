@@ -194,6 +194,8 @@ private fun wissenBackOf(entry: NavBackStackEntry): WissenBack {
         destination.hasRoute<MeinsRoute>() -> WissenBack.MINE
         destination.hasRoute<LogbuchRoute>() -> WissenBack.LOG
         destination.hasRoute<EditorRoute>() -> WissenBack.EDITOR
+        destination.hasRoute<EinstellungenRoute>() -> WissenBack.SETTINGS
+        destination.hasRoute<UeberRoute>() -> WissenBack.ABOUT
         else -> WissenBack.ROOM
     }
 }

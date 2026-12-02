@@ -16,6 +16,7 @@ import app.atemkraft.ui.editor.EditorActions
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.editor.editorBackOf
+import app.atemkraft.ui.einstellungen.SicherungBack
 import app.atemkraft.ui.meins.DailyActions
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchActions
@@ -25,7 +26,6 @@ import app.atemkraft.ui.meins.MeinsActions
 import app.atemkraft.ui.meins.MeinsBack
 import app.atemkraft.ui.meins.MeinsViewModel
 import app.atemkraft.ui.raum.PlaceholderBack
-import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.tafel.TafelActions
 import app.atemkraft.ui.tafel.TafelBack
@@ -200,7 +200,7 @@ internal fun NavBackStackEntry.resumed(): Boolean = lifecycle.currentState.isAtL
  * Was „Meins“ auslöst (RN-6): Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Tafeln kommen mit Zurück „zu
  * Meins“ ([openTafel]), der Eintrag öffnet im Logbuch ([openLogbuch]); die Stille öffnet „Stille einrichten“
  * ([onStillness]), „Muster des Tages“ das Blatt der Schale ([onDaily]). „Neues Muster“ und ✎ öffnen den Editor
- * (Zurück zu Meins); „Als Datei sichern“ bleibt ein ehrlicher Platzhalter, bis Scheibe 6 die Sicherung baut.
+ * (Zurück zu Meins); „Als Datei sichern“ öffnet die Sicherung (RN-55b, Zurück zu Meins).
  */
 internal fun meinsActions(
     vm: MeinsViewModel,
@@ -228,14 +228,15 @@ internal fun meinsActions(
             if (pattern != null && entry.resumed()) nav.openEditor(EditorRoute(patternId = pattern, back = EditorBack.MINE.name, title = name))
         },
         onDaily = { if (entry.resumed()) onDaily() },
-        onBackup = { go(PlatzhalterRoute(PlaceholderTarget.BACKUP.name, back = PlaceholderBack.MINE.name)) },
+        onBackup = { go(SicherungRoute(SicherungBack.MINE.name)) },
     )
 }
 
 /**
  * Was das Logbuch auslöst (RN-29, RN-30, RN-57): Befinden, Löschen und Leeren im ViewModel ([vm], App-Scope); „Übung
  * öffnen ›“ zur Tafel (Zurück zum Logbuch; kam das Logbuch von der Tafel, ersetzt die neue Tafel jene), die Stille zu
- * „Stille einrichten“, „Vorher als Datei sichern ›“ zum Platzhalter der Sicherung, nach dem Leeren in den Raum ([onRoom]).
+ * „Stille einrichten“, „Vorher als Datei sichern ›“ zur Sicherung (RN-55c, obenauf, Zurück zum Logbuch), nach dem Leeren in
+ * den Raum ([onRoom]).
  */
 internal fun logbuchActions(
     vm: LogbuchViewModel,
@@ -250,7 +251,8 @@ internal fun logbuchActions(
     onClear = vm::clear,
     onOpenExercise = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.LOG.name, name) },
     onStillness = { if (entry.resumed()) onStillness(PlaceholderBack.LOG) },
-    onBackup = { if (entry.resumed()) nav.navigate(PlatzhalterRoute(PlaceholderTarget.BACKUP.name, back = PlaceholderBack.LOG.name)) },
+    // Obenauf (RN-55c, Tafel vor navigation N2): Zurück führt wieder ins Logbuch, Tiefe 3.
+    onBackup = { if (entry.resumed()) nav.navigate(SicherungRoute(SicherungBack.LOG.name)) },
     onRoom = { if (entry.resumed()) onRoom() },
 )
 

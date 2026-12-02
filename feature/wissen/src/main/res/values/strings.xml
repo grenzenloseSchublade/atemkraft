@@ -12,6 +12,8 @@
     <string name="wissen_back_mine">Zurück zu Meins</string>
     <string name="wissen_back_log">Zurück zum Logbuch</string>
     <string name="wissen_back_editor">Zurück zum Muster-Editor</string>
+    <string name="wissen_back_settings">Zurück zu Einstellungen</string>
+    <string name="wissen_back_about">Zurück zu Über</string>
 
     <!-- Wissen (RN-7): Wege hinein, Lehre, Studien. -->
     <string name="wissen_title">Wissen</string>

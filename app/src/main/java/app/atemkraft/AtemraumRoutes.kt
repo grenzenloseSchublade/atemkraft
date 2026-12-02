@@ -2,7 +2,9 @@ package app.atemkraft
 
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.ui.editor.EditorBack
+import app.atemkraft.ui.einstellungen.SicherungBack
 import app.atemkraft.ui.einstellungen.StimmenBack
+import app.atemkraft.ui.einstellungen.UeberBack
 import app.atemkraft.ui.meins.LogbuchBack
 import app.atemkraft.ui.meins.MeinsBack
 import app.atemkraft.ui.raum.PlaceholderBack
@@ -103,6 +105,22 @@ data class StimmenRoute(val back: String = StimmenBack.SETTINGS.name)
 /** Erinnerung (RN-34, RN-54, Ebene 2 aus den Einstellungen). Ziel und Wege in `EinstellungenWege.kt`. */
 @Serializable
 object ErinnerungRoute
+
+/**
+ * Sicherung (RN-35, RN-55): Ebene 2 aus den Einstellungen („Sicherung ›“, „Vorher in eine Datei sichern“ in RN-57) und aus
+ * Meins („Als Datei sichern“, RN-55b); aus dem Logbuch („Vorher als Datei sichern ›“, RN-55c) obenauf, Zurück zum Logbuch.
+ * [back] Name eines `SicherungBack` (wie Zurück heißt; unbekannt = Einstellungen, CODE-05). Ziel und Wege in
+ * `EinstellungenWege.kt`.
+ */
+@Serializable
+data class SicherungRoute(val back: String = SicherungBack.SETTINGS.name)
+
+/**
+ * Über (RN-36): Ebene 2 aus den Einstellungen („Über Atemkraft ›“), Ebene 1 aus „Mehr“ (Zurück öffnet Mehr wieder, NF6).
+ * [back] Name eines `UeberBack` (unbekannt = Einstellungen, CODE-05). Ziel und Wege in `EinstellungenWege.kt`.
+ */
+@Serializable
+data class UeberRoute(val back: String = UeberBack.SETTINGS.name)
 
 /**
  * Einstellungen (RN-11, RN-50, RN-57, Ebene 1 aus „Mehr“); [fromMore] wie bei [PlatzhalterRoute]: Zurück öffnet Mehr wieder

@@ -65,9 +65,9 @@ import app.atemkraft.ui.theme.v3.AtemShapes
 import app.atemkraft.ui.theme.v3.SheetShape
 
 /**
- * Wohin ein Weg aus dem Raum führt, solange die Seite erst in einer späteren Scheibe kommt. [MINE], [KNOWLEDGE],
- * [ALL_EXERCISES], [SETTINGS] und [PLATE] sind gebaut: Die Schale führt sie auf ihre Seite. [BACKUP] ist „Als Datei
- * sichern“ (Meins, Logbuch; Sicherung v3 in Scheibe 6). Der Muster-Editor ist seit Scheibe 5 (Paket P3) eine Seite.
+ * Wohin ein Weg aus dem Raum führt. [MINE], [KNOWLEDGE], [ALL_EXERCISES], [SETTINGS], [ABOUT] und [PLATE] sind gebaut: Die
+ * Schale führt sie auf ihre Seite. [BACKUP] ist „Als Datei sichern“ (Meins, Logbuch; seit Scheibe 7 P3 die Sicherung). Der
+ * Muster-Editor ist seit Scheibe 5 (Paket P3) eine Seite.
  */
 enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE, BACKUP }
 

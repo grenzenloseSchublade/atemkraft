@@ -69,6 +69,7 @@ import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.editor.LeaveDialog
 import app.atemkraft.ui.editor.editorBackOf
 import app.atemkraft.ui.einstellungen.StimmenBack
+import app.atemkraft.ui.einstellungen.UeberBack
 import app.atemkraft.ui.meins.DailySheet
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchInitial
@@ -125,7 +126,8 @@ import app.atemkraft.feature.raum.R as RaumR
  * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory], [uebungenFactory], [tafelFactory],
  * [meinsFactory], [logbuchFactory], [dailyFactory] und [editorFactory] bauen die ViewModels von „Stille einrichten“,
  * „Alle Übungen“, der Tafel, Meins, dem Logbuch, dem Blatt „Muster des Tages“ und dem Muster-Editor, [einstellungenFactory],
- * [stimmenFactory] und [erinnerungFactory] die der Einstellungen, Stimmen und Erinnerung (Tests geben ihre eigenen).
+ * [stimmenFactory], [erinnerungFactory] und [sicherungFactory] die der Einstellungen, Stimmen, Erinnerung und Sicherung (Tests
+ * geben ihre eigenen).
  * Ein Editor meldet seine Sitzung bei [editorDrafts] an (F-01): Endet die Activity oder führt „Zurück in den
  * Raum“ über einen ungespeicherten Entwurf hinweg, geht er nicht still verloren, sondern wartet auf die Nachfrage – sie
  * kommt im nächsten Bild über jeder Seite („Muster speichern?“, [DraftQuestion]; Speichern über [draftSaver]).
@@ -156,6 +158,7 @@ internal fun AtemraumApp(
     einstellungenFactory: ViewModelProvider.Factory = v3Container().einstellungenViewModelFactory(),
     stimmenFactory: ViewModelProvider.Factory = v3Container().stimmenViewModelFactory(),
     erinnerungFactory: ViewModelProvider.Factory = v3Container().erinnerungViewModelFactory(),
+    sicherungFactory: ViewModelProvider.Factory = v3Container().sicherungViewModelFactory(),
     editorDrafts: EditorDrafts = v3Container().editorDrafts,
     draftSaver: EditorDraftSaver = v3Container().editorDraftSaver,
 ) {
@@ -293,6 +296,9 @@ internal fun AtemraumApp(
                 // Wissen (RN-7): aus „Mehr“ öffnet Zurück Mehr wieder (NF6).
                 PlaceholderTarget.KNOWLEDGE -> navController.navigate(WissenRoute((if (fromMore) WissenBack.MORE else WissenBack.ROOM).name))
 
+                // „Über Atemkraft“ (RN-36): aus „Mehr“ öffnet Zurück Mehr wieder (NF6).
+                PlaceholderTarget.ABOUT -> navController.navigate(UeberRoute((if (fromMore) UeberBack.MORE else UeberBack.SETTINGS).name))
+
                 // „Unter der Form“ (Lasche, RN-2, RN-44): die Tafel dieser Übung, mit 1 Tipp (K5).
                 PlaceholderTarget.PLATE -> exerciseId?.let { id -> navController.openTafel(id, TafelBack.ROOM.name, raumViewModel.nameOf(id)) }
 
@@ -370,7 +376,7 @@ internal fun AtemraumApp(
                         status = if (overlayOpen) null else flowStatusLine(flow),
                     )
                 }
-                einstellungenGraph(navController, EinstellungenFactories(einstellungenFactory, stimmenFactory, erinnerungFactory), BuildConfig.VERSION_NAME, miniBar)
+                einstellungenGraph(navController, EinstellungenFactories(einstellungenFactory, stimmenFactory, erinnerungFactory, sicherungFactory), BuildConfig.VERSION_NAME, miniBar)
                 composable<StilleRoute> { entry ->
                     val route = entry.toRoute<StilleRoute>()
                     val stille: StilleViewModel = viewModel(factory = stilleFactory)

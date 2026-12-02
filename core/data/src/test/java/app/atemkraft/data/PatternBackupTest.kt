@@ -197,7 +197,7 @@ class PatternBackupTest {
     /**
      * Golden-Fixtures (A-18): Dateien, wie frühere Versionen sie geschrieben haben, in
      * `core/data/src/test/resources/backup/` – v1.6.8 (Version 1, nur Tagesmuster), 2.8.0 (d0a4061,
-     * Version 1 mit Herkunft, Dauer und Folge), 2.9.0 (1e082f3, Version 2 „alles“) und 2.12.0 (Version 2
+     * Version 1 mit Herkunft, Dauer und Folge), 2.9.0 (1e082f3, Version 2 „alles“), 3.0.0 (Atemfigur und dunkel, im Test darunter) und 2.12.0 (Version 2
      * mit „Danach Stille“ in den Anpassungen, `silence`, der Stille am Logbuch-Eintrag, `silenceMs`, der Vibration als Welle, `hapticWave`, und der Ansage der Phasen, `speakPhases`). Feldreihenfolge,
      * Einrückung und `null`-Felder wie `PatternBackup.encode` damals. Dazu dieselbe Datei mit UTF-8-BOM,
      * wie ihn manche Editoren voranstellen. Jeder Formatwechsel bekommt hier eine Datei (PROCESS.md).
@@ -257,6 +257,60 @@ class PatternBackupTest {
             assertEquals(ToneVolume.QUIET, settings.cueSettings.first().volume)
             assertEquals(7, settings.exerciseIntervals("resonanz").first()?.duration)
             assertFalse(settings.showStreak.first())
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    /**
+     * Atemfigur und „Beim Atmen dunkel“ (neue Oberfläche, Fixture `v2-3.0.0`): in der Datei nur, wenn sie auf dem Gerät
+     * gesetzt sind – sonst schreibt der Export kein neues Feld, und die Datei der 2.12 bleibt Zeichen für Zeichen, was
+     * `encode` schreibt (Release unverändert). Hin- und Rückweg nur mit „Einstellungen ersetzen“; ein unbekannter
+     * Figur-Name wird verworfen, eine ältere Datei lässt beides stehen.
+     */
+    @Test
+    fun `Atemfigur und dunkel nur, wenn gesetzt - Release-Datei bleibt gleich`() = runBlocking {
+        val v2120 = fixture("v2-2.12.0.json").decodeToString()
+        assertEquals(v2120, PatternBackup.encode(Json.decodeFromString(PatternBackupFile.serializer(), v2120)))
+        val v300 = fixture("v2-3.0.0.json").decodeToString()
+        assertEquals(v300, PatternBackup.encode(Json.decodeFromString(PatternBackupFile.serializer(), v300)))
+        with(PatternBackup.decode(v300, setOf("resonanz"))!!.settings!!) {
+            assertEquals("LIGHT_PEBBLE", breathForm)
+            assertEquals(true, sessionDark)
+        }
+        val unknown = v300.replace("\"LIGHT_PEBBLE\"", "\"GLUT\"")
+        assertNull(PatternBackup.decode(unknown)!!.settings!!.breathForm)
+
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            fun settings(name: String) = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "$name.preferences_pb") })
+            fun service(settings: SettingsRepository) = PatternTransferService(SavedPatternsRepository(FakeSavedPatternDao()), settings, LogbookRepository(FakeLogbookDao()))
+            suspend fun exported(settings: SettingsRepository): String = ByteArrayOutputStream().also { out -> service(settings).export(1_000) { out } }.toString(Charsets.UTF_8)
+
+            // Nie gewählt (Release): kein neues Feld in der Datei.
+            val source = settings("quelle")
+            val plain = exported(source)
+            assertFalse(plain.contains("breathForm"))
+            assertFalse(plain.contains("sessionDark"))
+
+            source.setBreathFormName("CURVE_PEN")
+            source.setSessionDark(true)
+            val chosen = exported(source).toByteArray()
+            val target = settings("ziel")
+            val read = service(target).read { ByteArrayInputStream(chosen) } as PatternTransferService.ReadOutcome.Preview
+            service(target).apply(read.decoded, withSettings = false)
+            assertNull(target.breathFormName.first())
+            assertFalse(target.sessionDark.first())
+            service(target).apply(read.decoded, withSettings = true)
+            assertEquals("CURVE_PEN", target.breathFormName.first())
+            assertTrue(target.sessionDark.first())
+
+            // Eine Datei der 2.12 (ohne die Felder) und ein unbekannter Name lassen die Wahl stehen.
+            val older = service(target).read { ByteArrayInputStream(v2120.toByteArray()) } as PatternTransferService.ReadOutcome.Preview
+            service(target).apply(older.decoded, withSettings = true)
+            service(target).apply(PatternBackup.decode(unknown)!!, withSettings = true)
+            assertEquals("CURVE_PEN", target.breathFormName.first())
+            assertTrue(target.sessionDark.first())
         } finally {
             scope.cancel()
         }

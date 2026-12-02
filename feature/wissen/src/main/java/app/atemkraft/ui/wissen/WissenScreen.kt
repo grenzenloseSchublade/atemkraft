@@ -107,6 +107,8 @@ internal fun backDescription(back: WissenBack): String = stringResource(
         WissenBack.MINE -> R.string.wissen_back_mine
         WissenBack.LOG -> R.string.wissen_back_log
         WissenBack.EDITOR -> R.string.wissen_back_editor
+        WissenBack.SETTINGS -> R.string.wissen_back_settings
+        WissenBack.ABOUT -> R.string.wissen_back_about
     },
 )
 

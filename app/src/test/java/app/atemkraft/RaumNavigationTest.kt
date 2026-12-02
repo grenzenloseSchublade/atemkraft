@@ -52,6 +52,7 @@ import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.PatternEdit
 import app.atemkraft.data.PatternNames
+import app.atemkraft.data.PatternTransferService
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.TechniqueContent
@@ -94,8 +95,10 @@ import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
+import app.atemkraft.ui.einstellungen.BackupFiles
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.ErinnerungViewModel
+import app.atemkraft.ui.einstellungen.SicherungViewModel
 import app.atemkraft.ui.einstellungen.StimmenViewModel
 import app.atemkraft.ui.einstellungen.VoiceControls
 import app.atemkraft.ui.meins.DailyViewModel
@@ -131,6 +134,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
@@ -163,7 +167,8 @@ import app.atemkraft.feature.wissen.R as WissenR
  * Wissen (Scheibe 6): Mehr › Wissen › Körper › Zonen-Blatt › Tafel mit Tiefe ≤ 2, „Am Körper“ und „Wie sicher ist das
  * Wissen? ›“ aus der Tafel, A–Z an Stelle von Wissen. Einstellungen (Scheibe 7): aus Mehr und zurück, ein Schalter wirkt beim
  * Atmen, „Logbuch leeren“ fragt erst nach; Stimmen aus Einstellungen und Stille (Laden = Wählen nur aus der Stille), die
- * Abend-Erinnerung in fünf Tipps.
+ * Abend-Erinnerung in fünf Tipps; Sicherung aus Meins und dem Logbuch, Über aus Mehr und den Einstellungen (Begriffe mit
+ * Tiefe ≤ 2).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -1714,10 +1719,10 @@ class RaumNavigationTest {
         openClearLog()
         node(hasText(text(EinstellungenR.string.einst_clear_backup)) and hasClickAction()).performClick()
         idle()
-        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute") }
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("SicherungRoute") }
         assertEquals(1, logDao.rows.size)
         assertEquals(2, depth())
-        node(hasContentDescription(text(RaumR.string.raum_back_settings)) and hasClickAction()).performClick()
+        node(hasContentDescription(text(EinstellungenR.string.sicherung_back_settings)) and hasClickAction()).performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenRoute"))
         // Erst „Leeren“ leert; die Zeile geht, „Logbuch geleert.“ steht da.
@@ -1798,6 +1803,67 @@ class RaumNavigationTest {
         back()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenRoute"))
         node(hasText(text(EinstellungenR.string.einst_reminder_daily, "21:00"), substring = true)).assertExists()
+    }
+
+    /**
+     * Sicherung und Über (Scheibe 7 P3, RN-35, RN-55b, RN-55c, RN-36): Meins › „Als Datei sichern“ (Zurück zu Meins), Logbuch ›
+     * „Vorher als Datei sichern ›“ obenauf (Zurück zum Logbuch, nichts geleert), Mehr › „Über Atemkraft“ (Ebene 1, Zurück öffnet
+     * Mehr wieder), Einstellungen › „Über Atemkraft“ › „Begriffe“ tritt an die Stelle von „Über“ (Tiefe ≤ 2, Zurück zu Einstellungen).
+     */
+    @Test
+    fun `Sicherung und Ueber - Zurueck je Herkunft, Begriffe Tiefe hoechstens zwei`() {
+        show()
+        openMeins()
+        node(hasText(text(MeinsR.string.meins_backup)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("SicherungRoute"))
+        assertEquals(2, depth())
+        node(hasText(text(EinstellungenR.string.sicherung_export)) and hasClickAction()).assertExists()
+        node(hasContentDescription(text(EinstellungenR.string.sicherung_back_mine)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("MeinsRoute"))
+        // Logbuch › Leeren › „Vorher als Datei sichern ›“: die Sicherung obenauf, Zurück zum Logbuch, nichts geleert.
+        node(hasText(text(MeinsR.string.meins_log_all)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(text(MeinsR.string.logbuch_clear)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(text(MeinsR.string.logbuch_clear_backup)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("SicherungRoute"))
+        assertEquals(3, depth())
+        node(hasContentDescription(text(EinstellungenR.string.sicherung_back_log)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("LogbuchRoute"))
+        assertEquals(1, logDao.rows.size)
+        back()
+        back()
+        assertEquals(0, depth())
+        closeSheet()
+        // Mehr › Über (Ebene 1): Zurück öffnet Mehr wieder (NF6).
+        node(hasText(text(RaumR.string.raum_more_title)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_more_about)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UeberRoute"))
+        assertEquals(1, depth())
+        node(hasContentDescription(text(EinstellungenR.string.ueber_back_more)) and hasClickAction()).performClick()
+        idle()
+        assertEquals(0, depth())
+        node(hasText(text(RaumR.string.raum_more_mine)) and hasClickAction()).assertExists()
+        closeSheet()
+        // Einstellungen › Über › Begriffe: Begriffe tritt an die Stelle von Über, Zurück zu Einstellungen.
+        openEinstellungen()
+        node(hasText(text(EinstellungenR.string.einst_about)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UeberRoute"))
+        assertEquals(2, depth())
+        node(hasText(text(EinstellungenR.string.ueber_terms)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("BegriffeRoute"))
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_settings)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenRoute"))
     }
 
     /** Resonanz-Atmung (Vorschlag am Abend) beginnen, den Countdown überspringen, eine Sekunde atmen. */
@@ -1981,6 +2047,20 @@ class RaumNavigationTest {
         initializer { ErinnerungViewModel(settings, storeScope) }
     }
 
+    /** Sicherung über denselben Daten; die Dateiauswahl von Android öffnet der Test nicht (Ströme ohne Datei). */
+    private val sicherungFactory = viewModelFactory {
+        initializer {
+            SicherungViewModel(
+                PatternTransferService(patterns, settings, logbook),
+                object : BackupFiles {
+                    override fun openOutput(uri: String) = throw IOException()
+                    override fun openInput(uri: String) = throw IOException()
+                    override fun displayName(uri: String): String? = null
+                },
+            )
+        }
+    }
+
     /** Entwürfe des Editors (F-01) wie im `AppContainer`. */
     private val drafts = EditorDrafts()
 
@@ -2008,6 +2088,7 @@ class RaumNavigationTest {
             einstellungenFactory = einstellungenFactory,
             stimmenFactory = stimmenFactory,
             erinnerungFactory = erinnerungFactory,
+            sicherungFactory = sicherungFactory,
             editorDrafts = drafts,
             draftSaver = EditorDraftSaver(patterns, settings, storeScope),
         )

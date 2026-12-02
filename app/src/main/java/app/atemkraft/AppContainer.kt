@@ -2,6 +2,8 @@ package app.atemkraft
 
 import android.content.Context
 import android.os.SystemClock
+import android.provider.OpenableColumns
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
@@ -13,6 +15,7 @@ import app.atemkraft.cue.tts.VoiceModelManager
 import app.atemkraft.cue.tts.VoiceSamplePlayer
 import app.atemkraft.data.ExerciseRepository
 import app.atemkraft.data.LogbookRepository
+import app.atemkraft.data.PatternTransferService
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.lastPracticed
@@ -39,9 +42,11 @@ import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
+import app.atemkraft.ui.einstellungen.BackupFiles
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.ErinnerungViewModel
 import app.atemkraft.ui.einstellungen.PlayerSoundPreview
+import app.atemkraft.ui.einstellungen.SicherungViewModel
 import app.atemkraft.ui.einstellungen.StimmenViewModel
 import app.atemkraft.ui.einstellungen.VoiceControls
 import app.atemkraft.ui.meins.DailyViewModel
@@ -59,6 +64,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -292,6 +300,30 @@ class AppContainer(context: Context) {
     /** „Erinnerung“ der Vorschau v3 (RN-34): dieselben Schlüssel wie 2.11; geplant wird wie bisher bei jeder Änderung (init). */
     fun erinnerungViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer { ErinnerungViewModel(settingsRepository, appScope) }
+    }
+
+    /**
+     * „Sicherung“ der Vorschau v3 (RN-35): dieselbe Datenlogik wie die Sicherung von 2.11 ([PatternTransferService]); die
+     * Dateien kommen über das Storage Access Framework ([ContentBackupFiles], ohne Speicher-Berechtigung, SEC-STORE-01).
+     */
+    fun sicherungViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            SicherungViewModel(
+                service = PatternTransferService(savedPatternsRepository, settingsRepository, logbookRepository),
+                files = ContentBackupFiles(appContext),
+            )
+        }
+    }
+
+    /** Dateien der Sicherung über den `ContentResolver`: Ströme zur gewählten Adresse und der Name, den der Dateimanager zeigt. */
+    private class ContentBackupFiles(private val context: Context) : BackupFiles {
+        override fun openOutput(uri: String): OutputStream = context.contentResolver.openOutputStream(uri.toUri(), "wt") ?: throw IOException()
+
+        override fun openInput(uri: String): InputStream = context.contentResolver.openInputStream(uri.toUri()) ?: throw IOException()
+
+        override fun displayName(uri: String): String? = context.contentResolver.query(uri.toUri(), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
     }
 
     /** Name der gewählten Stimme, wenn sie geladen ist (aus dem Katalog); sonst null = Stimme des Geräts. */

@@ -222,4 +222,90 @@
     <string name="uhrzeit_now">%1$s Uhr</string>
     <string name="uhrzeit_hint">In Viertelstunden. Android stellt die Erinnerung etwa zu dieser Zeit zu.</string>
     <string name="uhrzeit_ok">OK</string>
+    <!-- Sicherung (RN-35, RN-55, RN-55b, RN-55c, RN-42 „Sicherung klappt nicht“). Kein „Noch keine Sicherung …“: Wann und
+         wohin zuletzt gesichert wurde, speichert die App nicht (E-9). -->
+    <string name="sicherung_title">Sicherung</string>
+    <string name="sicherung_back_settings">Zurück zu Einstellungen</string>
+    <string name="sicherung_back_mine">Zurück zu Meins</string>
+    <string name="sicherung_back_log">Zurück zum Logbuch</string>
+    <string name="sicherung_intro">Alles bleibt auf deinem Gerät; die App hat kein Konto, keine Cloud und kein Auto-Backup.</string>
+    <string name="sicherung_export_title">In eine Datei sichern</string>
+    <string name="sicherung_export_text">Eigene Muster, Logbuch mit Befinden, „Tut mir gut“ und Einstellungen samt Atemfigur in einer Datei; den Ort wählst du. Sie ist nicht verschlüsselt.</string>
+    <string name="sicherung_export">Exportieren</string>
+    <string name="sicherung_export_done">Gesichert</string>
+    <string name="sicherung_import_title">Aus einer Datei zurückholen</string>
+    <string name="sicherung_import_text">Du siehst zuerst, was in der Datei steht, und entscheidest dann.</string>
+    <string name="sicherung_import">Importieren</string>
+    <plurals name="sicherung_import_done">
+        <item quantity="one">%1$d neu\u00A0· %2$d vorhanden</item>
+        <item quantity="other">%1$d neu\u00A0· %2$d vorhanden</item>
+    </plurals>
+    <plurals name="sicherung_import_done_spoken">
+        <item quantity="one">%1$d neu, %2$d vorhanden</item>
+        <item quantity="other">%1$d neu, %2$d vorhanden</item>
+    </plurals>
+    <string name="sicherung_import_merged">Eigene Muster und Einträge zusammen.</string>
+    <string name="sicherung_import_settings_done">Einstellungen übernommen.</string>
+    <plurals name="sicherung_import_skipped">
+        <item quantity="one">%1$d Eintrag lag außerhalb der Grenzen und wurde übersprungen.</item>
+        <item quantity="other">%1$d Einträge lagen außerhalb der Grenzen und wurden übersprungen.</item>
+    </plurals>
+    <plurals name="sicherung_import_patterns_cut">
+        <item quantity="one">Nur das erste Muster wurde gelesen.</item>
+        <item quantity="other">Nur die ersten %1$d Muster wurden gelesen.</item>
+    </plurals>
+    <plurals name="sicherung_import_log_cut">
+        <item quantity="one">Nur der erste Logbuch-Eintrag wurde gelesen.</item>
+        <item quantity="other">Nur die ersten %1$d Logbuch-Einträge wurden gelesen.</item>
+    </plurals>
+    <string name="sicherung_error_not_backup">Das ist keine Atemkraft-Sicherung. Bitte eine exportierte .json-Datei wählen.</string>
+    <string name="sicherung_error_too_large">Die Datei ist zu groß für eine Atemkraft-Sicherung. Bitte eine in Atemkraft exportierte .json-Datei wählen.</string>
+    <string name="sicherung_error_nothing">In der Datei war nichts, das sich übernehmen lässt. Bitte eine andere Sicherung wählen.</string>
+    <string name="sicherung_error_io">Die Datei ließ sich nicht lesen oder schreiben. Bitte einen anderen Speicherort wählen.</string>
+    <string name="sicherung_transfer">Beim Handywechsel?</string>
+    <string name="sicherung_transfer_text">Ab Android 12 kann die direkte Übertragung von Gerät zu Gerät (z.\u00A0B. Smart Switch per Kabel) Logbuch, eigene Muster und Einstellungen ohne Cloud mitnehmen, je nach Hersteller. Stimmen lädst du neu. Sicher mitnehmen kannst du alles mit „Exportieren“.</string>
+    <!-- Blatt „In der Datei“ (RN-35 #vorschau). -->
+    <string name="sicherung_preview_title">In der Datei</string>
+    <string name="sicherung_preview_patterns">Eigene Muster</string>
+    <string name="sicherung_preview_log">Logbuch-Einträge mit Befinden</string>
+    <string name="sicherung_preview_marked">Markiert mit „Tut mir gut“</string>
+    <string name="sicherung_preview_settings">Einstellungen und Anpassungen</string>
+    <string name="sicherung_preview_without">Nicht in der Datei; deine Einstellungen bleiben.</string>
+    <string name="sicherung_preview_row_spoken">%1$s: %2$s</string>
+    <string name="sicherung_preview_merge">Kommt zu dem dazu, was hier schon ist; Doppeltes bleibt einmal.</string>
+    <string name="sicherung_replace">Einstellungen ersetzen</string>
+    <string name="sicherung_replace_meta">Klang, Anzeige, Atemfigur, Stille und Anpassungen wie in der Datei. Stimme und Erinnerung bleiben, wie sie auf diesem Gerät sind.</string>
+    <string name="sicherung_apply">Übernehmen</string>
+    <!-- Über (RN-36, RN-42 „Über, nach einem Fehler“). -->
+    <string name="ueber_title">Über</string>
+    <string name="ueber_back_settings">Zurück zu Einstellungen</string>
+    <string name="ueber_back_more">Zurück zu Mehr</string>
+    <string name="ueber_name" translatable="false">Atemkraft</string>
+    <string name="ueber_version">Version %1$s\u00A0· von grenzenloseSchublade</string>
+    <!-- Die Zahl kommt aus dem Übungskatalog (BuiltInExercises.all), nie fest im Text. -->
+    <plurals name="ueber_body">
+        <item quantity="one">%1$d Atemtechnik mit Quellen und Einordnung der Studienlage, Logbuch und konfigurierbaren Tönen. Läuft offline – ohne Konto, ohne Werbung, ohne Tracking. Nur Stimmen lädst du auf Wunsch aus dem Netz.</item>
+        <item quantity="other">%1$d Atemtechniken mit Quellen und Einordnung der Studienlage, Logbuch und konfigurierbaren Tönen. Läuft offline – ohne Konto, ohne Werbung, ohne Tracking. Nur Stimmen lädst du auf Wunsch aus dem Netz.</item>
+    </plurals>
+    <string name="ueber_health_title">Gesundheit und Haftung</string>
+    <string name="ueber_health">Atemkraft ist kein Medizinprodukt. Bei Erkrankungen kläre vorher ärztlich ab, ob eine Übung für dich passt. Wird dir schwindlig, hör auf und atme normal weiter.</string>
+    <string name="ueber_liability">Du nutzt die App auf eigene Verantwortung; sie wird ohne Gewähr bereitgestellt (MIT-Lizenz).</string>
+    <string name="ueber_sources">Mit Quellen, aber keine ärztliche Empfehlung: Quellen stehen je Übung auf ihrer Tafel, Fachbegriffe unter „Begriffe“.</string>
+    <string name="ueber_terms">Begriffe</string>
+    <string name="ueber_source">Quellcode</string>
+    <!-- „Datenschutz“ statt „Datenschutzerklärung“ (RN-36): Das lange Wort bräche bei Schrift 2,0 und 360 dp (WORTBRUCH). -->
+    <string name="ueber_privacy">Datenschutz</string>
+    <string name="ueber_privacy_meta">Was die App speichert und was nicht</string>
+    <string name="ueber_open_link">im Browser öffnen</string>
+    <string name="ueber_no_browser">Kein Browser gefunden, der den Link öffnen kann.</string>
+    <string name="ueber_last_error">Ein Vorgang im Hintergrund ist fehlgeschlagen (%1$s). Die App läuft weiter; eine Änderung wurde womöglich nicht gespeichert. Sieh nach, ob deine letzte Änderung da ist, und mach sie sonst noch einmal.</string>
+    <string name="ueber_licenses">Lizenzen</string>
+    <string name="ueber_licenses_meta">Atemkraft steht unter MIT-Lizenz und nutzt freie Bausteine; Stimmen haben eigene Lizenzen.</string>
+    <string name="ueber_licenses_app">In der App</string>
+    <string name="ueber_license_line">%1$s\u00A0· %2$s</string>
+    <string name="ueber_license_nc">%1$s, nur nicht kommerziell</string>
+    <string name="ueber_licenses_gpl">Über sherpa-onnx enthält die App eSpeak NG (GPL-3.0); für die Weitergabe der App gelten daher auch deren Bedingungen. Den Quellcode aller Bestandteile nennt die vollständige Liste.</string>
+    <string name="ueber_licenses_voices">Stimmen</string>
+    <string name="ueber_licenses_voices_note">Die Stimmen lädst du auf Wunsch direkt von GitHub (Projekt sherpa-onnx); Atemkraft enthält nur kurze Hörproben. Stimmen mit dem Hinweis „nur nicht kommerziell“ sind nur für nicht kommerzielle Nutzung freigegeben.</string>
+    <string name="ueber_licenses_link">Vollständige Liste und Lizenztexte</string>
 </resources>

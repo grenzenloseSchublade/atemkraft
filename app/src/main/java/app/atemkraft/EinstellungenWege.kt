@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -28,6 +29,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import app.atemkraft.data.ReminderSettings
+import app.atemkraft.domain.UncaughtErrors
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
@@ -35,31 +37,40 @@ import app.atemkraft.ui.einstellungen.ErinnerungActions
 import app.atemkraft.ui.einstellungen.ErinnerungScreen
 import app.atemkraft.ui.einstellungen.ErinnerungSystem
 import app.atemkraft.ui.einstellungen.ErinnerungViewModel
+import app.atemkraft.ui.einstellungen.SicherungActions
+import app.atemkraft.ui.einstellungen.SicherungBack
+import app.atemkraft.ui.einstellungen.SicherungScreen
+import app.atemkraft.ui.einstellungen.SicherungViewModel
 import app.atemkraft.ui.einstellungen.StimmenActions
 import app.atemkraft.ui.einstellungen.StimmenBack
 import app.atemkraft.ui.einstellungen.StimmenScreen
 import app.atemkraft.ui.einstellungen.StimmenViewModel
+import app.atemkraft.ui.einstellungen.UeberActions
+import app.atemkraft.ui.einstellungen.UeberBack
+import app.atemkraft.ui.einstellungen.UeberScreen
+import app.atemkraft.ui.einstellungen.sicherungBackOf
 import app.atemkraft.ui.einstellungen.stimmenBackOf
-import app.atemkraft.ui.raum.PlaceholderBack
-import app.atemkraft.ui.raum.PlaceholderTarget
+import app.atemkraft.ui.einstellungen.ueberBackOf
+import java.time.LocalDate
 
-// Wege der Einstellungen (Scheibe 7, RN-11, RN-33, RN-34, RN-50, RN-57), aus der Schale ausgelagert wie WissenWege.kt: die
-// Ziele `EinstellungenRoute`, `StimmenRoute` und `ErinnerungRoute` und was die Seiten auslösen. Einstellungen sind Ebene 1
-// (aus „Mehr“, Zurück öffnet Mehr wieder, NF6); „Stimmen ›“, „Erinnerung ›“, „Sicherung ›“ und „Über Atemkraft ›“ liegen
-// darüber (Ebene 2). Stimmen kommen auch aus „Klang & Stimme“ der Stille (Zurück öffnet das Blatt wieder). Bis Scheibe 7 P3
-// führen Sicherung und Über zum ehrlichen Platzhalter, Zurück dann „zu Einstellungen“. Wege nur aus dem aktiven Ziel
-// ([resumed]).
+// Wege der Einstellungen (Scheibe 7, RN-11, RN-33, RN-34, RN-35, RN-36, RN-50, RN-57), aus der Schale ausgelagert wie
+// WissenWege.kt: die Ziele `EinstellungenRoute`, `StimmenRoute`, `ErinnerungRoute`, `SicherungRoute` und `UeberRoute` und was
+// die Seiten auslösen. Einstellungen sind Ebene 1 (aus „Mehr“, Zurück öffnet Mehr wieder, NF6); „Stimmen ›“, „Erinnerung ›“,
+// „Sicherung ›“ und „Über Atemkraft ›“ liegen darüber (Ebene 2). Stimmen kommen auch aus „Klang & Stimme“ der Stille (Zurück
+// öffnet das Blatt wieder), die Sicherung auch aus Meins und dem Logbuch (AtemraumWege.kt), „Über“ auch aus „Mehr“ (Ebene 1).
+// Wege nur aus dem aktiven Ziel ([resumed]).
 
 /** Die ViewModel-Fabriken der Einstellungen und ihrer Unterseiten (Tests geben eigene). */
 internal class EinstellungenFactories(
     val einstellungen: ViewModelProvider.Factory,
     val stimmen: ViewModelProvider.Factory,
     val erinnerung: ViewModelProvider.Factory,
+    val sicherung: ViewModelProvider.Factory,
 )
 
 /**
- * Die Ziele „Einstellungen“, „Stimmen“ und „Erinnerung“ im NavHost: ViewModels aus [factories], [version] für „Über
- * Atemkraft“ (aus `BuildConfig` der Schale), unten die Mini-Leiste einer laufenden Übung ([miniBar]).
+ * Die Ziele „Einstellungen“, „Stimmen“, „Erinnerung“, „Sicherung“ und „Über“ im NavHost: ViewModels aus [factories],
+ * [version] für „Über Atemkraft“ (aus `BuildConfig` der Schale), unten die Mini-Leiste einer laufenden Übung ([miniBar]).
  */
 internal fun NavGraphBuilder.einstellungenGraph(
     nav: NavHostController,
@@ -105,7 +116,78 @@ internal fun NavGraphBuilder.einstellungenGraph(
         val reminder by erinnerung.state.collectAsStateWithLifecycle()
         ErinnerungDestination(erinnerung, reminder, nav, entry, miniBar)
     }
+    composable<SicherungRoute> { entry ->
+        val sicherung: SicherungViewModel = viewModel(factory = factories.sicherung)
+        SicherungDestination(sicherung, sicherungBackOf(entry.toRoute<SicherungRoute>().back), nav, entry, miniBar)
+    }
+    composable<UeberRoute> { entry ->
+        val back = ueberBackOf(entry.toRoute<UeberRoute>().back)
+        val lastError by UncaughtErrors.last.collectAsStateWithLifecycle()
+        val uriHandler = LocalUriHandler.current
+        UeberScreen(
+            version = version,
+            actions = remember(entry, uriHandler) {
+                UeberActions(
+                    onBack = { if (entry.resumed()) nav.popBackStack() },
+                    // Lese-Seite: aus den Einstellungen tritt sie an die Stelle von „Über“ (Tiefe ≤ 2), aus „Mehr“ obenauf.
+                    onTerms = { if (entry.resumed()) nav.openReading { BegriffeRoute(back = it.name) } },
+                    // Ohne Browser wirft openUri; dann meldet die Seite es unter dem Link (MUSTER-04).
+                    onOpen = { url -> runCatching { uriHandler.openUri(url) }.isSuccess },
+                )
+            },
+            back = back,
+            miniBar = miniBar,
+            lastError = lastError,
+        )
+    }
 }
+
+/**
+ * Sicherung mit dem, was nur die Schale über Android weiß: „Exportieren“ legt über die Dateiauswahl von Android eine
+ * Datei `atemkraft-sicherung-<Datum>.json` an, „Importieren“ wählt eine (JSON, Text oder unbekannt: manche Dateimanager
+ * melden JSON so) – das Storage Access Framework braucht keine Speicher-Berechtigung, die App behält keinen Zugriff
+ * (SEC-STORE-01). Lesen, Prüfen und Schreiben macht das ViewModel ([SicherungViewModel]).
+ */
+@Composable
+private fun SicherungDestination(
+    vm: SicherungViewModel,
+    back: SicherungBack,
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+    miniBar: @Composable () -> Unit,
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MIME_JSON)) { uri -> uri?.let { vm.exportTo(it.toString()) } }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.importFrom(it.toString()) } }
+    val currentCreate by rememberUpdatedState(create)
+    val currentOpen by rememberUpdatedState(open)
+    SicherungScreen(
+        state = state,
+        actions = remember(vm, entry) {
+            SicherungActions(
+                onBack = { if (entry.resumed()) nav.popBackStack() },
+                onExport = { if (entry.resumed()) launchSafely { currentCreate.launch("atemkraft-sicherung-${LocalDate.now()}.json") } },
+                onImport = { if (entry.resumed()) launchSafely { currentOpen.launch(arrayOf(MIME_JSON, "text/plain", "application/octet-stream")) } },
+                onWithSettings = vm::setWithSettings,
+                onApply = vm::confirm,
+                onCancel = vm::cancel,
+            )
+        },
+        back = back,
+        miniBar = miniBar,
+    )
+}
+
+/** Startet die Dateiauswahl; fehlt sie auf dem Gerät (ActivityNotFound), geschieht nichts statt eines Absturzes. */
+private fun launchSafely(launch: () -> Unit) {
+    try {
+        launch()
+    } catch (_: ActivityNotFoundException) {
+        // Kein Dateimanager auf dem Gerät: Die Seite bleibt, wie sie ist.
+    }
+}
+
+private const val MIME_JSON = "application/json"
 
 /**
  * Erinnerung mit dem, was nur die Schale über Android weiß: Beim Einschalten fragt Android ab 13 einmal nach der
@@ -207,7 +289,7 @@ internal fun einstellungenActions(vm: EinstellungenViewModel, nav: NavHostContro
         onAcknowledgeReset = vm::acknowledgeReset,
         onVoices = { go(StimmenRoute(StimmenBack.SETTINGS.name)) },
         onReminder = { go(ErinnerungRoute) },
-        onBackup = { go(PlatzhalterRoute(PlaceholderTarget.BACKUP.name, back = PlaceholderBack.SETTINGS.name)) },
-        onAbout = { go(PlatzhalterRoute(PlaceholderTarget.ABOUT.name, back = PlaceholderBack.SETTINGS.name)) },
+        onBackup = { go(SicherungRoute(SicherungBack.SETTINGS.name)) },
+        onAbout = { go(UeberRoute(UeberBack.SETTINGS.name)) },
     )
 }

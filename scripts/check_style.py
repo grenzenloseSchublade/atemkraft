@@ -845,7 +845,7 @@ CHECKS: list[Check] = [
     Check("sec-deny-deps", "SEC-PRIV-01", ["gradle/libs.versions.toml", "*.gradle.kts"],
           [r"(?i)firebase|crashlytics|play-services|\bgms\b|admob|analytics|sentry|bugsnag|appcenter|facebook"], baseline=False),
     Check("sec-net-endpoints", "SEC-PRIV-02", SEC_JAVA, [r"https?://"],
-          exclude=src("domain/VoiceCatalog.kt", "ui/about/AboutScreen.kt"), baseline=False),
+          exclude=src("domain/VoiceCatalog.kt", "ui/about/AboutScreen.kt", "data/AppLinks.kt"), baseline=False),
     Check("sec-net-client", "SEC-NET-02", SEC_JAVA, [r"openConnection\(|\bSocket\(|\bokhttp|\bretrofit|\bktor\b"],
           exclude=src("cue/tts/VoiceModelManager.kt"), baseline=False),
     Check("sec-device-leaks", "SEC-PRIV-03", SEC_JAVA,

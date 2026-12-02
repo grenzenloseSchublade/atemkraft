@@ -15,6 +15,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.atemkraft.domain.BREATH_BEFORE_MAX_MINUTES
+import app.atemkraft.domain.BreathFormNames
 import app.atemkraft.domain.FeelingPrompt
 import app.atemkraft.domain.GONG_INTERVAL_DEFAULT_MINUTES
 import app.atemkraft.domain.GONG_INTERVAL_MAX_MINUTES
@@ -293,7 +294,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     /**
      * Einstellungen für die Sicherung ([SettingsBackup]): nur, was auf jedem Gerät gleich gilt, mit den
      * Werten, die gerade gelten (auch Standardwerte); dazu die Anpassungen der eingebauten Übungen
-     * [builtInIds]. Nicht: Stimme, Erinnerung, bestätigte Sicherheitshinweise, Gerätezustände.
+     * [builtInIds]. Atemfigur und „Beim Atmen dunkel“ (neue Oberfläche) nur, wenn sie gesetzt sind.
+     * Nicht: Stimme, Erinnerung, bestätigte Sicherheitshinweise, Gerätezustände.
      */
     suspend fun exportSettings(builtInIds: Collection<String>): SettingsBackup {
         val prefs = data.first()
@@ -333,6 +335,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             adjustments = builtInIds.mapNotNull { id ->
                 exerciseIntervals(id).first()?.let { id to it.toBackup() }
             }.toMap(),
+            // Nur, wenn gesetzt (neue Oberfläche): Sonst bleibt die Datei die von 2.12 (Release unverändert).
+            breathForm = prefs[Keys.BREATH_FORM]?.takeIf { it in BreathFormNames.all },
+            sessionDark = prefs[Keys.SESSION_DARK],
         )
     }
 
@@ -371,6 +376,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             backup.gongIntervalMinutes?.let { prefs[Keys.MED_GONG_INTERVAL] = it.coerceIn(GONG_INTERVAL_MIN_MINUTES, GONG_INTERVAL_MAX_MINUTES) }
             backup.showStreak?.let { prefs[Keys.SHOW_STREAK] = it }
             backup.askFeeling?.let { prefs[Keys.FEELING_PROMPT] = it }
+            backup.breathForm?.takeIf { it in BreathFormNames.all }?.let { prefs[Keys.BREATH_FORM] = it }
+            backup.sessionDark?.let { prefs[Keys.SESSION_DARK] = it }
         }
         backup.adjustments.forEach { (id, o) -> setExerciseIntervals(id, o.toIntervals()) }
     }
@@ -446,8 +453,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     /**
      * Atemfigur der neuen Oberfläche (Mehr › Einstellungen › Atemfigur, Entscheidung 2026-12-01): der
      * Enum-Name der Figur aus `:core:designsystem`, null = nie gewählt (dann die Glut-Welle). Die Daten
-     * kennen die Figuren nicht; ein unbekannter Name gilt in der Oberfläche als nicht gewählt. Noch
-     * nicht in der Sicherung (E-9, Sicherung v3 folgt).
+     * kennen die Figuren nicht (nur ihre Namen, [BreathFormNames]); ein unbekannter Name gilt in der Oberfläche als nicht
+     * gewählt. In der Sicherung, wenn gesetzt (seit Scheibe 7, [SettingsBackup.breathForm]).
      */
     val breathFormName: Flow<String?> = data.map { it[Keys.BREATH_FORM] }
 
@@ -456,8 +463,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     /**
-     * „Beim Atmen dunkel“ (neue Oberfläche, Entscheidung 2026-12-01): ab Werk aus. Noch nicht in der
-     * Sicherung (E-9, Sicherung v3 folgt).
+     * „Beim Atmen dunkel“ (neue Oberfläche, Entscheidung 2026-12-01): ab Werk aus. In der Sicherung, wenn gesetzt (seit
+     * Scheibe 7, [SettingsBackup.sessionDark]).
      */
     val sessionDark: Flow<Boolean> = data.map { it[Keys.SESSION_DARK] ?: false }
 

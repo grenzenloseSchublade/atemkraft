@@ -24,7 +24,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle), P2 (Mei
 | Tut mir gut | Wort-Pillen der Markierungen (eingebaut in Familien-Reihenfolge, dann Muster; eingebaute ohne Zusatz in Klammern: „Nadi Shodhana“, gesprochen der volle Name), zuletzt „Stille · 20 min“ | Pille öffnet die Tafel (Zurück zu Meins), die Stille „Stille einrichten“ (Zurück zu Meins); ab sieben erst sechs und „Alle n zeigen“ an Ort und Stelle (F9) |
 | Eigene Muster | Label, rechts „+ Neues Muster“; Zeilen mit grauer Kurve, Name, „langes Ausatmen · 15 min“ bzw. „aus dem Muster des Tages · 5 min“, ✎ | `PatternRow`: Zeile → Muster-Tafel, ✎ → Editor (seit P3; vorher Platzhalter); Dauer und Kurve mit der gespeicherten Anpassung |
 | Muster des Tages | Zeile „Muster des Tages ›“ mit ↻, „Heute ruhig. Jeden Tag ein neues zum Ausprobieren.“ | öffnet das Blatt über Meins |
-| Sichern | Band „Als Datei sichern ›“ mit Satz | bis Scheibe 6 ehrlicher Platzhalter (`PlaceholderTarget.BACKUP`, Zurück zu Meins) |
+| Sichern | Band „Als Datei sichern ›“ mit Satz | Sicherung (`SicherungRoute(MINE)`, RN-55b, Zurück zu Meins; seit Scheibe 7 P3, [v3-einstellungen.md](v3-einstellungen.md)) |
 
 **Leer (RN-42 lf1, lf2):** Striche statt Punkte, „Noch keine Sitzung. Nach deiner ersten Übung steht hier, was du geatmet hast.“ und genau ein Weg „Erste Übung: Resonanz-Atmung ›“ (Tafel); kein „0 min“, kein „Vier Wochen“, kein Logbuch. „Tut mir gut“ und „Eigene Muster“ bleiben stehen, nur mit Satz; „Neues Muster“ bleibt.
 
@@ -36,7 +36,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle), P2 (Mei
 | Satz | „Nur auf diesem Gerät. Tippe einen Eintrag zum Ändern.“; nach dem Löschen bzw. Leeren „Eintrag gelöscht.“ / „Logbuch geleert.“ – bis ein Eintrag geöffnet wird (so sagt sich jedes Löschen neu an) | die eine höfliche Live-Region je Wechsel; nach dem Leeren geht der Fokus an „Zurück in den Raum“ (A11Y-07) |
 | Gruppen | „HEUTE · 17 min“, „GESTERN · 10 min“, „LETZTE 7 TAGE · 5 Sitzungen · 38 min“; „FRÜHER“ mit je Monat einem Aufklapper „November“ und „11 Sitzungen · 96 min“ (der neueste offen, Seitenzustand; ein Monat eines anderen Jahrs mit Jahr) | `PlateSection` mit Summe rechts; `Disclosure(meta, metaSpoken)`; Summen gesprochen ausgeschrieben („5 Sitzungen, 38 Minuten“) |
 | Zeile | Name („Resonanz-Atmung, dann Stille“, „Stille“, „Abendwelle · gelöscht“), Dauer rechts, darunter Zeit je Gruppe („21:41“, „So 07:15“, „24. Nov. 21:40“) und „danach **ruhiger**“ bzw. „noch ohne Befinden“; ohne Kurve vorn (RN-29, RN-6, Entscheidung 2026-12-01 „Meins = schlichte Punkte“) | `LogRow`, ein Stopp, alles ausgeschrieben („Resonanz-Atmung, danach Stille, heute, 21 Uhr 41, 15 Minuten, danach ruhiger“) |
-| Fuß | „Logbuch leeren“ (Aufklapper), zu: „Muster, „Tut mir gut“ und Einstellungen bleiben.“; offen: „Alle 33 Einträge löschen?“, „Das geht nicht rückgängig. …“, „Vorher als Datei sichern ›“, „Behalten“ · „Löschen“ | `InlineConfirm(extra)`, erst der zweite Tipp leert (MUSTER-05); „Vorher als Datei sichern ›“ bis Scheibe 6 Platzhalter |
+| Fuß | „Logbuch leeren“ (Aufklapper), zu: „Muster, „Tut mir gut“ und Einstellungen bleiben.“; offen: „Alle 33 Einträge löschen?“, „Das geht nicht rückgängig. …“, „Vorher als Datei sichern ›“, „Behalten“ · „Löschen“ | `InlineConfirm(extra)`, erst der zweite Tipp leert (MUSTER-05); „Vorher als Datei sichern ›“ öffnet die Sicherung obenauf (`SicherungRoute(LOG)`, RN-55c, Zurück zum Logbuch; seit Scheibe 7 P3) |
 | Leer | „Noch keine Sitzung“ (Überschrift), „Was du atmest oder still sitzt, erscheint hier, nur auf diesem Gerät. Ab einer Minute entsteht ein Eintrag.“, „Zurück in den Raum“ | kein Zähler, keine Serie |
 
 ## Blatt „Eintrag“ (RN-30)
@@ -61,7 +61,7 @@ Kopf „Eintrag“ (`paneTitle`), darunter „Heute, 21:41 · 15 min“ und der 
 | Meins/Eintrag › Stille | `StilleRoute(back = MINE \| LOG)` | Meins bzw. Logbuch |
 | Meins / Alle Übungen › Muster des Tages | Blatt über der Seite | die Seite |
 | ✎, „+ Neues Muster“, „Selbst gestalten ›“ | Editor (`EditorRoute`, [v3-editor.md](v3-editor.md)); „+ Neues Muster“ zeigt erst das Blatt „Startpunkt“ über einem leeren Editor (RN-52, `start = true`): Schließen führt zurück nach Meins, ohne etwas anzulegen | Meins bzw. Alle Übungen |
-| „Als Datei sichern ›“, „Vorher als Datei sichern ›“ | Platzhalter `BACKUP` (bis Scheibe 6) | Meins bzw. Logbuch |
+| „Als Datei sichern ›“, „Vorher als Datei sichern ›“ | Sicherung (`SicherungRoute(MINE)` bzw. `SicherungRoute(LOG)`, seit Scheibe 7 P3) | Meins bzw. Logbuch |
 
 ## Speichern
 
@@ -86,4 +86,4 @@ Kein neuer Schlüssel, keine Schema-Änderung (SECURITY.md und PRIVACY.md unver�
 
 ## Offen
 
-Sicherung v3 und „Logbuch leeren“ in den Einstellungen: Scheibe 6. Geräte-Check am A54: TalkBack-Reihenfolge von Meins und Logbuch, Ansagen „Eintrag gelöscht“ und „Logbuch geleert“, Blatt „Muster des Tages“ bei Schrift 2,0 und quer.
+Sicherung v3 und „Logbuch leeren“ in den Einstellungen: Scheibe 7 (P1, P3). Geräte-Check am A54: TalkBack-Reihenfolge von Meins und Logbuch, Ansagen „Eintrag gelöscht“ und „Logbuch geleert“, Blatt „Muster des Tages“ bei Schrift 2,0 und quer.

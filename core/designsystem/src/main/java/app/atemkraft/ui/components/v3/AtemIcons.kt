@@ -142,6 +142,15 @@ object AtemIcons {
 
     /** „Laden“ einer Stimme (RN-33 `.st-laden`): Pfeil nach unten auf eine Linie – die einzige Netzverbindung der App. */
     val Download: ImageVector by lazy { lineIcon("v3.download", "M12 4v11", "M7 10l5 5 5-5", "M5 20h14") }
+
+    /** „Exportieren“ in der Sicherung (RN-35): Pfeil nach oben auf eine Linie. „Importieren“ trägt [Download]. */
+    val Upload: ImageVector by lazy { lineIcon("v3.upload", "M12 16V5", "M7 10l5-5 5 5", "M5 20h14") }
+
+    /** Erledigt (RN-35 „✓ Gesichert“): der Haken als Linie – das Zeichen „✓“ fehlt der Schrift. */
+    val Done: ImageVector by lazy { lineIcon("v3.done", "M5 12.5l4.5 4.5L19 7.5") }
+
+    /** „öffnet im Browser“ (RN-36 Quellcode, Datenschutz, Lizenzen): Pfeil aus dem Kasten. */
+    val External: ImageVector by lazy { lineIcon("v3.external", "M14 4h6v6M20 4l-9 9", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5") }
 }
 
 private const val VIEWPORT = 24f
