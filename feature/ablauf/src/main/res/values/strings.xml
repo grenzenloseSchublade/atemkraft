@@ -86,6 +86,9 @@
     <string name="ablauf_where_next_end">danach nachspüren</string>
     <!-- Pause (RN-45c). -->
     <string name="ablauf_paused">Pausiert</string>
+    <string name="ablauf_restart">Von vorne</string>
+    <string name="ablauf_restart_spoken">Von vorne, der ganze Ablauf beginnt neu</string>
+    <string name="ablauf_restart_silence_spoken">Von vorne, die Stille beginnt neu</string>
     <string name="ablauf_paused_time">%1$s von %2$s min</string>
     <string name="ablauf_paused_time_open">%1$s min</string>
     <string name="ablauf_paused_time_spoken">%1$s von %2$s</string>

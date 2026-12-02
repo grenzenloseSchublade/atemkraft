@@ -397,6 +397,12 @@ class AblaufViewModel(
     /** „Nochmal“: der ganze Plan von vorn (E-6), ohne das Wort von vorher. */
     fun again() = notes.again(engine)
 
+    /**
+     * „Von vorne“ in der Pause (wie 2.11, Abdeckung Nr. 91; ob es bleibt, ist offen: F7/E-6): derselbe Plan von vorn,
+     * das Wort von vorher bleibt (es ist derselbe Anlauf). Ab 1 min schreibt der Kern das Begonnene wie bei „Beenden“.
+     */
+    fun restart() = engine.again()
+
     fun toggleMute() = engine.toggleMute()
 
     /** Schalter „Danach in die Stille“ in der Pause (RN-45c): eigene Begleitung, Dauer aus der Stille-Wahl (KL-3). */

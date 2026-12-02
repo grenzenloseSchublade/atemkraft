@@ -152,6 +152,7 @@ class AblaufActions(
     val onReclaimSound: () -> Unit = {},
     val onSkipAfterglow: () -> Unit = {},
     val onAdjust: () -> Unit = {},
+    val onRestart: () -> Unit = {},
 )
 
 /** Testkennung von „Beenden“ bzw. „Abbrechen“ (Zone E): Der Harness prüft, dass es in jedem laufenden Zustand da ist. */
@@ -472,7 +473,7 @@ private fun Middle(
                     ) {
                         when (state.stage) {
                             Stage.COUNTDOWN -> CountdownMiddle(state, actions)
-                            Stage.SILENCE -> SilenceMiddle(state)
+                            Stage.SILENCE -> SilenceMiddle(state, actions)
                             else -> if (state.paused) PausedMiddle(state, actions) else BreathMiddle(state, landscape)
                         }
                         state.where?.let { WhereLine(it, state.whereSinceMs.takeIf { state.ownStillness }, actions.onWhereShown) }
@@ -747,30 +748,45 @@ private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
     }
 }
 
-/** Pause (RN-45c): „Pausiert“, Zeit, als Nächstes; Schalter „Danach in die Stille“. */
+/** Pause (RN-45c): „Pausiert“, Zeit, als Nächstes; Schalter „Danach in die Stille“; „Von vorne“ ([RestartLink]). */
 @Composable
 private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
-    MiddleColumn {
-        // Jedes Wort mit Namen: Im zusammengeführten Stopp verdrängte der Name der Zeit sonst die übrigen Texte.
-        val paused = stringResource(R.string.ablauf_paused)
-        Text(paused, style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG).semantics { contentDescription = paused })
-        val timeSpoken = pausedTimeSpoken(state)
-        Text(pausedTime(state), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = timeSpoken })
-        nextWord(state.next)?.let { word ->
-            val next = stringResource(R.string.ablauf_next, word)
-            Text(next, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = next })
+    // Eine Spalte wie die Worte darüber (zentriert, ohne Abstand): gleiche Lage wie vorher, ein Wurzelelement.
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        MiddleColumn {
+            // Jedes Wort mit Namen: Im zusammengeführten Stopp verdrängte der Name der Zeit sonst die übrigen Texte.
+            val paused = stringResource(R.string.ablauf_paused)
+            Text(paused, style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG).semantics { contentDescription = paused })
+            val timeSpoken = pausedTimeSpoken(state)
+            Text(pausedTime(state), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = timeSpoken })
+            nextWord(state.next)?.let { word ->
+                val next = stringResource(R.string.ablauf_next, word)
+                Text(next, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = next })
+            }
         }
+        // Nicht in der eingerichteten Stille mit „Vorher atmen“: Die Stille danach ist dort die gewählte (RN-23).
+        if (state.silenceAllowed && state.origin != PlanOrigin.STILLNESS) {
+            SwitchRow(
+                title = stringResource(R.string.ablauf_silence_switch),
+                meta = stringResource(R.string.ablauf_silence_switch_meta, state.silenceNextMinutes),
+                checked = state.silenceNext,
+                onCheckedChange = actions.onSilenceAfter,
+                modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap).testTag(FLOW_DETAIL_TAG),
+            )
+        }
+        RestartLink(state, actions)
     }
-    // Nicht in der eingerichteten Stille mit „Vorher atmen“: Die Stille danach ist dort die gewählte (RN-23).
-    if (state.silenceAllowed && state.origin != PlanOrigin.STILLNESS) {
-        SwitchRow(
-            title = stringResource(R.string.ablauf_silence_switch),
-            meta = stringResource(R.string.ablauf_silence_switch_meta, state.silenceNextMinutes),
-            checked = state.silenceNext,
-            onCheckedChange = actions.onSilenceAfter,
-            modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap).testTag(FLOW_DETAIL_TAG),
-        )
-    }
+}
+
+/**
+ * „Von vorne“ in der Pause von Atmen und Stille: in 2.11 ein Knopf neben Pause und Beenden (Abdeckung Nr. 91). Der
+ * Entwurf RN-19 lässt ihn entfallen, das ist aber offen (F7/E-6) – bis zur Antwort bleibt der Weg als leiser Link unter
+ * den Worten der Pause, keine vierte Kachel.
+ */
+@Composable
+private fun RestartLink(state: AblaufUiState, actions: AblaufActions) {
+    val name = stringResource(if (state.silenceOnly) R.string.ablauf_restart_silence_spoken else R.string.ablauf_restart_spoken)
+    TextLink(stringResource(R.string.ablauf_restart), onClick = actions.onRestart, modifier = Modifier.semantics { contentDescription = name })
 }
 
 /**
@@ -787,7 +803,7 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
  * und es gibt keine Überschrift darin (sie machte den ganzen Stopp zur Überschrift).
  */
 @Composable
-private fun SilenceMiddle(state: AblaufUiState) {
+private fun SilenceMiddle(state: AblaufUiState, actions: AblaufActions) {
     MiddleColumn {
         val spoken = silenceSpoken(state)
         if (state.paused) {
@@ -805,6 +821,7 @@ private fun SilenceMiddle(state: AblaufUiState) {
             pausedQuiet(state)?.let { quiet ->
                 Text(quiet, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = quiet })
             }
+            RestartLink(state, actions)
             return@MiddleColumn
         }
         val large = LocalDensity.current.fontScale >= LARGE_FONT

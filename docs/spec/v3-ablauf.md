@@ -13,7 +13,7 @@ Die Form in Zone B schrumpft mit dem Platz (Seitenverhältnis der Bühne); bleib
 | Countdown | Minimieren · Name · Ton | Form (0,8), Zahl, „Gleich geht’s los“; Tippen beginnt sofort | Führung | leer | „Abbrechen“, kein Eintrag | RN-18 |
 | Atmen | gleich | Form, Phasenwort, Hinweis, „danach Stille“ | Führung (nur Anzeige) | Pause · Wo bin ich? · In die Stille (nur mit erlaubter Stille danach, sonst zwei Kacheln) | „Beenden“ | RN-4 |
 | Wo bin ich? | gleich | + Zeile 4 s: „Runde 2 von 4 · noch gut 1 min“, „als Nächstes: aus“ (gesprochen „noch gut 1 Minute“) | gleich | gleich | gleich | RN-19 #1 |
-| Pause | gleich | „Pausiert“, „4:10 von 10:00 min“, „Als Nächstes“, Schalter „Danach in die Stille“ | gleich | Weiter (Glut) · Wo bin ich? · In die Stille | gleich | RN-45c |
+| Pause | gleich | „Pausiert“, „4:10 von 10:00 min“, „Als Nächstes“, Schalter „Danach in die Stille“, Link „Von vorne“ (wie 2.11; F7/E-6 offen, der Entwurf RN-19 lässt es entfallen) | gleich | Weiter (Glut) · Wo bin ich? · In die Stille | gleich | RN-45c |
 | Halten offen | gleich | „halten“, Hinweis, „Wartet auf dich“, „Letzte Runde. Danach: ein.“ | gleich | großer „Weiter“ (Glut), Warnsatz „Wird dir schwindlig, hör auf …“ | gleich | RN-20 |
 | Ton fehlt | Ton-Knopf „pausiert“ (Glut), Tipp holt ihn | gleich | Hinweiszeile mit Rand in Glut (keine Warnfarbe): „Ton pausiert“ bzw. „Gong stumm“ und die Ursache | gleich | gleich | RN-43 |
 | Stimme lädt | gleich | gleich | „Stimme lädt noch. Bis dahin führt der Ton.“ | gleich | gleich | RN-43 #3 |

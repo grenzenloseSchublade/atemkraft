@@ -234,6 +234,7 @@ internal fun AtemraumApp(
                 }
             },
             onAgain = ablaufViewModel::again,
+            onRestart = ablaufViewModel::restart,
             onMute = ablaufViewModel::toggleMute,
             onSilenceAfter = ablaufViewModel::setSilenceAfter,
             onToSilence = ablaufViewModel::toSilence,

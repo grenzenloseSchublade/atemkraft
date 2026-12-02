@@ -47,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -210,7 +211,9 @@ class UpgradeFromV211Test {
 
         // Alle Sicherungen durch den v3-Import in diesen Stand: einmal übernommen, beim zweiten Mal nur Dubletten.
         val service = PatternTransferService(container.savedPatternsRepository, container.settingsRepository, container.logbookRepository)
-        runBlocking {
+        // Nicht per runBlocking auf dem Main-Thread: Der App-Scope läuft auf Main (etwa das Zurückholen eben), der Import
+        // wartet womöglich auf ihn – der Looper muss weiterlaufen, sonst hängt der Test.
+        offMain("Sicherungen eingelesen") {
             val first = backups().map { (_, bytes) -> service.merge(bytes) }
             assertTrue(first.sumOf { it.added } > 0)
             val again = backups().map { (_, bytes) -> service.merge(bytes) }
@@ -323,9 +326,22 @@ class UpgradeFromV211Test {
 
     private fun <T> Flow<T>.firstBlocking(): T = runBlocking { first() }
 
+    /** Führt [block] auf IO aus und lässt den Main-Looper dabei laufen; Fehler und Asserts kommen hier an. */
+    private fun <T> offMain(what: String, block: suspend () -> T): T {
+        val job = CoroutineScope(Dispatchers.IO).async { block() }
+        val deadline = System.currentTimeMillis() + OFF_MAIN_TIMEOUT_MS
+        while (!job.isCompleted) {
+            shadowOf(Looper.getMainLooper()).idle()
+            check(System.currentTimeMillis() < deadline) { "Nicht erreicht: $what" }
+            Thread.sleep(POLL_MS)
+        }
+        return runBlocking { job.await() }
+    }
+
     private companion object {
         val BACKUP_NAME = Regex("v\\d-[0-9.]+\\.json")
         const val TIMEOUT_MS = 10_000L
         const val POLL_MS = 10L
+        const val OFF_MAIN_TIMEOUT_MS = 60_000L
     }
 }
