@@ -65,6 +65,9 @@ import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.ablauf.flowStatusLine
 import app.atemkraft.ui.atemlehre.YogaLehreScreen
 import app.atemkraft.ui.components.inertWhen
+import app.atemkraft.ui.editor.EditorScreen
+import app.atemkraft.ui.editor.EditorViewModel
+import app.atemkraft.ui.editor.editorBackOf
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
@@ -119,8 +122,10 @@ import app.atemkraft.feature.raum.R as RaumR
  * Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum, „Stille“ öffnet Stille
  * einrichten (RN-23); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der ersten Sitzung
  * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory], [uebungenFactory], [tafelFactory],
- * [meinsFactory], [logbuchFactory] und [dailyFactory] bauen die ViewModels von „Stille einrichten“, „Alle Übungen“,
- * der Tafel, Meins, dem Logbuch und dem Blatt „Muster des Tages“ (Tests geben ihre eigenen).
+ * [meinsFactory], [logbuchFactory], [dailyFactory] und [editorFactory] bauen die ViewModels von „Stille einrichten“,
+ * „Alle Übungen“, der Tafel, Meins, dem Logbuch, dem Blatt „Muster des Tages“ und dem Muster-Editor (Tests geben ihre
+ * eigenen). Ein Editor meldet seine Sitzung bei [editorDrafts] an (F-01): Endet die Activity oder führt „Zurück in den
+ * Raum“ über einen ungespeicherten Entwurf hinweg, geht er nicht still verloren, sondern wartet auf die Nachfrage.
  *
  * „Muster des Tages“ (RN-26) ist ein Blatt der Schale über Meins oder „Alle Übungen“ (`dailyFrom`, übersteht Drehen),
  * keine Route: Schließen führt dorthin zurück, nie in den Raum; über dem Vollbild steht es nicht.
@@ -144,6 +149,8 @@ internal fun AtemraumApp(
     meinsFactory: ViewModelProvider.Factory = v3Container().meinsViewModelFactory(),
     logbuchFactory: ViewModelProvider.Factory = v3Container().logbuchViewModelFactory(),
     dailyFactory: ViewModelProvider.Factory = v3Container().dailyViewModelFactory(),
+    editorFactory: ViewModelProvider.Factory = v3Container().editorViewModelFactory(),
+    editorDrafts: EditorDrafts = v3Container().editorDrafts,
 ) {
     val raum by raumViewModel.state.collectAsStateWithLifecycle()
     val flow by ablaufViewModel.state.collectAsStateWithLifecycle()
@@ -197,7 +204,7 @@ internal fun AtemraumApp(
     val openStilleFrom: (PlaceholderBack) -> Unit = remember(navController) {
         { back -> navController.navigate(StilleRoute(back = back.name)) { launchSingleTop = true } }
     }
-    val ablaufActions = remember(ablaufViewModel, openStille, navController) {
+    val ablaufActions = remember(ablaufViewModel, openStille, navController, editorDrafts) {
         AblaufActions(
             onMinimize = { expanded = false },
             onTogglePause = ablaufViewModel::togglePause,
@@ -209,6 +216,8 @@ internal fun AtemraumApp(
                 ablaufViewModel.stop()
                 if (ended) {
                     moreOnReturn = false
+                    // Ein ungespeicherter Entwurf im Editor darunter geht nicht still verloren (F-01): Er wartet auf die Nachfrage.
+                    navController.entryOf<EditorRoute>()?.let { editor -> editorDrafts.unsaved(editor.id)?.let(editorDrafts::keep) }
                     navController.popBackStack(RaumRoute, inclusive = false)
                 }
             },
@@ -390,7 +399,8 @@ internal fun AtemraumApp(
                         onOpenExercise = { id ->
                             if (entry.resumed()) {
                                 val name = BuiltInExercises.all.firstOrNull { it.id == id }?.name
-                                if (navController.hasTafel()) {
+                                // Liegt ein Editor darunter, bleibt er (sein Entwurf ginge sonst mit der alten Tafel weg).
+                                if (navController.hasTafel() && navController.entryOf<EditorRoute>() == null) {
                                     navController.openTafel(id, TafelBack.LIST.name, name)
                                 } else {
                                     navController.navigate(TafelRoute(id, TafelBack.LIST.name, name)) {
@@ -444,6 +454,21 @@ internal fun AtemraumApp(
                         back = logbuchBackOf(route.back),
                         miniBar = miniBar,
                         initial = LogbuchInitial(entryId = route.entryId.takeIf { it != LogbuchRoute.NO_ENTRY }),
+                    )
+                }
+                composable<EditorRoute> { entry ->
+                    val route = entry.toRoute<EditorRoute>()
+                    val editor: EditorViewModel = viewModel(factory = editorFactory)
+                    val editorState by editor.state.collectAsStateWithLifecycle()
+                    val session by editor.session.collectAsStateWithLifecycle()
+                    // Der Entwurf ist angemeldet, sobald er steht (F-01); bewusstes Verlassen meldet ihn ab (editorActions).
+                    LaunchedEffect(session) { session?.let { editorDrafts.track(entry.id, it) } }
+                    EditorScreen(
+                        state = editorState,
+                        actions = remember(editor, entry) { editorActions(editor, raumViewModel, navController, entry, editorDrafts) },
+                        back = editorBackOf(route.back),
+                        plateName = route.title,
+                        miniBar = miniBar,
                     )
                 }
                 composable<PlatzhalterRoute> { entry ->

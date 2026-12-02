@@ -1,6 +1,7 @@
 package app.atemkraft.ui.components.v3
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import app.atemkraft.core.designsystem.R
@@ -72,7 +74,9 @@ fun PrimaryButton(
 
 /**
  * Sekundärer Knopf (Tafel `.rn-btn-s`): Rand [AtemColors.Edge] 1,5 dp (≥ 3:1), Text [AtemColors.Text],
- * sonst wie [PrimaryButton]. Für gleichrangige Aktionen neben oder unter dem primären Knopf.
+ * sonst wie [PrimaryButton]. Für gleichrangige Aktionen neben oder unter dem primären Knopf. Mit [enabled] false
+ * gesperrt (Tafel `[aria-disabled]`): Rand [AtemColors.Surface2], Wort [AtemColors.Text3], für TalkBack „deaktiviert“;
+ * den Grund nennt der Aufrufer im Namen ([modifier], etwa „+ Ein, gesperrt: höchstens 12 Phasen“, KL-5).
  */
 @Composable
 fun SecondaryButton(
@@ -81,26 +85,54 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     full: Boolean = false,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
 ) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.buttonSize(full),
+        enabled = enabled,
         shape = CircleShape,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = AtemColors.Text),
-        border = BorderStroke(AtemDimens.BorderControl, AtemColors.Edge),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AtemColors.Text, disabledContentColor = AtemColors.Text3),
+        border = BorderStroke(AtemDimens.BorderControl, if (enabled) AtemColors.Edge else AtemColors.Surface2),
+        contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
+    ) { ButtonContent(text, icon) }
+}
+
+/**
+ * Knopf für eine endgültige Aktion (Tafel `.dl-weg`, `.mt-frage` „Löschen“): Rand 1,5 dp und Wort in [AtemColors.Caution]
+ * mit [icon] davor (ab Werk der Eimer) – Farbe nie allein, nie Glut (die gehört dem Beginnen). [spoken] nennt, was
+ * endgültig geschieht („Abendwelle endgültig löschen“, „Verwerfen: Muster … nicht speichern“). Sonst wie [SecondaryButton].
+ */
+@Composable
+fun CautionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    spoken: String = text,
+    full: Boolean = false,
+    icon: ImageVector = AtemIcons.Delete,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.buttonSize(full).semantics { contentDescription = spoken },
+        shape = CircleShape,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AtemColors.Caution),
+        border = BorderStroke(AtemDimens.BorderControl, AtemColors.Caution),
         contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
     ) { ButtonContent(text, icon) }
 }
 
 /**
  * Text-Link (Tafel `.rn-link`): 48 dp hoch, unterstrichen, [AtemColors.Text2], `bodyLarge`
- * (Regular). Für leise Wege wie „Beenden“ oder „Alle Übungen“; nie die Hauptaktion.
+ * (Regular). Für leise Wege wie „Beenden“ oder „Alle Übungen“; nie die Hauptaktion. [annotated] ersetzt [text],
+ * wo ein Wort kursiv steht („*laṅghana* in der Yoga-Lehre ›“, [italicSanskrit]).
  */
 @Composable
 fun TextLink(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    annotated: AnnotatedString? = null,
 ) {
     Box(
         modifier = modifier
@@ -109,7 +141,7 @@ fun TextLink(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = text,
+            text = annotated ?: AnnotatedString(text),
             style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline),
             color = AtemColors.Text2,
             textAlign = TextAlign.Center,
@@ -120,7 +152,8 @@ fun TextLink(
 /**
  * Icon-Knopf (Tafel `.rn-ib`): 48 dp, Symbol 24 dp in [tint] ([AtemColors.Text2]), kein sichtbarer
  * Kreis. Immer mit Namen ([contentDescription] am Symbol, ICON-02). Mit [enabled] false gesperrt:
- * Symbol [AtemColors.Text3], für TalkBack „deaktiviert“; der Name sagt dann warum (KL-5).
+ * Symbol [AtemColors.Text3], für TalkBack „deaktiviert“; der Name sagt dann warum (KL-5). Mit [bordered] ein Kreis
+ * mit Rand wie die Knöpfe des [Stepper] (Tafel `.ed-muell`: der Eimer neben dem Stepper im Editor).
  */
 @Composable
 fun AtemIconButton(
@@ -130,11 +163,13 @@ fun AtemIconButton(
     modifier: Modifier = Modifier,
     tint: Color = AtemColors.Text2,
     enabled: Boolean = true,
+    bordered: Boolean = false,
 ) {
     Box(
         modifier = modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
+            .then(if (bordered) Modifier.border(AtemDimens.BorderControl, if (enabled) AtemColors.Edge else AtemColors.Surface2, CircleShape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

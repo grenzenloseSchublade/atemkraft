@@ -66,11 +66,10 @@ import app.atemkraft.ui.theme.v3.SheetShape
 
 /**
  * Wohin ein Weg aus dem Raum führt, solange die Seite erst in einer späteren Scheibe kommt. [MINE],
- * [ALL_EXERCISES], [SETTINGS] und [PLATE] sind gebaut: Die Schale führt sie auf ihre Seite. [EDITOR] ist der
- * Muster-Editor (✎, „Neues Muster“, „Selbst gestalten ›“; Scheibe 5, Paket P3), [BACKUP] „Als Datei sichern“
- * (Meins, Logbuch; Sicherung v3 in Scheibe 6).
+ * [ALL_EXERCISES], [SETTINGS] und [PLATE] sind gebaut: Die Schale führt sie auf ihre Seite. [BACKUP] ist „Als Datei
+ * sichern“ (Meins, Logbuch; Sicherung v3 in Scheibe 6). Der Muster-Editor ist seit Scheibe 5 (Paket P3) eine Seite.
  */
-enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE, EDITOR, BACKUP }
+enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE, BACKUP }
 
 /**
  * Was der Raum auslöst. [onStart] beginnt eine Übung, mit dem Wort aus „Wie ist dir gerade?“, wenn

@@ -1,6 +1,6 @@
 # Spezifikation: Meins, Logbuch und Muster des Tages (v3, Scheibe 5)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle) und P2 (Meins, Logbuch, Eintrag, Muster des Tages). Der Muster-Editor folgt mit P3 und P4. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-uebungen.md](v3-uebungen.md) und [v3-tafel.md](v3-tafel.md) auf. Grundlage: Tafeln RN-6, RN-29, RN-30, RN-44, RN-57, RN-26, RN-42 lf1–lf3 und lf6, RN-40 (quer), [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md) (Prototyp-Daten), Abdeckung Nr. 34–36, 38, 109, 111, 123–128, 130, 133–136, 170, 198, 199, Entscheidungen 2026-12-01 (F-03 ◉ zweistufig, Serie ab Werk aus, Figur nur wo geatmet wird).
+Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle), P2 (Meins, Logbuch, Eintrag, Muster des Tages) und P3 (Editor-Einstiege, [v3-editor.md](v3-editor.md)). Startpunkt und Umbenennen im Editor folgen mit P4. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-uebungen.md](v3-uebungen.md) und [v3-tafel.md](v3-tafel.md) auf. Grundlage: Tafeln RN-6, RN-29, RN-30, RN-44, RN-57, RN-26, RN-42 lf1–lf3 und lf6, RN-40 (quer), [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md) (Prototyp-Daten), Abdeckung Nr. 34–36, 38, 109, 111, 123–128, 130, 133–136, 170, 198, 199, Entscheidungen 2026-12-01 (F-03 ◉ zweistufig, Serie ab Werk aus, Figur nur wo geatmet wird).
 
 ## Bau
 
@@ -22,7 +22,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle) und P2 (
 | Letzte sieben Tage | Punkte je Sitzung (höchstens drei übereinander, sonst die Zahl nur gesprochen), Strich für Tage ohne Übung, heute fett und unterstrichen; „An sechs Tagen, zusammen 65 min.“; „N Tage in Folge“ nur mit „Serie zeigen“ und ab zwei Tagen, nüchtern in `Text2`; „Vier Wochen“ (gemerkt) mit drei Wochen „vom 18. Nov.“ | keine Atemfigur, kein Kiesel (KOMP-04); Woche ein Knoten mit Zahlen in Worten; Aufklapper mit Zustand |
 | Logbuch | Label „Logbuch“, rechts „Ganzes Logbuch ›“, die zwei neuesten Einträge („Heute, 21:41 · danach **ruhiger**“) | Zeile öffnet den Eintrag im Logbuch (K9: Raum → Mehr → Meins → Eintrag, drei Tipps); ohne Sitzung entfällt der Abschnitt |
 | Tut mir gut | Wort-Pillen der Markierungen (eingebaut in Familien-Reihenfolge, dann Muster), zuletzt „Stille · 20 min“ | Pille öffnet die Tafel (Zurück zu Meins), die Stille „Stille einrichten“ (Zurück zu Meins); ab sieben erst sechs und „Alle n zeigen“ an Ort und Stelle (F9) |
-| Eigene Muster | Label, rechts „+ Neues Muster“; Zeilen mit grauer Kurve, Name, „langes Ausatmen · 15 min“ bzw. „aus dem Muster des Tages · 5 min“, ✎ | `PatternRow`: Zeile → Muster-Tafel, ✎ → Editor (bis P3 Platzhalter); Dauer und Kurve mit der gespeicherten Anpassung |
+| Eigene Muster | Label, rechts „+ Neues Muster“; Zeilen mit grauer Kurve, Name, „langes Ausatmen · 15 min“ bzw. „aus dem Muster des Tages · 5 min“, ✎ | `PatternRow`: Zeile → Muster-Tafel, ✎ → Editor (seit P3; vorher Platzhalter); Dauer und Kurve mit der gespeicherten Anpassung |
 | Muster des Tages | Zeile „Muster des Tages ›“ mit ↻, „Heute ruhig. Jeden Tag ein neues zum Ausprobieren.“ | öffnet das Blatt über Meins |
 | Sichern | Band „Als Datei sichern ›“ mit Satz | bis Scheibe 6 ehrlicher Platzhalter (`PlaceholderTarget.BACKUP`, Zurück zu Meins) |
 
@@ -60,7 +60,7 @@ Kopf „Eintrag“ (`paneTitle`), darunter „Heute, 21:41 · 15 min“ und der 
 | Meins › Pille, Zeile | Tafel (`TafelBack.MINE`) | Meins |
 | Meins/Eintrag › Stille | `StilleRoute(back = MINE \| LOG)` | Meins bzw. Logbuch |
 | Meins / Alle Übungen › Muster des Tages | Blatt über der Seite | die Seite |
-| ✎, „+ Neues Muster“, „Selbst gestalten ›“ | Platzhalter `EDITOR` (bis P3) | Meins bzw. Alle Übungen |
+| ✎, „+ Neues Muster“, „Selbst gestalten ›“ | Editor (`EditorRoute`, [v3-editor.md](v3-editor.md)); „Neues Muster“ beginnt bis P4 mit 4·6 statt mit dem Startpunkt (RN-52) | Meins bzw. Alle Übungen |
 | „Als Datei sichern ›“, „Vorher als Datei sichern ›“ | Platzhalter `BACKUP` (bis Scheibe 6) | Meins bzw. Logbuch |
 
 ## Speichern
@@ -86,4 +86,4 @@ Kein neuer Schlüssel, keine Schema-Änderung (SECURITY.md und PRIVACY.md unver�
 
 ## Offen
 
-Muster-Editor (P3, P4): ✎, „Neues Muster“ mit Startpunkt, „Selbst gestalten ›“ und „Als eigenes Muster anpassen ›“ öffnen dann den Editor. Sicherung v3 und „Logbuch leeren“ in den Einstellungen: Scheibe 6. Geräte-Check am A54: TalkBack-Reihenfolge von Meins und Logbuch, Ansagen „Eintrag gelöscht“ und „Logbuch geleert“, Blatt „Muster des Tages“ bei Schrift 2,0 und quer.
+Muster-Editor P4: „Neues Muster“ öffnet dann erst den Startpunkt (RN-52). Sicherung v3 und „Logbuch leeren“ in den Einstellungen: Scheibe 6. Geräte-Check am A54: TalkBack-Reihenfolge von Meins und Logbuch, Ansagen „Eintrag gelöscht“ und „Logbuch geleert“, Blatt „Muster des Tages“ bei Schrift 2,0 und quer.

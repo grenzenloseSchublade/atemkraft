@@ -52,6 +52,16 @@ import app.atemkraft.domain.FreePattern
 import app.atemkraft.domain.FreePhase
 import app.atemkraft.domain.FreePhaseType
 import app.atemkraft.ui.components.breathSideColor
+import app.atemkraft.ui.components.v3.curve.AXIS_EPSILON
+import app.atemkraft.ui.components.v3.curve.CURVE_LABEL_STEPS
+import app.atemkraft.ui.components.v3.curve.CurveHandle
+import app.atemkraft.ui.components.v3.curve.CurveLayout
+import app.atemkraft.ui.components.v3.curve.curveHandles
+import app.atemkraft.ui.components.v3.curve.curveLabelSpots
+import app.atemkraft.ui.components.v3.curve.nearestHandle
+import app.atemkraft.ui.components.v3.curve.nearestSegment
+import app.atemkraft.ui.components.v3.curve.pointAt
+import app.atemkraft.ui.components.v3.curve.startOf
 import app.atemkraft.ui.theme.ALPHA_CURVE_FILL
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.BreathExhale

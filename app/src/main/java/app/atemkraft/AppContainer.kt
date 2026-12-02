@@ -36,6 +36,7 @@ import app.atemkraft.playback.engine.adapter.EngineRuntime
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.PlayerSoundPreview
 import app.atemkraft.ui.meins.DailyViewModel
@@ -317,6 +318,14 @@ class AppContainer(context: Context) {
     /** Blatt „Muster des Tages“ der Vorschau v3 (RN-26): Speichern und Entfernen im [appScope]. */
     fun dailyViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer { DailyViewModel(exerciseRepository, savedPatternsRepository, settingsRepository, appScope) }
+    }
+
+    /**
+     * Muster-Editor der Vorschau v3 (RN-27): Stand und Stille-Wahl im `SavedStateHandle` der Route, geschrieben wird im
+     * [appScope] (Zurück direkt nach einem Zug verliert nichts, wie 2.11).
+     */
+    fun editorViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer { EditorViewModel(savedPatternsRepository, settingsRepository, appScope, createSavedStateHandle()) }
     }
 
     /** Für die Vorhör-Spieler der Vorschau v3, die erst mit ihrem ViewModel entstehen. */

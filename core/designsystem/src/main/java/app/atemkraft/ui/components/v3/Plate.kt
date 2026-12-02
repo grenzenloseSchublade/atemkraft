@@ -3,7 +3,6 @@ package app.atemkraft.ui.components.v3
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,19 +12,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,7 +44,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import app.atemkraft.core.designsystem.R
@@ -476,20 +469,7 @@ fun InlineConfirm(
         extra?.invoke()
         EvenRow(slots = 2) {
             SecondaryButton(keepText, onClick = onKeep)
-            OutlinedButton(
-                onClick = onConfirm,
-                modifier = Modifier
-                    .heightIn(min = AtemDimens.ButtonHeight)
-                    .semantics { contentDescription = confirmSpoken },
-                shape = CircleShape,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = AtemColors.Caution),
-                border = BorderStroke(AtemDimens.BorderControl, AtemColors.Caution),
-                contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
-            ) {
-                Icon(AtemIcons.Delete, contentDescription = null, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
-                Spacer(Modifier.width(AtemDimens.GapSmall))
-                Text(confirmText, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-            }
+            CautionButton(confirmText, onClick = onConfirm, spoken = confirmSpoken)
         }
     }
 }

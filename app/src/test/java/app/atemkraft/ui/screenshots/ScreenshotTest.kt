@@ -857,10 +857,44 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
+     * Muster-Editor (Scheibe 5, RN-27) als hohes Bild: neues Muster 4 · 12 · 8 (intensiv, Hinweis, Ablauf offen),
+     * Abendwelle beim Bearbeiten (gespeichert, „Danach Stille“ 5 min) und zwölf Phasen (Hinzufügen gesperrt, Kurve eng);
+     * in Gerätehöhe mit der Mini-Leiste (die Startleiste bleibt ganz). Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
+     */
+    @Test
+    fun v3Editor() {
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { width ->
+            val x = if (width == device.widthDp) "" else "_$width"
+            snap("v3_editor_neu$x", widthDp = width) { V3EditorScene(V3Editor.fresh) }
+            snap("v3_editor_bearbeiten$x", widthDp = width) { V3EditorScene(V3Editor.editing, plate = true) }
+            snap("v3_editor_zwoelf$x", widthDp = width) { V3EditorScene(V3Editor.full) }
+            snap("v3_editor_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3EditorScene(V3Editor.fresh, minimized = true) }
+        }
+    }
+
+    /** „Muster speichern?“ über dem Editor (RN-51 #speichern, eigenes Fenster in Gerätegröße); bei Schrift 2,0 auch 412 dp breit. */
+    @Test
+    fun v3EditorSpeichern() = editorSpeichern("")
+
+    /** [v3EditorSpeichern] im breitesten Fenster der Matrix (412 dp), nur bei Schrift 2,0 (LAYOUT-03). */
+    @Test
+    fun wideSheetEditorSpeichern() {
+        assumeTrue(worstCase)
+        editorSpeichern("_$WIDE_DP")
+    }
+
+    private fun editorSpeichern(x: String) {
+        val h = windowDp.second
+        val w = if (x.isEmpty()) windowDp.first else WIDE_DP
+        snap("v3_editor_speichern$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(V3Editor.fresh, leaveAsk = true) }
+    }
+
+    /**
      * Vorschau v3 quer (RN-40) bei Schrift 2,0: Raum, Atmen, offenes Halten, „Stille einrichten“ (ohne
      * Form), laufende Stille („Beenden“ in Zone E), „Alle Übungen“ (eine Spalte, mittig), die Suche „beruhigen“ und die
      * Tafel Nadi Shodhana (links Kopf und Mechanik, rechts die Abschnitte und die Startleiste), die Muster-Tafel mit der
-     * Nachfrage vor dem Löschen oben in der linken Spalte. Eigenes,
+     * Nachfrage vor dem Löschen oben in der linken Spalte, Meins, Logbuch und der Editor (links Kurve, rechts Werkzeug). Eigenes,
      * breites Fenster wie [landscape]: Im schmalen Fenster der übrigen Szenen sähe das Bild nur die Mitte
      * der Szene, die Gates aber alles.
      */
@@ -880,6 +914,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_tafel_muster_quer", heightDp = qh, widthDp = qw) { V3TafelScene(V3Tafel.wave, deleteAsk = true) }
         snap("v3_meins_quer", heightDp = qh, widthDp = qw) { V3MeinsScene(V3Meins.full) }
         snap("v3_logbuch_quer", heightDp = qh, widthDp = qw) { V3LogbuchScene(V3Meins.logbuch) }
+        snap("v3_editor_quer", heightDp = qh, widthDp = qw) { V3EditorScene(V3Editor.fresh) }
+        snap("v3_editor_bearbeiten_quer", heightDp = qh, widthDp = qw) { V3EditorScene(V3Editor.editing, plate = true) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

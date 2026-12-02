@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte des Muster-Editors v3 (RN-27, RN-51): sichtbar kurz, gesprochen ausgeschrieben (A11Y-06). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Kopf (RN-27): Zurück je Herkunft, Name, „gespeichert“, Diskette nur im Entwurf. -->
+    <string name="editor_pane">Muster-Editor</string>
+    <string name="editor_back_mine">Zurück zu Meins</string>
+    <string name="editor_back_list">Zurück zu Alle Übungen</string>
+    <string name="editor_back_plate">Zurück zur Tafel von %1$s</string>
+    <string name="editor_back_ask">Zurück. Fragt, ob du das Muster speichern willst</string>
+    <string name="editor_saved">gespeichert</string>
+    <string name="editor_save">In „Meins“ speichern</string>
+
+    <!-- Infozeile (RN-27 .ed-info): Startpunkt oder „angepasst“, Länge eines Atemzugs, Atemzüge pro Minute, „intensiv“. -->
+    <string name="editor_modified">angepasst</string>
+    <string name="editor_template_resonance">Resonanz</string>
+    <string name="editor_info_breath">%1$d s je Atemzug</string>
+    <string name="editor_info_rate">%1$s/min</string>
+    <string name="editor_info_spoken">%1$s, %2$s je Atemzug, %3$s</string>
+    <string name="editor_rate_one">1 Atemzug pro Minute</string>
+    <string name="editor_rate_spoken">%1$s Atemzüge pro Minute</string>
+    <string name="editor_intense">intensiv</string>
+    <string name="editor_intense_spoken">%1$s, intensiv</string>
+
+    <!-- Kurve (RN-27 .ed-kv): Linien, Sekunden, Textalternative. -->
+    <string name="editor_curve_full">voll</string>
+    <string name="editor_curve_empty">leer</string>
+    <string name="editor_seconds">%1$d s</string>
+    <string name="editor_curve_spoken">Atemkurve: %1$s. Griffe ziehen ändert die Sekunden; dieselben Werte stellst du im Werkzeug darunter ein.</string>
+    <plurals name="editor_seconds_spoken">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
+
+    <!-- Werkzeug (RN-27 .ed-werk): gewählte Phase, Stepper, Eimer, Hinzufügen mit Sperrgrund. -->
+    <string name="editor_phase">%1$d. %2$s</string>
+    <string name="editor_less">Eine Sekunde weniger</string>
+    <string name="editor_more">Eine Sekunde mehr</string>
+    <string name="editor_less_limit">Eine Sekunde weniger, gesperrt: mindestens 1 Sekunde</string>
+    <string name="editor_more_limit">Eine Sekunde mehr, gesperrt: höchstens 30 Sekunden</string>
+    <string name="editor_remove" tools:ignore="PluralsCandidate">Phase %1$d entfernen</string>
+    <string name="editor_remove_locked_count">Phase entfernen, gesperrt: mindestens 2 Phasen</string>
+    <string name="editor_remove_locked_kind">Phase entfernen, gesperrt: Ein Einatmen und ein Ausatmen bleiben</string>
+    <string name="editor_after">Nach Phase %1$d:</string>
+    <string name="editor_after_spoken">Neue Phase nach Phase %1$d, %2$s</string>
+    <string name="editor_add_in">+ Ein</string>
+    <string name="editor_add_hold">+ Halten</string>
+    <string name="editor_add_out">+ Aus</string>
+    <string name="editor_add_in_spoken">Einatmen hinzufügen</string>
+    <string name="editor_add_hold_spoken">Halten hinzufügen</string>
+    <string name="editor_add_out_spoken">Ausatmen hinzufügen</string>
+    <string name="editor_add_locked">%1$s, gesperrt: höchstens 12 Phasen</string>
+    <string name="editor_added" tools:ignore="PluralsCandidate">%1$s als Phase %2$d eingefügt, %3$d von %4$d Phasen</string>
+    <string name="editor_removed" tools:ignore="PluralsCandidate">Phase %1$d entfernt, %2$d von %3$d Phasen</string>
+    <string name="editor_now_intense">%1$s, intensiv</string>
+    <string name="editor_not_intense">%1$s, nicht mehr intensiv</string>
+
+    <!-- Hinweis „intensiv“ (RN-27 .ed-warn, Regeln RN-17). -->
+    <string name="editor_intense_title">Intensiv</string>
+    <string name="editor_intense_reason">%1$s.</string>
+    <string name="editor_intense_ask">Vor dem Start kommt ein Hinweis zur Sicherheit.</string>
+
+    <!-- Ablauf (RN-27 .ed-ablauf): Liste der Phasen, gewählte ohne Häkchen. -->
+    <string name="editor_sequence">Ablauf</string>
+    <string name="editor_sequence_meta" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen · je %3$d bis %4$d s</string>
+    <string name="editor_sequence_row">Phase %1$d: %2$s, %3$s</string>
+    <string name="editor_sequence_new">Neue Phasen kommen hinter die gewählte. Bis zu 12 Phasen.</string>
+    <string name="editor_sequence_saved">Jede Änderung ist nach einem Moment gespeichert; die vorige Fassung holst du auf der Tafel zurück.</string>
+
+    <!-- Lehre (RN-27 .ed-lehre). -->
+    <string name="editor_lore_more">Mehr dazu</string>
+    <string name="editor_lore_link">%1$s in der Yoga-Lehre ›</string>
+
+    <!-- Danach Stille (2.11 W4; RN-27 zeichnet sie nicht, sie bleibt). -->
+    <string name="editor_silence">Danach Stille</string>
+    <string name="editor_silence_hint">1–60 min oder Aus, mit Gong am Anfang und Ende</string>
+    <string name="editor_silence_off">Aus</string>
+    <string name="editor_silence_off_spoken">aus</string>
+    <string name="editor_silence_less">Stille verringern</string>
+    <string name="editor_silence_more">Stille erhöhen</string>
+    <string name="editor_minutes">%1$d min</string>
+    <plurals name="editor_minutes_spoken">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+
+    <!-- Startleiste (RN-27 .ed-leiste): Dauer und Beginnen. -->
+    <string name="editor_duration">Dauer</string>
+    <string name="editor_minute_less">Eine Minute weniger</string>
+    <string name="editor_minute_more">Eine Minute mehr</string>
+    <string name="editor_minute_less_limit">Eine Minute weniger, gesperrt: mindestens 1 Minute</string>
+    <string name="editor_minute_more_limit">Eine Minute mehr, gesperrt: höchstens 30 Minuten</string>
+    <string name="editor_start">Beginnen</string>
+    <string name="editor_start_spoken">Beginnen, ca. %1$s</string>
+    <string name="editor_start_spoken_silence">Beginnen, ca. %1$s, danach %2$s Stille</string>
+    <string name="editor_start_spoken_ask">%1$s. Vorher kommt der Sicherheitshinweis</string>
+
+    <!-- „Muster speichern?“ (RN-51 #speichern): drei Wege. -->
+    <string name="editor_leave_title">Muster speichern?</string>
+    <string name="editor_leave_text">„%1$s“ ist noch nicht in „Meins“. Ohne Speichern geht es verloren.</string>
+    <string name="editor_leave_save">Speichern</string>
+    <string name="editor_leave_continue">Weiter bearbeiten</string>
+    <string name="editor_leave_discard">Verwerfen</string>
+    <string name="editor_leave_discard_spoken">Verwerfen: Muster %1$s nicht speichern</string>
+</resources>

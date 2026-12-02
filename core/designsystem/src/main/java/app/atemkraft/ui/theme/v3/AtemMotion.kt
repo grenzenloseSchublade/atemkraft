@@ -31,4 +31,10 @@ object AtemMotion {
 
     /** Aufklapper: der Pfeil dreht sich (Tafel RN-16 „Phasen anpassen“, „Mehr dazu“). */
     val Disclosure = 200
+
+    /**
+     * Editor: So lange muss ein bestehendes Muster unverändert stehen, bis es sich selbst speichert (ein Zug an der
+     * Kurve schreibt einmal, nicht je Raste; wie `Motion.AutoSaveSettle` in 2.11, MUSTER-14).
+     */
+    val AutoSaveSettle = 800L
 }

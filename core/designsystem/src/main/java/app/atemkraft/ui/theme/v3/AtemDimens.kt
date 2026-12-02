@@ -258,4 +258,28 @@ object AtemDimens {
 
     /** Logbuch-Zeile (Tafel `.lb-e`): Innenrand senkrecht; die Zeile ist mindestens [BandRowHeight] hoch. */
     val LogRowPaddingV = 6.dp
+
+    /** Atemkurve des Editors (Tafel RN-27 `.ed-kv`): Abstand der Linien „voll“ und „leer“, die Höhe der Kurve. */
+    val CurveSpan = 80.dp
+
+    /** Atemkurve des Editors: kleinster Abstand „voll“–„leer“ (die Geometrie verlangt ihn; der Editor v3 scrollt statt zu stauchen). */
+    val CurveSpanMin = 48.dp
+
+    /** Atemkurve des Editors: Griff an einem Phasenende (Tafel `r 7,5`); die Tippfläche ist [MinTouchTarget]. */
+    val CurveHandle = 16.dp
+
+    /** Atemkurve des Editors: Schein um den Griff der gewählten Phase (Tafel `r 15`); Beschriftungen halten ihn frei. */
+    val CurveHalo = 30.dp
+
+    /** Atemkurve des Editors: Strich der Kurve (Tafel `stroke-width 3`). */
+    val CurveStroke = 3.dp
+
+    /** Atemkurve des Editors: der nächste Atemzug hinter dem letzten Griff, gestrichelt (Tafel `stroke-width 2`). */
+    val CurveTailStroke = 2.dp
+
+    /** Atemkurve des Editors: Mindestabstand zweier Zahlen an der Zeitleiste (wie 2.11). */
+    val CurveLabelMinSpacing = 30.dp
+
+    /** Atemkurve des Editors: feine Striche je Sekunde nur, solange sie so weit auseinander liegen (wie 2.11). */
+    val CurveTickMinSpacing = 6.dp
 }

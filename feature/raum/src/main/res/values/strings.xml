@@ -83,10 +83,6 @@
     <string name="raum_placeholder_backup">Die Sicherung als Datei kommt mit einer späteren Vorschau. Bis dahin sicherst du Logbuch, Muster und „Tut mir gut“ in den Einstellungen der Atemkraft-App, die du kennst.</string>
     <string name="raum_back_mine">Zurück zu Meins</string>
     <string name="raum_back_log">Zurück zum Logbuch</string>
-    <string name="raum_editor_title">Editor</string>
-    <string name="raum_editor_pattern">dein Muster</string>
-    <string name="raum_placeholder_editor">Der Editor kommt mit einer späteren Vorschau. Bis dahin bearbeitest du %1$s in der Atemkraft-App, die du kennst.</string>
-    <string name="raum_back_plate">Zurück zur Tafel</string>
     <string name="raum_stillness_title">Stille einrichten</string>
     <!-- Sicherheitsfrage vor intensiven Übungen (wie 2.11, MUSTER-06; RN-17 folgt in Scheibe 3). -->
     <string name="raum_safety_title">Intensive Übung</string>

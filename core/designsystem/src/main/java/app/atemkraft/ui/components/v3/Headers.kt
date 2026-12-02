@@ -38,7 +38,9 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * Ein langer Titel läuft einmal als Laufschrift durch, statt umzubrechen; bei „Bewegung reduzieren“ bricht
  * er stattdessen zwischen Wörtern um – nie gekürzt. Mit [showTitle] false steht kein Titel in der Zeile
  * (Tafel RN-3: der Name steht groß darunter); der Titel bleibt `paneTitle`. Die Zeile ist ein Bereich mit
- * `paneTitle` = Titel: TalkBack sagt den Seitenwechsel an (A11Y-07).
+ * `paneTitle` = Titel: TalkBack sagt den Seitenwechsel an (A11Y-07). Ein Titel, der sich auf der Seite ändert (der Name
+ * im Editor folgt der Form), bekommt einen festen [paneTitle] („Muster-Editor“) – sonst sagte TalkBack bei jeder Änderung
+ * eine neue Seite an.
  */
 @Composable
 fun PageHeader(
@@ -47,15 +49,17 @@ fun PageHeader(
     modifier: Modifier = Modifier,
     backDescription: String = stringResource(R.string.v3_back),
     showTitle: Boolean = true,
+    paneTitle: String = title,
     action: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val pane = paneTitle
     val reduceMotion = rememberReduceMotion()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = AtemDimens.HeaderHeight)
             .padding(horizontal = AtemDimens.GapTiny)
-            .semantics { paneTitle = title },
+            .semantics { this.paneTitle = pane },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
     ) {

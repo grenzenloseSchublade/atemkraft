@@ -7,9 +7,15 @@ import androidx.navigation.toRoute
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
+import app.atemkraft.domain.GeneratedExercises
 import app.atemkraft.domain.Situation
+import app.atemkraft.domain.toFreePattern
 import app.atemkraft.ui.ablauf.StilleActions
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.editor.EditorActions
+import app.atemkraft.ui.editor.EditorBack
+import app.atemkraft.ui.editor.EditorViewModel
+import app.atemkraft.ui.editor.editorBackOf
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.meins.DailyActions
@@ -91,8 +97,9 @@ internal fun uebungenActions(
  * der Anpassung, die die Tafel zeigt, auch direkt nach einem Schritt (Was dasteht, ist, was läuft); Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Eine
  * Übung aus „Siehe auch“ ersetzt die Tafel ([openTafel]); Anlass und Atemform führen zu „Alle Übungen“ ([toList]).
  * Fehlt die Übung (gelöschtes Muster), geht die Seite zurück – nur, solange sie oben liegt (RN-42 lf6). Muster
- * (RN-31): ✎ führt zum Platzhalter des Editors (Scheibe 5, Paket P3), Löschen und Wiederherstellen schreibt das
- * ViewModel, Duplizieren öffnet die Kopie an Stelle der Tafel. „Zuletzt geübt“ öffnet den Eintrag im Logbuch.
+ * (RN-31): ✎ öffnet den Editor (Zurück zur Tafel), beim Muster des Tages „Als eigenes Muster anpassen ›“ einen Entwurf
+ * mit seiner Folge; Löschen und Wiederherstellen schreibt das ViewModel, Duplizieren öffnet die Kopie an Stelle der
+ * Tafel. „Zuletzt geübt“ öffnet den Eintrag im Logbuch.
  */
 internal fun tafelActions(
     vm: TafelViewModel,
@@ -120,9 +127,18 @@ internal fun tafelActions(
         onStep = vm::step,
         onReset = vm::reset,
         onEdit = {
-            // Der Editor kommt mit Scheibe 5; bis dahin ein ehrlicher Platzhalter, Zurück führt zur Tafel.
             val ready = vm.state.value as? TafelUiState.Ready
-            go(PlatzhalterRoute(PlaceholderTarget.EDITOR.name, ready?.exercise?.id, back = PlaceholderBack.PLATE.name, title = ready?.exercise?.name))
+            if (ready != null && entry.resumed()) {
+                val exercise = ready.exercise
+                val id = ExerciseIds.savedIdOf(exercise.id)
+                nav.openEditor(
+                    if (id != null) {
+                        EditorRoute(patternId = id, back = EditorBack.PLATE.name, title = exercise.name)
+                    } else {
+                        EditorRoute(daily = startPatternOf(exercise), back = EditorBack.PLATE.name, title = exercise.name)
+                    },
+                )
+            }
         },
         onDelete = vm::delete,
         // Die Kopie ersetzt die Tafel (keine Tafel-Ketten) und übernimmt ihren Zurück-Weg – nur, solange sie oben liegt.
@@ -201,8 +217,8 @@ internal fun einstellungenActions(vm: EinstellungenViewModel, onBack: () -> Unit
 /**
  * Was „Meins“ auslöst (RN-6): Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Tafeln kommen mit Zurück „zu
  * Meins“ ([openTafel]), der Eintrag öffnet im Logbuch ([openLogbuch]); die Stille öffnet „Stille einrichten“
- * ([onStillness]), „Muster des Tages“ das Blatt der Schale ([onDaily]). „Neues Muster“, ✎ und „Als Datei sichern“
- * bleiben ehrliche Platzhalter, bis Paket P3 (Editor) bzw. Scheibe 6 (Sicherung) sie bauen.
+ * ([onStillness]), „Muster des Tages“ das Blatt der Schale ([onDaily]). „Neues Muster“ und ✎ öffnen den Editor
+ * (Zurück zu Meins); „Als Datei sichern“ bleibt ein ehrlicher Platzhalter, bis Scheibe 6 die Sicherung baut.
  */
 internal fun meinsActions(
     vm: MeinsViewModel,
@@ -223,8 +239,11 @@ internal fun meinsActions(
         onFirst = tafel,
         onExercise = tafel,
         onStillness = { if (entry.resumed()) onStillness(PlaceholderBack.MINE) },
-        onNewPattern = { go(PlatzhalterRoute(PlaceholderTarget.EDITOR.name, back = PlaceholderBack.MINE.name)) },
-        onEditPattern = { id, name -> go(PlatzhalterRoute(PlaceholderTarget.EDITOR.name, id, back = PlaceholderBack.MINE.name, title = name)) },
+        onNewPattern = { if (entry.resumed()) nav.openEditor(EditorRoute(back = EditorBack.MINE.name)) },
+        onEditPattern = { id, name ->
+            val pattern = ExerciseIds.savedIdOf(id)
+            if (pattern != null && entry.resumed()) nav.openEditor(EditorRoute(patternId = pattern, back = EditorBack.MINE.name, title = name))
+        },
         onDaily = { if (entry.resumed()) onDaily() },
         onBackup = { go(PlatzhalterRoute(PlaceholderTarget.BACKUP.name, back = PlaceholderBack.MINE.name)) },
     )
@@ -255,8 +274,8 @@ internal fun logbuchActions(
 /**
  * Was das Blatt „Muster des Tages“ auslöst (RN-26): ↻, Speichern und Entfernen im ViewModel ([vm]), „Ausprobieren“
  * beginnt genau das gezeigte Muster über den Raum ([start]: Sicherheitsfrage, Nachfrage), „Unter der Form ›“ öffnet
- * seine Tafel, „Selbst gestalten ›“ den Platzhalter des Editors (bis Paket P3). [fromList]: das Blatt liegt über
- * „Alle Übungen“ (sonst über Meins) – Tafel und Platzhalter nennen Zurück danach. [onDismiss] schließt das Blatt.
+ * seine Tafel, „Selbst gestalten ›“ den Editor mit seiner Folge als Entwurf. [fromList]: das Blatt liegt über „Alle
+ * Übungen“ (sonst über Meins) – Tafel und Editor nennen Zurück danach. [onDismiss] schließt das Blatt.
  */
 internal fun dailyActions(
     vm: DailyViewModel,
@@ -272,8 +291,8 @@ internal fun dailyActions(
     onTry = { start(vm.state.value.daily.exercise) },
     onUnder = { nav.openTafel(ExerciseIds.DAILY, (if (fromList) TafelBack.LIST else TafelBack.MINE).name, vm.state.value.title) },
     onOwn = {
-        val back = if (fromList) PlaceholderBack.LIST else PlaceholderBack.MINE
-        nav.navigate(PlatzhalterRoute(PlaceholderTarget.EDITOR.name, ExerciseIds.DAILY, back = back.name, title = vm.state.value.title))
+        val back = if (fromList) EditorBack.LIST else EditorBack.MINE
+        nav.openEditor(EditorRoute(daily = vm.state.value.daily.spec.toFreePattern().toCompact(), back = back.name))
     },
 )
 
@@ -289,3 +308,83 @@ internal fun NavHostController.openLogbuch(entryId: Long, back: String?) {
         navigate(LogbuchRoute(entryId, existing.toRoute<LogbuchRoute>().back)) { popUpTo<LogbuchRoute> { inclusive = true } }
     }
 }
+
+/**
+ * Was der Muster-Editor auslöst (RN-27, RN-51): Bearbeiten im ViewModel ([vm], geschrieben im App-Scope), Beginnen im
+ * Raum ([raum]: Sicherheitsfrage, Nachfrage) mit genau Folge, Dauer und Stille der Seite; Wege über den [nav] nur aus dem
+ * aktiven Ziel ([entry]). Bewusstes Verlassen meldet den Entwurf bei [drafts] ab (Zurück, Verwerfen, Speichern, gelöschtes
+ * Muster). „Speichern“ im Dialog legt an und ersetzt den Editor durch die Tafel des neuen Musters ([replaceEditorByTafel]).
+ */
+internal fun editorActions(
+    vm: EditorViewModel,
+    raum: RaumViewModel,
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+    drafts: EditorDrafts,
+): EditorActions {
+    val route = entry.toRoute<EditorRoute>()
+    return EditorActions(
+        onBack = {
+            if (entry.resumed()) {
+                drafts.release(entry.id)
+                vm.flush()
+                nav.popBackStack()
+            }
+        },
+        onMissing = {
+            if (nav.currentBackStackEntry == entry) {
+                drafts.release(entry.id)
+                nav.popBackStack()
+            }
+        },
+        onSelect = vm::select,
+        onSeconds = vm::setSeconds,
+        onAdd = vm::add,
+        onRemove = vm::remove,
+        onMinutes = vm::setMinutes,
+        onSilence = vm::setSilence,
+        onSave = { vm.save() },
+        // Erst nach dem Anlegen abgemeldet: Scheitert es, bleibt der Entwurf angemeldet und geht nicht still verloren.
+        onSaveAndLeave = {
+            vm.save { id, name ->
+                drafts.release(entry.id)
+                if (nav.currentBackStackEntry == entry) nav.replaceEditorByTafel(id, name, editorBackOf(route.back))
+            }
+        },
+        onDiscard = {
+            if (entry.resumed()) {
+                drafts.release(entry.id)
+                nav.popBackStack()
+            }
+        },
+        onFlush = vm::flush,
+        onStart = { if (entry.resumed()) vm.start { exercise, overrides -> raum.startExercise(exercise, overrides) } },
+        onLore = { id -> if (entry.resumed()) nav.navigate(LehreUebergangRoute(focus = id)) },
+    )
+}
+
+/**
+ * Öffnet den Editor mit [route]. Liegt schon einer im Stapel, ersetzt der neue ihn samt allem darüber (ein Editor höchstens
+ * einmal im Stapel, wie die Tafel); sonst kommt er obenauf.
+ */
+internal fun NavHostController.openEditor(route: EditorRoute) {
+    if (entryOf<EditorRoute>() != null) navigate(route) { popUpTo<EditorRoute> { inclusive = true } } else navigate(route)
+}
+
+/**
+ * Nach „Speichern“ im Dialog (RN-51): Der Editor geht, die Tafel des neuen Musters [exerciseId] kommt an seine Stelle –
+ * kam er von einer Tafel (Muster des Tages), ersetzt die neue jene und übernimmt ihren Zurück-Weg (keine Tafel-Ketten);
+ * sonst führt Zurück dorthin, woher der Editor kam ([back]: Meins oder „Alle Übungen“).
+ */
+internal fun NavHostController.replaceEditorByTafel(exerciseId: String, name: String, back: EditorBack) {
+    if (hasTafel()) {
+        openTafel(exerciseId, TafelBack.MINE.name, name)
+    } else {
+        navigate(TafelRoute(exerciseId, (if (back == EditorBack.LIST) TafelBack.LIST else TafelBack.MINE).name, name)) {
+            popUpTo<EditorRoute> { inclusive = true }
+        }
+    }
+}
+
+/** Die Folge einer generierten Übung (Muster des Tages) in Textform, als Ausgangspunkt eines Entwurfs; sonst null (4·6). */
+internal fun startPatternOf(exercise: Exercise): String? = (GeneratedExercises.specOf(exercise)?.toFreePattern() ?: GeneratedExercises.freePatternOf(exercise))?.toCompact()

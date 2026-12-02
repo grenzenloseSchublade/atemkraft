@@ -20,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import app.atemkraft.R
 import app.atemkraft.domain.FreePattern
 import app.atemkraft.ui.components.AppIconButton
+import app.atemkraft.ui.components.v3.curve.phaseIndexAt
+import app.atemkraft.ui.components.v3.curve.startOf
 import app.atemkraft.ui.theme.rememberAnimationsEnabled
 import kotlin.math.roundToLong
 

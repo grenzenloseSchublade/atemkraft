@@ -129,4 +129,13 @@ object AtemAlpha {
 
     /** Entsättigung der Figur in der Stille (Sättigung 0,25). */
     val StillSaturation = 0.25f
+
+    /** Atemkurve des Editors: Fläche über der gewählten Phase (Tafel RN-27 `fill-opacity .08`). */
+    val CurveSelection = 0.08f
+
+    /** Atemkurve des Editors: Schein um den Griff der gewählten Phase (Tafel `fill-opacity .22`). */
+    val CurveHandleHalo = 0.22f
+
+    /** Atemkurve des Editors: der nächste Atemzug hinter dem letzten Griff (Tafel `stroke-opacity .35`). */
+    val CurveTail = 0.35f
 }

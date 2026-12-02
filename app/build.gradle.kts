@@ -291,6 +291,7 @@ dependencies {
     implementation(project(":feature:uebungen"))
     implementation(project(":feature:tafel"))
     implementation(project(":feature:meins"))
+    implementation(project(":feature:editor"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

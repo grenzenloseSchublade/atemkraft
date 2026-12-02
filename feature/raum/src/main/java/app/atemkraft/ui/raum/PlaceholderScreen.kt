@@ -20,15 +20,14 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
  * Wohin Zurück aus einem Platzhalter führt – und wie der Knopf heißt: Raum, offenes „Mehr“ (NF6), „Alle Übungen“,
- * die Tafel (Editor aus ✎, RN-31), Meins oder das Logbuch („Als Datei sichern ›“, Editor aus Meins).
+ * Meins oder das Logbuch („Als Datei sichern ›“).
  */
-enum class PlaceholderBack { ROOM, MORE, LIST, PLATE, MINE, LOG }
+enum class PlaceholderBack { ROOM, MORE, LIST, MINE, LOG }
 
 /**
- * Ehrlicher Platzhalter einer Seite, die erst in einer späteren Scheibe kommt (Wissen, Über, Editor, Sicherung als
- * Datei): Kopf mit Zurück und ein Satz, was hier kommt. [exerciseName] ist bei der Tafel
- * und beim Editor der Name der Übung bzw. des Musters. Zurück führt dorthin, woher man kam ([back]: aus „Mehr“ zu
- * offenem Mehr, NF6; aus „Alle Übungen“ dorthin), und der Knopf sagt es.
+ * Ehrlicher Platzhalter einer Seite, die erst in einer späteren Scheibe kommt (Wissen, Über, Sicherung als Datei):
+ * Kopf mit Zurück und ein Satz, was hier kommt. [exerciseName] ist bei der Tafel der Name der Übung. Zurück führt
+ * dorthin, woher man kam ([back]: aus „Mehr“ zu offenem Mehr, NF6; aus „Alle Übungen“ dorthin), und der Knopf sagt es.
  */
 @Composable
 fun PlaceholderScreen(
@@ -45,12 +44,10 @@ fun PlaceholderScreen(
         PlaceholderTarget.SETTINGS -> stringResource(R.string.raum_more_settings)
         PlaceholderTarget.ABOUT -> stringResource(R.string.raum_more_about)
         PlaceholderTarget.PLATE -> exerciseName ?: stringResource(R.string.raum_plate_title)
-        PlaceholderTarget.EDITOR -> stringResource(R.string.raum_editor_title)
         PlaceholderTarget.BACKUP -> stringResource(R.string.raum_backup_title)
     }
     val text = when (target) {
         PlaceholderTarget.PLATE -> stringResource(R.string.raum_placeholder_plate, exerciseName ?: stringResource(R.string.raum_plate_title))
-        PlaceholderTarget.EDITOR -> stringResource(R.string.raum_placeholder_editor, exerciseName ?: stringResource(R.string.raum_editor_pattern))
         PlaceholderTarget.BACKUP -> stringResource(R.string.raum_placeholder_backup)
         else -> stringResource(R.string.raum_placeholder_text)
     }
@@ -63,7 +60,6 @@ fun PlaceholderScreen(
                     PlaceholderBack.ROOM -> R.string.raum_back_room
                     PlaceholderBack.MORE -> R.string.raum_back_more
                     PlaceholderBack.LIST -> R.string.raum_back_all
-                    PlaceholderBack.PLATE -> R.string.raum_back_plate
                     PlaceholderBack.MINE -> R.string.raum_back_mine
                     PlaceholderBack.LOG -> R.string.raum_back_log
                 },

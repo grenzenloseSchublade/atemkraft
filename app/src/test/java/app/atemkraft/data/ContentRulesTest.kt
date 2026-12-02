@@ -574,4 +574,5 @@ private val V3_STRING_FILES = listOf(
     "feature/uebungen/src/main/res/values/strings.xml",
     "feature/tafel/src/main/res/values/strings.xml",
     "feature/meins/src/main/res/values/strings.xml",
+    "feature/editor/src/main/res/values/strings.xml",
 )

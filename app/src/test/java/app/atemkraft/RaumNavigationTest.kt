@@ -1,5 +1,6 @@
 package app.atemkraft
 
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,6 +50,7 @@ import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FreePattern
 import app.atemkraft.domain.FreePhase
 import app.atemkraft.domain.FreePhaseType
+import app.atemkraft.domain.GeneratedExercises
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PatternOrigin
@@ -70,6 +72,7 @@ import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchViewModel
 import app.atemkraft.ui.meins.MeinsViewModel
@@ -98,12 +101,15 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
+import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 import app.atemkraft.core.designsystem.R as DesignR
 import app.atemkraft.feature.ablauf.R as AblaufR
+import app.atemkraft.feature.editor.R as EditorR
 import app.atemkraft.feature.meins.R as MeinsR
 import app.atemkraft.feature.raum.R as RaumR
 import app.atemkraft.feature.tafel.R as TafelR
@@ -121,8 +127,10 @@ import app.atemkraft.feature.uebungen.R as UebungenR
  * Tafel (Scheibe 4): K5 (die Lasche öffnet sie mit einem Tipp), Beginnen mit der gespeicherten Anpassung, die Tafel
  * unter dem Countdown, ◉, Sicherheitsfrage über der Tafel, „Siehe auch“ ersetzt sie, eine unbekannte Übung führt zurück;
  * Anpassen je Übung (gespeichert, ↺, Beginnen im Blatt startet genau das) und „Anpassen“ am Ende führt zum Blatt.
- * Muster-Tafel (RN-31): Vorfassung tauschen, ✎ zum Platzhalter des Editors, Duplizieren öffnet die Kopie, Löschen fragt
- * erst nach und räumt Muster, Markierung und Anpassung auf.
+ * Muster-Tafel (RN-31): Vorfassung tauschen, ✎ öffnet den Editor, Duplizieren öffnet die Kopie, Löschen fragt erst
+ * nach und räumt Muster, Markierung und Anpassung auf. Editor (Scheibe 5, RN-27, RN-51): Zurück fragt nur bei einem
+ * geänderten Entwurf, drei Wege im Dialog; Diskette, dann Auto-Speichern ohne zweites Muster; Beginnen startet genau
+ * Folge, Dauer und Stille der Seite; ✎ legt eine Vorfassung ab; intensiv fragt vorher; ein fehlendes Muster führt zurück.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -847,7 +855,7 @@ class RaumNavigationTest {
     /**
      * Muster-Tafel (RN-31) aus „Alle Übungen“: Abendwelle (zuletzt 4 s ein, 6 s aus; Vorfassung 4/8, 10 min) gemerkt und
      * auf 15 min angepasst. „Vorherige Fassung wiederherstellen“ tauscht (4/8) und sagt „wiederhergestellt“ an. ✎ führt
-     * zum Platzhalter des Editors, Zurück zur Tafel. „Duplizieren“ legt „Abendwelle (Kopie)“ mit der gezeigten Dauer an
+     * zum Editor, Zurück zur Tafel. „Duplizieren“ legt „Abendwelle (Kopie)“ mit der gezeigten Dauer an
      * und öffnet sie an Stelle der Tafel – Zurück führt zu „Alle Übungen“. Löschen fragt erst nach: „Behalten“ lässt alles
      * stehen, „Löschen“ entfernt das Muster samt Markierung und `iv_muster-*` und führt zurück zur Liste.
      */
@@ -876,11 +884,11 @@ class RaumNavigationTest {
         rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.single().pattern == first }
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(restore and hasStateDescription(text(TafelR.string.tafel_restored))).fetchSemanticsNodes().isNotEmpty() }
         assertNull(stored(waveId)?.duration)
-        // ✎: der Editor kommt mit Scheibe 5 – ehrlicher Platzhalter, Zurück zur Tafel.
+        // ✎: der Editor (Scheibe 5), Zurück zur Tafel.
         node(hasContentDescription(text(TafelR.string.tafel_edit, "Abendwelle")) and hasClickAction()).performClick()
         idle()
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute"))
-        node(hasContentDescription(text(RaumR.string.raum_back_plate)) and hasClickAction()).assertExists()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EditorRoute"))
+        node(hasContentDescription(text(EditorR.string.editor_back_plate, "Abendwelle")) and hasClickAction()).assertExists()
         back()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
         // Duplizieren: die Kopie ersetzt die Tafel, Zurück führt zur Liste.
@@ -1062,6 +1070,172 @@ class RaumNavigationTest {
         assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
     }
 
+    /**
+     * Editor (RN-27, RN-51 #speichern) aus Meins: „Neues Muster“ öffnet einen Entwurf (4·6); unverändert führt Zurück ohne
+     * Frage nach Meins. Geändert fragt Zurück „Muster speichern?“ – „Weiter bearbeiten“ bleibt, „Verwerfen“ führt nach Meins
+     * ohne Muster, „Speichern“ legt es unter seinem Namen nach der Form an und ersetzt den Editor durch seine Tafel (K8).
+     * „Selbst gestalten ›“ im Blatt „Muster des Tages“ öffnet einen Entwurf.
+     */
+    @Test
+    fun `Editor - neues Muster fragt beim Verlassen, drei Wege`() {
+        show()
+        openMeins()
+        openNewPattern()
+        assertTrue("Tiefe ≤ 2", depth() <= 2)
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("MeinsRoute"))
+        node(hasText(text(EditorR.string.editor_leave_title))).assertDoesNotExist()
+        // Geändert: Zurück fragt; „Weiter bearbeiten“ bleibt im Editor.
+        openNewPattern()
+        stepSeconds(more = true)
+        back()
+        node(hasText(text(EditorR.string.editor_leave_title))).assertExists()
+        node(hasText(text(EditorR.string.editor_leave_continue)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EditorRoute"))
+        // „Verwerfen“: nach Meins, nichts angelegt.
+        node(hasContentDescription(text(EditorR.string.editor_back_ask)) and hasClickAction()).performClick()
+        idle()
+        node(hasContentDescription(text(EditorR.string.editor_leave_discard_spoken, PatternNames.formName(longerExhale))) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("MeinsRoute"))
+        assertTrue(runBlocking { patterns.patterns.first() }.isEmpty())
+        // „Speichern“: legt an, die Tafel des neuen Musters kommt an die Stelle des Editors; Zurück führt nach Meins.
+        openNewPattern()
+        stepSeconds(more = true)
+        back()
+        node(hasText(text(EditorR.string.editor_leave_save)) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
+        val made = runBlocking { patterns.patterns.first() }.single()
+        assertEquals(longerExhale, made.pattern)
+        assertEquals(PatternNames.formName(longerExhale), made.exercise.name)
+        node(hasContentDescription(text(TafelR.string.tafel_back_mine)) and hasClickAction()).assertExists()
+        assertTrue("ein Editor höchstens einmal, Tiefe ≤ 2", depth() <= 2)
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("MeinsRoute"))
+        // „Selbst gestalten ›“ im Blatt „Muster des Tages“: ein Entwurf mit dessen Folge, Zurück zu Meins.
+        openDaily(hasText(text(MeinsR.string.meins_daily)) and hasClickAction())
+        node(hasText(text(MeinsR.string.daily_own)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EditorRoute"))
+        node(hasContentDescription(text(EditorR.string.editor_back_mine)) and hasClickAction()).assertExists()
+        node(hasContentDescription(text(EditorR.string.editor_save)) and hasClickAction()).assertExists()
+    }
+
+    /**
+     * Was dasteht, ist, was läuft: Die Diskette legt den Entwurf an („gespeichert“), danach speichert er selbst – nach der
+     * Ruhe von 800 ms ohne zweites Muster. Dauer 3 min und „Danach Stille“ 2 min stehen auf der Seite; „Beginnen“ startet
+     * genau diese Folge, Dauer und Stille unter dem gespeicherten Muster.
+     */
+    @Test
+    fun `Editor - Diskette, Auto-Speichern und Beginnen startet genau die Seite`() {
+        show()
+        openMeins()
+        openNewPattern()
+        node(hasContentDescription(text(EditorR.string.editor_save)) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.size == 1 }
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(EditorR.string.editor_saved))).fetchSemanticsNodes().isNotEmpty() }
+        node(hasContentDescription(text(EditorR.string.editor_save))).assertDoesNotExist()
+        val id = runBlocking { patterns.patterns.first() }.single().id
+        // Eine Sekunde mehr Ausatmen: Nach der Ruhe schreibt der Editor selbst, in dasselbe Muster.
+        stepSeconds(more = true)
+        settle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.single().pattern == longerExhale }
+        assertEquals(listOf(id), runBlocking { patterns.patterns.first() }.map { it.id })
+        // Dauer 5 → 3 min, „Danach Stille“ 0 → 2 min.
+        repeat(2) { node(hasContentDescription(text(EditorR.string.editor_minute_less)) and hasClickAction()).performClick() }
+        idle()
+        repeat(2) {
+            node(hasContentDescription(text(EditorR.string.editor_silence_more)) and hasClickAction()).performScrollTo().performClick()
+            idle()
+        }
+        rule.waitUntil(WAIT_MS) { stored(ExerciseIds.saved(id))?.silence == 2 }
+        node(hasContentDescription(text(EditorR.string.editor_start), substring = true) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { engine.state.value is EngineState.Preparing }
+        val plan = (engine.state.value as EngineState.Preparing).plan
+        val expected = SessionPlanFactory.breath(
+            GeneratedExercises.exerciseFrom(longerExhale, ExerciseIds.saved(id), PatternNames.formName(longerExhale), minutes = 3),
+            IntervalOverrides(duration = 3, silence = 2),
+            CueSettings(),
+            silenceAfterByDefault = false,
+            stillness = MeditationConfig(),
+        )
+        val breath = plan.segments.first() as Segment.Breath
+        assertEquals(ExerciseIds.saved(id), breath.exerciseId)
+        assertEquals((expected.segments.first() as Segment.Breath).timeline, breath.timeline)
+        assertEquals(2 * MINUTE_MS, (plan.segments[1] as Segment.Silence).durationMs)
+        // Vor dem Beginnen geschrieben: Das Muster trägt die Dauer der Seite.
+        assertEquals(3, runBlocking { patterns.patterns.first() }.single().minutes)
+    }
+
+    /**
+     * ✎ eines gespeicherten Musters (Abendwelle 4·8) von seiner Tafel: Ein Halten leer bis 9 s macht es intensiv; Zurück
+     * fragt nicht, schreibt sofort und legt den Stand beim Öffnen als Vorfassung ab – die Tafel bietet „Vorherige Fassung
+     * wiederherstellen“ an. „Beginnen“ fragt vorher die Sicherheitsfrage. Ein Muster, das es nicht (mehr) gibt, führt zurück.
+     */
+    @Test
+    fun `Editor - Bearbeiten legt Vorfassung ab, intensiv fragt, fehlendes Muster geht zurück`() {
+        val wave = runBlocking { patterns.saveCustom(FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 8))), 10, "Abendwelle") }
+        show()
+        openAll()
+        openRow("Abendwelle")
+        node(hasContentDescription(text(TafelR.string.tafel_edit, "Abendwelle")) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasContentDescription(text(EditorR.string.editor_add_hold_spoken)) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        node(hasContentDescription(text(EditorR.string.editor_add_hold_spoken)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        repeat(INTENSE_STEPS) { stepSeconds(more = true) }
+        node(hasText(text(EditorR.string.editor_intense_title))).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.single().canRestore }
+        assertEquals(wave.version, runBlocking { patterns.patterns.first() }.single().previous)
+        val restore = hasText(text(TafelR.string.tafel_restore)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(restore).fetchSemanticsNodes().isNotEmpty() }
+        // Intensiv: „Beginnen“ im Editor fragt erst nach.
+        node(hasContentDescription(text(TafelR.string.tafel_edit, "Abendwelle")) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasContentDescription(text(EditorR.string.editor_start), substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        node(hasContentDescription(text(EditorR.string.editor_start), substring = true) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }
+        node(hasText(text(RaumR.string.raum_safety_title))).assertExists()
+        assertTrue(engine.state.value is EngineState.Idle)
+        node(hasText(text(RaumR.string.raum_safety_dismiss)) and hasClickAction()).performClick()
+        idle()
+        // Ein Muster, das es nicht gibt: Der Editor geht zurück zur Tafel, statt leer dazustehen.
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        rule.runOnUiThread { nav.navigate(EditorRoute(patternId = MISSING_ID)) }
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
+    }
+
+    /** Mehr Ausatmen als Einatmen: 4·6 mit einer Sekunde mehr am Ende. */
+    private val longerExhale = FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 7)))
+
+    /** „+ Neues Muster“ in Meins öffnet den Editor. */
+    private fun openNewPattern() {
+        node(hasText(text(MeinsR.string.meins_new)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EditorRoute"))
+    }
+
+    /** Eine Sekunde mehr bzw. weniger für die gewählte Phase (Stepper im Werkzeug). */
+    private fun stepSeconds(more: Boolean) {
+        node(hasContentDescription(text(if (more) EditorR.string.editor_more else EditorR.string.editor_less)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+    }
+
+    /** Die Ruhe des Auto-Speicherns abwarten (Uhr des Hauptthreads). */
+    private fun settle() {
+        rule.runOnUiThread { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AUTO_SAVE_WAIT_MS)) }
+        idle()
+    }
+
     /** Ein Wort der Befinden-Reihe im Blatt „Eintrag“. */
     private fun chooseFeeling(word: Int) {
         node(hasText(text(word)) and hasClickAction()).performScrollTo().performClick()
@@ -1175,6 +1349,14 @@ class RaumNavigationTest {
         initializer { DailyViewModel(dailyExercises, patterns, settings, storeScope) }
     }
 
+    /** Editor über denselben Mustern und Einstellungen; geschrieben wird auf dem Scope der Einstellungen. */
+    private val editorFactory = viewModelFactory {
+        initializer { EditorViewModel(patterns, settings, storeScope, createSavedStateHandle()) }
+    }
+
+    /** Entwürfe des Editors (F-01) wie im `AppContainer`. */
+    private val drafts = EditorDrafts()
+
     private fun newAblauf() = AblaufViewModel(engine, notes, settings, ExerciseRepository(patterns), nowMs = { scheduler.currentTime })
 
     @Composable
@@ -1195,6 +1377,8 @@ class RaumNavigationTest {
             meinsFactory = meinsFactory,
             logbuchFactory = logbuchFactory,
             dailyFactory = dailyFactory,
+            editorFactory = editorFactory,
+            editorDrafts = drafts,
         )
     }
 
@@ -1252,5 +1436,14 @@ class RaumNavigationTest {
 
         /** Länger als eine Minute geatmet: Das Ende kommt ins Logbuch. */
         const val RUN_MS = 70_000L
+
+        /** Länger als die Ruhe des Auto-Speicherns (800 ms). */
+        const val AUTO_SAVE_WAIT_MS = 1_000L
+
+        /** Ein Halten leer von 2 auf 9 s: über 8 s, also intensiv. */
+        const val INTENSE_STEPS = 7
+
+        /** Eine Muster-Id, die es nicht gibt. */
+        const val MISSING_ID = 999L
     }
 }
