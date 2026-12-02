@@ -132,7 +132,7 @@ class RaumViewModel(
     private val settings: SettingsRepository,
     logbook: LogbookRepository,
     patterns: SavedPatternsRepository,
-    exercises: ExerciseRepository,
+    private val exercises: ExerciseRepository,
     private val engine: SessionEngine,
     private val notes: RunNotes,
     private val hourNow: () -> Int,
@@ -249,6 +249,20 @@ class RaumViewModel(
             return
         }
         startChecked(option, before)
+    }
+
+    /**
+     * ▶ an einer Übung außerhalb des Raums („Alle Übungen“, RN-13; eingebaut oder eigenes Muster, `muster-7`):
+     * mit ihrer gespeicherten Anpassung wie jedes Beginnen im Raum – intensiv erst die Sicherheitsfrage, läuft
+     * noch etwas, die Nachfrage. Die Fragen stehen in der Schale über jeder Seite (`RaumQuestions`). Eine
+     * unbekannte Id (gelöschtes Muster) beginnt nichts.
+     */
+    fun startExercise(exerciseId: String) {
+        val exercise = exercises.byId(exerciseId)?.takeIf { it.guided } ?: return
+        viewModelScope.launch {
+            val overrides = settings.exerciseIntervals(exercise.id).first()
+            start(breathOption(exercise, overrides, silenceAfter.value, stillness.value))
+        }
     }
 
     /** Nachfrage bestätigt: Die laufende endet nach der Logbuch-Regel, die neue beginnt (ggf. nach der Sicherheitsfrage). */

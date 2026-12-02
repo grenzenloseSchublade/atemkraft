@@ -8,15 +8,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraph
@@ -52,6 +56,7 @@ import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.raum.RaumViewModel
+import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -79,6 +84,7 @@ import java.io.File
 import app.atemkraft.core.designsystem.R as DesignR
 import app.atemkraft.feature.ablauf.R as AblaufR
 import app.atemkraft.feature.raum.R as RaumR
+import app.atemkraft.feature.uebungen.R as UebungenR
 
 /**
  * Wege des Atemraums (docs/konzept/navigation.md §10, ersetzt für v3 `TabNavigationTest`): die Schale
@@ -86,7 +92,9 @@ import app.atemkraft.feature.raum.R as RaumR
  * wenn der Test die Uhr vorstellt). Erfolgsmaße K1 (ein Tipp auf die Form beginnt), „Zuletzt“ (ein
  * Tipp), K2 (Wort → Band: zwei Tipps); Zurück je Ort (§4: Schicht zu, Mehr wieder offen, Countdown
  * ohne Eintrag ab, Lauf minimiert, Nachspüren in den Raum); Tiefe ≤ 2; Zustand übersteht Neuerstellen;
- * und der ganze Weg Raum → Countdown → Atmen → Nachspüren → Raum schreibt den Eintrag wie 2.11.
+ * und der ganze Weg Raum → Countdown → Atmen → Nachspüren → Raum schreibt den Eintrag wie 2.11. „Alle
+ * Übungen“ (Scheibe 3): Wege hin und zurück, K7 (▶ beginnt im dritten Tipp ab dem Raum), Fragen über der
+ * Liste, Tafel und zurück mit Filter und Stelle, „Zurück in den Raum“ am Ende.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -470,6 +478,88 @@ class RaumNavigationTest {
         assertEquals("", raum.state.value.reason)
     }
 
+    /**
+     * „Alle Übungen“ (RN-13, RN-12, RN-2): Mehr › Alle Übungen › Zurück öffnet Mehr wieder (NF6), der Fuß von
+     * RN-2 führt ebenso hin. K7: Mehr, Alle Übungen, ▶ – der dritte Tipp beginnt; intensiv erst die
+     * Sicherheitsfrage über der Liste. Zeile → Tafel-Platzhalter (Tiefe 2) → Zurück: Der Filter gilt noch, die
+     * Zeile steht noch im Bild.
+     */
+    @Test
+    fun `Alle Uebungen - Wege, Beginnen, Sicherheitsfrage, Tafel und zurueck`() {
+        show()
+        openAll()
+        assertEquals(1, depth())
+        back()
+        node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
+        closeSheet()
+        // Fuß von „Wie ist dir gerade?“ (RN-2).
+        node(hasText("erschöpft") and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_all_exercises)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+        back()
+        assertEquals(0, depth())
+        // K7: drei Tipps ab dem Raum bis zum Countdown.
+        openAll()
+        startFromList("Box-Atmung")
+        rule.waitUntil(WAIT_MS) { engine.state.value is EngineState.Preparing }
+        assertStarted("box-4-4-4-4")
+        back()
+        assertTrue(engine.state.value is EngineState.Idle)
+        // Intensiv: erst die Sicherheitsfrage, über der Liste; Abbrechen beginnt nichts.
+        startFromList("Wim Hof")
+        rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }
+        node(hasText(text(RaumR.string.raum_safety_title))).assertExists()
+        node(hasText(text(RaumR.string.raum_safety_dismiss)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(engine.state.value is EngineState.Idle)
+        // „Bis 3 min“, dann die Tafel der Box-Atmung (Platzhalter, Ebene 2) und zurück.
+        val short = hasText(text(UebungenR.string.uebungen_filter_short)) and hasClickAction()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(short)
+        node(short).performClick()
+        idle()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Tafel: Box-Atmung", substring = true))
+        node(hasContentDescription("Tafel: Box-Atmung", substring = true) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute"))
+        assertEquals(2, depth())
+        node(hasText(text(RaumR.string.raum_placeholder_plate, "Box-Atmung"))).assertExists()
+        back()
+        node(hasContentDescription("Tafel: Box-Atmung", substring = true)).assertIsDisplayed()
+        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
+    }
+
+    /**
+     * Beginnen aus „Alle Übungen“ bei laufender Übung fragt nach (RN-22 #konflikt); bis zum Ende geübt, führt
+     * „Zurück in den Raum“ wirklich in den Raum – nicht zurück auf die Liste und ohne Mehr wieder zu öffnen.
+     */
+    @Test
+    fun `Alle Uebungen - Nachfrage bei laufender Uebung, Zurueck in den Raum am Ende`() {
+        show()
+        node(hasContentDescription("Resonanz-Atmung beginnen", substring = true) and hasClickAction()).performClick()
+        idle()
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(RUN_MS)
+        back()
+        openAll()
+        startFromList("Box-Atmung")
+        rule.waitUntil(WAIT_MS) { raum.state.value.conflict != null }
+        node(hasText(text(RaumR.string.raum_conflict_start, "Box-Atmung")) and hasClickAction()).performClick()
+        idle()
+        assertStarted("box-4-4-4-4")
+        val plan = (engine.state.value as EngineState.Preparing).plan
+        val total = (plan.segments.single() as Segment.Breath).timeline.sumOf { (it.duration as PhaseDuration.Fixed).millis }
+        advance(COUNTDOWN_MS + total + SLACK_MS)
+        assertTrue(engine.state.value is EngineState.Finished)
+        node(hasContentDescription(text(AblaufR.string.ablauf_afterglow_skip)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(AblaufR.string.ablauf_back_room)) and hasClickAction()).performClick()
+        idle()
+        assertEquals(0, depth())
+        node(hasText(text(RaumR.string.raum_more_mine))).assertDoesNotExist()
+    }
+
     @Test
     fun `Zustand uebersteht Neuerstellen`() {
         val restore = StateRestorationTester(rule)
@@ -479,6 +569,33 @@ class RaumNavigationTest {
         restore.emulateSavedInstanceStateRestore()
         idle()
         node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
+        // „Alle Übungen“ mit Filter: Seite und Filter bleiben.
+        node(hasText(text(RaumR.string.raum_more_all)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(UebungenR.string.uebungen_filter_short)) and hasClickAction()).performClick()
+        idle()
+        restore.emulateSavedInstanceStateRestore()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
+        node(hasContentDescription("Tafel: Physiological Sigh", substring = true)).assertExists()
+    }
+
+    /** Mehr › Alle Übungen (zwei Tipps ab dem Raum). */
+    private fun openAll() {
+        node(hasText(text(RaumR.string.raum_more_title)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_more_all)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+    }
+
+    /** ▶ an der Zeile [name] in „Alle Übungen“ (die Liste scrollt bis dorthin). */
+    private fun startFromList(name: String) {
+        val play = hasContentDescription(text(DesignR.string.v3_row_start, name)) and hasClickAction()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(play)
+        node(play).performClick()
+        idle()
     }
 
     /** „Lieber nur Stille“ im Raum: die Seite „Stille einrichten“ (Ebene 1). */
@@ -509,6 +626,11 @@ class RaumNavigationTest {
         }
     }
 
+    /** „Alle Übungen“ über denselben Einstellungen und eigenen Mustern; Filter und Ordnung im Zustand der Seite. */
+    private val uebungenFactory = viewModelFactory {
+        initializer { UebungenViewModel(settings, patterns, ExerciseRepository(patterns), createSavedStateHandle()) }
+    }
+
     private fun newAblauf() = AblaufViewModel(engine, notes, settings, ExerciseRepository(patterns), nowMs = { scheduler.currentTime })
 
     @Composable
@@ -524,6 +646,7 @@ class RaumNavigationTest {
             ablaufViewModel = ablauf,
             navController = controller,
             stilleFactory = stilleFactory,
+            uebungenFactory = uebungenFactory,
         )
     }
 

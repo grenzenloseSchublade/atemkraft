@@ -11,7 +11,9 @@ enum class ExerciseFilter {
     /**
      * „Bis 3 min“: Standarddauer höchstens [ExerciseFilters.SHORT_MAX_MINUTES], gerechnet wie am
      * Startknopf ([estimatedTotalSeconds], [minutesRounded]); ohne offene Phasen, deren Dauer
-     * nur eine Untergrenze ist (Wim Hof). Eigene Anpassungen einer Übung zählen nicht.
+     * nur eine Untergrenze ist (Wim Hof). Gerechnet wird mit der Übung, die der Aufrufer gibt: 2.11
+     * gibt die Standarddauer (eigene Anpassungen zählen nicht), „Alle Übungen“ der Vorschau v3 die
+     * angepasste Übung (`SessionPlanFactory.adjusted`, RN-42 #filter-leer: Was dasteht, ist, was läuft).
      */
     SHORT,
 
@@ -50,5 +52,15 @@ object ExerciseFilters {
         return groups
             .map { (family, list) -> family to list.filter { e -> active.all { matches(it, e, yogaIds) } } }
             .filter { (_, list) -> list.isNotEmpty() }
+    }
+
+    /**
+     * [exercises] in der Reihenfolge der Seite „Pranayama“ bzw. Yoga-Lehre ([yogaIds], vom Einstieg zum
+     * Fortgeschrittenen); was nicht aus dem Yoga ist, fällt weg. Filter „Aus dem Yoga“ in 2.11 und in
+     * „Alle Übungen“ (v3).
+     */
+    fun yogaOrdered(exercises: List<Exercise>, yogaIds: Set<String>): List<Exercise> {
+        val shown = exercises.associateBy { it.id }
+        return yogaIds.mapNotNull { shown[it] }
     }
 }

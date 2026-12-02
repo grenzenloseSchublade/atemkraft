@@ -64,8 +64,11 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemShapes
 import app.atemkraft.ui.theme.v3.SheetShape
 
-/** Wohin ein Weg aus dem Raum führt, solange die Seite erst in einer späteren Scheibe kommt. */
-enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE }
+/**
+ * Wohin ein Weg aus dem Raum führt, solange die Seite erst in einer späteren Scheibe kommt. [ALL_EXERCISES]
+ * und [SETTINGS] sind gebaut: Die Schale führt sie auf ihre Seite; [DAILY] ist „Muster des Tages“ (Scheibe 5).
+ */
+enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE, DAILY }
 
 /**
  * Was der Raum auslöst. [onStart] beginnt eine Übung, mit dem Wort aus „Wie ist dir gerade?“, wenn
@@ -96,7 +99,8 @@ class RaumActions(
  * ist kein Knopf (RN-22); die Mini-Leiste ([miniBar]) steht dann über der Lasche. Quer (Fenster unter
  * [AtemDimens.CompactHeightMax]): Form links, der Rest rechts und scrollt. Bei großer Schrift scrollt
  * der Raum, statt etwas abzuschneiden. [status] steht unter dem Gruß, solange die Übung minimiert
- * läuft oder minimiert zu Ende ging (RN-22 #1, #4; RN-25 #4).
+ * läuft oder minimiert zu Ende ging (RN-22 #1, #4; RN-25 #4). Sicherheitsfrage und Nachfrage zeichnet die
+ * Schale über allen Seiten ([RaumQuestions]).
  */
 @Composable
 fun RaumScreen(
@@ -144,6 +148,15 @@ fun RaumScreen(
     }
     if (state.mood != null) MoodSheet(state, actions)
     if (markedOpen) MarkedSheet(state.marked, actions) { markedOpen = false }
+}
+
+/**
+ * Die Fragen beim Beginnen: Sicherheitsfrage vor einer intensiven Übung und Nachfrage, wenn noch etwas läuft
+ * (RN-17 #dialog, RN-22 #konflikt). Die Schale zeichnet sie einmal über dem NavHost, damit sie über jeder Seite
+ * stehen, von der aus begonnen wird (Raum, „Alle Übungen“), und nie doppelt.
+ */
+@Composable
+fun RaumQuestions(state: RaumUiState, actions: RaumActions) {
     state.safety?.let { SafetyQuestion(it, onConfirm = actions.onConfirmSafety, onDismiss = actions.onDismissSafety) }
     state.conflict?.let { ConflictQuestion(it, actions) }
 }

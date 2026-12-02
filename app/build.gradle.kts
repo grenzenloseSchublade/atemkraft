@@ -288,6 +288,7 @@ dependencies {
     implementation(project(":feature:raum"))
     implementation(project(":feature:ablauf"))
     implementation(project(":feature:einstellungen"))
+    implementation(project(":feature:uebungen"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

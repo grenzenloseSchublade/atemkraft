@@ -40,6 +40,7 @@ import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.PlayerSoundPreview
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.settings.SettingsViewModel
+import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
@@ -254,6 +255,21 @@ class AppContainer(context: Context) {
                     override fun reclaim() = runtime.reclaimSound()
                     override fun say(text: String): Boolean = runtime.say(text)
                 },
+            )
+        }
+    }
+
+    /**
+     * „Alle Übungen“ der Vorschau v3 (RN-13): Markierungen, Anpassungen und eigene Muster aus den Repositories;
+     * Filter und Ordnung im Zustand der Seite (`SavedStateHandle` samt Argumenten der Route), nichts gespeichert.
+     */
+    fun uebungenViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            UebungenViewModel(
+                settings = settingsRepository,
+                patterns = savedPatternsRepository,
+                exercises = exerciseRepository,
+                saved = createSavedStateHandle(),
             )
         }
     }

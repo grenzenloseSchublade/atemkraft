@@ -126,7 +126,8 @@ fun ExerciseRow(
                     }
                 }
                 if (intense) CautionMark(stringResource(R.string.v3_caution_healthy))
-                if (sentence != null) Text(sentence, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
+                // Sätze eigener Muster nennen den Takt mit Punkten („Einatmen 4 s · Ausatmen 8 s. …“): Sie brechen nur dort um.
+                if (sentence != null) DotText(sentence, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
             }
         }
     }

@@ -19,9 +19,9 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
- * Ehrlicher Platzhalter einer Seite, die erst in einer späteren Scheibe kommt (Meins, Wissen, Alle
- * Übungen, Einstellungen, Über, Tafel): Kopf mit Zurück und ein Satz, was hier
- * kommt. Zurück führt dorthin, woher man kam (aus „Mehr“ zu offenem Mehr, NF6).
+ * Ehrlicher Platzhalter einer Seite, die erst in einer späteren Scheibe kommt (Meins, Wissen, Über,
+ * Tafel, Muster des Tages): Kopf mit Zurück und ein Satz, was hier kommt. [exerciseName] ist bei der Tafel
+ * der Name der Übung, auch eines eigenen Musters. Zurück führt dorthin, woher man kam (aus „Mehr“ zu offenem Mehr, NF6).
  */
 @Composable
 fun PlaceholderScreen(
@@ -38,9 +38,11 @@ fun PlaceholderScreen(
         PlaceholderTarget.SETTINGS -> stringResource(R.string.raum_more_settings)
         PlaceholderTarget.ABOUT -> stringResource(R.string.raum_more_about)
         PlaceholderTarget.PLATE -> exerciseName ?: stringResource(R.string.raum_plate_title)
+        PlaceholderTarget.DAILY -> stringResource(R.string.raum_daily_title)
     }
     val text = when (target) {
         PlaceholderTarget.PLATE -> stringResource(R.string.raum_placeholder_plate, exerciseName ?: stringResource(R.string.raum_plate_title))
+        PlaceholderTarget.DAILY -> stringResource(R.string.raum_placeholder_daily)
         else -> stringResource(R.string.raum_placeholder_text)
     }
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {

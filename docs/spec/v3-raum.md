@@ -6,13 +6,14 @@ Stand 2026-12-01, Neubau v3.0 Scheibe 1, Paket P3. Nur im Debug-Build hinter `Bu
 
 | Teil | Ort | Aufgabe |
 |---|---|---|
-| Schale | `app/…/AtemraumApp.kt` | ein NavHost ohne Tabs (Start `RaumRoute`, `PlatzhalterRoute`), Schicht „Mehr“, Vollbild des Ablaufs als Overlay (die App darunter inert), Mini-Leiste, einmalige Frage nach der Benachrichtigung, Bildschirm wach beim Atmen |
-| Raum | `:feature:raum` (`app.atemkraft.ui.raum`) | `RaumScreen`, `RaumViewModel`, „Wie ist dir gerade?“ (RN-2), „Tut mir gut“ (RN-44 schlicht), `MehrSheet`, `PlaceholderScreen`, Sicherheitsfrage |
+| Schale | `app/…/AtemraumApp.kt` | ein NavHost ohne Tabs (Start `RaumRoute`, `PlatzhalterRoute`, `UebungenRoute`), Schicht „Mehr“, Sicherheitsfrage und Nachfrage über jeder Seite (`RaumQuestions`), Vollbild des Ablaufs als Overlay (die App darunter inert), Mini-Leiste, einmalige Frage nach der Benachrichtigung, Bildschirm wach beim Atmen |
+| Raum | `:feature:raum` (`app.atemkraft.ui.raum`) | `RaumScreen`, `RaumViewModel` (auch `startExercise` für ▶ auf anderen Seiten), „Wie ist dir gerade?“ (RN-2), „Tut mir gut“ (RN-44 schlicht), `MehrSheet`, `PlaceholderScreen`, `RaumQuestions` |
+| Alle Übungen | `:feature:uebungen` (`app.atemkraft.ui.uebungen`) | Scheibe 3, [v3-uebungen.md](v3-uebungen.md) |
 | Ablauf | `:feature:ablauf` (`app.atemkraft.ui.ablauf`) | `AblaufOverlay` (Zonen A–E), `MiniFlowBar`, `AblaufViewModel` mit gedrosselter Live-Region |
 | Inhalte | `:core:content` `RaumContent`, `:core:domain` `Daypart`, `MoodBefore` | Vorschlag je Tageszeit mit Grund, vier Wörter → Übungen und Satz (aus `Situations`) |
 | Notizen zum Lauf | `:core:playback` `RunNotes` | das Wort „Wie ist dir gerade?“ zum laufenden Plan, nur im Speicher (E-9) |
 
-Raum und Ablauf kennen einander nicht (CODE-01); die Schale verbindet sie. Ein Tipp im Raum baut den Plan mit `SessionPlanFactory` aus dem gesammelten Stand (Anpassung, Ton-Modus, Stille-Wahl) und startet ihn; ein neuer Countdown öffnet das Vollbild.
+Raum, Ablauf und „Alle Übungen“ kennen einander nicht (CODE-01); die Schale verbindet sie. Beginnen gehört immer dem Raum, auch ▶ auf einer Seite (Scheibe 3): `RaumViewModel.startExercise(id)` baut die Übung mit ihrer Anpassung, die Fragen stehen in der Schale über dem NavHost. „Zurück in den Raum“ am Ende führt in den Raum (`popBackStack(RaumRoute)`), auch wenn auf einer Seite begonnen wurde, und öffnet Mehr nicht wieder. Ein Tipp im Raum baut den Plan mit `SessionPlanFactory` aus dem gesammelten Stand (Anpassung, Ton-Modus, Stille-Wahl) und startet ihn; ein neuer Countdown öffnet das Vollbild.
 
 ## Raum (RN-1)
 
@@ -50,4 +51,4 @@ Tippen in Zone B = Pause, lang drücken = „Wo bin ich?“ (Zeile für 4 s); je
 
 ## Offen (spätere Scheiben)
 
-Paket P4 (2026-12-02) hat den Ablauf vervollständigt: alle Zustände, Gesten und Knöpfe, Ton fehlt, Ruhe, dunkel, Nachklang, Nachfrage bei laufender Übung und die vorläufigen Einstellungen stehen in [v3-ablauf.md](v3-ablauf.md). Scheibe 2 (Paket P2) hat „Stille einrichten“ und „Klang & Stimme“ gebaut ([v3-stille.md](v3-stille.md)). Spätere Scheiben: Tafel (RN-3/15), „Anpassen“ (RN-16), Meins, Wissen, Alle Übungen, Einstellungen, Sicherheitsdialog RN-17, Körperzone am Ende (E-9).
+Scheibe 3 (Paket P2) hat „Alle Übungen“ gebaut ([v3-uebungen.md](v3-uebungen.md)): Mehr › Alle Übungen und der Fuß von RN-2 öffnen die Seite statt des Platzhalters. Paket P4 (2026-12-02) hat den Ablauf vervollständigt: alle Zustände, Gesten und Knöpfe, Ton fehlt, Ruhe, dunkel, Nachklang, Nachfrage bei laufender Übung und die vorläufigen Einstellungen stehen in [v3-ablauf.md](v3-ablauf.md). Scheibe 2 (Paket P2) hat „Stille einrichten“ und „Klang & Stimme“ gebaut ([v3-stille.md](v3-stille.md)). Spätere Scheiben: Tafel (RN-3/15), „Anpassen“ (RN-16), Meins, Wissen, Suche und Anlässe (Scheibe 3, P3), Muster des Tages, Einstellungen, Sicherheitsdialog RN-17, Körperzone am Ende (E-9).

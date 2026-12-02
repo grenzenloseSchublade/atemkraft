@@ -38,6 +38,7 @@ import app.atemkraft.ui.raum.MehrSheet
 import app.atemkraft.ui.raum.PlaceholderScreen
 import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.raum.RaumActions
+import app.atemkraft.ui.raum.RaumQuestions
 import app.atemkraft.ui.raum.RaumScreen
 import app.atemkraft.ui.raum.RaumUiState
 import app.atemkraft.ui.raum.SafetyAsk
@@ -323,6 +324,8 @@ internal fun V3RaumScene(state: RaumUiState, minimized: Boolean = false) {
             liveForm = if (minimized) ({ V3Raum.inhale }) else null,
             miniBar = { if (minimized) MiniFlowBar(V3Raum.breathing, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
         )
+        // Die Fragen zeichnet in der App die Schale über allen Seiten (AtemraumApp); hier die Szene selbst.
+        RaumQuestions(state, V3Raum.actions)
     }
 }
 

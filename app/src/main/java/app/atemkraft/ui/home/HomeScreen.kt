@@ -192,12 +192,7 @@ fun HomeScreen(
     // „Aus dem Yoga“: die Übungen in der Reihenfolge der Seite Pranayama statt nach Familien.
     val yogaOrder = ExerciseFilter.YOGA in filters
     val yogaList = remember(filtered, yogaOrder, catalog.yogaExerciseIds) {
-        if (!yogaOrder) {
-            emptyList()
-        } else {
-            val shown = filtered.flatMap { it.second }.associateBy { it.id }
-            catalog.yogaExerciseIds.mapNotNull { shown[it] }
-        }
+        if (!yogaOrder) emptyList() else ExerciseFilters.yogaOrdered(filtered.flatMap { it.second }, catalog.yogaExerciseIds)
     }
     // Ohne Filter steht das erste Gruppenlabel im Eintrag des Kopfs (siehe unten).
     val firstFamily = filtered.firstOrNull()?.first?.takeIf { filters.isEmpty() && !yogaOrder }

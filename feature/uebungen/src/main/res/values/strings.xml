@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte von „Alle Übungen“ (Tafeln RN-13, RN-14 #bis3/#filter/#az/#reg-form, RN-42 #filter-leer).
+     Geschützte Leerzeichen zwischen Zahl und Einheit und vor „·“ (TEXT-10). -->
+<resources>
+    <string name="uebungen_title">Alle Übungen</string>
+    <string name="uebungen_back_more">Zurück zu Mehr</string>
+    <string name="uebungen_back_room">Zurück in den Raum</string>
+
+    <!-- Filter (MUSTER-12): UND-verknüpft, mit Trefferzahl. -->
+    <string name="uebungen_filter">Filter</string>
+    <string name="uebungen_filter_short">Bis 3 min</string>
+    <string name="uebungen_filter_no_hold">Ohne Halten</string>
+    <string name="uebungen_filter_yoga">Aus dem Yoga</string>
+    <plurals name="uebungen_count">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
+    <string name="uebungen_count_none">Keine Übung</string>
+    <string name="uebungen_empty">Keine Übung passt zu allen Filtern.</string>
+    <string name="uebungen_reset">Filter zurücksetzen</string>
+    <string name="uebungen_yoga_link">Mehr in der Yoga-Lehre ›</string>
+    <string name="uebungen_yoga_order">In der Reihenfolge der Yoga-Lehre, vom Einstieg zum Fortgeschrittenen.</string>
+
+    <!-- Ordnen nach: Familie, Atemform, A–Z (Körper kommt mit der Scheibe Wissen). -->
+    <string name="uebungen_order">Ordnen nach</string>
+    <string name="uebungen_order_family">Familie</string>
+    <string name="uebungen_order_shape">Atemform</string>
+    <string name="uebungen_order_az">A–Z</string>
+    <string name="uebungen_shape_intro">Wie der Atem läuft: gleichmäßig, mit langem Ausatem, mit Halten, in Stufen oder kräftig.</string>
+    <string name="uebungen_shape_even">Gleichmäßig, ohne Halten</string>
+    <string name="uebungen_shape_long_exhale">Langer Ausatem</string>
+    <string name="uebungen_shape_hold">Mit Halten</string>
+    <string name="uebungen_shape_steps">In Stufen</string>
+    <string name="uebungen_shape_strong">Kräftig</string>
+    <string name="uebungen_digits_spoken">Ziffern</string>
+
+    <!-- Muster des Tages (bis Scheibe 5 ein ehrlicher Platzhalter). -->
+    <string name="uebungen_daily">Muster des Tages</string>
+    <string name="uebungen_daily_calm">Heute ruhig · oder selbst gestalten</string>
+    <string name="uebungen_daily_activating">Heute sanft aktivierend · oder selbst gestalten</string>
+
+    <!-- Gewohnheiten (SA-24) und eigene Muster (AB-05). -->
+    <string name="uebungen_habits">Gewohnheiten</string>
+    <plurals name="uebungen_habits_count">
+        <item quantity="one">%1$d zum Lesen</item>
+        <item quantity="other">%1$d zum Lesen</item>
+    </plurals>
+    <string name="uebungen_habits_sentence">Gewohnheiten übst du im Alltag, ohne Takt in der App. Ihre Tafel erklärt, wie.</string>
+    <string name="uebungen_own">Eigene Muster</string>
+    <plurals name="uebungen_own_count">
+        <item quantity="one">%1$d Muster</item>
+        <item quantity="other">%1$d Muster</item>
+    </plurals>
+    <string name="uebungen_own_more">Neue Muster entstehen in Meins ›</string>
+    <string name="uebungen_legend">hinter dem Namen: Tut mir gut – deine Markierung, keine Bewertung</string>
+</resources>

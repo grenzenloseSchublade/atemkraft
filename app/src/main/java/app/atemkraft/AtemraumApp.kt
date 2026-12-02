@@ -34,11 +34,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -54,6 +56,7 @@ import app.atemkraft.ui.ablauf.StilleActions
 import app.atemkraft.ui.ablauf.StilleScreen
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.ablauf.flowStatusLine
+import app.atemkraft.ui.atemlehre.YogaLehreScreen
 import app.atemkraft.ui.components.inertWhen
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
@@ -62,6 +65,7 @@ import app.atemkraft.ui.raum.MehrSheet
 import app.atemkraft.ui.raum.PlaceholderScreen
 import app.atemkraft.ui.raum.PlaceholderTarget
 import app.atemkraft.ui.raum.RaumActions
+import app.atemkraft.ui.raum.RaumQuestions
 import app.atemkraft.ui.raum.RaumScreen
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.settings.SettingsViewModel
@@ -70,6 +74,9 @@ import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.AtemraumTheme
+import app.atemkraft.ui.uebungen.UebungenActions
+import app.atemkraft.ui.uebungen.UebungenScreen
+import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.serialization.Serializable
 
 /** Start und Ziel jedes Wegs (N1): der Raum. */
@@ -79,10 +86,23 @@ object RaumRoute
 /**
  * Ehrlicher Platzhalter einer Seite, die eine spätere Scheibe baut: [target] ist der Name eines
  * [PlaceholderTarget] (als Text, damit kein Enum-Serializer in die Routen muss). [fromMore]: aus der
- * Schicht „Mehr“ geöffnet – Zurück führt dann zu offenem Mehr (NF6). [exerciseId] bei der Tafel.
+ * Schicht „Mehr“ geöffnet – Zurück führt dann zu offenem Mehr (NF6). [exerciseId] bei der Tafel, [title]
+ * ihr Name (auch eines eigenen Musters, das die eingebauten Übungen nicht kennen).
  */
 @Serializable
-data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, val fromMore: Boolean = false)
+data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, val fromMore: Boolean = false, val title: String? = null)
+
+/**
+ * „Alle Übungen“ (RN-13, Ebene 1): aus „Mehr“ ([fromMore], Zurück öffnet Mehr wieder, NF6) und aus dem Fuß von
+ * RN-2. [anlass] (P3) und [order] (Name einer `UebungenOrder`) wirken beim Öffnen; unbekannte Werte gelten als
+ * Grundzustand (CODE-05).
+ */
+@Serializable
+data class UebungenRoute(val fromMore: Boolean = false, val anlass: String? = null, val order: String? = null)
+
+/** Yoga-Lehre (Übergang bis zur Scheibe Wissen): die Seite von 2.11 im alten Look, aus „Mehr in der Yoga-Lehre ›“. */
+@Serializable
+object LehreUebergangRoute
 
 /**
  * „Stille einrichten“ (RN-23): aus „Lieber nur Stille“ im Raum, dem Fuß von RN-2, „Stille einrichten“
@@ -111,8 +131,12 @@ data class EinstellungenRoute(val fromMore: Boolean = true)
  * erst, wenn der Kern gefragt ist (eine neu erzeugte Activity kennt den Zustand des Ablaufs noch nicht).
  * Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum, „Stille“ öffnet Stille
  * einrichten (RN-23); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der ersten Sitzung
- * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory] baut das ViewModel von
- * „Stille einrichten“ je Besuch der Seite (Tests geben ihr eigenes).
+ * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory] und [uebungenFactory] bauen die
+ * ViewModels von „Stille einrichten“ und „Alle Übungen“ je Besuch der Seite (Tests geben ihre eigenen).
+ *
+ * Beginnen gehört dem Raum, auch von einer Seite aus (▶ in „Alle Übungen“): Sicherheitsfrage und Nachfrage
+ * stehen deshalb hier über dem NavHost ([RaumQuestions]). „Zurück in den Raum“ am Ende führt wirklich in den
+ * Raum, auch wenn auf einer Seite begonnen wurde (navigation §4).
  */
 @Composable
 internal fun AtemraumApp(
@@ -123,6 +147,7 @@ internal fun AtemraumApp(
     ablaufViewModel: AblaufViewModel = viewModel(factory = v3Container().ablaufViewModelFactory()),
     navController: NavHostController = rememberNavController(),
     stilleFactory: ViewModelProvider.Factory = v3Container().stilleViewModelFactory(),
+    uebungenFactory: ViewModelProvider.Factory = v3Container().uebungenViewModelFactory(),
 ) {
     val raum by raumViewModel.state.collectAsStateWithLifecycle()
     val flow by ablaufViewModel.state.collectAsStateWithLifecycle()
@@ -170,13 +195,21 @@ internal fun AtemraumApp(
             navController.navigate(StilleRoute()) { launchSingleTop = true }
         }
     }
-    val ablaufActions = remember(ablaufViewModel, openStille) {
+    val ablaufActions = remember(ablaufViewModel, openStille, navController) {
         AblaufActions(
             onMinimize = { expanded = false },
             onTogglePause = ablaufViewModel::togglePause,
             onSkipCountdown = ablaufViewModel::skipCountdown,
             onContinue = ablaufViewModel::continueOpen,
-            onStop = ablaufViewModel::stop,
+            // Am Ende ist es „Zurück in den Raum“: auch wenn auf einer Seite begonnen wurde, ohne Mehr wieder zu öffnen.
+            onStop = {
+                val ended = ablaufViewModel.state.value.stage == Stage.ENDED
+                ablaufViewModel.stop()
+                if (ended) {
+                    moreOnReturn = false
+                    navController.popBackStack(RaumRoute, inclusive = false)
+                }
+            },
             onAgain = ablaufViewModel::again,
             onMute = ablaufViewModel::toggleMute,
             onSilenceAfter = ablaufViewModel::setSilenceAfter,
@@ -197,10 +230,10 @@ internal fun AtemraumApp(
     val openPage: (PlaceholderTarget, String?, Boolean) -> Unit = remember(navController) {
         { target, exerciseId, fromMore ->
             moreOnReturn = fromMore
-            if (target == PlaceholderTarget.SETTINGS) {
-                navController.navigate(EinstellungenRoute(fromMore))
-            } else {
-                navController.navigate(PlatzhalterRoute(target.name, exerciseId, fromMore))
+            when (target) {
+                PlaceholderTarget.SETTINGS -> navController.navigate(EinstellungenRoute(fromMore))
+                PlaceholderTarget.ALL_EXERCISES -> navController.navigate(UebungenRoute(fromMore))
+                else -> navController.navigate(PlatzhalterRoute(target.name, exerciseId, fromMore))
             }
         }
     }
@@ -311,6 +344,31 @@ internal fun AtemraumApp(
                 composable<StimmenRoute> {
                     StimmenUebergang(onBack = dropUnlessResumed { navController.popBackStack() })
                 }
+                composable<UebungenRoute> { entry ->
+                    val route = entry.toRoute<UebungenRoute>()
+                    val uebungen: UebungenViewModel = viewModel(factory = uebungenFactory)
+                    val uebungenState by uebungen.state.collectAsStateWithLifecycle()
+                    UebungenScreen(
+                        state = uebungenState,
+                        actions = remember(uebungen, entry) { uebungenActions(uebungen, raumViewModel, navController, entry) },
+                        fromMore = route.fromMore,
+                        miniBar = miniBar,
+                    )
+                }
+                composable<LehreUebergangRoute> { entry ->
+                    LehreUebergang(
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                        // Eine Übung aus der Lehre ersetzt die Lehre im Stapel: Tiefe ≤ 2, Zurück führt zu „Alle Übungen“.
+                        onOpenExercise = { id ->
+                            if (entry.resumed()) {
+                                val name = BuiltInExercises.all.firstOrNull { it.id == id }?.name
+                                navController.navigate(PlatzhalterRoute(PlaceholderTarget.PLATE.name, id, title = name)) {
+                                    popUpTo<LehreUebergangRoute> { inclusive = true }
+                                }
+                            }
+                        },
+                    )
+                }
                 composable<PlatzhalterRoute> { entry ->
                     val route = entry.toRoute<PlatzhalterRoute>()
                     // Unbekanntes Ziel (CODE-05): zurück, statt etwas Falsches zu zeigen.
@@ -321,13 +379,15 @@ internal fun AtemraumApp(
                     }
                     PlaceholderScreen(
                         target = target,
-                        exerciseName = route.exerciseId?.let { id -> BuiltInExercises.all.firstOrNull { it.id == id }?.name },
+                        exerciseName = route.title ?: route.exerciseId?.let { id -> BuiltInExercises.all.firstOrNull { it.id == id }?.name },
                         fromMore = route.fromMore,
                         onBack = { navController.popBackStack() },
                         miniBar = miniBar,
                     )
                 }
             }
+            // Beginnen fragt hier, über jeder Seite: Sicherheitsfrage und Nachfrage (RN-17 #dialog, RN-22 #konflikt).
+            RaumQuestions(raum, raumActions)
             if (moreOpen && !overlayOpen) {
                 MehrSheet(
                     onDismiss = { moreOpen = false },
@@ -384,6 +444,50 @@ private fun StimmenUebergang(onBack: () -> Unit, settings: SettingsViewModel = v
     AtemkraftTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             VoicesScreen(state = state, actions = settings.actions, onBack = onBack)
+        }
+    }
+}
+
+/**
+ * Was „Alle Übungen“ auslöst: Filter und Ordnung im eigenen ViewModel, Beginnen im Raum ([raum], dort die
+ * Fragen), Wege über den [nav] – nur aus dem aktiven Ziel ([entry], wie `dropUnlessResumed`), damit ein zweiter
+ * Tipp in der Animation nichts doppelt öffnet. Die Tafel (Zeile) bleibt bis Scheibe 4 ein ehrlicher Platzhalter,
+ * ebenso „Muster des Tages“ (Scheibe 5) und Meins.
+ */
+private fun uebungenActions(
+    vm: UebungenViewModel,
+    raum: RaumViewModel,
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+): UebungenActions {
+    fun go(route: Any) {
+        if (entry.resumed()) nav.navigate(route)
+    }
+    return UebungenActions(
+        onBack = { if (entry.resumed()) nav.popBackStack() },
+        onFilter = vm::setFilter,
+        onResetFilters = vm::resetFilters,
+        onOrder = vm::setOrder,
+        onOpen = { id, name -> go(PlatzhalterRoute(PlaceholderTarget.PLATE.name, id, title = name)) },
+        onStart = raum::startExercise,
+        onDaily = { go(PlatzhalterRoute(PlaceholderTarget.DAILY.name)) },
+        onYoga = { go(LehreUebergangRoute) },
+        onMine = { go(PlatzhalterRoute(PlaceholderTarget.MINE.name)) },
+    )
+}
+
+/** Ist [this] das aktive Ziel? Wege nur von dort (ein Tipp in der Animation öffnet nichts doppelt). */
+private fun NavBackStackEntry.resumed(): Boolean = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
+/**
+ * Yoga-Lehre als Übergang bis zur Scheibe Wissen (RN-38 kommt dort): die Seite von 2.11 in ihrem alten Look, damit
+ * „Mehr in der Yoga-Lehre ›“ und das Wort „Yoga“ nicht ins Leere führen (wie die Stimmen in Scheibe 2).
+ */
+@Composable
+private fun LehreUebergang(onBack: () -> Unit, onOpenExercise: (String) -> Unit) {
+    AtemkraftTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            YogaLehreScreen(onBack = onBack, onOpenExercise = onOpenExercise)
         }
     }
 }

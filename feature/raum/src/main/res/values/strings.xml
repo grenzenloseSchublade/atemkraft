@@ -77,6 +77,8 @@
     <string name="raum_back_more">Zurück zu Mehr</string>
     <string name="raum_back_room">Zurück in den Raum</string>
     <string name="raum_plate_title">Tafel</string>
+    <string name="raum_daily_title">Muster des Tages</string>
+    <string name="raum_placeholder_daily">Das Muster des Tages kommt mit einer späteren Vorschau. Bis dahin findest du es im Tab „Atmen“ der Atemkraft-App, die du kennst.</string>
     <string name="raum_stillness_title">Stille einrichten</string>
     <!-- Sicherheitsfrage vor intensiven Übungen (wie 2.11, MUSTER-06; RN-17 folgt in Scheibe 3). -->
     <string name="raum_safety_title">Intensive Übung</string>

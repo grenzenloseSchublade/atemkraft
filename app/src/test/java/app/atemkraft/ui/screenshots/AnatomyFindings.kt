@@ -85,8 +85,15 @@ internal object AnatomyFindings {
             val contentEdge = rowRect.right
             // Der Baustein reicht senkrecht bis zum nächsten markierten Baustein darunter (Titel- oder
             // Steuerzeile; ohne eigene Semantik für Karte oder Abschnitt ist das sein Fenster); Glyphen
-            // dürfen oben ins Polster ragen.
-            val nextTop = (rows + controlRows).map { it.positionInRoot.y }.filter { it > rowRect.top + density }.minOrNull() ?: Float.POSITIVE_INFINITY
+            // dürfen oben ins Polster ragen. Spätestens endet er am unteren Rand seiner Scroll-Fläche: Was
+            // darunter fest steht (Mini-Leiste unter einer Liste), gehört nicht zu ihm.
+            val viewportBottom = generateSequence(row.parent) { it.parent }
+                .firstOrNull { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                ?.boundsInRoot?.bottom ?: Float.POSITIVE_INFINITY
+            val nextTop = minOf(
+                (rows + controlRows).map { it.positionInRoot.y }.filter { it > rowRect.top + density }.minOrNull() ?: Float.POSITIVE_INFINITY,
+                viewportBottom,
+            )
             val window = Rect(rowRect.left, rowRect.top - Dimens.MinTouchTarget.value * density, rowRect.right, nextTop)
             val end = below.firstOrNull { it.tag() in ACTION_TAGS } ?: below.firstOrNull { it.tag() in INDICATOR_TAGS }
             if (end != null) {
