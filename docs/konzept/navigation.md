@@ -77,13 +77,13 @@ wird nicht mehr gerufen. Zurück wird darum nur über `OnBackPressedDispatcher` 
 | Raum, nichts offen | Startbildschirm des Systems; eine laufende Sitzung läuft weiter (Benachrichtigung) | System „zurück zum Startbildschirm“ | nein |
 | Raum mit entfaltetem RN-2 | Raum, Wörter gefaltet | Vorschläge gleiten mit dem Finger zurück | ja, `PredictiveBackHandler`, nur solange entfaltet |
 | Mehr, Blätter | Ort darunter | M3-Blatt folgt dem Finger und schrumpft | nein (M3 `ModalBottomSheet`) |
-| Seite Ebene 1 | Raum mit offenem Mehr, wenn sie aus Mehr kam, sonst Raum | Seite gleitet zur Seite, Raum erscheint; die Tafel aus „Unter der Form“ (Lasche, Blätter des Raums) kam von unten und geht nach unten weg, der Raum bleibt stehen (§2, Entscheidung 2026-12-02); bei „Bewegung reduzieren“ blenden die Seiten nur über | nein (NavHost) |
+| Seite Ebene 1 | Raum mit offenem Mehr, wenn sie aus Mehr kam, sonst Raum | Seite gleitet zur Seite, Raum erscheint; die Tafel aus „Unter der Form“ (Lasche, Blätter des Raums) und Stille einrichten aus „Lieber nur Stille“ kamen von unten und gehen nach unten weg, der Raum bleibt stehen (§2, G9, Entscheidung 2026-12-02); bei „Bewegung reduzieren“ blenden die Seiten nur über | nein (NavHost) |
 | Seite Ebene 2 | Seite Ebene 1, woher sie kam | wie oben | nein |
 | Dialog | Abbrechen | keine (Dialog) | nein |
 | Editor, unverändert oder Bearbeiten (Auto-Speichern) | Muster-Tafel bzw. Meins | wie Seite | nein |
 | Editor, neues Muster mit Änderungen | Dialog „Muster speichern?“ | keine; bewusst, sonst ginge der Entwurf verloren | ja, `BackHandler` nur dann (I-315) |
 | Countdown RN-18 | bricht ab, kein Eintrag; zurück, woher Beginnen kam | Vollbild schrumpft | ja, Abbruch ist eine Absicht des Kerns |
-| Atmen, Pause, Halten offen, Stille RN-4, -45c, -19, -20, -45a, -25 | **minimiert**: Ort darunter mit Mini-Leiste; die Sitzung läuft | Vollbild schrumpft zur Mini-Leiste | ja; Beenden nur über die Kachel „Beenden“ (immer sichtbar) |
+| Atmen, Pause, Halten offen, Stille RN-4, -45c, -19, -20, -45a, -25 | **minimiert**: Ort darunter mit Mini-Leiste; die Sitzung läuft | Vollbild schrumpft zur Mini-Leiste (Maßstab 1 → 0,9 zum unteren Rand, ein Drittel hinab, blendet aus; aus der Leiste wächst es ebenso heraus, G9; der Countdown nach „Beginnen“ blendet nur ein; bei „Bewegung reduzieren“ nur Überblenden) | ja; Beenden nur über die Kachel „Beenden“ (immer sichtbar) |
 | Nachspüren, Ende RN-5, RN-5b, RN-45b, RN-21 | Raum („Zurück in den Raum“); Eintrag ist geschrieben, Befinden bleibt leer | Vollbild schrumpft | nein |
 
 Ausnahme M3 für Vollbilder: Predictive Back soll eine Vorschau des Ziels zeigen; bei der Sitzung ist das Ziel der Ort
