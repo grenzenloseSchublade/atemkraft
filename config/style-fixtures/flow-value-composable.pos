@@ -1,0 +1,6 @@
+    val form = ablaufViewModel.form
+    MiniFlowBar(
+        state = flow,
+        form = { form.value },
+    )
+    RaumScreen(liveForm = { raumViewModel.anchor.value })

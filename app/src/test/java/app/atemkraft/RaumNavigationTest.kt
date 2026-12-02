@@ -3,6 +3,7 @@ package app.atemkraft
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
@@ -93,6 +96,7 @@ import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.components.v3.LocalFormProbe
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.einstellungen.BackupFiles
@@ -133,6 +137,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.IOException
 import java.time.Duration
@@ -1735,6 +1740,54 @@ class RaumNavigationTest {
     }
 
     /**
+     * Bewegungstest (G1, Test am S24): Die Atemfigur im Vollbild ändert ihren gezeichneten Füllstand zwischen zwei Bildern
+     * 100 ms auseinander – auch mit Sekunden, „Als Nächstes“ und Fortschritt aus, wenn sich sonst nichts im Bild ändert.
+     * Vorher las die Schale den Füllstand als `{ form.value }` (kein Compose-Zustand): Die Figur stand eine Phase lang
+     * und sprang beim Wechsel. Gelesen wird, was die Figur zeichnet (`LocalFormProbe`); die Uhr des Bildschirms läuft von
+     * Hand (`autoAdvance = false`), die des Kerns ebenso. Geprüft im Einatmen (steigt) und nach dem Wechsel im Ausatmen
+     * (fällt), weich: am Anfang der Phase langsamer als in der Mitte.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `Atemfigur bewegt sich zwischen zwei Bildern, auch ohne Sekunden und Ring`() {
+        runBlocking {
+            settings.setShowSeconds(false)
+            settings.setShowNextPhase(false)
+            settings.setShowProgress(false)
+        }
+        val drawn = mutableListOf<Float>()
+        rule.setContent { CompositionLocalProvider(LocalFormProbe provides { drawn += it }) { App() } }
+        idle()
+        node(hasContentDescription("Resonanz-Atmung beginnen", substring = true) and hasClickAction()).performClick()
+        idle()
+        rule.mainClock.autoAdvance = false
+        // Resonanz: 4 s ein (0 → 1), 6 s aus. Eine Sekunde ins Einatmen.
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(1_000L)
+        // Robolectric zeichnet nur auf Verlangen: Das Bild aufnehmen lässt die Figur zeichnen, was sie in diesem Bild hat.
+        fun frame(): Float {
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+            rule.onRoot().captureToImage()
+            return drawn.last()
+        }
+        frame()
+        val inhaleA = frame()
+        rule.mainClock.advanceTimeBy(FRAME_GAP_MS)
+        val inhaleB = frame()
+        assertTrue("Einatmen steigt zwischen zwei Bildern: $inhaleA → $inhaleB", inhaleB > inhaleA)
+        assertTrue("nach etwa 1 s von 4 s weich unter einem Viertel: $inhaleA", inhaleA in 0.05f..0.25f)
+        // Wechsel ins Ausatmen: Der neue Anker kommt an, die Figur fällt – ohne dass die Sekunden das Bild neu zusammensetzen.
+        advance(4_000L)
+        frame()
+        val exhaleA = frame()
+        rule.mainClock.advanceTimeBy(FRAME_GAP_MS)
+        val exhaleB = frame()
+        assertTrue("Ausatmen fällt zwischen zwei Bildern: $exhaleA → $exhaleB", exhaleB < exhaleA)
+        rule.mainClock.autoAdvance = true
+    }
+
+    /**
      * Einstellungen (Scheibe 7 P1, RN-11, RN-57): Ein Schalter wirkt im Ablauf („Was als Nächstes kommt“, Schlüssel von 2.11;
      * seit der Entscheidung 2026-12-02 ab Werk aus, der Schalter schaltet es ein).
      * Aus Mehr geöffnet, nennt Zurück Mehr und öffnet es wieder (NF6). „Logbuch leeren …“ fragt erst nach: „Vorher in eine
@@ -2194,6 +2247,9 @@ class RaumNavigationTest {
 
         /** Länger als eine Minute geatmet: Das Ende kommt ins Logbuch. */
         const val RUN_MS = 70_000L
+
+        /** Abstand zweier Bilder im Bewegungstest. */
+        const val FRAME_GAP_MS = 100L
 
         /** Länger als die Ruhe des Auto-Speicherns (800 ms). */
         const val AUTO_SAVE_WAIT_MS = 1_000L

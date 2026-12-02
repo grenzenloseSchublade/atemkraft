@@ -1,0 +1,10 @@
+    val anchor by ablaufViewModel.anchor.collectAsStateWithLifecycle()
+    MiniFlowBar(state = flow, anchor = { anchor })
+    val pose = rememberAnchoredLevel(anchor)
+    BreathFormFrame(style, still) { pose.value }
+    val ended = ablaufViewModel.state.value.stage == Stage.ENDED
+    onStop = {
+        val ended = ablaufViewModel.state.value.stage == Stage.ENDED
+        ablaufViewModel.stop()
+    }
+    val clock = ablaufViewModel.clock

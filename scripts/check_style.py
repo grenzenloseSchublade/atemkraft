@@ -855,6 +855,14 @@ CHECKS: list[Check] = [
     Check("layer-import-domain", "CODE-01", src("domain/*.kt"), [r"^import app\.atemkraft\.(?!domain\b)"]),
     # domain/ soll als KMP-commonMain übersetzbar bleiben (docs/IOS_PLAN.md §4): keine JVM-APIs; die
     # Unicode-Normalform der Suche kommt über UnicodeNormalizer von außen (seit dem Modul :core:domain).
+    # Flows in der Oberfläche (CODE-03): `.value` eines StateFlow ist kein Compose-Zustand. Ein Getter-Lambda, das ihn liest
+    # und an ein Composable geht, wird nie neu gelesen (Test am S24: die Atemfigur hakte, `{ form.value }`). Trifft
+    # `{ xViewModel.y.value }` und den Umweg über einen Namen (`val form = ablaufViewModel.form` … `{ form.value }`);
+    # Ereignis-Lambdas, die `.value` neben anderem lesen, und `{ state.value }` eines Compose-States bleiben erlaubt.
+    Check("flow-value-composable", "CODE-03", src("*.kt"),
+          [r"\{\s*\w*[vV]iew[mM]odel\.\w+\.value\s*\}",
+           r"(?s)\bval\s+(\w+)\s*=\s*\w*[vV]iew[mM]odel\.\w+[ \t]*\n(?=.*?\{\s*\1\.value\s*\})"],
+          multiline=True),
     Check("domain-platform", "CODE-01", src("domain/*.kt"),
           [r"^import java\.", r"\bjavaClass\b", r"\.format\(", r"\bLocale\b", r"\b(Math|System|Character)\."]),
     Check("layer-import-data", "CODE-01", src("data/*.kt"), [r"^import app\.atemkraft\.(ui|cue|playback)\b"]),
