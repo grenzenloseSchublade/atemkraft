@@ -94,8 +94,8 @@ data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, 
 
 /**
  * „Alle Übungen“ (RN-13, Ebene 1): aus „Mehr“ ([fromMore], Zurück öffnet Mehr wieder, NF6) und aus dem Fuß von
- * RN-2. [anlass] (P3) und [order] (Name einer `UebungenOrder`) wirken beim Öffnen; unbekannte Werte gelten als
- * Grundzustand (CODE-05).
+ * RN-2. [anlass] (Name einer `Situation`, für „Anlass: Wach“ aus RN-17 und Wege aus Wissen) und [order] (Name
+ * einer `UebungenOrder`) wirken beim Öffnen; unbekannte Werte gelten als Grundzustand (CODE-05).
  */
 @Serializable
 data class UebungenRoute(val fromMore: Boolean = false, val anlass: String? = null, val order: String? = null)
@@ -449,7 +449,7 @@ private fun StimmenUebergang(onBack: () -> Unit, settings: SettingsViewModel = v
 }
 
 /**
- * Was „Alle Übungen“ auslöst: Filter und Ordnung im eigenen ViewModel, Beginnen im Raum ([raum], dort die
+ * Was „Alle Übungen“ auslöst: Filter, Ordnung, Anlass und Suche im eigenen ViewModel, Beginnen im Raum ([raum], dort die
  * Fragen), Wege über den [nav] – nur aus dem aktiven Ziel ([entry], wie `dropUnlessResumed`), damit ein zweiter
  * Tipp in der Animation nichts doppelt öffnet. Die Tafel (Zeile) bleibt bis Scheibe 4 ein ehrlicher Platzhalter,
  * ebenso „Muster des Tages“ (Scheibe 5) und Meins.
@@ -473,6 +473,9 @@ private fun uebungenActions(
         onDaily = { go(PlatzhalterRoute(PlaceholderTarget.DAILY.name)) },
         onYoga = { go(LehreUebergangRoute) },
         onMine = { go(PlatzhalterRoute(PlaceholderTarget.MINE.name)) },
+        onAnlass = vm::setAnlass,
+        onQuery = vm::setQuery,
+        onShowFamilies = vm::showFamilies,
     )
 }
 

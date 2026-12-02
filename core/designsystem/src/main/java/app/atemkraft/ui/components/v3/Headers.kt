@@ -115,7 +115,8 @@ fun RaumHeader(onMore: () -> Unit, modifier: Modifier = Modifier) {
  * Rechts optional [status] (`bodyMedium`, [AtemColors.Text3]), etwa die Trefferzahl „17 Übungen“; passt
  * beides nicht in eine Zeile, rutscht der Status unter das Label. Eine Live-Region setzt der Aufrufer
  * über [statusModifier] (eine je Zustandswechsel, entprellt). Die Versalien sind nur Zeichnung:
- * TalkBack liest das Wort, wie [text] es schreibt.
+ * TalkBack liest das Wort, wie [text] es schreibt. [labelModifier] erreicht das Wort (etwa ein Fokus-Ziel
+ * für einen Sprung an den Seitenanfang, KL-13).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -123,6 +124,7 @@ fun SectionLabel(
     text: String,
     modifier: Modifier = Modifier,
     statusModifier: Modifier = Modifier,
+    labelModifier: Modifier = Modifier,
     status: String? = null,
 ) {
     FlowRow(
@@ -135,7 +137,7 @@ fun SectionLabel(
             text = text.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             color = AtemColors.Text3,
-            modifier = Modifier
+            modifier = labelModifier
                 .padding(end = AtemDimens.ListGap)
                 .semantics {
                     heading()
@@ -149,15 +151,19 @@ fun SectionLabel(
 /**
  * Kopf einer Gruppe von Zeilen (Tafel `.au-fam-kopf`, RN-13): Linie oben wie ein [Band], Titel
  * `titleLarge` in [AtemColors.Text] als Überschrift (Köpfe ohne Farbe, auch die Familien: E-2 offen),
- * rechts [count] (`bodyMedium`, [AtemColors.Text3]), etwa „9 Übungen“ oder „3 zum Lesen“. Passt beides
- * nicht in eine Zeile, rutscht die Zahl unter den Titel. Die Zeilen der Gruppe ([ExerciseRow]) folgen
- * ohne eigene Linie.
+ * rechts [count] (`bodyMedium`, [AtemColors.Text3]), etwa „9 Übungen“, „3 zum Lesen“ oder „Familie · 9
+ * Übungen“. Passt beides nicht in eine Zeile, rutscht die Zahl unter den Titel; eine Zahl mit Trennpunkt
+ * bricht nur an ihm um ([DotText]). Die Zeilen der Gruppe ([ExerciseRow]) folgen ohne eigene Linie.
+ * [titleModifier] erreicht den Titel (etwa ein Fokus-Ziel für einen Sprung, KL-13), [countModifier] die
+ * Zahl (eine Live-Region setzt der Aufrufer, wie bei [SectionLabel]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GroupHeader(
     title: String,
     modifier: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
+    countModifier: Modifier = Modifier,
     count: String? = null,
 ) {
     FlowRow(
@@ -173,10 +179,10 @@ fun GroupHeader(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             color = AtemColors.Text,
-            modifier = Modifier
+            modifier = titleModifier
                 .padding(end = AtemDimens.ListGap)
                 .semantics { heading() },
         )
-        if (count != null) Text(count, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
+        if (count != null) DotText(count, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = countModifier)
     }
 }

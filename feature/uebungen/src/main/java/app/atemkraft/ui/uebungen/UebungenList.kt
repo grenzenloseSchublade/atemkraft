@@ -1,19 +1,27 @@
 package app.atemkraft.ui.uebungen
 
 import androidx.compose.runtime.Immutable
+import app.atemkraft.data.Areas
 import app.atemkraft.data.IntervalOverrides
+import app.atemkraft.data.JvmUnicodeNormalizer
 import app.atemkraft.data.Situations
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.BreathShape
+import app.atemkraft.domain.BreathingArea
 import app.atemkraft.domain.BreathingFamily
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseFilter
 import app.atemkraft.domain.ExerciseFilters
+import app.atemkraft.domain.ExerciseIds
+import app.atemkraft.domain.Situation
+import app.atemkraft.domain.SituationRecommendation
+import app.atemkraft.domain.SituationSearch
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.breathShapeOf
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
+import app.atemkraft.domain.moreFamilyFor
 import app.atemkraft.playback.engine.SessionPlanFactory
 import java.text.Normalizer
 
@@ -83,9 +91,80 @@ data class UebungenView(
     val filtering: Boolean = false,
     val yogaOrder: Boolean = false,
     val empty: Boolean = false,
+    val chips: List<AnlassChip> = emptyList(),
+    val anlass: AnlassView? = null,
+    val search: SucheView? = null,
 ) {
     /** Steht irgendwo ◉? Dann erklärt die Legende am Fuß das Zeichen. */
     val anyMarked: Boolean get() = groups.any { g -> g.items.any { it.marked } }
+}
+
+/** Ein Anlass-Chip (RN-46): das Wort auf dem Chip ist auch die Überschrift ([SituationRecommendation.shortLabel]). */
+@Immutable
+data class AnlassChip(val situation: Situation, val label: String)
+
+/**
+ * Ein gewählter Anlass (RN-46), Reihenfolge der Tafel: Überschrift [label] mit Zahl, dann [leadWarning] vor
+ * allem anderen (Notruf-Satz bei „Kurzatmig“; er macht den Anlass nicht intensiv), der Begründungssatz
+ * [rationale], die sanften Übungen [gentle], getrennt die kräftigen [strong] mit ihrem Warnsatz
+ * [strongWarning] direkt darüber, die Gewohnheiten [habits], die der Satz nennt, und der Verweis auf die
+ * Familie [moreFamily] (nur, wenn sie mehr zeigt, [moreFamilyFor]).
+ */
+@Immutable
+data class AnlassView(
+    val situation: Situation,
+    val label: String,
+    val rationale: String,
+    val leadWarning: String?,
+    val gentle: List<UebungItem>,
+    val strong: List<UebungItem>,
+    val strongWarning: String?,
+    val habits: List<UebungItem>,
+    val moreFamily: BreathingFamily?,
+) {
+    val exerciseCount: Int get() = gentle.size + strong.size
+}
+
+/**
+ * Eine Familie, die die Suche direkt trifft („beruhigen“, RN-14 #s-fam): die ersten [SHOWN] Zeilen ([items]),
+ * die Namen der übrigen ([more], „Dazu: …“), alle zusammen [total] („Alle 9 zeigen“), bei „Aktivieren“ der
+ * Warnsatz ([warning]).
+ */
+@Immutable
+data class FamilyHit(
+    val family: BreathingFamily,
+    val items: List<UebungItem>,
+    val more: List<String>,
+    val total: Int,
+    val warning: String?,
+) {
+    companion object {
+        /** So viele Zeilen zeigt eine getroffene Familie, der Rest steht als Namen darunter. */
+        const val SHOWN = 3
+    }
+}
+
+/** Ein Anlass, den die Suche trifft („Passt zum Anlass“, RN-14 #s-eigen): ein Band, das den Anlass wählt. */
+@Immutable
+data class AnlassHit(val situation: Situation, val label: String, val exercises: Int, val habits: Int)
+
+/**
+ * Ergebnis der Suche (RN-14), Reihenfolge der Tafel: Übungen nach Name ([names]; bei „Yoga“/„Pranayama“
+ * [yoga] die Übungen aus dem Yoga in der Reihenfolge der Lehre, dann weitere Namens-Treffer), eigene
+ * Muster ([own], AB-05), getroffene Familien ([families]) und Anlässe ([anlaesse]). [digits]: Die Eingabe
+ * hat Ziffern ab drei – darunter steht, dass „478“ und „4-7-8“ dasselbe finden. Leer ([empty]): „Nichts
+ * gefunden“ – Beschwerden und Diagnosen treffen nie (die Regeln liegen allein in [SituationSearch]).
+ */
+@Immutable
+data class SucheView(
+    val names: List<UebungItem> = emptyList(),
+    val yoga: Boolean = false,
+    val own: List<UebungItem> = emptyList(),
+    val families: List<FamilyHit> = emptyList(),
+    val anlaesse: List<AnlassHit> = emptyList(),
+    val digits: Boolean = false,
+) {
+    val empty: Boolean get() = names.isEmpty() && own.isEmpty() && families.isEmpty() && anlaesse.isEmpty()
 }
 
 /**
@@ -93,6 +172,9 @@ data class UebungenView(
  * Gewohnheiten ([habits], ohne Sitzung), eigene Muster ([own]), je Übung die gespeicherte Anpassung
  * ([overrides] nach Id), die Markierungen „Tut mir gut“ ([marked]), die gewählten [filters] und die [order];
  * [yogaIds] sind die Übungen aus dem Yoga in der Reihenfolge der Lehre (`Pranayama.exerciseIds`).
+ * [anlass] ist der gewählte Anlass, [query] die Eingabe der Suche (nur im Speicher, SEC-PRIV-06); höchstens
+ * eins von beiden gilt (ein Anlass leert die Eingabe, eine Eingabe hebt den Anlass auf). [situations] und
+ * [areas] sind die Anlässe und Familien mit ihren Suchwörtern aus `:core:content`.
  */
 data class UebungenInput(
     val guidedByFamily: List<Pair<BreathingFamily, List<Exercise>>>,
@@ -103,6 +185,10 @@ data class UebungenInput(
     val filters: Set<ExerciseFilter>,
     val order: UebungenOrder,
     val yogaIds: Set<String>,
+    val anlass: Situation? = null,
+    val query: String = "",
+    val situations: List<SituationRecommendation> = Situations.all,
+    val areas: List<BreathingArea> = Areas.all,
 )
 
 /**
@@ -119,24 +205,19 @@ data class UebungenInput(
  * Lehre; passende eigene Muster darunter; Gewohnheiten nie (sie haben keine Dauer und keinen Takt).
  */
 fun uebungenView(input: UebungenInput): UebungenView {
+    val chips = input.situations.map { AnlassChip(it.situation, it.shortLabel) }
+    val rec = input.anlass?.let { a -> input.situations.firstOrNull { it.situation == a } }
+    if (rec != null) return UebungenView(chips = chips, anlass = anlassView(rec, input))
+    val search = sucheView(input)
+    if (search != null) return UebungenView(chips = chips, search = search)
+    return listView(input).copy(chips = chips)
+}
+
+/** Die ganze Liste (Grundzustand, Filter, Register); siehe [uebungenView]. */
+private fun listView(input: UebungenInput): UebungenView {
     val guided = input.guidedByFamily.flatMap { (_, list) -> list }
-    val adjusted = (guided + input.own).associate { it.id to SessionPlanFactory.adjusted(it, input.overrides[it.id]) }
-    fun item(exercise: Exercise, own: Boolean): UebungItem {
-        val shown = adjusted.getValue(exercise.id)
-        return UebungItem(
-            id = exercise.id,
-            name = exercise.name,
-            sentence = exercise.shortDescription,
-            seconds = shown.estimatedTotalSeconds(),
-            openEnded = shown.hasOpenPhases,
-            evidence = exercise.evidence,
-            intense = exercise.caution,
-            own = own,
-            marked = exercise.id in input.marked,
-            rhythm = shown.breathRhythm(),
-            startable = true,
-        )
-    }
+    val adjusted = adjustedOf(input)
+    fun item(exercise: Exercise, own: Boolean) = itemOf(exercise, adjusted.getValue(exercise.id), own, input.marked)
     fun matches(exercise: Exercise) = input.filters.all { ExerciseFilters.matches(it, adjusted.getValue(exercise.id), input.yogaIds) }
 
     if (input.filters.isNotEmpty()) {
@@ -183,6 +264,102 @@ fun uebungenView(input: UebungenInput): UebungenView {
     }
     return UebungenView(count = guided.size, groups = groups)
 }
+
+/** Je Übung (eingebaut mit Sitzung und eigene Muster) die Fassung mit der gespeicherten Anpassung: Was dasteht, ist, was ▶ startet. */
+private fun adjustedOf(input: UebungenInput): Map<String, Exercise> = (input.guidedByFamily.flatMap { (_, list) -> list } + input.own)
+    .associate { it.id to SessionPlanFactory.adjusted(it, input.overrides[it.id]) }
+
+/** Zeile einer Übung mit Sitzung; [shown] ist ihre angepasste Fassung. */
+private fun itemOf(exercise: Exercise, shown: Exercise, own: Boolean, marked: Set<String>) = UebungItem(
+    id = exercise.id,
+    name = exercise.name,
+    sentence = exercise.shortDescription,
+    seconds = shown.estimatedTotalSeconds(),
+    openEnded = shown.hasOpenPhases,
+    evidence = exercise.evidence,
+    intense = exercise.caution,
+    own = own,
+    marked = exercise.id in marked,
+    rhythm = shown.breathRhythm(),
+    startable = true,
+)
+
+/**
+ * Ein gewählter Anlass (RN-46): Übungen und Gewohnheiten aus den Daten des Anlasses (`Situations`), sanfte
+ * zuerst, kräftige getrennt; Dauer mit der gespeicherten Anpassung wie in der Liste. Filter und Ordnen ruhen.
+ * Der Warnsatz steht über den kräftigen Übungen, für die er gilt; ohne kräftige vor allem anderen (Notruf).
+ */
+private fun anlassView(rec: SituationRecommendation, input: UebungenInput): AnlassView {
+    val adjusted = adjustedOf(input)
+    val guided = input.guidedByFamily.flatMap { (_, list) -> list }.associateBy { it.id }
+    val habits = input.habits.associateBy { it.id }
+    val resolve: (String) -> Exercise? = { guided[it] ?: habits[it] }
+    fun items(ids: List<String>) = ids.mapNotNull { guided[it] }.map { itemOf(it, adjusted.getValue(it.id), own = false, input.marked) }
+    val strong = items(rec.strongExerciseIds)
+    return AnlassView(
+        situation = rec.situation,
+        label = rec.shortLabel,
+        rationale = rec.rationale,
+        leadWarning = rec.warning?.takeIf { strong.isEmpty() },
+        gentle = items(rec.exerciseIds),
+        strong = strong,
+        strongWarning = rec.warning?.takeIf { strong.isNotEmpty() },
+        habits = rec.habitIds.mapNotNull { habits[it] }.map { habitItem(it, input.marked) },
+        moreFamily = moreFamilyFor(rec, resolve, input.guidedByFamily.toMap()),
+    )
+}
+
+/**
+ * Die Suche (RN-14) über [SituationSearch] – keine eigene Regel: eingebaute Übungen mit Sitzung und eigene
+ * Muster als Namen (Gewohnheiten bleiben bei ihrem Anlass, wie 2.11), Anlässe und Familien mit ihren
+ * Suchwörtern; eigene Muster getrennt über [ExerciseIds.savedIdOf]. `null`, solange die Eingabe kein Suchwort
+ * hat (dann gilt die ganze Liste).
+ */
+private fun sucheView(input: UebungenInput): SucheView? {
+    if (input.query.isBlank()) return null
+    val guided = input.guidedByFamily.flatMap { (_, list) -> list }
+    val results = SituationSearch.search(
+        query = input.query,
+        situations = input.situations,
+        areas = input.areas,
+        exercises = guided + input.own,
+        yogaIds = input.yogaIds,
+        unicode = JvmUnicodeNormalizer,
+    ) ?: return null
+    val adjusted = adjustedOf(input)
+    fun item(exercise: Exercise) = itemOf(exercise, adjusted.getValue(exercise.id), own = ExerciseIds.savedIdOf(exercise.id) != null, input.marked)
+    val (own, builtIn) = results.exercises.partition { ExerciseIds.savedIdOf(it.id) != null }
+    // „Yoga“: die Übungen aus dem Yoga in der Reihenfolge der Lehre, dann, was ein weiteres Wort beim Namen trifft.
+    val names = if (results.yoga) {
+        ExerciseFilters.yogaOrdered(builtIn, input.yogaIds) + builtIn.filter { it.id !in input.yogaIds }
+    } else {
+        builtIn
+    }
+    val byFamily = input.guidedByFamily.toMap()
+    val habits = input.habits.map { it.id }.toSet()
+    return SucheView(
+        names = names.map(::item),
+        yoga = results.yoga && names.any { it.id in input.yogaIds },
+        own = own.map(::item),
+        families = results.areas.map { area ->
+            val list = byFamily[area.family].orEmpty()
+            FamilyHit(
+                family = area.family,
+                items = list.take(FamilyHit.SHOWN).map(::item),
+                more = list.drop(FamilyHit.SHOWN).map { it.name },
+                total = list.size,
+                warning = area.warning,
+            )
+        },
+        anlaesse = results.situations.map { rec ->
+            AnlassHit(rec.situation, rec.shortLabel, exercises = rec.allExerciseIds.size, habits = rec.habitIds.count { it in habits })
+        },
+        digits = input.query.count { it.isDigit() } >= DIGITS_MIN,
+    )
+}
+
+/** Ab so vielen Ziffern trifft eine Eingabe den Namen („478“ = „4-7-8“, wie [SituationSearch]). */
+private const val DIGITS_MIN = 3
 
 /** Ziffern stehen gemeinsam unter „0–9“ (Tafel RN-14 #az, gesprochen „Ziffern“). */
 const val DIGITS_LETTER = "0–9"

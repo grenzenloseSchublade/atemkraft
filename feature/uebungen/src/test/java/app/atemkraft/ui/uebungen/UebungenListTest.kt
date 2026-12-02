@@ -3,6 +3,7 @@ package app.atemkraft.ui.uebungen
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.Pranayama
+import app.atemkraft.data.Situations
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.BreathingFamily
 import app.atemkraft.domain.ExerciseFilter
@@ -10,8 +11,10 @@ import app.atemkraft.domain.FreePattern
 import app.atemkraft.domain.FreePhase
 import app.atemkraft.domain.FreePhaseType
 import app.atemkraft.domain.GeneratedExercises
+import app.atemkraft.domain.Situation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,6 +39,8 @@ class UebungenListTest {
         filters: Set<ExerciseFilter> = emptySet(),
         order: UebungenOrder = UebungenOrder.FAMILY,
         overrides: Map<String, IntervalOverrides?> = mapOf("muster-1" to IntervalOverrides(duration = 15)),
+        anlass: Situation? = null,
+        query: String = "",
     ) = uebungenView(
         UebungenInput(
             guidedByFamily = guided,
@@ -46,6 +51,8 @@ class UebungenListTest {
             filters = filters,
             order = order,
             yogaIds = Pranayama.exerciseIds,
+            anlass = anlass,
+            query = query,
         ),
     )
 
@@ -114,5 +121,62 @@ class UebungenListTest {
         assertEquals(names(az).sortedBy { it.lowercase() }, names(az))
         // Der Warnsatz steht unter den Buchstaben mit intensiver Übung (F, W).
         assertEquals(listOf("F", "W"), az.groups.filter { it.warningPlace == WarningPlace.BELOW }.map { (it.title as GroupTitle.Letter).letter })
+    }
+
+    /**
+     * Anlässe (RN-46) aus den Daten von `Situations`: Wach sanft zuerst, die kräftigen getrennt mit dem Warnsatz
+     * darüber; Kurzatmig mit dem Notruf-Satz vor allem und den Gewohnheiten, ohne „Mehr: Atem schulen“ (die Familie
+     * zeigt nicht mehr, 2.11-Regel `moreFamilyFor`); Stress mit „Mehr: Beruhigen“. Filter ruhen.
+     */
+    @Test
+    fun `Anlass - sanft vor kraeftig, Notruf zuerst, Gewohnheiten, Mehr zur Familie`() {
+        val awake = view(setOf(ExerciseFilter.SHORT), anlass = Situation.HIGH_PHASE).anlass!!
+        assertEquals("Wach", awake.label)
+        assertEquals(listOf("box-4-4-4-4", "nadi-shodhana"), awake.gentle.map { it.id })
+        assertEquals(listOf("wim-hof", "feueratmung"), awake.strong.map { it.id })
+        assertEquals(Situations.INTENSE_WARNING, awake.strongWarning)
+        assertNull(awake.leadWarning)
+        assertTrue(awake.strong.all { it.intense } && awake.gentle.none { it.intense })
+        assertEquals(BreathingFamily.BALANCE, awake.moreFamily)
+        val breathless = view(anlass = Situation.BREATHLESSNESS)
+        val short = breathless.anlass!!
+        assertEquals(Situations.BREATHLESS_WARNING, short.leadWarning)
+        assertEquals(2, short.exerciseCount)
+        assertEquals(listOf("buteyko", "nasenatmung"), short.habits.map { it.id })
+        assertTrue(short.habits.none { it.startable })
+        assertNull(short.moreFamily)
+        assertTrue("Anlass ersetzt Liste und Suche", breathless.groups.isEmpty() && breathless.search == null)
+        assertEquals(7, breathless.chips.size)
+        assertEquals(BreathingFamily.DOWNREGULATE, view(anlass = Situation.ACUTE_STRESS).anlass!!.moreFamily)
+    }
+
+    /**
+     * Suche (RN-14) über `SituationSearch`: Ziffern treffen den Namen, „Yoga“ zeigt die Übungen aus dem Yoga in der
+     * Reihenfolge der Lehre, „beruhigen“ die Familie (drei Zeilen, sechs Namen dazu), „Abend“ das eigene Muster und
+     * den Anlass Schlafen; ein Beschwerdewort trifft nichts. Wenige Buchstaben sind noch keine Suche.
+     */
+    @Test
+    fun `Suche - Ziffern, Yoga, Familie, eigenes Muster, Beschwerde`() {
+        val digits = view(query = "478").search!!
+        assertEquals(listOf("4-7-8"), digits.names.map { it.id })
+        assertTrue(digits.digits && !digits.yoga)
+        val yoga = view(query = "Yoga").search!!
+        val guidedIds = guided.flatMap { (_, list) -> list.map { it.id } }.toSet()
+        assertEquals(Pranayama.exerciseIds.filter { it in guidedIds }, yoga.names.map { it.id })
+        assertEquals(8, yoga.names.size)
+        assertTrue(yoga.yoga)
+        val calm = view(query = "beruhigen").search!!.families.single()
+        assertEquals(BreathingFamily.DOWNREGULATE, calm.family)
+        assertEquals(9, calm.total)
+        assertEquals(3, calm.items.size)
+        assertEquals(6, calm.more.size)
+        val evening = view(query = "Abend").search!!
+        assertEquals(listOf("Abendwelle"), evening.own.map { it.name })
+        assertTrue(evening.own.single().own && evening.own.single().marked)
+        assertTrue(evening.names.isEmpty())
+        assertEquals(listOf(Situation.SLEEP), evening.anlaesse.map { it.situation })
+        assertTrue(view(query = "Kopfschmerzen").search!!.empty)
+        assertNull("„ab“ ist noch kein Suchwort", view(query = "ab").search)
+        assertEquals(17, view(query = "ab").count)
     }
 }

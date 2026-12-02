@@ -1,6 +1,6 @@
 # Spezifikation: Alle Übungen (v3, Scheibe 3)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 3, Paket P2 (Liste, Familien, Filter, Register, Gewohnheiten, eigene Muster). Suche und Anlässe folgen in Paket P3. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md) und [v3-ablauf.md](v3-ablauf.md) auf. Grundlage: Tafeln RN-13, RN-14 (#bis3, #filter, #az, #reg-form), RN-42 #filter-leer, RN-12, [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), Abdeckung Nr. 5, 12, 21–33, 132, N11, Befunde AB-05, SA-09, SA-24.
+Stand 2026-12-02, Neubau v3.0 Scheibe 3, Pakete P2 (Liste, Familien, Filter, Register, Gewohnheiten, eigene Muster) und P3 (Anlässe, Suche, Fokus-Sprung). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md) und [v3-ablauf.md](v3-ablauf.md) auf. Grundlage: Tafeln RN-13, RN-14 (#s-478, #s-yoga, #s-fam, #leer, #s-eigen, #bis3, #filter, #az, #reg-form), RN-46, RN-42 #filter-leer, RN-12, [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), Abdeckung Nr. 5, 12–19, 21–33, 132, N11, Befunde AB-05, SA-09, SA-14, SA-24, KL-13.
 
 ## Bau
 
@@ -13,12 +13,16 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 3, Paket P2 (Liste, Familien, Filter, Regi
 | Yoga-Reihenfolge | `ExerciseFilters.yogaOrdered` | Reihenfolge der Lehre; 2.11 (`HomeScreen`) nutzt dieselbe Funktion |
 | Beginnen | `RaumViewModel.startExercise(id)` | wie jedes Beginnen im Raum: gespeicherte Anpassung, intensiv erst die Sicherheitsfrage, läuft etwas, die Nachfrage; auch eigene Muster (`ExerciseRepository.byId`) |
 | Fragen | `RaumQuestions` | Sicherheitsfrage und Nachfrage, einmal in der Schale über dem NavHost (über jeder Seite, nie doppelt) |
+| Anlass, Suche (rein) | `uebungenView` mit `anlass`/`query` → `AnlassView`, `SucheView` | Anlass aus den Daten von `Situations`; Suche nur über `SituationSearch.search` (eingebaute Übungen mit Sitzung und eigene Muster als Namen, `Situations.all`, `Areas.all`, `Pranayama.exerciseIds`, `JvmUnicodeNormalizer`), eigene Muster getrennt über `ExerciseIds.savedIdOf` |
+| Verweis auf die Familie | `:core:domain` `moreFamilyFor` | Regel von 2.11: Familie des Anlasses, nur wenn sie mehr zeigt und nicht schon Treffer ist; 2.11 (`HomeScreen`) nutzt dieselbe Funktion |
 
 ## Anatomie RN-13
 
 | Zone | Inhalt | Regel |
 |---|---|---|
-| Kopf | Zurück („Zurück zu Mehr“ bzw. „Zurück in den Raum“), „Alle Übungen“ | `PageHeader`, `paneTitle` |
+| Kopf | Zurück („Zurück zu Mehr“ bzw. „Zurück in den Raum“; mit Anlass oder Suche „Zurück zu Alle Übungen“), „Alle Übungen“ | `PageHeader`, `paneTitle` |
+| Suche | Pille „Name, Anlass oder Wort“ | `SearchPill`; Text nur im `rememberTextFieldState` der Seite |
+| Anlässe | Label „ANLÄSSE“, sieben Chips (Stress, Kurzatmig, Schlafen, Fokus, Wach, Erschöpft, Ankommen) | `ToggleChipRow` kompakt mit Glut-Rand; gewählt „gewählt. Tippen hebt den Anlass auf“ |
 | Filter | Label „FILTER“ mit Zahl „17 Übungen“; Chips „Bis 3 min“ · „Ohne Halten“ · „Aus dem Yoga“; mit Filter „Filter zurücksetzen“; „Mehr in der Yoga-Lehre ›“ | `SectionLabel` (Überschrift), `ToggleChipRow` kompakt (Kontrollkästchen mit Zustand, Glut-Rand `ListChoiceSelection`, bricht zwischen ganzen Chips um); die Zahl ist die eine Live-Region der Seite (höflich, entprellt 600 ms) |
 | Ordnen nach | Familie · Atemform · A–Z | `ChoiceRow` kompakt mit Glut-Rand; nur ohne Filter |
 | Muster des Tages | „Muster des Tages“, „Heute ruhig · oder selbst gestalten“ (aktivierend: „Heute sanft aktivierend · …“) | `BandRow`; bis Scheibe 5 ein ehrlicher Platzhalter; nur ohne Filter |
@@ -28,6 +32,25 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 3, Paket P2 (Liste, Familien, Filter, Regi
 | Fuß | „◉ hinter dem Namen: Tut mir gut – deine Markierung, keine Bewertung“ | nur, wenn ein Zeichen dasteht |
 
 Zeile (`ExerciseRow`): graue Rhythmuskurve (ab Schrift 1,5 weg), Name mit ◉ als Linien-Marke, ▶; darunter Dauer (mit gespeicherter Anpassung, Regel der Raum-Bänder: „10 min“, „ab 3 min“, „unter 1 min“), Studienlage, „eigenes Muster“, „nur gesund & ausgeruht“, der Satz (`shortDescription`; nach Atemform und A–Z ohne Satz, wie RN-14). Zwei Fokus-Stopps: „Tafel: Name, Dauer, Studienlage[, nur gesund und ausgeruht][, Tut mir gut]“ und „Name beginnen“.
+
+## Suche und Anlässe
+
+Zustände derselben Seite, entweder–oder wie 2.11: Ein Anlass-Chip leert die Eingabe, eine Eingabe hebt den Anlass auf (`InputTransformation`, nur bei Eingaben). Mit Anlass oder Suche ruhen Filter und Ordnen (sie bleiben gemerkt); in der Suche ruhen auch die Anlass-Chips.
+
+| Zustand | Aufbau (Reihenfolge der Tafel) |
+|---|---|
+| Anlass (RN-46) | Chips (gewählter mit Glut-Rand); `GroupHeader` Chip-Wort mit Zahl („2 Übungen“, „2 Übungen · 2 Gewohnheiten“; Live-Region); bei „Kurzatmig“ der Notruf-Satz als `CautionLine` vor allem anderen (ohne Dialog, macht den Anlass nicht intensiv); Begründungssatz; mit kräftigen Übungen „SANFT“ und „KRÄFTIG“ mit dem Warnsatz direkt darüber; Gewohnheiten („Ohne Takt, für den Alltag über Wochen.“, Zeilen ohne Satz); „Mehr: <Familie> ›“ (nur mit Mehrwert, `moreFamilyFor`); „Muster des Tages ›“; „Alle Übungen ›“ |
+| Suche „478“ (#s-478) | „NACH NAME“ · „1 Übung“, die Zeile; Hinweise „Ziffern ab drei treffen den Namen …“ und „Anlässe, Filter und Ordnen kommen zurück, wenn du die Suche leerst.“ |
+| Suche „Yoga“ (#s-yoga) | „AUS DEM YOGA“ · „8 Übungen“, Satz zur Lernreihenfolge, „Mehr in der Yoga-Lehre ›“, die Übungen in der Reihenfolge der Lehre (weitere Namens-Treffer danach) |
+| Suche „beruhigen“ (#s-fam) | `GroupHeader` „Beruhigen“ · „Familie · 9 Übungen“, drei Zeilen, „Dazu: …“ (die übrigen Namen), „Alle 9 zeigen“; „Aktivieren“ mit Warnsatz |
+| Suche „Abend“ (#s-eigen) | „EIGENE MUSTER“ · „1 Muster“, Abendwelle; „PASST ZUM ANLASS“ · „1 Anlass“, Band „Schlafen · 3 Übungen“ (wählt den Anlass); Hinweis zu eigenen Mustern |
+| Nichts gefunden (#leer) | „Nichts gefunden“ (Überschrift, Live-Region), „Die Suche kennt Alltagswörter … – keine Beschwerden.“, „VIELLEICHT PASST EIN ANLASS“ mit den sieben Chips, „Alle Übungen zeigen“ |
+
+Eine Live-Region je Zustandswechsel, höflich, entprellt um `AtemMotion.SearchStatusSettle` (600 ms): die Trefferzahl der Filter, „Stress, 2 Übungen“ beim Anlass, in der Suche die Zusammenfassung aller Gruppen („Nach Name: 1 Übung“, „Eigene Muster: 1 Muster, Passt zum Anlass: 1 Anlass“) bzw. „Nichts gefunden“. Die Ansage hängt am ersten Kopf des Zustands und kommt erst, wenn sie feststeht (spricht nicht je Buchstabe). Beim Öffnen der Seite sagt sie nichts.
+
+**Zurück** (System und Kopf), wie 2.11 (Nutzer 2026-10-24): Mit Fokus im Feld schließt es nur die Tastatur; sonst leert es Suche und Anlass; erst danach verlässt es die Seite.
+
+**Fokus-Sprung** (KL-13, SA-14): „Mehr: <Familie> ›“ und „Alle 9 zeigen“ leeren Suche, Anlass und Filter, stellen die Ordnung auf Familie (`UebungenViewModel.showFamilies`), scrollen zum Familienkopf (bei „Bewegung reduzieren“ ohne Animation) und geben ihm danach den Fokus (`FocusRequester` am Titel, der dafür `focusable` wird); „Alle Übungen ›“ und „Alle Übungen zeigen“ springen an den Anfang, Fokus auf „Anlässe“. Route-Parameter `anlass` (Name einer `Situation`) und `order` wirken beim Öffnen (für „Anlass: Wach“ aus RN-17 und Wege aus Wissen).
 
 ## Zustände
 
@@ -50,13 +73,15 @@ Zeile (`ExerciseRow`): graue Rhythmuskurve (ab Schrift 1,5 weg), Name mit ◉ al
 | „Muster des Tages ›“ | Platzhalter `DAILY` (Scheibe 5) | – |
 | „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre von 2.11 im alten Look (`LehreUebergangRoute`, Übergang bis zur Scheibe Wissen); eine Übung darin ersetzt die Lehre im Stapel (Tafel-Platzhalter, Tiefe ≤ 2) | – |
 | „Neue Muster entstehen in Meins ›“ | Platzhalter Meins | – |
+| Zeile unter einem Anlass oder in der Suche | Tafel-Platzhalter; Zurück: Anlass bzw. Suchtext und Stelle bleiben | – |
+| Band „Passt zum Anlass“ | wählt den Anlass (leert die Eingabe) | – |
 | Ende „Zurück in den Raum“ | Raum, auch wenn auf der Liste begonnen wurde (`popBackStack(RaumRoute)`), Mehr bleibt zu | – |
 
 Alle Wege nur aus dem aktiven Ziel (ein zweiter Tipp in der Animation öffnet nichts doppelt).
 
 ## Speichern
 
-Kein neuer Schlüssel, keine Berechtigung, keine Verbindung. Markierungen, Anpassungen und eigene Muster sind die von 2.11; Filter und Ordnung leben nur im Zustand der Seite (`SavedStateHandle`, wie `rememberSaveable` in 2.11).
+Kein neuer Schlüssel, keine Berechtigung, keine Verbindung. Markierungen, Anpassungen und eigene Muster sind die von 2.11; Filter, Ordnung und Anlass leben nur im Zustand der Seite (`SavedStateHandle`, wie `rememberSaveable` in 2.11). Der Suchtext lebt nur im `rememberTextFieldState` der Seite und als Wert im Speicher des `UebungenViewModel` (`setQuery`), nie im `SavedStateHandle`, in DataStore oder im Log (SEC-PRIV-06); die Pille hat keine Autokorrektur und bittet die Tastatur, nichts zu lernen.
 
 ## Abweichungen
 
@@ -68,7 +93,14 @@ Kein neuer Schlüssel, keine Berechtigung, keine Verbindung. Markierungen, Anpas
 - **Sätze eigener Muster** sind die erzeugten (`shortDescription`, „Einatmen 4 s · Ausatmen 8 s. …“), nicht „Von dir gestaltet: …“ wie auf der Tafel; sie brechen nur an ihren Punkten um.
 - **Gewählte Chips mit Glut-Rand** (E-11 offen, eine Stelle `ListChoiceSelection`); Familie nur als Wort (E-2/F6 offen).
 - **Yoga-Lehre als Übergang** im alten Look (wie die Stimmen in Scheibe 2) bis zur Scheibe Wissen.
+- **Anlass-Treffer der Suche** stehen als Band „Passt zum Anlass“ (RN-14 #s-eigen), das den Anlass wählt – in 2.11 standen die Empfehlungen aufgeklappt in der Suche (ein Tipp mehr). Das Echo des getroffenen Worts („„abends“ gehört zu diesem Anlass“) kennt `SituationSearch` nicht; das Band sagt nur die Zahl („Schlafen · 3 Übungen“).
+- **„Mehr: Atem schulen“** unter „Kurzatmig“ (RN-46) steht nicht: Die Familie zeigt nur die zwei Übungen der Empfehlung (Regel von 2.11, `moreFamilyFor`).
+- **„Sanft“** steht als Label über den sanften Übungen eines Anlasses mit kräftigen (RN-46 #wach); 2.11 hatte nur „Kräftig“.
+- **„Aus dem Yoga“ in der Suche** in der Reihenfolge der Lehre (RN-14 #s-yoga); 2.11 zeigte die Treffer in Familien-Reihenfolge.
+- **Getroffene Familie** zeigt drei Zeilen und die übrigen als Namen („Dazu: …“, volle Namen, RN-14 kürzt „Viloma II“); „Alle 9 zeigen“ springt in die Liste (in 2.11 stand die ganze Familie in der Suche).
+- **Hinweis „Anlässe, Filter und Ordnen kommen zurück …“** steht unter jeder Suche mit Treffern, nicht nur bei „478“.
+- **Zurück-Abfangen** für Suche und Anlass folgt 2.11 (2026-10-24), nicht navigation N4; ohne Vorschau-Animation.
 
 ## Prüfung
 
-`UebungenListTest` (Grundliste 9/2/4/2, Gewohnheiten ohne Sitzung, eigene Muster mit Anpassung, Markierungen; Filter UND, „Bis 3 min“, alle drei, Bhramari auf 5 min → leer, Yoga in Lernreihenfolge, eigene Muster gefiltert; Atemform und A–Z mit 19 Einträgen, Warnsatz-Orte), `BreathShapeTest`, `RaumNavigationTest` („Alle Übungen – Wege, Beginnen, Sicherheitsfrage, Tafel und zurück“, „– Nachfrage bei laufender Übung, Zurück in den Raum am Ende“, Neuerstellen behält Filter). Szenen `v3_alle_uebungen`, `_bis3`, `_filter`, `v3_filter_leer`, `_atemform`, `_az`, `_minimiert` (bei Schrift 2,0 auch 412 dp), `v3_sicherheit_liste`, `v3_alle_uebungen_quer` (Gates WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE). Das Gate ANATOMIE endet ein Band jetzt spätestens am Rand seiner Scroll-Fläche (die Mini-Leiste darunter gehört nicht zu ihm).
+`UebungenListTest` (Anlass: Wach sanft vor kräftig mit Warnsatz, Kurzatmig mit Notruf-Satz zuerst, Gewohnheiten und ohne „Mehr“, Stress mit „Mehr: Beruhigen“; Suche: „478“, „Yoga“ in Lernreihenfolge, „beruhigen“ als Familie 9/3/6, „Abend“ mit eigenem Muster und Anlass Schlafen, „Kopfschmerzen“ leer, „ab“ noch keine Suche; Grundliste 9/2/4/2, Gewohnheiten ohne Sitzung, eigene Muster mit Anpassung, Markierungen; Filter UND, „Bis 3 min“, alle drei, Bhramari auf 5 min → leer, Yoga in Lernreihenfolge, eigene Muster gefiltert; Atemform und A–Z mit 19 Einträgen, Warnsatz-Orte), `BreathShapeTest`, `RaumNavigationTest` („Alle Übungen – Wege, Beginnen, Sicherheitsfrage, Tafel und zurück“, „– Nachfrage bei laufender Übung, Zurück in den Raum am Ende“, Neuerstellen behält Filter und Suchtext, DataStore enthält ihn nie; „Anlass und Suche“: Anlass → Tafel → Zurück, „Mehr: Beruhigen ›“ setzt den Fokus auf den Kopf, Zurück erst Tastatur, dann Suche, dann Seite). Szenen auch `v3_anlass_stress`, `_kurzatmig`, `_wach`, `v3_suche_478`, `_yoga`, `_beruhigen`, `_abend`, `_leer` (bei Schrift 2,0 auch 412 dp), `v3_suche_quer`. Szenen `v3_alle_uebungen`, `_bis3`, `_filter`, `v3_filter_leer`, `_atemform`, `_az`, `_minimiert` (bei Schrift 2,0 auch 412 dp), `v3_sicherheit_liste`, `v3_alle_uebungen_quer` (Gates WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE). Das Gate ANATOMIE endet ein Band jetzt spätestens am Rand seiner Scroll-Fläche (die Mini-Leiste darunter gehört nicht zu ihm).

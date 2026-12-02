@@ -678,6 +678,25 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         }
     }
 
+    /**
+     * Anlässe (RN-46) und Suche (RN-14) in „Alle Übungen“ als hohes Bild: Stress, Kurzatmig (Notruf-Satz zuerst,
+     * Gewohnheiten), Wach (sanft und kräftig getrennt); „478“ (Name, Ziffern), „Yoga“ (Lernreihenfolge, Lehre),
+     * „beruhigen“ (Familie mit „Dazu: …“), „Abend“ (eigenes Muster, Anlass) und „Kopfschmerzen“ (nichts gefunden,
+     * die sieben Anlässe). Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
+     */
+    @Test
+    fun v3AnlassUndSuche() {
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { width ->
+            val x = if (width == device.widthDp) "" else "_$width"
+            snap("v3_anlass_stress$x", widthDp = width) { V3UebungenScene(V3Uebungen.stress) }
+            snap("v3_anlass_kurzatmig$x", widthDp = width) { V3UebungenScene(V3Uebungen.breathless) }
+            snap("v3_anlass_wach$x", widthDp = width) { V3UebungenScene(V3Uebungen.awake) }
+            listOf("478" to V3Uebungen.Q_478, "yoga" to V3Uebungen.Q_YOGA, "beruhigen" to V3Uebungen.Q_CALM, "abend" to V3Uebungen.Q_EVENING, "leer" to V3Uebungen.Q_NONE)
+                .forEach { (name, q) -> snap("v3_suche_$name$x", widthDp = width) { V3UebungenScene(V3Uebungen.search(q), query = q) } }
+        }
+    }
+
     /** Sicherheitsfrage über „Alle Übungen“ (▶ an Wim Hof): Die Schale zeichnet sie über jeder Seite. Eigenes Fenster in Gerätegröße. */
     @Test
     fun safetyDialogV3Liste() {
@@ -686,7 +705,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
     /**
      * Vorschau v3 quer (RN-40) bei Schrift 2,0: Raum, Atmen, offenes Halten, „Stille einrichten“ (ohne
-     * Form), laufende Stille („Beenden“ in Zone E) und „Alle Übungen“ (eine Spalte, mittig). Eigenes,
+     * Form), laufende Stille („Beenden“ in Zone E), „Alle Übungen“ (eine Spalte, mittig) und die Suche „beruhigen“. Eigenes,
      * breites Fenster wie [landscape]: Im schmalen Fenster der übrigen Szenen sähe das Bild nur die Mitte
      * der Szene, die Gates aber alles.
      */
@@ -701,6 +720,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_stille_einrichten_quer", heightDp = qh, widthDp = qw) { V3StilleScene(V3Stille.chosen) }
         snap("v3_stille_laeuft_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Stille.running) }
         snap("v3_alle_uebungen_quer", heightDp = qh, widthDp = qw) { V3UebungenScene(V3Uebungen.all) }
+        snap("v3_suche_quer", heightDp = qh, widthDp = qw) { V3UebungenScene(V3Uebungen.search(V3Uebungen.Q_CALM), query = V3Uebungen.Q_CALM) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

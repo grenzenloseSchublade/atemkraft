@@ -12,13 +12,18 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
@@ -94,7 +99,7 @@ import app.atemkraft.feature.uebungen.R as UebungenR
  * ohne Eintrag ab, Lauf minimiert, Nachspüren in den Raum); Tiefe ≤ 2; Zustand übersteht Neuerstellen;
  * und der ganze Weg Raum → Countdown → Atmen → Nachspüren → Raum schreibt den Eintrag wie 2.11. „Alle
  * Übungen“ (Scheibe 3): Wege hin und zurück, K7 (▶ beginnt im dritten Tipp ab dem Raum), Fragen über der
- * Liste, Tafel und zurück mit Filter und Stelle, „Zurück in den Raum“ am Ende.
+ * Liste, Tafel und zurück mit Filter und Stelle, „Zurück in den Raum“ am Ende; Anlass und Suche mit Fokus-Sprung.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -560,6 +565,48 @@ class RaumNavigationTest {
         node(hasText(text(RaumR.string.raum_more_mine))).assertDoesNotExist()
     }
 
+    /**
+     * Anlässe und Suche (RN-46, RN-14) als Zustände von „Alle Übungen“: Anlass → Tafel (Platzhalter, Ebene 2) →
+     * Zurück, der Anlass gilt noch; „Mehr: Beruhigen ›“ führt zur ganzen Liste und gibt dem Kopf „Beruhigen“ den
+     * Fokus (KL-13); Zurück schließt erst die Tastatur, leert dann die Suche und verlässt erst danach die Seite.
+     */
+    @Test
+    fun `Anlass und Suche - Tafel und zurueck, Sprung mit Fokus, Zurueck leert erst die Suche`() {
+        show()
+        openAll()
+        node(hasText("Stress") and hasClickAction()).performClick()
+        idle()
+        node(hasContentDescription("Tafel: Cyclic Sighing", substring = true)).assertExists()
+        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
+        node(hasContentDescription("Tafel: Physiological Sigh", substring = true) and hasClickAction()).performClick()
+        idle()
+        assertEquals(2, depth())
+        back()
+        node(hasContentDescription("Tafel: Cyclic Sighing", substring = true)).assertExists()
+        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
+        // Sprung zur Familie: ganze Liste, der Kopf hat den Fokus.
+        val more = hasText(text(UebungenR.string.uebungen_more_family, "Beruhigen")) and hasClickAction()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(more)
+        node(more).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText("Beruhigen") and isHeading() and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertExists()
+        // Suche: Zurück erst Tastatur, dann Suche, dann Seite (Mehr ist wieder offen, NF6).
+        rule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        idle()
+        node(hasSetTextAction()).performTextInput("Wechsel")
+        idle()
+        node(hasContentDescription("Tafel: Nadi Shodhana", substring = true)).assertExists()
+        node(hasText(text(UebungenR.string.uebungen_filter_short)) and hasClickAction()).assertDoesNotExist()
+        back()
+        node(hasContentDescription("Tafel: Nadi Shodhana", substring = true)).assertExists()
+        back()
+        node(hasText(text(UebungenR.string.uebungen_filter_short)) and hasClickAction()).assertExists()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+        back()
+        node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
+    }
+
     @Test
     fun `Zustand uebersteht Neuerstellen`() {
         val restore = StateRestorationTester(rule)
@@ -579,6 +626,15 @@ class RaumNavigationTest {
         assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
         node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
         node(hasContentDescription("Tafel: Physiological Sigh", substring = true)).assertExists()
+        // Der Suchtext übersteht das Neuerstellen und wird nie gespeichert (SEC-PRIV-06).
+        node(hasSetTextAction()).performTextInput("Wechsel")
+        idle()
+        restore.emulateSavedInstanceStateRestore()
+        idle()
+        node(hasSetTextAction() and hasText("Wechsel")).assertExists()
+        node(hasContentDescription("Tafel: Nadi Shodhana", substring = true)).assertExists()
+        val stored = File(folder.root, "settings.preferences_pb")
+        assertFalse(stored.exists() && String(stored.readBytes(), Charsets.ISO_8859_1).contains("Wechsel"))
     }
 
     /** Mehr › Alle Übungen (zwei Tipps ab dem Raum). */

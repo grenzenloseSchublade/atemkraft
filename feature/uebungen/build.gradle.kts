@@ -21,6 +21,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     // Repositories, Inhalte und die Plan-Fabrik (`SessionPlanFactory.adjusted`: Was dasteht, ist, was läuft).
     implementation(project(":core:playback"))
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     ktlintRuleset(libs.compose.rules.ktlint)

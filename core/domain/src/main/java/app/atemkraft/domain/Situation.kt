@@ -103,3 +103,20 @@ fun SituationRecommendation.area(resolve: (String) -> Exercise?): BreathingFamil
     val counts = families.groupingBy { it }.eachCount()
     return families.distinct().maxByOrNull { counts.getValue(it) } // maxBy: erster bei Gleichstand
 }
+
+/**
+ * Familie für den Verweis „Mehr: <Familie> ›“ unter der Empfehlung [rec] (MUSTER-09), oder `null`: ihr
+ * Bereich ([area], aufgelöst über [resolve]), aber nur, wenn die Familie mehr zeigt als die Empfehlung
+ * ([byFamily]: die Übungen je Familie, die die Liste zeigt) und nicht ohnehin als Treffer dasteht
+ * ([directAreas], etwa von der Suche direkt getroffene Familien). Eine Regel für den Atmen-Tab von 2.11
+ * und „Alle Übungen“ (v3): „Kurzatmig“ zeigt so keinen Verweis auf „Atem schulen“, deren Übungen mit
+ * Start genau die beiden der Empfehlung sind.
+ */
+fun moreFamilyFor(
+    rec: SituationRecommendation,
+    resolve: (String) -> Exercise?,
+    byFamily: Map<BreathingFamily, List<Exercise>>,
+    directAreas: Set<BreathingFamily> = emptySet(),
+): BreathingFamily? = rec.area(resolve)
+    ?.takeIf { it !in directAreas }
+    ?.takeIf { family -> byFamily[family].orEmpty().any { it.id !in rec.allExerciseIds } }

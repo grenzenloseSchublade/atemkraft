@@ -11,6 +11,7 @@ import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseFilter
+import app.atemkraft.domain.Situation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.stateIn
  * Zustand von „Alle Übungen“ (RN-13): die Liste ([view]), die gewählten [filters] und die [order], dazu die
  * Zeile „Muster des Tages“ ([dailyActivating]: „Heute sanft aktivierend“ statt „Heute ruhig“). [loaded]: Die
  * gespeicherten Anpassungen und Markierungen sind gelesen (vorher steht die Liste mit Standardwerten).
+ * [anlass]: der gewählte Anlass (RN-46); ob die Seite einen Anlass, die Suche oder die Liste zeigt, sagt [view].
  */
 @Immutable
 data class UebungenUiState(
@@ -35,6 +37,7 @@ data class UebungenUiState(
     val order: UebungenOrder = UebungenOrder.FAMILY,
     val dailyActivating: Boolean = false,
     val loaded: Boolean = false,
+    val anlass: Situation? = null,
 )
 
 /**
@@ -43,9 +46,13 @@ data class UebungenUiState(
  * Liste ([uebungenView]). Beginnen gehört dem Raum (`RaumViewModel.startExercise`, Sicherheitsfrage und
  * Nachfrage dort); diese Seite speichert nichts.
  *
- * Filter und Ordnung sind Zustand dieser Seite, kein gespeicherter Schlüssel: Sie stehen im [saved]
+ * Filter, Ordnung und Anlass sind Zustand dieser Seite, kein gespeicherter Schlüssel: Sie stehen im [saved]
  * (`SavedStateHandle`, in Tests null) und überstehen so Drehen, die Tafel und das Ende des Prozesses im
- * Hintergrund. Die Ordnung beginnt mit dem Wert der Route (`order`, für spätere Wege aus Wissen), sonst Familie.
+ * Hintergrund. Ordnung und Anlass beginnen mit dem Wert der Route (`order`, `anlass`: für spätere Wege aus
+ * Wissen und „Anlass: Wach“), sonst Familie und kein Anlass.
+ *
+ * Der Suchtext lebt in der Seite (`rememberTextFieldState`, SEC-PRIV-06) und kommt nur als Wert im Speicher
+ * hierher ([setQuery]) – nie in [saved], DataStore oder Log.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UebungenViewModel(
@@ -57,6 +64,8 @@ class UebungenViewModel(
 
     private val filters = MutableStateFlow(filtersOf(saved?.get<String>(FILTERS_KEY)))
     private val order = MutableStateFlow(orderOf(saved?.get<String>(ORDER_KEY) ?: saved?.get<String>(ROUTE_ORDER_KEY)))
+    private val anlass = MutableStateFlow(anlassOf(saved?.get<String>(ANLASS_KEY) ?: saved?.get<String>(ROUTE_ANLASS_KEY)))
+    private val query = MutableStateFlow("")
 
     private val own: Flow<List<Exercise>> = patterns.patterns.map { list -> list.map { it.exercise } }.distinctUntilChanged()
 
@@ -68,10 +77,11 @@ class UebungenViewModel(
 
     val state: StateFlow<UebungenUiState> = combine(
         combine(own, overrides, settings.markedExercises) { list, map, marked -> Triple(list, map, marked) },
-        filters,
-        order,
+        combine(filters, order) { active, sort -> active to sort },
+        anlass,
+        query,
         exercises.daily,
-    ) { (list, map, marked), active, sort, daily ->
+    ) { (list, map, marked), (active, sort), chosen, text, daily ->
         val view = uebungenView(
             UebungenInput(
                 guidedByFamily = exercises.guidedByFamily,
@@ -82,10 +92,12 @@ class UebungenViewModel(
                 filters = active,
                 order = sort,
                 yogaIds = Pranayama.exerciseIds,
+                anlass = chosen,
+                query = text,
             ),
         )
-        UebungenUiState(view = view, filters = active, order = sort, dailyActivating = daily.activating, loaded = true)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, UebungenUiState(filters = filters.value, order = order.value))
+        UebungenUiState(view = view, filters = active, order = sort, dailyActivating = daily.activating, loaded = true, anlass = chosen)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, UebungenUiState(filters = filters.value, order = order.value, anlass = anlass.value))
 
     /** Einen Filter an- oder abschalten (UND mit den übrigen). */
     fun setFilter(filter: ExerciseFilter, on: Boolean) = keepFilters(if (on) filters.value + filter else filters.value - filter)
@@ -96,6 +108,28 @@ class UebungenViewModel(
     fun setOrder(value: UebungenOrder) {
         order.value = value
         saved?.set(ORDER_KEY, value.name)
+    }
+
+    /** Anlass wählen (RN-46) oder mit `null` aufheben (zweiter Tipp, „Alle Übungen ›“, Zurück). */
+    fun setAnlass(value: Situation?) {
+        anlass.value = value
+        // Leer statt entfernt: Sonst gälte nach dem Neuerstellen wieder der Anlass der Route.
+        saved?.set(ANLASS_KEY, value?.name.orEmpty())
+    }
+
+    /** Die Eingabe der Suche, nur im Speicher (SEC-PRIV-06); die Seite hält den Text selbst. */
+    fun setQuery(value: String) {
+        query.value = value
+    }
+
+    /**
+     * Sprung zur Familie („Mehr: <Familie> ›“, „Alle 9 zeigen“): zurück zur ganzen Liste nach Familie, ohne
+     * Anlass und Filter, damit ihr Kopf dasteht (wie 2.11). Die Eingabe leert die Seite.
+     */
+    fun showFamilies() {
+        setAnlass(null)
+        keepFilters(emptySet())
+        setOrder(UebungenOrder.FAMILY)
     }
 
     private fun keepFilters(value: Set<ExerciseFilter>) {
@@ -109,8 +143,14 @@ class UebungenViewModel(
 
         /** Argument der Route `UebungenRoute(order = …)`; unbekannte Werte gelten als Familie (CODE-05). */
         const val ROUTE_ORDER_KEY = "order"
+        const val ANLASS_KEY = "uebungen_anlass"
+
+        /** Argument der Route `UebungenRoute(anlass = …)`, Name einer [Situation]; unbekannte Werte gelten als kein Anlass. */
+        const val ROUTE_ANLASS_KEY = "anlass"
 
         fun filtersOf(value: String?): Set<ExerciseFilter> = value.orEmpty().split(',').mapNotNull { name -> ExerciseFilter.entries.firstOrNull { it.name == name } }.toSet()
+
+        fun anlassOf(value: String?): Situation? = Situation.entries.firstOrNull { it.name == value }
 
         fun orderOf(value: String?): UebungenOrder = UebungenOrder.entries.firstOrNull { it.name == value } ?: UebungenOrder.FAMILY
     }

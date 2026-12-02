@@ -34,6 +34,7 @@ import app.atemkraft.domain.Situation
 import app.atemkraft.domain.SituationRecommendation
 import app.atemkraft.domain.SituationSearch
 import app.atemkraft.domain.area
+import app.atemkraft.domain.moreFamilyFor
 import app.atemkraft.ui.components.AreaDivider
 import app.atemkraft.ui.components.ExerciseCard
 import app.atemkraft.ui.components.GroupLabel
@@ -306,9 +307,7 @@ fun HomeScreen(
                 }
                 // Steht die Familie ohnehin als Treffer darunter oder zeigt sie nur die Übungen der
                 // Empfehlung, braucht es keinen Verweis darauf.
-                val area = rec.area(catalog.resolve)
-                    ?.takeIf { it !in directAreas }
-                    ?.takeIf { family -> familyExercises[family].orEmpty().any { it.id !in rec.allExerciseIds } }
+                val area = moreFamilyFor(rec, catalog.resolve, familyExercises, directAreas)
                 if (area != null) {
                     item(key = "rec-${rec.situation.name}-area") { AreaLink(family = area) { jumpToFamily(area) } }
                 }
