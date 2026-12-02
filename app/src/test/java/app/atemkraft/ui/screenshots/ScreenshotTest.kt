@@ -714,7 +714,9 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
      * Tafel einer Übung (Scheibe 4, RN-3, RN-15, RN-17, RN-47, RN-49) als hohes Bild: Nadi Shodhana (◉ gemerkt, „Zuletzt
      * geübt“ mit Befinden), Resonanz-Atmung (5 min Stille danach, gestern noch ohne Befinden), Box-Atmung, Wim Hof
      * (Hinweise oben, Abschnitte der Mechanik) und Buteyko (Gewohnheit ohne Startleiste); in Gerätehöhe mit der
-     * Mini-Leiste. Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
+     * Mini-Leiste; die Muster-Tafel Abendwelle (RN-31, ◉ ✎ Löschen, Fassungen) auch mit der Nachfrage vor dem Löschen,
+     * hoch und in Gerätehöhe mit Mini-Leiste.
+     * Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
      */
     @Test
     fun v3Tafel() {
@@ -729,6 +731,12 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_tafel_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3TafelScene(V3Tafel.nadi, minimized = true) }
             snap("v3_tafel_angepasst$x", widthDp = width) { V3TafelScene(V3Tafel.resonanzAdjusted) }
             snap("v3_tafel_zurueckgesetzt$x", heightDp = windowDp.second, widthDp = width) { V3TafelScene(V3Tafel.nadiPlain, resetNote = ResetNote.BAR) }
+            snap("v3_tafel_muster$x", widthDp = width) { V3TafelScene(V3Tafel.wave) }
+            snap("v3_tafel_muster_loeschen$x", widthDp = width) { V3TafelScene(V3Tafel.wave, deleteAsk = true) }
+            // In Gerätehöhe mit Mini-Leiste: Die Nachfrage scrollt mit, die Startleiste bleibt ganz (LAYOUT-03).
+            snap("v3_tafel_muster_loeschen_geraet$x", heightDp = windowDp.second, widthDp = width) {
+                V3TafelScene(V3Tafel.wave, minimized = true, deleteAsk = true)
+            }
         }
     }
 
@@ -736,7 +744,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
      * Blatt „Anpassen“ über der Tafel (RN-16, eigenes Fenster in Gerätegröße): Resonanz-Atmung mit Dauer, 5 min Stille
      * und aufgeklappten Phasen (Ausatmen 7 s angepasst), 4-7-8-Atmung mit Runden und Stille aus, Nadi Shodhana mit
      * Dauer und Seiten direkt nach ↺ (Satz „Anpassungen zurückgesetzt“), Wim Hof (Runden, Halten offen, Hinweis vor dem
-     * Start). Bei Schrift 2,0 auch 412 dp breit ([wideSheetAnpassen]).
+     * Start), Abendwelle als Muster (nur Dauer und Stille, RN-31). Bei Schrift 2,0 auch 412 dp breit ([wideSheetAnpassen]).
      */
     @Test
     fun v3Anpassen() = anpassen("")
@@ -757,6 +765,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             V3TafelScene(V3Tafel.nadiPlain, sheet = TafelSheets.ADJUST_PHASES, resetNote = ResetNote.SHEET)
         }
         snap("v3_anpassen_wimhof$x", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.wimHof, sheet = TafelSheets.ADJUST) }
+        snap("v3_anpassen_muster$x", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.wave, sheet = TafelSheets.ADJUST) }
     }
 
     /**
@@ -774,7 +783,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     /**
      * Vorschau v3 quer (RN-40) bei Schrift 2,0: Raum, Atmen, offenes Halten, „Stille einrichten“ (ohne
      * Form), laufende Stille („Beenden“ in Zone E), „Alle Übungen“ (eine Spalte, mittig), die Suche „beruhigen“ und die
-     * Tafel Nadi Shodhana (links Kopf und Mechanik, rechts die Abschnitte und die Startleiste). Eigenes,
+     * Tafel Nadi Shodhana (links Kopf und Mechanik, rechts die Abschnitte und die Startleiste), die Muster-Tafel mit der
+     * Nachfrage vor dem Löschen oben in der linken Spalte. Eigenes,
      * breites Fenster wie [landscape]: Im schmalen Fenster der übrigen Szenen sähe das Bild nur die Mitte
      * der Szene, die Gates aber alles.
      */
@@ -791,6 +801,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_alle_uebungen_quer", heightDp = qh, widthDp = qw) { V3UebungenScene(V3Uebungen.all) }
         snap("v3_suche_quer", heightDp = qh, widthDp = qw) { V3UebungenScene(V3Uebungen.search(V3Uebungen.Q_CALM), query = V3Uebungen.Q_CALM) }
         snap("v3_tafel_quer", heightDp = qh, widthDp = qw) { V3TafelScene(V3Tafel.nadi) }
+        snap("v3_tafel_muster_quer", heightDp = qh, widthDp = qw) { V3TafelScene(V3Tafel.wave, deleteAsk = true) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -370,6 +371,59 @@ fun Disclosure(
         Box(Modifier.size(AtemDimens.IconDefault, line), contentAlignment = Alignment.Center) {
             Icon(AtemIcons.Expand, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.rotate(turn)) // dekorativ: der Zustand steht im Namen
         }
+    }
+}
+
+/**
+ * Aktion der Tafel als ganze Zeile (RN-31 `.mt-tun`: „Duplizieren“, „Vorherige Fassung wiederherstellen“, „Als eigenes
+ * Muster anpassen ›“): mindestens [AtemDimens.PlateAdjustHeight] hoch über die volle Breite, vorn [icon] in
+ * [AtemColors.Text2], [text] `bodyLarge` in [AtemColors.Text] (bricht zwischen Wörtern um, nie gekürzt), mit [chevron]
+ * am Ende ›, wenn sie woandershin führt. Ein Knopf mit Namen [spoken]; [state] ist ihr Zustand („wiederhergestellt“)
+ * und mit [live] eine höfliche Live-Region – sie sagt einen neuen Zustand einmal an. Keine Fläche, keine Glut.
+ */
+@Composable
+fun PlateAction(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    spoken: String = text,
+    chevron: Boolean = false,
+    state: String? = null,
+    live: Boolean = false,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = AtemDimens.PlateAdjustHeight)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = spoken
+                if (state != null) stateDescription = state
+                if (live) liveRegion = LiveRegionMode.Polite
+            }
+            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+    ) {
+        Icon(icon, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.weight(1f))
+        if (chevron) {
+            Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: der Name sagt, wohin
+        }
+    }
+}
+
+/**
+ * Gruppe von [PlateAction]-Zeilen als eigener Tafel-Abschnitt (RN-31 Bereich „Fassungen“): Linie oben wie
+ * [PlateSection], [label] als Abschnittslabel in Versalien (Überschrift, gelesen wie geschrieben), darunter die Zeilen
+ * ohne weiteren Innenrand – sie tragen ihren eigenen und bleiben über die volle Breite tippbar.
+ */
+@Composable
+fun PlateActionGroup(label: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = modifier.fillMaxWidth().topLine().padding(vertical = AtemDimens.GapSmall)) {
+        CapsLabel(label, Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall))
+        content()
     }
 }
 

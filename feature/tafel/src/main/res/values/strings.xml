@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Texte der Tafel einer Übung (Tafeln RN-3, RN-15, RN-17, RN-47, RN-48, RN-49). Inhalte (Beschreibung,
+<!-- Texte der Tafel einer Übung (Tafeln RN-3, RN-15, RN-17, RN-31, RN-47, RN-48, RN-49). Inhalte (Beschreibung,
      Anleitung, Hinweise, Studien, Lehre, Quellen) kommen aus :core:content; hier stehen nur die Wörter der Seite.
      Geschützte Leerzeichen zwischen Zahl und Einheit und vor „·“ (TEXT-10). -->
 <resources>
@@ -10,7 +10,12 @@
     <string name="tafel_kicker">Tafel · %1$s</string>
     <string name="tafel_kicker_own">Tafel · Eigenes Muster</string>
     <string name="tafel_kicker_habit">Tafel · Gewohnheit</string>
+    <string name="tafel_kicker_daily">Tafel · Muster des Tages</string>
     <string name="tafel_meta_habit">zum Lesen · ohne Takt</string>
+    <string name="tafel_meta_own">von dir gestaltet</string>
+    <string name="tafel_meta_own_daily">aus dem Muster des Tages</string>
+    <string name="tafel_meta_daily">heute erzeugt</string>
+    <string name="tafel_meta_adjusted_to">angepasst auf %1$d min</string>
     <string name="tafel_meta_per_minute">etwa %1$s Atemzüge pro Minute</string>
     <string name="tafel_meta_hold_none">ohne Halten</string>
     <string name="tafel_meta_hold_fixed">mit Halten</string>
@@ -31,6 +36,8 @@
     <string name="tafel_safety">Hinweise &amp; Sicherheit</string>
     <string name="tafel_intense_title">Intensiv: bitte vor dem ersten Mal lesen</string>
     <string name="tafel_studies">Studienlage</string>
+    <!-- Muster (RN-31): keine Studien zu genau diesem Muster, steht vor dem Text des Musters (TEXT-07). -->
+    <string name="tafel_studies_pattern">Zu genau diesem Muster gibt es keine Studien.</string>
     <string name="tafel_studies_what">Was heißt „%1$s“?</string>
     <string name="tafel_more">Mehr dazu</string>
     <string name="tafel_lore_more">Mehr in der Yoga-Lehre ›</string>
@@ -106,4 +113,21 @@
     <string name="tafel_evidence_this">Diese Übung.</string>
     <string name="tafel_evidence_sources">Quellen dieser Übung</string>
     <string name="tafel_terms_all">Alle Begriffe ›</string>
+
+    <!-- Muster-Tafel (RN-31): Kopf mit ◉, ✎ und Löschen (zweistufig), Fassungen, Muster des Tages (vorbereitet, E-7). -->
+    <string name="tafel_edit">%1$s im Editor bearbeiten</string>
+    <string name="tafel_delete">Muster %1$s löschen</string>
+    <string name="tafel_delete_question">%1$s löschen?</string>
+    <string name="tafel_delete_detail">Das Muster verschwindet aus „Meins“ und aus „Tut mir gut“. Im Logbuch bleibt „%1$s“ als Eintrag stehen.</string>
+    <string name="tafel_delete_keep">Behalten</string>
+    <string name="tafel_delete_confirm">Löschen</string>
+    <string name="tafel_delete_confirm_spoken">%1$s endgültig löschen</string>
+    <string name="tafel_versions">Fassungen</string>
+    <string name="tafel_duplicate">Duplizieren</string>
+    <string name="tafel_duplicate_spoken">Muster %1$s duplizieren</string>
+    <string name="tafel_copy_name">%1$s (Kopie)</string>
+    <string name="tafel_restore">Vorherige Fassung wiederherstellen</string>
+    <string name="tafel_restored">wiederhergestellt</string>
+    <string name="tafel_adapt_daily">Als eigenes Muster anpassen</string>
+    <string name="tafel_adapt_daily_spoken">Als eigenes Muster anpassen: öffnet eine Kopie im Editor</string>
 </resources>

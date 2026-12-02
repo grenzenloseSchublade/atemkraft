@@ -111,7 +111,7 @@ private fun TermSheet(term: GlossaryTerm, onDismiss: () -> Unit, onGlossary: () 
         val sheet = this
         Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
             if (short != term.name) Text(italicSanskrit(term.name), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-            Text(plateText(term.definition), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+            PlateText(term.definition, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
             AllTerms(sheet, onGlossary)
         }
     }

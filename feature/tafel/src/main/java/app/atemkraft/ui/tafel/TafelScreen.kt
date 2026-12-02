@@ -28,6 +28,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -40,18 +42,22 @@ import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.Situation
 import app.atemkraft.feature.tafel.R
 import app.atemkraft.playback.engine.AdjustField
+import app.atemkraft.ui.components.v3.AtemIconButton
+import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.CautionMark
 import app.atemkraft.ui.components.v3.CautionSection
 import app.atemkraft.ui.components.v3.DotText
+import app.atemkraft.ui.components.v3.InlineConfirm
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PlateStartBar
 import app.atemkraft.ui.components.v3.TutMirGutToggle
 import app.atemkraft.ui.components.v3.formStateAt
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.components.v3.rememberBreathLoop
+import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
@@ -61,6 +67,10 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * Yoga-Lehre bei einer Karte, [onGlossary] alle Begriffe, [onExercise] eine verwandte Übung (ersetzt die Tafel, keine
  * Tafel-Ketten), [onAnlass] und [onShape] „Alle Übungen“ mit diesem Anlass bzw. nach Atemform. [onStep] ist ein
  * Schritt im Blatt „Anpassen“ (RN-16), [onReset] ↺ (beide speichern je Übung, `TafelViewModel`).
+ *
+ * Muster (RN-31): [onEdit] ✎ bzw. beim Muster des Tages „Als eigenes Muster anpassen ›“ (Editor, Scheibe 5), [onDelete]
+ * löscht nach der Nachfrage in der Seite, [onDuplicate] legt eine Kopie an (mit dem Namen aus der Funktion, „Abendwelle
+ * (Kopie)“) und öffnet sie, [onRestore] tauscht mit der vorherigen Fassung.
  */
 @Immutable
 class TafelActions(
@@ -75,6 +85,10 @@ class TafelActions(
     val onShape: (BreathShape) -> Unit,
     val onStep: (AdjustField, Int) -> Unit = { _, _ -> },
     val onReset: () -> Unit = {},
+    val onEdit: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onDuplicate: (copyName: (String) -> String) -> Unit = {},
+    val onRestore: () -> Unit = {},
 )
 
 /** Woher die Tafel kam und wie Zurück heißt (Name in `TafelRoute.back`; unbekannt = der Raum, CODE-05). */
@@ -111,12 +125,19 @@ object TafelSheets {
  * beide Spalten scrollen für sich, damit bei Schrift 2,0 nichts abgeschnitten wird (SEITE-03).
  *
  * Blätter (Studienlage RN-48, Begriff, Anpassen RN-16) über `AtemSheet`; ihr Schlüssel ([TafelSheets],
- * [initialSheet]: `TafelRoute(adjust = true)` öffnet „Anpassen“ einmal) übersteht Drehen. Was aus einem Blatt
+ * [initial]`.sheet`: `TafelRoute(adjust = true)` öffnet „Anpassen“ einmal) übersteht Drehen. Was aus einem Blatt
  * woandershin führt, schließt es erst (`closeThen`) – auch „Beginnen“ im Blatt.
  *
  * Anpassen: Startleiste und Blatt sagen dasselbe („Anpassen · 10 min + 5 min Stille ›“, „Beginnen · …“). ↺ setzt
  * zurück und sagt einmal „Anpassungen zurückgesetzt: wieder 10 min.“ – dort, wo getippt wurde ([ResetNote],
- * [initialResetNote] für die Szenen); der nächste Schritt nimmt den Satz wieder weg.
+ * [initial]`.resetNote` für die Szenen); der nächste Schritt nimmt den Satz wieder weg.
+ *
+ * Gespeichertes Muster (RN-31): im Kopf ◉, ✎ und Löschen; Löschen fragt erst in der Seite nach („Abendwelle
+ * löschen?“, Behalten / Löschen, [initial]`.deleteAsk` für die Szenen) – ein zweiter Tipp auf den Eimer schließt die
+ * Frage wieder. Die Frage steht oben im Scrollbereich (quer: oben in der linken Spalte), der beim Öffnen nach oben
+ * springt: So passt sie bei Schrift 2,0 auch auf 360 × 640 dp, ohne die Startleiste abzuschneiden (LAYOUT-03). Nach
+ * „Behalten“ geht der Fokus zurück an den Eimer (A11Y-07). Nach dem Löschen fehlt das Muster, die Seite geht zurück
+ * ([TafelActions.onMissing]).
  */
 @Composable
 fun TafelScreen(
@@ -127,17 +148,27 @@ fun TafelScreen(
     modifier: Modifier = Modifier,
     covered: Boolean = false,
     scrollState: ScrollState = rememberScrollState(),
-    initialSheet: String? = null,
-    initialResetNote: ResetNote? = null,
+    initial: TafelInitial = TafelInitial(),
 ) {
     val onMissing by rememberUpdatedState(actions.onMissing)
     if (state is TafelUiState.Missing) {
         LaunchedEffect(Unit) { onMissing() }
         return
     }
-    var sheet by rememberSaveable { mutableStateOf(initialSheet) }
-    var resetNote by rememberSaveable { mutableStateOf(initialResetNote) }
+    var sheet by rememberSaveable { mutableStateOf(initial.sheet) }
+    var resetNote by rememberSaveable { mutableStateOf(initial.resetNote) }
+    var deleteAsk by rememberSaveable { mutableStateOf(initial.deleteAsk) }
+    // A11Y-07: Nach „Behalten“ verschwindet die Frage samt Knopf; der Fokus geht zurück an den Eimer.
+    val deleteFocus = remember { FocusRequester() }
+    var refocus by remember { mutableStateOf(false) }
+    LaunchedEffect(deleteAsk) {
+        if (!deleteAsk && refocus) {
+            refocus = false
+            requestFocusSafely(deleteFocus)
+        }
+    }
     val ready = state as? TafelUiState.Ready
+    val ownPattern = ready?.view?.head?.kind == TafelKind.PATTERN
     val title = when (state) {
         is TafelUiState.Ready -> state.exercise.name
         is TafelUiState.Loading -> state.title.orEmpty()
@@ -149,12 +180,30 @@ fun TafelScreen(
             onBack = actions.onBack,
             backDescription = stringResource(if (back == TafelBack.LIST) R.string.tafel_back_list else R.string.tafel_back_room),
             showTitle = false,
-            action = if (ready?.markable == true) {
-                { TutMirGutToggle(marked = ready.marked, onMarkedChange = actions.onMarked) }
+            action = if (ready?.markable == true || ownPattern) {
+                {
+                    if (ready?.markable == true) TutMirGutToggle(marked = ready.marked, onMarkedChange = actions.onMarked)
+                    if (ownPattern) PatternActions(title, deleteFocus, onEdit = actions.onEdit, onDelete = { deleteAsk = !deleteAsk })
+                }
             } else {
                 null
             },
         )
+    }
+    val deleteQuestion: @Composable () -> Unit = {
+        if (ownPattern && deleteAsk) {
+            DeleteQuestion(
+                name = title,
+                onKeep = {
+                    refocus = true
+                    deleteAsk = false
+                },
+                onDelete = {
+                    deleteAsk = false
+                    actions.onDelete()
+                },
+            )
+        }
     }
     val open = SectionCallbacks(
         onEvidence = { sheet = TafelSheets.EVIDENCE },
@@ -173,8 +222,17 @@ fun TafelScreen(
         },
         onStart = actions.onStart,
     )
+    val sideScroll = rememberScrollState()
+    val reduceMotion = rememberReduceMotion()
     BoxWithConstraints(modifier.fillMaxSize().background(AtemColors.Night)) {
         val landscape = maxWidth > maxHeight && maxHeight < AtemDimens.CompactHeightMax
+        // Die Frage steht oben im Scrollbereich: Beim Öffnen dorthin, sonst erschiene sie unsichtbar über dem Gelesenen.
+        LaunchedEffect(deleteAsk, landscape) {
+            if (deleteAsk) {
+                val target = if (landscape) sideScroll else scrollState
+                if (reduceMotion) target.scrollTo(0) else target.animateScrollTo(0)
+            }
+        }
         Column(Modifier.fillMaxSize()) {
             if (ready == null) {
                 header()
@@ -185,7 +243,9 @@ fun TafelScreen(
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Column(Modifier.weight(SIDE_WEIGHT).fillMaxHeight()) {
                         header()
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        Column(Modifier.weight(1f).verticalScroll(sideScroll)) {
+                            // Quer in der Spalte, damit sie bei Schrift 2,0 scrollt statt die Spalte zu füllen.
+                            deleteQuestion()
                             Head(view.head, ready, covered)
                             left.forEach { Section(it, ready, covered, open) }
                         }
@@ -204,6 +264,9 @@ fun TafelScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(ContentWidth) {
+                        // Oben im Scrollbereich, nicht fest unter dem Kopf: Bei Schrift 2,0 bliebe sonst kein Platz für den
+                        // Inhalt, und die Startleiste würde abgeschnitten (RN-31 #loeschen, LAYOUT-03).
+                        deleteQuestion()
                         Head(ready.view.head, ready, covered)
                         ready.view.sections.forEach { Section(it, ready, covered, open) }
                     }
@@ -227,6 +290,14 @@ fun TafelScreen(
         )
     }
 }
+
+/**
+ * Womit die Tafel beim Öffnen steht (Seitenzustand, übersteht Drehen, nichts gespeichert): ein offenes Blatt [sheet]
+ * ([TafelSheets]; `TafelRoute(adjust = true)` öffnet „Anpassen“), für die Szenen auch der Satz nach ↺ [resetNote] und
+ * die Nachfrage vor dem Löschen [deleteAsk].
+ */
+@Immutable
+data class TafelInitial(val sheet: String? = null, val resetNote: ResetNote? = null, val deleteAsk: Boolean = false)
 
 /** Wo ↺ getippt wurde: Dort steht einmal „Anpassungen zurückgesetzt: …“ (eine Ansage, nicht doppelt hinter dem Blatt). */
 enum class ResetNote { BAR, SHEET }
@@ -311,8 +382,48 @@ private fun Head(head: TafelHead, ready: TafelUiState.Ready, covered: Boolean) {
             head.meta?.let { MetaLine(it, head.adjusted) }
             if (head.intense) CautionMark(stringResource(R.string.tafel_intense))
         }
-        Text(plateText(head.description), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+        head.description?.let { PlateText(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text) }
     }
+}
+
+/**
+ * Kopf-Aktionen eines gespeicherten Musters (RN-31) nach ◉: ✎ „<Name> im Editor bearbeiten“ und der Eimer „Muster
+ * <Name> löschen“ (wie 2.11). Ohne eigenen Zustand: Die Frage sagt sich selbst an (eine Ansage je Tipp, A11Y-04).
+ * [deleteFocus] holt den Fokus nach „Behalten“ zurück.
+ */
+@Composable
+private fun PatternActions(name: String, deleteFocus: FocusRequester, onEdit: () -> Unit, onDelete: () -> Unit) {
+    AtemIconButton(icon = AtemIcons.Edit, contentDescription = stringResource(R.string.tafel_edit, name), onClick = onEdit)
+    AtemIconButton(
+        icon = AtemIcons.Delete,
+        contentDescription = stringResource(R.string.tafel_delete, name),
+        onClick = onDelete,
+        modifier = Modifier.focusRequester(deleteFocus),
+    )
+}
+
+/** Fokus setzen, wenn das Ziel schon steht (sonst wirft `requestFocus`); ohne Ziel bleibt er, wo er ist. */
+private fun requestFocusSafely(requester: FocusRequester) {
+    try {
+        requester.requestFocus()
+    } catch (_: IllegalStateException) {
+        // Ziel noch nicht zusammengesetzt (etwa beim Drehen): nichts zu tun.
+    }
+}
+
+/** Nachfrage vor dem Löschen eines Musters (RN-31 #loeschen): was verschwindet, was im Logbuch bleibt. */
+@Composable
+private fun DeleteQuestion(name: String, onKeep: () -> Unit, onDelete: () -> Unit) {
+    InlineConfirm(
+        question = stringResource(R.string.tafel_delete_question, name),
+        detail = stringResource(R.string.tafel_delete_detail, name),
+        keepText = stringResource(R.string.tafel_delete_keep),
+        confirmText = stringResource(R.string.tafel_delete_confirm),
+        confirmSpoken = stringResource(R.string.tafel_delete_confirm_spoken, name),
+        onKeep = onKeep,
+        onConfirm = onDelete,
+        modifier = Modifier.padding(bottom = AtemDimens.ListGap),
+    )
 }
 
 /**
@@ -355,6 +466,8 @@ private fun Section(section: TafelSection, ready: TafelUiState.Ready, covered: B
         is TafelSection.Sources -> SourcesSection(section)
         is TafelSection.Links -> LinksSection(section, open.actions)
         is TafelSection.Last -> LastSection(section, ready.nowMs)
+        is TafelSection.Versions -> VersionsSection(section, ready, open.actions)
+        TafelSection.AdaptDaily -> AdaptDailySection(open.actions)
         TafelSection.HabitEnd -> HabitLine(stringResource(R.string.tafel_habit_end))
     }
 }

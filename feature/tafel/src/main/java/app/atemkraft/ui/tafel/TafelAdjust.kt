@@ -71,7 +71,7 @@ internal fun AdjustSheet(
     val start = ready.view.start ?: return
     val mechanics = ready.view.sections.filterIsInstance<TafelSection.Mechanic>().firstOrNull()?.mechanics
     val name = ready.view.head.name
-    val pattern = ready.view.head.kind == TafelKind.PATTERN
+    val pattern = ready.view.head.kind == TafelKind.PATTERN || ready.view.head.kind == TafelKind.DAILY
     var expanded by rememberSaveable { mutableStateOf(phasesOpen) }
     var spoken by rememberSaveable { mutableStateOf<AdjustField?>(null) }
     val step: (AdjustField, Int) -> Unit = { field, delta ->

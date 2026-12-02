@@ -79,6 +79,7 @@ import app.atemkraft.ui.settings.SettingsViewModel
 import app.atemkraft.ui.settings.VoicesScreen
 import app.atemkraft.ui.tafel.TafelActions
 import app.atemkraft.ui.tafel.TafelBack
+import app.atemkraft.ui.tafel.TafelInitial
 import app.atemkraft.ui.tafel.TafelScreen
 import app.atemkraft.ui.tafel.TafelSheets
 import app.atemkraft.ui.tafel.TafelUiState
@@ -102,8 +103,8 @@ object RaumRoute
  * Ehrlicher Platzhalter einer Seite, die eine spätere Scheibe baut: [target] ist der Name eines
  * [PlaceholderTarget] (als Text, damit kein Enum-Serializer in die Routen muss). [back]: Name eines
  * [PlaceholderBack], woher die Seite kam und wie Zurück heißt – aus „Mehr“ führt es zu offenem Mehr (NF6), aus
- * „Alle Übungen“ dorthin; unbekannt gilt der Raum (CODE-05). [exerciseId] bei der Tafel, [title] ihr Name (auch
- * eines eigenen Musters, das die eingebauten Übungen nicht kennen).
+ * „Alle Übungen“ dorthin, aus dem Editor (✎) zur Tafel; unbekannt gilt der Raum (CODE-05). [exerciseId] beim
+ * Editor, [title] der Name (auch eines eigenen Musters, das die eingebauten Übungen nicht kennen).
  */
 @Serializable
 data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, val back: String = PlaceholderBack.ROOM.name, val title: String? = null)
@@ -440,7 +441,7 @@ internal fun AtemraumApp(
                         miniBar = miniBar,
                         // Die Tafel bleibt unter dem Vollbild komponiert (AB-26); ihre Bewegung steht solange.
                         covered = overlayOpen,
-                        initialSheet = if (route.adjust) TafelSheets.ADJUST else null,
+                        initial = TafelInitial(sheet = if (route.adjust) TafelSheets.ADJUST else null),
                     )
                 }
                 composable<PlatzhalterRoute> { entry ->
@@ -559,7 +560,9 @@ private fun uebungenActions(
  * Was die Tafel auslöst: ◉ und Anpassen im eigenen ViewModel ([vm], App-Scope), Beginnen im Raum ([raum]) mit genau
  * der Anpassung, die die Tafel zeigt, auch direkt nach einem Schritt (Was dasteht, ist, was läuft); Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Eine
  * Übung aus „Siehe auch“ ersetzt die Tafel ([openTafel]); Anlass und Atemform führen zu „Alle Übungen“ ([toList]).
- * Fehlt die Übung (gelöschtes Muster), geht die Seite zurück – nur, solange sie oben liegt (RN-42 lf6).
+ * Fehlt die Übung (gelöschtes Muster), geht die Seite zurück – nur, solange sie oben liegt (RN-42 lf6). Muster
+ * (RN-31): ✎ führt zum Platzhalter des Editors (Scheibe 5), Löschen und Wiederherstellen schreibt das ViewModel,
+ * Duplizieren öffnet die Kopie an Stelle der Tafel.
  */
 private fun tafelActions(
     vm: TafelViewModel,
@@ -575,7 +578,7 @@ private fun tafelActions(
         onMissing = { if (nav.currentBackStackEntry == entry) nav.popBackStack() },
         onStart = {
             val ready = vm.state.value as? TafelUiState.Ready
-            if (ready != null && entry.resumed()) raum.startExercise(ready.exercise.id, vm.startOverrides())
+            if (ready != null && entry.resumed()) raum.startExercise(ready.exercise, vm.startOverrides())
         },
         onMarked = vm::setMarked,
         onLore = { id -> go(LehreUebergangRoute(focus = id)) },
@@ -585,6 +588,15 @@ private fun tafelActions(
         onShape = { _: BreathShape -> if (entry.resumed()) nav.toList(order = UebungenOrder.SHAPE.name) },
         onStep = vm::step,
         onReset = vm::reset,
+        onEdit = {
+            // Der Editor kommt mit Scheibe 5; bis dahin ein ehrlicher Platzhalter, Zurück führt zur Tafel.
+            val ready = vm.state.value as? TafelUiState.Ready
+            go(PlatzhalterRoute(PlaceholderTarget.EDITOR.name, ready?.exercise?.id, back = PlaceholderBack.PLATE.name, title = ready?.exercise?.name))
+        },
+        onDelete = vm::delete,
+        // Die Kopie ersetzt die Tafel (keine Tafel-Ketten) und übernimmt ihren Zurück-Weg – nur, solange sie oben liegt.
+        onDuplicate = { copyName -> vm.duplicate(copyName) { id, name -> if (nav.currentBackStackEntry == entry) nav.openTafel(id, TafelBack.ROOM.name, name) } },
+        onRestore = vm::restorePrevious,
     )
 }
 

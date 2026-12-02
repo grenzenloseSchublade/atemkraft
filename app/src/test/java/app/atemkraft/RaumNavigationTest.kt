@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isHeading
@@ -44,6 +45,9 @@ import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.local.LogEntryEntity
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
+import app.atemkraft.domain.FreePattern
+import app.atemkraft.domain.FreePhase
+import app.atemkraft.domain.FreePhaseType
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PhaseDuration
@@ -108,6 +112,8 @@ import app.atemkraft.feature.uebungen.R as UebungenR
  * Tafel (Scheibe 4): K5 (die Lasche öffnet sie mit einem Tipp), Beginnen mit der gespeicherten Anpassung, die Tafel
  * unter dem Countdown, ◉, Sicherheitsfrage über der Tafel, „Siehe auch“ ersetzt sie, eine unbekannte Übung führt zurück;
  * Anpassen je Übung (gespeichert, ↺, Beginnen im Blatt startet genau das) und „Anpassen“ am Ende führt zum Blatt.
+ * Muster-Tafel (RN-31): Vorfassung tauschen, ✎ zum Platzhalter des Editors, Duplizieren öffnet die Kopie, Löschen fragt
+ * erst nach und räumt Muster, Markierung und Anpassung auf.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -138,7 +144,15 @@ class RaumNavigationTest {
         val dao = FakeLogbookDao().apply {
             rows += LogEntryEntity(id = 1, exerciseId = "box-4-4-4-4", exerciseName = "Box-Atmung", family = null, startedAtEpochMs = 1L, durationMs = 120_000L, roundsCompleted = 8)
         }
-        patterns = SavedPatternsRepository(FakeSavedPatternDao())
+        // Aufräumen wie in AppContainer: Löschen nimmt Anpassung, Bestätigung und Markierung mit (SEC-PRIV-04).
+        patterns = SavedPatternsRepository(
+            FakeSavedPatternDao(),
+            clearOverrides = settings::clearExerciseIntervals,
+            clearPatternOverrides = settings::clearPatternIntervals,
+            overrideMinutes = { id -> settings.exerciseIntervals(id).first()?.duration },
+            forgetSafety = settings::forgetSafety,
+            forgetMark = { id -> settings.setExerciseMarked(id, marked = false) },
+        )
         logbook = LogbookRepository(dao)
         engine = SessionEngine(
             clock = { scheduler.currentTime },
@@ -813,6 +827,85 @@ class RaumNavigationTest {
         rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }
         node(hasText(text(RaumR.string.raum_safety_title))).assertExists()
         assertTrue(engine.state.value is EngineState.Idle)
+    }
+
+    /**
+     * Muster-Tafel (RN-31) aus „Alle Übungen“: Abendwelle (zuletzt 4 s ein, 6 s aus; Vorfassung 4/8, 10 min) gemerkt und
+     * auf 15 min angepasst. „Vorherige Fassung wiederherstellen“ tauscht (4/8) und sagt „wiederhergestellt“ an. ✎ führt
+     * zum Platzhalter des Editors, Zurück zur Tafel. „Duplizieren“ legt „Abendwelle (Kopie)“ mit der gezeigten Dauer an
+     * und öffnet sie an Stelle der Tafel – Zurück führt zu „Alle Übungen“. Löschen fragt erst nach: „Behalten“ lässt alles
+     * stehen, „Löschen“ entfernt das Muster samt Markierung und `iv_muster-*` und führt zurück zur Liste.
+     */
+    @Test
+    fun `Muster-Tafel - Vorfassung, Editor, Duplizieren, Loeschen mit Nachfrage`() {
+        val first = FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 8)))
+        val wave = runBlocking {
+            val saved = patterns.saveCustom(first, minutes = 10, name = "Abendwelle")
+            patterns.update(saved.id, FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 6))), 10, "Abendwelle", previous = saved.version)
+            saved
+        }
+        val waveId = ExerciseIds.saved(wave.id)
+        runBlocking {
+            settings.setExerciseMarked(waveId, marked = true)
+            settings.setExerciseIntervals(waveId, IntervalOverrides(duration = 15))
+        }
+        show()
+        openAll()
+        openRow("Abendwelle")
+        assertEquals(2, depth())
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(TafelR.string.tafel_meta_adjusted_to, 15), substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        // Vorherige Fassung: tauscht mit 4/8, die Dauer wandert in die abgelegte Fassung (wie 2.11).
+        val restore = hasText(text(TafelR.string.tafel_restore)) and hasClickAction()
+        node(restore).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.single().pattern == first }
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(restore and hasStateDescription(text(TafelR.string.tafel_restored))).fetchSemanticsNodes().isNotEmpty() }
+        assertNull(stored(waveId)?.duration)
+        // ✎: der Editor kommt mit Scheibe 5 – ehrlicher Platzhalter, Zurück zur Tafel.
+        node(hasContentDescription(text(TafelR.string.tafel_edit, "Abendwelle")) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute"))
+        node(hasContentDescription(text(RaumR.string.raum_back_plate)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        // Duplizieren: die Kopie ersetzt die Tafel, Zurück führt zur Liste.
+        node(hasContentDescription(text(TafelR.string.tafel_duplicate_spoken, "Abendwelle")) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText("Abendwelle (Kopie)") and isHeading()).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(2, depth())
+        val copy = runBlocking { patterns.patterns.first() }.first { it.exercise.name == "Abendwelle (Kopie)" }
+        assertEquals(first, copy.pattern)
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+        // Löschen der Kopie: gemerkt und angepasst; erst „Behalten“, dann „Löschen“.
+        val copyId = ExerciseIds.saved(copy.id)
+        runBlocking {
+            settings.setExerciseMarked(copyId, marked = true)
+            settings.setExerciseIntervals(copyId, IntervalOverrides(duration = 12))
+        }
+        openRow("Abendwelle (Kopie)")
+        val delete = hasContentDescription(text(TafelR.string.tafel_delete, "Abendwelle (Kopie)")) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(delete).fetchSemanticsNodes().isNotEmpty() }
+        node(delete).performClick()
+        idle()
+        node(hasText(text(TafelR.string.tafel_delete_question, "Abendwelle (Kopie)"))).assertExists()
+        node(hasText(text(TafelR.string.tafel_delete_keep)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(TafelR.string.tafel_delete_question, "Abendwelle (Kopie)"))).assertDoesNotExist()
+        // A11Y-07: Die Frage samt „Behalten“ ist weg, der Fokus steht wieder auf dem Eimer.
+        node(delete and isFocused()).assertExists()
+        assertEquals(2, runBlocking { patterns.patterns.first() }.size)
+        node(delete).performClick()
+        idle()
+        node(hasContentDescription(text(TafelR.string.tafel_delete_confirm_spoken, "Abendwelle (Kopie)")) and hasClickAction()).performClick()
+        idle()
+        // Das gelöschte Muster fehlt: Die Tafel geht zurück zur Liste (RN-42 lf6).
+        rule.waitUntil(WAIT_MS) { depth() == 1 }
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+        assertEquals(listOf(wave.id), runBlocking { patterns.patterns.first() }.map { it.id })
+        assertFalse(copyId in runBlocking { settings.markedExercises.first() })
+        assertTrue(waveId in runBlocking { settings.markedExercises.first() })
+        assertNull(stored(copyId))
     }
 
     /** − bzw. + der Zeile [label] im Blatt „Anpassen“. */

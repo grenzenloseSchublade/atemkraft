@@ -4,7 +4,12 @@ import androidx.compose.runtime.Composable
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.Glossary
 import app.atemkraft.data.IntervalOverrides
+import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
+import app.atemkraft.domain.FreePattern
+import app.atemkraft.domain.FreePhase
+import app.atemkraft.domain.FreePhaseType
+import app.atemkraft.domain.GeneratedExercises
 import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.playback.engine.ExerciseAdjustment
 import app.atemkraft.ui.ablauf.MiniFlowBar
@@ -13,6 +18,8 @@ import app.atemkraft.ui.raum.RaumQuestions
 import app.atemkraft.ui.tafel.ResetNote
 import app.atemkraft.ui.tafel.TafelActions
 import app.atemkraft.ui.tafel.TafelBack
+import app.atemkraft.ui.tafel.TafelInitial
+import app.atemkraft.ui.tafel.TafelPattern
 import app.atemkraft.ui.tafel.TafelScreen
 import app.atemkraft.ui.tafel.TafelSheets
 import app.atemkraft.ui.tafel.TafelUiState
@@ -25,7 +32,7 @@ import java.time.ZonedDateTime
  * Szenen der Scheibe 4 (Tafel einer Übung, RN-3, RN-15, RN-17, RN-47, RN-48, RN-49) für die Gates des
  * [ScreenshotHarness], mit den Prototyp-Daten der Tafeln (RN-NOTIZEN): Nadi Shodhana gemerkt, zuletzt Sonntag 07:15,
  * danach ruhiger; Resonanz-Atmung gestern 21:40 noch ohne Befinden, 5 min Stille danach (angepasst: aus 7 s, RN-16
- * #1); die anderen ohne Stille.
+ * #1); die anderen ohne Stille. Abendwelle als eigenes Muster (RN-31).
  * Kein Referenzbild.
  */
 internal object V3Tafel {
@@ -85,6 +92,38 @@ internal object V3Tafel {
     /** RN-16 #3: Nadi Shodhana mit Dauer und Seiten, Stille aus; die Tafel zeigt den Satz nach ↺. */
     val nadiPlain = state("nadi-shodhana")
 
+    /**
+     * RN-31 #eigen: Abendwelle (eigenes Muster, 4 s ein, 8 s aus, 10 min) gemerkt, auf der Tafel angepasst auf 15 min,
+     * mit vorheriger Fassung; zuletzt Mittwoch 21:40 ohne Befinden.
+     */
+    val wave: TafelUiState.Ready = run {
+        val exercise = GeneratedExercises.exerciseFrom(
+            FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 8))),
+            id = ExerciseIds.saved(1),
+            name = "Abendwelle",
+            minutes = 10,
+        )
+        val adjustment = ExerciseAdjustment.of(exercise, IntervalOverrides(duration = 15), 0)
+        val last = SessionLogEntry(
+            exerciseId = exercise.id,
+            exerciseName = exercise.name,
+            family = null,
+            startedAtEpochMs = at(25, 21, 40),
+            durationMs = 600_000L,
+            roundsCompleted = 1,
+            feeling = null,
+        )
+        TafelUiState.Ready(
+            exercise = exercise,
+            view = tafelView(exercise, adjustment, last, TafelPattern(fromDaily = false, canRestore = true)),
+            marked = true,
+            markable = true,
+            formStyle = BreathFormStyle.EMBER_WAVE,
+            nowMs = now,
+            adjustment = adjustment,
+        )
+    }
+
     val actions = TafelActions(
         onBack = {},
         onMissing = {},
@@ -100,18 +139,25 @@ internal object V3Tafel {
 
 /**
  * Tafel aus „Alle Übungen“; mit [minimized] die Mini-Leiste einer laufenden Übung, mit [safety] die Sicherheitsfrage
- * darüber (RN-17 #dialog, die Schale zeichnet sie über jeder Seite), mit [sheet] ein offenes Blatt ([TafelSheets]).
+ * darüber (RN-17 #dialog, die Schale zeichnet sie über jeder Seite), mit [sheet] ein offenes Blatt ([TafelSheets]), mit
+ * [deleteAsk] die Nachfrage vor dem Löschen eines Musters (RN-31 #loeschen).
  */
 @Composable
-internal fun V3TafelScene(state: TafelUiState, minimized: Boolean = false, safety: Boolean = false, sheet: String? = null, resetNote: ResetNote? = null) {
+internal fun V3TafelScene(
+    state: TafelUiState,
+    minimized: Boolean = false,
+    safety: Boolean = false,
+    sheet: String? = null,
+    resetNote: ResetNote? = null,
+    deleteAsk: Boolean = false,
+) {
     AtemraumTheme {
         TafelScreen(
             state = state,
             actions = V3Tafel.actions,
             back = TafelBack.LIST,
             miniBar = { if (minimized) MiniFlowBar(V3Raum.breathing, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
-            initialSheet = sheet,
-            initialResetNote = resetNote,
+            initial = TafelInitial(sheet = sheet, resetNote = resetNote, deleteAsk = deleteAsk),
         )
         if (safety) RaumQuestions(V3Raum.safety, V3Raum.actions)
     }

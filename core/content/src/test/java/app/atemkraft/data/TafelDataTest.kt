@@ -1,6 +1,11 @@
 package app.atemkraft.data
 
 import app.atemkraft.domain.BreathShape
+import app.atemkraft.domain.ExerciseIds
+import app.atemkraft.domain.FreePattern
+import app.atemkraft.domain.FreePhase
+import app.atemkraft.domain.FreePhaseType
+import app.atemkraft.domain.GeneratedExercises
 import app.atemkraft.domain.Reference
 import app.atemkraft.domain.Situation
 import app.atemkraft.domain.shortLabel
@@ -48,6 +53,9 @@ class TafelDataTest {
         // Gewohnheiten (RN-47): Anlass, den sie unter „Gewohnheiten“ nennt, keine Atemform.
         assertEquals(SeeAlso(Situation.BREATHLESSNESS, null, "buteyko"), seeAlso("nasenatmung"))
         assertEquals(SeeAlso(null, null, "ujjayi"), seeAlso("sky"))
+        // Ein langsames eigenes Muster (4 s ein, 8 s aus: 5 Atemzüge pro Minute) verweist auf die Resonanz-Atmung (RN-31).
+        val slow = FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 8)))
+        assertEquals("resonanz", TafelLinks.seeAlsoFor(GeneratedExercises.exerciseFrom(slow, ExerciseIds.saved(7), "Abendwelle")).relatedId)
         BuiltInExercises.all.forEach { exercise ->
             val related = TafelLinks.seeAlsoFor(exercise).relatedId ?: return@forEach
             assertTrue(exercise.id, related != exercise.id && related in byId)

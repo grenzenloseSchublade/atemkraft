@@ -9,9 +9,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -19,12 +21,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.DOT_SPLIT
+import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.MechanicsHolds
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.Situation
@@ -32,6 +36,7 @@ import app.atemkraft.domain.formatDecimal
 import app.atemkraft.domain.shortLabel
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.tafel.R
+import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BulletList
 import app.atemkraft.ui.components.v3.Disclosure
@@ -40,6 +45,8 @@ import app.atemkraft.ui.components.v3.EvidenceMark
 import app.atemkraft.ui.components.v3.LinkChipRow
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.MechanicsCurve
+import app.atemkraft.ui.components.v3.PlateAction
+import app.atemkraft.ui.components.v3.PlateActionGroup
 import app.atemkraft.ui.components.v3.PlateLabel
 import app.atemkraft.ui.components.v3.PlateSection
 import app.atemkraft.ui.components.v3.TextLink
@@ -55,10 +62,33 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.core.designsystem.R as DesignR
 
 /**
- * Fließtext der Tafel aus den Inhalten: Sanskrit kursiv ([italicSanskrit]) und jeder Trennpunkt an beide Nachbarwörter
- * gebunden („aus · langsam“ bricht nie am Punkt), damit keine Zeile mit „·“ beginnt oder endet (TEXT-10, LAYOUT-03).
+ * Fließtext der Tafel aus den Inhalten in [style] und [color]: Sanskrit kursiv ([italicSanskrit]) und jeder
+ * Trennpunkt an beide Nachbarwörter gebunden ([glued]: „aus · langsam“ bricht nie am Punkt), damit keine Zeile mit „·“
+ * beginnt oder endet (TEXT-10, LAYOUT-03). Bindet das Zusammenkleben eine Kette, die nicht in die Zeile passt (die
+ * Musterzeile „Einatmen 4 s · Ausatmen 8 s.“ hat nur geschützte Leerzeichen), bräche sie sonst mitten im Wort um:
+ * Dann beginnt nach jedem Punkt dieser Kette eine neue Zeile und der Punkt entfällt – wie bei [DotText].
  */
-internal fun plateText(text: String): AnnotatedString = italicSanskrit(glued(text))
+@Composable
+internal fun PlateText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val max = constraints.maxWidth
+        val shown = remember(text, style, max, measurer) {
+            val joined = glued(text)
+            // Ketten ohne Umbruchstelle (nur normale Leerzeichen und Zeilenwechsel brechen).
+            val fitted = CHAIN.replace(joined) { chain ->
+                val wide = GLUED_DOT in chain.value &&
+                    measurer.measure(italicSanskrit(chain.value), style, softWrap = false, maxLines = 1).size.width > max
+                if (wide) chain.value.replace(GLUED_DOT, "\n") else chain.value
+            }
+            italicSanskrit(fitted)
+        }
+        Text(shown, style = style, color = color)
+    }
+}
+
+/** Eine Kette ohne Umbruchstelle: alles bis zum nächsten normalen Leerzeichen oder Zeilenwechsel. */
+private val CHAIN = Regex("""[^ \n\t]+""")
 
 /** [text] mit geschützten Leerzeichen um jeden Trennpunkt (für Listen aus `String`). */
 internal fun glued(text: String): String = DOT_SPLIT.replace(text, GLUED_DOT)
@@ -74,11 +104,12 @@ private const val GLUED_DOT = "\u00A0·\u00A0"
 private const val ZERO_WIDTH_SPACE = '\u200B'
 private val BREAK_AFTER = Regex("""[/.](?=[\p{L}\p{N}])""")
 
-/** Kicker über dem Namen: „Tafel · Ausgleichen“, „Tafel · Eigenes Muster“, „Tafel · Gewohnheit“. */
+/** Kicker über dem Namen: „Tafel · Ausgleichen“, „Tafel · Eigenes Muster“, „Tafel · Muster des Tages“, „Tafel · Gewohnheit“. */
 @Composable
 internal fun kickerText(head: TafelHead): String = when (head.kind) {
     TafelKind.EXERCISE -> stringResource(R.string.tafel_kicker, familyName(head.family))
     TafelKind.PATTERN -> stringResource(R.string.tafel_kicker_own)
+    TafelKind.DAILY -> stringResource(R.string.tafel_kicker_daily)
     TafelKind.HABIT -> stringResource(R.string.tafel_kicker_habit)
 }
 
@@ -121,9 +152,16 @@ internal fun MetaLine(meta: TafelMeta, adjusted: Boolean, modifier: Modifier = M
             }
 
             TafelMeta.Habit -> stringResource(R.string.tafel_meta_habit).split(DOT_SEPARATOR.trim()).forEach { add(AnnotatedString(it.trim())) }
+
+            is TafelMeta.Own -> add(AnnotatedString(stringResource(if (meta.fromDaily) R.string.tafel_meta_own_daily else R.string.tafel_meta_own)))
+
+            TafelMeta.Daily -> add(AnnotatedString(stringResource(R.string.tafel_meta_daily)))
         }
         if (adjusted) {
-            add(buildAnnotatedString { withStyle(SpanStyle(color = AtemColors.Ember)) { append(stringResource(DesignR.string.v3_adjusted)) } })
+            // Muster mit angepasster Dauer: „angepasst auf 15 min“ (RN-31), sonst „angepasst“ (RN-15 #angepasst).
+            val minutes = (meta as? TafelMeta.Own)?.adjustedMinutes
+            val word = if (minutes != null) stringResource(R.string.tafel_meta_adjusted_to, minutes) else stringResource(DesignR.string.v3_adjusted)
+            add(buildAnnotatedString { withStyle(SpanStyle(color = AtemColors.Ember)) { append(word) } })
         }
     }
     val style = MaterialTheme.typography.bodyMedium
@@ -185,7 +223,7 @@ internal fun MechanicSection(section: TafelSection.Mechanic, running: Boolean) {
 @Composable
 internal fun InstructionSection(section: TafelSection.Instruction) {
     PlateSection(stringResource(if (section.habit) R.string.tafel_how else R.string.tafel_instruction)) {
-        Text(plateText(section.text), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+        PlateText(section.text, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         if (section.adjustedNote) {
             Text(stringResource(R.string.tafel_adjusted_note), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         }
@@ -209,14 +247,15 @@ internal fun StudiesSection(section: TafelSection.Studies, onEvidence: () -> Uni
         label = stringResource(R.string.tafel_studies),
         trailing = section.level?.let { level -> { EvidenceMark(level) } },
     ) {
-        Text(plateText(section.teaser), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+        if (section.noStudies) PlateText(stringResource(R.string.tafel_studies_pattern), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+        section.teaser?.let { PlateText(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text) }
         if (section.sources.isNotEmpty()) {
             DotText(section.sources.joinToString(DOT_SEPARATOR), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
         }
         section.level?.let { level -> TextLink(stringResource(R.string.tafel_studies_what, evidenceWord(level)), onClick = onEvidence) }
         section.detail?.let { detail ->
             Disclosure(stringResource(R.string.tafel_more), expanded = more, onExpandedChange = { more = it })
-            if (more) Text(plateText(detail), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
+            if (more) PlateText(detail, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
         }
     }
 }
@@ -231,12 +270,12 @@ internal fun LoreSectionView(section: TafelSection.Lore, onLore: (String) -> Uni
     var more by rememberSaveable { mutableStateOf(false) }
     PlateSection(stringResource(DesignR.string.v3_lore_mark), style = PlateLabel.LORE) {
         LoreSection {
-            Text(plateText(section.lore.teaser), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+            PlateText(section.lore.teaser, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
             if (section.lore.detail.isNotBlank()) {
                 Disclosure(stringResource(R.string.tafel_more), expanded = more, onExpandedChange = { more = it })
-                if (more) Text(plateText(section.lore.detail), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
+                if (more) PlateText(section.lore.detail, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
             }
-            section.lore.source?.let { Text(plateText(it), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3) }
+            section.lore.source?.let { PlateText(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3) }
         }
         section.patternId?.let { id -> TextLink(stringResource(R.string.tafel_lore_more), onClick = { onLore(id) }) }
     }
@@ -245,16 +284,16 @@ internal fun LoreSectionView(section: TafelSection.Lore, onLore: (String) -> Uni
 /** Das kurze Wort eines Begriffs („HRV – Herzratenvariabilität“ → „HRV“), wie die Pillen der Tafel es zeigen. */
 internal fun shortTermName(name: String): String = name.split(" – ", " / ", DOT_SEPARATOR).first()
 
-/** Begriffe (RN-3): je Begriff eine Pille, ein Tipp öffnet das Blatt (RN-37). */
+/** Begriffe (RN-3): je Begriff eine Pille mit dem Wort aus dem Text ([TafelTerm.label]), ein Tipp öffnet das Blatt (RN-37). */
 @Composable
 internal fun TermsSection(section: TafelSection.Terms, onTerm: (String) -> Unit) {
     val resources = LocalResources.current
     PlateSection(stringResource(R.string.tafel_terms)) {
         LinkChipRow(
             items = section.terms,
-            label = { italicSanskrit(shortTermName(it.name)) },
-            spoken = { resources.getString(R.string.tafel_term_open, shortTermName(it.name).withoutMarks()) },
-            onClick = { onTerm(it.name) },
+            label = { italicSanskrit(it.label) },
+            spoken = { resources.getString(R.string.tafel_term_open, it.label.withoutMarks()) },
+            onClick = { onTerm(it.term.name) },
         )
     }
 }
@@ -349,6 +388,54 @@ internal fun LastSection(section: TafelSection.Last, nowMs: Long) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
         Text(after, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
     }
+}
+
+/**
+ * Fassungen eines gespeicherten Musters (RN-31 `.mt-tun`, Bereich „Fassungen“, eigener Abschnitt mit Linie und
+ * Überschrift, damit TalkBack ihn nicht als Teil von „Zuletzt geübt“ hört): „Duplizieren“ und, nur wenn es eine
+ * abweichende vorherige Fassung gibt, „Vorherige Fassung wiederherstellen“. Das Wiederherstellen tauscht mit der
+ * vorherigen Fassung (umkehrbar) und sagt einmal „wiederhergestellt“ an (Zustand am Knopf, höfliche Live-Region): erst,
+ * wenn das getauschte Muster da ist, und nur einmal je Tipp.
+ */
+@Composable
+internal fun VersionsSection(section: TafelSection.Versions, ready: TafelUiState.Ready, actions: TafelActions) {
+    val resources = LocalResources.current
+    val name = ready.exercise.name
+    // Der Stand beim Tipp: Weicht das Muster davon ab, ist die vorherige Fassung da (wie 2.11).
+    var restoredFrom by remember { mutableStateOf<Exercise?>(null) }
+    val restored = restoredFrom != null && restoredFrom != ready.exercise
+    PlateActionGroup(stringResource(R.string.tafel_versions)) {
+        PlateAction(
+            text = stringResource(R.string.tafel_duplicate),
+            icon = AtemIcons.Duplicate,
+            spoken = stringResource(R.string.tafel_duplicate_spoken, name),
+            onClick = { actions.onDuplicate { resources.getString(R.string.tafel_copy_name, it) } },
+        )
+        if (section.canRestore) {
+            PlateAction(
+                text = stringResource(R.string.tafel_restore),
+                icon = AtemIcons.Recent,
+                state = if (restored) stringResource(R.string.tafel_restored) else null,
+                live = true,
+                onClick = {
+                    restoredFrom = ready.exercise
+                    actions.onRestore()
+                },
+            )
+        }
+    }
+}
+
+/** Muster des Tages statt ✎ (RN-31 #tages): „Als eigenes Muster anpassen ›“ öffnet eine Kopie im Editor. */
+@Composable
+internal fun AdaptDailySection(actions: TafelActions) {
+    PlateAction(
+        text = stringResource(R.string.tafel_adapt_daily),
+        icon = AtemIcons.Edit,
+        spoken = stringResource(R.string.tafel_adapt_daily_spoken),
+        chevron = true,
+        onClick = actions.onEdit,
+    )
 }
 
 /**

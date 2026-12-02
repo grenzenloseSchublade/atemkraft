@@ -272,12 +272,14 @@ class RaumViewModel(
     }
 
     /**
-     * Beginnen von der Tafel (RN-3): mit genau der Anpassung, die die Tafel zeigt ([overrides], null = keine), ohne
-     * sie erneut zu lesen – ein Tipp direkt nach einer Änderung startet, was dasteht. Sonst wie [startExercise]:
-     * intensiv erst die Sicherheitsfrage, läuft noch etwas, die Nachfrage; eine unbekannte Id beginnt nichts.
+     * Beginnen von der Tafel (RN-3): genau die Übung, die die Tafel zeigt ([exercise]), mit genau ihrer Anpassung
+     * ([overrides], null = keine), ohne beides erneut zu lesen – ein Tipp direkt nach einer Änderung, nach
+     * „Vorherige Fassung wiederherstellen“ oder auf der Tafel einer eben angelegten Kopie startet, was dasteht (ARC-5,
+     * wie 2.11 `DetailDestination`). Sonst wie [startExercise]: intensiv erst die Sicherheitsfrage, läuft noch etwas,
+     * die Nachfrage; eine Gewohnheit beginnt nichts.
      */
-    fun startExercise(exerciseId: String, overrides: IntervalOverrides?) {
-        val exercise = exercises.byId(exerciseId)?.takeIf { it.guided } ?: return
+    fun startExercise(exercise: Exercise, overrides: IntervalOverrides?) {
+        if (!exercise.guided) return
         start(breathOption(exercise, overrides, silenceAfter.value, stillness.value))
     }
 

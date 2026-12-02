@@ -113,6 +113,11 @@ object AtemIcons {
     /** Im Editor bearbeiten ✎ (RN-31). */
     val Edit: ImageVector by lazy { lineIcon("v3.edit", "M4 20h4L19 9l-4-4L4 16z", "M13.5 6.5l4 4") }
 
+    /** „Duplizieren“ (zwei Blätter, RN-31 Fassungen). */
+    val Duplicate: ImageVector by lazy {
+        lineIcon("v3.duplicate", "M10.5 8.5h7.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-7.5a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2z", "M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5")
+    }
+
     /** „Anpassen“ am Ende (RN-5, RN-5b): zwei Regler. */
     val Adjust: ImageVector by lazy {
         lineIcon("v3.adjust", "M4 7h10M18 7h2M4 17h4M12 17h8", "M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0z", "M8 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z")

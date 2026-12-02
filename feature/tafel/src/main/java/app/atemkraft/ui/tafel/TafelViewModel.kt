@@ -13,12 +13,15 @@ import app.atemkraft.data.SettingsRepository
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.MeditationConfig
+import app.atemkraft.domain.PatternOrigin
 import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.playback.engine.AdjustField
 import app.atemkraft.playback.engine.ExerciseAdjustment
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.breathFormStyleOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** Zustand der Tafel: lädt (Name schon bekannt, SA-28), steht oder fehlt (zurück, CODE-05, RN-42 lf6). */
 sealed interface TafelUiState {
@@ -66,7 +70,7 @@ sealed interface TafelUiState {
 
 /**
  * ViewModel der Tafel (adr-nachtrag §3 `TafelViewModel`): die Übung der Route (`exerciseId` im [saved]) – eingebaute
- * einmal über [exercises] (`byId`), gespeicherte Muster live über [patterns] (`observe`, nach dem Löschen fehlt sie) –
+ * einmal über [exercises] (`byId`), gespeicherte Muster live über [patterns] (`observeSaved`, nach dem Löschen fehlt sie) –
  * mit ihrer Anpassung (`iv_<id>_*`), der Vorgabe „Danach Stille“ (wie der Raum), der Markierung, der Atemfigur, der
  * Sicherheitsfrage und der neuesten Sitzung aus dem Logbuch. Gelesen wird ab Erzeugung ([SharingStarted.Eagerly]).
  *
@@ -80,7 +84,7 @@ sealed interface TafelUiState {
  */
 class TafelViewModel(
     private val settings: SettingsRepository,
-    patterns: SavedPatternsRepository,
+    private val patterns: SavedPatternsRepository,
     private val exercises: ExerciseRepository,
     logbook: LogbookRepository,
     private val appScope: CoroutineScope,
@@ -98,11 +102,22 @@ class TafelViewModel(
     private val own = MutableStateFlow<ExerciseAdjustment?>(null)
     private val writeLock = Mutex()
 
-    /** Eingebaute einmal (ARC-5: Seite und Start zeigen dasselbe), gespeicherte Muster folgen der DB. */
-    private val exercise: Flow<Exercise?> = if (ExerciseIds.savedIdOf(exerciseId) != null) {
-        patterns.observe(exerciseId)
+    /** Läuft gerade Duplizieren oder Wiederherstellen: Ein Doppeltipp legt keine zweite Kopie an und tauscht nicht zurück. */
+    private var versionJob: Job? = null
+
+    /** DB-Id eines gespeicherten Musters („muster-7“ → 7), sonst null. */
+    private val patternId: Long? = ExerciseIds.savedIdOf(exerciseId)
+
+    /**
+     * Eingebaute einmal (ARC-5: Seite und Start zeigen dasselbe), gespeicherte Muster folgen der DB samt Herkunft und
+     * vorheriger Fassung (RN-31); nach dem Löschen fehlt die Übung.
+     */
+    private val source: Flow<Found?> = if (patternId != null) {
+        patterns.observeSaved(patternId).map { saved ->
+            saved?.let { Found(it.exercise, TafelPattern(fromDaily = it.origin == PatternOrigin.SAVED_DAILY, canRestore = it.canRestore)) }
+        }
     } else {
-        flowOf(exercises.byId(exerciseId))
+        flowOf(exercises.byId(exerciseId)?.let { Found(it, null) })
     }
 
     private val silenceSetting: Flow<Pair<Boolean, MeditationConfig>> =
@@ -117,8 +132,9 @@ class TafelViewModel(
     /** Was gilt: die eigene Eingabe ([Chosen.own]) oder das Gespeicherte. */
     private val chosen: Flow<Chosen> = combine(settings.exerciseIntervals(exerciseId), own) { stored, mine -> Chosen(stored.takeIf { saves }, mine) }
 
-    val state: StateFlow<TafelUiState> = combine(exercise, chosen, silenceSetting, personal, last) { found, choice, silence, mine, recent ->
+    val state: StateFlow<TafelUiState> = combine(source, chosen, silenceSetting, personal, last) { lookup, choice, silence, mine, recent ->
         val (silenceOn, still) = silence
+        val found = lookup?.exercise
         if (found == null) {
             TafelUiState.Missing
         } else {
@@ -132,7 +148,7 @@ class TafelViewModel(
             }
             TafelUiState.Ready(
                 exercise = found,
-                view = tafelView(found, adjustment, recent),
+                view = tafelView(found, adjustment, recent, lookup?.pattern),
                 marked = mine.marked,
                 markable = exercises.isMarkable(exerciseId) && exerciseId != ExerciseIds.MEDITATION,
                 formStyle = mine.form,
@@ -187,6 +203,47 @@ class TafelViewModel(
             }
         }
     }
+
+    /**
+     * Löschen eines gespeicherten Musters (RN-31, nach der Nachfrage): Das Repository räumt Anpassung, Sicherheits-
+     * Bestätigung und Markierung mit weg (SEC-PRIV-04); danach fehlt das Muster und die Seite geht zurück. Eine eigene
+     * Eingabe, die noch geschrieben werden soll, verfällt vorher – sonst bliebe `iv_muster-*` nach dem Löschen liegen.
+     */
+    fun delete() {
+        val id = patternId ?: return
+        own.value = null
+        appScope.launch { writeLock.withLock { patterns.delete(id) } }
+    }
+
+    /**
+     * „Duplizieren“ (RN-31, wie 2.11): legt „<Name> (Kopie)“ ([copyName]) mit der Dauer an, die die Tafel zeigt, und
+     * meldet die Kopie ([onCopied] mit Kennung und Namen, auf dem Hauptthread), damit die Schale sie öffnet. Solange
+     * das läuft, tut ein weiterer Tipp nichts ([versionJob]).
+     */
+    fun duplicate(copyName: (String) -> String, onCopied: (exerciseId: String, name: String) -> Unit) {
+        val id = patternId ?: return
+        if (versionJob?.isActive == true) return
+        versionJob = appScope.launch {
+            // Nach dem letzten Schritt: Die Kopie trägt die Dauer, die die Tafel zeigt.
+            val copy = writeLock.withLock { patterns.duplicate(id, copyName) } ?: return@launch
+            withContext(Dispatchers.Main) { onCopied(ExerciseIds.saved(copy.id), copy.exercise.name) }
+        }
+    }
+
+    /**
+     * „Vorherige Fassung wiederherstellen“ (RN-31): tauscht mit der vorherigen Fassung (umkehrbar). Die Anpassung der
+     * Dauer wandert dabei in die abgelegte Fassung und fällt (wie 2.11); die eigene Eingabe gilt deshalb nicht mehr.
+     * Ein Doppeltipp tauscht nicht gleich zurück ([versionJob]).
+     */
+    fun restorePrevious() {
+        val id = patternId ?: return
+        if (versionJob?.isActive == true) return
+        own.value = null
+        versionJob = appScope.launch { writeLock.withLock { patterns.restorePrevious(id) } }
+    }
+
+    /** Die Übung der Route; bei einem gespeicherten Muster dazu, was die Tafel über es wissen muss. */
+    private data class Found(val exercise: Exercise, val pattern: TafelPattern?)
 
     /** Was aus den Einstellungen der Person kommt. */
     private data class Personal(val marked: Boolean, val form: BreathFormStyle, val safety: SafetySettings)
