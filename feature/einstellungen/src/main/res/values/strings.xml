@@ -63,4 +63,10 @@
     <string name="einst_vibration_pulse_text">Ein kurzer Impuls bei jedem Wechsel. Läuft auch bei dunklem Bildschirm.</string>
     <string name="einst_vibration_no_wave">Dein Gerät kann die Stärke nicht regeln. Du spürst einen Impuls je Wechsel.</string>
     <string name="einst_busy">Solange eine Übung läuft, bleibt das Anhören still.</string>
+    <!-- In der Stille (RN-11 „Was siehst du …?“, Schlüssel med_auto_calm und med_show_time von 2.11). -->
+    <string name="einst_stillness_title">In der Stille</string>
+    <string name="einst_stillness_calm">Knöpfe ausblenden</string>
+    <string name="einst_stillness_calm_meta">Nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
+    <string name="einst_stillness_time">Zeit in der Stille</string>
+    <string name="einst_stillness_time_meta">Wie lange die Stille noch dauert</string>
 </resources>

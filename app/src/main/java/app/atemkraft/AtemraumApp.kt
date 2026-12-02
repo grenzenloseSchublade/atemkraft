@@ -159,10 +159,17 @@ internal fun AtemraumApp(
         if (ended && (lastStage == Stage.BREATH || lastStage == Stage.SILENCE)) askNotifications()
         lastStage = flow.stage
     }
-    KeepScreenOnWhile(flow.stage == Stage.COUNTDOWN || ((flow.stage == Stage.BREATH || flow.stage == Stage.SILENCE) && !flow.paused))
+    // Eine Politik mit dem Kern (`EngineState.keepsScreenOn`): nicht in der Pause und nicht in einer Stille „Zum Einschlafen“.
+    KeepScreenOnWhile(flow.keepScreenOn)
 
     val overlayOpen = expanded && flow.stage != Stage.HIDDEN
-    val ablaufActions = remember(ablaufViewModel) {
+    val openStille: () -> Unit = remember(navController) {
+        {
+            moreOnReturn = false
+            navController.navigate(StilleRoute()) { launchSingleTop = true }
+        }
+    }
+    val ablaufActions = remember(ablaufViewModel, openStille) {
         AblaufActions(
             onMinimize = { expanded = false },
             onTogglePause = ablaufViewModel::togglePause,
@@ -179,6 +186,11 @@ internal fun AtemraumApp(
             onWhereShown = ablaufViewModel::whereShown,
             onReclaimSound = ablaufViewModel::reclaimSound,
             onSkipAfterglow = ablaufViewModel::skipAfterglow,
+            // „Anpassen“ (RN-5b): Ende schließen, der Eintrag bleibt; dann Stille einrichten mit der letzten Wahl.
+            onAdjust = {
+                ablaufViewModel.closeEnd()
+                openStille()
+            },
         )
     }
     val openPage: (PlaceholderTarget, String?, Boolean) -> Unit = remember(navController) {
@@ -189,12 +201,6 @@ internal fun AtemraumApp(
             } else {
                 navController.navigate(PlatzhalterRoute(target.name, exerciseId, fromMore))
             }
-        }
-    }
-    val openStille: () -> Unit = remember(navController) {
-        {
-            moreOnReturn = false
-            navController.navigate(StilleRoute()) { launchSingleTop = true }
         }
     }
     val raumActions = remember(raumViewModel, openPage, openStille) {
@@ -395,6 +401,8 @@ private fun einstellungenActions(vm: EinstellungenViewModel, onBack: () -> Unit)
     onPreviewTone = vm::previewTone,
     onPreviewGong = vm::previewGong,
     onStopPreview = vm::stopPreview,
+    onStillnessCalm = vm::setStillnessCalm,
+    onStillnessTime = vm::setStillnessTime,
 )
 
 /** Seitenwechsel: die alte Seite gleitet nur ein Stück mit (wie M3 „shared axis“, ohne Überblenden). */
@@ -422,7 +430,7 @@ private fun rememberNotificationAsk(asked: Boolean, onAsk: () -> Unit): () -> Un
     }
 }
 
-/** Bildschirm wach, solange geatmet wird (nicht in der Pause und nicht am Ende), wie 2.11. */
+/** Bildschirm wach, solange geatmet wird (nicht in der Pause, nicht am Ende, nicht in der Stille „Zum Einschlafen“), wie 2.11. */
 @Composable
 private fun KeepScreenOnWhile(enabled: Boolean) {
     val view = LocalView.current

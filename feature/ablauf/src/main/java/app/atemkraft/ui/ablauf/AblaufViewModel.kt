@@ -23,15 +23,19 @@ import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.GongKind
 import app.atemkraft.playback.engine.Next
+import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.Position
 import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.Segment
 import app.atemkraft.playback.engine.SessionEngine
 import app.atemkraft.playback.engine.SessionPlan
 import app.atemkraft.playback.engine.SessionPlanFactory
+import app.atemkraft.playback.engine.SilenceGuide
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.playback.engine.darkAllowed
+import app.atemkraft.playback.engine.keepsScreenOn
 import app.atemkraft.playback.engine.positionOf
+import app.atemkraft.playback.engine.silenceInfoOf
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.breathFormStyleOf
@@ -88,6 +92,13 @@ data class Guidance(
  * Tonverlust (RN-43): [soundLoss]; [voiceLoading] „Stimme lädt noch“. Ruhe und dunkel (RN-19):
  * [autoCalm] („Knöpfe ausblenden“), [dark] („Beim Atmen dunkel“ an und mindestens ein Kanal führt).
  * Nachklang (RN-21 #1): [afterglow], solange die Form nach dem Ende noch ausatmet.
+ *
+ * Stille (RN-25, aus `silenceInfoOf`): [origin] des Plans (eingerichtete Stille oder Übung), [silenceGuide]
+ * mit [spoken] von [speechCount] („Body-Scan · 7 von 15“), [nextGongS] bis zum nächsten Intervall-Gong,
+ * [endGong] („· Gong am Ende“), [sleepEnding] („Zum Einschlafen“), [silenceElapsedS] seit Beginn;
+ * [showTime] „Zeit in der Stille“ (`med_show_time`). [whereSinceMs]: Zeit der Stille, als „Wo bin
+ * ich?“ gefragt wurde. [keepScreenOn]: Der Bildschirm bleibt an (nicht in der Pause, nicht in einer
+ * Stille „Zum Einschlafen“, `EngineState.keepsScreenOn`).
  */
 @Immutable
 data class AblaufUiState(
@@ -129,7 +140,21 @@ data class AblaufUiState(
     val afterglow: Boolean = false,
     val rhythm: BreathRhythm? = null,
     val formStyle: BreathFormStyle = BreathFormStyle.EMBER_WAVE,
-)
+    val origin: PlanOrigin = PlanOrigin.EXERCISE,
+    val silenceGuide: SilenceGuide = SilenceGuide.NONE,
+    val spoken: Int = 0,
+    val speechCount: Int = 0,
+    val nextGongS: Long? = null,
+    val endGong: Boolean = false,
+    val sleepEnding: Boolean = false,
+    val silenceElapsedS: Long = 0L,
+    val showTime: Boolean = true,
+    val whereSinceMs: Long? = null,
+    val keepScreenOn: Boolean = false,
+) {
+    /** Die Stille gehört zur eingerichteten Stille (RN-23), auch nach „Vorher atmen“; nicht die feste Stille nach einer Übung (KL-3). */
+    val ownStillness: Boolean get() = silenceOnly || origin == PlanOrigin.STILLNESS
+}
 
 /**
  * Eine Ansage der einen Live-Region (RN-45 „Von außen, mit TalkBack“): [stage] und, beim Atmen, die
@@ -198,6 +223,7 @@ class AblaufViewModel(
     private val display: StateFlow<SessionDisplay> = settings.sessionDisplay.stateIn(viewModelScope, SharingStarted.Eagerly, SessionDisplay())
     private val stillnessDisplay: StateFlow<MeditationDisplay> = settings.meditationDisplay.stateIn(viewModelScope, SharingStarted.Eagerly, MeditationDisplay())
     private val where = MutableStateFlow<Position?>(null)
+    private val whereSince = MutableStateFlow<Long?>(null)
     private val whereSeq = MutableStateFlow(0L)
     private var whereJob: Job? = null
     private var whereSpoken = 0L
@@ -236,8 +262,8 @@ class AblaufViewModel(
         prefs,
         combine(settings.markedExercises, settings.feelingPrompt) { m, f -> m to f },
         extras,
-        combine(where, whereSeq) { w, n -> w to n },
-    ) { base, p, (marked, prompt), x, (position, asked) ->
+        combine(where, whereSeq, whereSince) { w, n, since -> Triple(w, n, since) },
+    ) { base, p, (marked, prompt), x, (position, asked, since) ->
         val id = base.exerciseId ?: if (base.silenceOnly) ExerciseIds.MEDITATION else null
         val running = base.stage == Stage.BREATH || base.stage == Stage.SILENCE
         base.copy(
@@ -249,10 +275,13 @@ class AblaufViewModel(
             moodBefore = x.mood,
             where = position.takeIf { running },
             whereSeq = asked,
+            whereSinceMs = since.takeIf { running },
             soundLoss = x.soundLoss.takeIf { running },
             voiceLoading = x.voiceLoading && base.stage == Stage.BREATH,
             // Ruhe-Ansicht: beim Atmen der Schalter der Übung, in der Stille der der Meditation (wie 2.11, F4 offen).
             autoCalm = if (base.stage == Stage.SILENCE) p.stillnessDisplay.autoCalm else p.display.autoCalm,
+            // „Zeit in der Stille“ (`med_show_time`, ab Werk an wie 2.11; E-5/F4 offen): in jeder Stille, wie die Ruhe.
+            showTime = p.stillnessDisplay.showTime,
             dark = p.dark && darkAllowed(p.cues),
             afterglow = x.afterglow && base.stage == Stage.ENDED,
             rhythm = base.exerciseId?.let { exercises.byId(it)?.breathRhythm() },
@@ -325,6 +354,14 @@ class AblaufViewModel(
     /** Beenden (immer erreichbar), im Countdown Abbrechen ohne Eintrag, am Ende „Zurück in den Raum“. */
     fun stop() = engine.stop()
 
+    /**
+     * „Anpassen“ am Ende einer eingerichteten Stille (RN-5b): Das Ende schließt wie „Zurück in den Raum“,
+     * der Eintrag bleibt; die Schale öffnet danach „Stille einrichten“.
+     */
+    fun closeEnd() {
+        if (engine.state.value is EngineState.Finished || engine.state.value is EngineState.Finishing) engine.stop()
+    }
+
     /** „Nochmal“: der ganze Plan von vorn (E-6), ohne das Wort von vorher. */
     fun again() = notes.again(engine)
 
@@ -332,6 +369,8 @@ class AblaufViewModel(
 
     /** Schalter „Danach in die Stille“ in der Pause (RN-45c): eigene Begleitung, Dauer aus der Stille-Wahl (KL-3). */
     fun setSilenceAfter(on: Boolean) {
+        // In der eingerichteten Stille ist die Stille danach die gewählte; der Schalter fehlt dort (RN-23).
+        if (state.value.origin == PlanOrigin.STILLNESS) return
         engine.setSilenceTail(if (on) SessionPlanFactory.silenceAfterBreath(SessionPlanFactory.stillnessMinutes(stillness.value)) else null)
     }
 
@@ -349,13 +388,16 @@ class AblaufViewModel(
      * ihren Text über [whereShown] zurück, damit er einmal gesagt wird.
      */
     fun whereAmI() {
-        val position = positionOf(engine.state.value) ?: return
+        val state = engine.state.value
+        val position = positionOf(state) ?: return
         where.value = position
+        whereSince.value = silenceInfoOf(state)?.elapsedMs
         whereSeq.value += 1
         whereJob?.cancel()
         whereJob = viewModelScope.launch {
             delay(WHERE_SHOWN_MS)
             where.value = null
+            whereSince.value = null
         }
     }
 
@@ -403,10 +445,16 @@ class AblaufViewModel(
     private fun coarse(s: EngineState): AblaufUiState {
         val p = planOf(s)
         val breath = p?.segments?.firstOrNull() as? Segment.Breath
+        val silence = p?.segments?.lastOrNull() as? Segment.Silence
         val base = AblaufUiState(
             name = breath?.name.orEmpty(),
             exerciseId = breath?.exerciseId,
             silenceOnly = breath == null,
+            origin = p?.origin ?: PlanOrigin.EXERCISE,
+            // Titel „Stille · 20 min“ bzw. „· offen“ auch im Countdown und am Ende (RN-5b).
+            silenceMinutes = silence?.durationMs?.let { (it / MINUTE_MS).toInt() },
+            silenceOpen = silence != null && silence.durationMs == null,
+            keepScreenOn = s.keepsScreenOn && (s as? EngineState.Active)?.paused != true,
         )
         return when (s) {
             EngineState.Idle -> AblaufUiState()
@@ -417,8 +465,6 @@ class AblaufViewModel(
                 phase = breath?.timeline?.firstOrNull()?.type,
                 note = breath?.timeline?.firstOrNull()?.note,
                 silenceNext = s.plan.segments.getOrNull(1) is Segment.Silence,
-                silenceMinutes = (s.plan.segments.firstOrNull() as? Segment.Silence)?.durationMs?.let { (it / MINUTE_MS).toInt() },
-                silenceOpen = (s.plan.segments.firstOrNull() as? Segment.Silence)?.durationMs == null && breath == null,
             )
 
             is EngineState.Active -> active(s, base, breath)
@@ -468,16 +514,27 @@ class AblaufViewModel(
                 )
             }
 
-            is Segment.Silence -> base.copy(
-                stage = Stage.SILENCE,
-                afterBreath = breath != null,
-                paused = s.paused,
-                muted = s.muted,
-                silenceLeftS = if (seg.durationMs != null) (s.remainingMs + SECOND_MS - 1) / SECOND_MS else s.elapsedMs / SECOND_MS,
-                silenceOpen = seg.durationMs == null,
-                silenceMinutes = seg.durationMs?.let { (it / MINUTE_MS).toInt() },
-                minutesLeft = minutesLeft,
-            )
+            is Segment.Silence -> {
+                val info = silenceInfoOf(s)
+                base.copy(
+                    stage = Stage.SILENCE,
+                    afterBreath = breath != null,
+                    paused = s.paused,
+                    muted = s.muted,
+                    silenceLeftS = if (seg.durationMs != null) (s.remainingMs + SECOND_MS - 1) / SECOND_MS else s.elapsedMs / SECOND_MS,
+                    silenceOpen = seg.durationMs == null,
+                    silenceMinutes = seg.durationMs?.let { (it / MINUTE_MS).toInt() },
+                    // Offen gibt es kein „noch“: Die Mini-Leiste sagt dann „seit … min“.
+                    minutesLeft = if (seg.durationMs == null) (s.elapsedMs / MINUTE_MS).toInt() else minutesLeft,
+                    silenceGuide = info?.guide ?: SilenceGuide.NONE,
+                    spoken = info?.spoken ?: 0,
+                    speechCount = info?.speechCount ?: 0,
+                    nextGongS = info?.nextGongInMs?.let { (it + SECOND_MS - 1) / SECOND_MS },
+                    endGong = info?.endGong ?: false,
+                    sleepEnding = info?.sleepEnding ?: false,
+                    silenceElapsedS = (info?.elapsedMs ?: s.elapsedMs) / SECOND_MS,
+                )
+            }
         }
     }
 

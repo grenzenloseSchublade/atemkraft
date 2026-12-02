@@ -3,6 +3,7 @@ package app.atemkraft.ui.ablauf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PhaseType
@@ -17,13 +18,24 @@ import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.GuidancePart
 
-/** Titel im Kopf: die Übung, „Stille nach …“ oder „Stille · 20 min“ (RN-4, RN-45a, RN-25). */
+/**
+ * Titel im Kopf: die Übung, „Stille nach …“ (feste Stille nach einer Übung, KL-3) oder „Stille · 20 min“
+ * bzw. „Stille · offen“ – auch in der eingerichteten Stille nach „Vorher atmen“ (RN-4, RN-45a, RN-25).
+ */
 @Composable
 internal fun flowTitle(state: AblaufUiState): String = when {
-    state.stage == Stage.SILENCE && state.afterBreath -> stringResource(R.string.ablauf_silence_after, state.name)
-    state.silenceOnly -> state.silenceMinutes?.let { stringResource(R.string.ablauf_silence_minutes, it) } ?: stringResource(R.string.ablauf_silence_open)
+    state.stage == Stage.SILENCE && state.afterBreath && !state.ownStillness -> stringResource(R.string.ablauf_silence_after, state.name)
+    state.silenceOnly || (state.stage == Stage.SILENCE && state.ownStillness) -> stillnessTitle(state)
     else -> state.name
 }
+
+/** „Stille · 20 min“ bzw. „Stille · offen“ (RN-25, RN-5b). */
+@Composable
+internal fun stillnessTitle(state: AblaufUiState): String = state.silenceMinutes?.let { stringResource(R.string.ablauf_silence_minutes, it) } ?: stringResource(R.string.ablauf_silence_open)
+
+/** Name in der Mini-Leiste (RN-25 #4): in der eingerichteten Stille nur „Stille“, sonst wie im Kopf. */
+@Composable
+internal fun miniTitle(state: AblaufUiState): String = if (state.silenceOnly || (state.stage == Stage.SILENCE && state.ownStillness)) stringResource(R.string.ablauf_silence) else flowTitle(state)
 
 /** Das Phasenwort wie auf der Tafel: klein und kurz („ein“, „halten“, „aus“). */
 @Composable
@@ -107,16 +119,21 @@ internal fun nextWord(next: Next?): String? = when (next) {
 
 /**
  * „Wo bin ich?“ als Zeile: Runde, Restzeit in Laien-Minuten („noch gut 1 min“, RN-19 #1), was als
- * Nächstes kommt (Stille: Zeit bis zum Ende).
+ * Nächstes kommt (Stille: Zeit bis zum Ende). In der eingerichteten Stille ([sinceMs] = Zeit der Stille
+ * beim Fragen, RN-25 „Sagt die Zeit seit Beginn“): „seit 7 min still · noch 13 min“, offen nur „seit …“.
  */
 @Composable
-internal fun whereLines(position: Position): Pair<String, String?> {
+internal fun whereLines(position: Position, sinceMs: Long? = null): Pair<String, String?> {
     val ms = position.remainingMs
     val minutes = (ms / MINUTE).toInt()
     val left = when {
         ms < MINUTE -> stringResource(R.string.ablauf_where_left_under)
         ms % MINUTE < ABOUT_MS -> stringResource(R.string.ablauf_where_left, minutes)
         else -> stringResource(R.string.ablauf_where_left_about, minutes)
+    }
+    if (position.inSilence && sinceMs != null) {
+        val since = if (sinceMs < MINUTE) stringResource(R.string.ablauf_where_since_under) else stringResource(R.string.ablauf_where_since, (sinceMs / MINUTE).toInt())
+        return if (position.segmentOpen) since to null else since + DOT_SEPARATOR + left to stringResource(R.string.ablauf_where_next_end)
     }
     val head = if (position.inSilence || position.roundCount <= 1) {
         left
@@ -132,13 +149,22 @@ internal fun whereLines(position: Position): Pair<String, String?> {
 
 /** Kopf von „Wo bin ich?“ zum Sprechen: „Runde 2 von 4, noch gut 1 Minute“ (Stimme und TalkBack, A11Y-06). */
 @Composable
-internal fun whereSpoken(position: Position): String {
+internal fun whereSpoken(position: Position, sinceMs: Long? = null): String {
     val ms = position.remainingMs
     val minutes = (ms / MINUTE).toInt()
     val left = when {
         ms < MINUTE -> stringResource(R.string.ablauf_where_left_under_spoken)
         ms % MINUTE < ABOUT_MS -> pluralStringResource(R.plurals.ablauf_where_left_spoken, minutes, minutes)
         else -> pluralStringResource(R.plurals.ablauf_where_left_about_spoken, minutes, minutes)
+    }
+    if (position.inSilence && sinceMs != null) {
+        val sinceMinutes = (sinceMs / MINUTE).toInt()
+        val since = if (sinceMs < MINUTE) {
+            stringResource(R.string.ablauf_where_since_under_spoken)
+        } else {
+            pluralStringResource(R.plurals.ablauf_where_since_spoken_time, sinceMinutes, sinceMinutes)
+        }
+        return if (position.segmentOpen) since else "$since, $left"
     }
     if (position.inSilence || position.roundCount <= 1) return left
     return stringResource(R.string.ablauf_where_round_spoken, stringResource(R.string.ablauf_where_round, position.round, position.roundCount), left)
@@ -171,6 +197,10 @@ internal fun endStatus(state: AblaufUiState): String {
     val silence = end.silenceMs
     val planned = end.plannedBreathMs
     return when {
+        // Stille früher beendet (RN-5b): „Nach 7 von 20 min beendet“; offen endet sie immer so, dann „Zu Ende · … Stille“.
+        end.reason == EndReason.USER && state.silenceOnly && state.silenceMinutes != null ->
+            stringResource(R.string.ablauf_end_early, minutesRounded((silence / MILLIS).toInt()), state.silenceMinutes)
+
         end.reason == EndReason.USER && !state.silenceOnly && silence == 0L && planned != null ->
             stringResource(R.string.ablauf_end_early, minutesRounded((breath / MILLIS).toInt()), minutesRounded((planned / MILLIS).toInt()))
 
@@ -263,12 +293,53 @@ internal fun waitingNext(state: AblaufUiState): String? {
 /** Zeit der Stille groß: Rest („3:12“) oder bei ∞ seit Beginn. */
 internal fun silenceClock(state: AblaufUiState): String = formatClock(state.silenceLeftS * MILLIS)
 
+/** Unter der Zeit (RN-25): „verbleibend · nächster Gong in 2:48“, „· Gong am Ende“; offen „seit Beginn“. */
+@Composable
+internal fun silenceLine(state: AblaufUiState): String {
+    val gong = state.nextGongS?.let { formatClock(it * MILLIS) }
+    return when {
+        state.silenceOpen && gong != null -> stringResource(R.string.ablauf_since_next_gong, gong)
+        state.silenceOpen -> stringResource(R.string.ablauf_since)
+        gong != null -> stringResource(R.string.ablauf_left_next_gong, gong)
+        state.endGong -> stringResource(R.string.ablauf_left_gong)
+        else -> stringResource(R.string.ablauf_left)
+    }
+}
+
+/** In der Pause (RN-25 #2): „12:48 verbleibend · die Zeit steht“. */
+@Composable
+internal fun pausedSilenceLine(state: AblaufUiState): String = stringResource(if (state.silenceOpen) R.string.ablauf_paused_since else R.string.ablauf_paused_left, silenceClock(state))
+
+/** Die Zeit der Stille zum Sprechen (A11Y-06): „Noch 12 Minuten 48 Sekunden, nächster Gong in 2 Minuten 48 Sekunden“. */
+@Composable
+internal fun silenceSpoken(state: AblaufUiState): String {
+    val time = spokenDuration(state.silenceLeftS * MILLIS)
+    val head = stringResource(if (state.silenceOpen) R.string.ablauf_silence_since_spoken else R.string.ablauf_silence_left_spoken, time)
+    val gong = when {
+        state.paused -> stringResource(R.string.ablauf_silence_paused_spoken)
+        state.nextGongS != null -> stringResource(R.string.ablauf_silence_next_gong_spoken, spokenDuration(state.nextGongS * MILLIS))
+        !state.silenceOpen && state.endGong -> stringResource(R.string.ablauf_silence_gong_end_spoken)
+        else -> null
+    }
+    return listOfNotNull(head, gong).joinToString(", ")
+}
+
+/** Was in der Pause schweigt (RN-25 #2): Gong und Stimme, nur der Gong oder nur die Stimme; ohne beides nichts. */
+@Composable
+internal fun pausedQuiet(state: AblaufUiState): String? {
+    val gong = state.guidance.gongEveryMin != null || state.endGong
+    val voice = state.guidance.voice
+    return when {
+        gong && voice -> stringResource(R.string.ablauf_paused_quiet_all)
+        gong -> stringResource(R.string.ablauf_paused_quiet_gong)
+        voice -> stringResource(R.string.ablauf_paused_quiet_voice)
+        else -> null
+    }
+}
+
 private const val MILLIS = 1_000L
 private const val MINUTE = 60_000L
 private const val SECONDS_PER_MINUTE = 60L
 
 /** Bis zu so viel über volle Minuten heißt es „noch 2 min“, darüber „noch gut 2 min“. */
 private const val ABOUT_MS = 10_000L
-
-/** Für die Zeit der Stille (Sekunden → ms). */
-internal const val MILLIS_PER_SECOND = 1_000L

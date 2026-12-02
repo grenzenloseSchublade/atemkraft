@@ -97,6 +97,11 @@ object AtemIcons {
 
     /** Mehr (Stepper +). */
     val Plus: ImageVector by lazy { lineIcon("v3.plus", "M12 5v14M5 12h14") }
+
+    /** „Anpassen“ am Ende (RN-5, RN-5b): zwei Regler. */
+    val Adjust: ImageVector by lazy {
+        lineIcon("v3.adjust", "M4 7h10M18 7h2M4 17h4M12 17h8", "M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0z", "M8 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z")
+    }
 }
 
 private const val VIEWPORT = 24f

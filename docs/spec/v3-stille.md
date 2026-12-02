@@ -1,6 +1,6 @@
-# Spezifikation: Stille einrichten und Klang & Stimme (v3, Scheibe 2, Paket P2)
+# Spezifikation: Stille einrichten, Klang & Stimme, läuft, beendet (v3, Scheibe 2)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 2, Paket P2. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-ablauf.md](v3-ablauf.md) und [ablauf-kern.md](ablauf-kern.md) (Abschnitt „Kern der Stille“) auf. Grundlage: Tafeln RN-23, RN-24, RN-50 #stille, [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), KL-3 und KL-5 in [ist-ziel.md](../konzept/ist-ziel.md), Abdeckung Nr. 98–112. Code: `feature/ablauf` (`StilleScreen`, `StilleSheets`, `StilleViewModel`), Bausteine `DurationChooser`, `MinuteRuler`, `Stepper`, `stillnessSummary` in `core/designsystem`.
+Stand 2026-12-02, Neubau v3.0 Scheibe 2, Pakete P2 und P3. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-ablauf.md](v3-ablauf.md) und [ablauf-kern.md](ablauf-kern.md) (Abschnitt „Kern der Stille“) auf. Grundlage: Tafeln RN-23, RN-24, RN-50 #stille, [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), KL-3 und KL-5 in [ist-ziel.md](../konzept/ist-ziel.md), Abdeckung Nr. 98–112. Code: `feature/ablauf` (`StilleScreen`, `StilleSheets`, `StilleViewModel`), Bausteine `DurationChooser`, `MinuteRuler`, `Stepper`, `stillnessSummary` in `core/designsystem`.
 
 ## Seite statt Blatt
 
@@ -19,7 +19,7 @@ Die Tafel RN-23 zeichnet „Stille einrichten“ als **Seite** mit Kopf „Still
 | Startleiste (fest) | „Stille beginnen · 20 min“ (∞ „· offen“; mit „Vorher atmen“ „· ca. 23 min“ bzw. „· ab ca. 3 min“ wie 2.11), darunter „Kommt ins Logbuch, nur auf diesem Gerät. Die Wahl bleibt fürs nächste Mal.“ | die eine Glut-Fläche; gesprochen „Stille beginnen, 20 Minuten“ bzw. „… erst 3 Minuten Resonanz-Atmung, dann 20 Minuten Stille“ |
 | unten | Mini-Leiste eines laufenden Laufs | wie jede Seite |
 
-Der Inhalt zwischen Kopf und Startleiste scrollt nur als Notlösung (kleines Fenster, große Schrift); das Band steht sonst unten. Kein ◉ auf RN-23 (Tafel-Notiz), ◉ der Stille steht am Ende (RN-5b, P3). Das Zurücksetzen ↺ der 2.11-Startleiste fehlt in Tafel und Abdeckung und ist nicht gebaut.
+Der Inhalt zwischen Kopf und Startleiste scrollt nur als Notlösung (kleines Fenster, große Schrift); das Band steht sonst unten. Kein ◉ auf RN-23 (Tafel-Notiz), ◉ der Stille steht am Ende (RN-5b). Das Zurücksetzen ↺ der 2.11-Startleiste fehlt in Tafel und Abdeckung und ist nicht gebaut.
 
 ## Klang & Stimme (RN-24) und Ton und Welle (RN-50 #stille)
 
@@ -57,6 +57,17 @@ Abweichung zu 2.11: 2.11 speicherte beim Start ohne Stimme „Anleitung aus“; 
 
 Die Sprachausgabe des Geräts bindet „Stille einrichten“ beim Öffnen an; der Raum tut es beim Start, wenn die gespeicherte Stille eine Anleitung will (sonst plant ein schneller Start aus RN-44 ohne Sätze).
 
+## Stille läuft und beendet (RN-25, RN-5b, RN-5; Paket P3)
+
+Der Lauf ist das Vollbild des Ablaufs ([v3-ablauf.md](v3-ablauf.md), Zeilen „Stille (eingerichtet)“, „Stille, Pause“, „Nachspüren der Stille“). Was die Mitte zeigt, kommt rein aus dem Kern (`silenceInfoOf`, [ablauf-kern.md](ablauf-kern.md)): Rest bzw. seit Beginn, nächster Intervall-Gong (nie am Ende, bei „Zum Einschlafen“ nie in den letzten 2 min, steht in der Pause), Body-Scan-Zähler, End-Gong. Der Titel heißt „Stille · 20 min“ bzw. „· offen“ – auch nach „Vorher atmen“, denn die Stille trägt dann die eigene Wahl; „Stille nach <Übung>“ bleibt der festen Stille nach einer Übung (KL-3). „Wo bin ich?“ sagt in der eingerichteten Stille die Zeit seit Beginn („seit 7 min still · noch 13 min“, offen nur „seit …“).
+
+- **Zeit:** folgt „Zeit in der Stille“ (`med_show_time`, ab Werk an wie 2.11; E-5/F4 offen). Ohne sie bleibt wie in 2.11 nur die stille Form; die Pause sagt dann nur „Pausiert“ und was schweigt. Einen Ring gibt es nicht (keine Tafel zeigt ihn; `med_show_progress` bleibt ungelesen).
+- **Ruhe:** nach `med_auto_calm` wie in Scheibe 1; „Beenden“ steht dann in Zone E. Beide Schalter stehen vorläufig unter Einstellungen › „In der Stille“.
+- **Zum Einschlafen:** kein End-Gong, die letzten 2 min still (Kern), der Bildschirm darf ausgehen (`keepsScreenOn`); beim „Vorher atmen“ davor bleibt er wach.
+- **Ende:** ab 1 min (darunter kein Eintrag, kein Ende-Screen). Titel „Stille · 20 min“ bzw. „Resonanz-Atmung → Stille“; Status „Nach 7 von 20 min beendet“ bzw. „Zu Ende · 20 min Stille“ (offen endet sie immer so und heißt „Zu Ende · 7 min Stille“). „Nochmal“ wiederholt den ganzen Plan samt „Vorher atmen“; „Anpassen“ (nur bei Herkunft `STILLNESS`) schließt das Ende – der Eintrag bleibt – und öffnet „Stille einrichten“ mit der letzten Wahl. ◉ wie 2.11: die Stille (`meditation`), nach „Vorher atmen“ die Resonanz-Atmung (E-7, AB-13). Keine Körperzonen (E-9).
+- **Logbuch:** wie 2.11 – reine Stille ein Eintrag `meditation`, mit „Vorher atmen“ genau ein Eintrag „Resonanz-Atmung → Stille“ mit Stille-Zeit (Kern, Regel 6: ein Gong).
+- **Minimiert:** Leiste „Stille“ · „noch 12 min“ (offen „seit 7 min“), Pause und ■ „Stille beenden“; der Raum sagt „Die Form ruht mit deiner Stille.“ und „Stille verkleinert, sie läuft unten weiter.“; Beginnen fragt „Die Stille läuft noch“.
+
 ## Prüfung
 
-`RaumNavigationTest`: zwei Tipps bis `Preparing [Silence]` mit der gespeicherten Wahl, Zurück in den Raum, Dauer −1 und „Vorher atmen“ 2 min im Blatt starten `[Breath(resonanz), Silence]` und sind gespeichert, Beginnen bei laufender Übung fragt nach; der Shortcut öffnet die Seite. Szenen `v3_stille_einrichten`, `v3_stille_einrichten_offen` (mit Mini-Leiste), bei Schrift 2,0 auch 412 dp breit und `v3_stille_einrichten_quer`; `v3_klang_stimme`, `v3_klang_stimme_ohne`, `v3_stille_ton_und_welle` (Gates WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE).
+`RaumNavigationTest`: zwei Tipps bis `Preparing [Silence]` mit der gespeicherten Wahl, Zurück in den Raum, Dauer −1 und „Vorher atmen“ 2 min im Blatt starten `[Breath(resonanz), Silence]` und sind gespeichert, Beginnen bei laufender Übung fragt nach; der Shortcut öffnet die Seite. Szenen `v3_stille_einrichten`, `v3_stille_einrichten_offen` (mit Mini-Leiste), bei Schrift 2,0 auch 412 dp breit und `v3_stille_einrichten_quer`; `v3_klang_stimme`, `v3_klang_stimme_ohne`, `v3_stille_ton_und_welle` (Gates WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE). P3: `RaumNavigationTest` „Stille – beenden, Anpassen, Vorher atmen mit Einschlafen, Nochmal“ und die Szenen im Test `v3StilleLaeuft` (siehe [v3-ablauf.md](v3-ablauf.md#prüfung)), dazu `BEENDEN` und `SICHTBAR` in allen laufenden.

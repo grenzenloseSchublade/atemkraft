@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.atemkraft.cue.PhaseAudio
 import app.atemkraft.data.CueSettings
+import app.atemkraft.data.MeditationDisplay
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.domain.BreathLevel
 import app.atemkraft.domain.PhaseType
@@ -30,7 +31,8 @@ import kotlinx.coroutines.launch
  * Zustand der vorläufigen Einstellungen (RN-11, Ausschnitt) und der Schicht „Ton und Welle“ (RN-50):
  * [form] die Atemfigur, [dark] „Beim Atmen dunkel“, [cues] Führung und Klang (Schlüssel von 2.11).
  * [waveSupported]: Das Gerät kann die Stärke der Vibration regeln (sonst Impulse); [hasVibrator]: Ohne
- * Vibrator fehlt „Vibration“ ganz. [busy]: Eine Übung läuft, Vorhören bleibt still.
+ * Vibrator fehlt „Vibration“ ganz. [busy]: Eine Übung läuft, Vorhören bleibt still. [stillness]: „In
+ * der Stille“ Knöpfe ausblenden und Zeit zeigen (Schlüssel `med_auto_calm`, `med_show_time` von 2.11).
  */
 @Immutable
 data class EinstellungenUiState(
@@ -40,6 +42,7 @@ data class EinstellungenUiState(
     val waveSupported: Boolean = true,
     val hasVibrator: Boolean = true,
     val busy: Boolean = false,
+    val stillness: MeditationDisplay = MeditationDisplay(),
 ) {
     /** „Beim Atmen dunkel“ wirkt nur, wenn Welle, Ton oder Stimme führen (sinne §7). */
     val darkWorks: Boolean get() = darkAllowed(cues)
@@ -72,7 +75,7 @@ interface SoundPreview {
 /**
  * ViewModel der vorläufigen Einstellungen: liest und schreibt nur über [SettingsRepository]. Neu
  * gespeichert sind allein `breath_form_name` und `session_dark` (Entscheidung 2026-12-01); „Führen
- * mit“ und „Ton und Welle“ nutzen die Schlüssel von 2.11 und wirken so auch dort.
+ * mit“, „Ton und Welle“ und „In der Stille“ nutzen die Schlüssel von 2.11 und wirken so auch dort.
  */
 class EinstellungenViewModel(
     private val settings: SettingsRepository,
@@ -82,8 +85,8 @@ class EinstellungenViewModel(
     busy: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
 
-    val state: StateFlow<EinstellungenUiState> = combine(settings.breathFormName, settings.sessionDark, settings.cueSettings, busy) { form, dark, cues, running ->
-        EinstellungenUiState(breathFormStyleOf(form), dark, cues, waveSupported, hasVibrator, running)
+    val state: StateFlow<EinstellungenUiState> = combine(settings.breathFormName, settings.sessionDark, settings.cueSettings, busy, settings.meditationDisplay) { form, dark, cues, running, still ->
+        EinstellungenUiState(breathFormStyleOf(form), dark, cues, waveSupported, hasVibrator, running, still)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EinstellungenUiState(waveSupported = waveSupported, hasVibrator = hasVibrator))
 
     private var toneJob: Job? = null
@@ -115,6 +118,12 @@ class EinstellungenViewModel(
     fun setHapticWave(wave: Boolean) = edit { settings.setHapticWave(wave) }
 
     fun setGongLong(long: Boolean) = edit { settings.setGongLong(long) }
+
+    /** „In der Stille · Knöpfe ausblenden“ (`med_auto_calm`, wie der Meditations-Tab von 2.11). */
+    fun setStillnessCalm(enabled: Boolean) = edit { settings.setMeditationAutoCalm(enabled) }
+
+    /** „In der Stille · Zeit in der Stille“ (`med_show_time`). */
+    fun setStillnessTime(enabled: Boolean) = edit { settings.setMeditationShowTime(enabled) }
 
     /** „Ton anhören“: ein Atemzug, 4 s ein und 4 s aus, mit dem eingestellten Ton (nicht, solange eine Übung läuft). */
     fun previewTone() {

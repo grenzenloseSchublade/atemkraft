@@ -65,13 +65,16 @@ class EinstellungenActions(
     val onPreviewTone: () -> Unit,
     val onPreviewGong: () -> Unit,
     val onStopPreview: () -> Unit,
+    val onStillnessCalm: (Boolean) -> Unit = {},
+    val onStillnessTime: (Boolean) -> Unit = {},
 )
 
 /**
  * Vorläufige Einstellungen (Mehr › Einstellungen, Ausschnitt aus RN-11): oben der Satz, dass die ganze
  * Seite später kommt; dann die Atemfigur mit kleiner Vorschau (Glut-Welle · Lichtkiesel · Kurve mit
  * Stift), „Beim Atmen dunkel“ (ab Werk aus), „Führen mit“ Vibration, Ton, Stimme und die Zeile „Ton
- * und Welle ›“, die die Schicht RN-50 öffnet. Unten die Mini-Leiste einer laufenden Übung.
+ * und Welle ›“, die die Schicht RN-50 öffnet; „In der Stille“ Knöpfe ausblenden und Zeit (RN-11
+ * „Was siehst du …?“, Schlüssel von 2.11). Unten die Mini-Leiste einer laufenden Übung.
  */
 @Composable
 fun EinstellungenScreen(
@@ -104,6 +107,7 @@ fun EinstellungenScreen(
                 onClick = { toneOpen = true },
                 modifier = Modifier.semantics { contentDescription = spoken },
             )
+            StillnessBand(state, actions)
         }
         miniBar()
     }
@@ -177,6 +181,26 @@ private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions
             meta = stringResource(R.string.einst_lead_voice_meta),
             checked = state.cues.speakPhases,
             onCheckedChange = actions.onVoice,
+        )
+    }
+}
+
+/** „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht) und die Zeit zeigen, wie der Meditations-Tab von 2.11. */
+@Composable
+private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenActions) {
+    Band {
+        BandHeader(stringResource(R.string.einst_stillness_title))
+        SwitchRow(
+            title = stringResource(R.string.einst_stillness_calm),
+            meta = stringResource(R.string.einst_stillness_calm_meta),
+            checked = state.stillness.autoCalm,
+            onCheckedChange = actions.onStillnessCalm,
+        )
+        SwitchRow(
+            title = stringResource(R.string.einst_stillness_time),
+            meta = stringResource(R.string.einst_stillness_time_meta),
+            checked = state.stillness.showTime,
+            onCheckedChange = actions.onStillnessTime,
         )
     }
 }

@@ -44,7 +44,8 @@ import app.atemkraft.ui.theme.v3.FlowTileShape
 
 /**
  * Mini-Leiste der laufenden Übung (RN-22): unten über dem Raum und jeder Seite, nie über einem
- * Vollbild. Vorn die Form als Ausschnitt mit Name und „noch 6 min · danach Stille“ – Tippen oder
+ * Vollbild. Vorn die Form als Ausschnitt mit Name und „noch 6 min · danach Stille“ (in der Stille
+ * „Stille · noch 12 min“, offen „seit 7 min“, RN-25 #4) – Tippen oder
  * Hochwischen öffnet das Vollbild –, dann Pause/Weiter als Umschalter und ✕ „Übung beenden“ (wie
  * „Beenden“). Ist die Übung minimiert zu Ende gegangen, bietet sie „Zu Ende · Wie ist dir jetzt? ›“
  * an; Nachspüren öffnet sich nicht von selbst (NF3), ✕ schließt, der Eintrag bleibt ohne Befinden.
@@ -65,12 +66,16 @@ fun MiniFlowBar(
 ) {
     if (state.stage == Stage.HIDDEN) return
     val ended = state.stage == Stage.ENDED
-    val name = flowTitle(state)
+    val name = miniTitle(state)
     val status = flowStatusLine(state)
+    // Offene Stille (∞): kein „noch“, sondern die Zeit seit Beginn ([AblaufUiState.minutesLeft] zählt dann hoch).
+    val since = state.stage == Stage.SILENCE && state.silenceOpen
     val meta = when {
         ended -> stringResource(R.string.ablauf_mini_end_ask)
         state.stage == Stage.COUNTDOWN -> stringResource(R.string.ablauf_mini_soon)
         state.waiting -> stringResource(R.string.ablauf_mini_waiting)
+        since && state.paused -> stringResource(R.string.ablauf_mini_paused_since, state.minutesLeft)
+        since -> stringResource(R.string.ablauf_mini_since, state.minutesLeft)
         state.paused -> stringResource(R.string.ablauf_mini_paused, state.minutesLeft)
         state.silenceNext -> stringResource(R.string.ablauf_mini_left_silence, state.minutesLeft)
         else -> stringResource(R.string.ablauf_mini_left, state.minutesLeft)
@@ -124,7 +129,13 @@ fun MiniFlowBar(
                 }
                 AtemIconButton(
                     icon = AtemIcons.Close,
-                    contentDescription = stringResource(if (ended) R.string.ablauf_mini_end_close else R.string.ablauf_stop_spoken),
+                    contentDescription = stringResource(
+                        when {
+                            ended -> R.string.ablauf_mini_end_close
+                            state.stage == Stage.SILENCE -> R.string.ablauf_mini_stop_silence
+                            else -> R.string.ablauf_stop_spoken
+                        },
+                    ),
                     onClick = onStop,
                     tint = AtemColors.Text,
                 )

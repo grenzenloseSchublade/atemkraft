@@ -73,6 +73,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -92,7 +93,9 @@ import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingPrompt
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.feature.ablauf.R
+import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.Position
+import app.atemkraft.playback.engine.SilenceGuide
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIconToggle
@@ -140,6 +143,7 @@ class AblaufActions(
     val onWhereShown: (String) -> Unit = {},
     val onReclaimSound: () -> Unit = {},
     val onSkipAfterglow: () -> Unit = {},
+    val onAdjust: () -> Unit = {},
 )
 
 /** Testkennung von „Beenden“ bzw. „Abbrechen“ (Zone E): Der Harness prüft, dass es in jedem laufenden Zustand da ist. */
@@ -333,7 +337,8 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, form: () -> BreathF
     Row(Modifier.fillMaxWidth().padding(bottom = AtemDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
         if (landscape) Spacer(Modifier.weight(1f - SIDE_WEIGHT))
         Box(Modifier.weight(if (landscape) SIDE_WEIGHT else 1f).heightIn(min = AtemDimens.MinTouchTarget), contentAlignment = Alignment.Center) {
-            StopLink(state, actions, veiled)
+            // Quer steht „Beenden“ der Stille hier statt als Kachel: Die rechte Spalte scrollt bei großer Schrift.
+            StopLink(state, actions, veiled || landscape)
         }
     }
 }
@@ -341,8 +346,8 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, form: () -> BreathF
 /**
  * Zone E: „Abbrechen“ im Countdown, „Beenden“ beim Atmen – ein Link an derselben Stelle (wechselt nur
  * Text und Name, der Fokus bleibt, A11Y-07). In der Stille steht „Beenden · nur hier“ als Kachel; liegt
- * der Schleier der Ruhe-Ansicht über den Kacheln ([veiled]), steht „Beenden“ hier, damit es sichtbar
- * und tippbar bleibt (Entscheidung 2026-12-01 „Beenden immer erreichbar“).
+ * der Schleier der Ruhe-Ansicht über den Kacheln oder steht das Gerät quer ([veiled]), steht „Beenden“
+ * hier, damit es sichtbar und tippbar bleibt (Entscheidung 2026-12-01 „Beenden immer erreichbar“).
  */
 @Composable
 private fun StopLink(state: AblaufUiState, actions: AblaufActions, veiled: Boolean) {
@@ -452,7 +457,7 @@ private fun Middle(
                             Stage.SILENCE -> SilenceMiddle(state)
                             else -> if (state.paused) PausedMiddle(state, actions) else BreathMiddle(state, landscape)
                         }
-                        state.where?.let { WhereLine(it, actions.onWhereShown) }
+                        state.where?.let { WhereLine(it, state.whereSinceMs.takeIf { state.ownStillness }, actions.onWhereShown) }
                     }
                 },
             )
@@ -714,7 +719,8 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
         Text(pausedTime(state), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = timeSpoken })
         nextWord(state.next)?.let { Text(stringResource(R.string.ablauf_next, it), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center) }
     }
-    if (state.silenceAllowed) {
+    // Nicht in der eingerichteten Stille mit „Vorher atmen“: Die Stille danach ist dort die gewählte (RN-23).
+    if (state.silenceAllowed && state.origin != PlanOrigin.STILLNESS) {
         SwitchRow(
             title = stringResource(R.string.ablauf_silence_switch),
             meta = stringResource(R.string.ablauf_silence_switch_meta, state.silenceNextMinutes),
@@ -725,36 +731,73 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
     }
 }
 
-/** Stille (RN-45a, RN-25): die Form liegt flach, die Zeit steht groß – Rest oder bei ∞ seit Beginn. */
+/**
+ * Stille (RN-45a, RN-25): die Form liegt flach, die Zeit steht groß – Rest oder bei ∞ seit Beginn –,
+ * darunter „verbleibend · nächster Gong in 2:48“ bzw. „· Gong am Ende“; beim Body-Scan „Body-Scan · 7
+ * von 15“ und der Satz zur Stimme. Pause (RN-25 #2): „Pausiert“, „12:48 verbleibend · die Zeit steht“
+ * und was schweigt. Ohne „Zeit in der Stille“ (`med_show_time`) keine Uhr, wie 2.11 („nur der stille
+ * Kreis“). Zeiten werden ausgeschrieben gesprochen (A11Y-06).
+ */
 @Composable
 private fun SilenceMiddle(state: AblaufUiState) {
     MiddleColumn {
+        val spoken = silenceSpoken(state)
         if (state.paused) {
-            Text(stringResource(R.string.ablauf_paused), style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.ablauf_paused), style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG))
+            if (state.showTime) {
+                Text(
+                    pausedSilenceLine(state),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AtemColors.Text3,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { contentDescription = spoken },
+                )
+            }
+            pausedQuiet(state)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center) }
+            return@MiddleColumn
         }
-        val clockSpoken = spokenDuration(state.silenceLeftS * MILLIS_PER_SECOND)
-        Text(
-            silenceClock(state),
-            style = MaterialTheme.typography.displaySmall,
-            color = AtemColors.Text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.testTag(FLOW_KEY_TAG).semantics { contentDescription = clockSpoken },
-        )
-        val label = when {
-            state.silenceOpen -> R.string.ablauf_since
-            state.guidance.gongEnds -> R.string.ablauf_left_gong
-            else -> R.string.ablauf_left
+        if (state.showTime) {
+            Text(
+                silenceClock(state),
+                style = MaterialTheme.typography.displayMedium,
+                color = AtemColors.Text,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag(FLOW_KEY_TAG).semantics { contentDescription = spoken },
+            )
+            Text(
+                silenceLine(state),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text3,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: steht ausgeschrieben im Namen der Zeit
+            )
         }
-        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+        if (state.silenceGuide == SilenceGuide.BODY_SCAN && state.speechCount > 0) {
+            val scanSpoken = stringResource(R.string.ablauf_body_scan_spoken, state.spoken, state.speechCount)
+            Text(
+                stringResource(R.string.ablauf_body_scan, state.spoken, state.speechCount),
+                style = MaterialTheme.typography.labelLarge,
+                color = AtemColors.Text,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = AtemDimens.SectionGap).semantics {
+                    heading()
+                    contentDescription = scanSpoken
+                },
+            )
+            Text(stringResource(R.string.ablauf_body_scan_hint), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+        }
     }
 }
 
-/** „Wo bin ich?“ (RN-19 #wo): Runde, Restzeit, als Nächstes – 4 s lang; der Satz geht einmal an Stimme oder Ansage ([onShow]). */
+/**
+ * „Wo bin ich?“ (RN-19 #wo): Runde, Restzeit, als Nächstes – 4 s lang; der Satz geht einmal an Stimme
+ * oder Ansage ([onShow]). In der eingerichteten Stille ([sinceMs]) die Zeit seit Beginn (RN-25).
+ */
 @Composable
-private fun WhereLine(position: Position, onShow: (String) -> Unit) {
-    val (head, next) = whereLines(position)
+private fun WhereLine(position: Position, sinceMs: Long?, onShow: (String) -> Unit) {
+    val (head, next) = whereLines(position, sinceMs)
     // Gesprochen mit ausgeschriebenen Minuten (A11Y-06): Stimme und TalkBack lesen „1:10“ sonst als Uhrzeit.
-    val spoken = listOfNotNull(whereSpoken(position), next).joinToString(". ")
+    val spoken = listOfNotNull(whereSpoken(position, sinceMs), next).joinToString(". ")
     val shown by rememberUpdatedState(onShow)
     LaunchedEffect(position) { shown(spoken) }
     Column(
@@ -864,6 +907,8 @@ private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: Til
         TileSpec(AtemIcons.Pause, stringResource(R.string.ablauf_pause), stringResource(if (plain) R.string.ablauf_pause else R.string.ablauf_pause_spoken), actions.onTogglePause, tap)
     }.withModifier(Modifier.focusRequester(options.pauseFocus))
     val whereName = when {
+        state.stage == Stage.SILENCE && state.ownStillness && plain -> R.string.ablauf_where_since_plain_spoken
+        state.stage == Stage.SILENCE && state.ownStillness -> R.string.ablauf_where_since_spoken
         state.stage == Stage.SILENCE && plain -> R.string.ablauf_where_silence_plain_spoken
         state.stage == Stage.SILENCE -> R.string.ablauf_where_silence_spoken
         plain -> R.string.ablauf_where_plain_spoken
@@ -871,6 +916,9 @@ private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: Til
     }
     val where = TileSpec(AtemIcons.WhereAmI, stringResource(R.string.ablauf_where), stringResource(whereName), actions.onWhere, stringResource(R.string.ablauf_gesture_long).takeIf { hints })
     val third = when {
+        // Quer steht „Beenden“ in Zone E (StopLink), nie in der scrollenden Spalte.
+        state.stage == Stage.SILENCE && options.vertical -> null
+
         // Unter dem Schleier steht „Beenden“ in Zone E; die Kachel trägt die Kennung dann nicht.
         state.stage == Stage.SILENCE -> TileSpec(
             AtemIcons.Close,
@@ -910,10 +958,11 @@ private class TileSpec(
 internal const val LARGE_FONT = 1.5f
 
 /**
- * Nachspüren (RN-5, RN-45b, RN-21 #ende): Kopf Ton · Name · ◉, die ruhende Form, was zu Ende ging
- * (Status), „Wie ist dir jetzt?“ mit den drei Wörtern der Übung (ruhig oder aktivierend), „Vorher: …“
- * nur aus dem laufenden Plan; unten Nochmal und „Zurück in den Raum“. Körperzone und „Anpassen“ folgen
- * in späteren Scheiben (E-9, RN-16).
+ * Nachspüren (RN-5, RN-5b, RN-45b, RN-21 #ende): Kopf Ton · Name · ◉, die ruhende Form, was zu Ende
+ * ging (Status), „Wie ist dir jetzt?“ mit den drei Wörtern der Übung (ruhig oder aktivierend), „Vorher:
+ * …“ nur aus dem laufenden Plan; unten Nochmal (der ganze Plan) und, nach einer eingerichteten Stille,
+ * „Anpassen“ (schließt das Ende, der Eintrag bleibt, öffnet Stille einrichten), dann „Zurück in den
+ * Raum“. Körperzonen fehlen (E-9); „Anpassen“ einer Übung (RN-16) folgt in einer späteren Scheibe.
  */
 @Composable
 private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions, focusFirst: Boolean) {
@@ -966,14 +1015,22 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {
-        val again = stringResource(R.string.ablauf_again_spoken)
-        SecondaryButton(
-            stringResource(R.string.ablauf_again),
-            onClick = actions.onAgain,
-            full = true,
-            icon = AtemIcons.Again,
-            modifier = Modifier.semantics { contentDescription = again },
-        )
+        val again = stringResource(if (state.silenceOnly) R.string.ablauf_again_silence_spoken else R.string.ablauf_again_spoken)
+        if (state.origin == PlanOrigin.STILLNESS) {
+            val adjust = stringResource(R.string.ablauf_adjust_spoken)
+            EvenRow(Modifier.fillMaxWidth()) {
+                SecondaryButton(stringResource(R.string.ablauf_again), onClick = actions.onAgain, icon = AtemIcons.Again, modifier = Modifier.semantics { contentDescription = again })
+                SecondaryButton(stringResource(R.string.ablauf_adjust), onClick = actions.onAdjust, icon = AtemIcons.Adjust, modifier = Modifier.semantics { contentDescription = adjust })
+            }
+        } else {
+            SecondaryButton(
+                stringResource(R.string.ablauf_again),
+                onClick = actions.onAgain,
+                full = true,
+                icon = AtemIcons.Again,
+                modifier = Modifier.semantics { contentDescription = again },
+            )
+        }
         PrimaryButton(stringResource(R.string.ablauf_back_room), onClick = actions.onStop, full = true)
         if (end.logged) {
             Text(stringResource(R.string.ablauf_logged), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
@@ -990,7 +1047,7 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
 private fun EndTitle(state: AblaufUiState, end: EndInfo, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.bodyLarge
     if (state.silenceOnly || end.silenceMs <= 0L) {
-        Text(if (state.silenceOnly) stringResource(R.string.ablauf_silence) else state.name, style = style, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = modifier)
+        Text(if (state.silenceOnly) stillnessTitle(state) else state.name, style = style, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = modifier)
         return
     }
     val silence = stringResource(R.string.ablauf_silence)

@@ -47,6 +47,8 @@
     <!-- Mit Bedienhilfe sind die Gesten aus (sinne §5): Namen ohne Geste. -->
     <string name="ablauf_where_plain_spoken">Wo bin ich? Sagt Runde und Restzeit</string>
     <string name="ablauf_where_silence_plain_spoken">Wo bin ich? Sagt die Zeit bis zum Ende</string>
+    <string name="ablauf_where_since_spoken">Wo bin ich? Sagt die Zeit seit Beginn. Geste: lang drücken</string>
+    <string name="ablauf_where_since_plain_spoken">Wo bin ich? Sagt die Zeit seit Beginn</string>
     <string name="ablauf_to_silence">In die Stille</string>
     <string name="ablauf_to_silence_spoken">In die Stille. Geste: nach unten wischen</string>
     <string name="ablauf_gesture_tap">tippen</string>
@@ -70,6 +72,14 @@
         <item quantity="other">noch gut %1$d Minuten</item>
     </plurals>
     <string name="ablauf_where_left_under_spoken">noch unter einer Minute</string>
+    <!-- „Wo bin ich?“ in der eingerichteten Stille: die Zeit seit Beginn. -->
+    <string name="ablauf_where_since">seit %1$d min still</string>
+    <string name="ablauf_where_since_under">seit unter 1 min still</string>
+    <plurals name="ablauf_where_since_spoken_time">
+        <item quantity="one">seit %1$d Minute still</item>
+        <item quantity="other">seit %1$d Minuten still</item>
+    </plurals>
+    <string name="ablauf_where_since_under_spoken">seit unter einer Minute still</string>
     <string name="ablauf_where_round_spoken">%1$s, %2$s</string>
     <string name="ablauf_where_next">als Nächstes: %1$s</string>
     <string name="ablauf_where_next_end">danach nachspüren</string>
@@ -94,6 +104,23 @@
     <string name="ablauf_left">verbleibend</string>
     <string name="ablauf_left_gong">verbleibend · Gong am Ende</string>
     <string name="ablauf_since">seit Beginn</string>
+    <string name="ablauf_left_next_gong">verbleibend · nächster Gong in %1$s</string>
+    <string name="ablauf_since_next_gong">seit Beginn · nächster Gong in %1$s</string>
+    <string name="ablauf_silence_left_spoken">Noch %1$s</string>
+    <string name="ablauf_silence_since_spoken">%1$s seit Beginn</string>
+    <string name="ablauf_silence_next_gong_spoken">nächster Gong in %1$s</string>
+    <string name="ablauf_silence_gong_end_spoken">Gong am Ende</string>
+    <string name="ablauf_silence_paused_spoken">die Zeit steht</string>
+    <!-- Stille in der Pause (RN-25 #2): die Zeit steht, Gong und Stimme schweigen. -->
+    <string name="ablauf_paused_left">%1$s verbleibend · die Zeit steht</string>
+    <string name="ablauf_paused_since">%1$s seit Beginn · die Zeit steht</string>
+    <string name="ablauf_paused_quiet_all">Gong und Stimme schweigen, bis du weitermachst.</string>
+    <string name="ablauf_paused_quiet_gong">Der Gong schweigt, bis du weitermachst.</string>
+    <string name="ablauf_paused_quiet_voice">Die Stimme schweigt, bis du weitermachst.</string>
+    <!-- Body-Scan (RN-25 #1). -->
+    <string name="ablauf_body_scan" tools:ignore="PluralsCandidate">Body-Scan · %1$d von %2$d</string>
+    <string name="ablauf_body_scan_spoken" tools:ignore="PluralsCandidate">Body-Scan, %1$d von %2$d</string>
+    <string name="ablauf_body_scan_hint">Die Stimme führt. Augen zu, wenn du magst.</string>
     <!-- Offenes Halten (RN-20). -->
     <string name="ablauf_wait_next">Danach: %1$s.</string>
     <string name="ablauf_wait_last">Letzte Runde. Danach: %1$s.</string>
@@ -143,6 +170,9 @@
     <string name="ablauf_end_intro">Nur auf diesem Gerät gespeichert.</string>
     <string name="ablauf_again">Nochmal</string>
     <string name="ablauf_again_spoken">Nochmal, der ganze Ablauf von vorn</string>
+    <string name="ablauf_again_silence_spoken">Nochmal, die Stille von vorn</string>
+    <string name="ablauf_adjust">Anpassen</string>
+    <string name="ablauf_adjust_spoken">Anpassen: Stille einrichten, dann nochmal</string>
     <string name="ablauf_back_room">Zurück in den Raum</string>
     <string name="ablauf_logged">Kommt so ins Logbuch, nur auf diesem Gerät.</string>
     <string name="ablauf_feeling_calmer">ruhiger</string>
@@ -158,6 +188,9 @@
     <string name="ablauf_mini_left">noch %1$d min</string>
     <string name="ablauf_mini_left_silence">noch %1$d min · danach Stille</string>
     <string name="ablauf_mini_paused">pausiert · noch %1$d min</string>
+    <string name="ablauf_mini_since">seit %1$d min</string>
+    <string name="ablauf_mini_paused_since">pausiert · seit %1$d min</string>
+    <string name="ablauf_mini_stop_silence">Stille beenden</string>
     <string name="ablauf_mini_soon">gleich geht’s los</string>
     <string name="ablauf_mini_waiting">wartet auf dich</string>
     <!-- Ansage, während die Übung minimiert ist (RN-22 #1, #4, RN-25 #4); im Raum auch sichtbar. -->

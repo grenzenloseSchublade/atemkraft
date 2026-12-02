@@ -637,6 +637,31 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_stille_ton_und_welle", heightDp = h, widthDp = w, screen = true) { V3StilleScene(V3Stille.chosen, StilleSheet.TONE) }
     }
 
+    /**
+     * Stille läuft und beendet (RN-25, RN-5b, RN-5) in Gerätehöhe: Body-Scan mit nächstem Gong, Pause,
+     * offen (∞), ohne Zeit, „Vorher atmen“; früh beendet (Nochmal · Anpassen), zu Ende mit Gong und
+     * „Resonanz-Atmung → Stille“; der Raum mit der Mini-Leiste der Stille. Bei Schrift 2,0 auch 412 dp breit
+     * und quer. „Beenden“ und die Zeit stehen in jedem laufenden Zustand (BEENDEN, SICHTBAR).
+     */
+    @Test
+    fun v3StilleLaeuft() {
+        val (w, h) = windowDp
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { width ->
+            val x = if (width == device.widthDp) "" else "_$width"
+            snap("v3_stille_laeuft$x", heightDp = h, widthDp = width, running = true) { V3FlowScene(V3Stille.running) }
+            snap("v3_stille_pause$x", heightDp = h, widthDp = width, running = true) { V3FlowScene(V3Stille.paused) }
+            snap("v3_stille_offen$x", heightDp = h, widthDp = width, running = true) { V3FlowScene(V3Stille.runningOpen) }
+            snap("v3_stille_ohne_zeit$x", heightDp = h, widthDp = width, running = true) { V3FlowScene(V3Stille.withoutTime) }
+            snap("v3_vorher_atmen$x", heightDp = h, widthDp = width, running = true) { V3FlowScene(V3Stille.breathBefore) }
+            snap("v3_stille_beendet$x", heightDp = h, widthDp = width) { V3FlowScene(V3Stille.ended) }
+            snap("v3_stille_zu_ende$x", heightDp = h, widthDp = width) { V3FlowScene(V3Stille.finished) }
+            snap("v3_vorher_atmen_ende$x", heightDp = h, widthDp = width) { V3FlowScene(V3Stille.breathBeforeEnded) }
+            snap("v3_raum_minimiert_stille$x", heightDp = h, widthDp = width) { V3RaumStilleScene() }
+        }
+        if (worstCase) snap("v3_stille_laeuft_quer", heightDp = w, widthDp = h, running = true) { V3FlowScene(V3Stille.running) }
+    }
+
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */
     @Test
     fun patternEditorTemplates() {

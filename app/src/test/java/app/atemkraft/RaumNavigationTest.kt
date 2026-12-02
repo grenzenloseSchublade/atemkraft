@@ -39,6 +39,7 @@ import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.FakeForeground
 import app.atemkraft.playback.engine.FakeLogbook
+import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.Segment
 import app.atemkraft.playback.engine.SessionEngine
@@ -59,6 +60,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -344,6 +346,65 @@ class RaumNavigationTest {
         idle()
         assertEquals(ExerciseIds.BREATH_BEFORE, ((engine.state.value as EngineState.Active).current as Segment.Breath).exerciseId)
         assertEquals(0, log.entries.size)
+    }
+
+    /**
+     * Stille läuft und endet (RN-25, RN-5b, RN-5): Nach 7 von 20 min „Beenden“ führt ins Nachspüren mit
+     * „Nach 7 von 20 min beendet“ und schreibt einen Eintrag `meditation`; „Anpassen“ schließt das Ende
+     * (der Eintrag bleibt) und öffnet „Stille einrichten“. Mit „Vorher atmen“ und „Zum Einschlafen“ bleibt
+     * der Bildschirm beim Atmen wach, in der Stille nicht; der Lauf ergibt genau einen Eintrag samt
+     * Stille-Zeit, ohne „Der Gong ist verklungen.“, und „Nochmal“ wiederholt beide Segmente.
+     */
+    @Test
+    fun `Stille - beenden, Anpassen, Vorher atmen mit Einschlafen, Nochmal`() {
+        runBlocking {
+            settings.setMeditationConfig(MeditationConfig(minutes = 20, gongEveryMin = 10))
+            settings.setGongIntervalMin(10)
+        }
+        show()
+        openStille()
+        begin(text(AblaufR.string.stille_begin, 20))
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(7 * MINUTE_MS)
+        assertTrue(ablauf.state.value.keepScreenOn)
+        assertEquals(PlanOrigin.STILLNESS, ablauf.state.value.origin)
+        node(hasContentDescription(text(AblaufR.string.ablauf_stop_silence_spoken)) and hasClickAction()).performClick()
+        idle()
+        advance(0L)
+        node(hasText(text(AblaufR.string.ablauf_end_early, 7, 20))).assertExists()
+        assertEquals(ExerciseIds.MEDITATION, log.entries.single().exerciseId)
+        // Anpassen: Ende zu, Eintrag bleibt, Stille einrichten ist offen.
+        node(hasContentDescription(text(AblaufR.string.ablauf_adjust_spoken)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(engine.state.value is EngineState.Idle)
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("StilleRoute"))
+        assertEquals(1, log.entries.size)
+        back()
+        // Vorher atmen 1 min, dann 5 min Stille „Zum Einschlafen“.
+        rule.runOnUiThread { raum.startStillness(MeditationConfig(minutes = 5, breathBeforeMinutes = 1, sleepEnding = true)) }
+        idle()
+        val plan = (engine.state.value as EngineState.Preparing).plan
+        val breathMs = (plan.segments.first() as Segment.Breath).timeline.sumOf { (it.duration as PhaseDuration.Fixed).millis }
+        rule.runOnUiThread { engine.skipCountdown() }
+        advance(1_000L)
+        assertEquals(Stage.BREATH, ablauf.state.value.stage)
+        assertTrue("beim Atmen wach", ablauf.state.value.keepScreenOn)
+        advance(breathMs)
+        assertEquals(Stage.SILENCE, ablauf.state.value.stage)
+        assertTrue(ablauf.state.value.sleepEnding)
+        assertFalse("in der Stille „Zum Einschlafen“ darf der Bildschirm ausgehen", ablauf.state.value.keepScreenOn)
+        advance(5 * MINUTE_MS + SLACK_MS)
+        assertTrue(engine.state.value is EngineState.Finished)
+        assertEquals(2, log.entries.size)
+        assertEquals(ExerciseIds.BREATH_BEFORE, log.entries.last().exerciseId)
+        assertEquals(5 * MINUTE_MS, log.entries.last().silenceMs)
+        node(hasText(text(AblaufR.string.ablauf_end_gong_faded))).assertDoesNotExist()
+        node(hasContentDescription(text(AblaufR.string.ablauf_again_spoken)) and hasClickAction()).performClick()
+        idle()
+        val again = (engine.state.value as EngineState.Preparing).plan
+        assertEquals(PlanOrigin.STILLNESS, again.origin)
+        assertTrue(again.segments.first() is Segment.Breath && again.segments.last() is Segment.Silence)
+        assertEquals(2, log.entries.size)
     }
 
     /** Shortcuts (navigation §6): „Stille“ öffnet Stille einrichten (RN-23), „Resonanz-Atmung“ legt sie als Form in den Raum. */
