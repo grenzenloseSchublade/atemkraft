@@ -84,7 +84,7 @@ internal fun kickerText(head: TafelHead): String = when (head.kind) {
 
 /** Wie eine Runde hält: „ohne Halten“, „mit Halten“, „Halten offen“. */
 @Composable
-private fun holdsWord(holds: MechanicsHolds): String = stringResource(
+internal fun holdsWord(holds: MechanicsHolds): String = stringResource(
     when (holds) {
         MechanicsHolds.NONE -> R.string.tafel_meta_hold_none
         MechanicsHolds.FIXED -> R.string.tafel_meta_hold_fixed
@@ -357,6 +357,30 @@ internal fun LastSection(section: TafelSection.Last, nowMs: Long) {
  */
 @Composable
 internal fun startTexts(start: TafelStart, name: String): Pair<String, String> {
+    val (shown, spokenValue) = startValue(start)
+    val spoken = stringResource(R.string.tafel_start_spoken, name, spokenValue)
+    return stringResource(R.string.tafel_start, shown) to if (start.adjusted) stringResource(DesignR.string.v3_adjusted_spoken, spoken) else spoken
+}
+
+/**
+ * Wert der Zeile „Anpassen · 10 min + 5 min Stille ›“ (dieselben Wörter wie „Beginnen · …“, RN-16 „Gleiche
+ * Beschriftung“) und ihr Name „Anpassen: 10 Minuten, danach 5 Minuten Stille“, nach einer Anpassung mit „Phasen
+ * angepasst“ bzw. „angepasst“ (RN-15 #angepasst).
+ */
+@Composable
+internal fun adjustTexts(start: TafelStart): Pair<String, String> {
+    val (shown, spokenValue) = startValue(start)
+    val spoken = stringResource(R.string.tafel_adjust_spoken, spokenValue)
+    return shown to when {
+        start.phasesAdjusted -> stringResource(R.string.tafel_adjust_spoken_phases, spoken)
+        start.adjusted -> stringResource(DesignR.string.v3_adjusted_spoken, spoken)
+        else -> spoken
+    }
+}
+
+/** Der Wert von Startleiste und Blatt: sichtbar kurz („10 min + 5 min Stille“) und gesprochen ausgeschrieben. */
+@Composable
+private fun startValue(start: TafelStart): Pair<String, String> {
     val main = if (start.roundBased) pluralStringResource(R.plurals.tafel_rounds, start.rounds, start.rounds) else durationLabel(start.seconds, start.openEnded)
     val mainSpoken = when {
         !start.roundBased -> durationSpoken(start.seconds, start.openEnded)
@@ -373,8 +397,22 @@ internal fun startTexts(start: TafelStart, name: String): Pair<String, String> {
         0 -> stringResource(R.string.tafel_start_spoken_no_silence, mainSpoken)
         else -> stringResource(R.string.tafel_start_spoken_silence, mainSpoken, pluralStringResource(R.plurals.tafel_minutes_spoken, minutes, minutes))
     }
-    val spoken = stringResource(R.string.tafel_start_spoken, name, spokenValue)
-    return stringResource(R.string.tafel_start, shown) to if (start.adjusted) stringResource(DesignR.string.v3_adjusted_spoken, spoken) else spoken
+    return shown to spokenValue
+}
+
+/**
+ * Der Satz nach ↺ (RN-31 #muster): „Anpassungen zurückgesetzt: wieder 10 min.“ bzw. „… wieder 8 Runden.“ – aus den
+ * Vorgaben der Übung, damit er sich beim Zurücksetzen nicht noch einmal ändert (eine Ansage).
+ */
+@Composable
+internal fun resetText(ready: TafelUiState.Ready): String? {
+    val defaults = ready.adjustment?.defaults ?: return null
+    val value = if (defaults.roundBased) {
+        pluralStringResource(R.plurals.tafel_rounds, defaults.duration, defaults.duration)
+    } else {
+        stringResource(R.string.tafel_value_minutes, defaults.duration)
+    }
+    return stringResource(R.string.tafel_adjust_reset_done, value)
 }
 
 private const val MILLIS_PER_SECOND = 1000.0

@@ -68,6 +68,35 @@
         <item quantity="other">%1$d Minuten</item>
     </plurals>
 
+    <!-- Anpassen (RN-16, RN-15 #angepasst): Zeile der Startleiste, Blatt, Satz nach ↺ (RN-31). -->
+    <string name="tafel_adjust_spoken">Anpassen: %1$s</string>
+    <string name="tafel_adjust_spoken_phases">%1$s, Phasen angepasst</string>
+    <string name="tafel_adjust_reset_done">Anpassungen zurückgesetzt: wieder %1$s.</string>
+    <string name="tafel_adjust_title">Anpassen</string>
+    <string name="tafel_adjust_subtitle">%1$s · nur für diese Übung</string>
+    <string name="tafel_adjust_subtitle_pattern">%1$s · nur für dieses Muster</string>
+    <string name="tafel_adjust_duration">Dauer</string>
+    <string name="tafel_adjust_rounds">Runden</string>
+    <string name="tafel_adjust_silence">Danach Stille</string>
+    <string name="tafel_adjust_silence_hint">1–60 min oder Aus</string>
+    <string name="tafel_adjust_silence_info">Mit Gong am Anfang und Ende, ohne Stimme.</string>
+    <string name="tafel_adjust_silence_off">Aus</string>
+    <string name="tafel_adjust_silence_off_spoken">aus</string>
+    <string name="tafel_adjust_phases">Phasen anpassen</string>
+    <string name="tafel_adjust_inhale">Einatmen</string>
+    <string name="tafel_adjust_hold">Halten</string>
+    <string name="tafel_adjust_exhale">Ausatmen</string>
+    <string name="tafel_adjust_value_spoken">%1$s: %2$s</string>
+    <string name="tafel_adjust_less">%1$s verringern</string>
+    <string name="tafel_adjust_more">%1$s erhöhen</string>
+    <string name="tafel_adjust_per_minute">Etwa %1$s Atemzüge pro Minute</string>
+    <string name="tafel_adjust_saved">Bleibt für diese Übung gespeichert.</string>
+    <string name="tafel_adjust_saved_pattern">Bleibt für dieses Muster gespeichert; die Phasen änderst du im Editor.</string>
+    <string name="tafel_adjust_not_saved">Gilt, solange diese Tafel offen ist.</string>
+    <string name="tafel_adjust_ask_first">%1$s Vor dem Start kommt der Hinweis.</string>
+    <string name="tafel_value_minutes">%1$d min</string>
+    <string name="tafel_value_seconds">%1$d s</string>
+
     <!-- Blatt Studienlage (RN-48) und Begriff (RN-37). -->
     <string name="tafel_evidence_title">Studienlage: %1$s</string>
     <string name="tafel_evidence_intro">Jede Übung trägt ein Etikett. Es sagt, wie sicher das Wissen ist, nicht wie stark eine Übung wirkt.</string>

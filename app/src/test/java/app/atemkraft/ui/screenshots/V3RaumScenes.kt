@@ -266,6 +266,14 @@ internal object V3Raum {
         moodBefore = null,
     )
 
+    /** Ende einer Übung mit „Nochmal · Anpassen“ (RN-21 #ende): Feueratmung, aktivierende Wörter, ohne Wort von vorher. */
+    val endAdjust = endCalm.copy(
+        name = "Feueratmung (Kapalabhati)",
+        exerciseId = "feueratmung",
+        end = EndInfo(EndReason.NATURAL, 225_000L, 0L, 225_000L, Feeling.ACTIVATING_SCALE, null, logged = true, pending = false),
+        moodBefore = null,
+    )
+
     val flowActions = AblaufActions(
         onMinimize = {},
         onTogglePause = {},

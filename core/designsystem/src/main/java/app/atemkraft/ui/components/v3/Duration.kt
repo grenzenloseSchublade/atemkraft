@@ -296,7 +296,8 @@ fun MinuteRuler(
  * mindestens [AtemDimens.StepperValueWidth] breit als höfliche Live-Region. [lessLabel]/[moreLabel]
  * nennen das Ziel („Eine Minute mehr, auf 4 Minuten“); null bei [onLess]/[onMore] sperrt den Knopf
  * (an der Grenze, Name dann etwa „Weniger, schon aus“). [valueSpoken] ist der Wert zum Sprechen mit
- * ausgeschriebener Einheit („3 Minuten“, A11Y-06).
+ * ausgeschriebener Einheit („3 Minuten“, A11Y-06). Mit [announce] = false spricht der Wert nicht von selbst
+ * (mehrere Stepper in einem Blatt: nur der zuletzt bediente sagt sich an, eine Ansage je Tipp, A11Y-04).
  */
 @Composable
 fun Stepper(
@@ -307,6 +308,7 @@ fun Stepper(
     onMore: (() -> Unit)?,
     modifier: Modifier = Modifier,
     valueSpoken: String = value,
+    announce: Boolean = true,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
         StepButton(AtemIcons.Minus, lessLabel, onLess)
@@ -318,7 +320,7 @@ fun Stepper(
             modifier = Modifier
                 .widthIn(min = AtemDimens.StepperValueWidth)
                 .semantics {
-                    liveRegion = LiveRegionMode.Polite
+                    if (announce) liveRegion = LiveRegionMode.Polite
                     contentDescription = valueSpoken
                 },
         )

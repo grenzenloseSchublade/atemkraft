@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Constraints
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.Situation
 import app.atemkraft.feature.tafel.R
+import app.atemkraft.playback.engine.AdjustField
 import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
@@ -58,7 +59,8 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * Was die Tafel auslöst; die Wege gehören der Schale. [onStart] beginnt mit der Anpassung der Tafel (über den Raum:
  * Sicherheitsfrage, Nachfrage), [onMissing] geht zurück, wenn es die Übung nicht (mehr) gibt. [onLore] öffnet die
  * Yoga-Lehre bei einer Karte, [onGlossary] alle Begriffe, [onExercise] eine verwandte Übung (ersetzt die Tafel, keine
- * Tafel-Ketten), [onAnlass] und [onShape] „Alle Übungen“ mit diesem Anlass bzw. nach Atemform.
+ * Tafel-Ketten), [onAnlass] und [onShape] „Alle Übungen“ mit diesem Anlass bzw. nach Atemform. [onStep] ist ein
+ * Schritt im Blatt „Anpassen“ (RN-16), [onReset] ↺ (beide speichern je Übung, `TafelViewModel`).
  */
 @Immutable
 class TafelActions(
@@ -71,6 +73,8 @@ class TafelActions(
     val onExercise: (String, String) -> Unit,
     val onAnlass: (Situation) -> Unit,
     val onShape: (BreathShape) -> Unit,
+    val onStep: (AdjustField, Int) -> Unit = { _, _ -> },
+    val onReset: () -> Unit = {},
 )
 
 /** Woher die Tafel kam und wie Zurück heißt (Name in `TafelRoute.back`; unbekannt = der Raum, CODE-05). */
@@ -83,6 +87,12 @@ fun tafelBackOf(name: String?): TafelBack = TafelBack.entries.firstOrNull { it.n
 object TafelSheets {
     /** Blatt „Studienlage“ (RN-48). */
     const val EVIDENCE = "evidence"
+
+    /** Blatt „Anpassen“ (RN-16), „Phasen anpassen“ zugeklappt. */
+    const val ADJUST = "adjust"
+
+    /** Blatt „Anpassen“ mit aufgeklappten Phasen (RN-16 #1). */
+    const val ADJUST_PHASES = "adjust-phases"
 
     /** Blatt eines Begriffs (RN-37) mit seinem Namen aus dem Glossar. */
     fun term(name: String): String = "$TERM_PREFIX$name"
@@ -100,8 +110,13 @@ object TafelSheets {
  * Quer (niedriges Fenster, RN-40): links Kopf, Name und Mechanik, rechts die übrigen Abschnitte mit der Startleiste;
  * beide Spalten scrollen für sich, damit bei Schrift 2,0 nichts abgeschnitten wird (SEITE-03).
  *
- * Blätter (Studienlage RN-48, Begriff) über `AtemSheet`; ihr Schlüssel ([TafelSheets], [initialSheet]) übersteht
- * Drehen. Was aus einem Blatt woandershin führt, schließt es erst (`closeThen`).
+ * Blätter (Studienlage RN-48, Begriff, Anpassen RN-16) über `AtemSheet`; ihr Schlüssel ([TafelSheets],
+ * [initialSheet]: `TafelRoute(adjust = true)` öffnet „Anpassen“ einmal) übersteht Drehen. Was aus einem Blatt
+ * woandershin führt, schließt es erst (`closeThen`) – auch „Beginnen“ im Blatt.
+ *
+ * Anpassen: Startleiste und Blatt sagen dasselbe („Anpassen · 10 min + 5 min Stille ›“, „Beginnen · …“). ↺ setzt
+ * zurück und sagt einmal „Anpassungen zurückgesetzt: wieder 10 min.“ – dort, wo getippt wurde ([ResetNote],
+ * [initialResetNote] für die Szenen); der nächste Schritt nimmt den Satz wieder weg.
  */
 @Composable
 fun TafelScreen(
@@ -113,6 +128,7 @@ fun TafelScreen(
     covered: Boolean = false,
     scrollState: ScrollState = rememberScrollState(),
     initialSheet: String? = null,
+    initialResetNote: ResetNote? = null,
 ) {
     val onMissing by rememberUpdatedState(actions.onMissing)
     if (state is TafelUiState.Missing) {
@@ -120,6 +136,7 @@ fun TafelScreen(
         return
     }
     var sheet by rememberSaveable { mutableStateOf(initialSheet) }
+    var resetNote by rememberSaveable { mutableStateOf(initialResetNote) }
     val ready = state as? TafelUiState.Ready
     val title = when (state) {
         is TafelUiState.Ready -> state.exercise.name
@@ -144,6 +161,18 @@ fun TafelScreen(
         onTerm = { sheet = TafelSheets.term(it) },
         actions = actions,
     )
+    val adjust = AdjustCallbacks(
+        onOpen = { sheet = TafelSheets.ADJUST },
+        onStep = { field, delta ->
+            resetNote = null
+            actions.onStep(field, delta)
+        },
+        onReset = { where ->
+            resetNote = where
+            actions.onReset()
+        },
+        onStart = actions.onStart,
+    )
     BoxWithConstraints(modifier.fillMaxSize().background(AtemColors.Night)) {
         val landscape = maxWidth > maxHeight && maxHeight < AtemDimens.CompactHeightMax
         Column(Modifier.fillMaxSize()) {
@@ -165,7 +194,7 @@ fun TafelScreen(
                         Column(Modifier.weight(1f).verticalScroll(scrollState)) {
                             right.forEach { Section(it, ready, covered, open) }
                         }
-                        StartBar(ready, actions.onStart)
+                        StartBar(ready, adjust, resetNote)
                     }
                 }
             } else {
@@ -179,15 +208,36 @@ fun TafelScreen(
                         ready.view.sections.forEach { Section(it, ready, covered, open) }
                     }
                 }
-                Column(ContentWidth.align(Alignment.CenterHorizontally)) { StartBar(ready, actions.onStart) }
+                Column(ContentWidth.align(Alignment.CenterHorizontally)) { StartBar(ready, adjust, resetNote) }
             }
             miniBar()
         }
     }
     if (ready != null) {
-        TafelSheet(sheet, ready, onDismiss = { sheet = null }, onGlossary = actions.onGlossary)
+        TafelSheet(
+            sheet,
+            ready,
+            onDismiss = {
+                sheet = null
+                if (resetNote == ResetNote.SHEET) resetNote = null
+            },
+            onGlossary = actions.onGlossary,
+            adjust = adjust,
+            resetNote = resetNote,
+        )
     }
 }
+
+/** Wo ↺ getippt wurde: Dort steht einmal „Anpassungen zurückgesetzt: …“ (eine Ansage, nicht doppelt hinter dem Blatt). */
+enum class ResetNote { BAR, SHEET }
+
+/** Was das Anpassen auslöst: Blatt öffnen, ein Schritt, ↺ (mit dem Ort), Beginnen. */
+internal class AdjustCallbacks(
+    val onOpen: () -> Unit,
+    val onStep: (AdjustField, Int) -> Unit,
+    val onReset: (ResetNote) -> Unit,
+    val onStart: () -> Unit,
+)
 
 /** Die Wege der Abschnitte: Blätter in der Seite, alles andere über [actions]. */
 internal class SectionCallbacks(
@@ -199,12 +249,26 @@ internal class SectionCallbacks(
 /** Höchstens Lesebreite, mittig (Tafel, Tablet). */
 private val ContentWidth = Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()
 
-/** „Beginnen · …“ fest unten; Gewohnheiten haben keine (RN-47). */
+/**
+ * Startleiste fest unten (RN-3, RN-16): „Anpassen · … ›“ mit ↺ und „Beginnen · …“, beide aus derselben Anpassung;
+ * Gewohnheiten haben keine (RN-47). Nach ↺ hier einmal der Satz „Anpassungen zurückgesetzt: …“.
+ */
 @Composable
-private fun StartBar(ready: TafelUiState.Ready, onStart: () -> Unit) {
+private fun StartBar(ready: TafelUiState.Ready, adjust: AdjustCallbacks, resetNote: ResetNote?) {
     val start = ready.view.start ?: return
     val (shown, spoken) = startTexts(start, ready.view.head.name)
-    PlateStartBar(startText = shown, startSpoken = spoken, onStart = onStart)
+    val (value, valueSpoken) = adjustTexts(start)
+    PlateStartBar(
+        startText = shown,
+        startSpoken = spoken,
+        onStart = adjust.onStart,
+        adjustValue = value,
+        adjustSpoken = valueSpoken,
+        onAdjust = adjust.onOpen,
+        resetEnabled = start.adjusted,
+        onReset = { adjust.onReset(ResetNote.BAR) },
+        status = if (resetNote == ResetNote.BAR) resetText(ready) else null,
+    )
 }
 
 /**

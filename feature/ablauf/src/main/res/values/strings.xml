@@ -175,6 +175,7 @@
     <string name="ablauf_again_silence_spoken">Nochmal, die Stille von vorn</string>
     <string name="ablauf_adjust">Anpassen</string>
     <string name="ablauf_adjust_spoken">Anpassen: Stille einrichten, dann nochmal</string>
+    <string name="ablauf_adjust_exercise_spoken">Anpassen, dann nochmal</string>
     <string name="ablauf_back_room">Zurück in den Raum</string>
     <string name="ablauf_logged">Kommt so ins Logbuch, nur auf diesem Gerät.</string>
     <string name="ablauf_mood_tense">angespannt</string>

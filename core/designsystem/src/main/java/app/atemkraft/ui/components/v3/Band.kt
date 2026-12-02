@@ -161,7 +161,8 @@ internal fun TitleRow(
         } else {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
                 Text(text = title, style = style, color = AtemColors.Text, modifier = titleText)
-                Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+                // Passt die Zeile nicht, steht jeder Teil auf einer eigenen Zeile (nie „·“ am Zeilenende, TEXT-10).
+                DotText(subtitle, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             }
         }
         if (actions != null) {

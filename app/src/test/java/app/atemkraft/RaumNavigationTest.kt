@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -46,6 +47,7 @@ import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PhaseDuration
+import app.atemkraft.domain.PhaseType
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.FakeForeground
 import app.atemkraft.playback.engine.FakeLogbook
@@ -104,7 +106,8 @@ import app.atemkraft.feature.uebungen.R as UebungenR
  * Übungen“ (Scheibe 3): Wege hin und zurück, K7 (▶ beginnt im dritten Tipp ab dem Raum), Fragen über der
  * Liste, Tafel und zurück mit Filter und Stelle, „Zurück in den Raum“ am Ende; Anlass und Suche mit Fokus-Sprung.
  * Tafel (Scheibe 4): K5 (die Lasche öffnet sie mit einem Tipp), Beginnen mit der gespeicherten Anpassung, die Tafel
- * unter dem Countdown, ◉, Sicherheitsfrage über der Tafel, „Siehe auch“ ersetzt sie, eine unbekannte Übung führt zurück.
+ * unter dem Countdown, ◉, Sicherheitsfrage über der Tafel, „Siehe auch“ ersetzt sie, eine unbekannte Übung führt zurück;
+ * Anpassen je Übung (gespeichert, ↺, Beginnen im Blatt startet genau das) und „Anpassen“ am Ende führt zum Blatt.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -726,6 +729,101 @@ class RaumNavigationTest {
         back()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
     }
+
+    /**
+     * Anpassen je Übung (RN-16, RN-21 #ende, KL-7): Dauer + schreibt `iv_resonanz_dur`, zurück auf die Vorgabe löscht
+     * die Anpassung. „Danach Stille“ bis Aus und Ausatmen 7 s, dann „Beginnen“ im Blatt ohne auf den DataStore zu
+     * warten: Der Plan hat 7 s aus und keine Stille, die Startleiste sagt dasselbe wie das Blatt. ↺ löscht alles und
+     * sagt es einmal. Am Ende der Übung öffnet „Anpassen“ die Tafel mit dem Blatt, der Eintrag bleibt. Wim Hof fragt
+     * auch aus dem Blatt erst nach der Sicherheit.
+     */
+    @Test
+    fun `Tafel - Anpassen je Uebung, Beginnen im Blatt startet genau das, Ende fuehrt zum Blatt`() {
+        runBlocking {
+            settings.setSilenceAfter(true)
+            settings.setMeditationConfig(MeditationConfig(minutes = 2))
+        }
+        show()
+        node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Resonanz-Atmung")) and hasClickAction()).performClick()
+        idle()
+        // Startleiste und Blatt sagen dasselbe; die Vorgabe „Danach Stille“ kommt aus den Einstellungen (2 min).
+        val adjustRow = hasContentDescription("Anpassen: 10 Minuten, danach 2 Minuten Stille") and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(adjustRow).fetchSemanticsNodes().isNotEmpty() }
+        node(adjustRow).performClick()
+        idle()
+        node(hasText(text(TafelR.string.tafel_adjust_subtitle, "Resonanz-Atmung"))).assertExists()
+        // Dauer + schreibt die Anpassung, Dauer − (zurück auf die Vorgabe) löscht sie.
+        step("Dauer", more = true)
+        rule.waitUntil(WAIT_MS) { stored("resonanz")?.duration == 11 }
+        step("Dauer", more = false)
+        rule.waitUntil(WAIT_MS) { stored("resonanz") == null }
+        // Danach Stille 2 → 1 → Aus; „–“ ist dann gesperrt.
+        step("Danach Stille", more = false)
+        step("Danach Stille", more = false)
+        rule.onAllNodes(hasContentDescription(text(TafelR.string.tafel_adjust_less, "Danach Stille"))).onLast().assertIsNotEnabled()
+        // Phasen: Ausatmen 6 → 7 s, gleich danach „Beginnen“ im Blatt.
+        rule.onAllNodes(hasText(text(TafelR.string.tafel_adjust_phases)) and hasClickAction()).onLast().performScrollTo().performClick()
+        idle()
+        step("Ausatmen", more = true)
+        val sheetStart = hasContentDescription("Resonanz-Atmung beginnen", substring = true) and hasClickAction()
+        rule.onAllNodes(sheetStart).onLast().performScrollTo().performClick()
+        idle()
+        advance(0L)
+        rule.waitUntil(WAIT_MS) { engine.state.value is EngineState.Preparing }
+        val plan = (engine.state.value as EngineState.Preparing).plan
+        val breath = plan.segments.first() as Segment.Breath
+        val exhales = breath.timeline.filter { it.type == PhaseType.EXHALE }.map { (it.duration as PhaseDuration.Fixed).millis }.distinct()
+        assertEquals(listOf(7_000L), exhales)
+        assertTrue("Danach Stille aus: keine Stille im Plan", plan.segments.none { it is Segment.Silence })
+        rule.waitUntil(WAIT_MS) { stored("resonanz")?.let { it.exhale == 7 && it.silence == 0 } == true }
+        // Abbrechen im Countdown: Die Tafel trägt dieselbe Anpassung wie der Plan.
+        back()
+        assertTrue(engine.state.value is EngineState.Idle)
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasContentDescription("Anpassen: 10 Minuten, ohne Stille danach, Phasen angepasst")).fetchSemanticsNodes().isNotEmpty() }
+        node(hasContentDescription("Resonanz-Atmung beginnen, 10 Minuten, ohne Stille danach", substring = true)).assertExists()
+        node(hasText(text(TafelR.string.tafel_mechanics_changed, text(TafelR.string.tafel_mechanics_changed_part, "aus", 7)))).assertExists()
+        // ↺ in der Startleiste: alles gelöscht, einmal gesagt.
+        node(hasContentDescription(text(DesignR.string.v3_adjust_reset)) and hasClickAction()).performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { stored("resonanz") == null }
+        node(hasText(text(TafelR.string.tafel_adjust_reset_done, text(TafelR.string.tafel_value_minutes, 10)))).assertExists()
+        // Ganz durch (10 min + 2 min Stille), dann am Ende „Anpassen“: Tafel mit Blatt, der Eintrag bleibt.
+        node(hasContentDescription("Resonanz-Atmung beginnen", substring = true) and hasClickAction()).performClick()
+        idle()
+        val again = (engine.state.value as EngineState.Preparing).plan
+        assertTrue(again.segments.last() is Segment.Silence)
+        advance(COUNTDOWN_MS + 12 * MINUTE_MS + SLACK_MS)
+        assertTrue(engine.state.value is EngineState.Finished)
+        assertEquals(1, log.entries.size)
+        // Nach der Stille kein Nachklang (RN-5): gleich Nachspüren.
+        node(hasContentDescription(text(AblaufR.string.ablauf_adjust_exercise_spoken)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(engine.state.value is EngineState.Idle)
+        assertEquals(1, log.entries.size)
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        assertEquals(1, depth())
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(TafelR.string.tafel_adjust_subtitle, "Resonanz-Atmung"))).fetchSemanticsNodes().isNotEmpty() }
+        closeSheet()
+        // Wim Hof: „Beginnen“ im Blatt fragt erst nach der Sicherheit (RN-17).
+        rule.runOnUiThread { nav.navigate(TafelRoute("wim-hof", adjust = true)) }
+        idle()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(TafelR.string.tafel_adjust_subtitle, "Wim Hof"))).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(hasContentDescription("Wim Hof beginnen", substring = true) and hasClickAction()).onLast().performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }
+        node(hasText(text(RaumR.string.raum_safety_title))).assertExists()
+        assertTrue(engine.state.value is EngineState.Idle)
+    }
+
+    /** − bzw. + der Zeile [label] im Blatt „Anpassen“. */
+    private fun step(label: String, more: Boolean) {
+        val name = text(if (more) TafelR.string.tafel_adjust_more else TafelR.string.tafel_adjust_less, label)
+        rule.onAllNodes(hasContentDescription(name) and hasClickAction()).onLast().performScrollTo().performClick()
+        idle()
+    }
+
+    /** Die gespeicherte Anpassung von [id] (`iv_<id>_*`). */
+    private fun stored(id: String): IntervalOverrides? = runBlocking { settings.exerciseIntervals(id).first() }
 
     /** Die Zeile [name] in „Alle Übungen“ öffnet ihre Tafel (die Liste scrollt bis dorthin). */
     private fun openRow(name: String) {

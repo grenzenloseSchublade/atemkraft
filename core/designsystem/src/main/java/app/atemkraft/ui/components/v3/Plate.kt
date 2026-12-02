@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -187,25 +188,38 @@ fun PlateStartBar(
                 }
             }
         }
-        val labelStyle = MaterialTheme.typography.labelLarge
-        val measurer = rememberTextMeasurer()
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // Platz für den Text im Knopf: Breite ohne Innenrand und Symbol (ButtonContent in Buttons.kt).
-            val inner = constraints.maxWidth - with(LocalDensity.current) {
-                (AtemDimens.ButtonPaddingH * 2 + AtemDimens.IconInButton + AtemDimens.GapSmall).roundToPx()
-            }
-            PrimaryButton(
-                text = dotLines(startText, labelStyle, inner, measurer),
-                onClick = onStart,
-                full = true,
-                icon = AtemIcons.Play,
-                modifier = Modifier.semantics { contentDescription = startSpoken },
-            )
-        }
+        PlateStartButton(startText, startSpoken, onStart)
     }
 }
 
-/** Die Zeile „**Anpassen** · Wert ›“ der Startleiste: ein Knopf, das Wort fett in [AtemColors.Text], der Wert leise. */
+/**
+ * „Beginnen · …“ der Tafel (`.rn-btn-p.rn-voll`, RN-3, RN-16): über die volle Breite in Glut mit ▶, Name [spoken].
+ * Passt [text] nicht in eine Zeile, bricht er an seinen Punkten um, nie im Wort, nie gekürzt. Steht in der
+ * [PlateStartBar] und unten im Blatt „Anpassen“ – beide sagen dasselbe.
+ */
+@Composable
+fun PlateStartButton(text: String, spoken: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Platz für den Text im Knopf: Breite ohne Innenrand und Symbol (ButtonContent in Buttons.kt).
+        val inner = constraints.maxWidth - with(LocalDensity.current) {
+            (AtemDimens.ButtonPaddingH * 2 + AtemDimens.IconInButton + AtemDimens.GapSmall).roundToPx()
+        }
+        PrimaryButton(
+            text = dotLines(text, labelStyle, inner, measurer),
+            onClick = onClick,
+            full = true,
+            icon = AtemIcons.Play,
+            modifier = Modifier.semantics { contentDescription = spoken },
+        )
+    }
+}
+
+/**
+ * Die Zeile „**Anpassen** · Wert ›“ der Startleiste: ein Knopf, das Wort fett in [AtemColors.Text], der Wert leise.
+ * Passt sie nicht in eine Zeile, steht der Wert unter „Anpassen“ (passt auch er nicht, jeder seiner Teile für sich).
+ */
 @Composable
 private fun AdjustLink(value: String, spoken: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val word = stringResource(R.string.v3_adjust)
@@ -217,7 +231,8 @@ private fun AdjustLink(value: String, spoken: String, onClick: () -> Unit, modif
             .clip(MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
-            .padding(start = AtemDimens.GapTiny, end = AtemDimens.GapSmall),
+            // Oben und unten Luft: Mehrzeilig reichen die Glyphen sonst in die Rundung der Tippfläche (LAYOUT-03).
+            .padding(start = AtemDimens.GapTiny, end = AtemDimens.GapSmall, top = AtemDimens.GapTiny, bottom = AtemDimens.GapTiny),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {
@@ -229,6 +244,7 @@ private fun AdjustLink(value: String, spoken: String, onClick: () -> Unit, modif
         BoxWithConstraints(Modifier.weight(1f)) {
             val measurer = rememberTextMeasurer()
             val oneLine = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
+            val valueLine = measurer.measure(value, style, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
             Text(
                 if (oneLine) {
                     text
@@ -236,7 +252,7 @@ private fun AdjustLink(value: String, spoken: String, onClick: () -> Unit, modif
                     buildAnnotatedString {
                         withStyle(SpanStyle(color = AtemColors.Text, fontWeight = MaterialTheme.typography.labelLarge.fontWeight)) { append(word) }
                         append(LINE_BREAK)
-                        append(value.splitAtDots().joinToString(LINE_BREAK.toString()))
+                        append(if (valueLine) value else value.splitAtDots().joinToString(LINE_BREAK.toString()))
                     }
                 },
                 style = style,
@@ -255,7 +271,9 @@ private fun AdjustLink(value: String, spoken: String, onClick: () -> Unit, modif
  * und mit [modified] das Wort „angepasst“ (`labelMedium` in Glut, Tafel `.an-geaendert`); rechts der [Stepper]
  * (− Wert +). Passt das längste Wort links nicht neben den Stepper (Schrift 2,0), steht der Stepper darunter,
  * rechts bündig – so bricht kein Wort. Der Wert sagt sich als höfliche Live-Region an, mit „angepasst“, wenn er
- * von der Vorgabe abweicht; die Zeile „Etwa … Atemzüge pro Minute“ darunter spricht nicht zusätzlich.
+ * von der Vorgabe abweicht; die Zeile „Etwa … Atemzüge pro Minute“ darunter spricht nicht zusätzlich. Mit
+ * [announce] = false schweigt der Wert (mehrere Zeilen in einem Blatt: nur die zuletzt bediente spricht, A11Y-04);
+ * [hintSpoken] liest den Hinweis mit ausgeschriebener Einheit („eine Runde: 19 Sekunden“, A11Y-06).
  */
 @Composable
 fun AdjustStepRow(
@@ -269,6 +287,8 @@ fun AdjustStepRow(
     modifier: Modifier = Modifier,
     hint: String? = null,
     modified: Boolean = false,
+    hintSpoken: String? = null,
+    announce: Boolean = true,
 ) {
     val spoken = if (modified) stringResource(R.string.v3_adjusted_spoken, valueSpoken) else valueSpoken
     val gap = AtemDimens.ListGap
@@ -277,13 +297,20 @@ fun AdjustStepRow(
             {
                 Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
                     Text(label, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
-                    if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+                    if (hint != null) {
+                        Text(
+                            hint,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AtemColors.Text2,
+                            modifier = if (hintSpoken != null) Modifier.semantics { contentDescription = hintSpoken } else Modifier,
+                        )
+                    }
                     if (modified) Text(stringResource(R.string.v3_adjusted), style = MaterialTheme.typography.labelMedium, color = AtemColors.Ember)
                 }
             },
-            { Stepper(value, lessLabel, moreLabel, onLess, onMore, valueSpoken = spoken) },
+            { Stepper(value, lessLabel, moreLabel, onLess, onMore, valueSpoken = spoken, announce = announce) },
         ),
-        modifier = modifier.fillMaxWidth().heightIn(min = AtemDimens.AdjustRowHeight),
+        modifier = modifier.fillMaxWidth().heightIn(min = AtemDimens.AdjustRowHeight).testTag(ADJUST_ROW_TAG),
     ) { (labelPart, stepperPart), constraints ->
         val width = constraints.maxWidth
         val gapPx = gap.roundToPx()
@@ -396,6 +423,12 @@ fun InlineConfirm(
         }
     }
 }
+
+/**
+ * Testkennung einer [AdjustStepRow]: eine Steuerzeile mit eigener Endspalte (Stepper). Die Prüfung ANATOMIE zählt sie
+ * wie die Steuerzeilen von 2.11 (mindestens 48 dp hoch; der Fließtext über ihr endet an ihr, STYLEGUIDE §4.5).
+ */
+const val ADJUST_ROW_TAG = "anatomie-steuerzeile-v3"
 
 /** Linie [AtemColors.Line] unten über die ganze Breite (dekorativ). */
 private fun Modifier.bottomLine(): Modifier = drawBehind {

@@ -93,6 +93,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
+import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingPrompt
 import app.atemkraft.domain.PhaseType
@@ -1026,9 +1027,10 @@ internal const val LARGE_FONT = 1.5f
 /**
  * Nachspüren (RN-5, RN-5b, RN-45b, RN-21 #ende): Kopf Ton · Name · ◉, die ruhende Form, was zu Ende
  * ging (Status), „Wie ist dir jetzt?“ mit den drei Wörtern der Übung (ruhig oder aktivierend), „Vorher:
- * …“ nur aus dem laufenden Plan; unten Nochmal (der ganze Plan) und, nach einer eingerichteten Stille,
- * „Anpassen“ (schließt das Ende, der Eintrag bleibt, öffnet Stille einrichten), dann „Zurück in den
- * Raum“. Körperzonen fehlen (E-9); „Anpassen“ einer Übung (RN-16) folgt in einer späteren Scheibe.
+ * …“ nur aus dem laufenden Plan; unten Nochmal (der ganze Plan) und „Anpassen“ (schließt das Ende, der
+ * Eintrag bleibt; nach einer eingerichteten Stille öffnet die Schale Stille einrichten, nach einer Übung ihre
+ * Tafel mit dem Blatt „Anpassen“, RN-16, KL-7), dann „Zurück in den Raum“. Das Muster des Tages hat noch keine
+ * Tafel (E-7 offen): dort nur Nochmal. Körperzonen fehlen (E-9).
  */
 @Composable
 private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions, focusFirst: Boolean) {
@@ -1082,8 +1084,10 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {
         val again = stringResource(if (state.silenceOnly) R.string.ablauf_again_silence_spoken else R.string.ablauf_again_spoken)
-        if (state.origin == PlanOrigin.STILLNESS) {
-            val adjust = stringResource(R.string.ablauf_adjust_spoken)
+        val exerciseId = state.exerciseId
+        val adjustable = state.origin == PlanOrigin.STILLNESS || (exerciseId != null && exerciseId != ExerciseIds.DAILY && !state.silenceOnly)
+        if (adjustable) {
+            val adjust = stringResource(if (state.origin == PlanOrigin.STILLNESS) R.string.ablauf_adjust_spoken else R.string.ablauf_adjust_exercise_spoken)
             EvenRow(Modifier.fillMaxWidth()) {
                 SecondaryButton(stringResource(R.string.ablauf_again), onClick = actions.onAgain, icon = AtemIcons.Again, modifier = Modifier.semantics { contentDescription = again })
                 SecondaryButton(stringResource(R.string.ablauf_adjust), onClick = actions.onAdjust, icon = AtemIcons.Adjust, modifier = Modifier.semantics { contentDescription = adjust })

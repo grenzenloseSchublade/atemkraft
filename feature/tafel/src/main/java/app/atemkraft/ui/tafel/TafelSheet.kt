@@ -28,8 +28,19 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 
 /** Das offene Blatt [key] ([TafelSheets]) über der Tafel; unbekannt oder ohne Inhalt: keins. */
 @Composable
-internal fun TafelSheet(key: String?, ready: TafelUiState.Ready, onDismiss: () -> Unit, onGlossary: () -> Unit) {
+internal fun TafelSheet(
+    key: String?,
+    ready: TafelUiState.Ready,
+    onDismiss: () -> Unit,
+    onGlossary: () -> Unit,
+    adjust: AdjustCallbacks,
+    resetNote: ResetNote?,
+) {
     when {
+        key == TafelSheets.ADJUST || key == TafelSheets.ADJUST_PHASES -> {
+            AdjustSheet(ready, phasesOpen = key == TafelSheets.ADJUST_PHASES, adjust = adjust, resetNote = resetNote, onDismiss = onDismiss)
+        }
+
         key == TafelSheets.EVIDENCE -> {
             val studies = ready.view.sections.filterIsInstance<TafelSection.Studies>().firstOrNull()
             val level = studies?.level ?: return

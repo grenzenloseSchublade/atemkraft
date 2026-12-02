@@ -13,6 +13,7 @@ import androidx.compose.ui.text.withStyle
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.BreathSide
 import app.atemkraft.domain.BreathingFamily
+import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.Mechanics
@@ -210,6 +211,42 @@ fun mechanicsSpoken(mechanics: Mechanics): String {
         stringResource(R.string.v3_mech_spoken_sections, parts.reduce { a, b -> stringResource(R.string.v3_mech_spoken_then, a, b) })
     }
     return stringResource(R.string.v3_mech_spoken_count, description, mechanicsCountSpoken(mechanics))
+}
+
+/**
+ * Die Phasen einer Runde in einer Zeile (RN-16 unter „Phasen anpassen“), sichtbar und gesprochen: „4 s ein · 7 s
+ * halten · 8 s aus“, „5 s ein links · 6 s aus rechts · …“ bzw. „4 Sekunden ein, 7 Sekunden halten, …“. Aus derselben
+ * angepassten Übung wie Kurve und Plan; null, wenn die Runde nicht nur aus festen Phasen besteht (Wim Hof).
+ */
+@Composable
+fun mechanicsSteps(mechanics: Mechanics): Pair<String, String>? {
+    if (mechanics.parts.any { it !is MechanicsPart.Timed }) return null
+    val steps = (mechanics.parts.firstOrNull() as? MechanicsPart.Timed)?.steps?.takeIf { it.isNotEmpty() } ?: return null
+    val shown = steps.map { step ->
+        val word = phaseWord(step.type)
+        sideWord(step.side)?.let { side -> stringResource(R.string.v3_mech_step_side, secondsText(step.millis), word, side) }
+            ?: stringResource(R.string.v3_mech_step, secondsText(step.millis), word)
+    }.joinToString(DOT_SEPARATOR)
+    val spoken = steps.map { stepSpoken(it) }.reduce { a, b -> stringResource(R.string.v3_mech_spoken_list, a, b) }
+    return shown to spoken
+}
+
+/**
+ * Was eine Runde dauert, als Hinweis am Stepper „Runden“ bzw. „Dauer“ (RN-16): „eine Runde: 19 s“ (gesprochen „eine
+ * Runde: 19 Sekunden“), mit offenem Halten „eine Runde: 30 Atemzüge, dann Halten offen“. Null bei einem Atemzug je
+ * Runde (Resonanz-Atmung: dort zählt die Dauer allein).
+ */
+@Composable
+fun roundHint(mechanics: Mechanics): Pair<String, String>? {
+    if (mechanics.perBreath) return null
+    val round = mechanics.roundMillis
+    if (round != null) {
+        return stringResource(R.string.v3_round_hint, stringResource(R.string.v3_mech_seconds, secondsText(round))) to
+            stringResource(R.string.v3_round_hint, secondsSpoken(round))
+    }
+    val repeated = mechanics.parts.firstOrNull { it is MechanicsPart.Repeated } as? MechanicsPart.Repeated ?: return null
+    val text = stringResource(R.string.v3_round_hint, stringResource(R.string.v3_round_hint_open, repeatedText(repeated)))
+    return text to text
 }
 
 /** Runden bzw. Dauer der Zeile: „15 Runden, etwa 6 min“, „3 Runden“ (offenes Halten), „unter 1 min“. */

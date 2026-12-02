@@ -188,6 +188,11 @@
         <item quantity="one">etwa %1$d Minute</item>
         <item quantity="other">etwa %1$d Minuten</item>
     </plurals>
+    <!-- Blatt „Anpassen“ (RN-16): Phasen in einer Zeile, Hinweis am Stepper. -->
+    <string name="v3_mech_step">%1$s\u00A0s %2$s</string>
+    <string name="v3_mech_step_side">%1$s\u00A0s %2$s %3$s</string>
+    <string name="v3_round_hint">eine Runde: %1$s</string>
+    <string name="v3_round_hint_open">%1$s, dann Halten offen</string>
     <string name="v3_seconds_decimal_spoken">%1$s Sekunden</string>
     <!-- Tafel (RN-3, RN-16, RN-17, RN-31): Lehre, Startleiste, Anpassen, Aufklapper. -->
     <string name="v3_lore_mark">Lehre\u00A0· nicht untersucht</string>

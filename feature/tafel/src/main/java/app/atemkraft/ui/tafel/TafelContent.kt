@@ -140,10 +140,11 @@ sealed interface TafelSection {
 }
 
 /**
- * Was „Beginnen · …“ zeigt und startet, aus derselben Anpassung wie Mechanik und Plan: Runden ([roundBased],
- * [rounds]) oder die geschätzte Dauer ([seconds], [openEnded] bei offenem Halten), [silenceMinutes] die Stille
- * danach (0 = ohne, null = nach dieser Übung nie, Atmen im Gehen), [adjusted] ob etwas angepasst ist, und die
- * [overrides], mit denen die Schale beginnt (`RaumViewModel.startExercise`).
+ * Was „Beginnen · …“ und „Anpassen · …“ zeigen und was startet, aus derselben Anpassung wie Mechanik und Plan:
+ * Runden ([roundBased], [rounds]) oder die geschätzte Dauer ([seconds], [openEnded] bei offenem Halten),
+ * [silenceMinutes] die Stille danach (0 = ohne, null = nach dieser Übung nie, Atmen im Gehen), [adjusted] ob etwas
+ * angepasst ist ([phasesAdjusted]: die Phasen), und die [overrides], mit denen die Schale beginnt
+ * (`RaumViewModel.startExercise`).
  */
 @Immutable
 data class TafelStart(
@@ -154,6 +155,7 @@ data class TafelStart(
     val silenceMinutes: Int?,
     val adjusted: Boolean,
     val overrides: IntervalOverrides?,
+    val phasesAdjusted: Boolean = false,
 )
 
 /**
@@ -241,6 +243,7 @@ fun tafelView(exercise: Exercise, adjustment: ExerciseAdjustment?, last: Session
             silenceMinutes = adjustment.silenceDefault?.let { adjustment.silenceMinutes },
             adjusted = adjustment.modified,
             overrides = adjustment.overrides,
+            phasesAdjusted = adjustment.intervalsModified,
         )
     }
     return TafelView(head, sections, start, rhythm = mechanics?.rhythm ?: if (habit) null else adjusted.breathRhythm())

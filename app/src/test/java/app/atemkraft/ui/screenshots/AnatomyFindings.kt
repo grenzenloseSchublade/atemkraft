@@ -13,6 +13,7 @@ import app.atemkraft.ui.components.TITLE_ROW_ACTIONS_TAG
 import app.atemkraft.ui.components.TITLE_ROW_INDICATOR_TAG
 import app.atemkraft.ui.components.TITLE_ROW_TAG
 import app.atemkraft.ui.components.TITLE_ROW_TITLE_TAG
+import app.atemkraft.ui.components.v3.ADJUST_ROW_TAG
 import app.atemkraft.ui.components.v3.BAND_ACTIONS_TAG
 import app.atemkraft.ui.components.v3.BAND_HEADER_TAG
 import app.atemkraft.ui.components.v3.BAND_INDICATOR_TAG
@@ -24,7 +25,7 @@ import kotlin.math.abs
 
 /**
  * Prüft die Layout-Grammatik (STYLEGUIDE §4.5) an jedem gerenderten Bild über die Test-Tags der
- * Bausteine (`CardHeader`, `SectionHeader`, `GroupLabel`, Steuerzeilen; v3: `BandHeader`, `BandRow`,
+ * Bausteine (`CardHeader`, `SectionHeader`, `GroupLabel`, Steuerzeilen; v3: `BandHeader`, `BandRow`, `AdjustStepRow`,
  * Kopf der `AtemSheet` – ein Band gilt wie eine Karte, STYLEGUIDE §5.3). Eine Prüfung über alle
  * Szenen, kein Test je Karte. Jeder Befund `ANATOMIE` ist ein Testfehler:
  * - Glyph einer Aktion oder eines Zeichens nicht mittig auf der ersten Titelzeile (± 4 dp),
@@ -58,7 +59,7 @@ internal object AnatomyFindings {
         val placed = nodes.filter { it.layoutInfo.isPlaced && (it.layoutInfo.parentInfo?.isPlaced ?: true) }
         val min = Dimens.MinTouchTarget.value * density - 0.5f
 
-        val controlRows = placed.filter { it.tag() == CONTROL_ROW_TAG }
+        val controlRows = placed.filter { it.tag() == CONTROL_ROW_TAG || it.tag() == ADJUST_ROW_TAG }
         controlRows.forEach { row ->
             if (row.size.height < min) out += "ANATOMIE\t$screen\tSteuerzeile „${nameOf(row)}“ ${dp(row.size.height.toFloat())} dp hoch < 48"
         }

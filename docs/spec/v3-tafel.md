@@ -1,6 +1,6 @@
 # Spezifikation: Tafel einer Übung (v3, Scheibe 4)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle) und P2 (Tafel lesen und beginnen). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-ablauf.md](v3-ablauf.md) und [v3-uebungen.md](v3-uebungen.md) auf. Grundlage: Tafeln RN-3, RN-15, RN-17, RN-47, RN-48, RN-49, RN-40 (quer), [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), Abdeckung Nr. 54, 57–72, 75, 97, 132, 149, 150, Befunde SA-03, SA-04, SA-28, AB-18, AB-26. Anpassen (RN-16) und Muster-Tafel (RN-31) folgen in P3 und P4.
+Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle), P2 (Tafel lesen und beginnen) und P3 (Anpassen je Übung). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-ablauf.md](v3-ablauf.md) und [v3-uebungen.md](v3-uebungen.md) auf. Grundlage: Tafeln RN-3, RN-15, RN-16, RN-17, RN-21 #ende, RN-47, RN-48, RN-49, RN-40 (quer), [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), Abdeckung Nr. 54, 57–72, 75–79, 97, 132, 149, 150, Befunde SA-03, SA-04, SA-13, SA-28, AB-18, AB-26, KL-4, KL-7. Die Muster-Tafel (RN-31) folgt in P4.
 
 ## Bau
 
@@ -31,7 +31,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle)
 | Quellen | Kurzform fett, ganzes Zitat, Kennung (DOI, PMID) | Kennungen mit Umbruchstellen nach „/“ und „.“ (Leerzeichen ohne Breite) |
 | Siehe auch | verwandte Übung, „Anlass: Fokus“, Atemform („Mit Halten“) | `TafelLinks.seeAlsoFor`; Gewohnheiten: Anlass und verwandte Gewohnheit, keine Atemform |
 | Zuletzt geübt | „Zuletzt geübt: Sonntag, 07:15“ und „danach ruhiger“ bzw. „noch ohne Befinden“ | nur die neueste Sitzung, nie eine Summe (SEC-LEGAL-04); ein Stopp mit gesprochener Zeit; ohne Link bis zur Scheibe Meins |
-| Startleiste | „Beginnen · 10 min + 5 min Stille“, „Beginnen · 8 Runden · ohne Stille“, ohne Stille-Wahl (Atmen im Gehen) nur „Beginnen · 4 min“ | `PlateStartBar`, fest unten, die eine Glut-Fläche; Name „Resonanz-Atmung beginnen, 10 Minuten, danach 5 Minuten Stille[, angepasst]“; „Anpassen · … ›“ und ↺ kommen in P3 |
+| Startleiste | „Anpassen · 10 min + 5 min Stille ›“ mit ↺, darunter „Beginnen · 10 min + 5 min Stille“, „Beginnen · 8 Runden · ohne Stille“, ohne Stille-Wahl (Atmen im Gehen) nur „Beginnen · 4 min“ | `PlateStartBar`, fest unten, die eine Glut-Fläche; Namen „Anpassen: 10 Minuten, danach 5 Minuten Stille[, Phasen angepasst \| , angepasst]“, „Anpassungen zurücksetzen[, nichts angepasst]“ (ohne Anpassung gesperrt), „Resonanz-Atmung beginnen, 10 Minuten, danach 5 Minuten Stille[, angepasst]“; nach ↺ einmal „Anpassungen zurückgesetzt: wieder 10 min.“ (höfliche Live-Region) |
 | Mini-Leiste | laufende Übung | unter der Startleiste |
 
 Fließtext aus den Inhalten bindet jeden Trennpunkt an beide Nachbarwörter (`plateText`, `glued`): Keine Zeile beginnt oder endet mit „·“. Sanskrit steht kursiv (`italicSanskrit`).
@@ -49,6 +49,23 @@ Fließtext aus den Inhalten bindet jeden Trennpunkt an beide Nachbarwörter (`pl
 
 Beide über `AtemSheet` (`paneTitle`, ✕ und Griff); „Alle Begriffe ›“ schließt erst (`closeThen`) und öffnet dann die Seite „Begriffe“ von 2.11 im alten Look (Übergang bis Scheibe 6). Der offene Schlüssel ist Seitenzustand (`rememberSaveable`), nichts wird gespeichert.
 
+## Anpassen (RN-16)
+
+Ein Blatt für alles, was sich an einer Übung einstellen lässt, je Übung gespeichert unter den vorhandenen Schlüsseln `iv_<id>_dur`, `_in`, `_hold`, `_ex`, `_still` (kein neuer Schlüssel). Titel „Anpassen“, darunter „<Name> · nur für diese Übung“ (Muster: „… dieses Muster“), im Kopf ↺ vor ✕.
+
+| Zeile | Inhalt |
+|---|---|
+| Dauer bzw. Runden | Minuten (1–30) bzw. Runden (1–15); Hinweis „eine Runde: 19 s“ bzw. „eine Runde: 30 Atemzüge, dann Halten offen“ (`roundHint`; nicht bei einem Atemzug je Runde) |
+| Danach Stille | „1–60 min oder Aus“, „–“ bei Aus gesperrt, darunter „Mit Gong am Anfang und Ende, ohne Stimme.“ (`SessionPlanFactory.silenceAfterBreath`); fehlt, wo nach der Übung keine Stille folgen darf (Atmen im Gehen) |
+| Phasen anpassen | Aufklapper (zu), nur wo sich Phasen einzeln anpassen lassen (`phasesShown`) und nie bei Mustern; zu: die Phasen in einer Zeile („4 s ein · 7 s halten · 8 s aus“, `mechanicsSteps`); auf: Einatmen, Halten, Ausatmen (je mit „angepasst“), darunter bei einem Atemzug je Runde „Etwa 5,5 Atemzüge pro Minute · ohne Halten“, daneben die kleine Atemfigur im neuen Takt (ab Schrift 1,5 weg) |
+| unten | „Beginnen · …“ wie in der Startleiste (`PlateStartButton`): schließt erst das Blatt, dann beginnt es – intensiv über die Sicherheitsfrage der Schale; darunter „Bleibt für diese Übung gespeichert.“ (intensiv mit „Vor dem Start kommt der Hinweis.“; Muster: „…; die Phasen änderst du im Editor.“) |
+
+**Was dasteht, ist, was läuft:** Startleiste, Blatt, Mechanik („angepasst: aus 7 s“) und Plan kommen aus derselben `ExerciseAdjustment`. Die Tafel übernimmt das Gespeicherte, bis im Blatt etwas geändert wird; danach gilt die eigene Eingabe, und „Beginnen“ startet sie, ohne auf den DataStore zu warten (`TafelViewModel.startOverrides`). Jeder Schritt schreibt im App-Scope die ganze Anpassung (`setExerciseIntervals`, immer der neueste Stand) bzw. löscht sie, sobald alles wieder auf der Vorgabe steht (`clearExerciseIntervals`); ↺ löscht. Das Muster des Tages speichert nichts. Die Anleitung bleibt in Worten; nach einer Anpassung der Phasen steht darunter „Angepasst: Den Takt zeigt dir die Mechanik oben.“ (KL-4, SA-03).
+
+**Eine Ansage je Tipp (A11Y-04):** Nur die zuletzt bediente Zeile spricht ihren Wert („Ausatmen: 7 Sekunden, angepasst“); die Zeile „Etwa … pro Minute“ spricht nicht. Nach ↺ spricht nur der Satz „Anpassungen zurückgesetzt: wieder 10 min.“ – dort, wo getippt wurde (Startleiste oder Blatt), bis zum nächsten Schritt.
+
+**Vom Ende einer Übung (RN-21 #ende, KL-7):** „Nochmal · Anpassen“; Anpassen schließt das Ende (der Eintrag bleibt) und öffnet die Tafel der Übung mit offenem Blatt (`TafelRoute(adjust = true)`, einmal); liegt schon eine Tafel im Stapel, ersetzt die neue sie. Nach einer eingerichteten Stille öffnet Anpassen wie bisher „Stille einrichten“. Das Muster des Tages hat am Ende nur „Nochmal“ (seine Tafel kommt mit Scheibe 5, E-7 offen).
+
 ## Wege
 
 | Von | Nach | Tipps |
@@ -61,15 +78,17 @@ Beide über `AtemSheet` (`paneTitle`, ✕ und Griff); „Alle Begriffe ›“ sc
 | Begriff-Pille, „Was heißt …?“ | Blatt | – |
 | „Siehe auch“: Übung | ersetzt die Tafel (keine Tafel-Ketten, AB-18; NF1 offen) und übernimmt ihren Zurück-Weg | – |
 | „Siehe auch“: Anlass, Atemform | „Alle Übungen“ mit diesem Anlass bzw. nach Atemform; liegt die Liste schon im Stapel, ersetzt die neue sie, sonst ersetzt sie die Tafel (Tiefe ≤ 2) | – |
+| „Anpassen · … ›“ | Blatt „Anpassen“; „Beginnen“ darin schließt es und beginnt | Beginnen im Blatt: 2 ab der Tafel |
+| Ende einer Übung → „Anpassen“ | Tafel mit offenem Blatt (Ebene 1 bzw. an der Stelle der vorhandenen Tafel) | 1 |
 | unbekannte oder gelöschte Übung | zurück (CODE-05, RN-42 lf6) | – |
 
 ## Barrierefreiheit
 
-`paneTitle` = Name, auch beim Laden; Kicker gelesen wie geschrieben (nicht in Versalien); Name und Abschnittsköpfe als Überschriften; Mechanik ein Knoten mit dem Takt in Worten; ◉ Kontrollkästchen mit Zustand; Aufklapper „Mehr dazu“ mit Zustand; Pillen Knöpfe mit eigenem Namen; „Zuletzt geübt“ ein Stopp mit gesprochener Zeit; Blätter mit `paneTitle`. Die Tafel selbst hat keine Live-Region (kein Zustandswechsel außer ◉, den TalkBack am Kontrollkästchen sagt).
+`paneTitle` = Name, auch beim Laden; Kicker gelesen wie geschrieben (nicht in Versalien); Name und Abschnittsköpfe als Überschriften; Mechanik ein Knoten mit dem Takt in Worten; ◉ Kontrollkästchen mit Zustand; Aufklapper „Mehr dazu“ mit Zustand; Pillen Knöpfe mit eigenem Namen; „Zuletzt geübt“ ein Stopp mit gesprochener Zeit; Blätter mit `paneTitle`. Die Tafel selbst hat eine Live-Region nur für den Satz nach ↺ (sonst kein Zustandswechsel außer ◉, den TalkBack am Kontrollkästchen sagt). Im Blatt „Anpassen“ spricht je Tipp genau ein Wert (siehe oben); Stepper-Knöpfe heißen „Dauer verringern“, „Ausatmen erhöhen“ (gesperrt an der Grenze), Werte mit ausgeschriebener Einheit; „Phasen anpassen“ mit Zustand.
 
 ## Prüfungen
 
-`TafelContentTest` (Reihenfolge, Wim Hof nur oben, Box-Takt und Kurzquelle, Gewohnheiten ohne Mechanik und Startleiste, Begriffe einmal, jede Übung hat Mechanik und Startleiste, Startleiste mit gespeicherter Anpassung, neueste Sitzung); `TafelDataTest` (Kurzformen, Siehe auch, Gewohnheiten); `RaumNavigationTest` (Lasche → Tafel mit 1 Tipp, Beginnen mit Anpassung 12 min, Countdown-Abbruch → Tafel, ◉ schreibt `marked_exercises`, unbekannte Id → zurück, Sicherheitsfrage über der Tafel, Siehe auch ersetzt die Tafel, Zeile → Tafel → Zurück mit Filter). Szenen `v3_tafel_nadi`, `_resonanz`, `_box`, `_wimhof`, `_gewohnheit`, `_minimiert` (bei Schrift 2,0 auch 412 dp), `v3_studienlage`, `v3_begriff`, `v3_sicherheit_tafel`, `v3_tafel_quer` im `ScreenshotTest` (WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE, UEBERDECKT).
+`TafelContentTest` (Reihenfolge, Wim Hof nur oben, Box-Takt und Kurzquelle, Gewohnheiten ohne Mechanik und Startleiste, Begriffe einmal, jede Übung hat Mechanik und Startleiste, Startleiste mit gespeicherter Anpassung, neueste Sitzung); `TafelDataTest` (Kurzformen, Siehe auch, Gewohnheiten); `RaumNavigationTest` (Lasche → Tafel mit 1 Tipp, Beginnen mit Anpassung 12 min, Countdown-Abbruch → Tafel, ◉ schreibt `marked_exercises`, unbekannte Id → zurück, Sicherheitsfrage über der Tafel, Siehe auch ersetzt die Tafel, Zeile → Tafel → Zurück mit Filter). Dazu P3 im `RaumNavigationTest`: Dauer + schreibt `iv_resonanz_dur`, zurück auf die Vorgabe löscht; „Danach Stille“ bis Aus („–“ gesperrt) und Ausatmen 7 s, dann „Beginnen“ im Blatt ohne Warten: Plan mit 7 s aus und ohne Stille, Startleiste und Mechanik sagen dasselbe, gespeichert `exhale = 7`, `silence = 0`; ↺ löscht alles und sagt es; Ende → „Anpassen“ öffnet die Tafel mit dem Blatt, der Eintrag bleibt; Wim Hof fragt auch aus dem Blatt erst nach der Sicherheit. Szenen `v3_tafel_nadi`, `_resonanz`, `_box`, `_wimhof`, `_gewohnheit`, `_minimiert`, `_angepasst`, `_zurueckgesetzt` (bei Schrift 2,0 auch 412 dp), `v3_studienlage`, `v3_begriff`, `v3_sicherheit_tafel`, `v3_tafel_quer`, `v3_anpassen_dauer`, `_runden`, `_nadi`, `_wimhof` (Fenster in Gerätegröße; bei Schrift 2,0 auch 412 dp, `wideSheetAnpassen`) und `v3_nachspueren_anpassen` im `ScreenshotTest` (WORTBRUCH, ABGESCHNITTEN, ZUGESCHNITTEN, TIPPFLAECHE, ANATOMIE, UEBERDECKT). ANATOMIE zählt `AdjustStepRow` als Steuerzeile (`ADJUST_ROW_TAG`).
 
 ## Abweichungen und Offenes
 
@@ -80,4 +99,5 @@ Beide über `AtemSheet` (`paneTitle`, ✕ und Griff); „Alle Begriffe ›“ sc
 - **Inhalte unverändert** (KL-12, SA-05, SA-06 offen): `effectDetail` mit Fachsprache und die SKY-Vertiefung stehen hinter „Mehr dazu“; eine Änderung in `:core:content` änderte auch 2.11.
 - **Vertagt:** „Am Körper“ (RN-8) und die Oberkörper-Figur (Abdeckung 70) mit der Scheibe Wissen/Körper; „Zuletzt geübt“ ohne Link zum Logbuch bis Meins; „Wie sicher ist das Wissen? ›“ (RN-48 → RN-7) mit Scheibe 6, bis dahin „Alle Begriffe ›“ zur Seite von 2.11 im alten Look (sichtbarer Stilbruch, wie Yoga-Lehre und Stimmen).
 - **Eigene Muster** öffnen schon diese Tafel (◉, Mechanik, Text des Musters, Beginnen); ✎, Löschen, Duplizieren und Vorfassung kommen mit der Muster-Tafel (P4).
-- **Am Gerät offen:** TalkBack-Reihenfolge, Ansage der Mechanik, ◉-Zustand, Blätter, Querformat, Schrift 2,0.
+- **Anpassen, Abweichungen von RN-16:** „Phasen anpassen“ fehlt, wo sich Phasen nicht einzeln anpassen lassen (Wim Hof, Feueratmung, Stufen; die Tafel zeichnet dort einen Aufklapper mit der Phasen-Zeile); Nadi Shodhana zählt ganze Minuten (6 min statt „5,5 min“, wie der Plan läuft); die Fußzeile intensiver Übungen sagt „Vor dem Start kommt der Hinweis.“ statt „Vor dem ersten Start …“, weil ab Werk „immer zeigen“ gilt; offenes Halten zeigt „ab 3 min“ wie Raum und Listen (eine Regel, `durationLabel`), nicht „ca.“.
+- **Am Gerät offen:** TalkBack-Reihenfolge, Ansage der Mechanik, ◉-Zustand, Blätter, Anpassen-Ansagen (eine je Tipp, Satz nach ↺), Querformat, Schrift 2,0.

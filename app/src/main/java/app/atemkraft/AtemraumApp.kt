@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -79,6 +80,7 @@ import app.atemkraft.ui.settings.VoicesScreen
 import app.atemkraft.ui.tafel.TafelActions
 import app.atemkraft.ui.tafel.TafelBack
 import app.atemkraft.ui.tafel.TafelScreen
+import app.atemkraft.ui.tafel.TafelSheets
 import app.atemkraft.ui.tafel.TafelUiState
 import app.atemkraft.ui.tafel.TafelViewModel
 import app.atemkraft.ui.tafel.tafelBackOf
@@ -129,10 +131,11 @@ object BegriffeUebergangRoute
 /**
  * Tafel einer Übung (RN-3, Ebene 1 aus dem Raum, Ebene 2 aus „Alle Übungen“): [exerciseId] eingebaut oder eigenes
  * Muster („muster-7“), [back] Name eines `TafelBack` (wie Zurück heißt; unbekannt = Raum, CODE-05), [title] der Name
- * für Kopf und `paneTitle`, solange die Übung lädt (SA-28). Es liegt höchstens eine Tafel im Stapel ([openTafel]).
+ * für Kopf und `paneTitle`, solange die Übung lädt (SA-28). [adjust] öffnet das Blatt „Anpassen“ einmal (vom Ende
+ * einer Übung, RN-21 #ende, KL-7). Es liegt höchstens eine Tafel im Stapel ([openTafel]).
  */
 @Serializable
-data class TafelRoute(val exerciseId: String, val back: String = TafelBack.ROOM.name, val title: String? = null)
+data class TafelRoute(val exerciseId: String, val back: String = TafelBack.ROOM.name, val title: String? = null, val adjust: Boolean = false)
 
 /**
  * „Stille einrichten“ (RN-23): aus „Lieber nur Stille“ im Raum, dem Fuß von RN-2, „Stille einrichten“
@@ -252,10 +255,19 @@ internal fun AtemraumApp(
             onWhereShown = ablaufViewModel::whereShown,
             onReclaimSound = ablaufViewModel::reclaimSound,
             onSkipAfterglow = ablaufViewModel::skipAfterglow,
-            // „Anpassen“ (RN-5b): Ende schließen, der Eintrag bleibt; dann Stille einrichten mit der letzten Wahl.
+            // „Anpassen“ (RN-5b, RN-21 #ende): Ende schließen, der Eintrag bleibt; nach einer eingerichteten Stille dann
+            // Stille einrichten mit der letzten Wahl, nach einer Übung ihre Tafel mit offenem Blatt „Anpassen“ (KL-7).
             onAdjust = {
+                val ended = ablaufViewModel.state.value
                 ablaufViewModel.closeEnd()
-                openStille()
+                val id = ended.exerciseId
+                if (ended.ownStillness || id == null) {
+                    openStille()
+                } else {
+                    moreOnReturn = false
+                    val back = if (navController.currentBackStackEntry?.destination?.hasRoute<UebungenRoute>() == true) TafelBack.LIST else TafelBack.ROOM
+                    navController.openTafel(id, back.name, ended.name, adjust = true)
+                }
             },
         )
     }
@@ -428,6 +440,7 @@ internal fun AtemraumApp(
                         miniBar = miniBar,
                         // Die Tafel bleibt unter dem Vollbild komponiert (AB-26); ihre Bewegung steht solange.
                         covered = overlayOpen,
+                        initialSheet = if (route.adjust) TafelSheets.ADJUST else null,
                     )
                 }
                 composable<PlatzhalterRoute> { entry ->
@@ -543,8 +556,8 @@ private fun uebungenActions(
 }
 
 /**
- * Was die Tafel auslöst: ◉ im eigenen ViewModel ([vm], App-Scope), Beginnen im Raum ([raum]) mit genau der Anpassung,
- * die die Tafel zeigt (Was dasteht, ist, was läuft); Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Eine
+ * Was die Tafel auslöst: ◉ und Anpassen im eigenen ViewModel ([vm], App-Scope), Beginnen im Raum ([raum]) mit genau
+ * der Anpassung, die die Tafel zeigt, auch direkt nach einem Schritt (Was dasteht, ist, was läuft); Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Eine
  * Übung aus „Siehe auch“ ersetzt die Tafel ([openTafel]); Anlass und Atemform führen zu „Alle Übungen“ ([toList]).
  * Fehlt die Übung (gelöschtes Muster), geht die Seite zurück – nur, solange sie oben liegt (RN-42 lf6).
  */
@@ -562,7 +575,7 @@ private fun tafelActions(
         onMissing = { if (nav.currentBackStackEntry == entry) nav.popBackStack() },
         onStart = {
             val ready = vm.state.value as? TafelUiState.Ready
-            if (ready != null && entry.resumed()) raum.startExercise(ready.exercise.id, ready.overrides)
+            if (ready != null && entry.resumed()) raum.startExercise(ready.exercise.id, vm.startOverrides())
         },
         onMarked = vm::setMarked,
         onLore = { id -> go(LehreUebergangRoute(focus = id)) },
@@ -570,6 +583,8 @@ private fun tafelActions(
         onExercise = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.ROOM.name, name) },
         onAnlass = { situation: Situation -> if (entry.resumed()) nav.toList(anlass = situation.name) },
         onShape = { _: BreathShape -> if (entry.resumed()) nav.toList(order = UebungenOrder.SHAPE.name) },
+        onStep = vm::step,
+        onReset = vm::reset,
     )
 }
 
@@ -586,13 +601,14 @@ private inline fun <reified T : Any> NavHostController.entryOf(): NavBackStackEn
 /**
  * Öffnet die Tafel von [exerciseId]. Liegt schon eine Tafel im Stapel, ersetzt die neue sie samt allem darüber und
  * übernimmt ihren Zurück-Weg (keine Tafel-Ketten, AB-18, NF1 konservativ); sonst kommt sie obenauf mit [back].
+ * [adjust] öffnet dort einmal das Blatt „Anpassen“.
  */
-private fun NavHostController.openTafel(exerciseId: String, back: String, title: String?) {
+private fun NavHostController.openTafel(exerciseId: String, back: String, title: String?, adjust: Boolean = false) {
     val existing = entryOf<TafelRoute>()
     if (existing == null) {
-        navigate(TafelRoute(exerciseId, back, title))
+        navigate(TafelRoute(exerciseId, back, title, adjust))
     } else {
-        navigate(TafelRoute(exerciseId, existing.toRoute<TafelRoute>().back, title)) { popUpTo<TafelRoute> { inclusive = true } }
+        navigate(TafelRoute(exerciseId, existing.toRoute<TafelRoute>().back, title, adjust)) { popUpTo<TafelRoute> { inclusive = true } }
     }
 }
 

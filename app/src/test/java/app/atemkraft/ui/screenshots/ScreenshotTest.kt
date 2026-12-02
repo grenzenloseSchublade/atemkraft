@@ -95,6 +95,7 @@ import app.atemkraft.ui.settings.PatternTransfer
 import app.atemkraft.ui.settings.SettingsScreen
 import app.atemkraft.ui.settings.SettingsUiState
 import app.atemkraft.ui.settings.VoicesScreen
+import app.atemkraft.ui.tafel.ResetNote
 import app.atemkraft.ui.tafel.TafelSheets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -572,6 +573,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_nachspueren$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endCalm) }
             snap("v3_nachspueren_aktivierend$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endActivating) }
             snap("v3_nachspueren_frueh$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endEarly) }
+            // RN-21 #ende: „Nochmal · Anpassen“ nach einer Übung, langer Name, aktivierende Wörter.
+            snap("v3_nachspueren_anpassen$x", heightDp = h, widthDp = w) { V3FlowScene(V3Raum.endAdjust) }
         }
     }
 
@@ -724,7 +727,36 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_tafel_wimhof$x", widthDp = width) { V3TafelScene(V3Tafel.wimHof) }
             snap("v3_tafel_gewohnheit$x", widthDp = width) { V3TafelScene(V3Tafel.buteyko) }
             snap("v3_tafel_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3TafelScene(V3Tafel.nadi, minimized = true) }
+            snap("v3_tafel_angepasst$x", widthDp = width) { V3TafelScene(V3Tafel.resonanzAdjusted) }
+            snap("v3_tafel_zurueckgesetzt$x", heightDp = windowDp.second, widthDp = width) { V3TafelScene(V3Tafel.nadiPlain, resetNote = ResetNote.BAR) }
         }
+    }
+
+    /**
+     * Blatt „Anpassen“ über der Tafel (RN-16, eigenes Fenster in Gerätegröße): Resonanz-Atmung mit Dauer, 5 min Stille
+     * und aufgeklappten Phasen (Ausatmen 7 s angepasst), 4-7-8-Atmung mit Runden und Stille aus, Nadi Shodhana mit
+     * Dauer und Seiten direkt nach ↺ (Satz „Anpassungen zurückgesetzt“), Wim Hof (Runden, Halten offen, Hinweis vor dem
+     * Start). Bei Schrift 2,0 auch 412 dp breit ([wideSheetAnpassen]).
+     */
+    @Test
+    fun v3Anpassen() = anpassen("")
+
+    /** [v3Anpassen] im breitesten Fenster der Matrix (412 dp), nur bei Schrift 2,0 (LAYOUT-03). */
+    @Test
+    fun wideSheetAnpassen() {
+        assumeTrue(worstCase)
+        anpassen("_$WIDE_DP")
+    }
+
+    private fun anpassen(x: String) {
+        val h = windowDp.second
+        val w = if (x.isEmpty()) windowDp.first else WIDE_DP
+        snap("v3_anpassen_dauer$x", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.resonanzAdjusted, sheet = TafelSheets.ADJUST_PHASES) }
+        snap("v3_anpassen_runden$x", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.fourSevenEight, sheet = TafelSheets.ADJUST) }
+        snap("v3_anpassen_nadi$x", heightDp = h, widthDp = w, screen = true) {
+            V3TafelScene(V3Tafel.nadiPlain, sheet = TafelSheets.ADJUST_PHASES, resetNote = ResetNote.SHEET)
+        }
+        snap("v3_anpassen_wimhof$x", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.wimHof, sheet = TafelSheets.ADJUST) }
     }
 
     /**
