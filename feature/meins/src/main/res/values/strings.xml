@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Meins (RN-6, RN-42 lf1–lf2): Wochenpunkte, Logbuch, Tut mir gut, eigene Muster, Muster des Tages, Sicherung. -->
+    <string name="meins_title">Meins</string>
+    <string name="meins_back_more">Zurück zu Mehr</string>
+    <string name="meins_back_room">Zurück in den Raum</string>
+    <string name="meins_back_list">Zurück zu Alle Übungen</string>
+    <string name="meins_device">Nur auf diesem Gerät. Kein Konto, keine Cloud.</string>
+    <string name="meins_week">Letzte sieben Tage</string>
+    <plurals name="meins_streak">
+        <item quantity="one">%1$d Tag in Folge</item>
+        <item quantity="other">%1$d Tage in Folge</item>
+    </plurals>
+    <string name="meins_week_empty">Noch keine Sitzung. Nach deiner ersten Übung steht hier, was du geatmet hast.</string>
+    <string name="meins_first">Erste Übung: %1$s ›</string>
+    <string name="meins_weeks">Vier Wochen</string>
+    <string name="meins_log">Logbuch</string>
+    <string name="meins_log_all">Ganzes Logbuch ›</string>
+    <string name="meins_marked">Tut mir gut</string>
+    <string name="meins_marked_empty">Noch nichts markiert. Wähle nach dem Atmen oder auf einer Tafel „Tut mir gut“, dann steht es hier.</string>
+    <plurals name="meins_marked_all">
+        <item quantity="one">Den einen zeigen</item>
+        <item quantity="other">Alle %1$d zeigen</item>
+    </plurals>
+    <string name="meins_marked_open">%1$s: Tafel öffnen</string>
+    <string name="meins_stillness">Stille\u00A0· %1$s</string>
+    <string name="meins_stillness_spoken">Stille, %1$s: einrichten</string>
+    <string name="meins_patterns">Eigene Muster</string>
+    <string name="meins_new">Neues Muster</string>
+    <string name="meins_patterns_empty">Noch keine eigenen Muster. Gespeicherte Muster des Tages stehen auch hier.</string>
+    <string name="meins_pattern_daily">aus dem Muster des Tages</string>
+    <string name="meins_pattern_spoken">%1$s: Tafel öffnen. %2$s, %3$s</string>
+    <string name="meins_daily">Muster des Tages</string>
+    <string name="meins_daily_calm">Heute ruhig. Jeden Tag ein neues zum Ausprobieren.</string>
+    <string name="meins_daily_active">Heute sanft aktivierend. Jeden Tag ein neues zum Ausprobieren.</string>
+    <string name="meins_backup">Als Datei sichern</string>
+    <string name="meins_backup_meta">Logbuch, Muster und „Tut mir gut“ als Datei, an einem Ort, den du wählst.</string>
+
+    <!-- Logbuch (RN-29, RN-42 lf3, RN-57): Gruppen, Zeilen, Leeren in zwei Stufen. -->
+    <string name="logbuch_title">Logbuch</string>
+    <string name="logbuch_back_mine">Zurück zu Meins</string>
+    <string name="logbuch_back_plate">Zurück zur Tafel</string>
+    <string name="logbuch_device">Nur auf diesem Gerät. Tippe einen Eintrag zum Ändern.</string>
+    <string name="logbuch_today">Heute</string>
+    <string name="logbuch_yesterday">Gestern</string>
+    <string name="logbuch_week">Letzte 7 Tage</string>
+    <string name="logbuch_earlier">Früher</string>
+    <string name="logbuch_month_year">%1$s %2$d</string>
+    <string name="logbuch_minutes">%1$d min</string>
+    <plurals name="logbuch_sessions">
+        <item quantity="one">%1$d Sitzung</item>
+        <item quantity="other">%1$d Sitzungen</item>
+    </plurals>
+    <string name="logbuch_totals">%1$s\u00A0· %2$s</string>
+    <string name="logbuch_clear">Logbuch leeren</string>
+    <string name="logbuch_clear_hint">Muster, „Tut mir gut“ und Einstellungen bleiben.</string>
+    <plurals name="logbuch_clear_question">
+        <item quantity="one">Den einen Eintrag löschen?</item>
+        <item quantity="other">Alle %1$d Einträge löschen?</item>
+    </plurals>
+    <string name="logbuch_clear_detail">Das geht nicht rückgängig. Muster, „Tut mir gut“ und Einstellungen bleiben.</string>
+    <string name="logbuch_clear_backup">Vorher als Datei sichern ›</string>
+    <plurals name="logbuch_clear_spoken">
+        <item quantity="one">Den einen Eintrag endgültig löschen</item>
+        <item quantity="other">Alle %1$d Einträge endgültig löschen</item>
+    </plurals>
+    <string name="logbuch_keep">Behalten</string>
+    <string name="logbuch_delete">Löschen</string>
+    <string name="logbuch_empty_title">Noch keine Sitzung</string>
+    <string name="logbuch_empty_text">Was du atmest oder still sitzt, erscheint hier, nur auf diesem Gerät. Ab einer Minute entsteht ein Eintrag.</string>
+    <string name="logbuch_to_room">Zurück in den Raum</string>
+    <string name="logbuch_cleared">Logbuch geleert.</string>
+    <string name="logbuch_deleted">Eintrag gelöscht.</string>
+    <!-- Zeile: Name, Zeit je Gruppe, Befinden. -->
+    <string name="log_stillness">Stille</string>
+    <string name="log_to_silence">%1$s, dann Stille</string>
+    <string name="log_to_silence_spoken">%1$s, danach Stille</string>
+    <string name="log_deleted">%1$s\u00A0· gelöscht</string>
+    <string name="log_deleted_spoken">%1$s, gelöscht</string>
+    <string name="log_no_feeling">noch ohne Befinden</string>
+    <string name="log_time_day">%1$s %2$s</string>
+    <string name="log_time_date">%1$d. %2$s %3$s</string>
+    <string name="log_after_spoken">danach %1$s</string>
+
+    <!-- Eintrag (RN-30): Befinden als Wort, Übung öffnen, Löschen in zwei Stufen. Keine Körperzone (E-9 offen). -->
+    <string name="entry_title">Eintrag</string>
+    <string name="entry_when">%1$s\u00A0· %2$s</string>
+    <string name="entry_feeling_after">Befinden danach</string>
+    <string name="entry_feeling_set">Befinden setzen</string>
+    <string name="entry_feeling_hint">Ein Tipp setzt es; ändern kannst du es jederzeit.</string>
+    <string name="entry_feeling_clear">Befinden entfernen</string>
+    <string name="entry_open">Übung öffnen</string>
+    <string name="entry_open_meta">Tafel zu %1$s</string>
+    <string name="entry_stillness">Stille einrichten</string>
+    <string name="entry_delete">Eintrag löschen</string>
+    <string name="entry_delete_question">Eintrag wirklich löschen?</string>
+    <string name="entry_delete_detail">Das geht nicht rückgängig. „Behalten“ klappt die Frage wieder zu.</string>
+    <string name="entry_delete_spoken">Eintrag %1$s endgültig löschen</string>
+
+    <!-- Muster des Tages (RN-26): Karte, neu würfeln, in Meins speichern (Entfernen zweistufig), ausprobieren. -->
+    <string name="daily_title">Muster des Tages</string>
+    <string name="daily_intro">Jeden Tag ein neues Muster zum Ausprobieren – gefällt es dir, speicherst du es in „Meins“.</string>
+    <string name="daily_calm">heute ruhig</string>
+    <string name="daily_active">heute sanft aktivierend</string>
+    <string name="daily_cycle">%1$s s je Atemzug</string>
+    <plurals name="daily_per_minute">
+        <item quantity="one">%1$s Atemzug pro Minute</item>
+        <item quantity="other">%1$s Atemzüge pro Minute</item>
+    </plurals>
+    <string name="daily_belly">Bauchatmung, wenn es angenehm ist</string>
+    <string name="daily_study">Zufällig erzeugt, in den Grenzen langsamen Atmens. Zu genau diesem Muster gibt es keine Studien.</string>
+    <string name="daily_under">Unter der Form ›</string>
+    <string name="daily_under_spoken">Unter der Form: Tafel zu %1$s</string>
+    <string name="daily_reroll">Neu würfeln</string>
+    <string name="daily_reroll_spoken">Muster neu würfeln</string>
+    <string name="daily_save">In „Meins“</string>
+    <string name="daily_save_spoken">In „Meins“ speichern</string>
+    <string name="daily_saved">in „Meins“</string>
+    <string name="daily_saved_spoken">In „Meins“ gespeichert. Ein Tipp fragt, ob du es wieder entfernst.</string>
+    <string name="daily_remove">Entfernen?</string>
+    <string name="daily_remove_spoken">Aus „Meins“ entfernen? Ein zweiter Tipp entfernt es.</string>
+    <string name="daily_saved_status">In „Meins“ gespeichert</string>
+    <string name="daily_removed_status">Aus „Meins“ entfernt</string>
+    <string name="daily_try">Ausprobieren\u00A0· %1$s</string>
+    <string name="daily_try_silence">Ausprobieren\u00A0· %1$s + %2$d min Stille</string>
+    <string name="daily_try_spoken">%1$s ausprobieren, %2$s</string>
+    <plurals name="daily_try_silence_spoken">
+        <item quantity="one">%2$s ausprobieren, %3$s, danach %1$d Minute Stille</item>
+        <item quantity="other">%2$s ausprobieren, %3$s, danach %1$d Minuten Stille</item>
+    </plurals>
+    <string name="daily_tomorrow">Morgen kommt ein neues.</string>
+    <string name="daily_own">Selbst gestalten ›</string>
+</resources>

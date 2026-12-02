@@ -86,8 +86,9 @@ private fun SheetFoot(onStillness: () -> Unit, onAll: () -> Unit) {
 }
 
 /**
- * „Tut mir gut“ (RN-44, vorerst schlicht): die gemerkten Übungen und die gemerkte Stille als Bänder,
- * ein Tipp beginnt; unter der Stille „Stille einrichten“ (RN-23). Die Tafeln folgen in späteren Scheiben.
+ * „Tut mir gut“ (RN-44): die gemerkten Übungen und die gemerkte Stille als Bänder, ein Tipp beginnt; darunter
+ * „Unter der Form“ zur Tafel, bei der Stille „Stille einrichten“ (RN-23). Unten der Satz, wo man merkt, und
+ * „Alles in Meins ›“ (schließt erst, dann Meins mit allen Markierungen, RN-6).
  */
 @Composable
 internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onDismiss: () -> Unit) {
@@ -114,6 +115,7 @@ internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onDism
             color = AtemColors.Text2,
             modifier = Modifier.padding(top = AtemDimens.GapSmall),
         )
+        TextLink(stringResource(R.string.raum_marked_all), onClick = { sheet.closeThen { actions.onOpen(PlaceholderTarget.MINE, null) } })
     }
 }
 

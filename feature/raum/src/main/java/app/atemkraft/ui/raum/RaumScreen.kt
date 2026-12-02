@@ -65,11 +65,12 @@ import app.atemkraft.ui.theme.v3.AtemShapes
 import app.atemkraft.ui.theme.v3.SheetShape
 
 /**
- * Wohin ein Weg aus dem Raum führt, solange die Seite erst in einer späteren Scheibe kommt. [ALL_EXERCISES],
- * [SETTINGS] und [PLATE] sind gebaut: Die Schale führt sie auf ihre Seite; [DAILY] ist „Muster des Tages“ und
- * [EDITOR] der Muster-Editor (✎ auf der Tafel eines Musters, RN-31), beide Scheibe 5.
+ * Wohin ein Weg aus dem Raum führt, solange die Seite erst in einer späteren Scheibe kommt. [MINE],
+ * [ALL_EXERCISES], [SETTINGS] und [PLATE] sind gebaut: Die Schale führt sie auf ihre Seite. [EDITOR] ist der
+ * Muster-Editor (✎, „Neues Muster“, „Selbst gestalten ›“; Scheibe 5, Paket P3), [BACKUP] „Als Datei sichern“
+ * (Meins, Logbuch; Sicherung v3 in Scheibe 6).
  */
-enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE, DAILY, EDITOR }
+enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE, EDITOR, BACKUP }
 
 /**
  * Was der Raum auslöst. [onStart] beginnt eine Übung, mit dem Wort aus „Wie ist dir gerade?“, wenn

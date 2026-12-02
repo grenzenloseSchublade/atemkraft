@@ -30,7 +30,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle)
 | Begriffe | Pillen aus `Glossary.findIn` über alle Texte der Tafel, je Begriff einmal, kurzes Wort („HRV“) | `LinkChipRow`, Name „Begriff HRV erklären“ → Blatt |
 | Quellen | Kurzform fett, ganzes Zitat, Kennung (DOI, PMID) | Kennungen mit Umbruchstellen nach „/“ und „.“ (Leerzeichen ohne Breite) |
 | Siehe auch | verwandte Übung, „Anlass: Fokus“, Atemform („Mit Halten“) | `TafelLinks.seeAlsoFor`; Gewohnheiten: Anlass und verwandte Gewohnheit, keine Atemform |
-| Zuletzt geübt | „Zuletzt geübt: Sonntag, 07:15“ und „danach ruhiger“ bzw. „noch ohne Befinden“ | nur die neueste Sitzung, nie eine Summe (SEC-LEGAL-04); ein Stopp mit gesprochener Zeit; ohne Link bis zur Scheibe Meins |
+| Zuletzt geübt | „Zuletzt geübt: Sonntag, 07:15“ und „danach ruhiger“ bzw. „noch ohne Befinden“ | nur die neueste Sitzung, nie eine Summe (SEC-LEGAL-04); ein Stopp mit gesprochener Zeit; seit Scheibe 5 ein Band mit Chevron, das den Eintrag im Logbuch öffnet (`TafelActions.onLast`, `LogbuchRoute(entryId, PLATE)`; kam die Tafel aus dem Logbuch, ersetzt dieses sich selbst) |
 | Startleiste | „Anpassen · 10 min + 5 min Stille ›“ mit ↺, darunter „Beginnen · 10 min + 5 min Stille“, „Beginnen · 8 Runden · ohne Stille“, ohne Stille-Wahl (Atmen im Gehen) nur „Beginnen · 4 min“ | `PlateStartBar`, fest unten, die eine Glut-Fläche; Namen „Anpassen: 10 Minuten, danach 5 Minuten Stille[, Phasen angepasst \| , angepasst]“, „Anpassungen zurücksetzen[, nichts angepasst]“ (ohne Anpassung gesperrt), „Resonanz-Atmung beginnen, 10 Minuten, danach 5 Minuten Stille[, angepasst]“; nach ↺ einmal „Anpassungen zurückgesetzt: wieder 10 min.“ (höfliche Live-Region) |
 | Mini-Leiste | laufende Übung | unter der Startleiste |
 
@@ -59,6 +59,8 @@ Eigene Muster (`muster-<id>`, aus dem Editor oder gespeichert aus dem Muster des
 **Schreiben (App-Scope, wie 2.11):** Löschen (`SavedPatternsRepository.delete`) räumt Anpassung (`iv_muster-*`), Sicherheits-Bestätigung und Markierung mit weg (SEC-PRIV-04); eine noch ausstehende eigene Eingabe verfällt vorher, damit nach dem Löschen kein `iv_muster-*` liegen bleibt. Danach fehlt das Muster, die Tafel geht zurück. Duplizieren legt „Abendwelle (Kopie)“ mit der gezeigten Dauer an (`duplicate`, Name gekürzt vor dem Zusatz) und öffnet die Kopie an Stelle der Tafel. Wiederherstellen (`restorePrevious`) nimmt die angepasste Dauer in die abgelegte Fassung mit; die Anpassung der Dauer fällt danach (wie 2.11).
 
 **Muster des Tages (nur vorbereitet, E-7):** Das reine Modell kennt es (`TafelKind.DAILY`, Kicker „Tafel · Muster des Tages“, Meta „heute erzeugt“, kein ◉, kein „Zuletzt geübt“, statt ✎ und Fassungen „Als eigenes Muster anpassen ›“ zum Editor, Anpassung nicht gespeichert); einen Einstieg gibt es erst mit Scheibe 5.
+
+**Zurück-Wege (Scheibe 5):** `TafelBack` kennt neben Raum und Liste auch Meins („Zurück zu Meins“, aus „Tut mir gut“, „Eigene Muster“, „Erste Übung“ und dem Tagesmuster-Blatt über Meins) und das Logbuch („Zurück zum Logbuch“, aus „Übung öffnen ›“ im Eintrag). Die Tafel des Tagesmusters öffnet „Unter der Form ›“ im Blatt „Muster des Tages“ ([v3-meins.md](v3-meins.md)); „Als eigenes Muster anpassen ›“ führt bis Paket P3 zum Platzhalter des Editors.
 
 ## Blätter
 

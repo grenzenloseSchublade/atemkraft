@@ -340,7 +340,9 @@ fun AdjustStepRow(
 /**
  * Aufklapper (`.an-auf`, RN-16 „Phasen anpassen“, „Mehr dazu“): Zeile über die volle Breite, mindestens 48 dp,
  * [title] `labelLarge` in [AtemColors.Text], am Ende der Pfeil ([AtemColors.Text3]), aufgeklappt nach oben
- * gedreht. Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“; den Inhalt zeigt der Aufrufer darunter.
+ * gedreht. Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“; den Inhalt zeigt der Aufrufer darunter. Optional
+ * unter dem Titel [meta] (`bodyMedium` [AtemColors.Text2], bricht nur an ihren Punkten um), etwa „11 Sitzungen ·
+ * 96 min“ unter einem Monat im Logbuch (RN-29); der Pfeil bleibt auf der ersten Titelzeile.
  */
 @Composable
 fun Disclosure(
@@ -348,6 +350,7 @@ fun Disclosure(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    meta: String? = null,
 ) {
     val state = stringResource(if (expanded) R.string.v3_expanded else R.string.v3_collapsed)
     val reduceMotion = rememberReduceMotion()
@@ -364,11 +367,21 @@ fun Disclosure(
             .heightIn(min = AtemDimens.MinTouchTarget)
             .clickable(role = Role.Button) { onExpandedChange(!expanded) }
             .semantics { stateDescription = state },
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = if (meta == null) Alignment.CenterVertically else Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
     ) {
-        Text(title, style = style, color = AtemColors.Text, modifier = Modifier.weight(1f))
-        Box(Modifier.size(AtemDimens.IconDefault, line), contentAlignment = Alignment.Center) {
+        if (meta == null) {
+            Text(title, style = style, color = AtemColors.Text, modifier = Modifier.weight(1f))
+        } else {
+            Column(Modifier.weight(1f).padding(vertical = AtemDimens.GapSmall), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                Text(title, style = style, color = AtemColors.Text)
+                DotText(meta, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+            }
+        }
+        Box(
+            Modifier.then(if (meta == null) Modifier else Modifier.padding(top = AtemDimens.GapSmall)).size(AtemDimens.IconDefault, line),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(AtemIcons.Expand, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.rotate(turn)) // dekorativ: der Zustand steht im Namen
         }
     }
@@ -434,7 +447,8 @@ fun PlateActionGroup(label: String, modifier: Modifier = Modifier, content: @Com
  * [AtemColors.Text2]) und zwei gleich breite Knöpfe: [keepText] mit Rand, [confirmText] mit Rand und Wort in
  * [AtemColors.Caution] und dem Eimer – nie Glut (die gehört dem Beginnen). [confirmSpoken] nennt, was endgültig
  * geschieht („Abendwelle endgültig löschen“). Passt ein Wort nicht in die halbe Breite, stehen die Knöpfe
- * untereinander ([EvenRow]).
+ * untereinander ([EvenRow]). [extra] steht zwischen Satz und Knöpfen, etwa „Vorher als Datei sichern ›“ vor dem
+ * Leeren des Logbuchs (RN-29 #leeren).
  */
 @Composable
 fun InlineConfirm(
@@ -446,6 +460,7 @@ fun InlineConfirm(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
     confirmSpoken: String = confirmText,
+    extra: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -458,6 +473,7 @@ fun InlineConfirm(
     ) {
         CautionLine(question, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+        extra?.invoke()
         EvenRow(slots = 2) {
             SecondaryButton(keepText, onClick = onKeep)
             OutlinedButton(

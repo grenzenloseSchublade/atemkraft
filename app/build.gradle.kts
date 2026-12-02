@@ -290,6 +290,7 @@ dependencies {
     implementation(project(":feature:einstellungen"))
     implementation(project(":feature:uebungen"))
     implementation(project(":feature:tafel"))
+    implementation(project(":feature:meins"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

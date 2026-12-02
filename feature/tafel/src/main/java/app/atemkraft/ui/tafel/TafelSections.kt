@@ -19,6 +19,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -38,6 +39,7 @@ import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.tafel.R
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.Band
+import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.BulletList
 import app.atemkraft.ui.components.v3.Disclosure
 import app.atemkraft.ui.components.v3.DotText
@@ -375,14 +377,25 @@ private fun shapeWord(shape: BreathShape): String = stringResource(
 
 /**
  * „Zuletzt geübt: Sonntag, 07:15“ mit „danach ruhiger“ bzw. „noch ohne Befinden“ (RN-3, RN-15): die neueste Sitzung,
- * nie eine Summe (SEC-LEGAL-04). Ohne Link, bis das Logbuch kommt (Scheibe Meins). Ein Stopp mit gesprochener Zeit.
+ * nie eine Summe (SEC-LEGAL-04). Mit [onOpen] ist die ganze Zeile ein Band mit Chevron, das den Eintrag im Logbuch
+ * öffnet (RN-30: Befinden nachtragen oder ändern); sonst ein Stopp mit gesprochener Zeit.
  */
 @Composable
-internal fun LastSection(section: TafelSection.Last, nowMs: Long) {
+internal fun LastSection(section: TafelSection.Last, nowMs: Long, onOpen: ((Long) -> Unit)? = null) {
     val (shown, spoken) = practicedWhen(section.startedAtEpochMs, nowMs)
     val title = stringResource(R.string.tafel_last, shown)
     val after = section.feeling?.let { stringResource(R.string.tafel_last_feeling, feelingWord(it)) } ?: stringResource(R.string.tafel_last_no_feeling)
     val name = stringResource(R.string.tafel_last, spoken) + ", " + after
+    if (onOpen != null) {
+        BandRow(
+            title = title,
+            meta = after,
+            onClick = { onOpen(section.entryId) },
+            onClickLabel = stringResource(R.string.tafel_last_open),
+            modifier = Modifier.semantics { contentDescription = name },
+        )
+        return
+    }
     val oneStop = Modifier.clearAndSetSemantics { contentDescription = name } // Abweichung A11Y-02: ein Stopp, die Zeit ausgeschrieben statt „07:15“
     Band(oneStop) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)

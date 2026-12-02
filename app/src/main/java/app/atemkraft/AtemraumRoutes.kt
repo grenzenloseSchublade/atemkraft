@@ -1,0 +1,92 @@
+package app.atemkraft
+
+import app.atemkraft.ui.meins.LogbuchBack
+import app.atemkraft.ui.meins.MeinsBack
+import app.atemkraft.ui.raum.PlaceholderBack
+import app.atemkraft.ui.raum.PlaceholderTarget
+import app.atemkraft.ui.tafel.TafelBack
+import kotlinx.serialization.Serializable
+
+// Routen der Schale „Atemraum“ (nur hinter BuildConfig.V3_UI, docs/konzept/navigation.md): eine Stelle für alle
+// Ziele des NavHost in [AtemraumApp]. Argumente sind Text oder Zahlen (keine Enum-Serializer in den Routen);
+// unbekannte Werte gelten als Grundzustand (CODE-05).
+
+/** Start und Ziel jedes Wegs (N1): der Raum. */
+@Serializable
+object RaumRoute
+
+/**
+ * Ehrlicher Platzhalter einer Seite, die eine spätere Scheibe baut: [target] ist der Name eines
+ * [PlaceholderTarget] (als Text, damit kein Enum-Serializer in die Routen muss). [back]: Name eines
+ * [PlaceholderBack], woher die Seite kam und wie Zurück heißt – aus „Mehr“ führt es zu offenem Mehr (NF6), aus
+ * „Alle Übungen“ dorthin, aus dem Editor (✎) zur Tafel; unbekannt gilt der Raum (CODE-05). [exerciseId] beim
+ * Editor, [title] der Name (auch eines eigenen Musters, das die eingebauten Übungen nicht kennen).
+ */
+@Serializable
+data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, val back: String = PlaceholderBack.ROOM.name, val title: String? = null)
+
+/**
+ * „Alle Übungen“ (RN-13, Ebene 1): aus „Mehr“ ([fromMore], Zurück öffnet Mehr wieder, NF6) und aus dem Fuß von
+ * RN-2. [anlass] (Name einer `Situation`, für „Anlass: Wach“ aus RN-17 und Wege aus Wissen) und [order] (Name
+ * einer `UebungenOrder`) wirken beim Öffnen; unbekannte Werte gelten als Grundzustand (CODE-05).
+ */
+@Serializable
+data class UebungenRoute(val fromMore: Boolean = false, val anlass: String? = null, val order: String? = null)
+
+/**
+ * Yoga-Lehre (Übergang bis zur Scheibe Wissen): die Seite von 2.11 im alten Look, aus „Mehr in der Yoga-Lehre ›“.
+ * [focus]: Kennung einer Muster-Karte (aus der Lehre einer Tafel), die aufgeklappt oben steht – wie 2.11 aus der
+ * Detailseite; unbekannt oder null: die Seite von oben.
+ */
+@Serializable
+data class LehreUebergangRoute(val focus: String? = null)
+
+/** Begriffe (Übergang bis zur Scheibe 6): die Seite von 2.11 im alten Look, aus „Alle Begriffe ›“ der Blätter der Tafel. */
+@Serializable
+object BegriffeUebergangRoute
+
+/**
+ * Tafel einer Übung (RN-3, Ebene 1 aus dem Raum, Ebene 2 aus „Alle Übungen“): [exerciseId] eingebaut oder eigenes
+ * Muster („muster-7“), [back] Name eines `TafelBack` (wie Zurück heißt; unbekannt = Raum, CODE-05), [title] der Name
+ * für Kopf und `paneTitle`, solange die Übung lädt (SA-28). [adjust] öffnet das Blatt „Anpassen“ einmal (vom Ende
+ * einer Übung, RN-21 #ende, KL-7). Es liegt höchstens eine Tafel im Stapel ([openTafel]).
+ */
+@Serializable
+data class TafelRoute(val exerciseId: String, val back: String = TafelBack.ROOM.name, val title: String? = null, val adjust: Boolean = false)
+
+/**
+ * „Stille einrichten“ (RN-23): aus „Lieber nur Stille“ im Raum, dem Fuß von RN-2, „Stille einrichten“
+ * in RN-44, dem Shortcut „Meditation“, aus „Tut mir gut“ in Meins und aus dem Eintrag einer Stille im Logbuch;
+ * „Stille beginnen“ führt zurück in den Raum und beginnt dort. [fromMore] wie bei [PlatzhalterRoute]; [back] (Name
+ * eines [PlaceholderBack], nur MINE und LOG) nennt Zurück „Zurück zu Meins“ bzw. „Zurück zum Logbuch“.
+ */
+@Serializable
+data class StilleRoute(val fromMore: Boolean = false, val back: String? = null)
+
+/** Stimmen (Übergang bis Scheibe 7): die Seite von 2.11 im alten Look, aus „Klang & Stimme“ (RN-24 „Stimme laden ›“). */
+@Serializable
+object StimmenRoute
+
+/** Vorläufige Einstellungen (RN-11 Ausschnitt, RN-50); [fromMore] wie bei [PlatzhalterRoute]. Die ganze Seite folgt in Scheibe 6. */
+@Serializable
+data class EinstellungenRoute(val fromMore: Boolean = true)
+
+/**
+ * „Meins“ (RN-6, Ebene 1): aus „Mehr“ (Zurück öffnet Mehr wieder, NF6), aus „Alles in Meins ›“ in „Tut mir gut“ im
+ * Raum und aus „Alle Übungen“. [back] Name eines `MeinsBack` (wie Zurück heißt; unbekannt = Raum, CODE-05).
+ */
+@Serializable
+data class MeinsRoute(val back: String = MeinsBack.ROOM.name)
+
+/**
+ * Logbuch (RN-29, Ebene 2 aus Meins): [entryId] öffnet einmal das Blatt dieses Eintrags (RN-30; aus „Zuletzt geübt“
+ * in Meins und auf der Tafel), [NO_ENTRY] keins. [back] Name eines `LogbuchBack` (Meins oder die Tafel). Es liegt
+ * höchstens ein Logbuch im Stapel ([openLogbuch]).
+ */
+@Serializable
+data class LogbuchRoute(val entryId: Long = NO_ENTRY, val back: String = LogbuchBack.MINE.name) {
+    companion object {
+        /** Kein Eintrag offen. */
+        const val NO_ENTRY = -1L
+    }
+}

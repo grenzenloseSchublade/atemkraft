@@ -1,0 +1,155 @@
+package app.atemkraft.ui.meins
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import app.atemkraft.domain.Feeling
+import app.atemkraft.feature.meins.R
+import app.atemkraft.ui.components.v3.AtemSheet
+import app.atemkraft.ui.components.v3.BandRow
+import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.InlineConfirm
+import app.atemkraft.ui.components.v3.SectionLabel
+import app.atemkraft.ui.components.v3.TextLink
+import app.atemkraft.ui.components.v3.durationLabel
+import app.atemkraft.ui.components.v3.feelingWord
+import app.atemkraft.ui.theme.v3.AtemColors
+import app.atemkraft.ui.theme.v3.AtemDimens
+import java.time.ZoneId
+
+/**
+ * Blatt „Eintrag“ über dem Logbuch (RN-30): Titel der Name („Resonanz-Atmung, dann Stille“), darunter wann und wie lange
+ * („Heute, 21:41 · 15 min“). „Befinden danach“ (mit Wort) bzw. „Befinden setzen“ (ohne) als Radiogruppe der Reihe des
+ * Eintrags ([LogLine.scale]: ruhiger · wie vorher · unruhiger, nach aktivierenden Übungen wacher · wie vorher · müder);
+ * ein zweiter Tipp auf das gewählte Wort wählt nicht ab (wie 2.11), „Befinden entfernen“ steht nur mit Wort. Ohne Wort
+ * der Satz „Ein Tipp setzt es; ändern kannst du es jederzeit.“ Keine Körperzone und kein Vorher-Wort (E-9 offen).
+ *
+ * „Übung öffnen ›“ führt zur Tafel, beim Eintrag einer Stille zu „Stille einrichten“; ein gelöschtes Muster, das Muster
+ * des Tages (heute ein anderes) und ein Entwurf haben keinen Weg. „Eintrag löschen“ klappt die Nachfrage auf, erst
+ * „Löschen“ löscht: Das Blatt schließt, dann verschwindet der Eintrag ([onDelete], die Seite sagt „Eintrag gelöscht.“).
+ * Jede Änderung gilt sofort; die App rechnet nie mit dem Befinden (SEC-LEGAL-04).
+ */
+@Composable
+internal fun EintragSheet(
+    line: LogLine,
+    zone: ZoneId,
+    onSetFeeling: (Feeling?) -> Unit,
+    onDelete: () -> Unit,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+    initialDeleteAsk: Boolean = false,
+) {
+    var deleteAsk by rememberSaveable(line.id) { mutableStateOf(initialDeleteAsk) }
+    val feeling = line.entry.feeling
+    val words = line.scale.associateWith { feelingWord(it) }
+    val title = lineTitle(line)
+    AtemSheet(title = stringResource(R.string.entry_title), onDismiss = onDismiss) {
+        val sheet = this
+        // Kopf wie RN-30 `.eg-kopf`: wann und wie lange, darunter der Name als Überschrift – über die volle Breite und in
+        // der größten Rolle, in der jedes Wort ganz bleibt („Resonanz-Atmung“ bei Schrift 2,0, LAYOUT-03).
+        Text(
+            stringResource(R.string.entry_when, lineWhen(line, zone), durationLabel(line.seconds)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = AtemColors.Text2,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val spokenTitle = lineTitleSpoken(line)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = AtemDimens.ListGap)) {
+            Text(
+                title,
+                style = fittingTitle(title, constraints.maxWidth),
+                color = AtemColors.Text,
+                modifier = Modifier.fillMaxWidth().semantics {
+                    heading()
+                    contentDescription = spokenTitle
+                },
+            )
+        }
+        SectionLabel(stringResource(if (feeling != null) R.string.entry_feeling_after else R.string.entry_feeling_set))
+        ChoiceRow(
+            options = line.scale,
+            selected = feeling,
+            onSelect = { choice -> if (choice != feeling) onSetFeeling(choice) },
+            label = { words.getValue(it) },
+            groupName = null,
+            modifier = Modifier.padding(top = AtemDimens.GapSmall),
+        )
+        if (feeling == null) {
+            Text(
+                stringResource(R.string.entry_feeling_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text2,
+                modifier = Modifier.fillMaxWidth().padding(top = AtemDimens.GapSmall),
+            )
+        } else {
+            TextLink(stringResource(R.string.entry_feeling_clear), onClick = { onSetFeeling(null) })
+        }
+        when (line.open) {
+            LogOpen.PLATE -> BandRow(
+                title = stringResource(R.string.entry_open),
+                meta = stringResource(R.string.entry_open_meta, line.entry.exerciseName),
+                onClick = { sheet.closeThen(onOpen) },
+                modifier = Modifier.padding(top = AtemDimens.ListGap),
+            )
+
+            LogOpen.STILLNESS -> BandRow(
+                title = stringResource(R.string.entry_stillness),
+                onClick = { sheet.closeThen(onOpen) },
+                modifier = Modifier.padding(top = AtemDimens.ListGap),
+            )
+
+            null -> Unit
+        }
+        Disclosure(
+            title = stringResource(R.string.entry_delete),
+            expanded = deleteAsk,
+            onExpandedChange = { deleteAsk = it },
+            modifier = Modifier.padding(top = AtemDimens.GapSmall),
+        )
+        if (deleteAsk) {
+            InlineConfirm(
+                question = stringResource(R.string.entry_delete_question),
+                detail = stringResource(R.string.entry_delete_detail),
+                keepText = stringResource(R.string.logbuch_keep),
+                confirmText = stringResource(R.string.logbuch_delete),
+                onKeep = { deleteAsk = false },
+                onConfirm = { sheet.closeThen(onDelete) },
+                confirmSpoken = stringResource(R.string.entry_delete_spoken, lineTitleSpoken(line)),
+            )
+        }
+    }
+}
+
+/**
+ * Die größte Rolle für den Namen im Blatt, in der jedes Wort in [maxWidth] passt: `titleLarge`, bei langen Wörtern und
+ * großer Schrift eine M3-Stufe kleiner – nie ein eigener Faktor (TYPO-01). Ein Wort mit Bindestrich gilt als ein Wort.
+ */
+@Composable
+private fun fittingTitle(name: String, maxWidth: Int): TextStyle {
+    val typography = MaterialTheme.typography
+    val measurer = rememberTextMeasurer()
+    val roles = listOf(typography.titleLarge, typography.titleMedium, typography.labelLarge)
+    return remember(name, maxWidth, roles, measurer) {
+        val words = name.split(' ')
+        roles.firstOrNull { role ->
+            words.all { measurer.measure(it, role, softWrap = false, maxLines = 1, constraints = Constraints()).size.width <= maxWidth }
+        } ?: roles.last()
+    }
+}

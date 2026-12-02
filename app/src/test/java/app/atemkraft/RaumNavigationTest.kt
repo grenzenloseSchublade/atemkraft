@@ -40,6 +40,7 @@ import app.atemkraft.data.FakeLogbookDao
 import app.atemkraft.data.FakeSavedPatternDao
 import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.LogbookRepository
+import app.atemkraft.data.PatternNames
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.local.LogEntryEntity
@@ -50,8 +51,10 @@ import app.atemkraft.domain.FreePhase
 import app.atemkraft.domain.FreePhaseType
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
+import app.atemkraft.domain.PatternOrigin
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.FakeForeground
 import app.atemkraft.playback.engine.FakeLogbook
@@ -67,6 +70,9 @@ import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.meins.DailyViewModel
+import app.atemkraft.ui.meins.LogbuchViewModel
+import app.atemkraft.ui.meins.MeinsViewModel
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.tafel.TafelViewModel
 import app.atemkraft.ui.uebungen.UebungenViewModel
@@ -94,8 +100,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
 import app.atemkraft.core.designsystem.R as DesignR
 import app.atemkraft.feature.ablauf.R as AblaufR
+import app.atemkraft.feature.meins.R as MeinsR
 import app.atemkraft.feature.raum.R as RaumR
 import app.atemkraft.feature.tafel.R as TafelR
 import app.atemkraft.feature.uebungen.R as UebungenR
@@ -136,12 +145,16 @@ class RaumNavigationTest {
     private lateinit var settings: SettingsRepository
     private lateinit var patterns: SavedPatternsRepository
     private lateinit var logbook: LogbookRepository
+    private lateinit var logDao: FakeLogbookDao
+
+    /** Muster des Tages des Blatts (eigene Instanz wie in der App, hier sichtbar für die Prüfung von ↻). */
+    private lateinit var dailyExercises: ExerciseRepository
 
     @Before
     fun setUp() {
         settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "settings.preferences_pb") })
         // Zuletzt geübt: Box-Atmung (Prototyp-Daten der Tafeln).
-        val dao = FakeLogbookDao().apply {
+        logDao = FakeLogbookDao().apply {
             rows += LogEntryEntity(id = 1, exerciseId = "box-4-4-4-4", exerciseName = "Box-Atmung", family = null, startedAtEpochMs = 1L, durationMs = 120_000L, roundsCompleted = 8)
         }
         // Aufräumen wie in AppContainer: Löschen nimmt Anpassung, Bestätigung und Markierung mit (SEC-PRIV-04).
@@ -153,7 +166,8 @@ class RaumNavigationTest {
             forgetSafety = settings::forgetSafety,
             forgetMark = { id -> settings.setExerciseMarked(id, marked = false) },
         )
-        logbook = LogbookRepository(dao)
+        logbook = LogbookRepository(logDao)
+        dailyExercises = ExerciseRepository(patterns)
         engine = SessionEngine(
             clock = { scheduler.currentTime },
             dispatcher = StandardTestDispatcher(scheduler),
@@ -208,12 +222,13 @@ class RaumNavigationTest {
         node(hasText(text(RaumR.string.raum_you_are, "erschöpft"))).assertExists()
         closeSheet()
         assertNull(raum.state.value.mood)
-        // Mehr → Meins (Platzhalter, Ebene 1) → Zurück: Mehr ist wieder offen (NF6).
+        // Mehr → Meins (Ebene 1, ein Tipp in Mehr) → Zurück: Mehr ist wieder offen (NF6).
         node(hasText(text(RaumR.string.raum_more_title)) and hasClickAction()).performClick()
         idle()
         node(hasText(text(RaumR.string.raum_more_mine))).performClick()
         idle()
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute"))
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("MeinsRoute"))
+        node(hasContentDescription(text(MeinsR.string.meins_back_more)) and hasClickAction()).assertExists()
         assertTrue("Tiefe ≤ 2", depth() <= 2)
         back()
         node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
@@ -908,6 +923,171 @@ class RaumNavigationTest {
         assertNull(stored(copyId))
     }
 
+    /**
+     * Meins und Logbuch (RN-6, RN-29, RN-30, RN-57): „Zuletzt geübt“ in Meins öffnet den Eintrag im Logbuch (K9: Raum →
+     * Mehr → Meins → Eintrag, drei Tipps). Befinden setzen, ändern und entfernen schreibt `log_entries.feeling`; Löschen
+     * und Leeren fragen erst in der Seite nach – „Behalten“ lässt alles stehen. Danach der Leerzustand mit „Zurück in den
+     * Raum“.
+     */
+    @Test
+    fun `Meins - Logbuch, Eintrag mit Befinden, Loeschen und Leeren in zwei Stufen`() {
+        val id = runBlocking {
+            logbook.append(
+                SessionLogEntry(
+                    exerciseId = "resonanz",
+                    exerciseName = "Resonanz-Atmung",
+                    family = null,
+                    startedAtEpochMs = System.currentTimeMillis() - MINUTE_MS,
+                    durationMs = 10 * MINUTE_MS,
+                    roundsCompleted = 60,
+                ),
+            )
+        }
+        show()
+        openMeins()
+        node(hasContentDescription("Resonanz-Atmung, heute", substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("LogbuchRoute"))
+        assertTrue("Tiefe ≤ 2", depth() <= 2)
+        // Befinden setzen, ändern, entfernen (RN-30 #ohne, #start).
+        node(hasContentDescription(text(MeinsR.string.entry_feeling_set))).assertExists()
+        node(hasText(text(MeinsR.string.entry_feeling_hint))).assertExists()
+        chooseFeeling(DesignR.string.v3_feeling_calmer)
+        rule.waitUntil(WAIT_MS) { feelingOf(id) == Feeling.CALMER.name }
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasContentDescription(text(MeinsR.string.entry_feeling_after))).fetchSemanticsNodes().isNotEmpty() }
+        chooseFeeling(DesignR.string.v3_feeling_same)
+        rule.waitUntil(WAIT_MS) { feelingOf(id) == Feeling.SAME.name }
+        node(hasText(text(MeinsR.string.entry_feeling_clear)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { feelingOf(id) == null }
+        // Eintrag löschen: erst „Behalten“, dann „Löschen“.
+        val ask = hasText(text(MeinsR.string.entry_delete)) and hasClickAction()
+        node(ask).performScrollTo().performClick()
+        idle()
+        node(hasText(text(MeinsR.string.logbuch_keep)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(text(MeinsR.string.entry_delete_question))).assertDoesNotExist()
+        assertEquals(2, logDao.rows.size)
+        node(ask).performScrollTo().performClick()
+        idle()
+        node(hasContentDescription(text(MeinsR.string.entry_delete_spoken, "Resonanz-Atmung")) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { logDao.rows.none { it.id == id } }
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(MeinsR.string.logbuch_deleted))).fetchSemanticsNodes().isNotEmpty() }
+        // Logbuch leeren (RN-57): „Behalten“ lässt alles, „Löschen“ leert.
+        val clear = hasText(text(MeinsR.string.logbuch_clear)) and hasClickAction()
+        node(clear).performScrollTo().performClick()
+        idle()
+        node(hasText(text(MeinsR.string.logbuch_keep)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertEquals(1, logDao.rows.size)
+        node(clear).performScrollTo().performClick()
+        idle()
+        node(hasContentDescription(plural(MeinsR.plurals.logbuch_clear_spoken, 1)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { logDao.rows.isEmpty() }
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(MeinsR.string.logbuch_empty_title))).fetchSemanticsNodes().isNotEmpty() }
+        node(hasText(text(MeinsR.string.logbuch_cleared))).assertExists()
+        node(hasText(text(MeinsR.string.logbuch_to_room)) and hasClickAction()).performClick()
+        idle()
+        assertEquals(0, depth())
+    }
+
+    /**
+     * „Tut mir gut“ in Meins führt zur Tafel (Zurück zu Meins); „Muster des Tages“ (RN-26) aus Meins: Speichern legt das
+     * Muster unter seinem Titel nach Stil und Form an, Entfernen fragt erst (F-03), ↻ würfelt neu, „Ausprobieren“
+     * beginnt genau das gezeigte Muster. Aus „Alle Übungen“: „Unter der Form ›“ öffnet die Tafel des Tagesmusters,
+     * Zurück führt zur Liste.
+     */
+    @Test
+    fun `Meins - Tut mir gut und Muster des Tages aus Meins und Alle Uebungen`() {
+        runBlocking { settings.setExerciseMarked("nadi-shodhana", marked = true) }
+        show()
+        openMeins()
+        val nadiName = BuiltInExercises.all.first { it.id == "nadi-shodhana" }.name
+        val nadi = hasContentDescription(text(MeinsR.string.meins_marked_open, nadiName)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(nadi).fetchSemanticsNodes().isNotEmpty() }
+        node(nadi).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        node(hasContentDescription(text(TafelR.string.tafel_back_mine)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("MeinsRoute"))
+
+        openDaily(hasText(text(MeinsR.string.meins_daily)) and hasClickAction())
+        val daily = dailyExercises.daily.value
+        node(hasContentDescription(text(MeinsR.string.daily_save_spoken)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.isNotEmpty() }
+        val saved = runBlocking { patterns.patterns.first() }.single()
+        assertEquals(PatternOrigin.SAVED_DAILY, saved.origin)
+        assertEquals(PatternNames.dailyTitle(daily.spec), saved.exercise.name)
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(MeinsR.string.daily_saved_status))).fetchSemanticsNodes().isNotEmpty() }
+        // Entfernen zweistufig am selben Knopf: Der erste Tipp fragt nur.
+        node(hasContentDescription(text(MeinsR.string.daily_saved_spoken)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertEquals(1, runBlocking { patterns.patterns.first() }.size)
+        node(hasContentDescription(text(MeinsR.string.daily_remove_spoken)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.isEmpty() }
+        // ↻: ein anderes Muster (der Zufall kann dasselbe würfeln, dann noch einmal).
+        repeat(REROLLS) {
+            if (dailyExercises.daily.value.spec == daily.spec) {
+                node(hasContentDescription(text(MeinsR.string.daily_reroll_spoken)) and hasClickAction()).performScrollTo().performClick()
+                idle()
+            }
+        }
+        val rolled = dailyExercises.daily.value
+        assertTrue(rolled.spec != daily.spec)
+        // „Ausprobieren“ beginnt genau das gezeigte Muster; das Blatt schließt, Meins bleibt darunter.
+        node(hasContentDescription(text(MeinsR.string.daily_try_spoken, PatternNames.dailyTitle(rolled.spec), ""), substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertStarted(ExerciseIds.DAILY)
+        val plan = (engine.state.value as EngineState.Preparing).plan
+        assertEquals(rolled.exercise.name, (plan.segments.first() as Segment.Breath).name)
+        back()
+        assertTrue(engine.state.value is EngineState.Idle)
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("MeinsRoute"))
+
+        // Aus „Alle Übungen“: Das Blatt liegt über der Liste, „Unter der Form ›“ öffnet die Tafel, Zurück zur Liste.
+        back()
+        closeSheet()
+        openAll()
+        openDaily(hasText(text(UebungenR.string.uebungen_daily)) and hasClickAction(), lazy = true)
+        node(hasContentDescription(text(MeinsR.string.daily_under_spoken, PatternNames.dailyTitle(rolled.spec))) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        node(hasContentDescription(text(TafelR.string.tafel_back_list)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+    }
+
+    /** Ein Wort der Befinden-Reihe im Blatt „Eintrag“. */
+    private fun chooseFeeling(word: Int) {
+        node(hasText(text(word)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+    }
+
+    /** Das gespeicherte Befinden des Eintrags [id] (`log_entries.feeling`). */
+    private fun feelingOf(id: Long): String? = logDao.rows.firstOrNull { it.id == id }?.feeling
+
+    /** Mehr › Meins (zwei Tipps ab dem Raum). */
+    private fun openMeins() {
+        node(hasText(text(RaumR.string.raum_more_title)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(RaumR.string.raum_more_mine)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("MeinsRoute"))
+    }
+
+    /** Die Zeile [row] öffnet das Blatt „Muster des Tages“ (die Seite scrollt bis dorthin; [lazy]: eine Liste wie „Alle Übungen“). */
+    private fun openDaily(row: SemanticsMatcher, lazy: Boolean = false) {
+        if (lazy) rule.onNode(hasScrollToNodeAction()).performScrollToNode(row) else node(row).performScrollTo()
+        node(row).performClick()
+        idle()
+        node(hasText(text(MeinsR.string.daily_intro))).assertExists()
+    }
+
     /** − bzw. + der Zeile [label] im Blatt „Anpassen“. */
     private fun step(label: String, more: Boolean) {
         val name = text(if (more) TafelR.string.tafel_adjust_more else TafelR.string.tafel_adjust_less, label)
@@ -982,6 +1162,19 @@ class RaumNavigationTest {
         initializer { TafelViewModel(settings, patterns, ExerciseRepository(patterns), logbook, storeScope, { scheduler.currentTime }, createSavedStateHandle()) }
     }
 
+    /** Meins und Logbuch über denselben Daten; geschrieben wird auf dem Scope der Einstellungen, die Uhr ist die des Geräts. */
+    private val meinsFactory = viewModelFactory {
+        initializer { MeinsViewModel(settings, logbook, patterns, ExerciseRepository(patterns), storeScope, LocalDate::now, ZoneId.systemDefault()) }
+    }
+
+    private val logbuchFactory = viewModelFactory {
+        initializer { LogbuchViewModel(logbook, patterns, storeScope, LocalDate::now, ZoneId.systemDefault()) }
+    }
+
+    private val dailyFactory = viewModelFactory {
+        initializer { DailyViewModel(dailyExercises, patterns, settings, storeScope) }
+    }
+
     private fun newAblauf() = AblaufViewModel(engine, notes, settings, ExerciseRepository(patterns), nowMs = { scheduler.currentTime })
 
     @Composable
@@ -999,6 +1192,9 @@ class RaumNavigationTest {
             stilleFactory = stilleFactory,
             uebungenFactory = uebungenFactory,
             tafelFactory = tafelFactory,
+            meinsFactory = meinsFactory,
+            logbuchFactory = logbuchFactory,
+            dailyFactory = dailyFactory,
         )
     }
 
@@ -1050,6 +1246,9 @@ class RaumNavigationTest {
 
         /** So lange darf das Lesen der gespeicherten Wahl (DataStore auf IO) dauern. */
         const val WAIT_MS = 5_000L
+
+        /** So oft würfelt der Test höchstens neu, bis ein anderes Muster des Tages dasteht. */
+        const val REROLLS = 10
 
         /** Länger als eine Minute geatmet: Das Ende kommt ins Logbuch. */
         const val RUN_MS = 70_000L

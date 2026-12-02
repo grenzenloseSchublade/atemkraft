@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -196,17 +198,64 @@ fun AtemIconToggle(
     }
 }
 
+/** Zustand des Speicherzeichens ([SaveMarkButton]). */
+enum class SaveMark {
+    /** Noch nicht in „Meins“: ein Knopf mit Rand. */
+    UNSAVED,
+
+    /** In „Meins“: Anzeige auf [AtemColors.Surface2], Diskette in Glut. */
+    SAVED,
+
+    /** Nach dem ersten Tipp auf die Anzeige: „Entfernen?“ in Warnfarbe mit Eimer; der zweite Tipp entfernt. */
+    ARMED,
+}
+
+/**
+ * Speicherzeichen „In ‚Meins‘“ (RN-26 `.mt-tun`, später die Diskette des Editors, RN-27): ungespeichert ein Knopf mit
+ * Rand [AtemColors.Edge] und Diskette; gespeichert eine Anzeige auf [AtemColors.Surface2] mit der Diskette in Glut
+ * (keine Glut-Fläche, die gehört dem Beginnen); bewaffnet ([SaveMark.ARMED]) „Entfernen?“ mit Rand und Wort in
+ * [AtemColors.Caution] und dem Eimer – erst der zweite Tipp entfernt (F-03, MUSTER-05). [text] ist das Wort des
+ * Zustands, [spoken] sein Name (er sagt, was ein Tipp tut). Mindestens 48 dp hoch, eine Pille wie die übrigen Knöpfe.
+ */
+@Composable
+fun SaveMarkButton(
+    mark: SaveMark,
+    text: String,
+    spoken: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val content = if (mark == SaveMark.ARMED) AtemColors.Caution else AtemColors.Text
+    val rim = when (mark) {
+        SaveMark.UNSAVED -> AtemColors.Edge
+        SaveMark.SAVED -> AtemColors.Surface2
+        SaveMark.ARMED -> AtemColors.Caution
+    }
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = AtemDimens.ButtonHeight).semantics { contentDescription = spoken },
+        shape = CircleShape,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (mark == SaveMark.SAVED) AtemColors.Surface2 else Color.Transparent,
+            contentColor = content,
+        ),
+        border = BorderStroke(AtemDimens.BorderControl, rim),
+        contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
+    ) { ButtonContent(text, if (mark == SaveMark.ARMED) AtemIcons.Delete else AtemIcons.Save, iconTint = if (mark == SaveMark.SAVED) AtemColors.Ember else null) }
+}
+
 private fun Modifier.buttonSize(full: Boolean): Modifier = if (full) {
     fillMaxWidth().heightIn(min = AtemDimens.ButtonFullHeight)
 } else {
     heightIn(min = AtemDimens.ButtonHeight)
 }
 
+/** Symbol und Wort eines Knopfs; [iconTint] färbt nur das Symbol (Diskette in Glut, [SaveMarkButton]), sonst die Farbe des Knopfs. */
 @Composable
-private fun ButtonContent(text: String, icon: ImageVector?) {
+private fun ButtonContent(text: String, icon: ImageVector?, iconTint: Color? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
+            Icon(icon, contentDescription = null, tint = iconTint ?: LocalContentColor.current, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
             Spacer(Modifier.width(AtemDimens.GapSmall))
         }
         Text(text = text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)

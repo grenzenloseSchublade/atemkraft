@@ -82,6 +82,9 @@ import app.atemkraft.ui.learn.LearnScreen
 import app.atemkraft.ui.learn.ProgramsScreen
 import app.atemkraft.ui.log.LogbookActions
 import app.atemkraft.ui.log.LogbookScreen
+import app.atemkraft.ui.meins.DailyStatus
+import app.atemkraft.ui.meins.LogbuchInitial
+import app.atemkraft.ui.meins.LogbuchStatus
 import app.atemkraft.ui.navigation.TAB_BAR_GRIP_TAG
 import app.atemkraft.ui.own.OwnActions
 import app.atemkraft.ui.own.OwnCreationsScreen
@@ -781,6 +784,79 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
+     * Meins (Scheibe 5, RN-6) als hohes Bild mit den Prototyp-Daten: Woche, Logbuch, „Tut mir gut“ mit Stille, eigene
+     * Muster, Muster des Tages, Sicherung; „Vier Wochen“ offen; leer (RN-42 lf1, lf2); neun Markierungen zugeklappt
+     * („Alle 9 zeigen“) und aufgeklappt; in Gerätehöhe mit der Mini-Leiste. Logbuch (RN-29) ganz, mit der Nachfrage zum
+     * Leeren (RN-57) und leer (RN-42 lf3). Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
+     */
+    @Test
+    fun v3Meins() {
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { width ->
+            val x = if (width == device.widthDp) "" else "_$width"
+            snap("v3_meins$x", widthDp = width) { V3MeinsScene(V3Meins.full) }
+            snap("v3_meins_vier_wochen$x", widthDp = width) { V3MeinsScene(V3Meins.fourWeeks) }
+            snap("v3_meins_leer$x", widthDp = width) { V3MeinsScene(V3Meins.empty) }
+            snap("v3_meins_alle$x", widthDp = width) { V3MeinsScene(V3Meins.manyMarked) }
+            snap("v3_meins_alle_offen$x", widthDp = width) { V3MeinsScene(V3Meins.manyMarked, markedOpen = true) }
+            snap("v3_meins_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3MeinsScene(V3Meins.full, minimized = true) }
+            snap("v3_logbuch$x", widthDp = width) { V3LogbuchScene(V3Meins.logbuch) }
+            snap("v3_logbuch_leeren$x", widthDp = width) { V3LogbuchScene(V3Meins.logbuch, LogbuchInitial(clearAsk = true)) }
+            snap("v3_logbuch_leer$x", widthDp = width) { V3LogbuchScene(V3Meins.logbuchEmpty, LogbuchInitial(status = LogbuchStatus.CLEARED)) }
+            snap("v3_logbuch_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3LogbuchScene(V3Meins.logbuch, minimized = true) }
+        }
+    }
+
+    /**
+     * Blatt „Eintrag“ über dem Logbuch (RN-30, eigenes Fenster in Gerätegröße): mit Befinden und Stille danach (#start),
+     * noch ohne Befinden (#ohne), aktivierend (#aktiv) und mit der Nachfrage vor dem Löschen (#loeschen). Bei Schrift 2,0
+     * auch 412 dp breit ([wideSheetEintrag]).
+     */
+    @Test
+    fun v3Eintrag() = eintrag("")
+
+    /** [v3Eintrag] im breitesten Fenster der Matrix (412 dp), nur bei Schrift 2,0 (LAYOUT-03). */
+    @Test
+    fun wideSheetEintrag() {
+        assumeTrue(worstCase)
+        eintrag("_$WIDE_DP")
+    }
+
+    private fun eintrag(x: String) {
+        val h = windowDp.second
+        val w = if (x.isEmpty()) windowDp.first else WIDE_DP
+        snap("v3_eintrag$x", heightDp = h, widthDp = w, screen = true) { V3LogbuchScene(V3Meins.logbuch, LogbuchInitial(entryId = V3Meins.evening.id)) }
+        snap("v3_eintrag_ohne$x", heightDp = h, widthDp = w, screen = true) { V3LogbuchScene(V3Meins.logbuch, LogbuchInitial(entryId = V3Meins.yesterday.id)) }
+        snap("v3_eintrag_aktiv$x", heightDp = h, widthDp = w, screen = true) { V3LogbuchScene(V3Meins.logbuch, LogbuchInitial(entryId = V3Meins.fire.id)) }
+        snap("v3_eintrag_loeschen$x", heightDp = h, widthDp = w, screen = true) {
+            V3LogbuchScene(V3Meins.logbuch, LogbuchInitial(entryId = V3Meins.evening.id, deleteAsk = true))
+        }
+    }
+
+    /**
+     * Blatt „Muster des Tages“ über Meins (RN-26, eigenes Fenster in Gerätegröße): ungespeichert („Morgen kommt ein
+     * neues.“) und gespeichert mit der Bestätigung. Bei Schrift 2,0 auch 412 dp breit ([wideSheetMusterDesTages]).
+     */
+    @Test
+    fun v3MusterDesTages() = musterDesTages("")
+
+    /** [v3MusterDesTages] im breitesten Fenster der Matrix (412 dp), nur bei Schrift 2,0 (LAYOUT-03). */
+    @Test
+    fun wideSheetMusterDesTages() {
+        assumeTrue(worstCase)
+        musterDesTages("_$WIDE_DP")
+    }
+
+    private fun musterDesTages(x: String) {
+        val h = windowDp.second
+        val w = if (x.isEmpty()) windowDp.first else WIDE_DP
+        snap("v3_muster_des_tages$x", heightDp = h, widthDp = w, screen = true) { V3MeinsScene(V3Meins.full, daily = V3Meins.daily) }
+        snap("v3_muster_des_tages_gespeichert$x", heightDp = h, widthDp = w, screen = true) {
+            V3MeinsScene(V3Meins.full, daily = V3Meins.dailySaved, dailyStatus = DailyStatus.SAVED)
+        }
+    }
+
+    /**
      * Vorschau v3 quer (RN-40) bei Schrift 2,0: Raum, Atmen, offenes Halten, „Stille einrichten“ (ohne
      * Form), laufende Stille („Beenden“ in Zone E), „Alle Übungen“ (eine Spalte, mittig), die Suche „beruhigen“ und die
      * Tafel Nadi Shodhana (links Kopf und Mechanik, rechts die Abschnitte und die Startleiste), die Muster-Tafel mit der
@@ -802,6 +878,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_suche_quer", heightDp = qh, widthDp = qw) { V3UebungenScene(V3Uebungen.search(V3Uebungen.Q_CALM), query = V3Uebungen.Q_CALM) }
         snap("v3_tafel_quer", heightDp = qh, widthDp = qw) { V3TafelScene(V3Tafel.nadi) }
         snap("v3_tafel_muster_quer", heightDp = qh, widthDp = qw) { V3TafelScene(V3Tafel.wave, deleteAsk = true) }
+        snap("v3_meins_quer", heightDp = qh, widthDp = qw) { V3MeinsScene(V3Meins.full) }
+        snap("v3_logbuch_quer", heightDp = qh, widthDp = qw) { V3LogbuchScene(V3Meins.logbuch) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

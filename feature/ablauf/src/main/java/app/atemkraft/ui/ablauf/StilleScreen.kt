@@ -80,7 +80,8 @@ class StilleActions(
  * unter [AtemDimens.CompactHeightMax]) entfällt sie immer. Der Inhalt scrollt nur als Notlösung (große
  * Schrift); dann und quer scrollt auch der Satz zum Logbuch mit, fest bleibt nur der Knopf. Darunter die
  * Mini-Leiste eines laufenden Laufs. [initialSheet] öffnet eine Schicht gleich (Szenen); sonst merkt sich
- * die Seite die offene Schicht, auch über den Weg zu den Stimmen.
+ * die Seite die offene Schicht, auch über den Weg zu den Stimmen. [backDescription] nennt Zurück, wenn die Seite
+ * weder aus dem Raum noch aus „Mehr“ kam („Zurück zu Meins“, „Zurück zum Logbuch“).
  */
 @Composable
 fun StilleScreen(
@@ -89,6 +90,7 @@ fun StilleScreen(
     fromMore: Boolean,
     miniBar: @Composable () -> Unit,
     initialSheet: StilleSheet = StilleSheet.NONE,
+    backDescription: String? = null,
 ) {
     var sheet by rememberSaveable { mutableStateOf(initialSheet) }
     // KL-5: „Stimme laden ›“ schließt das Blatt; Zurück von den Stimmen öffnet „Klang & Stimme“ wieder
@@ -108,7 +110,7 @@ fun StilleScreen(
             PageHeader(
                 title = stringResource(R.string.stille_title),
                 onBack = actions.onBack,
-                backDescription = stringResource(if (fromMore) R.string.stille_back_more else R.string.ablauf_back_room),
+                backDescription = backDescription ?: stringResource(if (fromMore) R.string.stille_back_more else R.string.ablauf_back_room),
             )
             SetupContent(
                 state = state,

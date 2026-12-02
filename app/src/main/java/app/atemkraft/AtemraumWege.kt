@@ -1,0 +1,291 @@
+package app.atemkraft
+
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
+import androidx.navigation.toRoute
+import app.atemkraft.domain.BreathShape
+import app.atemkraft.domain.Exercise
+import app.atemkraft.domain.ExerciseIds
+import app.atemkraft.domain.Situation
+import app.atemkraft.ui.ablauf.StilleActions
+import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.einstellungen.EinstellungenActions
+import app.atemkraft.ui.einstellungen.EinstellungenViewModel
+import app.atemkraft.ui.meins.DailyActions
+import app.atemkraft.ui.meins.DailyViewModel
+import app.atemkraft.ui.meins.LogbuchActions
+import app.atemkraft.ui.meins.LogbuchBack
+import app.atemkraft.ui.meins.LogbuchViewModel
+import app.atemkraft.ui.meins.MeinsActions
+import app.atemkraft.ui.meins.MeinsBack
+import app.atemkraft.ui.meins.MeinsViewModel
+import app.atemkraft.ui.raum.PlaceholderBack
+import app.atemkraft.ui.raum.PlaceholderTarget
+import app.atemkraft.ui.raum.RaumViewModel
+import app.atemkraft.ui.tafel.TafelActions
+import app.atemkraft.ui.tafel.TafelBack
+import app.atemkraft.ui.tafel.TafelUiState
+import app.atemkraft.ui.tafel.TafelViewModel
+import app.atemkraft.ui.tafel.tafelBackOf
+import app.atemkraft.ui.uebungen.UebungenActions
+import app.atemkraft.ui.uebungen.UebungenOrder
+import app.atemkraft.ui.uebungen.UebungenViewModel
+
+// Wege der Schale „Atemraum“: was jede Seite auslöst, an ihr ViewModel und den NavHost gebunden (aus [AtemraumApp]
+// ausgelagert, verhaltensgleich). Wege nur aus dem aktiven Ziel ([resumed]): Ein zweiter Tipp in der Animation öffnet
+// nichts doppelt. Beginnen gehört immer dem Raum (Sicherheitsfrage, Nachfrage in `RaumQuestions`).
+
+/** Was „Stille einrichten“ auslöst, an ihr ViewModel gebunden; Beginnen, Zurück und Stimmen gehören der Schale. */
+internal fun stilleActions(vm: StilleViewModel, onBack: () -> Unit, onBegin: () -> Unit, onVoices: () -> Unit) = StilleActions(
+    onBack = onBack,
+    onBegin = onBegin,
+    onMinutes = vm::setMinutes,
+    onOpen = vm::setOpen,
+    onSnap = vm::snap,
+    onGong = vm::setGong,
+    onInterval = vm::setInterval,
+    onGuide = vm::setGuide,
+    onBreathBefore = vm::setBreathBefore,
+    onSleepEnding = vm::setSleepEnding,
+    onVoices = onVoices,
+    onVolume = vm::setVolume,
+    onGongLong = vm::setGongLong,
+    onPreviewGong = vm::previewGong,
+)
+
+/**
+ * Was „Alle Übungen“ auslöst: Filter, Ordnung, Anlass und Suche im eigenen ViewModel, Beginnen im Raum ([raum], dort die
+ * Fragen), Wege über den [nav] – nur aus dem aktiven Ziel ([entry], wie `dropUnlessResumed`), damit ein zweiter
+ * Tipp in der Animation nichts doppelt öffnet. Die Zeile öffnet die Tafel (Ebene 2, Zurück heißt „Zurück zu Alle
+ * Übungen“); „Muster des Tages“ öffnet das Blatt über der Liste ([onDaily], RN-26), Meins die Seite (Zurück hierher).
+ */
+internal fun uebungenActions(
+    vm: UebungenViewModel,
+    raum: RaumViewModel,
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+    onDaily: () -> Unit,
+): UebungenActions {
+    fun go(route: Any) {
+        if (entry.resumed()) nav.navigate(route)
+    }
+    return UebungenActions(
+        onBack = { if (entry.resumed()) nav.popBackStack() },
+        onFilter = vm::setFilter,
+        onResetFilters = vm::resetFilters,
+        onOrder = vm::setOrder,
+        onOpen = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.LIST.name, name) },
+        onStart = raum::startExercise,
+        onDaily = { if (entry.resumed()) onDaily() },
+        onYoga = { go(LehreUebergangRoute()) },
+        onMine = { go(MeinsRoute(back = MeinsBack.LIST.name)) },
+        onAnlass = vm::setAnlass,
+        onQuery = vm::setQuery,
+        onShowFamilies = vm::showFamilies,
+    )
+}
+
+/**
+ * Was die Tafel auslöst: ◉ und Anpassen im eigenen ViewModel ([vm], App-Scope), Beginnen im Raum ([raum]) mit genau
+ * der Anpassung, die die Tafel zeigt, auch direkt nach einem Schritt (Was dasteht, ist, was läuft); Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Eine
+ * Übung aus „Siehe auch“ ersetzt die Tafel ([openTafel]); Anlass und Atemform führen zu „Alle Übungen“ ([toList]).
+ * Fehlt die Übung (gelöschtes Muster), geht die Seite zurück – nur, solange sie oben liegt (RN-42 lf6). Muster
+ * (RN-31): ✎ führt zum Platzhalter des Editors (Scheibe 5, Paket P3), Löschen und Wiederherstellen schreibt das
+ * ViewModel, Duplizieren öffnet die Kopie an Stelle der Tafel. „Zuletzt geübt“ öffnet den Eintrag im Logbuch.
+ */
+internal fun tafelActions(
+    vm: TafelViewModel,
+    raum: RaumViewModel,
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+): TafelActions {
+    val back = tafelBackOf(entry.toRoute<TafelRoute>().back)
+    fun go(route: Any) {
+        if (entry.resumed()) nav.navigate(route)
+    }
+    return TafelActions(
+        onBack = { if (entry.resumed()) nav.popBackStack() },
+        onMissing = { if (nav.currentBackStackEntry == entry) nav.popBackStack() },
+        onStart = {
+            val ready = vm.state.value as? TafelUiState.Ready
+            if (ready != null && entry.resumed()) raum.startExercise(ready.exercise, vm.startOverrides())
+        },
+        onMarked = vm::setMarked,
+        onLore = { id -> go(LehreUebergangRoute(focus = id)) },
+        onGlossary = { go(BegriffeUebergangRoute) },
+        onExercise = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.ROOM.name, name) },
+        onAnlass = { situation: Situation -> if (entry.resumed()) nav.toList(anlass = situation.name) },
+        onShape = { _: BreathShape -> if (entry.resumed()) nav.toList(order = UebungenOrder.SHAPE.name) },
+        onStep = vm::step,
+        onReset = vm::reset,
+        onEdit = {
+            // Der Editor kommt mit Scheibe 5; bis dahin ein ehrlicher Platzhalter, Zurück führt zur Tafel.
+            val ready = vm.state.value as? TafelUiState.Ready
+            go(PlatzhalterRoute(PlaceholderTarget.EDITOR.name, ready?.exercise?.id, back = PlaceholderBack.PLATE.name, title = ready?.exercise?.name))
+        },
+        onDelete = vm::delete,
+        // Die Kopie ersetzt die Tafel (keine Tafel-Ketten) und übernimmt ihren Zurück-Weg – nur, solange sie oben liegt.
+        onDuplicate = { copyName -> vm.duplicate(copyName) { id, name -> if (nav.currentBackStackEntry == entry) nav.openTafel(id, TafelBack.ROOM.name, name) } },
+        onRestore = vm::restorePrevious,
+        // „Zuletzt geübt“ öffnet den Eintrag im Logbuch (RN-30); kam die Tafel aus dem Logbuch, ersetzt es sich selbst.
+        onLast = { id -> if (entry.resumed()) nav.openLogbuch(id, if (back == TafelBack.LOG) null else LogbuchBack.PLATE.name) },
+    )
+}
+
+/** Liegt eine Tafel im Stapel? */
+internal fun NavHostController.hasTafel(): Boolean = entryOf<TafelRoute>() != null
+
+/** Der oberste Eintrag der Route [T] im Stapel, sonst null (`getBackStackEntry` wirft, wenn es keinen gibt). */
+internal inline fun <reified T : Any> NavHostController.entryOf(): NavBackStackEntry? = try {
+    getBackStackEntry<T>()
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+/**
+ * Öffnet die Tafel von [exerciseId]. Liegt schon eine Tafel im Stapel, ersetzt die neue sie samt allem darüber und
+ * übernimmt ihren Zurück-Weg (keine Tafel-Ketten, AB-18, NF1 konservativ); sonst kommt sie obenauf mit [back].
+ * [adjust] öffnet dort einmal das Blatt „Anpassen“.
+ */
+internal fun NavHostController.openTafel(exerciseId: String, back: String, title: String?, adjust: Boolean = false) {
+    val existing = entryOf<TafelRoute>()
+    if (existing == null) {
+        navigate(TafelRoute(exerciseId, back, title, adjust))
+    } else {
+        navigate(TafelRoute(exerciseId, existing.toRoute<TafelRoute>().back, title, adjust)) { popUpTo<TafelRoute> { inclusive = true } }
+    }
+}
+
+/**
+ * „Alle Übungen“ mit [anlass] bzw. [order] (Siehe auch: „Anlass: Schlafen“, „Ohne Halten“). Liegt die Liste schon im
+ * Stapel, ersetzt die neue sie (gleicher Zurück-Weg, Mehr bleibt Mehr); sonst ersetzt sie die Tafel – Tiefe ≤ 2.
+ */
+internal fun NavHostController.toList(anlass: String? = null, order: String? = null) {
+    val list = entryOf<UebungenRoute>()
+    val fromMore = list?.toRoute<UebungenRoute>()?.fromMore ?: false
+    navigate(UebungenRoute(fromMore = fromMore, anlass = anlass, order = order)) {
+        if (list != null) popUpTo<UebungenRoute> { inclusive = true } else popUpTo<TafelRoute> { inclusive = true }
+    }
+}
+
+/** Der Name einer Übung, die der Raum gerade zeigt (Vorschlag, Zuletzt, Tut mir gut, RN-2), für die Tafel beim Laden. */
+internal fun RaumViewModel.nameOf(id: String): String? = state.value.let { s ->
+    (listOfNotNull(s.suggestion, s.last) + s.marked + s.moodOptions).firstOrNull { it.key == id }?.name
+}
+
+/** Ist [this] das aktive Ziel? Wege nur von dort (ein Tipp in der Animation öffnet nichts doppelt). */
+internal fun NavBackStackEntry.resumed(): Boolean = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
+/** Was die vorläufigen Einstellungen auslösen, an ihr ViewModel gebunden. */
+internal fun einstellungenActions(vm: EinstellungenViewModel, onBack: () -> Unit) = EinstellungenActions(
+    onBack = onBack,
+    onForm = vm::setForm,
+    onDark = vm::setDark,
+    onHaptics = vm::setHaptics,
+    onTone = vm::setTone,
+    onVoice = vm::setVoice,
+    onSoundMode = vm::setSoundMode,
+    onTransition = vm::setTransition,
+    onVolume = vm::setVolume,
+    onHapticWave = vm::setHapticWave,
+    onGongLong = vm::setGongLong,
+    onPreviewTone = vm::previewTone,
+    onPreviewGong = vm::previewGong,
+    onStopPreview = vm::stopPreview,
+    onStillnessCalm = vm::setStillnessCalm,
+    onStillnessTime = vm::setStillnessTime,
+    onStillnessRing = vm::setStillnessRing,
+)
+
+/**
+ * Was „Meins“ auslöst (RN-6): Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Tafeln kommen mit Zurück „zu
+ * Meins“ ([openTafel]), der Eintrag öffnet im Logbuch ([openLogbuch]); die Stille öffnet „Stille einrichten“
+ * ([onStillness]), „Muster des Tages“ das Blatt der Schale ([onDaily]). „Neues Muster“, ✎ und „Als Datei sichern“
+ * bleiben ehrliche Platzhalter, bis Paket P3 (Editor) bzw. Scheibe 6 (Sicherung) sie bauen.
+ */
+internal fun meinsActions(
+    vm: MeinsViewModel,
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+    onStillness: (PlaceholderBack) -> Unit,
+    onDaily: () -> Unit,
+): MeinsActions {
+    fun go(route: Any) {
+        if (entry.resumed()) nav.navigate(route)
+    }
+    val tafel: (String, String) -> Unit = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.MINE.name, name) }
+    return MeinsActions(
+        onBack = { if (entry.resumed()) nav.popBackStack() },
+        onWeeksOpen = vm::setWeeksOpen,
+        onLogbook = { go(LogbuchRoute()) },
+        onEntry = { id -> go(LogbuchRoute(entryId = id)) },
+        onFirst = tafel,
+        onExercise = tafel,
+        onStillness = { if (entry.resumed()) onStillness(PlaceholderBack.MINE) },
+        onNewPattern = { go(PlatzhalterRoute(PlaceholderTarget.EDITOR.name, back = PlaceholderBack.MINE.name)) },
+        onEditPattern = { id, name -> go(PlatzhalterRoute(PlaceholderTarget.EDITOR.name, id, back = PlaceholderBack.MINE.name, title = name)) },
+        onDaily = { if (entry.resumed()) onDaily() },
+        onBackup = { go(PlatzhalterRoute(PlaceholderTarget.BACKUP.name, back = PlaceholderBack.MINE.name)) },
+    )
+}
+
+/**
+ * Was das Logbuch auslöst (RN-29, RN-30, RN-57): Befinden, Löschen und Leeren im ViewModel ([vm], App-Scope); „Übung
+ * öffnen ›“ zur Tafel (Zurück zum Logbuch; kam das Logbuch von der Tafel, ersetzt die neue Tafel jene), die Stille zu
+ * „Stille einrichten“, „Vorher als Datei sichern ›“ zum Platzhalter der Sicherung, nach dem Leeren in den Raum ([onRoom]).
+ */
+internal fun logbuchActions(
+    vm: LogbuchViewModel,
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+    onStillness: (PlaceholderBack) -> Unit,
+    onRoom: () -> Unit,
+): LogbuchActions = LogbuchActions(
+    onBack = { if (entry.resumed()) nav.popBackStack() },
+    onSetFeeling = vm::setFeeling,
+    onDelete = vm::delete,
+    onClear = vm::clear,
+    onOpenExercise = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.LOG.name, name) },
+    onStillness = { if (entry.resumed()) onStillness(PlaceholderBack.LOG) },
+    onBackup = { if (entry.resumed()) nav.navigate(PlatzhalterRoute(PlaceholderTarget.BACKUP.name, back = PlaceholderBack.LOG.name)) },
+    onRoom = { if (entry.resumed()) onRoom() },
+)
+
+/**
+ * Was das Blatt „Muster des Tages“ auslöst (RN-26): ↻, Speichern und Entfernen im ViewModel ([vm]), „Ausprobieren“
+ * beginnt genau das gezeigte Muster über den Raum ([start]: Sicherheitsfrage, Nachfrage), „Unter der Form ›“ öffnet
+ * seine Tafel, „Selbst gestalten ›“ den Platzhalter des Editors (bis Paket P3). [fromList]: das Blatt liegt über
+ * „Alle Übungen“ (sonst über Meins) – Tafel und Platzhalter nennen Zurück danach. [onDismiss] schließt das Blatt.
+ */
+internal fun dailyActions(
+    vm: DailyViewModel,
+    start: (Exercise) -> Unit,
+    nav: NavHostController,
+    fromList: Boolean,
+    onDismiss: () -> Unit,
+): DailyActions = DailyActions(
+    onDismiss = onDismiss,
+    onReroll = vm::regenerate,
+    onSave = vm::save,
+    onUnsave = vm::unsave,
+    onTry = { start(vm.state.value.daily.exercise) },
+    onUnder = { nav.openTafel(ExerciseIds.DAILY, (if (fromList) TafelBack.LIST else TafelBack.MINE).name, vm.state.value.title) },
+    onOwn = {
+        val back = if (fromList) PlaceholderBack.LIST else PlaceholderBack.MINE
+        nav.navigate(PlatzhalterRoute(PlaceholderTarget.EDITOR.name, ExerciseIds.DAILY, back = back.name, title = vm.state.value.title))
+    },
+)
+
+/**
+ * Öffnet das Logbuch mit dem Blatt des Eintrags [entryId]. Liegt schon ein Logbuch im Stapel, ersetzt das neue es samt
+ * allem darüber und übernimmt seinen Zurück-Weg ([back] null); sonst kommt es obenauf mit [back].
+ */
+internal fun NavHostController.openLogbuch(entryId: Long, back: String?) {
+    val existing = entryOf<LogbuchRoute>()
+    if (existing == null) {
+        navigate(LogbuchRoute(entryId, back ?: LogbuchBack.MINE.name))
+    } else {
+        navigate(LogbuchRoute(entryId, existing.toRoute<LogbuchRoute>().back)) { popUpTo<LogbuchRoute> { inclusive = true } }
+    }
+}

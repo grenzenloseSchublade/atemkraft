@@ -167,8 +167,11 @@ sealed interface TafelSection {
         override val key: String get() = "see-also"
     }
 
-    /** „Zuletzt geübt“: nur die neueste Sitzung dieser Übung mit ihrem Befinden-Wort, nie eine Summe (SEC-LEGAL-04). */
-    data class Last(val startedAtEpochMs: Long, val feeling: Feeling?) : TafelSection {
+    /**
+     * „Zuletzt geübt“: nur die neueste Sitzung dieser Übung mit ihrem Befinden-Wort, nie eine Summe (SEC-LEGAL-04);
+     * [entryId] ist ihr Logbuch-Eintrag (ein Tipp öffnet ihn im Logbuch, RN-30).
+     */
+    data class Last(val startedAtEpochMs: Long, val feeling: Feeling?, val entryId: Long = 0) : TafelSection {
         override val key: String get() = "last"
     }
 
@@ -292,7 +295,7 @@ fun tafelView(exercise: Exercise, adjustment: ExerciseAdjustment?, last: Session
         if (terms.isNotEmpty()) add(TafelSection.Terms(terms))
         if (references.isNotEmpty()) add(TafelSection.Sources(references))
         if (links != null) add(links)
-        if (!habit && last != null && !daily) add(TafelSection.Last(last.startedAtEpochMs, last.feeling))
+        if (!habit && last != null && !daily) add(TafelSection.Last(last.startedAtEpochMs, last.feeling, last.id))
         if (saved) add(TafelSection.Versions(pattern?.canRestore == true))
         if (daily) add(TafelSection.AdaptDaily)
         if (habit) add(TafelSection.HabitEnd)

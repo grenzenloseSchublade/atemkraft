@@ -37,6 +37,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import app.atemkraft.core.designsystem.R
+import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -218,6 +219,72 @@ fun LogRow(
                 DotParts(parts, style = MaterialTheme.typography.bodyMedium.copy(color = AtemColors.Text3))
             }
         }
+    }
+}
+
+/**
+ * Zeile eines eigenen Musters in „Meins“ (RN-6 `.mn-eigen`, Abschnitt „Eigene Muster“): vorn die graue
+ * [RhythmLine] des Musters ([rhythm]; ab Schrift 1,5 entfällt sie wie in der [ExerciseRow]), Name `titleMedium`,
+ * darunter [meta] („langes Ausatmen · 15 min“, [AtemColors.Text2], bricht nur an ihren Punkten um und läuft
+ * unter ✎ durch bis zur Inhaltskante). Am Ende ✎ als [AtemIconButton] – die Aktion der Titelzeile, Glyph bündig
+ * und mittig auf der ersten Titelzeile (Tags für das Gate `ANATOMIE`).
+ *
+ * Zwei Ziele, zwei Fokus-Stopps: Die ganze Zeile (mindestens [AtemDimens.BandRowHeight], `Role.Button`) öffnet die
+ * Tafel des Musters ([onOpen]) und heißt [spoken] („Abendwelle: Tafel öffnen. Langes Ausatmen, 15 Minuten“); ✎
+ * öffnet den Editor ([onEdit], „Abendwelle im Editor bearbeiten“). Keine Atemfigur (KOMP-04).
+ */
+@Composable
+fun PatternRow(
+    title: String,
+    meta: String,
+    spoken: String,
+    onOpen: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+    rhythm: BreathRhythm? = null,
+) {
+    val titleStyle = MaterialTheme.typography.titleMedium
+    val titleLine = rememberLineHeight(titleStyle)
+    val shownRhythm = rhythm?.takeIf { LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = AtemDimens.BandRowHeight)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .semantics { contentDescription = spoken }
+            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ExerciseRowPaddingV),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
+            if (shownRhythm != null) {
+                Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { RhythmLine(shownRhythm) }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().testTag(BAND_HEADER_TAG),
+                    horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(title, style = titleStyle, color = AtemColors.Text, modifier = Modifier.weight(1f).testTag(BAND_TITLE_TAG))
+                    Row(Modifier.aroundFirstLine(titleLine).testTag(BAND_ACTIONS_TAG), verticalAlignment = Alignment.CenterVertically) {
+                        AtemIconButton(AtemIcons.Edit, contentDescription = stringResource(R.string.v3_pattern_edit, title), onClick = onEdit, tint = AtemColors.Text)
+                    }
+                }
+                FullWidthDotText(meta, style = MaterialTheme.typography.bodyMedium.copy(color = AtemColors.Text2))
+            }
+        }
+    }
+}
+
+/**
+ * Wie [DotText], aber über die volle Breite: Die Meta einer Zeile mit Aktion läuft unter ✎ durch bis zur
+ * Inhaltskante, auch wenn sie an ihren Punkten in mehrere Zeilen geteilt ist (STYLEGUIDE §4.5, `ANATOMIE`).
+ */
+@Composable
+private fun FullWidthDotText(text: String, style: TextStyle) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        Text(dotLines(text, style, constraints.maxWidth, measurer), style = style, modifier = Modifier.fillMaxWidth())
     }
 }
 

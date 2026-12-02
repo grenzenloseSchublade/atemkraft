@@ -131,15 +131,15 @@ class SavedPatternsRepository(
     private val writeLock = Mutex()
 
     /**
-     * Speichert das Tagesmuster unter „Muster 4·2·6“ ([PatternTexts.savedDailyName]); ein
-     * gespeichertes Tagesmuster mit gleichen Zahlen wird nicht doppelt angelegt (eigene Muster
-     * zählen nicht). Geprüft wird in der DB, nicht in [current]: Das hinkt direkt nach dem vorigen
-     * Speichern noch hinterher.
+     * Speichert das Tagesmuster unter [name], in 2.11 „Muster 4·2·6“ ([PatternTexts.savedDailyName]), in der
+     * Vorschau v3 nach Stil und Form („Ruhig ausklingen“, `PatternNames.dailyTitle`); ein gespeichertes
+     * Tagesmuster mit gleichen Zahlen wird nicht doppelt angelegt (eigene Muster zählen nicht). Geprüft wird
+     * in der DB, nicht in [current]: Das hinkt direkt nach dem vorigen Speichern noch hinterher.
      */
-    suspend fun save(daily: DailyPattern) {
+    suspend fun save(daily: DailyPattern, name: String = PatternTexts.savedDailyName(daily.spec)) {
         writeLock.withLock {
             if (dao.snapshot().any { it.isSavedDaily(daily) }) return
-            insert(entityOf(daily.spec, PatternTexts.savedDailyName(daily.spec), SavedPatternEntity.ORIGIN_DAILY, minutes = null))
+            insert(entityOf(daily.spec, name, SavedPatternEntity.ORIGIN_DAILY, minutes = null))
         }
     }
 

@@ -5,6 +5,8 @@
 <resources>
     <string name="tafel_back_room">Zurück in den Raum</string>
     <string name="tafel_back_list">Zurück zu Alle Übungen</string>
+    <string name="tafel_back_mine">Zurück zu Meins</string>
+    <string name="tafel_back_log">Zurück zum Logbuch</string>
 
     <!-- Kopf: Familie als Wort (E-2 offen), Zeile unter dem Namen. -->
     <string name="tafel_kicker">Tafel · %1$s</string>
@@ -57,6 +59,7 @@
     <string name="tafel_last">Zuletzt geübt: %1$s</string>
     <string name="tafel_last_feeling">danach %1$s</string>
     <string name="tafel_last_no_feeling">noch ohne Befinden</string>
+    <string name="tafel_last_open">Eintrag im Logbuch öffnen</string>
 
     <!-- Gewohnheiten (RN-47): Lese-Tafel ohne Startleiste. -->
     <string name="tafel_habit_info">Eine Gewohnheit für den Alltag, kein getakteter Ablauf in der App.</string>

@@ -71,6 +71,8 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * Muster (RN-31): [onEdit] ✎ bzw. beim Muster des Tages „Als eigenes Muster anpassen ›“ (Editor, Scheibe 5), [onDelete]
  * löscht nach der Nachfrage in der Seite, [onDuplicate] legt eine Kopie an (mit dem Namen aus der Funktion, „Abendwelle
  * (Kopie)“) und öffnet sie, [onRestore] tauscht mit der vorherigen Fassung.
+ *
+ * [onLast] öffnet den Eintrag von „Zuletzt geübt“ im Logbuch (RN-30); ohne ihn ist die Zeile kein Knopf.
  */
 @Immutable
 class TafelActions(
@@ -89,10 +91,14 @@ class TafelActions(
     val onDelete: () -> Unit = {},
     val onDuplicate: (copyName: (String) -> String) -> Unit = {},
     val onRestore: () -> Unit = {},
+    val onLast: ((entryId: Long) -> Unit)? = null,
 )
 
-/** Woher die Tafel kam und wie Zurück heißt (Name in `TafelRoute.back`; unbekannt = der Raum, CODE-05). */
-enum class TafelBack { ROOM, LIST }
+/**
+ * Woher die Tafel kam und wie Zurück heißt (Name in `TafelRoute.back`; unbekannt = der Raum, CODE-05): Raum, „Alle
+ * Übungen“, Meins (Tut mir gut, Eigene Muster) oder das Logbuch („Übung öffnen ›“ im Eintrag).
+ */
+enum class TafelBack { ROOM, LIST, MINE, LOG }
 
 /** [TafelBack] aus seinem Namen; unbekannt oder leer: der Raum (CODE-05). */
 fun tafelBackOf(name: String?): TafelBack = TafelBack.entries.firstOrNull { it.name == name } ?: TafelBack.ROOM
@@ -178,7 +184,14 @@ fun TafelScreen(
         PageHeader(
             title = title,
             onBack = actions.onBack,
-            backDescription = stringResource(if (back == TafelBack.LIST) R.string.tafel_back_list else R.string.tafel_back_room),
+            backDescription = stringResource(
+                when (back) {
+                    TafelBack.ROOM -> R.string.tafel_back_room
+                    TafelBack.LIST -> R.string.tafel_back_list
+                    TafelBack.MINE -> R.string.tafel_back_mine
+                    TafelBack.LOG -> R.string.tafel_back_log
+                },
+            ),
             showTitle = false,
             action = if (ready?.markable == true || ownPattern) {
                 {
@@ -465,7 +478,7 @@ private fun Section(section: TafelSection, ready: TafelUiState.Ready, covered: B
         is TafelSection.Terms -> TermsSection(section, open.onTerm)
         is TafelSection.Sources -> SourcesSection(section)
         is TafelSection.Links -> LinksSection(section, open.actions)
-        is TafelSection.Last -> LastSection(section, ready.nowMs)
+        is TafelSection.Last -> LastSection(section, ready.nowMs, open.actions.onLast)
         is TafelSection.Versions -> VersionsSection(section, ready, open.actions)
         TafelSection.AdaptDaily -> AdaptDailySection(open.actions)
         TafelSection.HabitEnd -> HabitLine(stringResource(R.string.tafel_habit_end))

@@ -38,6 +38,9 @@ import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.PlayerSoundPreview
+import app.atemkraft.ui.meins.DailyViewModel
+import app.atemkraft.ui.meins.LogbuchViewModel
+import app.atemkraft.ui.meins.MeinsViewModel
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.settings.SettingsViewModel
 import app.atemkraft.ui.tafel.TafelViewModel
@@ -49,7 +52,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 
 /**
  * Manuelles DI: hält Repositories, Player und die app-weiten Abläufe einmalig (keine
@@ -292,6 +297,26 @@ class AppContainer(context: Context) {
                 saved = createSavedStateHandle(),
             )
         }
+    }
+
+    /**
+     * „Meins“ der Vorschau v3 (RN-6): Logbuch, eigene Muster, Markierungen, „Serie zeigen“ und „Vier Wochen“; die Woche
+     * rechnet mit dem Kalendertag in der Zone des Geräts. Geschrieben wird im [appScope].
+     */
+    fun meinsViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            MeinsViewModel(settingsRepository, logbookRepository, savedPatternsRepository, exerciseRepository, appScope, LocalDate::now, ZoneId.systemDefault())
+        }
+    }
+
+    /** Logbuch der Vorschau v3 (RN-29, RN-30, RN-57): Befinden, Löschen und Leeren im [appScope]. */
+    fun logbuchViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer { LogbuchViewModel(logbookRepository, savedPatternsRepository, appScope, LocalDate::now, ZoneId.systemDefault()) }
+    }
+
+    /** Blatt „Muster des Tages“ der Vorschau v3 (RN-26): Speichern und Entfernen im [appScope]. */
+    fun dailyViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer { DailyViewModel(exerciseRepository, savedPatternsRepository, settingsRepository, appScope) }
     }
 
     /** Für die Vorhör-Spieler der Vorschau v3, die erst mit ihrem ViewModel entstehen. */

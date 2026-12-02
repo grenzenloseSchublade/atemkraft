@@ -122,6 +122,12 @@ object AtemIcons {
     val Adjust: ImageVector by lazy {
         lineIcon("v3.adjust", "M4 7h10M18 7h2M4 17h4M12 17h8", "M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0z", "M8 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z")
     }
+
+    /** „In ‚Meins‘ speichern“ (Diskette, RN-26, RN-27): gespeichert ist es eine Anzeige, kein Umschalter. */
+    val Save: ImageVector by lazy { lineIcon("v3.save", "M5 4h11.5L20 7.5V20H5z", "M8.5 4v4.5h7V4", "M8.5 20v-6h8v6") }
+
+    /** „Als Datei sichern“ (Blatt mit Pfeil nach unten, RN-6, RN-29). */
+    val File: ImageVector by lazy { lineIcon("v3.file", "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z", "M14 3v5h5", "M12 11v6M9 14l3 3 3-3") }
 }
 
 private const val VIEWPORT = 24f

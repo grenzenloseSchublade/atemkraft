@@ -263,4 +263,5 @@
         <item quantity="other">%1$s, zusammen %2$d Minuten.</item>
     </plurals>
     <string name="v3_log_after">danach %1$s</string>
+    <string name="v3_pattern_edit">%1$s im Editor bearbeiten</string>
 </resources>

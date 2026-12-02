@@ -57,7 +57,8 @@
     <string name="raum_marked_title">Tut mir gut</string>
     <string name="raum_marked_intro">Was du dir gemerkt hast. Ein Tipp, und du atmest.</string>
     <string name="raum_marked_list">Gemerkte Übungen</string>
-    <string name="raum_marked_hint">Merken kannst du am Ende einer Übung.</string>
+    <string name="raum_marked_hint">Merken kannst du am Ende einer Übung oder auf ihrer Tafel.</string>
+    <string name="raum_marked_all">Alles in Meins ›</string>
     <string name="raum_silence">Stille</string>
     <!-- Mehr (RN-12). -->
     <string name="raum_more_title">Mehr</string>
@@ -78,8 +79,10 @@
     <string name="raum_back_room">Zurück in den Raum</string>
     <string name="raum_back_all">Zurück zu Alle Übungen</string>
     <string name="raum_plate_title">Tafel</string>
-    <string name="raum_daily_title">Muster des Tages</string>
-    <string name="raum_placeholder_daily">Das Muster des Tages kommt mit einer späteren Vorschau. Bis dahin findest du es im Tab „Atmen“ der Atemkraft-App, die du kennst.</string>
+    <string name="raum_backup_title">Als Datei sichern</string>
+    <string name="raum_placeholder_backup">Die Sicherung als Datei kommt mit einer späteren Vorschau. Bis dahin sicherst du Logbuch, Muster und „Tut mir gut“ in den Einstellungen der Atemkraft-App, die du kennst.</string>
+    <string name="raum_back_mine">Zurück zu Meins</string>
+    <string name="raum_back_log">Zurück zum Logbuch</string>
     <string name="raum_editor_title">Editor</string>
     <string name="raum_editor_pattern">dein Muster</string>
     <string name="raum_placeholder_editor">Der Editor kommt mit einer späteren Vorschau. Bis dahin bearbeitest du %1$s in der Atemkraft-App, die du kennst.</string>

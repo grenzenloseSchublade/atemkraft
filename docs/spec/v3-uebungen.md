@@ -25,7 +25,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 3, Pakete P2 (Liste, Familien, Filter, Reg
 | Anlässe | Label „ANLÄSSE“, sieben Chips (Stress, Kurzatmig, Schlafen, Fokus, Wach, Erschöpft, Ankommen) | `ToggleChipRow` kompakt mit Glut-Rand; gewählt „gewählt. Tippen hebt den Anlass auf“ |
 | Filter | Label „FILTER“ mit Zahl „17 Übungen“; Chips „Bis 3 min“ · „Ohne Halten“ · „Aus dem Yoga“; mit Filter „Filter zurücksetzen“; „Mehr in der Yoga-Lehre ›“ | `SectionLabel` (Überschrift), `ToggleChipRow` kompakt (Kontrollkästchen mit Zustand, Glut-Rand `ListChoiceSelection`, bricht zwischen ganzen Chips um); die Zahl ist die eine Live-Region der Seite (höflich, entprellt 600 ms) |
 | Ordnen nach | Familie · Atemform · A–Z | `ChoiceRow` kompakt mit Glut-Rand; nur ohne Filter |
-| Muster des Tages | „Muster des Tages“, „Heute ruhig · oder selbst gestalten“ (aktivierend: „Heute sanft aktivierend · …“) | `BandRow`; bis Scheibe 5 ein ehrlicher Platzhalter; nur ohne Filter |
+| Muster des Tages | „Muster des Tages“, „Heute ruhig · oder selbst gestalten“ (aktivierend: „Heute sanft aktivierend · …“) | `BandRow`; öffnet das Blatt „Muster des Tages“ über der Liste (Scheibe 5, [v3-meins.md](v3-meins.md)); nur ohne Filter |
 | Familie | Kopf „Beruhigen“ mit „9 Übungen“, Zeilen | `GroupHeader`; „Aktivieren“ mit dem Warnsatz darüber (`CautionLine`, `Situations.INTENSE_WARNING`) |
 | Gewohnheiten | Kopf „Gewohnheiten · 3 zum Lesen“, „Gewohnheiten übst du im Alltag, ohne Takt in der App. Ihre Tafel erklärt, wie.“, Nasenatmung, Buteyko, SKY (von der Basis zum Kursprogramm, `Habits.order` in `:core:content`) | Zeile ohne Dauer, Kurve und ▶, mit Chevron (SA-24); nur nach Familie und ohne Filter |
 | Eigene Muster | Kopf „Eigene Muster · 2 Muster“, Zeilen mit „eigenes Muster“, „Neue Muster entstehen in Meins ›“ | AB-05; nur, wenn es welche gibt |
@@ -71,10 +71,10 @@ Eine Live-Region je Zustandswechsel, höflich, entprellt um `AtemMotion.SearchSt
 | Raum › Mehr › Alle Übungen | Seite (Ebene 1); Zurück öffnet Mehr wieder (NF6) | 2 |
 | Fuß von RN-2 „Alle Übungen“ | Seite; Zurück in den Raum | – |
 | ▶ an einer Zeile | Countdown im Vollbild über der Liste (`RaumViewModel.startExercise`); intensiv erst die Sicherheitsfrage, läuft etwas, die Nachfrage | 3 ab Raum (K7) |
-| Zeile | Tafel (Ebene 2, Scheibe 4: `TafelRoute(id, LIST, title)`, [v3-tafel.md](v3-tafel.md), auch eigene Muster); Zurück heißt „Zurück zu Alle Übungen“ (`TafelBack.LIST`; Muster des Tages und Meins weiter `PlaceholderBack.LIST`); Filter, Ordnung und Stelle der Liste bleiben | – |
-| „Muster des Tages ›“ | Platzhalter `DAILY` (Scheibe 5) | – |
+| Zeile | Tafel (Ebene 2, Scheibe 4: `TafelRoute(id, LIST, title)`, [v3-tafel.md](v3-tafel.md), auch eigene Muster); Zurück heißt „Zurück zu Alle Übungen“ (`TafelBack.LIST`); Filter, Ordnung und Stelle der Liste bleiben | – |
+| „Muster des Tages ›“ | Blatt „Muster des Tages“ über der Liste (Scheibe 5, RN-26); Schließen bleibt hier, „Unter der Form ›“ öffnet die Tafel des Tagesmusters (Zurück zur Liste) | – |
 | „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre von 2.11 im alten Look (`LehreUebergangRoute`, Übergang bis zur Scheibe Wissen) mit der Mini-Leiste der neuen Oberfläche darunter; eine Übung darin ersetzt die Lehre im Stapel (Tafel, Tiefe ≤ 2) | – |
-| „Neue Muster entstehen in Meins ›“ | Platzhalter Meins | – |
+| „Neue Muster entstehen in Meins ›“ | Meins (`MeinsRoute(LIST)`, Zurück zu Alle Übungen) | – |
 | Zeile unter einem Anlass oder in der Suche | Tafel; Zurück: Anlass bzw. Suchtext und Stelle bleiben | – |
 | Band „Passt zum Anlass“ | wählt den Anlass (leert die Eingabe) | – |
 | Ende „Zurück in den Raum“ | Raum, auch wenn auf der Liste begonnen wurde (`popBackStack(RaumRoute)`), Mehr bleibt zu | – |
