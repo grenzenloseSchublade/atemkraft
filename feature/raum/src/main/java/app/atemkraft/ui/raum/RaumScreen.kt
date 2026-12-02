@@ -49,7 +49,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import app.atemkraft.data.RaumContent
+import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.MoodBefore
+import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.feature.raum.R
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.Band
@@ -110,8 +112,8 @@ class RaumActions(
  * Der Raum (RN-1, designsystem-v3 §5 „Raum“): Kopf mit Marke und „Mehr“, Gruß als Überschrift, die
  * Form mit dem Vorschlag zur Tageszeit – ein Tipp beginnt –, darunter „Zuletzt“ und „Tut mir gut“
  * (nur, wenn es sie gibt), „Lieber nur Stille“, „Wie ist dir gerade?“ und unten die Lasche „Unter der
- * Form“ (tippen oder hochziehen). Läuft eine Übung minimiert ([liveForm]), atmet die Form mit ihr und
- * ist kein Knopf (RN-22); die Mini-Leiste ([miniBar]) steht dann über der Lasche. Quer (Fenster unter
+ * Form“ (tippen oder hochziehen). Läuft eine Übung minimiert ([liveForm], Anker ihrer Phase), atmet die Form mit ihr –
+ * im Takt der laufenden Übung ([liveRhythm], W3) – und ist kein Knopf (RN-22); die Mini-Leiste ([miniBar]) steht dann über der Lasche. Quer (Fenster unter
  * [AtemDimens.CompactHeightMax]): Form links, der Rest rechts und scrollt. Bei großer Schrift scrollt
  * der Raum, statt etwas abzuschneiden. [status] steht unter dem Gruß, solange die Übung minimiert
  * läuft oder minimiert zu Ende ging (RN-22 #1, #4; RN-25 #4). Sicherheitsfrage und Nachfrage zeichnet die
@@ -123,9 +125,10 @@ class RaumActions(
 fun RaumScreen(
     state: RaumUiState,
     actions: RaumActions,
-    liveForm: (() -> BreathFormState)?,
+    liveForm: (() -> PhaseAnchor)?,
     miniBar: @Composable () -> Unit,
     status: String? = null,
+    liveRhythm: BreathRhythm? = null,
 ) {
     var markedOpen by rememberSaveable { mutableStateOf(false) }
     val afterWelcome = rememberFocusMove()
@@ -140,7 +143,7 @@ fun RaumScreen(
             if (compact) {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Box(Modifier.weight(FORM_SHARE).padding(horizontal = AtemDimens.GapSmall).focusMoveTarget(afterWelcome), contentAlignment = Alignment.Center) {
-                        RaumForm(state, actions, liveForm, withText = false)
+                        RaumForm(state, actions, liveForm, liveRhythm, withText = false)
                     }
                     Column(
                         Modifier.weight(1f - FORM_SHARE).verticalScroll(rememberScrollState()),
@@ -155,7 +158,7 @@ fun RaumScreen(
                 FillScroll(Modifier.weight(1f)) {
                     Column(Modifier.focusMoveTarget(afterWelcome), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
                         Greeting(state, status)
-                        RaumForm(state, actions, liveForm, withText = true)
+                        RaumForm(state, actions, liveForm, liveRhythm, withText = true)
                     }
                     RaumRest(state, actions, dismissWelcome) { markedOpen = true }
                 }
@@ -245,14 +248,14 @@ private fun Greeting(state: RaumUiState, status: String?) {
  * Die Form (RN-1 `.raum-form`): ohne laufende Übung atmet sie im Takt des Vorschlags und ist ein Knopf
  * („Resonanz-Atmung beginnen, 10 Minuten, danach Stille. Am Abend schlagen wir Ruhiges vor.“); mit
  * [withText] stehen „Tippen, um zu beginnen“, Übung und Grund darunter (hochkant). Läuft eine Übung,
- * atmet sie mit ([liveForm]); dass die Übung unten weiterläuft, sagt die Mini-Leiste.
+ * atmet sie mit ([liveForm]) im Takt der laufenden Übung ([liveRhythm], nicht des Vorschlags); dass die Übung unten
+ * weiterläuft, sagt die Mini-Leiste.
  */
 @Composable
-private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> BreathFormState)?, withText: Boolean) {
+private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> PhaseAnchor)?, liveRhythm: BreathRhythm?, withText: Boolean) {
     val formModifier = Modifier.widthIn(max = AtemDimens.FormStageMaxWidth)
     val option = state.suggestion
     val spoken = option?.let { if (state.reason.isBlank()) beginSpoken(it) else stringResource(R.string.raum_sentence, beginSpoken(it), state.reason) }
-    val idle = option?.rhythm?.let { rememberBreathLoop(it) } ?: BreathFormState(fraction = 1f)
     val frame = when {
         liveForm != null -> Modifier
 
@@ -265,7 +268,11 @@ private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> 
         else -> Modifier
     }
     Column(Modifier.fillMaxWidth().then(frame), horizontalAlignment = Alignment.CenterHorizontally) {
-        BreathForm(state.formStyle, liveForm?.invoke() ?: idle, formModifier, rhythm = option?.rhythm)
+        if (liveForm != null) {
+            BreathForm(state.formStyle, liveForm(), formModifier, rhythm = liveRhythm)
+        } else {
+            BreathForm(state.formStyle, option?.rhythm?.let { rememberBreathLoop(it) } ?: BreathFormState(fraction = 1f), formModifier, rhythm = option?.rhythm)
+        }
         if (withText && liveForm == null && option != null) FormText(option, state.reason)
     }
 }

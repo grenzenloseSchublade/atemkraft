@@ -11,6 +11,7 @@ import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingPrompt
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
+import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.breathRhythm
@@ -29,7 +30,6 @@ import app.atemkraft.ui.ablauf.EndInfo
 import app.atemkraft.ui.ablauf.Guidance
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
-import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
@@ -297,10 +297,11 @@ internal object V3Raum {
         onMarked = {},
     )
 
-    val inhale = BreathFormState(fraction = 0.6f, phase = PhaseType.INHALE, cycleProgress = 0.15f)
+    /** Die Figur im Einatmen, stehend (Szenen sind Standbilder; ob sie sich bewegt, prüft der Bewegungstest). */
+    val inhale = PhaseAnchor.standing(0.6f, PhaseType.INHALE, cycle = 0.15f)
 
     /** Die Form, wie die App sie im Zustand zeigt: in der Stille flach (RN-45a), sonst im Einatmen (Pause: eingefroren). */
-    fun formFor(state: AblaufUiState): BreathFormState = if (state.stage == Stage.SILENCE) BreathFormState(fraction = 0f, still = true) else inhale
+    fun formFor(state: AblaufUiState): PhaseAnchor = if (state.stage == Stage.SILENCE) PhaseAnchor.standing(0f, still = true) else inhale
 
     /** Nachfrage bei laufender Übung (RN-22 #konflikt): Resonanz-Atmung läuft seit 4 min, Box-Atmung soll beginnen. */
     val conflict = withQuick.copy(
@@ -411,6 +412,6 @@ internal fun V3SettingsScene(state: EinstellungenUiState = V3Raum.settings, init
 @Composable
 internal fun V3FlowScene(state: AblaufUiState) {
     AtemraumTheme {
-        AblaufOverlay(state = state, form = { V3Raum.formFor(state) }, announcement = null, actions = V3Raum.flowActions)
+        AblaufOverlay(state = state, anchor = { V3Raum.formFor(state) }, announcement = null, actions = V3Raum.flowActions)
     }
 }

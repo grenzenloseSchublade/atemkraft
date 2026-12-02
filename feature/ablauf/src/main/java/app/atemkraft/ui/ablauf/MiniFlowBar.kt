@@ -30,13 +30,13 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.feature.ablauf.R
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIconToggle
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
-import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -57,7 +57,7 @@ import app.atemkraft.ui.theme.v3.FlowTileShape
 @Composable
 fun MiniFlowBar(
     state: AblaufUiState,
-    form: () -> BreathFormState,
+    anchor: () -> PhaseAnchor,
     onOpen: () -> Unit,
     onTogglePause: () -> Unit,
     onStop: () -> Unit,
@@ -102,7 +102,7 @@ fun MiniFlowBar(
                 horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
             ) {
                 if (withForm) {
-                    val shown = if (ended) BreathFormState(fraction = 0f) else form()
+                    val shown = if (ended) PhaseAnchor.standing(0f) else anchor()
                     BreathForm(state.formStyle, shown, Modifier.alpha(if (state.paused) AtemAlpha.FormPaused else 1f), size = BreathFormSize.EXCERPT)
                 }
                 Column(Modifier.weight(1f)) {

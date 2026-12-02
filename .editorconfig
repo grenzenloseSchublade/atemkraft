@@ -22,8 +22,10 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 # Modifier.stickyHeader durch (ui/components/StickyHeaders.kt); die Schicht oben sagt dem Kopf, dass er die
 # Kopie ist (LocalStickyCopy: Zuklappen rückt erst das Original an ihre Stelle) – derselbe Inhalt wie das
 # Original, anders unterscheidbar ist er nicht. Gerüste fragen, ob das Fenster niedrig ist
-# (LocalCompactHeight, ui/components/CompactHeight.kt).
-compose_allowed_composition_locals = LocalStickyHeaders,LocalStickyCopy,LocalCompactHeight
+# (LocalCompactHeight, ui/components/CompactHeight.kt). Die Atemfigur hängt ihre Anker an die Uhr des Kerns
+# (LocalBreathClock: die Schale gibt die Uhr des Ablaufs hinein, sonst müsste jede Seite mit Figur sie durchreichen);
+# LocalFormProbe ist die Testsonde des Bewegungstests (ab Werk null, ui/components/v3/BreathForm.kt).
+compose_allowed_composition_locals = LocalStickyHeaders,LocalStickyCopy,LocalCompactHeight,LocalBreathClock,LocalFormProbe
 
 # Screens sind Wurzeln, kein wiederverwendbares Layout-Element: kein modifier-Parameter nötig.
 [**/*Screen.kt]

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +60,7 @@ import app.atemkraft.ui.ablauf.StilleActions
 import app.atemkraft.ui.ablauf.StilleScreen
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.ablauf.flowStatusLine
+import app.atemkraft.ui.components.v3.LocalBreathClock
 import app.atemkraft.ui.components.v3.inertWhen
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.editor.EditorDraftSaver
@@ -164,7 +166,8 @@ internal fun AtemraumApp(
     val flow by ablaufViewModel.state.collectAsStateWithLifecycle()
     val announcement by ablaufViewModel.announcement.collectAsStateWithLifecycle()
     val notificationAsked by ablaufViewModel.notificationAsked.collectAsStateWithLifecycle()
-    val form = ablaufViewModel.form
+    // Anker der Phase (G1): wechselt nur mit Phase, Pause und Weiter; den Füllstand rechnet die Figur je Bild selbst.
+    val anchor by ablaufViewModel.anchor.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     var moreOnReturn by rememberSaveable { mutableStateOf(false) }
@@ -326,7 +329,7 @@ internal fun AtemraumApp(
         if (!overlayOpen) {
             MiniFlowBar(
                 state = flow,
-                form = { form.value },
+                anchor = { anchor },
                 onOpen = { expanded = true },
                 onTogglePause = ablaufViewModel::togglePause,
                 onStop = ablaufViewModel::stop,
@@ -348,7 +351,8 @@ internal fun AtemraumApp(
         if (flow.afterglow && !overlayOpen) ablaufViewModel.skipAfterglow()
     }
 
-    AtemraumTheme {
+    // Die Figur hängt ihre Anker an die Uhr des Kerns (LocalBreathClock), auch in Tests mit eigener Uhr.
+    AtemraumFrame(ablaufViewModel.clock) {
         Box(Modifier.fillMaxSize().background(AtemColors.Night)) {
             NavHost(
                 navController = navController,
@@ -370,9 +374,10 @@ internal fun AtemraumApp(
                     RaumScreen(
                         state = raum,
                         actions = raumActions,
-                        liveForm = if (live) ({ form.value }) else null,
+                        liveForm = if (live) ({ anchor }) else null,
                         miniBar = miniBar,
                         status = if (overlayOpen) null else flowStatusLine(flow),
+                        liveRhythm = flow.rhythm,
                     )
                 }
                 einstellungenGraph(navController, EinstellungenFactories(einstellungenFactory, stimmenFactory, erinnerungFactory, sicherungFactory), BuildConfig.VERSION_NAME, miniBar)
@@ -549,7 +554,7 @@ internal fun AtemraumApp(
             if (overlayOpen) {
                 AblaufOverlay(
                     state = flow,
-                    form = { form.value },
+                    anchor = { anchor },
                     announcement = announcement,
                     actions = ablaufActions,
                     modifier = Modifier.pointerInput(Unit) {
@@ -559,6 +564,14 @@ internal fun AtemraumApp(
                 )
             }
         }
+    }
+}
+
+/** Thema des Atemraums samt Uhr des Kerns für die Atemfigur ([LocalBreathClock], G1). */
+@Composable
+private fun AtemraumFrame(clock: () -> Long, content: @Composable () -> Unit) {
+    AtemraumTheme {
+        CompositionLocalProvider(LocalBreathClock provides clock, content = content)
     }
 }
 

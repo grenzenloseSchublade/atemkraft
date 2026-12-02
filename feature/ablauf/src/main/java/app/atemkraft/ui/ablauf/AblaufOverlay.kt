@@ -96,6 +96,7 @@ import androidx.compose.ui.unit.em
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingPrompt
+import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.feature.ablauf.R
 import app.atemkraft.playback.engine.PlanOrigin
@@ -181,7 +182,7 @@ const val FLOW_DETAIL_TAG = "ablauf-detail"
 @Composable
 fun AblaufOverlay(
     state: AblaufUiState,
-    form: () -> BreathFormState,
+    anchor: () -> PhaseAnchor,
     announcement: Announcement?,
     actions: AblaufActions,
     modifier: Modifier = Modifier,
@@ -234,7 +235,7 @@ fun AblaufOverlay(
                     state.stage == Stage.ENDED && state.afterglow -> AfterglowContent(state, actions)
                     state.stage == Stage.ENDED -> EndContent(state, actions, focusFirst = afterAfterglow)
                     state.stage == Stage.HIDDEN -> Unit
-                    else -> RunningContent(state, form, actions, landscape)
+                    else -> RunningContent(state, anchor, actions, landscape)
                 }
             }
         }
@@ -269,7 +270,7 @@ private const val DARK_BRIGHTNESS = 0.01f
  * drücken fragt „Wo bin ich?“; ein Tonverlust weckt einmal. „Beenden“ (Zone E) bleibt immer sichtbar.
  */
 @Composable
-private fun ColumnScope.RunningContent(state: AblaufUiState, form: () -> BreathFormState, actions: AblaufActions, landscape: Boolean) {
+private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> PhaseAnchor, actions: AblaufActions, landscape: Boolean) {
     val assistance = rememberAssistanceActive()
     var wake by remember { mutableIntStateOf(0) }
     var idle by remember { mutableStateOf(false) }
@@ -320,7 +321,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, form: () -> BreathF
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden))
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Middle(state, form, actions, gestures = !assistance, landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
+                    Middle(state, anchor, actions, gestures = !assistance, landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
                     Column(
                         Modifier.weight(SIDE_WEIGHT).fillMaxHeight().alpha(hidden).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
@@ -333,7 +334,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, form: () -> BreathF
         } else {
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden))
-                Middle(state, form, actions, gestures = !assistance, landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
+                Middle(state, anchor, actions, gestures = !assistance, landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.alpha(hidden)) {
                     GuidanceZone(state, actions)
                     Tiles(state, actions, TileOptions(vertical = false, veiled = veiled, assistance = assistance, pauseFocus = pauseFocus, onContinue = onContinue))
@@ -392,7 +393,7 @@ private fun requestFocusSafely(requester: FocusRequester) {
 @Composable
 private fun Middle(
     state: AblaufUiState,
-    form: () -> BreathFormState,
+    anchor: () -> PhaseAnchor,
     actions: AblaufActions,
     gestures: Boolean,
     landscape: Boolean,
@@ -462,7 +463,7 @@ private fun Middle(
                         else -> null
                     }
                     Box(Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha), contentAlignment = Alignment.Center) {
-                        BreathForm(state.formStyle, form(), rhythm = state.rhythm)
+                        BreathForm(state.formStyle, anchor(), rhythm = state.rhythm)
                         ring?.let { SilenceRing(it, Modifier.matchParentSize()) }
                     }
                 },

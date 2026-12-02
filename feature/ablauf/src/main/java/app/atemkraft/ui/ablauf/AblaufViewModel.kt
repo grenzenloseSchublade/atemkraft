@@ -15,6 +15,7 @@ import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingPrompt
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
+import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
@@ -36,7 +37,6 @@ import app.atemkraft.playback.engine.darkAllowed
 import app.atemkraft.playback.engine.keepsScreenOn
 import app.atemkraft.playback.engine.positionOf
 import app.atemkraft.playback.engine.silenceInfoOf
-import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.breathFormStyleOf
 import app.atemkraft.ui.theme.v3.AtemMotion
@@ -48,11 +48,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
-/** Zustand des Ablaufs, grob (ohne den Füllstand der Form, der je Bild wechselt: [AblaufViewModel.form]). */
+/** Zustand des Ablaufs, grob (ohne den Füllstand der Form, den die Figur je Bild aus [AblaufViewModel.anchor] rechnet). */
 enum class Stage { HIDDEN, COUNTDOWN, BREATH, SILENCE, ENDED }
 
 /**
@@ -263,8 +263,23 @@ class AblaufViewModel(
     /** Schon einmal nach der Benachrichtigung gefragt (wie 2.11, einmal nach der ersten Sitzung)? Bis geladen: ja. */
     val notificationAsked: StateFlow<Boolean> = settings.notificationAsked.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    /** Füllstand der Form, je Bild aus dem Kern (Raum und Mini-Leiste lesen ihn als Lambda). */
-    val form: StateFlow<BreathFormState> = engine.state.map(::formOf).stateIn(viewModelScope, SharingStarted.Eagerly, BreathFormState(fraction = 0f))
+    private val _anchor = MutableStateFlow(PhaseAnchor())
+
+    /**
+     * Rhythmus der laufenden Übung für die Lage im Atemzug, je Übung einmal gelesen (der Kern taktet 30-mal je Sekunde).
+     * Steht vor `init`: Der Kern meldet sich schon beim ersten Sammeln.
+     */
+    private var rhythmOf: Pair<String?, BreathRhythm?> = null to null
+
+    /**
+     * Anker der laufenden Phase für die Atemfigur (G1): wechselt nur mit der Phase, mit Pause und Weiter – nicht mit
+     * jedem Takt des Kerns. Den Füllstand rechnet die Figur in jedem Bild selbst (`BreathForm` mit Anker); Vollbild,
+     * Mini-Leiste und Raum sammeln ihn mit `collectAsStateWithLifecycle`.
+     */
+    val anchor: StateFlow<PhaseAnchor> = _anchor.asStateFlow()
+
+    /** Uhr des Kerns, an der die Anker hängen ([PhaseAnchor.atMs]); die Schale gibt sie der Figur (`LocalBreathClock`). */
+    val clock: () -> Long get() = nowMs
 
     /** Einstellungen, die das Vollbild zeigt: Führung, Stille, Ruhe, dunkel, Nachklang, Atemfigur. */
     private val prefs = combine(
@@ -324,6 +339,12 @@ class AblaufViewModel(
     init {
         viewModelScope.launch { state.collect(::announce) }
         viewModelScope.launch { engine.state.collect(::watchAfterglow) }
+        viewModelScope.launch {
+            engine.state.collect { s ->
+                val next = anchorOf(s, nowMs())
+                if (!_anchor.value.continuedBy(next)) _anchor.value = next
+            }
+        }
     }
 
     /** War das zuletzt laufende Segment das letzte und ein Atmen? Dann klingt das Ende nach (RN-21 #1). */
@@ -611,28 +632,44 @@ class AblaufViewModel(
         )
     }
 
-    private fun formOf(s: EngineState): BreathFormState = when (s) {
+    private fun rhythmFor(exerciseId: String?): BreathRhythm? {
+        if (rhythmOf.first != exerciseId) rhythmOf = exerciseId to exerciseId?.let { exercises.byId(it)?.breathRhythm() }
+        return rhythmOf.second
+    }
+
+    /** Anker zum Zustand des Kerns zur Zeit [now] (Uhr des Kerns). */
+    private fun anchorOf(s: EngineState, now: Long): PhaseAnchor = when (s) {
         is EngineState.Preparing -> {
             val first = (s.plan.segments.firstOrNull() as? Segment.Breath)?.timeline?.firstOrNull()
-            BreathFormState(fraction = first?.circle?.from ?: 0f, phase = first?.type, still = first == null)
+            PhaseAnchor.standing(first?.circle?.from ?: 0f, first?.type, still = first == null)
         }
 
         is EngineState.Active -> {
             val phase = s.phase
-            if (s.current is Segment.Silence || phase == null) {
-                BreathFormState(fraction = 0f, still = s.current is Segment.Silence)
+            val seg = s.current
+            if (seg !is Segment.Breath || phase == null) {
+                PhaseAnchor.standing(0f, still = seg is Segment.Silence)
             } else {
                 val total = (phase.duration as? PhaseDuration.Fixed)?.millis ?: 0L
-                val progress = if (total > 0L) ((total - s.remainingMs).toFloat() / total).coerceIn(0f, 1f) else 0f
-                BreathFormState(
-                    fraction = phase.circle.from + (phase.circle.to - phase.circle.from) * progress,
-                    phase = phase.type,
-                    cycleProgress = s.progress,
+                val cycle = rhythmFor(seg.exerciseId)?.takeIf { it.steps.isNotEmpty() }
+                // Lage im Atemzug (W1): der Abschnitt der Kurve, der zu dieser Phase gehört – nicht der Fortschritt der Übung.
+                val k = cycle?.let { s.phaseIndex % it.steps.size }?.takeIf { cycle.steps[it].type == phase.type }
+                PhaseAnchor(
+                    type = phase.type,
+                    from = phase.circle.from,
+                    to = phase.circle.to,
+                    durationMs = total,
+                    elapsedMs = if (total > 0L) (total - s.remainingMs).coerceIn(0L, total) else s.elapsedMs,
+                    atMs = now,
+                    running = total > 0L && !s.paused && !s.waiting,
+                    cycleStartMs = if (k != null) cycle.steps.take(k).sumOf { it.millis } else 0L,
+                    cycleStepMs = if (k != null) cycle.steps[k].millis else 0L,
+                    cycleMs = if (k != null) cycle.cycleMillis else 0L,
                 )
             }
         }
 
-        else -> BreathFormState(fraction = 0f)
+        else -> PhaseAnchor.standing(0f)
     }
 
     /**
@@ -701,3 +738,12 @@ class LiveRegionThrottle(private val minGapMs: Long) {
         lastAt = null
     }
 }
+
+/**
+ * Setzt [next] diesen Anker nur fort (gleiche Phase, gleicher Lauf, die Zeit stimmt bis auf einen Takt)? Dann bleibt
+ * der Anker stehen, und nichts setzt sich neu zusammen.
+ */
+private fun PhaseAnchor.continuedBy(next: PhaseAnchor): Boolean = copy(elapsedMs = next.elapsedMs, atMs = next.atMs) == next && abs(elapsedAt(next.atMs) - next.elapsedMs) <= ANCHOR_SLACK_MS
+
+/** So weit darf ein Takt des Kerns von der Rechnung des Ankers abweichen, ohne dass ein neuer Anker kommt. */
+private const val ANCHOR_SLACK_MS = 50L
