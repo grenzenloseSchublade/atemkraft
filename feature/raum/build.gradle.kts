@@ -2,7 +2,7 @@
 // Gruß und Vorschlag nach Tageszeit, die Form, „Zuletzt“ und „Tut mir gut“, „Lieber nur Stille“, „Wie ist
 // dir gerade?“, die Schicht „Mehr“ und die ehrlichen Platzhalter späterer Seiten. Paket app.atemkraft.ui.raum:
 // Die Stil-Checks gelten wie für ui/<feature> der App; der Raum kennt den Ablauf nicht (CODE-01), die
-// App-Schale verbindet beide. Genutzt nur hinter BuildConfig.V3_UI.
+// App-Schale verbindet beide.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)

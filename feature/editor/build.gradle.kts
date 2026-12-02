@@ -2,7 +2,7 @@
 // Griffen, Werkzeug, Ablauf, Hinweis „intensiv“, Lehre, „Danach Stille“, Startleiste; ein Entwurf speichert mit der
 // Diskette und fragt beim Verlassen nach, ein bestehendes Muster speichert selbst. Paket app.atemkraft.ui.editor; kennt
 // Raum, Ablauf, Übungen, Tafel und Meins nicht (CODE-01), die App-Schale verbindet sie (Beginnen über den Raum, die
-// Tafel nach „Speichern“ über ihre Route). Genutzt nur hinter BuildConfig.V3_UI.
+// Tafel nach „Speichern“ über ihre Route).
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)

@@ -1,8 +1,7 @@
 // „Meins“ (Neubau v3.0, Scheibe 5; Tafeln RN-6, RN-29, RN-30, RN-57, RN-26, RN-42 lf1–lf3): die letzten sieben
 // Tage als schlichte Punkte, vier Wochen, das Logbuch mit Eintrag-Blatt und Leeren, „Tut mir gut“, eigene Muster und
 // das Blatt „Muster des Tages“. Paket app.atemkraft.ui.meins; kennt Raum, Ablauf, Übungen, Tafel und Editor nicht
-// (CODE-01), die App-Schale verbindet sie (Beginnen über den Raum, Tafel und Editor über ihre Routen). Genutzt nur
-// hinter BuildConfig.V3_UI.
+// (CODE-01), die App-Schale verbindet sie (Beginnen über den Raum, Tafel und Editor über ihre Routen).
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)

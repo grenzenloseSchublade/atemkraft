@@ -59,7 +59,7 @@ import app.atemkraft.ui.ablauf.StilleActions
 import app.atemkraft.ui.ablauf.StilleScreen
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.ablauf.flowStatusLine
-import app.atemkraft.ui.components.inertWhen
+import app.atemkraft.ui.components.v3.inertWhen
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorPreviewInputs
@@ -111,7 +111,7 @@ import app.atemkraft.ui.wissen.wissenBackOf
 import app.atemkraft.feature.raum.R as RaumR
 
 /**
- * Schale der neuen Oberfläche „Atemraum“ (nur hinter `BuildConfig.V3_UI`, docs/konzept/navigation.md):
+ * Schale der Oberfläche „Atemraum“ (docs/konzept/navigation.md):
  * ein NavHost ohne Tabs mit dem Raum als Start (N1), die Schicht „Mehr“ darüber und das Vollbild des
  * Ablaufs als Overlay über allem (die App darunter ist dann inert); minimiert steht die Mini-Leiste
  * unten (RN-22). Hier treffen Raum und Ablauf aufeinander – sie kennen einander nicht (CODE-01).
@@ -642,6 +642,6 @@ private fun KeepScreenOnWhile(enabled: Boolean) {
     }
 }
 
-/** Der [AppContainer] der laufenden App (nur für die Fabriken der ViewModels der Vorschau). */
+/** Der [AppContainer] der laufenden App (für die Fabriken der ViewModels). */
 @Composable
 private fun v3Container(): AppContainer = (LocalContext.current.applicationContext as AtemkraftApplication).container

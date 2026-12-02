@@ -1,8 +1,8 @@
 // Designsystem „Atemraum“ (Neubau v3.0, docs/konzept/designsystem-v3.md): Tokens Look D (Nacht, Glut),
 // gebündelte Schrift Atkinson Hyperlegible (OFL, gepinnt nach SEC-SUP-02), Typo-Skala und die Bausteine
 // der neuen Oberfläche samt Atemfigur. Pakete app.atemkraft.ui.theme.v3 und app.atemkraft.ui.components.v3:
-// Die Stil-Checks gelten für sie wie für ui/theme und ui/components der App. Genutzt nur hinter
-// BuildConfig.V3_UI; SDK, JVM-Ziel und Lint kommen aus build.gradle.kts im Wurzelordner.
+// Die Stil-Checks gelten für sie wie für ui/theme und ui/components der App. Seit dem Umschalten (Phase 5) die
+// Oberfläche von Release und Debug; SDK, JVM-Ziel und Lint kommen aus build.gradle.kts im Wurzelordner.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)

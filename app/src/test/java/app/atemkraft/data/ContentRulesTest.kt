@@ -228,7 +228,7 @@ class ContentRulesTest {
 
     /**
      * `strings.xml` der App und der Module der neuen Oberfläche (Designsystem, Raum, Ablauf): dieselben
-     * Regeln für jeden sichtbaren Text, auch hinter `V3_UI`.
+     * Regeln für jeden sichtbaren Text, auch der Oberfläche von 3.0.
      */
     private val stringsXml: String by lazy {
         (listOf(moduleFile("src/main/res/values/strings.xml")) + V3_STRING_FILES.map(::repoFile)).joinToString("\n") { it.readText() }

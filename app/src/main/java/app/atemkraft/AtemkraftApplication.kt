@@ -24,19 +24,19 @@ class AtemkraftApplication :
         container = AppContainer(this)
     }
 
-    /** Speicherdruck: ohne laufende Meditation das Modell der neuronalen Stimme freigeben (S-45). */
+    /** Speicherdruck: ohne laufenden Ablauf das Modell der neuronalen Stimme freigeben (S-45). */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         container.meditationController.trimMemory()
-        if (BuildConfig.V3_UI) container.sessionEngine.trimMemory()
+        container.sessionEngine.trimMemory()
     }
 
     override val meditationController: MeditationController get() = container.meditationController
 
     override val breathSessionController: BreathSessionController get() = container.breathSessionController
 
-    /** Nur in der Vorschau v3; im Release null, ohne den Kern anzulegen. */
-    override val sessionEngine: EngineRuntime? get() = if (BuildConfig.V3_UI) container.sessionEngine else null
+    /** Der Ablauf-Kern; der Service fragt ihn erst, wenn er läuft. */
+    override val sessionEngine: EngineRuntime get() = container.sessionEngine
 
     override val launchActivity: Class<out Activity> get() = MainActivity::class.java
 
@@ -46,6 +46,6 @@ class AtemkraftApplication :
 
     override val playbackResources: PlaybackResources get() = container.playbackResources
 
-    /** Nur die Vorschau v3 kennt einen laufenden Kern; im Release bleibt es bei false (wie bisher). */
+    /** Läuft im Kern eine Übung oder Stille? Dann bleibt die Erinnerung still (RN-34, RN-39). */
     override fun sessionRunning(): Boolean = container.sessionRunning()
 }

@@ -1,6 +1,6 @@
 # Spezifikation: Muster-Editor (v3, Scheibe 5)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P3 (Editor mit Kurve, Werkzeug, Speichern und Beginnen) und P4 (Startpunkt, Rückgängig, Umbenennen, Grenze, Vorschau mit Ton, Nachfrage zu verwaisten Entwürfen). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-meins.md](v3-meins.md) und [v3-tafel.md](v3-tafel.md) auf. Grundlage: Tafeln RN-27 (#neu, #bearbeiten), RN-28, RN-51 (#name, #speichern, #rueckgaengig, #grenze), RN-52, RN-40 (quer), Abdeckung Nr. 37, 39–53, 55, DECISIONS 2026-11-07 (Speichern im Editor) und 2026-12-01 (F-01: kein Entwurf geht still verloren), [muster-editor.md](muster-editor.md) (2.11).
+Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P3 (Editor mit Kurve, Werkzeug, Speichern und Beginnen) und P4 (Startpunkt, Rückgängig, Umbenennen, Grenze, Vorschau mit Ton, Nachfrage zu verwaisten Entwürfen). Seit dem Umschalten (Phase 5) in Release und Debug; den Schalter `V3_UI` gibt es seit P5-3 nicht mehr. Baut auf [v3-meins.md](v3-meins.md) und [v3-tafel.md](v3-tafel.md) auf. Grundlage: Tafeln RN-27 (#neu, #bearbeiten), RN-28, RN-51 (#name, #speichern, #rueckgaengig, #grenze), RN-52, RN-40 (quer), Abdeckung Nr. 37, 39–53, 55, DECISIONS 2026-11-07 (Speichern im Editor) und 2026-12-01 (F-01: kein Entwurf geht still verloren), [muster-editor.md](muster-editor.md) (2.11).
 
 ## Bau
 

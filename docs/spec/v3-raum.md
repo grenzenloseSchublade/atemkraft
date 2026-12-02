@@ -1,6 +1,6 @@
 # Spezifikation: Raum und Grundablauf (v3, Scheibe 1)
 
-Stand 2026-12-01, Neubau v3.0 Scheibe 1, Paket P3. Nur im Debug-Build hinter `BuildConfig.V3_UI` ([v3-migration.md](v3-migration.md) Schritt 9). Grundlage: [navigation.md](../konzept/navigation.md), [designsystem-v3.md](../konzept/designsystem-v3.md), Tafeln RN-1, RN-2, RN-12, RN-18, RN-4, RN-45, RN-45b, RN-45c, RN-5, RN-21, RN-22, RN-44 und [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md). Den Kern beschreibt [ablauf-kern.md](ablauf-kern.md).
+Stand 2026-12-01, Neubau v3.0 Scheibe 1, Paket P3. Seit dem Umschalten (Phase 5) in Release und Debug; den Schalter `V3_UI` gibt es seit P5-3 nicht mehr ([v3-migration.md](v3-migration.md) §4). Grundlage: [navigation.md](../konzept/navigation.md), [designsystem-v3.md](../konzept/designsystem-v3.md), Tafeln RN-1, RN-2, RN-12, RN-18, RN-4, RN-45, RN-45b, RN-45c, RN-5, RN-21, RN-22, RN-44 und [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md). Den Kern beschreibt [ablauf-kern.md](ablauf-kern.md).
 
 ## Bau
 

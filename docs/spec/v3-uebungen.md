@@ -1,6 +1,6 @@
 # Spezifikation: Alle Übungen (v3, Scheibe 3)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 3, Pakete P2 (Liste, Familien, Filter, Register, Gewohnheiten, eigene Muster) und P3 (Anlässe, Suche, Fokus-Sprung), dazu die Befunde der Prüfer. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md) und [v3-ablauf.md](v3-ablauf.md) auf. Grundlage: Tafeln RN-13, RN-14 (#s-478, #s-yoga, #s-fam, #leer, #s-eigen, #bis3, #filter, #az, #reg-form), RN-46, RN-42 #filter-leer, RN-12, [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), Abdeckung Nr. 5, 12–19, 21–33, 132, N11, Befunde AB-05, SA-09, SA-14, SA-24, KL-13.
+Stand 2026-12-02, Neubau v3.0 Scheibe 3, Pakete P2 (Liste, Familien, Filter, Register, Gewohnheiten, eigene Muster) und P3 (Anlässe, Suche, Fokus-Sprung), dazu die Befunde der Prüfer. Seit dem Umschalten (Phase 5) in Release und Debug; den Schalter `V3_UI` gibt es seit P5-3 nicht mehr. Baut auf [v3-raum.md](v3-raum.md) und [v3-ablauf.md](v3-ablauf.md) auf. Grundlage: Tafeln RN-13, RN-14 (#s-478, #s-yoga, #s-fam, #leer, #s-eigen, #bis3, #filter, #az, #reg-form), RN-46, RN-42 #filter-leer, RN-12, [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), Abdeckung Nr. 5, 12–19, 21–33, 132, N11, Befunde AB-05, SA-09, SA-14, SA-24, KL-13.
 
 ## Bau
 

@@ -94,7 +94,7 @@ class MeditationController(
 
     /**
      * Läuft eine Sitzung mit Ende „Zum Einschlafen“? Dann darf der Bildschirm ausgehen (kein
-     * Wachhalten wie sonst während des Laufs; [app.atemkraft.PlaybackOverlays]).
+     * Wachhalten wie sonst während des Laufs; das Overlay von 2.11, entfiel mit P5-3).
      */
     private val _sleepEnding = MutableStateFlow(false)
     val sleepEnding: StateFlow<Boolean> = _sleepEnding

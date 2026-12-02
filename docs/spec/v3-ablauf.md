@@ -1,6 +1,6 @@
 # Spezifikation: Ablauf vollständig (v3, Scheibe 1, Paket P4)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 1, Paket P4. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md) (Raum, Grundablauf) und [ablauf-kern.md](ablauf-kern.md) (Kern) auf. Grundlage: Tafeln RN-18 bis RN-22, RN-43, RN-45, RN-45a bis c, RN-21, RN-50, RN-11 (Ausschnitt), [sinne.md](../konzept/sinne.md) §5–7 und [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md).
+Stand 2026-12-02, Neubau v3.0 Scheibe 1, Paket P4. Seit dem Umschalten (Phase 5) in Release und Debug; den Schalter `V3_UI` gibt es seit P5-3 nicht mehr. Baut auf [v3-raum.md](v3-raum.md) (Raum, Grundablauf) und [ablauf-kern.md](ablauf-kern.md) (Kern) auf. Grundlage: Tafeln RN-18 bis RN-22, RN-43, RN-45, RN-45a bis c, RN-21, RN-50, RN-11 (Ausschnitt), [sinne.md](../konzept/sinne.md) §5–7 und [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md).
 
 ## Zustände × Zonen (RN-45)
 

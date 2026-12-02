@@ -12,7 +12,7 @@ import app.atemkraft.ui.tafel.TafelBack
 import app.atemkraft.ui.wissen.WissenBack
 import kotlinx.serialization.Serializable
 
-// Routen der Schale „Atemraum“ (nur hinter BuildConfig.V3_UI, docs/konzept/navigation.md): eine Stelle für alle
+// Routen der Schale „Atemraum“ (docs/konzept/navigation.md): eine Stelle für alle
 // Ziele des NavHost in [AtemraumApp]. Argumente sind Text oder Zahlen (keine Enum-Serializer in den Routen);
 // unbekannte Werte gelten als Grundzustand (CODE-05).
 

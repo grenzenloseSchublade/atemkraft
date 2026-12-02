@@ -498,7 +498,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
-     * Bausteine v3 (STYLEGUIDE §5.3, `V3_UI`): alle Bausteine und die Atemfigur in einem hohen Bild
+     * Bausteine v3 (STYLEGUIDE §5.3): alle Bausteine und die Atemfigur in einem hohen Bild
      * ([V3BausteineScene]), die Bausteine der Tafel in einem zweiten ([V3TafelBausteineScene]: Mechanik,
      * Abschnitte, Nachfrage, Stepper-Zeilen, Startleiste); bei Schrift 2,0 auch 412 dp breit.
      */

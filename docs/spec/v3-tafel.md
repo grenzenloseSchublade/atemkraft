@@ -1,6 +1,6 @@
 # Spezifikation: Tafel einer Übung (v3, Scheibe 4)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle), P2 (Tafel lesen und beginnen), P3 (Anpassen je Übung) und P4 (Muster-Tafel). Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-ablauf.md](v3-ablauf.md) und [v3-uebungen.md](v3-uebungen.md) auf. Grundlage: Tafeln RN-3, RN-15, RN-16, RN-17, RN-21 #ende, RN-47, RN-48, RN-49, RN-40 (quer), [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), Abdeckung Nr. 54, 57–72, 75–79, 97, 132, 149, 150, Befunde SA-03, SA-04, SA-13, SA-28, AB-18, AB-26, KL-4, KL-7. Muster-Tafel: RN-31, Abdeckung Nr. 54–56, 73, 74.
+Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle), P2 (Tafel lesen und beginnen), P3 (Anpassen je Übung) und P4 (Muster-Tafel). Seit dem Umschalten (Phase 5) in Release und Debug; den Schalter `V3_UI` gibt es seit P5-3 nicht mehr. Baut auf [v3-raum.md](v3-raum.md), [v3-ablauf.md](v3-ablauf.md) und [v3-uebungen.md](v3-uebungen.md) auf. Grundlage: Tafeln RN-3, RN-15, RN-16, RN-17, RN-21 #ende, RN-47, RN-48, RN-49, RN-40 (quer), [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), Abdeckung Nr. 54, 57–72, 75–79, 97, 132, 149, 150, Befunde SA-03, SA-04, SA-13, SA-28, AB-18, AB-26, KL-4, KL-7. Muster-Tafel: RN-31, Abdeckung Nr. 54–56, 73, 74.
 
 ## Bau
 

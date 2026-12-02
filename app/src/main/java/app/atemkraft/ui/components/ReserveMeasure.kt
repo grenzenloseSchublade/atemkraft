@@ -17,6 +17,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import app.atemkraft.ui.components.v3.inertWhen
 
 // Platz reservieren, ohne zu springen (LAYOUT-03): Zeilen entscheiden ein- oder zweizeilig bzw.
 // halten ihre Breite nach dem breitesten Inhalt, den sie zeigen können – nicht nach dem gerade

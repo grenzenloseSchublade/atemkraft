@@ -38,7 +38,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /**
@@ -55,11 +54,10 @@ interface PlaybackDependencies {
     val playbackResources: PlaybackResources
 
     /**
-     * Der Ablauf-Kern der Vorschau v3 (docs/spec/ablauf-kern.md) als dritte Quelle neben den Abläufen von
-     * 2.11; null, solange die App ihn nicht hat (Release, `BuildConfig.V3_UI` aus) – dann zeigt und
-     * steuert der Service genau wie bisher.
+     * Der Ablauf-Kern (docs/spec/ablauf-kern.md), seit dem Umschalten auf 3.0 der einzige, der Sitzungen startet; die
+     * Abläufe von 2.11 bleiben Quellen, bis sie fallen (Phase 5, P5-6).
      */
-    val sessionEngine: EngineRuntime? get() = null
+    val sessionEngine: EngineRuntime
 }
 
 /**
@@ -149,9 +147,8 @@ class PlaybackService : Service() {
         // mehr läuft (IDLE/FINISHED), sonst würde beim Beenden noch „0:00“ nachgepostet und bliebe
         // hängen. Das eigentliche Beenden steuern die Controller (über die Halter); onDestroy räumt
         // die Benachrichtigung sicher weg.
-        // Der Kern ist eine dritte Quelle; ohne ihn steht er fest auf Idle, und alles bleibt wie bisher.
-        val engineSource = engine?.let { rt -> combine(rt.engine.state, rt.soundLoss) { e, n -> EngineSnapshot(e, n) } }
-            ?: flowOf(EngineSnapshot(EngineState.Idle, null))
+        // Der Kern ist die dritte Quelle neben den Abläufen von 2.11.
+        val engineSource = combine(engine.engine.state, engine.soundLoss) { e, n -> EngineSnapshot(e, n) }
         scope.launch {
             combine(meditation.state, breath.state, engineSource) { m, b, e -> shown(m, b, e) to (holdsCpu(m, b) || engineHoldsCpu(e.state)) }
                 .distinctUntilChanged()
@@ -234,8 +231,7 @@ class PlaybackService : Service() {
     /** Zustand des Kerns und sein Tonverlust, gemeinsam beobachtet. */
     private data class EngineSnapshot(val state: EngineState, val loss: SoundLossNotice?)
 
-    private fun engineSnapshot(): EngineSnapshot = engine?.let { EngineSnapshot(it.engine.state.value, it.soundLoss.value) }
-        ?: EngineSnapshot(EngineState.Idle, null)
+    private fun engineSnapshot(): EngineSnapshot = EngineSnapshot(engine.engine.state.value, engine.soundLoss.value)
 
     private fun shown(m: MeditationUiState, b: SessionUiState, e: EngineSnapshot): Shown? = when {
         m.status.isLive() -> Shown(
@@ -348,7 +344,7 @@ class PlaybackService : Service() {
     private fun stopLive(): Unit = when {
         meditation.state.value.status.isLive() -> meditation.end()
         breath.state.value.status.isLive() -> breath.stop()
-        engineLive() -> engine?.engine?.stop() ?: Unit
+        engineLive() -> engine.engine.stop()
         else -> removeNotificationAndStop()
     }
 
@@ -359,7 +355,7 @@ class PlaybackService : Service() {
     private fun pauseLive(): Unit = when {
         meditation.state.value.status.isLive() -> meditation.pause()
         breath.state.value.status.isLive() -> breath.pause()
-        engineLive() -> engine?.engine?.pause() ?: Unit
+        engineLive() -> engine.engine.pause()
         else -> removeNotificationAndStop()
     }
 
@@ -372,16 +368,16 @@ class PlaybackService : Service() {
     }
 
     private fun resumeEngine() {
-        val core = engine?.engine ?: return
+        val core = engine.engine
         if ((core.state.value as? EngineState.Active)?.waiting == true) core.continueOpenPhase() else core.resume()
     }
 
     /** Tipp auf die Karte „Ton pausiert“ (RN-39, RN-43): den Ton neu anfragen, die App bleibt zu. */
     private fun reclaimLive() {
-        if (engineLive()) engine?.reclaimSound() else removeNotificationAndStop()
+        if (engineLive()) engine.reclaimSound() else removeNotificationAndStop()
     }
 
-    private fun engineLive(): Boolean = engine?.engine?.state?.value?.isLive() == true
+    private fun engineLive(): Boolean = engine.engine.state.value.isLive()
 
     /** CPU wach halten, solange der Kern zählt: Countdown und Lauf, nicht in der Pause und nicht am Ende. */
     private fun engineHoldsCpu(state: EngineState): Boolean = state is EngineState.Preparing || (state is EngineState.Active && !state.paused)

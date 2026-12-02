@@ -53,7 +53,6 @@ import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchViewModel
 import app.atemkraft.ui.meins.MeinsViewModel
 import app.atemkraft.ui.raum.RaumViewModel
-import app.atemkraft.ui.settings.SettingsViewModel
 import app.atemkraft.ui.tafel.TafelViewModel
 import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -153,7 +152,7 @@ class AppContainer(context: Context) {
         ),
     )
 
-    /** Offene Entwürfe des Muster-Editors, nur im Speicher (F-01): Re-Tap und Shortcut fragen nach. */
+    /** Offene Entwürfe des Muster-Editors, nur im Speicher (F-01): Ende der Activity und „Zurück in den Raum“ fragen nach. */
     internal val editorDrafts: EditorDrafts = EditorDrafts()
 
     /** Katalog neuronaler Stimmen (Download/Verwaltung); Modelle werden bei Bedarf nachgeladen. */
@@ -197,10 +196,9 @@ class AppContainer(context: Context) {
     )
 
     /**
-     * Ablauf-Kern der Vorschau v3 (docs/spec/ablauf-kern.md) mit seinen Adaptern: erst beim ersten Zugriff
-     * angelegt, und nur die Vorschau greift zu ([AtemkraftApplication.sessionEngine] fragt
-     * `BuildConfig.V3_UI`). Im Release entsteht so keine Instanz; die Abläufe oben bleiben unberührt.
-     * Eigener Halter „engine“ am selben Foreground-Service; Dispatcher Main.immediate (Thread-Vertrag).
+     * Ablauf-Kern (docs/spec/ablauf-kern.md) mit seinen Adaptern: erst beim ersten Zugriff angelegt (Raum, Ablauf,
+     * Service). Seit dem Umschalten (Phase 5) führt nur er Sitzungen; die Abläufe oben startet keine Seite mehr, sie
+     * fallen mit P5-6. Eigener Halter „engine“ am selben Foreground-Service; Dispatcher Main.immediate (Thread-Vertrag).
      */
     private val sessionEngineLazy = lazy {
         EngineRuntime(
@@ -218,16 +216,15 @@ class AppContainer(context: Context) {
     val sessionEngine: EngineRuntime by sessionEngineLazy
 
     /**
-     * Läuft im Kern der Vorschau gerade eine Übung oder Stille (Countdown, Atmen, Pause, Stille)? Dann bleibt die Erinnerung
-     * still (RN-34, RN-39). Legt den Kern nicht an: Ohne ihn läuft nichts. Im Release (ohne Vorschau) immer false.
+     * Läuft im Kern gerade eine Übung oder Stille (Countdown, Atmen, Pause, Stille)? Dann bleibt die Erinnerung
+     * still (RN-34, RN-39). Legt den Kern nicht an: Ohne ihn läuft nichts.
      */
-    fun sessionRunning(): Boolean = BuildConfig.V3_UI && sessionEngineLazy.isInitialized() && sessionEngine.engine.state.value.isRunning()
+    fun sessionRunning(): Boolean = sessionEngineLazy.isInitialized() && sessionEngine.engine.state.value.isRunning()
 
     /**
-     * ViewModels der Vorschau v3 (Raum und Ablauf, `BuildConfig.V3_UI`): Funktionen statt Felder, damit
-     * im Release nichts davon erreichbar ist – R8 entfernt so Fabriken und Kern ganz (kein Feld liest
-     * [sessionEngine]). Die Tageszeit liest der Raum aus der Ortszeit des Geräts, die Drossel der
-     * Live-Region aus der monotonen Uhr.
+     * ViewModels der Oberfläche (Raum und Ablauf): Funktionen statt Felder, damit der Kern ([sessionEngine]) erst mit
+     * der ersten Seite entsteht, die ihn braucht. Die Tageszeit liest der Raum aus der Ortszeit des Geräts, die Drossel
+     * der Live-Region aus der monotonen Uhr.
      */
     fun raumViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer {
@@ -246,7 +243,7 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * „Stille einrichten“ der Vorschau v3 (RN-23, RN-24): spricht eine Stimme (Kern), welche gewählte Stimme
+     * „Stille einrichten“ (RN-23, RN-24): spricht eine Stimme (Kern), welche gewählte Stimme
      * installiert ist (Name aus dem Katalog), ob ein Lauf da ist (dann schweigt die Gong-Vorschau); Vorhören
      * über den Gong der Einstellungen, die Raste des Lineals wie der Zeitring von 2.11.
      */
@@ -267,7 +264,7 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * „Stimmen“ der Vorschau v3 (RN-33): Ladezustand und Wahl wie die Stimmen von 2.11, geschrieben über denselben Weg
+     * „Stimmen“ (RN-33): Ladezustand und Wahl wie die Stimmen von 2.11, geschrieben über denselben Weg
      * ([VoiceControls] mit Hörprobe, `VoiceModelManager` und `MeditationController`); ob eine deutsche Sprachausgabe
      * spricht, sagt der Kern.
      */
@@ -297,13 +294,13 @@ class AppContainer(context: Context) {
         override fun delete(voiceId: String) = meditationController.deleteNeuralVoice(voiceId)
     }
 
-    /** „Erinnerung“ der Vorschau v3 (RN-34): dieselben Schlüssel wie 2.11; geplant wird wie bisher bei jeder Änderung (init). */
+    /** „Erinnerung“ (RN-34): dieselben Schlüssel wie 2.11; geplant wird wie bisher bei jeder Änderung (init). */
     fun erinnerungViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer { ErinnerungViewModel(settingsRepository, appScope) }
     }
 
     /**
-     * „Sicherung“ der Vorschau v3 (RN-35): dieselbe Datenlogik wie die Sicherung von 2.11 ([PatternTransferService]); die
+     * „Sicherung“ (RN-35): dieselbe Datenlogik wie die Sicherung von 2.11 ([PatternTransferService]); die
      * Dateien kommen über das Storage Access Framework ([ContentBackupFiles], ohne Speicher-Berechtigung, SEC-STORE-01).
      */
     fun sicherungViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
@@ -353,7 +350,7 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * „Alle Übungen“ der Vorschau v3 (RN-13): Markierungen, Anpassungen und eigene Muster aus den Repositories;
+     * „Alle Übungen“ (RN-13): Markierungen, Anpassungen und eigene Muster aus den Repositories;
      * Filter und Ordnung im Zustand der Seite (`SavedStateHandle` samt Argumenten der Route), nichts gespeichert.
      */
     fun uebungenViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
@@ -368,7 +365,7 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Tafel einer Übung der Vorschau v3 (RN-3): die Übung der Route (`SavedStateHandle` mit ihren Argumenten), ihre
+     * Tafel einer Übung (RN-3): die Übung der Route (`SavedStateHandle` mit ihren Argumenten), ihre
      * Anpassung, Markierung und neueste Sitzung; geschrieben wird im [appScope] (Zurück direkt nach dem Tipp
      * verliert nichts). Die Uhr für „Zuletzt geübt“ ist die Wanduhr des Geräts.
      */
@@ -387,7 +384,7 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * „Meins“ der Vorschau v3 (RN-6): Logbuch, eigene Muster, Markierungen, „Serie zeigen“ und „Vier Wochen“; die Woche
+     * „Meins“ (RN-6): Logbuch, eigene Muster, Markierungen, „Serie zeigen“ und „Vier Wochen“; die Woche
      * rechnet mit dem Kalendertag in der Zone des Geräts. Geschrieben wird im [appScope].
      */
     fun meinsViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
@@ -396,32 +393,32 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** Logbuch der Vorschau v3 (RN-29, RN-30, RN-57): Befinden, Löschen und Leeren im [appScope]. */
+    /** Logbuch (RN-29, RN-30, RN-57): Befinden, Löschen und Leeren im [appScope]. */
     fun logbuchViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer { LogbuchViewModel(logbookRepository, savedPatternsRepository, appScope, LocalDate::now, ZoneId.systemDefault()) }
     }
 
-    /** Blatt „Muster des Tages“ der Vorschau v3 (RN-26): Speichern und Entfernen im [appScope]. */
+    /** Blatt „Muster des Tages“ (RN-26): Speichern und Entfernen im [appScope]. */
     fun dailyViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer { DailyViewModel(exerciseRepository, savedPatternsRepository, settingsRepository, appScope) }
     }
 
     /**
-     * Muster-Editor der Vorschau v3 (RN-27): Stand und Stille-Wahl im `SavedStateHandle` der Route, geschrieben wird im
+     * Muster-Editor (RN-27): Stand und Stille-Wahl im `SavedStateHandle` der Route, geschrieben wird im
      * [appScope] (Zurück direkt nach einem Zug verliert nichts, wie 2.11).
      */
     fun editorViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer { EditorViewModel(savedPatternsRepository, settingsRepository, appScope, createSavedStateHandle(), reopened = editorDrafts::takeReopened) }
     }
 
-    /** „Speichern“ in der Nachfrage der Vorschau v3 zu einem verwaisten Entwurf (F-01). */
+    /** „Speichern“ in der Nachfrage zu einem verwaisten Entwurf (F-01). */
     val editorDraftSaver: EditorDraftSaver by lazy { EditorDraftSaver(savedPatternsRepository, settingsRepository, appScope) }
 
-    /** Für die Vorhör-Spieler der Vorschau v3, die erst mit ihrem ViewModel entstehen. */
+    /** Für die Vorhör-Spieler, die erst mit ihrem ViewModel entstehen. */
     private val appContext: Context = context.applicationContext
 
     /**
-     * Einstellungen der Vorschau v3 (RN-11, RN-50, RN-57): Vorhören mit eigenen Spielern, still, solange der Kern
+     * Einstellungen (RN-11, RN-50, RN-57): Vorhören mit eigenen Spielern, still, solange der Kern
      * eine Übung führt; Logbuch zum Leeren, gewählte Stimme und Sprachausgabe des Kerns; geschrieben wird im [appScope].
      */
     fun einstellungenViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
@@ -462,24 +459,6 @@ class AppContainer(context: Context) {
         // Zeitzonen- oder Uhrzeitänderung richtig; aus hebt den Job auf.
         appScope.launch(Dispatchers.Default) {
             settingsRepository.reminderSettings.distinctUntilChanged().collect { reminderScheduler.plan(it) }
-        }
-    }
-
-    /**
-     * Fabrik des [SettingsViewModel], des einzigen ViewModels: zieht Repositories, Stimmen und
-     * Player aus diesem Container. Liegt hier statt im ViewModel, damit `ui/` weder die
-     * Application noch den Container kennt.
-     */
-    val settingsViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
-        initializer {
-            SettingsViewModel(
-                settings = settingsRepository,
-                voices = voiceModelManager,
-                meditation = meditationController,
-                logbook = logbookRepository,
-                gongPreview = gongPreview,
-                voiceSamples = voiceSamplePlayer,
-            )
         }
     }
 }

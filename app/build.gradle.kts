@@ -52,11 +52,6 @@ android {
         versionCode = 44
         versionName = "2.11.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Schalter der neuen Oberfläche (Neubau v3.0, docs/spec/v3-migration.md): Seit dem Umschalten
-        // (Phase 5, Paket P5-2, 2026-12-02) öffnen Release und Debug den Atemraum. Der Schalter selbst
-        // fällt mit der alten Oberfläche (P5-3); bis dahin holt `false` hier den Stand von 2.11 zurück.
-        buildConfigField("boolean", "V3_UI", "true")
-
         // Nur echte Geräte-ABIs mitliefern (sherpa-onnx-AAR enthält auch x86/x86_64 für Emulatoren).
         // Spart ~2/3 der Native-Libs-Größe; arm64 deckt fast alle modernen Geräte, arm32 die alten.
         ndk {
@@ -283,9 +278,9 @@ dependencies {
     implementation(project(":core:content"))
     implementation(project(":core:data"))
     implementation(project(":core:playback"))
-    // Designsystem der neuen Oberfläche (Tokens, Schrift, Bausteine); genutzt nur hinter V3_UI.
+    // Designsystem der Oberfläche „Atemraum“ (Tokens, Schrift, Bausteine).
     implementation(project(":core:designsystem"))
-    // Raum und Ablauf der neuen Oberfläche (Scheibe 1); die Schale in :app verbindet sie, nur hinter V3_UI.
+    // Seiten der Oberfläche „Atemraum“; die Schale in :app (AtemraumApp) verbindet sie.
     implementation(project(":feature:raum"))
     implementation(project(":feature:ablauf"))
     implementation(project(":feature:einstellungen"))

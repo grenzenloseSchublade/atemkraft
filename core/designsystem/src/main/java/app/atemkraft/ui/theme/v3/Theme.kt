@@ -76,7 +76,7 @@ val ChoiceSelectionStyle = ChoiceSelection.EMBER_FILL
  */
 val ListChoiceSelection = ChoiceSelection.EMBER_RIM
 
-/** Thema der neuen Oberfläche „Atemraum“ (nur hinter `BuildConfig.V3_UI`). */
+/** Thema der Oberfläche „Atemraum“ (seit 3.0 in Release und Debug). */
 @Composable
 fun AtemraumTheme(content: @Composable () -> Unit) {
     MaterialTheme(

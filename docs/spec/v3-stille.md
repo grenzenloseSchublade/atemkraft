@@ -1,6 +1,6 @@
 # Spezifikation: Stille einrichten, Klang & Stimme, läuft, beendet (v3, Scheibe 2)
 
-Stand 2026-12-02, Neubau v3.0 Scheibe 2, Pakete P2 und P3. Nur im Debug-Build hinter `BuildConfig.V3_UI`. Baut auf [v3-raum.md](v3-raum.md), [v3-ablauf.md](v3-ablauf.md) und [ablauf-kern.md](ablauf-kern.md) (Abschnitt „Kern der Stille“) auf. Grundlage: Tafeln RN-23, RN-24, RN-50 #stille, [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), KL-3 und KL-5 in [ist-ziel.md](../konzept/ist-ziel.md), Abdeckung Nr. 98–112. Code: `feature/ablauf` (`StilleScreen`, `StilleSheets`, `StilleViewModel`), Bausteine `DurationChooser`, `MinuteRuler`, `Stepper`, `stillnessSummary` in `core/designsystem`.
+Stand 2026-12-02, Neubau v3.0 Scheibe 2, Pakete P2 und P3. Seit dem Umschalten (Phase 5) in Release und Debug; den Schalter `V3_UI` gibt es seit P5-3 nicht mehr. Baut auf [v3-raum.md](v3-raum.md), [v3-ablauf.md](v3-ablauf.md) und [ablauf-kern.md](ablauf-kern.md) (Abschnitt „Kern der Stille“) auf. Grundlage: Tafeln RN-23, RN-24, RN-50 #stille, [RN-NOTIZEN](../konzept/tafeln/RN-NOTIZEN.md), KL-3 und KL-5 in [ist-ziel.md](../konzept/ist-ziel.md), Abdeckung Nr. 98–112. Code: `feature/ablauf` (`StilleScreen`, `StilleSheets`, `StilleViewModel`), Bausteine `DurationChooser`, `MinuteRuler`, `Stepper`, `stillnessSummary` in `core/designsystem`.
 
 ## Seite statt Blatt
 

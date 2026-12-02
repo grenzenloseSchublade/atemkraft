@@ -2,8 +2,8 @@
 
 Stand 2026-12-02, Neubau v3.0 Scheibe 6 (abgeschlossen), Pakete P1 (Inhalte des Atlas, Bausteine), P2 (Wissen, Körper mit
 Anatomie und Energetik, Zonen-Blatt, „Am Körper“ auf der Tafel), P3 (Yoga-Lehre) und P4 (Begriffe, „Alle Begriffe ›“ aus dem
-Begriff-Blatt der Tafel). Keine Route öffnet mehr die Yoga-Lehre oder die Begriffe von 2.11. Nur im Debug-Build hinter
-`BuildConfig.V3_UI`. Grundlage: Tafeln RN-7, RN-8, RN-8b, RN-9, RN-10, RN-37, RN-38, RN-56, RN-3 („Am Körper“, Begriffe),
+Begriff-Blatt der Tafel). Keine Route öffnet mehr die Yoga-Lehre oder die Begriffe von 2.11. Seit dem Umschalten (Phase 5) in Release und
+Debug; den Schalter `V3_UI` gibt es seit P5-3 nicht mehr. Grundlage: Tafeln RN-7, RN-8, RN-8b, RN-9, RN-10, RN-37, RN-38, RN-56, RN-3 („Am Körper“, Begriffe),
 RN-48 (Link nach Wissen), RN-40 (quer); [inhalte-atlas](../konzept/inhalte-atlas.md) (Wortlaut und Quellen),
 [navigation](../konzept/navigation.md) §2–§3 (Körper Ebene 2, Zonen-Blatt), adr-nachtrag §1–§4; Abdeckung Nr. 58, 68–71,
 137–150, N10, N11, 6 (als Kapitel).

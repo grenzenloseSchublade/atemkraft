@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Der Ablauf-Kern samt seinen Adaptern, so wie die App ihn braucht (docs/spec/ablauf-kern.md,
  * „Umsetzung“): [SessionEngine] mit [ElapsedRealtimeClock], [RoomLogbookPort], [ServiceForegroundPort] am
- * eigenen Halter „engine“ und [EngineAudioAdapter]. Nur die Vorschau v3 (`BuildConfig.V3_UI`) legt ihn
- * an; im Release entsteht keine Instanz, die Abläufe von 2.11 bleiben unberührt.
+ * eigenen Halter „engine“ und [EngineAudioAdapter]. Die App legt ihn beim ersten Zugriff an; seit dem Umschalten
+ * (Phase 5) führt nur er Sitzungen, die Abläufe von 2.11 fallen mit P5-6.
  *
  * Thread-Vertrag des Kerns: [dispatcher] ist `Dispatchers.Main.immediate`; alle Aufrufe am [engine]
  * kommen vom Main-Thread (Oberfläche, Service, Rückrufe von Fokus und Kopfhörer).
