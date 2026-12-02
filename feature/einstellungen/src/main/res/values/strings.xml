@@ -85,9 +85,9 @@
          session_afterglow von 2.11; „Knöpfe ausblenden“ mit dem Text der Stille). -->
     <string name="einst_seen_title">Was siehst du beim Atmen?</string>
     <string name="einst_seconds">Sekunden</string>
-    <string name="einst_seconds_meta">Wie lange die Phase noch dauert, klein unter dem Wort.</string>
+    <string name="einst_seconds_meta">Wie lange die Phase noch dauert, klein bei den Knöpfen.</string>
     <string name="einst_next">Was als Nächstes kommt</string>
-    <string name="einst_next_meta">Unter dem Wort, etwa „Als Nächstes: aus“.</string>
+    <string name="einst_next_meta">Bei den Knöpfen, etwa „Als Nächstes: aus“.</string>
     <string name="einst_afterglow">Nachklang am Ende</string>
     <string name="einst_afterglow_meta">Die Form atmet noch 18\u00A0s aus, dann kommt das Ende.</string>
     <string name="einst_where">Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.</string>

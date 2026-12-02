@@ -151,8 +151,8 @@ Alle Schlüssel sind die von 2.11 (eine Wahl gilt in beiden Oberflächen) bzw. d
 | Stimme (Führen mit) | `cue_speak_phases` | aus | Kern |
 | Ton und Welle: Töne/Dauerton, Wechsel betonen, Lautstärke, Gong-Nachhall, Vibration als Welle | `sound_mode_name`, `transition_emphasis_name`, `tone_volume_name`, `med_gong_long`, `cue_haptic_wave` | Töne, Mittel, wie 2.11, lang, Impuls | Kern |
 | Knöpfe ausblenden (Atmen) | `session_auto_calm` | an | Ruhe-Ansicht beim Atmen |
-| Sekunden | `show_session_seconds` | aus (bis 2.11 an; wer 2.11 hatte, behält „an“, Marke `display_defaults_v3`) | Rest der Phase unter dem Phasenwort |
-| Was als Nächstes kommt | `show_next_phase` | aus (wie Sekunden) | „Als Nächstes: aus“ unter dem Hinweis |
+| Sekunden | `show_session_seconds` | aus (bis 2.11 an; wer 2.11 hatte, behält „an“, Marke `display_defaults_v3`) | Rest der Phase in der Bedienschicht über den Wort-Schaltern (seit R1, Paket 3), ab Schrift 1,5 nicht |
+| Was als Nächstes kommt | `show_next_phase` | aus (wie Sekunden) | „Als Nächstes: aus“ in der Bedienschicht neben den Sekunden, ab Schrift 1,5 nicht |
 | Fortschritt (Atmen) | `show_session_progress` | aus (wie Sekunden) | Haarlinie unter der Bühne über die ganze Übung, nie auf der Figur (G3, Entscheidung 2026-12-02) |
 | Nachklang am Ende | `session_afterglow` | an | Nachklang 18 s |
 | Knöpfe ausblenden (Stille) | `med_auto_calm` | an | Ruhe-Ansicht in der Stille |
@@ -170,7 +170,7 @@ Alle Schlüssel sind die von 2.11 (eine Wahl gilt in beiden Oberflächen) bzw. d
 
 ## Anzeige beim Atmen
 
-Mit „Sekunden“ steht der Rest der Phase in ganzen Sekunden als ruhige Zahl unter dem Phasenwort (`titleLarge`, `Text3`, Ziffern gleich breit), nicht angesagt (sie wechselt jede Sekunde; „Wo bin ich?“ sagt die Zeit). Mit „Was als Nächstes kommt“ steht unter dem Hinweis „Als Nächstes: aus“ (nicht im offenen Halten, dort sagt „Wartet auf dich“, was danach kommt). Mit „Fortschritt als Ring“ liegt der feine Ring der Stille um die Form, über die ganze Übung, sekundengenau; bei offenem Halten (keine feste Dauer) kein Ring. Ab Schrift 1,5 und quer entfallen Sekunden und „Als Nächstes“ (RN-41 „Atmen scrollt nie“), der Ring bleibt. Die Werte stehen im Zustand nur, wenn ihr Schalter an ist – sonst wechselt der Zustand nicht jede Sekunde.
+Mit „Sekunden“ steht der Rest der Phase („noch 4 s“) in der Bedienschicht als leise Zeile über den Wort-Schaltern (`bodyMedium`, `Text3`) und ruht mit ihr (seit R1, Paket 3; vorher unter dem Phasenwort), nicht angesagt (sie wechselt jede Sekunde; „Wo bin ich?“ sagt die Zeit). Mit „Was als Nächstes kommt“ steht in derselben Zeile „Als Nächstes: aus“ (nicht im offenen Halten, dort sagt „Wartet auf dich“, was danach kommt). Mit „Fortschritt“ zeigt eine Haarlinie unter der Bühne (`ProgressHairline`) den Stand der ganzen Übung, sekundengenau, nie auf der Figur (G3, Entscheidung 2026-12-02); bei offenem Halten (keine feste Dauer) keine Linie. Ab Schrift 1,5 entfallen Sekunden und „Als Nächstes“ (RN-41 „Atmen scrollt nie“), die Linie bleibt. Die Werte stehen im Zustand nur, wenn ihr Schalter an ist – sonst wechselt der Zustand nicht jede Sekunde.
 
 ## Abweichungen und offene Fragen
 
