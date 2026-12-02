@@ -28,4 +28,7 @@ object AtemMotion {
      * Zustandswechsel, nicht je Buchstabe; wie `Motion.SearchStatusSettle` in 2.11).
      */
     val SearchStatusSettle = 600
+
+    /** Aufklapper: der Pfeil dreht sich (Tafel RN-16 „Phasen anpassen“, „Mehr dazu“). */
+    val Disclosure = 200
 }

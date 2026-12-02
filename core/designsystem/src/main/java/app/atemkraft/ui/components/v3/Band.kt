@@ -144,6 +144,7 @@ internal fun TitleRow(
     title: String,
     style: TextStyle,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val titleLine = rememberLineHeight(style)
@@ -152,15 +153,17 @@ internal fun TitleRow(
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(
-            text = title,
-            style = style,
-            color = AtemColors.Text,
-            modifier = Modifier
-                .weight(1f)
-                .testTag(BAND_TITLE_TAG)
-                .semantics { heading() },
-        )
+        val titleText = Modifier
+            .testTag(BAND_TITLE_TAG)
+            .semantics { heading() }
+        if (subtitle == null) {
+            Text(text = title, style = style, color = AtemColors.Text, modifier = titleText.weight(1f))
+        } else {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
+                Text(text = title, style = style, color = AtemColors.Text, modifier = titleText)
+                Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+            }
+        }
         if (actions != null) {
             Row(
                 modifier = Modifier

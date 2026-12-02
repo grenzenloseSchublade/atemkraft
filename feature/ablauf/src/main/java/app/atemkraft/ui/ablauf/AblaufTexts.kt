@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.atemkraft.domain.DOT_SEPARATOR
-import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.formatClock
@@ -222,17 +221,6 @@ internal fun endStatus(state: AblaufUiState): String {
         else -> stringResource(R.string.ablauf_end_minutes, minutesRounded((breath / MILLIS).toInt()))
     }
 }
-
-@Composable
-internal fun feelingWord(feeling: Feeling): String = stringResource(
-    when (feeling) {
-        Feeling.CALMER -> R.string.ablauf_feeling_calmer
-        Feeling.SAME -> R.string.ablauf_feeling_same
-        Feeling.RESTLESS -> R.string.ablauf_feeling_restless
-        Feeling.MORE_AWAKE -> R.string.ablauf_feeling_awake
-        Feeling.MORE_TIRED -> R.string.ablauf_feeling_tired
-    },
-)
 
 @Composable
 internal fun moodWord(mood: MoodBefore): String = stringResource(

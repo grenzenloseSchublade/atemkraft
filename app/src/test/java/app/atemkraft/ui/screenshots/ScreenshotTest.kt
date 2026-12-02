@@ -478,12 +478,15 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
     /**
      * Bausteine v3 (STYLEGUIDE §5.3, `V3_UI`): alle Bausteine und die Atemfigur in einem hohen Bild
-     * ([V3BausteineScene]); bei Schrift 2,0 auch 412 dp breit (Chips, Übungszeilen, Suchpille).
+     * ([V3BausteineScene]), die Bausteine der Tafel in einem zweiten ([V3TafelBausteineScene]: Mechanik,
+     * Abschnitte, Nachfrage, Stepper-Zeilen, Startleiste); bei Schrift 2,0 auch 412 dp breit.
      */
     @Test
     fun v3Bausteine() {
         snap("v3_bausteine") { V3BausteineScene() }
         if (worstCase) snap("v3_bausteine_$WIDE_DP", widthDp = WIDE_DP) { V3BausteineScene() }
+        snap("v3_bausteine_tafel") { V3TafelBausteineScene() }
+        if (worstCase) snap("v3_bausteine_tafel_$WIDE_DP", widthDp = WIDE_DP) { V3TafelBausteineScene() }
     }
 
     /** Schicht v3 offen („Mehr“, RN-12): eigenes Fenster in Gerätegröße ([setUp]), Aufnahme des ganzen Bildschirms. */

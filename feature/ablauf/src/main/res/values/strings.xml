@@ -177,11 +177,6 @@
     <string name="ablauf_adjust_spoken">Anpassen: Stille einrichten, dann nochmal</string>
     <string name="ablauf_back_room">Zurück in den Raum</string>
     <string name="ablauf_logged">Kommt so ins Logbuch, nur auf diesem Gerät.</string>
-    <string name="ablauf_feeling_calmer">ruhiger</string>
-    <string name="ablauf_feeling_same">wie vorher</string>
-    <string name="ablauf_feeling_restless">unruhiger</string>
-    <string name="ablauf_feeling_awake">wacher</string>
-    <string name="ablauf_feeling_tired">müder</string>
     <string name="ablauf_mood_tense">angespannt</string>
     <string name="ablauf_mood_exhausted">erschöpft</string>
     <string name="ablauf_mood_scattered">zerstreut</string>

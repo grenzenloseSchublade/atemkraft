@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -31,10 +33,12 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
  * Kopfzeile einer Seite (Tafel `.rn-kopf`): 56 dp, links Zurück ([onBack], Name [backDescription],
- * etwa „Zurück zu Wissen“), Titel `titleLarge` in [AtemColors.Text] als Überschrift, rechts höchstens
- * eine Icon-Aktion ([action]). Ein langer Titel läuft einmal als Laufschrift durch, statt umzubrechen;
- * bei „Bewegung reduzieren“ bricht er stattdessen zwischen Wörtern um – nie gekürzt. Die Zeile ist
- * ein Bereich mit `paneTitle` = Titel: TalkBack sagt den Seitenwechsel an (A11Y-07).
+ * etwa „Zurück zu Wissen“), Titel `titleLarge` in [AtemColors.Text] als Überschrift, rechts die
+ * Icon-Aktionen ([action]: sonst höchstens eine; auf der Tafel eines Musters drei – ◉, ✎, Löschen, RN-31).
+ * Ein langer Titel läuft einmal als Laufschrift durch, statt umzubrechen; bei „Bewegung reduzieren“ bricht
+ * er stattdessen zwischen Wörtern um – nie gekürzt. Mit [showTitle] false steht kein Titel in der Zeile
+ * (Tafel RN-3: der Name steht groß darunter); der Titel bleibt `paneTitle`. Die Zeile ist ein Bereich mit
+ * `paneTitle` = Titel: TalkBack sagt den Seitenwechsel an (A11Y-07).
  */
 @Composable
 fun PageHeader(
@@ -42,7 +46,8 @@ fun PageHeader(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     backDescription: String = stringResource(R.string.v3_back),
-    action: (@Composable () -> Unit)? = null,
+    showTitle: Boolean = true,
+    action: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val reduceMotion = rememberReduceMotion()
     Row(
@@ -59,7 +64,9 @@ fun PageHeader(
             .weight(1f)
             .padding(horizontal = AtemDimens.GapSmall)
             .semantics { heading() }
-        if (reduceMotion) {
+        if (!showTitle) {
+            Spacer(Modifier.weight(1f))
+        } else if (reduceMotion) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = titleModifier)
         } else {
             Text(
@@ -72,7 +79,7 @@ fun PageHeader(
                 modifier = titleModifier.basicMarquee(iterations = 1),
             )
         }
-        action?.invoke()
+        action?.invoke(this)
     }
 }
 
@@ -134,19 +141,26 @@ fun SectionLabel(
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = AtemColors.Text3,
-            modifier = labelModifier
-                .padding(end = AtemDimens.ListGap)
-                .semantics {
-                    heading()
-                    contentDescription = text
-                },
-        )
+        CapsLabel(text, labelModifier.padding(end = AtemDimens.ListGap))
         if (status != null) DotText(status, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = statusModifier)
     }
+}
+
+/**
+ * Das Wort eines Abschnittslabels: Versalien `labelSmall` in [AtemColors.Text3], Überschrift, gelesen wie
+ * geschrieben ([SectionLabel], Kopf eines Tafel-Abschnitts in `PlateSection`).
+ */
+@Composable
+internal fun CapsLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = AtemColors.Text3,
+        modifier = modifier.semantics {
+            heading()
+            contentDescription = text
+        },
+    )
 }
 
 /**

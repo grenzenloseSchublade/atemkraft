@@ -228,7 +228,7 @@ class RaumNavigationTest {
         node(hasContentDescription(text(AblaufR.string.ablauf_afterglow_skip)) and hasClickAction()).performClick()
         idle()
         // Nachspüren: Antwort am Eintrag, dann zurück in den Raum.
-        node(hasText(text(AblaufR.string.ablauf_feeling_calmer)) and hasClickAction()).performScrollTo().performClick()
+        node(hasText(text(DesignR.string.v3_feeling_calmer)) and hasClickAction()).performScrollTo().performClick()
         idle()
         advance(0L)
         assertEquals(Feeling.CALMER, log.answers[1L]?.feeling)

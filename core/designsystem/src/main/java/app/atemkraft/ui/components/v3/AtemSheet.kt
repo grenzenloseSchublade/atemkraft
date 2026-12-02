@@ -62,6 +62,9 @@ private const val SHEET_MAX_HEIGHT = 0.9f
  * wird nicht als Schließen erkannt). Titel `titleLarge` als Überschrift, der Inhalt scrollt, höchstens
  * 90 % der Fensterhöhe, auf breiten Fenstern höchstens die Lesebreite. Keine Schicht auf einer Schicht.
  *
+ * Optional unter dem Titel [subtitle] (`bodyMedium` [AtemColors.Text2], RN-16 „Resonanz-Atmung · nur für diese
+ * Übung“) und vor ✕ eine Aktion [headerAction] (RN-16: ↺ „Anpassungen zurücksetzen“); höchstens zwei Knöpfe im Kopf.
+ *
  * TalkBack: Bereich mit `paneTitle` = [title], der Titel ist das erste Element; Zurück, Tipp
  * daneben, Griff und ✕ schließen ([onDismiss]). Erst schließen, dann handeln: Was woandershin
  * führt, ruft [AtemSheetScope.closeThen] statt seiner Aktion – das Blatt gleitet sichtbar hinaus,
@@ -73,6 +76,8 @@ fun AtemSheet(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    headerAction: (@Composable () -> Unit)? = null,
     content: @Composable AtemSheetScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -133,7 +138,8 @@ fun AtemSheet(
                     .padding(start = AtemDimens.ScreenPadding, end = AtemDimens.ScreenPadding, bottom = AtemDimens.SectionGap),
             ) {
                 val sheetScope = remember(this, closeThen) { SheetScope(this, closeThen) }
-                TitleRow(title = title, style = MaterialTheme.typography.titleLarge) {
+                TitleRow(title = title, style = MaterialTheme.typography.titleLarge, subtitle = subtitle) {
+                    headerAction?.invoke()
                     AtemIconButton(icon = AtemIcons.Close, contentDescription = closeLabel, onClick = { closeThen {} })
                 }
                 Spacer(Modifier.height(AtemDimens.ListGap))

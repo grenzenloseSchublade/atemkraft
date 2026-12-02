@@ -204,4 +204,34 @@ object AtemDimens {
 
     /** Dauer-Lineal: Stärke der Striche. */
     val RulerTickStroke = 1.5.dp
+
+    /** Mechanik der Tafel (`taf-kurve`): Höhe der Kurve von leer bis voll. */
+    val MechanicsSpan = 52.dp
+
+    /** Mechanik: Abstand leer → Achse, zugleich Länge der Striche an der Achse. */
+    val MechanicsAxisGap = 6.dp
+
+    /** Mechanik: Strich der Kurve. */
+    val MechanicsStroke = 3.dp
+
+    /** Mechanik: Punkt, der im Takt über die Kurve läuft. */
+    val MechanicsDot = 8.dp
+
+    /** Mechanik: offenes Halten gepunktet – Strich. */
+    val MechanicsDashOn = 2.dp
+
+    /** Mechanik: offenes Halten gepunktet – Lücke. */
+    val MechanicsDashOff = 6.dp
+
+    /** Einzug nach der Linie links am Lehre- und Warn-Abschnitt (`.rn-lehre-teil`, `.rn-warn-teil`). */
+    val RuleInset = 14.dp
+
+    /** Punkt einer Aufzählung (`.tv-liste`). */
+    val BulletSize = 6.dp
+
+    /** Zeile „Anpassen · … ›“ der Startleiste (`.tv-anp`): Mindesthöhe. */
+    val PlateAdjustHeight = 52.dp
+
+    /** Zeile mit Stepper im Blatt „Anpassen“ (`.an-zeile`): Mindesthöhe. */
+    val AdjustRowHeight = 56.dp
 }

@@ -1,0 +1,407 @@
+package app.atemkraft.ui.components.v3
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import app.atemkraft.core.designsystem.R
+import app.atemkraft.domain.DOT_SEPARATOR
+import app.atemkraft.domain.splitAtDots
+import app.atemkraft.ui.theme.v3.AtemColors
+import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemMotion
+
+/** Wie die Überschrift eines Tafel-Abschnitts aussieht. */
+enum class PlateLabel {
+    /** Abschnittslabel in Versalien (`.rn-label`): „Mechanik“, „Anleitung“, „Studienlage“, „Quellen“. */
+    CAPS,
+
+    /** Marke der Lehre ([LoreMark]): Raute und „Lehre · nicht untersucht“ in [AtemColors.Lore]. */
+    LORE,
+
+    /** Leise Zeile (`.rn-klein`): „Siehe auch“. */
+    QUIET,
+}
+
+/**
+ * Abschnitt einer Tafel (`.rn-band.tv-teil`, RN-3): Linie oben über die volle Breite wie ein [Band], Innenrand
+ * 20 × 12, oben die Überschrift ([label] in der Form [style]) und rechts optional [trailing] (etwa die
+ * Studienlage oder „angepasst: aus 7 s“) – passt beides nicht in eine Zeile, rutscht [trailing] darunter.
+ * Darunter der Inhalt mit `GapSmall`. Abschnitte stoßen ohne Abstand aneinander.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PlateSection(
+    label: String,
+    modifier: Modifier = Modifier,
+    style: PlateLabel = PlateLabel.CAPS,
+    trailing: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .topLine()
+            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            val headingModifier = Modifier.padding(end = AtemDimens.ListGap)
+            when (style) {
+                PlateLabel.CAPS -> CapsLabel(label, headingModifier)
+
+                PlateLabel.LORE -> LoreMark(headingModifier, text = label, heading = true)
+
+                PlateLabel.QUIET -> Text(
+                    label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AtemColors.Text2,
+                    modifier = headingModifier.semantics { heading() },
+                )
+            }
+            trailing?.invoke()
+        }
+        content()
+    }
+}
+
+/** Aufzählung (`.tv-liste`): Punkt [AtemDimens.BulletSize] in [AtemColors.Text3], Satz `bodyLarge` in [AtemColors.Text]. */
+@Composable
+fun BulletList(lines: List<String>, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.bodyLarge
+    val line = rememberLineHeight(style)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        lines.forEach { text ->
+            Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
+                Box(Modifier.size(AtemDimens.BulletSize, line), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(AtemDimens.BulletSize).clip(CircleShape).background(AtemColors.Text3))
+                }
+                Text(text, style = style, color = AtemColors.Text, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/**
+ * Startleiste der Tafel (`.tv-unten`, RN-3, RN-16, RN-31), fest unten: Linie oben, Grund [AtemColors.Night].
+ * Optional oben [status] (einmalige Ansage, etwa „Anpassungen zurückgesetzt: wieder 10 min.“, höfliche
+ * Live-Region). Darunter mit [onAdjust] die Zeile „**Anpassen** · [adjustValue] ›“ (≥ 52 dp, ein Knopf mit Namen
+ * [adjustSpoken]) und daneben ↺ „Anpassungen zurücksetzen“ – ohne Anpassung gesperrt mit „…, nichts angepasst“
+ * (eine Form für ↺, RN-16). Zuletzt „Beginnen“ über die volle Breite in Glut ([startText], Name [startSpoken]) –
+ * die eine Glut-Fläche der Tafel. Beide Beschriftungen bleiben bis Schrift 1,3 in einer Zeile; passen sie
+ * nicht, brechen sie an ihren Punkten in zwei Zeilen um, nie im Wort, nie gekürzt.
+ */
+@Composable
+fun PlateStartBar(
+    startText: String,
+    startSpoken: String,
+    onStart: () -> Unit,
+    modifier: Modifier = Modifier,
+    adjustValue: String? = null,
+    adjustSpoken: String? = null,
+    onAdjust: (() -> Unit)? = null,
+    resetEnabled: Boolean = false,
+    onReset: (() -> Unit)? = null,
+    status: String? = null,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(AtemColors.Night)
+            .topLine()
+            .padding(start = AtemDimens.ScreenPadding, end = AtemDimens.ScreenPadding, top = AtemDimens.GapTiny, bottom = AtemDimens.ListGap),
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+    ) {
+        if (status != null) {
+            Text(
+                status,
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text,
+                modifier = Modifier
+                    .padding(horizontal = AtemDimens.GapTiny)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (onAdjust != null && adjustValue != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                AdjustLink(adjustValue, adjustSpoken ?: adjustValue, onAdjust, Modifier.weight(1f))
+                if (onReset != null) {
+                    AtemIconButton(
+                        icon = AtemIcons.Reset,
+                        contentDescription = stringResource(if (resetEnabled) R.string.v3_adjust_reset else R.string.v3_adjust_reset_none),
+                        onClick = onReset,
+                        enabled = resetEnabled,
+                    )
+                }
+            }
+        }
+        val labelStyle = MaterialTheme.typography.labelLarge
+        val measurer = rememberTextMeasurer()
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Platz für den Text im Knopf: Breite ohne Innenrand und Symbol (ButtonContent in Buttons.kt).
+            val inner = constraints.maxWidth - with(LocalDensity.current) {
+                (AtemDimens.ButtonPaddingH * 2 + AtemDimens.IconInButton + AtemDimens.GapSmall).roundToPx()
+            }
+            PrimaryButton(
+                text = dotLines(startText, labelStyle, inner, measurer),
+                onClick = onStart,
+                full = true,
+                icon = AtemIcons.Play,
+                modifier = Modifier.semantics { contentDescription = startSpoken },
+            )
+        }
+    }
+}
+
+/** Die Zeile „**Anpassen** · Wert ›“ der Startleiste: ein Knopf, das Wort fett in [AtemColors.Text], der Wert leise. */
+@Composable
+private fun AdjustLink(value: String, spoken: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val word = stringResource(R.string.v3_adjust)
+    val style = MaterialTheme.typography.bodyLarge
+    val line = rememberLineHeight(style)
+    Row(
+        modifier = modifier
+            .heightIn(min = AtemDimens.PlateAdjustHeight)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = spoken }
+            .padding(start = AtemDimens.GapTiny, end = AtemDimens.GapSmall),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+    ) {
+        val text = buildAnnotatedString {
+            withStyle(SpanStyle(color = AtemColors.Text, fontWeight = MaterialTheme.typography.labelLarge.fontWeight)) { append(word) }
+            append(DOT_SEPARATOR)
+            append(value)
+        }
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val measurer = rememberTextMeasurer()
+            val oneLine = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
+            Text(
+                if (oneLine) {
+                    text
+                } else {
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = AtemColors.Text, fontWeight = MaterialTheme.typography.labelLarge.fontWeight)) { append(word) }
+                        append(LINE_BREAK)
+                        append(value.splitAtDots().joinToString(LINE_BREAK.toString()))
+                    }
+                },
+                style = style,
+                color = AtemColors.Text2,
+            )
+        }
+        Box(Modifier.size(AtemDimens.IconDefault, line), contentAlignment = Alignment.Center) {
+            Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3) // dekorativ: der Name sagt „Anpassen“
+        }
+    }
+}
+
+/**
+ * Zeile mit Stepper im Blatt „Anpassen“ (`.an-zeile`, RN-16), mindestens [AtemDimens.AdjustRowHeight]: links
+ * [label] (`titleMedium`), darunter optional [hint] (`bodyMedium` [AtemColors.Text2], etwa „eine Runde: 19 s“)
+ * und mit [modified] das Wort „angepasst“ (`labelMedium` in Glut, Tafel `.an-geaendert`); rechts der [Stepper]
+ * (− Wert +). Passt das längste Wort links nicht neben den Stepper (Schrift 2,0), steht der Stepper darunter,
+ * rechts bündig – so bricht kein Wort. Der Wert sagt sich als höfliche Live-Region an, mit „angepasst“, wenn er
+ * von der Vorgabe abweicht; die Zeile „Etwa … Atemzüge pro Minute“ darunter spricht nicht zusätzlich.
+ */
+@Composable
+fun AdjustStepRow(
+    label: String,
+    value: String,
+    valueSpoken: String,
+    lessLabel: String,
+    moreLabel: String,
+    onLess: (() -> Unit)?,
+    onMore: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    modified: Boolean = false,
+) {
+    val spoken = if (modified) stringResource(R.string.v3_adjusted_spoken, valueSpoken) else valueSpoken
+    val gap = AtemDimens.ListGap
+    Layout(
+        contents = listOf(
+            {
+                Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
+                    Text(label, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
+                    if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+                    if (modified) Text(stringResource(R.string.v3_adjusted), style = MaterialTheme.typography.labelMedium, color = AtemColors.Ember)
+                }
+            },
+            { Stepper(value, lessLabel, moreLabel, onLess, onMore, valueSpoken = spoken) },
+        ),
+        modifier = modifier.fillMaxWidth().heightIn(min = AtemDimens.AdjustRowHeight),
+    ) { (labelPart, stepperPart), constraints ->
+        val width = constraints.maxWidth
+        val gapPx = gap.roundToPx()
+        val stepper = stepperPart.first().measure(Constraints(maxWidth = width))
+        val labelMeasurable = labelPart.first()
+        val beside = width - stepper.width - gapPx
+        val minHeight = constraints.minHeight
+        if (labelMeasurable.minIntrinsicWidth(Constraints.Infinity) <= beside) {
+            val text = labelMeasurable.measure(Constraints(maxWidth = beside.coerceAtLeast(0)))
+            val height = maxOf(text.height, stepper.height, minHeight)
+            layout(width, height) {
+                text.placeRelative(0, (height - text.height) / 2)
+                stepper.placeRelative(width - stepper.width, (height - stepper.height) / 2)
+            }
+        } else {
+            val text = labelMeasurable.measure(Constraints(maxWidth = width))
+            val height = maxOf(text.height + gapPx / 2 + stepper.height, minHeight)
+            layout(width, height) {
+                text.placeRelative(0, 0)
+                stepper.placeRelative(width - stepper.width, height - stepper.height)
+            }
+        }
+    }
+}
+
+/**
+ * Aufklapper (`.an-auf`, RN-16 „Phasen anpassen“, „Mehr dazu“): Zeile über die volle Breite, mindestens 48 dp,
+ * [title] `labelLarge` in [AtemColors.Text], am Ende der Pfeil ([AtemColors.Text3]), aufgeklappt nach oben
+ * gedreht. Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“; den Inhalt zeigt der Aufrufer darunter.
+ */
+@Composable
+fun Disclosure(
+    title: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state = stringResource(if (expanded) R.string.v3_expanded else R.string.v3_collapsed)
+    val reduceMotion = rememberReduceMotion()
+    val turn by animateFloatAsState(
+        targetValue = if (expanded) HALF_TURN else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(AtemMotion.Disclosure),
+        label = "disclosure",
+    )
+    val style = MaterialTheme.typography.labelLarge
+    val line = rememberLineHeight(style)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = AtemDimens.MinTouchTarget)
+            .clickable(role = Role.Button) { onExpandedChange(!expanded) }
+            .semantics { stateDescription = state },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+    ) {
+        Text(title, style = style, color = AtemColors.Text, modifier = Modifier.weight(1f))
+        Box(Modifier.size(AtemDimens.IconDefault, line), contentAlignment = Alignment.Center) {
+            Icon(AtemIcons.Expand, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.rotate(turn)) // dekorativ: der Zustand steht im Namen
+        }
+    }
+}
+
+/**
+ * Nachfrage in der Seite (RN-31 #loeschen, `.mt-frage`), etwa vor dem Löschen eines Musters: Fläche
+ * [AtemColors.Surface1] mit Linie oben und unten, [question] als Warnzeile (Zeichen und Satz, eine höfliche
+ * Live-Region – sie sagt sich einmal an, wenn die Frage erscheint), darunter [detail] (`bodyMedium`
+ * [AtemColors.Text2]) und zwei gleich breite Knöpfe: [keepText] mit Rand, [confirmText] mit Rand und Wort in
+ * [AtemColors.Caution] und dem Eimer – nie Glut (die gehört dem Beginnen). [confirmSpoken] nennt, was endgültig
+ * geschieht („Abendwelle endgültig löschen“). Passt ein Wort nicht in die halbe Breite, stehen die Knöpfe
+ * untereinander ([EvenRow]).
+ */
+@Composable
+fun InlineConfirm(
+    question: String,
+    detail: String,
+    keepText: String,
+    confirmText: String,
+    onKeep: () -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+    confirmSpoken: String = confirmText,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(AtemColors.Surface1)
+            .topLine()
+            .bottomLine()
+            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+    ) {
+        CautionLine(question, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Text(detail, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+        EvenRow(slots = 2) {
+            SecondaryButton(keepText, onClick = onKeep)
+            OutlinedButton(
+                onClick = onConfirm,
+                modifier = Modifier
+                    .heightIn(min = AtemDimens.ButtonHeight)
+                    .semantics { contentDescription = confirmSpoken },
+                shape = CircleShape,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = AtemColors.Caution),
+                border = BorderStroke(AtemDimens.BorderControl, AtemColors.Caution),
+                contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
+            ) {
+                Icon(AtemIcons.Delete, contentDescription = null, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
+                Spacer(Modifier.width(AtemDimens.GapSmall))
+                Text(confirmText, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+/** Linie [AtemColors.Line] unten über die ganze Breite (dekorativ). */
+private fun Modifier.bottomLine(): Modifier = drawBehind {
+    val stroke = AtemDimens.BorderThin.toPx()
+    drawLine(AtemColors.Line, Offset(0f, size.height - stroke / 2), Offset(size.width, size.height - stroke / 2), stroke)
+}
+
+private const val HALF_TURN = 180f
+private const val LINE_BREAK = '\n'

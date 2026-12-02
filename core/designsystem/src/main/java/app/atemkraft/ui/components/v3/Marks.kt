@@ -4,8 +4,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -13,13 +17,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -123,6 +134,80 @@ fun EvidenceMark(level: EvidenceLevel, modifier: Modifier = Modifier) {
 }
 
 private const val EVIDENCE_DOTS = 3
+
+/**
+ * Marke der Lehre (Tafel `.rn-lehre`): offene Raute (9 dp, Rand 1,5) und „Lehre · nicht untersucht“ in
+ * [AtemColors.Lore], `labelMedium`. Nie in einer Farbe der Studienlage (Energetik und jede Lehre-Aussage tragen
+ * sie). Mit [heading] ist sie die Überschrift des Abschnitts „Lehre“ (RN-3, RN-31). Bricht nur bei großer
+ * Schrift zwischen Wörtern, die Raute bleibt auf der ersten Zeile.
+ */
+@Composable
+fun LoreMark(
+    modifier: Modifier = Modifier,
+    text: String = stringResource(R.string.v3_lore_mark),
+    heading: Boolean = false,
+) {
+    val style = MaterialTheme.typography.labelMedium
+    val line = rememberLineHeight(style)
+    Row(
+        modifier.semantics(mergeDescendants = true) { if (heading) heading() },
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(Modifier.size(AtemDimens.EvidenceDot * DIAMOND_BOX, line), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(AtemDimens.EvidenceDot)) {
+                val stroke = AtemDimens.BorderControl.toPx()
+                rotate(DIAMOND_TURN) {
+                    drawRect(AtemColors.Lore, topLeft = Offset(stroke / 2, stroke / 2), size = Size(size.width - stroke, size.height - stroke), style = Stroke(stroke))
+                }
+            }
+        }
+        Text(text, style = style, color = AtemColors.Lore)
+    }
+}
+
+/**
+ * Abschnitt der Lehre (Tafel `.rn-lehre-teil`): Linie links ([AtemDimens.BorderLore], [AtemColors.Lore]),
+ * Einzug [AtemDimens.RuleInset], Inhalt untereinander. So bleibt Lehre auch im Fließtext getrennt von dem, was
+ * Studien sagen.
+ */
+@Composable
+fun LoreSection(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    RuledColumn(AtemColors.Lore, modifier, content)
+}
+
+/**
+ * Warn-Abschnitt (Tafel `.rn-warn-teil`, RN-17): Linie links in [AtemColors.Caution], darin [title] als
+ * Warnzeile (Zeichen und Satz, Überschrift) und die Hinweise als Aufzählung in [AtemColors.Text]. Für intensive
+ * Übungen oben auf der Tafel („Intensiv: bitte vor dem ersten Mal lesen“) – eine Stelle, keine zweite Liste.
+ */
+@Composable
+fun CautionSection(title: String, lines: List<String>, modifier: Modifier = Modifier) {
+    RuledColumn(AtemColors.Caution, modifier) {
+        CautionLine(title, modifier = Modifier.semantics { heading() })
+        BulletList(lines)
+    }
+}
+
+/** Spalte mit einer Linie links in [color] (Lehre, Warnung), Einzug [AtemDimens.RuleInset]. */
+@Composable
+private fun RuledColumn(color: Color, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val w = AtemDimens.BorderLore.toPx()
+                drawLine(color, Offset(w / 2, 0f), Offset(w / 2, size.height), w)
+            }
+            .padding(start = AtemDimens.RuleInset + AtemDimens.BorderLore, top = AtemDimens.GapTiny / 2, bottom = AtemDimens.GapTiny / 2),
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        content = content,
+    )
+}
+
+// Die Raute ist ein um 45° gedrehtes Quadrat; ihr Kasten ist so breit wie die Diagonale (Tafel: Rand 2 dp um 9 dp).
+private const val DIAMOND_TURN = 45f
+private const val DIAMOND_BOX = 1.45f
 
 /**
  * Rhythmuskurve (Tafel `svg.rn-rk`): statt der Atemfigur in Listen ein Atemzug aus den echten Werten

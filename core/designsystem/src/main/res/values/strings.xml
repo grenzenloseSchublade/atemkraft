@@ -95,4 +95,107 @@
     <string name="v3_not_chosen">nicht gewählt</string>
     <!-- Suchpille (RN-13, RN-14). -->
     <string name="v3_search_clear">Eingabe löschen</string>
+    <!-- Befinden nach einer Sitzung als Wort (Ende der Übung, „Zuletzt geübt“ auf der Tafel). -->
+    <string name="v3_feeling_calmer">ruhiger</string>
+    <string name="v3_feeling_same">wie vorher</string>
+    <string name="v3_feeling_restless">unruhiger</string>
+    <string name="v3_feeling_awake">wacher</string>
+    <string name="v3_feeling_tired">müder</string>
+    <!-- Wann zuletzt geübt (Tafel RN-3, RN-15): sichtbar mit Uhrzeit, gesprochen ausgeschrieben. -->
+    <string name="v3_when_today">heute, %1$s</string>
+    <string name="v3_when_yesterday">gestern, %1$s</string>
+    <string name="v3_when_day">%1$s, %2$s</string>
+    <string name="v3_when_clock">%1$02d:%2$02d</string>
+    <string name="v3_when_today_spoken">heute, %1$s</string>
+    <string name="v3_when_yesterday_spoken">gestern, %1$s</string>
+    <string name="v3_when_day_spoken">%1$s, %2$s</string>
+    <string name="v3_when_date_spoken">%1$d. %2$s, %3$s</string>
+    <string name="v3_when_hour_spoken">%1$d Uhr</string>
+    <string name="v3_when_clock_spoken">%1$d Uhr %2$d</string>
+    <string-array name="v3_weekdays">
+        <item>Montag</item>
+        <item>Dienstag</item>
+        <item>Mittwoch</item>
+        <item>Donnerstag</item>
+        <item>Freitag</item>
+        <item>Samstag</item>
+        <item>Sonntag</item>
+    </string-array>
+    <string-array name="v3_months">
+        <item>Januar</item>
+        <item>Februar</item>
+        <item>März</item>
+        <item>April</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>August</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Dezember</item>
+    </string-array>
+    <!-- Mechanik der Tafel (RN-3, RN-15, RN-17, RN-49): Wörter an der Kurve, Zeile darunter, Satz für TalkBack. -->
+    <string name="v3_mech_in">ein</string>
+    <string name="v3_mech_out">aus</string>
+    <string name="v3_mech_hold">halten</string>
+    <string name="v3_mech_top_up">noch ein</string>
+    <string name="v3_mech_rest">locker</string>
+    <string name="v3_mech_left">links</string>
+    <string name="v3_mech_right">rechts</string>
+    <string name="v3_mech_full">voll</string>
+    <string name="v3_mech_empty">leer</string>
+    <string name="v3_mech_open">offen</string>
+    <string name="v3_mech_pair">%1$s\u00A0· %2$s</string>
+    <string name="v3_mech_seconds">%1$s\u00A0s</string>
+    <plurals name="v3_mech_breaths">
+        <item quantity="one">%1$d Atemzug</item>
+        <item quantity="other">%1$d Atemzüge</item>
+    </plurals>
+    <plurals name="v3_mech_strokes">
+        <item quantity="one">%1$d Stoß</item>
+        <item quantity="other">%1$d Stöße</item>
+    </plurals>
+    <plurals name="v3_mech_rounds">
+        <item quantity="one">%1$d Runde</item>
+        <item quantity="other">%1$d Runden</item>
+    </plurals>
+    <string name="v3_mech_about">etwa\u00A0%1$d\u00A0min</string>
+    <string name="v3_mech_count_time">%1$s, %2$s</string>
+    <string name="v3_mech_line_breath">%1$s\u00A0s je Atemzug, etwa %2$s pro Minute\u00A0· %3$s</string>
+    <string name="v3_mech_line_round">Eine Runde: %1$s\u00A0s\u00A0· %2$s</string>
+    <string name="v3_mech_line_round_no_hold">Eine Runde: %1$s\u00A0s, ohne Halten\u00A0· %2$s</string>
+    <string name="v3_mech_line_sections">Eine Runde: %1$s\u00A0· %2$s</string>
+    <string name="v3_mech_then">%1$s, dann %2$s</string>
+    <string name="v3_mech_open_empty">leer halten, so lange es angenehm ist</string>
+    <string name="v3_mech_open_full">voll halten, so lange es angenehm ist</string>
+    <string name="v3_mech_rest_seconds">%1$s\u00A0s locker atmen</string>
+    <string name="v3_mech_spoken_round">Eine Runde, %1$s: %2$s.</string>
+    <string name="v3_mech_spoken_two">Zwei Atemzüge, %1$s: %2$s.</string>
+    <string name="v3_mech_spoken_sections">Eine Runde: %1$s.</string>
+    <string name="v3_mech_spoken_then">%1$s; dann %2$s</string>
+    <string name="v3_mech_spoken_list">%1$s, %2$s</string>
+    <string name="v3_mech_spoken_no_hold">%1$s Ohne Halten.</string>
+    <string name="v3_mech_spoken_count">%1$s %2$s.</string>
+    <string name="v3_mech_spoken_step">%1$s %2$s</string>
+    <string name="v3_mech_spoken_side">%1$s %2$s</string>
+    <string name="v3_mech_spoken_repeated">%1$s, etwa %2$s</string>
+    <string name="v3_mech_spoken_hold_full">voll halten</string>
+    <string name="v3_mech_spoken_hold_empty">leer halten</string>
+    <string name="v3_mech_spoken_rest">locker atmen</string>
+    <string name="v3_mech_spoken_per_minute">etwa %1$s Atemzüge pro Minute, %2$s</string>
+    <plurals name="v3_mech_about_spoken">
+        <item quantity="one">etwa %1$d Minute</item>
+        <item quantity="other">etwa %1$d Minuten</item>
+    </plurals>
+    <string name="v3_seconds_decimal_spoken">%1$s Sekunden</string>
+    <!-- Tafel (RN-3, RN-16, RN-17, RN-31): Lehre, Startleiste, Anpassen, Aufklapper. -->
+    <string name="v3_lore_mark">Lehre\u00A0· nicht untersucht</string>
+    <string name="v3_adjust">Anpassen</string>
+    <string name="v3_adjust_reset">Anpassungen zurücksetzen</string>
+    <string name="v3_adjust_reset_none">Anpassungen zurücksetzen, nichts angepasst</string>
+    <string name="v3_adjusted">angepasst</string>
+    <string name="v3_adjusted_spoken">%1$s, angepasst</string>
+    <string name="v3_expanded">aufgeklappt</string>
+    <string name="v3_collapsed">zugeklappt</string>
 </resources>

@@ -101,6 +101,18 @@ object AtemIcons {
     /** Mehr (Stepper +). */
     val Plus: ImageVector by lazy { lineIcon("v3.plus", "M12 5v14M5 12h14") }
 
+    /** „Anpassungen zurücksetzen“ ↺ (Startleiste der Tafel und Kopf des Blatts „Anpassen“, RN-3, RN-16). */
+    val Reset: ImageVector by lazy { lineIcon("v3.reset", "M4.5 12a7.5 7.5 0 1 0 7.5-7.5c-2.4 0-4.4 1-5.8 2.6", "M5.5 3.8v3.6h3.6") }
+
+    /** Aufklappen (Pfeil nach unten); aufgeklappt dreht ihn der Aufklapper nach oben (RN-16 „Phasen anpassen“). */
+    val Expand: ImageVector by lazy { lineIcon("v3.expand", "M6 9l6 6 6-6") }
+
+    /** Löschen (Eimer, RN-31): nur mit Nachfrage. */
+    val Delete: ImageVector by lazy { lineIcon("v3.delete", "M4 7h16", "M9 7V4.5h6V7", "M6.5 7l1 13h9l1-13") }
+
+    /** Im Editor bearbeiten ✎ (RN-31). */
+    val Edit: ImageVector by lazy { lineIcon("v3.edit", "M4 20h4L19 9l-4-4L4 16z", "M13.5 6.5l4 4") }
+
     /** „Anpassen“ am Ende (RN-5, RN-5b): zwei Regler. */
     val Adjust: ImageVector by lazy {
         lineIcon("v3.adjust", "M4 7h10M18 7h2M4 17h4M12 17h8", "M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0z", "M8 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z")

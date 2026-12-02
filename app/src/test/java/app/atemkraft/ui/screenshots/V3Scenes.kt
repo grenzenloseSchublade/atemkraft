@@ -14,11 +14,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.domain.DOT_SEPARATOR
+import app.atemkraft.domain.EvidenceLevel
+import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.SessionConfig
+import app.atemkraft.domain.adjusted
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
+import app.atemkraft.domain.mechanics
+import app.atemkraft.domain.shortLabel
+import app.atemkraft.domain.withoutMarks
+import app.atemkraft.ui.components.v3.AdjustStepRow
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
@@ -29,14 +39,25 @@ import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.BreathFormStyle
+import app.atemkraft.ui.components.v3.BulletList
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.CautionMark
+import app.atemkraft.ui.components.v3.CautionSection
 import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.DotText
+import app.atemkraft.ui.components.v3.EvidenceMark
 import app.atemkraft.ui.components.v3.ExerciseRow
 import app.atemkraft.ui.components.v3.GroupHeader
 import app.atemkraft.ui.components.v3.GuidancePart
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
+import app.atemkraft.ui.components.v3.InlineConfirm
+import app.atemkraft.ui.components.v3.LoreSection
+import app.atemkraft.ui.components.v3.MechanicsCurve
 import app.atemkraft.ui.components.v3.PageHeader
+import app.atemkraft.ui.components.v3.PlateLabel
+import app.atemkraft.ui.components.v3.PlateSection
+import app.atemkraft.ui.components.v3.PlateStartBar
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.RaumHeader
 import app.atemkraft.ui.components.v3.RhythmLine
@@ -50,10 +71,15 @@ import app.atemkraft.ui.components.v3.TutMirGutMark
 import app.atemkraft.ui.components.v3.TutMirGutToggle
 import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
+import app.atemkraft.ui.components.v3.feelingWord
+import app.atemkraft.ui.components.v3.practicedWhen
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 import app.atemkraft.ui.theme.v3.ListChoiceSelection
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import app.atemkraft.core.designsystem.R as DesignR
 
 /**
  * Szenen der Bausteine v3 (STYLEGUIDE §5.3) für die Gates des [ScreenshotHarness]: jeder Baustein
@@ -244,6 +270,104 @@ private fun V3ListBausteine() {
         ExerciseRow(title = buteyko.name, onOpen = {}, sentence = buteyko.shortDescription, evidence = buteyko.evidence)
     }
 }
+
+/**
+ * Bausteine der Tafel (RN-3, RN-15, RN-16, RN-17, RN-31, RN-49): Kopf ohne Titel mit drei Aktionen, Mechanik im
+ * echten Takt (Nadi Shodhana mit Seiten, Box mit Halten, Resonanz angepasst zweimal) und in Abschnitten (Wim Hof,
+ * Feueratmung), Warn- und Lehre-Abschnitt, Studienlage mit Aufklapper, Aufzählung, Nachfrage beim Löschen,
+ * Stepper-Zeilen des Blatts „Anpassen“ und die Startleiste – normal und mit gesperrtem ↺ samt Ansage.
+ */
+@Composable
+internal fun V3TafelBausteineScene() {
+    val byId = BuiltInExercises.all.associateBy { it.id }
+    fun mechanics(id: String, config: SessionConfig = SessionConfig()) = checkNotNull(checkNotNull(byId[id]).adjusted(config).mechanics())
+    val nadi = checkNotNull(byId["nadi-shodhana"])
+    val wimHof = checkNotNull(byId["wim-hof"])
+    val box = checkNotNull(byId["box-4-4-4-4"])
+    val now = SCENE_NOW
+    AtemraumTheme {
+        Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
+            PageHeader(
+                title = "Abendwelle",
+                onBack = {},
+                backDescription = "Zurück zu Alle Übungen",
+                showTitle = false,
+                action = {
+                    TutMirGutToggle(marked = true, onMarkedChange = {})
+                    AtemIconButton(AtemIcons.Edit, contentDescription = "Abendwelle im Editor bearbeiten", onClick = {})
+                    AtemIconButton(AtemIcons.Delete, contentDescription = "Abendwelle löschen. Fragt einmal nach", onClick = {})
+                },
+            )
+            InlineConfirm(
+                question = "Abendwelle löschen?",
+                detail = "Das Muster verschwindet aus „Meins“ und aus „Tut mir gut“. Im Logbuch bleibt „Abendwelle“ als Eintrag stehen.",
+                keepText = "Behalten",
+                confirmText = "Löschen",
+                onKeep = {},
+                onConfirm = {},
+                confirmSpoken = "Abendwelle endgültig löschen",
+            )
+            Band { CautionSection("Intensiv: bitte vor dem ersten Mal lesen", wimHof.cautions) }
+            PlateSection("Mechanik") { MechanicsCurve(mechanics("nadi-shodhana"), running = false) }
+            PlateSection("Mechanik") { MechanicsCurve(mechanics("box-4-4-4-4"), running = false) }
+            PlateSection("Mechanik", trailing = { Text("angepasst: aus 7\u00A0s", style = MaterialTheme.typography.labelMedium, color = AtemColors.Ember) }) {
+                MechanicsCurve(mechanics("resonanz", SessionConfig(minutes = 10, inhaleSeconds = 4.0, exhaleSeconds = 7.0)), running = false)
+            }
+            PlateSection("Mechanik") { MechanicsCurve(mechanics("wim-hof")) }
+            PlateSection("Mechanik") { MechanicsCurve(mechanics("feueratmung")) }
+            PlateSection("Mechanik") { MechanicsCurve(mechanics("viloma-ein"), running = false) }
+            PlateSection("Hinweise & Sicherheit") { BulletList(nadi.cautions) }
+            PlateSection("Studienlage", trailing = { EvidenceMark(EvidenceLevel.STUDIED) }) {
+                Text(box.effect, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+                DotText(box.references.joinToString(DOT_SEPARATOR) { it.shortLabel() }, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
+                Disclosure("Mehr dazu", expanded = true, onExpandedChange = {})
+                Disclosure("Phasen anpassen", expanded = false, onExpandedChange = {})
+            }
+            PlateSection(stringResource(DesignR.string.v3_lore_mark), style = PlateLabel.LORE) {
+                LoreSection {
+                    Text(checkNotNull(box.lore).teaser.withoutMarks(), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+                    Text(checkNotNull(checkNotNull(box.lore).source), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
+                }
+            }
+            PlateSection("Siehe auch", style = PlateLabel.QUIET) {
+                val (shown, _) = practicedWhen(now - SIX_DAYS, now, SCENE_ZONE)
+                DotText("Zuletzt geübt: $shown${DOT_SEPARATOR}danach ${feelingWord(Feeling.CALMER)}", style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH)) {
+                AdjustStepRow("Dauer", "10\u00A0min", "10 Minuten", "Dauer verringern", "Dauer erhöhen", onLess = {}, onMore = {})
+                AdjustStepRow("Runden", "8", "8 Runden", "Runden verringern", "Runden erhöhen", onLess = {}, onMore = {}, hint = "eine Runde: 16\u00A0s")
+                AdjustStepRow("Danach Stille", "Aus", "aus", "Weniger, schon aus", "Danach Stille erhöhen", onLess = null, onMore = {}, hint = "1–60 min oder Aus")
+                AdjustStepRow("Ausatmen", "7\u00A0s", "7 Sekunden", "Ausatmen verringern", "Ausatmen erhöhen", onLess = {}, onMore = {}, modified = true)
+            }
+            PlateStartBar(
+                startText = "Beginnen · 10\u00A0min + 5\u00A0min Stille",
+                startSpoken = "Resonanz-Atmung beginnen, 10 Minuten, danach 5 Minuten Stille",
+                onStart = {},
+                adjustValue = "10\u00A0min + 5\u00A0min Stille",
+                adjustSpoken = "Anpassen: 10 Minuten, danach 5 Minuten Stille, angepasst",
+                onAdjust = {},
+                resetEnabled = true,
+                onReset = {},
+            )
+            PlateStartBar(
+                startText = "Beginnen · 5,5\u00A0min · ohne Stille",
+                startSpoken = "Nadi Shodhana beginnen, 6 Minuten, ohne Stille danach",
+                onStart = {},
+                adjustValue = "6\u00A0min · ohne Stille",
+                adjustSpoken = "Anpassen: 6 Minuten, ohne Stille danach",
+                onAdjust = {},
+                resetEnabled = false,
+                onReset = {},
+                status = "Anpassungen zurückgesetzt: wieder 6\u00A0min.",
+            )
+        }
+    }
+}
+
+/** Feste Uhr der Szenen: Sonntag, 6. Dezember 2026, 21:40 (Uhrzeit wie auf den Tafeln). */
+private val SCENE_ZONE: ZoneId = ZoneId.of("Europe/Berlin")
+private val SCENE_NOW: Long = ZonedDateTime.of(2026, 12, 6, 21, 40, 0, 0, SCENE_ZONE).toInstant().toEpochMilli()
+private const val SIX_DAYS = 6L * 24 * 60 * 60 * 1000
 
 /** Schicht „Mehr“ (RN-12) als Szene der [AtemSheet]: eigenes Fenster in Gerätegröße. */
 @Composable
