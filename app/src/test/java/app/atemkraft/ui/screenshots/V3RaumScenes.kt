@@ -221,6 +221,9 @@ internal object V3Raum {
     /** Ruhe-Ansicht (RN-19 #2) und „Beim Atmen dunkel“ (RN-19 #4) kommen nach 5 s ohne Berührung. */
     val calm = breathing.copy(name = fourSevenEight.name, exerciseId = fourSevenEight.id, phase = PhaseType.HOLD_FULL, autoCalm = true)
 
+    /** Ruhe-Ansicht in der Stille: „Beenden“ steht dann in Zone E, nicht unter dem Schleier. */
+    val calmSilence = silence.copy(autoCalm = true)
+
     val dark = breathing.copy(name = resonance.name, exerciseId = resonance.id, autoCalm = true, dark = true, guidance = guidance.copy(voice = true))
 
     /** Nachklang (RN-21 #1): die Form atmet nach dem Ende aus. */
@@ -277,6 +280,9 @@ internal object V3Raum {
     )
 
     val inhale = BreathFormState(fraction = 0.6f, phase = PhaseType.INHALE, cycleProgress = 0.15f)
+
+    /** Die Form, wie die App sie im Zustand zeigt: in der Stille flach (RN-45a), sonst im Einatmen (Pause: eingefroren). */
+    fun formFor(state: AblaufUiState): BreathFormState = if (state.stage == Stage.SILENCE) BreathFormState(fraction = 0f, still = true) else inhale
 
     /** Nachfrage bei laufender Übung (RN-22 #konflikt): Resonanz-Atmung läuft seit 4 min, Box-Atmung soll beginnen. */
     val conflict = withQuick.copy(
@@ -371,6 +377,6 @@ internal fun V3SettingsScene(toneOpen: Boolean = false) {
 @Composable
 internal fun V3FlowScene(state: AblaufUiState) {
     AtemraumTheme {
-        AblaufOverlay(state = state, form = { V3Raum.inhale }, announcement = null, actions = V3Raum.flowActions)
+        AblaufOverlay(state = state, form = { V3Raum.formFor(state) }, announcement = null, actions = V3Raum.flowActions)
     }
 }

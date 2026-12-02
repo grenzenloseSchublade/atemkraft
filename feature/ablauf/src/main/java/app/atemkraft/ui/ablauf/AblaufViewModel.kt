@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.ExerciseRepository
+import app.atemkraft.data.MeditationDisplay
 import app.atemkraft.data.SessionDisplay
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.domain.BreathRhythm
@@ -175,8 +176,9 @@ interface FlowSound {
 
 /**
  * ViewModel des Ablaufs (adr-nachtrag §3): liest nur den Zustand des Kerns ([SessionEngine.state]) und
- * leitet daraus Vollbild, Mini-Leiste und Ansage ab; Befehle gehen an den Kern. Den Plan merkt es sich
- * beim Start, weil der Ende-Zustand ihn nicht mehr trägt (Name, geplante Dauer, Stille danach).
+ * leitet daraus Vollbild, Mini-Leiste und Ansage ab; Befehle gehen an den Kern. Den Plan liest es aus
+ * dem Zustand bzw. am Ende aus [SessionEngine.lastPlan] (der Ende-Zustand trägt ihn nicht) – auch ein
+ * neu erzeugtes ViewModel kennt so Name, Übung und geplante Dauer des Endes.
  *
  * Die Live-Region ist gedrosselt ([LiveRegionThrottle]): ein Zustandswechsel (Countdown, Atmen, Pause,
  * Stille, Ende) wird immer angesagt, ein Phasenwechsel höchstens alle 2 s und nie, solange die Stimme
@@ -191,13 +193,14 @@ class AblaufViewModel(
     private val sound: FlowSound = FlowSound.None,
 ) : ViewModel() {
 
-    private var plan: SessionPlan? = null
     private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
     private val stillness: StateFlow<MeditationConfig> = settings.meditationSettings.stateIn(viewModelScope, SharingStarted.Eagerly, MeditationConfig())
     private val display: StateFlow<SessionDisplay> = settings.sessionDisplay.stateIn(viewModelScope, SharingStarted.Eagerly, SessionDisplay())
+    private val stillnessDisplay: StateFlow<MeditationDisplay> = settings.meditationDisplay.stateIn(viewModelScope, SharingStarted.Eagerly, MeditationDisplay())
     private val where = MutableStateFlow<Position?>(null)
     private val whereSeq = MutableStateFlow(0L)
     private var whereJob: Job? = null
+    private var whereSpoken = 0L
     private val afterglow = MutableStateFlow(false)
     private var afterglowJob: Job? = null
     private val throttle = LiveRegionThrottle(MIN_GAP_MS)
@@ -217,12 +220,12 @@ class AblaufViewModel(
 
     /** Einstellungen, die das Vollbild zeigt: Führung, Stille, Ruhe, dunkel, Nachklang, Atemfigur. */
     private val prefs = combine(
-        cues,
-        stillness,
+        combine(cues, stillness) { cue, still -> cue to still },
         display,
+        stillnessDisplay,
         settings.sessionDark,
         settings.breathFormName,
-    ) { cue, still, shown, dark, form -> Prefs(cue, still, shown, dark, breathFormStyleOf(form)) }
+    ) { (cue, still), shown, stillShown, dark, form -> Prefs(cue, still, shown, stillShown, dark, breathFormStyleOf(form)) }
 
     private val extras = combine(notes.moodBefore, afterglow, sound.soundLoss, sound.voiceLoading) { mood, glow, loss, loading ->
         Extras(mood, glow, loss, loading)
@@ -248,7 +251,8 @@ class AblaufViewModel(
             whereSeq = asked,
             soundLoss = x.soundLoss.takeIf { running },
             voiceLoading = x.voiceLoading && base.stage == Stage.BREATH,
-            autoCalm = p.display.autoCalm,
+            // Ruhe-Ansicht: beim Atmen der Schalter der Übung, in der Stille der der Meditation (wie 2.11, F4 offen).
+            autoCalm = if (base.stage == Stage.SILENCE) p.stillnessDisplay.autoCalm else p.display.autoCalm,
             dark = p.dark && darkAllowed(p.cues),
             afterglow = x.afterglow && base.stage == Stage.ENDED,
             rhythm = base.exerciseId?.let { exercises.byId(it)?.breathRhythm() },
@@ -331,8 +335,12 @@ class AblaufViewModel(
         engine.setSilenceTail(if (on) SessionPlanFactory.silenceAfterBreath(SessionPlanFactory.stillnessMinutes(stillness.value)) else null)
     }
 
-    /** „In die Stille“ (Kachel und Wischen): das Atmen endet nach der Logbuch-Regel, die Stille beginnt (Regel 12). */
+    /**
+     * „In die Stille“ (Kachel und Wischen): das Atmen endet nach der Logbuch-Regel, die Stille beginnt
+     * (Regel 12). Nie bei Übungen ohne Stille danach (`silenceAfterAllowed = false`, etwa im Gehen).
+     */
     fun toSilence() {
+        if (!state.value.silenceAllowed) return
         engine.toSilence(SessionPlanFactory.silenceAfterBreath(SessionPlanFactory.stillnessMinutes(stillness.value)))
     }
 
@@ -353,10 +361,13 @@ class AblaufViewModel(
 
     /**
      * Die Zeile „Wo bin ich?“ steht als [text]: Ist die Stimme an (und nichts nimmt den Ton), spricht sie
-     * den Satz; sonst sagt ihn die eine Live-Region einmal an (nie beides, KL-13).
+     * den Satz; sonst sagt ihn die eine Live-Region einmal an (nie beides, KL-13). Einmal je Frage: Kommt
+     * die Zeile nach dem Drehen oder Wiederöffnen erneut, bleibt sie still.
      */
     fun whereShown(text: String) {
         val s = state.value
+        if (whereSeq.value == whereSpoken) return
+        whereSpoken = whereSeq.value
         if (cues.value.speakPhases && sound.say(text)) return
         val last = _announcement.value
         _announcement.value = Announcement(++seq, s.stage, last?.phase, last?.label, s.paused, text = text)
@@ -375,17 +386,22 @@ class AblaufViewModel(
         viewModelScope.launch { settings.setExerciseMarked(id, marked) }
     }
 
+    /** Läuft im Kern etwas oder steht ein Ende an? Liest den Kern direkt (der Zustand hier kommt erst nach den Einstellungen). */
+    fun sessionPresent(): Boolean = engine.state.value !is EngineState.Idle
+
     fun markNotificationAsked() {
         viewModelScope.launch { settings.setNotificationAsked() }
     }
 
+    /** Der Plan zum Zustand: laufend aus dem Zustand, am Ende der zuletzt gelaufene des Kerns. */
+    private fun planOf(s: EngineState): SessionPlan? = when (s) {
+        is EngineState.Preparing -> s.plan
+        is EngineState.Active -> s.plan
+        else -> engine.lastPlan
+    }
+
     private fun coarse(s: EngineState): AblaufUiState {
-        when (s) {
-            is EngineState.Preparing -> plan = s.plan
-            is EngineState.Active -> plan = s.plan
-            else -> Unit
-        }
-        val p = plan
+        val p = planOf(s)
         val breath = p?.segments?.firstOrNull() as? Segment.Breath
         val base = AblaufUiState(
             name = breath?.name.orEmpty(),
@@ -466,7 +482,7 @@ class AblaufViewModel(
     }
 
     private fun guidanceOf(cue: CueSettings, s: AblaufUiState): Guidance {
-        val silence = (plan?.segments?.getOrNull(if (s.stage == Stage.SILENCE && !s.silenceOnly) 1 else 0) as? Segment.Silence)
+        val silence = (planOf(engine.state.value)?.segments?.getOrNull(if (s.stage == Stage.SILENCE && !s.silenceOnly) 1 else 0) as? Segment.Silence)
         return Guidance(
             haptics = cue.haptics,
             wave = cue.hapticWave,
@@ -529,7 +545,14 @@ class AblaufViewModel(
         }
     }
 
-    private data class Prefs(val cues: CueSettings, val stillness: MeditationConfig, val display: SessionDisplay, val dark: Boolean, val form: BreathFormStyle)
+    private data class Prefs(
+        val cues: CueSettings,
+        val stillness: MeditationConfig,
+        val display: SessionDisplay,
+        val stillnessDisplay: MeditationDisplay,
+        val dark: Boolean,
+        val form: BreathFormStyle,
+    )
 
     private data class Extras(val mood: MoodBefore?, val afterglow: Boolean, val soundLoss: SoundLossNotice?, val voiceLoading: Boolean)
 

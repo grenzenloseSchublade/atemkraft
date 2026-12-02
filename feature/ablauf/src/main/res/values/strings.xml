@@ -15,6 +15,7 @@
     <string name="ablauf_first">Erst %1$s</string>
     <string name="ablauf_first_note">Erst %1$s, %2$s</string>
     <string name="ablauf_countdown_spoken">Gleich geht’s los, noch %1$d. Tippen beginnt sofort</string>
+    <string name="ablauf_countdown_begin">sofort beginnen</string>
     <string name="ablauf_cancel">Abbrechen</string>
     <string name="ablauf_cancel_spoken">Abbrechen, zurück, woher du kamst; kein Eintrag</string>
     <!-- Atmen (RN-4): Phasenwort, Hinweis, „danach Stille“. -->
@@ -43,6 +44,9 @@
     <string name="ablauf_where">Wo bin ich?</string>
     <string name="ablauf_where_spoken">Wo bin ich? Sagt Runde und Restzeit. Geste: lang drücken</string>
     <string name="ablauf_where_silence_spoken">Wo bin ich? Sagt die Zeit bis zum Ende. Geste: lang drücken</string>
+    <!-- Mit Bedienhilfe sind die Gesten aus (sinne §5): Namen ohne Geste. -->
+    <string name="ablauf_where_plain_spoken">Wo bin ich? Sagt Runde und Restzeit</string>
+    <string name="ablauf_where_silence_plain_spoken">Wo bin ich? Sagt die Zeit bis zum Ende</string>
     <string name="ablauf_to_silence">In die Stille</string>
     <string name="ablauf_to_silence_spoken">In die Stille. Geste: nach unten wischen</string>
     <string name="ablauf_gesture_tap">tippen</string>
@@ -54,13 +58,35 @@
     <string name="ablauf_stop_silence_spoken">Beenden, dann nachspüren</string>
     <!-- „Wo bin ich?“ (Zeile für einige Sekunden). -->
     <string name="ablauf_where_round" tools:ignore="PluralsCandidate">Runde %1$d von %2$d</string>
-    <string name="ablauf_where_left">noch %1$s</string>
+    <string name="ablauf_where_left">noch %1$d min</string>
+    <string name="ablauf_where_left_about">noch gut %1$d min</string>
+    <string name="ablauf_where_left_under">noch unter 1 min</string>
+    <plurals name="ablauf_where_left_spoken">
+        <item quantity="one">noch %1$d Minute</item>
+        <item quantity="other">noch %1$d Minuten</item>
+    </plurals>
+    <plurals name="ablauf_where_left_about_spoken">
+        <item quantity="one">noch gut %1$d Minute</item>
+        <item quantity="other">noch gut %1$d Minuten</item>
+    </plurals>
+    <string name="ablauf_where_left_under_spoken">noch unter einer Minute</string>
+    <string name="ablauf_where_round_spoken">%1$s, %2$s</string>
     <string name="ablauf_where_next">als Nächstes: %1$s</string>
     <string name="ablauf_where_next_end">danach nachspüren</string>
     <!-- Pause (RN-45c). -->
     <string name="ablauf_paused">Pausiert</string>
     <string name="ablauf_paused_time">%1$s von %2$s min</string>
     <string name="ablauf_paused_time_open">%1$s min</string>
+    <string name="ablauf_paused_time_spoken">%1$s von %2$s</string>
+    <!-- Zeiten gesprochen (A11Y-06): „3 Minuten 12 Sekunden“ statt „3:12“. -->
+    <plurals name="ablauf_minutes_spoken">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="ablauf_seconds_spoken">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
     <string name="ablauf_next">Als Nächstes: %1$s</string>
     <string name="ablauf_silence_switch">Danach in die Stille</string>
     <string name="ablauf_silence_switch_meta">%1$d min, dann nachspüren</string>
@@ -76,6 +102,8 @@
     <string name="ablauf_wait_continue_hint">Tippen, wenn du weiteratmen willst</string>
     <string name="ablauf_wait_continue_spoken">Weiter: tippen, wenn du weiteratmen willst. Geht auch irgendwo auf dem Bildschirm, mit der Kopfhörertaste und in der Benachrichtigung</string>
     <string name="ablauf_wait_continue_last_spoken">Weiter: tippen, wenn du weiteratmen willst. Letzte Runde, danach das Ende. Geht auch irgendwo auf dem Bildschirm, mit der Kopfhörertaste und in der Benachrichtigung</string>
+    <string name="ablauf_wait_continue_plain_spoken">Weiter, wenn du weiteratmen willst. Geht auch mit der Kopfhörertaste und in der Benachrichtigung</string>
+    <string name="ablauf_wait_continue_last_plain_spoken">Weiter, wenn du weiteratmen willst. Letzte Runde, danach das Ende. Geht auch mit der Kopfhörertaste und in der Benachrichtigung</string>
     <string name="ablauf_wait_caution">Wird dir schwindlig, hör auf und atme normal weiter.</string>
     <!-- Ruhe-Ansicht und „Beim Atmen dunkel“ (RN-19). -->
     <string name="ablauf_calm_hint">Tippen zeigt die Knöpfe</string>
@@ -112,7 +140,7 @@
     <string name="ablauf_end_gong_faded">Der Gong ist verklungen. Bleib, so lange du magst.</string>
     <string name="ablauf_end_question">Wie ist dir jetzt?</string>
     <string name="ablauf_end_before">Vorher: %1$s</string>
-    <string name="ablauf_end_intro">Nur auf diesem Gerät gespeichert. Abschalten kannst du die Frage in den Einstellungen.</string>
+    <string name="ablauf_end_intro">Nur auf diesem Gerät gespeichert.</string>
     <string name="ablauf_again">Nochmal</string>
     <string name="ablauf_again_spoken">Nochmal, der ganze Ablauf von vorn</string>
     <string name="ablauf_back_room">Zurück in den Raum</string>
@@ -131,6 +159,12 @@
     <string name="ablauf_mini_left_silence">noch %1$d min · danach Stille</string>
     <string name="ablauf_mini_paused">pausiert · noch %1$d min</string>
     <string name="ablauf_mini_soon">gleich geht’s los</string>
+    <string name="ablauf_mini_waiting">wartet auf dich</string>
+    <!-- Ansage, während die Übung minimiert ist (RN-22 #1, #4, RN-25 #4); im Raum auch sichtbar. -->
+    <string name="ablauf_status_minimized">Übung verkleinert, sie läuft unten weiter.</string>
+    <string name="ablauf_status_minimized_silence">Stille verkleinert, sie läuft unten weiter.</string>
+    <string name="ablauf_status_ended_logged">%1$s ist zu Ende. Der Eintrag steht im Logbuch.</string>
+    <string name="ablauf_status_ended">%1$s ist zu Ende.</string>
     <string name="ablauf_mini_open">Öffnen: %1$s, %2$s</string>
     <string name="ablauf_mini_end">Zu Ende</string>
     <string name="ablauf_mini_end_ask">Wie ist dir jetzt? ›</string>

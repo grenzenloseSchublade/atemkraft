@@ -1,6 +1,7 @@
 package app.atemkraft.ui.ablauf
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.MoodBefore
@@ -75,6 +76,25 @@ internal fun pausedTime(state: AblaufUiState): String {
     }
 }
 
+/** Pause gesprochen (A11Y-06): „4 Minuten 10 Sekunden von 10 Minuten“. */
+@Composable
+internal fun pausedTimeSpoken(state: AblaufUiState): String {
+    val planned = state.plannedMs
+    val elapsed = spokenDuration(state.elapsedMs)
+    return if (planned != null) stringResource(R.string.ablauf_paused_time_spoken, elapsed, spokenDuration(planned)) else elapsed
+}
+
+/** Eine Dauer zum Sprechen (A11Y-06): „3 Minuten 12 Sekunden“, „45 Sekunden“, „10 Minuten“. */
+@Composable
+internal fun spokenDuration(ms: Long): String {
+    val total = ms / MILLIS
+    val minutes = (total / SECONDS_PER_MINUTE).toInt()
+    val seconds = (total % SECONDS_PER_MINUTE).toInt()
+    val minutePart = if (minutes > 0) pluralStringResource(R.plurals.ablauf_minutes_spoken, minutes, minutes) else null
+    val secondPart = if (seconds > 0 || minutes == 0) pluralStringResource(R.plurals.ablauf_seconds_spoken, seconds, seconds) else null
+    return listOfNotNull(minutePart, secondPart).joinToString(" ")
+}
+
 /** „als Nächstes: aus“ bzw. „danach Stille“ und „danach nachspüren“. */
 @Composable
 internal fun nextWord(next: Next?): String? = when (next) {
@@ -85,10 +105,19 @@ internal fun nextWord(next: Next?): String? = when (next) {
     null -> null
 }
 
-/** „Wo bin ich?“ als Zeile: Runde, Restzeit, was als Nächstes kommt (Stille: Zeit bis zum Ende). */
+/**
+ * „Wo bin ich?“ als Zeile: Runde, Restzeit in Laien-Minuten („noch gut 1 min“, RN-19 #1), was als
+ * Nächstes kommt (Stille: Zeit bis zum Ende).
+ */
 @Composable
 internal fun whereLines(position: Position): Pair<String, String?> {
-    val left = stringResource(R.string.ablauf_where_left, formatClock(position.remainingMs))
+    val ms = position.remainingMs
+    val minutes = (ms / MINUTE).toInt()
+    val left = when {
+        ms < MINUTE -> stringResource(R.string.ablauf_where_left_under)
+        ms % MINUTE < ABOUT_MS -> stringResource(R.string.ablauf_where_left, minutes)
+        else -> stringResource(R.string.ablauf_where_left_about, minutes)
+    }
     val head = if (position.inSilence || position.roundCount <= 1) {
         left
     } else {
@@ -99,6 +128,38 @@ internal fun whereLines(position: Position): Pair<String, String?> {
         else -> nextWord(n)?.let { stringResource(R.string.ablauf_where_next, it) }
     }
     return head to next
+}
+
+/** Kopf von „Wo bin ich?“ zum Sprechen: „Runde 2 von 4, noch gut 1 Minute“ (Stimme und TalkBack, A11Y-06). */
+@Composable
+internal fun whereSpoken(position: Position): String {
+    val ms = position.remainingMs
+    val minutes = (ms / MINUTE).toInt()
+    val left = when {
+        ms < MINUTE -> stringResource(R.string.ablauf_where_left_under_spoken)
+        ms % MINUTE < ABOUT_MS -> pluralStringResource(R.plurals.ablauf_where_left_spoken, minutes, minutes)
+        else -> pluralStringResource(R.plurals.ablauf_where_left_about_spoken, minutes, minutes)
+    }
+    if (position.inSilence || position.roundCount <= 1) return left
+    return stringResource(R.string.ablauf_where_round_spoken, stringResource(R.string.ablauf_where_round, position.round, position.roundCount), left)
+}
+
+/**
+ * Was die Mini-Leiste bei einem Wechsel ansagt und der Raum als Statuszeile zeigt (RN-22 #1 und #4,
+ * RN-25 #4): verkleinert beim Atmen bzw. in der Stille, zu Ende mit oder ohne Eintrag; sonst nichts.
+ */
+@Composable
+fun flowStatusLine(state: AblaufUiState): String? = when (state.stage) {
+    Stage.BREATH, Stage.COUNTDOWN -> stringResource(R.string.ablauf_status_minimized)
+
+    Stage.SILENCE -> stringResource(R.string.ablauf_status_minimized_silence)
+
+    Stage.ENDED -> {
+        val name = if (state.silenceOnly) stringResource(R.string.ablauf_silence) else state.name
+        stringResource(if (state.end?.logged == true) R.string.ablauf_status_ended_logged else R.string.ablauf_status_ended, name)
+    }
+
+    Stage.HIDDEN -> null
 }
 
 /** Status am Ende (RN-5, RN-21, RN-45b): was zu Ende ging, aus den Zeiten im Logbuch. */
@@ -204,3 +265,10 @@ internal fun silenceClock(state: AblaufUiState): String = formatClock(state.sile
 
 private const val MILLIS = 1_000L
 private const val MINUTE = 60_000L
+private const val SECONDS_PER_MINUTE = 60L
+
+/** Bis zu so viel über volle Minuten heißt es „noch 2 min“, darüber „noch gut 2 min“. */
+private const val ABOUT_MS = 10_000L
+
+/** Für die Zeit der Stille (Sekunden → ms). */
+internal const val MILLIS_PER_SECOND = 1_000L

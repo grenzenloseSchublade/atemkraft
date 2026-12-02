@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
@@ -118,7 +119,7 @@ fun EinstellungenScreen(
 @Composable
 private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions) {
     Band {
-        BandHeader(stringResource(R.string.einst_form_title), Modifier.semantics { heading() })
+        BandHeader(stringResource(R.string.einst_form_title))
         Text(stringResource(R.string.einst_form_question), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         val rhythm = remember { BuiltInExercises.all.firstOrNull { it.id == PREVIEW_EXERCISE }?.breathRhythm() }
         if (rhythm != null) {
@@ -141,7 +142,7 @@ private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions)
 @Composable
 private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions) {
     Band {
-        BandHeader(stringResource(R.string.einst_guide_title), Modifier.semantics { heading() })
+        BandHeader(stringResource(R.string.einst_guide_title))
         SwitchRow(
             title = stringResource(R.string.einst_dark),
             meta = stringResource(R.string.einst_dark_meta),
@@ -231,7 +232,9 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
                     SoundMode.CONTINUOUS -> R.string.einst_tone_continuous_text
                 },
             )
-            TextLink(stringResource(R.string.einst_tone_how), onClick = { howOpen = !howOpen })
+            // Aufklapper (Tafel `details/summary`): Zustand für TalkBack (A11Y-01).
+            val howState = stringResource(if (howOpen) R.string.einst_expanded else R.string.einst_collapsed)
+            TextLink(stringResource(R.string.einst_tone_how), onClick = { howOpen = !howOpen }, modifier = Modifier.semantics { stateDescription = howState })
             if (howOpen) Hint(R.string.einst_tone_how_text)
             if (state.cues.soundMode == SoundMode.CONTINUOUS) {
                 val transition = stringResource(R.string.einst_transition)

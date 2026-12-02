@@ -20,6 +20,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.data.CueSettings
 import app.atemkraft.data.ExerciseRepository
 import app.atemkraft.data.FakeLogbookDao
 import app.atemkraft.data.FakeSavedPatternDao
@@ -28,6 +30,7 @@ import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.local.LogEntryEntity
 import app.atemkraft.domain.Feeling
+import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.playback.engine.EngineState
@@ -36,8 +39,10 @@ import app.atemkraft.playback.engine.FakeLogbook
 import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.Segment
 import app.atemkraft.playback.engine.SessionEngine
+import app.atemkraft.playback.engine.SessionPlanFactory
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.ablauf.AblaufViewModel
+import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.raum.RaumViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,15 +92,17 @@ class RaumNavigationTest {
     private lateinit var raum: RaumViewModel
     private lateinit var ablauf: AblaufViewModel
     private lateinit var nav: NavHostController
+    private lateinit var settings: SettingsRepository
+    private lateinit var patterns: SavedPatternsRepository
 
     @Before
     fun setUp() {
-        val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "settings.preferences_pb") })
+        settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "settings.preferences_pb") })
         // Zuletzt geübt: Box-Atmung (Prototyp-Daten der Tafeln).
         val dao = FakeLogbookDao().apply {
             rows += LogEntryEntity(id = 1, exerciseId = "box-4-4-4-4", exerciseName = "Box-Atmung", family = null, startedAtEpochMs = 1L, durationMs = 120_000L, roundsCompleted = 8)
         }
-        val patterns = SavedPatternsRepository(FakeSavedPatternDao())
+        patterns = SavedPatternsRepository(FakeSavedPatternDao())
         engine = SessionEngine(
             clock = { scheduler.currentTime },
             dispatcher = StandardTestDispatcher(scheduler),
@@ -242,6 +249,59 @@ class RaumNavigationTest {
         assertStarted("box-4-4-4-4")
     }
 
+    /**
+     * Neue Activity, der Kern läuft im Prozess weiter (App aus „Zuletzt verwendet“ gewischt): Der Tipp
+     * auf die Benachrichtigung öffnet das Vollbild, auch wenn das neue ViewModel seinen Zustand erst nach
+     * den Einstellungen kennt; ein ViewModel, das erst am Ende entsteht, kennt Name und Übung des Laufs.
+     * Übungen ohne Stille danach („Atmen im Gehen“) gehen nie in die Stille.
+     */
+    @Test
+    fun `Neue Activity bei laufendem Kern - Benachrichtigung, Ende, keine Stille im Gehen`() {
+        val box = BuiltInExercises.all.single { it.id == "box-4-4-4-4" }
+        val plan = SessionPlanFactory.breath(box, null, CueSettings(), false, MeditationConfig())
+        rule.runOnUiThread {
+            notes.start(engine, plan, null)
+            engine.skipCountdown()
+        }
+        advance(1_000L)
+        ablauf = newAblauf()
+        show(openSession = true)
+        node(hasContentDescription(text(AblaufR.string.ablauf_pause_spoken)) and hasClickAction()).assertExists()
+        // Bis zum Ende; ein ViewModel, das erst jetzt entsteht, kennt den Lauf aus dem Kern.
+        val total = (plan.segments.single() as Segment.Breath).timeline.sumOf { (it.duration as PhaseDuration.Fixed).millis }
+        advance(total + SLACK_MS)
+        assertTrue(engine.state.value is EngineState.Finished)
+        val late = newAblauf()
+        idle()
+        assertEquals(Stage.ENDED, late.state.value.stage)
+        assertEquals(box.name, late.state.value.name)
+        assertEquals(box.id, late.state.value.exerciseId)
+        // Atmen im Gehen: „In die Stille“ ist ohne Wirkung.
+        val walking = BuiltInExercises.all.single { it.id == "walking-breath" }
+        rule.runOnUiThread {
+            notes.start(engine, SessionPlanFactory.breath(walking, null, CueSettings(), false, MeditationConfig()), null)
+            engine.skipCountdown()
+        }
+        advance(1_000L)
+        rule.runOnUiThread { late.toSilence() }
+        advance(1_000L)
+        assertTrue((engine.state.value as EngineState.Active).current is Segment.Breath)
+    }
+
+    /** Shortcuts (navigation §6): „Stille“ öffnet Stille einrichten, „Resonanz-Atmung“ legt sie als Form in den Raum. */
+    @Test
+    fun `Shortcuts - Stille einrichten und Resonanz als Form`() {
+        show(shortcut = AppShortcut.MEDITATION)
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("PlatzhalterRoute"))
+        assertEquals("STILLNESS_SETUP", nav.currentBackStackEntry?.arguments?.getString("target"))
+        back()
+        // Am Abend ist Resonanz ohnehin der Vorschlag; von außen gewählt fehlt der Grund der Tageszeit.
+        rule.runOnUiThread { raum.feature(AppShortcut.RESONANCE_EXERCISE_ID) }
+        idle()
+        assertEquals(AppShortcut.RESONANCE_EXERCISE_ID, raum.state.value.suggestion?.key)
+        assertEquals("", raum.state.value.reason)
+    }
+
     @Test
     fun `Zustand uebersteht Neuerstellen`() {
         val restore = StateRestorationTester(rule)
@@ -253,19 +313,22 @@ class RaumNavigationTest {
         node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
     }
 
-    private fun show() {
-        rule.setContent { App() }
+    private fun show(openSession: Boolean = false, shortcut: AppShortcut? = null) {
+        rule.setContent { App(openSession, shortcut) }
         idle()
     }
 
+    private fun newAblauf() = AblaufViewModel(engine, notes, settings, ExerciseRepository(patterns), nowMs = { scheduler.currentTime })
+
     @Composable
-    private fun App() {
+    private fun App(openSession: Boolean = false, shortcut: AppShortcut? = null) {
         val controller = rememberNavController()
         nav = controller
-        var open by rememberSaveable { mutableStateOf(false) }
+        var open by rememberSaveable { mutableStateOf(openSession) }
         AtemraumApp(
             openSession = open,
             onConsumeOpenSession = { open = false },
+            shortcut = shortcut,
             raumViewModel = raum,
             ablaufViewModel = ablauf,
             navController = controller,

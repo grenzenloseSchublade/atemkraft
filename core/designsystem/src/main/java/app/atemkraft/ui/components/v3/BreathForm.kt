@@ -151,6 +151,9 @@ fun BreathForm(
     }
 }
 
+/** Seitenverhältnis der Bühne (Breite : Höhe, Tafel 390 × 220): Wer ihr weniger Höhe gibt, gibt ihr so viel weniger Breite. */
+const val BREATH_STAGE_RATIO = 390f / 220f
+
 /**
  * Lässt die Figur im Takt von [rhythm] atmen (Raum, Vorschau): Zustand je Bild aus der Uhr, endlos.
  * Bei „Bewegung reduzieren“ steht sie („halten“, voll). Ohne laufende Uhr (eingefrorene Animationen
@@ -190,24 +193,33 @@ private val STAGE = WaveGeometry(390f, 220f, 195f, 464f, 420f, 92f * 4.2f)
 private val SMALL = WaveGeometry(200f, 160f, 100f, 236f, 200f, 102f * 2f)
 
 private const val FADE_START = 0.6f
+
+// Band (Ende): Ausschnitt der Bühne ab y 136, 110 hoch (Tafeln RN-5, RN-45b).
+private const val BAND_VIEW_TOP = 136f
+private const val BAND_VIEW_H = 110f
 private const val WAVE_EMPTY = 0.78f
 private const val WAVE_STILL_SCALE = 1.6f
 private const val HALO_SCALE = 1.06f
 
 private fun DrawScope.drawEmberWave(geo: WaveGeometry, pose: Pose, size: BreathFormSize) {
-    // Ausschnitt: so groß, dass das Bild gefüllt ist, oben bündig (xMidYMin slice) – nie gestaucht.
+    // Ausschnitt: so groß, dass das Bild gefüllt ist, oben bündig (xMidYMin slice) – nie gestaucht. Das
+    // Band zeigt wie die Tafeln des Endes (RN-5, RN-45b `viewBox="0 136 390 110"`) den unteren Teil der
+    // Bühne, wo die ruhende Form („aus“, Stille) liegt.
     val slice = size == BreathFormSize.EXCERPT || size == BreathFormSize.BAND
-    val k = if (slice) maxOf(this.size.width / geo.w, this.size.height / geo.h) else this.size.width / geo.w
+    val band = size == BreathFormSize.BAND
+    val viewH = if (band) BAND_VIEW_H else geo.h
+    val top = if (band) BAND_VIEW_TOP else 0f
+    val k = if (slice) maxOf(this.size.width / geo.w, this.size.height / viewH) else this.size.width / geo.w
     val offX = (this.size.width - geo.w * k) / 2
     val scale = if (pose.reduceMotion) 1f else lerp(WAVE_EMPTY, 1f, pose.fraction)
-    val center = Offset(offX + geo.cx * k, lerp(geo.cy, geo.cy + geo.stillDrop, pose.still) * k)
+    val center = Offset(offX + geo.cx * k, (lerp(geo.cy, geo.cy + geo.stillDrop, pose.still) - top) * k)
     val radius = lerp(geo.radius * scale, geo.radius * WAVE_STILL_SCALE, pose.still) * k
     val rim = (if (size == BreathFormSize.STAGE) AtemDimens.FormRimStage else AtemDimens.FormRimSmall).toPx()
     // „Ganz voll“: gestrichelter Kreis am Ort des vollen Bogens.
     drawCircle(
         color = AtemColors.Ember.copy(alpha = AtemAlpha.FormFullLine),
         radius = geo.radius * k,
-        center = Offset(offX + geo.cx * k, geo.cy * k),
+        center = Offset(offX + geo.cx * k, (geo.cy - top) * k),
         style = Stroke(
             width = AtemDimens.FormFullLineStroke.toPx(),
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(AtemDimens.FormDashOn.toPx(), AtemDimens.FormDashOff.toPx())),

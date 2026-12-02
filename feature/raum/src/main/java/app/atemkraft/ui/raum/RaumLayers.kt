@@ -128,11 +128,13 @@ internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onDism
 private fun StartBand(option: StartOption, onStart: () -> Unit, onUnder: () -> Unit) {
     val name = optionName(option)
     val evidence = option.evidence
-    val spoken = if (evidence != null) {
+    val begin = if (evidence != null) {
         stringResource(R.string.raum_band_begin_evidence, name, durationSpoken(option), evidenceWord(evidence))
     } else {
         stringResource(R.string.raum_band_begin, name, durationSpoken(option))
     }
+    // Der Name ersetzt die Kind-Texte: Der Takt steht deshalb ausgeschrieben mit darin (A11Y-02, A11Y-06).
+    val spoken = listOfNotNull(begin, optionSummarySpoken(option)).joinToString(". ")
     Column {
         val rhythm = option.rhythm
         BandRow(
@@ -222,9 +224,12 @@ internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
     val silence = stringResource(R.string.raum_silence)
     val running = ask.running.ifEmpty { silence }
     val next = ask.next.ifEmpty { silence }
+    // Läuft die Stille, mit Artikel (RN-25 #5): „Die Stille läuft noch“, „Weiter mit der Stille“.
+    val title = if (ask.running.isEmpty()) stringResource(R.string.raum_conflict_title_silence) else stringResource(R.string.raum_conflict_title, running)
+    val goOn = if (ask.running.isEmpty()) stringResource(R.string.raum_conflict_continue_silence) else stringResource(R.string.raum_conflict_continue, running)
     AlertDialog(
         onDismissRequest = actions.onDismissConflict,
-        title = { Text(stringResource(R.string.raum_conflict_title, running), textAlign = TextAlign.Center) },
+        title = { Text(title, textAlign = TextAlign.Center) },
         text = {
             Text(
                 if (ask.loggedMinutes != null) {
@@ -239,7 +244,7 @@ internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
         confirmButton = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
                 PrimaryButton(stringResource(R.string.raum_conflict_start, next), onClick = actions.onConfirmConflict, full = true)
-                SecondaryButton(stringResource(R.string.raum_conflict_continue, running), onClick = actions.onContinueRunning, full = true)
+                SecondaryButton(goOn, onClick = actions.onContinueRunning, full = true)
                 TextLink(stringResource(R.string.raum_conflict_cancel), onClick = actions.onDismissConflict, modifier = Modifier.fillMaxWidth())
             }
         },

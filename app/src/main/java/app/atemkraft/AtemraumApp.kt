@@ -46,6 +46,7 @@ import app.atemkraft.ui.ablauf.AblaufOverlay
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
+import app.atemkraft.ui.ablauf.flowStatusLine
 import app.atemkraft.ui.components.inertWhen
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
@@ -84,13 +85,17 @@ data class EinstellungenRoute(val fromMore: Boolean = true)
  * unten (RN-22). Hier treffen Raum und Ablauf aufeinander – sie kennen einander nicht (CODE-01).
  *
  * Ein neuer Start (Countdown) öffnet das Vollbild; [openSession] (Tipp auf die Benachrichtigung,
- * `PlaybackService.ACTION_OPEN_SESSION`) ebenso, danach meldet [onConsumeOpenSession] es als erledigt. Shortcuts und Erinnerung landen vorerst im Raum
- * (E-4 offen). Nach der ersten Sitzung fragt die App einmal nach der Benachrichtigung, wie 2.11.
+ * `PlaybackService.ACTION_OPEN_SESSION`) ebenso, danach meldet [onConsumeOpenSession] es als erledigt –
+ * erst, wenn der Kern gefragt ist (eine neu erzeugte Activity kennt den Zustand des Ablaufs noch nicht).
+ * Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum, „Stille“ öffnet Stille
+ * einrichten (vorerst Platzhalter); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der
+ * ersten Sitzung fragt die App einmal nach der Benachrichtigung, wie 2.11.
  */
 @Composable
 internal fun AtemraumApp(
     openSession: Boolean,
     onConsumeOpenSession: () -> Unit,
+    shortcut: AppShortcut? = null,
     raumViewModel: RaumViewModel = viewModel(factory = v3Container().raumViewModelFactory()),
     ablaufViewModel: AblaufViewModel = viewModel(factory = v3Container().ablaufViewModelFactory()),
     navController: NavHostController = rememberNavController(),
@@ -117,9 +122,10 @@ internal fun AtemraumApp(
         }
     }
     val consumeOpenSession by rememberUpdatedState(onConsumeOpenSession)
-    LaunchedEffect(openSession, flow.stage) {
+    LaunchedEffect(openSession) {
         if (openSession) {
-            if (flow.stage != Stage.HIDDEN) expanded = true
+            // Den Kern selbst fragen: Der Zustand hier kommt erst, wenn alle Einstellungen geladen sind.
+            if (ablaufViewModel.sessionPresent()) expanded = true
             consumeOpenSession()
         }
     }
@@ -188,7 +194,15 @@ internal fun AtemraumApp(
                 onOpen = { expanded = true },
                 onTogglePause = ablaufViewModel::togglePause,
                 onStop = ablaufViewModel::stop,
+                onContinue = ablaufViewModel::continueOpen,
             )
+        }
+    }
+    LaunchedEffect(shortcut) {
+        when (shortcut) {
+            AppShortcut.RESONANCE -> raumViewModel.feature(AppShortcut.RESONANCE_EXERCISE_ID)
+            AppShortcut.MEDITATION -> openPage(PlaceholderTarget.STILLNESS_SETUP, null, false)
+            AppShortcut.LAST, null -> Unit
         }
     }
     val live = flow.stage == Stage.COUNTDOWN || flow.stage == Stage.BREATH || flow.stage == Stage.SILENCE
@@ -221,6 +235,7 @@ internal fun AtemraumApp(
                         actions = raumActions,
                         liveForm = if (live) ({ form.value }) else null,
                         miniBar = miniBar,
+                        status = if (overlayOpen) null else flowStatusLine(flow),
                     )
                 }
                 composable<EinstellungenRoute> { entry ->

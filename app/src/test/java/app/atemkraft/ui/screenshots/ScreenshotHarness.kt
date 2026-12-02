@@ -58,7 +58,10 @@ import app.atemkraft.domain.PatternSpec
 import app.atemkraft.domain.RandomPatternGenerator
 import app.atemkraft.ui.SilentPreviewSound
 import app.atemkraft.ui.TestMatrix.Device
+import app.atemkraft.ui.ablauf.FLOW_DETAIL_TAG
+import app.atemkraft.ui.ablauf.FLOW_KEY_TAG
 import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
+import app.atemkraft.ui.ablauf.FLOW_VEIL_TAG
 import app.atemkraft.ui.components.CARD_HEADER_TAG
 import app.atemkraft.ui.components.CHIP_TEXT_TAG
 import app.atemkraft.ui.components.LocalCompactHeight
@@ -481,7 +484,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     @After
     fun controlsWhole() {
         if (controlProblems.isNotEmpty()) {
-            fail("Bedienelement zu klein, ohne Klick-Aktion oder abgeschnitten, „Beenden“ fehlt (A11Y-05, A11Y-02, LAYOUT-05, BEENDEN):\n" + controlProblems.joinToString("\n"))
+            fail("Bedienelement zu klein, ohne Klick-Aktion oder abgeschnitten, „Beenden“ fehlt oder verdeckt, Kern der Mitte nicht im Bild (A11Y-05, A11Y-02, LAYOUT-05, BEENDEN, SICHTBAR):\n" + controlProblems.joinToString("\n"))
         }
     }
 
@@ -552,15 +555,38 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     /**
      * `BEENDEN` (RN-45, Entscheidung 2026-12-01): In jedem laufenden Zustand des Ablaufs steht „Beenden“
      * bzw. im Countdown „Abbrechen“ ([FLOW_STOP_TAG]) da, mindestens 48 × 48 dp – auch in Ruhe-Ansicht
-     * und bei „Beim Atmen dunkel“. Mit `running` im [snap].
+     * und bei „Beim Atmen dunkel“ – und nie unter dem Schleier ([FLOW_VEIL_TAG]). `SICHTBAR`: Was die
+     * Mitte immer zeigen muss ([FLOW_KEY_TAG]: Phasenwort, „Wartet auf dich“, „Pausiert“, Zeit der
+     * Stille), steht ganz im Bild, ohne Scrollen; was bei normaler Schrift dazugehört ([FLOW_DETAIL_TAG]:
+     * „Wo bin ich?“, „Danach in die Stille“, „Letzte Runde …“) bis Schrift 1,3. Mit `running` im [snap].
      */
     private fun stopFindings(screen: String): List<String> {
         val prefix = "${device.name}\tfs${(fontScale * 100).toInt()}\tBEENDEN\t$screen"
         val nodes = compose.onAllNodes(hasTestTag(FLOW_STOP_TAG), useUnmergedTree = true).fetchSemanticsNodes()
         if (nodes.isEmpty()) return listOf("$prefix\t„Beenden“ fehlt")
         val min = MIN_TOUCH_DP * compose.density.density - 0.5f
-        return nodes.filter { it.boundsInRoot.width < min || it.boundsInRoot.height < min }
+        val small = nodes.filter { it.boundsInRoot.width < min || it.boundsInRoot.height < min }
             .map { "$prefix\t„Beenden“ ist ${(it.boundsInRoot.width / compose.density.density).toInt()} × ${(it.boundsInRoot.height / compose.density.density).toInt()} dp" }
+        val veils = compose.onAllNodes(hasTestTag(FLOW_VEIL_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        val covered = nodes.filter { node -> veils.any { it.overlaps(node.boundsInRoot) } }.map { "$prefix\t„Beenden“ liegt unter dem Schleier" }
+        return small + covered + visibleFindings(screen)
+    }
+
+    /** `SICHTBAR` (siehe [stopFindings]): ganz im Bild = die sichtbaren Grenzen sind die ganzen Grenzen. */
+    private fun visibleFindings(screen: String): List<String> {
+        val prefix = "${device.name}\tfs${(fontScale * 100).toInt()}\tSICHTBAR\t$screen"
+        val tags = if (fontScale <= NO_SCROLL_MAX_FONT_SCALE) listOf(FLOW_KEY_TAG, FLOW_DETAIL_TAG) else listOf(FLOW_KEY_TAG)
+        val tolerance = compose.density.density
+        return tags.flatMap { tag -> compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes() }
+            .filter { node ->
+                val whole = Rect(node.positionInRoot, node.size.toSize())
+                val shown = node.boundsInRoot
+                shown.height < whole.height - tolerance || shown.width < whole.width - tolerance
+            }
+            .map { node ->
+                val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+                "$prefix\t„$text“ nicht ganz im Bild (scrollt weg)"
+            }
     }
 
     /** Bedienelemente des aktuellen Bildes prüfen ([ControlFindings]). */

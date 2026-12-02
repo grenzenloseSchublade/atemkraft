@@ -87,9 +87,9 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.V3_UI && savedInstanceState == null) openSession.value = intent?.action == PlaybackService.ACTION_OPEN_SESSION
         setContent {
             if (BuildConfig.V3_UI) {
-                // Neue Oberfläche „Atemraum“ (Debug-Build, Scheibe 1): Raum statt Tabs. Shortcuts und
-                // Erinnerung landen vorerst im Raum (E-4 offen).
-                AtemraumApp(openSession = openSession.value, onConsumeOpenSession = { openSession.value = false })
+                // Neue Oberfläche „Atemraum“ (Debug-Build, Scheibe 1): Raum statt Tabs. Shortcuts nach
+                // navigation §6; „Zuletzt“ und die Erinnerung landen vorerst im Raum (E-4 offen).
+                AtemraumApp(openSession = openSession.value, onConsumeOpenSession = { openSession.value = false }, shortcut = shortcut)
             } else {
                 AtemkraftTheme {
                     AtemkraftApp(shortcut = shortcut)

@@ -135,16 +135,24 @@ class RaumViewModel(
     private val pending = MutableStateFlow<Pending?>(null)
     private val conflict = MutableStateFlow<Pending?>(null)
 
+    /** Von außen gewählte Übung als Form (Shortcut „Resonanz-Atmung“, navigation §6); null = Vorschlag nach Tageszeit. */
+    private val featured = MutableStateFlow<String?>(null)
+
     private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
     private val stillness: StateFlow<MeditationConfig> = settings.meditationSettings.stateIn(viewModelScope, SharingStarted.Eagerly, MeditationConfig())
     private val silenceAfter: StateFlow<Boolean> = settings.sessionDisplay.map { it.silenceAfter }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private val safetySettings: StateFlow<SafetySettings> = settings.safetySettings.stateIn(viewModelScope, SharingStarted.Eagerly, SafetySettings())
 
-    private val suggestion: Flow<StartOption?> = daypart.flatMapLatest { part ->
+    private val suggestion: Flow<StartOption?> = combine(daypart, featured) { part, id -> part to id }.flatMapLatest { (part, id) ->
         val content = RaumContent.suggestionFor(part)
-        val exercise = BuiltInExercises.all.firstOrNull { it.id == content.exerciseId }
-        if (exercise == null) flowOf(null) else options(listOf(exercise), forceSilence = content.silenceAfter).map { it.firstOrNull() }
+        val chosen = id?.let { featuredId -> BuiltInExercises.all.firstOrNull { it.id == featuredId } }
+        val exercise = chosen ?: BuiltInExercises.all.firstOrNull { it.id == content.exerciseId }
+        val forceSilence = chosen == null && content.silenceAfter
+        if (exercise == null) flowOf(null) else options(listOf(exercise), forceSilence = forceSilence).map { it.firstOrNull() }
     }
+
+    /** Minuten, mit denen die laufende Übung jetzt ins Logbuch käme (für die Nachfrage, die offen stehen kann). */
+    private val liveMinutes: Flow<Long> = engine.state.map { s -> ((s as? EngineState.Active)?.activeMs ?: 0L) / MINUTE_MS }.distinctUntilChanged()
 
     private val last: Flow<StartOption?> = combine(logbook.entries, patterns.patterns, ::lastPracticed)
         .distinctUntilChanged()
@@ -172,20 +180,21 @@ class RaumViewModel(
         combine(daypart, suggestion, last, marked) { part, offer, recent, list -> Front(part, offer, recent, list) },
         combine(mood, moodOptions) { m, list -> m to list },
         live,
-        combine(pending, conflict) { ask, clash -> ask to clash },
+        combine(pending, conflict, liveMinutes, featured) { ask, clash, minutes, chosen -> Asks(ask, clash, minutes, chosen != null) },
         settings.breathFormName,
-    ) { front, (m, moodList), liveKind, (ask, clash), form ->
+    ) { front, (m, moodList), liveKind, asks, form ->
         RaumUiState(
             daypart = front.daypart,
             suggestion = front.suggestion,
-            reason = RaumContent.suggestionFor(front.daypart).reason,
+            // Von außen gewählt: kein Grund der Tageszeit (der passte nicht zur Übung).
+            reason = if (asks.featured) "" else RaumContent.suggestionFor(front.daypart).reason,
             last = front.last,
             marked = front.marked,
             mood = m,
             moodOptions = moodList,
             live = liveKind,
-            safety = ask?.option?.exercise?.let { SafetyAsk(it.name, it.cautions) },
-            conflict = clash?.let(::conflictOf),
+            safety = asks.safety?.option?.exercise?.let { SafetyAsk(it.name, it.cautions) },
+            conflict = asks.conflict?.let { conflictOf(it, asks.liveMinutes) },
             formStyle = breathFormStyleOf(form),
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, RaumUiState(daypart = daypart.value))
@@ -193,6 +202,14 @@ class RaumViewModel(
     /** Beim Zurückkommen in die App: Die Tageszeit kann sich geändert haben. */
     fun refreshDaypart() {
         daypart.value = daypartOf(hourNow())
+    }
+
+    /**
+     * Shortcut „Resonanz-Atmung“ (navigation §6): Die Übung steht als Form im Raum, ein Tipp beginnt. Bis
+     * zum nächsten Beginnen; danach gilt wieder der Vorschlag nach Tageszeit.
+     */
+    fun feature(exerciseId: String) {
+        featured.value = exerciseId
     }
 
     /** Ein Wort „Wie ist dir gerade?“ wählen (öffnet RN-2); dasselbe Wort noch einmal schließt. */
@@ -211,6 +228,7 @@ class RaumViewModel(
      */
     fun start(option: StartOption, before: MoodBefore? = null) {
         mood.value = null
+        featured.value = null
         // RN-22 #konflikt: Läuft noch etwas, fragt Beginnen erst nach; nichts startet von selbst.
         if (running(engine.state.value)) {
             conflict.value = Pending(option, before)
@@ -304,24 +322,26 @@ class RaumViewModel(
 
     private fun running(s: EngineState): Boolean = s is EngineState.Preparing || s is EngineState.Active
 
-    private fun conflictOf(ask: Pending): ConflictAsk {
+    private fun conflictOf(ask: Pending, minutes: Long): ConflictAsk {
         val s = engine.state.value
         val runningName = when (s) {
             is EngineState.Preparing -> (s.plan.segments.firstOrNull() as? Segment.Breath)?.name.orEmpty()
             is EngineState.Active -> (s.current as? Segment.Breath)?.name.orEmpty()
             else -> ""
         }
-        val activeMs = (s as? EngineState.Active)?.activeMs ?: 0L
         return ConflictAsk(
             running = runningName,
             next = ask.option.exercise?.name.orEmpty(),
-            loggedMinutes = (activeMs / MINUTE_MS).toInt().takeIf { activeMs >= MINUTE_MS },
+            loggedMinutes = minutes.toInt().takeIf { it >= 1 },
         )
     }
 
     private data class Front(val daypart: Daypart, val suggestion: StartOption?, val last: StartOption?, val marked: List<StartOption>)
 
     private data class Pending(val option: StartOption, val mood: MoodBefore?)
+
+    /** Offene Fragen und was sie brauchen: Sicherheitsfrage, Nachfrage samt laufender Minuten, ob die Form von außen gewählt ist. */
+    private data class Asks(val safety: Pending?, val conflict: Pending?, val liveMinutes: Long, val featured: Boolean)
 
     private companion object {
         const val SECONDS_PER_MINUTE = 60

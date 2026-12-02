@@ -10,7 +10,7 @@
     <string name="raum_breathes">Die Form atmet schon. Atme einfach mit.</string>
     <string name="raum_breathes_with">Die Form atmet mit deiner Übung.</string>
     <string name="raum_rests_with">Die Form ruht mit deiner Stille.</string>
-    <string name="raum_minimized_status">Übung verkleinert, sie läuft unten weiter.</string>
+    <string name="raum_breathes_still">Die Form ruht, solange Bewegung reduziert ist.</string>
     <string name="raum_tap_to_begin">Tippen, um zu beginnen</string>
     <string name="raum_line">%1$s · %2$s</string>
     <string name="raum_line_silence">%1$s · %2$s · danach Stille</string>
@@ -50,7 +50,7 @@
     <string name="raum_how_are_you">Wie ist dir gerade?</string>
     <string name="raum_under_form">Unter der Form: was hier passiert</string>
     <string name="raum_under_form_spoken">Unter der Form: was hier passiert. Tafel zu %1$s öffnen</string>
-    <string name="raum_under_form_action">nach oben ziehen oder tippen</string>
+    <string name="raum_under_form_action">öffnen</string>
     <!-- „Wie ist dir gerade?“ entfaltet (RN-2). -->
     <string name="raum_you_are">Dir ist gerade %1$s</string>
     <string name="raum_suggestions">Passende Übungen</string>
@@ -66,6 +66,8 @@
     <string name="raum_step_hold">halten</string>
     <string name="raum_step_top_up">nachatmen</string>
     <string name="raum_step_rest">locker</string>
+    <string name="raum_step_spoken">%1$s Sekunden %2$s</string>
+    <string name="raum_step_spoken_one">1 Sekunde %1$s</string>
     <!-- „Tut mir gut“ (RN-44, schlicht). -->
     <string name="raum_marked_title">Tut mir gut</string>
     <string name="raum_marked_intro">Was du dir gemerkt hast. Ein Tipp, und du atmest.</string>
@@ -73,6 +75,10 @@
     <string name="raum_marked_hint">Merken kannst du am Ende einer Übung.</string>
     <string name="raum_silence">Stille</string>
     <string name="raum_silence_gong">Gong alle %1$d min</string>
+    <plurals name="raum_silence_gong_spoken">
+        <item quantity="one">Gong jede Minute</item>
+        <item quantity="other">Gong alle %1$d Minuten</item>
+    </plurals>
     <string name="raum_silence_body_scan">Body-Scan</string>
     <string name="raum_silence_voice">mit Stimme</string>
     <string name="raum_silence_plain">ohne Stimme</string>
@@ -85,7 +91,7 @@
     <string name="raum_more_all">Alle Übungen</string>
     <string name="raum_more_all_meta">Jede Übung, nach Anlass, Atemform oder von A bis Z.</string>
     <string name="raum_more_settings">Einstellungen</string>
-    <string name="raum_more_settings_meta">Atemfigur, Führung, Gesten, Erinnerung und Sicherung.</string>
+    <string name="raum_more_settings_meta">Vorläufig: Atemfigur, Führung, Ton und Welle.</string>
     <string name="raum_more_about">Über Atemkraft</string>
     <string name="raum_more_device">Alles bleibt auf diesem Gerät. Kein Konto.</string>
     <!-- Ehrliche Platzhalter für Seiten späterer Scheiben. -->
@@ -106,5 +112,7 @@
     <string name="raum_conflict_not_logged">%1$s beginnen beendet sie. Unter 1 min kommt sie nicht ins Logbuch.</string>
     <string name="raum_conflict_start">%1$s beginnen</string>
     <string name="raum_conflict_continue">Weiter mit %1$s</string>
+    <string name="raum_conflict_title_silence">Die Stille läuft noch</string>
+    <string name="raum_conflict_continue_silence">Weiter mit der Stille</string>
     <string name="raum_conflict_cancel">Abbrechen</string>
 </resources>

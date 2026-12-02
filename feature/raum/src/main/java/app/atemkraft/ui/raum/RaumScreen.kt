@@ -38,11 +38,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +57,7 @@ import app.atemkraft.ui.components.v3.RaumHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.TutMirGutMark
 import app.atemkraft.ui.components.v3.rememberBreathLoop
+import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemShapes
@@ -93,7 +93,8 @@ class RaumActions(
  * Form“ (tippen oder hochziehen). Läuft eine Übung minimiert ([liveForm]), atmet die Form mit ihr und
  * ist kein Knopf (RN-22); die Mini-Leiste ([miniBar]) steht dann über der Lasche. Quer (Fenster unter
  * [AtemDimens.CompactHeightMax]): Form links, der Rest rechts und scrollt. Bei großer Schrift scrollt
- * der Raum, statt etwas abzuschneiden.
+ * der Raum, statt etwas abzuschneiden. [status] steht unter dem Gruß, solange die Übung minimiert
+ * läuft oder minimiert zu Ende ging (RN-22 #1, #4; RN-25 #4).
  */
 @Composable
 fun RaumScreen(
@@ -101,6 +102,7 @@ fun RaumScreen(
     actions: RaumActions,
     liveForm: (() -> BreathFormState)?,
     miniBar: @Composable () -> Unit,
+    status: String? = null,
 ) {
     var markedOpen by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().background(AtemColors.Night)) {
@@ -116,7 +118,7 @@ fun RaumScreen(
                         Modifier.weight(1f - FORM_SHARE).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
                     ) {
-                        Greeting(state)
+                        Greeting(state, status)
                         if (liveForm == null) state.suggestion?.let { FormText(it, state.reason) }
                         RaumRest(state, actions) { markedOpen = true }
                     }
@@ -124,7 +126,7 @@ fun RaumScreen(
             } else {
                 FillScroll(Modifier.weight(1f)) {
                     Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-                        Greeting(state)
+                        Greeting(state, status)
                         RaumForm(state, actions, liveForm, withText = true)
                     }
                     RaumRest(state, actions) { markedOpen = true }
@@ -163,7 +165,7 @@ private fun FillScroll(modifier: Modifier = Modifier, content: @Composable Colum
 }
 
 @Composable
-private fun Greeting(state: RaumUiState) {
+private fun Greeting(state: RaumUiState, status: String?) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding + AtemDimens.GapSmall).padding(top = AtemDimens.GapSmall),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -176,12 +178,24 @@ private fun Greeting(state: RaumUiState) {
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        val line = when (state.live) {
-            LiveKind.NONE -> R.string.raum_breathes
-            LiveKind.BREATH -> R.string.raum_breathes_with
-            LiveKind.SILENCE -> R.string.raum_rests_with
+        val reduceMotion = rememberReduceMotion()
+        // Bei „Bewegung reduzieren“ steht die Form: Der Satz sagt das, statt „atmet schon“.
+        val line = when {
+            state.live == LiveKind.BREATH -> R.string.raum_breathes_with
+            state.live == LiveKind.SILENCE -> R.string.raum_rests_with
+            reduceMotion -> R.string.raum_breathes_still
+            else -> R.string.raum_breathes
         }
         Text(stringResource(line), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center)
+        if (status != null) {
+            Text(
+                status,
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text3,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: angesagt und vorgelesen von der Mini-Leiste (ihre Live-Region), sonst doppelt
+            )
+        }
     }
 }
 
@@ -189,20 +203,16 @@ private fun Greeting(state: RaumUiState) {
  * Die Form (RN-1 `.raum-form`): ohne laufende Übung atmet sie im Takt des Vorschlags und ist ein Knopf
  * („Resonanz-Atmung beginnen, 10 Minuten, danach Stille. Am Abend schlagen wir Ruhiges vor.“); mit
  * [withText] stehen „Tippen, um zu beginnen“, Übung und Grund darunter (hochkant). Läuft eine Übung,
- * atmet sie mit ([liveForm]) und sagt einmal, dass die Übung unten weiterläuft.
+ * atmet sie mit ([liveForm]); dass die Übung unten weiterläuft, sagt die Mini-Leiste.
  */
 @Composable
 private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> BreathFormState)?, withText: Boolean) {
     val formModifier = Modifier.widthIn(max = AtemDimens.FormStageMaxWidth)
     val option = state.suggestion
-    val status = stringResource(R.string.raum_minimized_status)
-    val spoken = option?.let { stringResource(R.string.raum_sentence, beginSpoken(it), state.reason) }
+    val spoken = option?.let { if (state.reason.isBlank()) beginSpoken(it) else stringResource(R.string.raum_sentence, beginSpoken(it), state.reason) }
     val idle = option?.rhythm?.let { rememberBreathLoop(it) } ?: BreathFormState(fraction = 1f)
     val frame = when {
-        liveForm != null -> Modifier.semantics {
-            contentDescription = status
-            liveRegion = LiveRegionMode.Polite
-        }
+        liveForm != null -> Modifier
 
         option != null && spoken != null ->
             Modifier
@@ -228,7 +238,7 @@ private fun FormText(option: StartOption, reason: String) {
     ) {
         Text(stringResource(R.string.raum_tap_to_begin), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, textAlign = TextAlign.Center)
         Text(optionLine(option), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, textAlign = TextAlign.Center)
-        Text(reason, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+        if (reason.isNotBlank()) Text(reason, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
     }
 }
 

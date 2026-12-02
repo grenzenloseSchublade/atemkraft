@@ -5,11 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,9 +23,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import app.atemkraft.feature.ablauf.R
@@ -44,7 +48,10 @@ import app.atemkraft.ui.theme.v3.FlowTileShape
  * Hochwischen öffnet das Vollbild –, dann Pause/Weiter als Umschalter und ✕ „Übung beenden“ (wie
  * „Beenden“). Ist die Übung minimiert zu Ende gegangen, bietet sie „Zu Ende · Wie ist dir jetzt? ›“
  * an; Nachspüren öffnet sich nicht von selbst (NF3), ✕ schließt, der Eintrag bleibt ohne Befinden.
- * Passt ein langes Wort im Namen nicht neben die Knöpfe, stehen die Knöpfe darunter (LAYOUT-03).
+ * Im offenen Halten (RN-20) steht „wartet auf dich“ und statt Pause ein „Weiter“ ([onContinue]), wie
+ * in der Benachrichtigung. Passt ein langes Wort im Namen nicht neben die Knöpfe, stehen die Knöpfe
+ * darunter (LAYOUT-03). Die eine Live-Region des minimierten Ablaufs sagt jeden Wechsel einmal an
+ * („Stille verkleinert …“, „… ist zu Ende. Der Eintrag steht im Logbuch.“, A11Y-04).
  */
 @Composable
 fun MiniFlowBar(
@@ -54,13 +61,16 @@ fun MiniFlowBar(
     onTogglePause: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
+    onContinue: () -> Unit = {},
 ) {
     if (state.stage == Stage.HIDDEN) return
     val ended = state.stage == Stage.ENDED
     val name = flowTitle(state)
+    val status = flowStatusLine(state)
     val meta = when {
         ended -> stringResource(R.string.ablauf_mini_end_ask)
         state.stage == Stage.COUNTDOWN -> stringResource(R.string.ablauf_mini_soon)
+        state.waiting -> stringResource(R.string.ablauf_mini_waiting)
         state.paused -> stringResource(R.string.ablauf_mini_paused, state.minutesLeft)
         state.silenceNext -> stringResource(R.string.ablauf_mini_left_silence, state.minutesLeft)
         else -> stringResource(R.string.ablauf_mini_left, state.minutesLeft)
@@ -92,7 +102,18 @@ fun MiniFlowBar(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!ended && state.stage != Stage.COUNTDOWN && !state.waiting) {
+                if (status != null) {
+                    // Ansage bei jedem Wechsel (ein Punkt, ohne Fläche); sichtbar steht der Satz im Raum.
+                    Box(
+                        Modifier.size(AtemDimens.BorderThin).semantics {
+                            liveRegion = LiveRegionMode.Polite
+                            contentDescription = status
+                        },
+                    )
+                }
+                if (state.waiting) {
+                    AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.ablauf_resume), onClick = onContinue, tint = AtemColors.Ember)
+                } else if (!ended && state.stage != Stage.COUNTDOWN) {
                     AtemIconToggle(
                         checked = state.paused,
                         onCheckedChange = { onTogglePause() },

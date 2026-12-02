@@ -133,6 +133,9 @@ object AtemDimens {
     /** Bühne der Atemfigur höchstens so breit (Raum quer, Tablet): sonst würde sie höher als der Bildschirm. */
     val FormStageMaxWidth = 390.dp
 
+    /** Bühne im Vollbild mindestens so hoch: Sie schrumpft, damit Phasenwort und Zustand ohne Scrollen sichtbar bleiben. */
+    val FormStageMinHeight = 56.dp
+
     /** Schalter (Tafel `.es-bahn`): Bahn breit. */
     val SwitchTrackWidth = 52.dp
 

@@ -77,24 +77,48 @@ internal fun optionSummary(option: StartOption): String? {
     return rhythmWords(rhythm)
 }
 
+/**
+ * Derselbe Takt zum Sprechen (A11Y-06): „4 Sekunden ein, 6 Sekunden aus“; Stille: „Gong alle 10
+ * Minuten · mit Stimme“ ausgeschrieben.
+ */
+@Composable
+internal fun optionSummarySpoken(option: StartOption): String? {
+    option.stillness?.let { return stillnessSummary(it, spoken = true) }
+    val rhythm = option.rhythm ?: return null
+    return rhythm.steps.map { step ->
+        val value = (step.millis / MILLIS_PER_SECOND).formatDecimal()
+        val word = stepWord(step.type)
+        if (step.millis == MILLIS_PER_SECOND.toLong()) {
+            stringResource(R.string.raum_step_spoken_one, word)
+        } else {
+            stringResource(R.string.raum_step_spoken, value, word)
+        }
+    }.joinToString(", ")
+}
+
+@Composable
+private fun stepWord(type: PhaseType): String = stringResource(
+    when (type) {
+        PhaseType.INHALE -> R.string.raum_step_in
+        PhaseType.EXHALE -> R.string.raum_step_out
+        PhaseType.HOLD_FULL, PhaseType.HOLD_EMPTY -> R.string.raum_step_hold
+        PhaseType.INHALE_TOP_UP -> R.string.raum_step_top_up
+        PhaseType.REST -> R.string.raum_step_rest
+    },
+)
+
 @Composable
 private fun rhythmWords(rhythm: BreathRhythm): String = rhythm.steps.map { step ->
-    val word = stringResource(
-        when (step.type) {
-            PhaseType.INHALE -> R.string.raum_step_in
-            PhaseType.EXHALE -> R.string.raum_step_out
-            PhaseType.HOLD_FULL, PhaseType.HOLD_EMPTY -> R.string.raum_step_hold
-            PhaseType.INHALE_TOP_UP -> R.string.raum_step_top_up
-            PhaseType.REST -> R.string.raum_step_rest
-        },
-    )
+    val word = stepWord(step.type)
     stringResource(R.string.raum_step, (step.millis / MILLIS_PER_SECOND).formatDecimal(), word)
 }.joinToString(", ")
 
 @Composable
-private fun stillnessSummary(config: MeditationConfig): String {
+private fun stillnessSummary(config: MeditationConfig, spoken: Boolean = false): String {
     val parts = listOfNotNull(
-        config.gongEveryMin?.takeIf { it > 0 }?.let { stringResource(R.string.raum_silence_gong, it) },
+        config.gongEveryMin?.takeIf { it > 0 }?.let { min ->
+            if (spoken) pluralStringResource(R.plurals.raum_silence_gong_spoken, min, min) else stringResource(R.string.raum_silence_gong, min)
+        },
         when {
             config.speech && config.bodyScan -> stringResource(R.string.raum_silence_body_scan)
             config.speech -> stringResource(R.string.raum_silence_voice)

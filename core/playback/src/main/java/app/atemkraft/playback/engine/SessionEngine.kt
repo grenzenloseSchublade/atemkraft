@@ -92,7 +92,14 @@ class SessionEngine(
     private var runner: Job? = null
     private var releaseJob: Job? = null
     private var holding = false
-    private var lastPlan: SessionPlan? = null
+
+    /**
+     * Der zuletzt gestartete Plan, wie er lief (mit „Danach in die Stille“ bzw. „In die Stille“); bleibt
+     * nach dem Ende stehen, damit eine neu erzeugte Oberfläche Name und Übung des Endes kennt
+     * ([EngineState.Finished] trägt keinen Plan). „Nochmal“ startet ihn.
+     */
+    var lastPlan: SessionPlan? = null
+        private set
 
     /** Regel 1: ein Ablauf zur Zeit. Ein laufender Plan endet nach der Logbuch-Regel ohne Ende-Screen. */
     fun start(plan: SessionPlan) {
