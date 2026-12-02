@@ -135,6 +135,7 @@
     <string name="stimmen_title">Stimmen</string>
     <string name="stimmen_back_settings">Zurück zu Einstellungen</string>
     <string name="stimmen_back_stille">Zurück zu Klang und Stimme</string>
+    <string name="stimmen_back_session">Zurück zur Übung</string>
     <string name="stimmen_intro">Erst anhören, dann laden und wählen; behalten kannst du mehrere.</string>
     <string name="stimmen_net">Nur hier geht Atemkraft ins Netz: von GitHub (sherpa-onnx), am besten im WLAN.</string>
     <!-- %1$s: Namen der Stimmen „nur nicht kommerziell“ aus dem Katalog, etwa „Miro und Dii“. -->

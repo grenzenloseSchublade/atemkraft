@@ -30,13 +30,15 @@
     <string name="ablauf_guide_wave">Welle</string>
     <string name="ablauf_guide_vibration">Vibration</string>
     <string name="ablauf_guide_tone">Ton</string>
-    <string name="ablauf_guide_tone_off">Ton aus</string>
     <string name="ablauf_guide_voice">Stimme</string>
     <string name="ablauf_guide_voice_off">Stimme aus</string>
     <string name="ablauf_guide_gong_ends">Gong Start &amp; Ende</string>
     <string name="ablauf_guide_gong_start">Gong am Anfang</string>
     <string name="ablauf_guide_gong_every">Gong alle %1$d min</string>
     <string name="ablauf_guide_no_gong">ohne Gong</string>
+    <!-- Wort-Schalter beim Atmen (G6): Stimme angetippt, aber keine da. -->
+    <string name="ablauf_voice_missing">Auf diesem Gerät spricht noch keine deutsche Stimme.</string>
+    <string name="ablauf_voice_missing_link">Stimme laden</string>
     <!-- Kacheln (Zone D) und Beenden (Zone E). -->
     <string name="ablauf_pause">Pause</string>
     <string name="ablauf_pause_spoken">Pause. Geste: auf die Form tippen</string>

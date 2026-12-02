@@ -250,6 +250,14 @@ internal fun AtemraumApp(
                     navController.popBackStack(RaumRoute, inclusive = false)
                 }
             },
+            onVibration = ablaufViewModel::setVibration,
+            onTone = ablaufViewModel::toggleTone,
+            onVoice = ablaufViewModel::setVoice,
+            // „Stimme laden“ (G6): Das Vollbild geht zur Leiste, die Übung läuft weiter; Zurück öffnet sie wieder.
+            onVoices = {
+                expanded = false
+                navController.navigate(StimmenRoute(StimmenBack.SESSION.name)) { launchSingleTop = true }
+            },
             onAskStop = ablaufViewModel::requestStop,
             onConfirmStop = ablaufViewModel::confirmStop,
             onCancelStop = ablaufViewModel::cancelStop,
@@ -433,7 +441,13 @@ internal fun AtemraumApp(
                         liveRhythm = flow.rhythm,
                     )
                 }
-                einstellungenGraph(navController, EinstellungenFactories(einstellungenFactory, stimmenFactory, erinnerungFactory, sicherungFactory), BuildConfig.VERSION_NAME, miniBar)
+                einstellungenGraph(
+                    navController,
+                    EinstellungenFactories(einstellungenFactory, stimmenFactory, erinnerungFactory, sicherungFactory),
+                    BuildConfig.VERSION_NAME,
+                    miniBar,
+                    onBackToSession = { if (ablaufViewModel.sessionPresent()) expanded = true },
+                )
                 composable<StilleRoute> { entry ->
                     val route = entry.toRoute<StilleRoute>()
                     val stille: StilleViewModel = viewModel(factory = stilleFactory)

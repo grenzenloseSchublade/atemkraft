@@ -28,7 +28,7 @@ class EngineRuntime(
     cueSettings: Flow<CueSettings>,
     logbook: LogbookRepository,
     serviceLink: ForegroundLink,
-    hapticPlayer: HapticPlayer,
+    private val hapticPlayer: HapticPlayer,
     voiceModelManager: VoiceModelManager,
     activeVoice: Flow<String?>,
     phaseWords: PhaseWordTexts,
@@ -66,6 +66,9 @@ class EngineRuntime(
 
     /** Sprachausgabe des Geräts anbinden (für [speechAvailable]), ohne ein Sprachmodell zu laden. */
     fun checkSpeech() = audio.checkSpeech()
+
+    /** Kann das Gerät die Vibration als Welle (Amplitude)? Sonst vibriert sie als Impuls (Wort-Schalter „Welle“, G6). */
+    val waveSupported: Boolean get() = hapticPlayer.waveSupported
 
     /** Ein Satz mit der Stimme des Plans („Wo bin ich?“), wenn sie geladen ist und nichts den Ton nimmt; false = nicht gesprochen. */
     fun say(text: String): Boolean = audio.say(text)

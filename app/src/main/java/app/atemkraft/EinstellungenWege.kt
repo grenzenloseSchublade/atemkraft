@@ -77,6 +77,7 @@ internal fun NavGraphBuilder.einstellungenGraph(
     factories: EinstellungenFactories,
     version: String,
     miniBar: @Composable () -> Unit,
+    onBackToSession: () -> Unit = {},
 ) {
     composable<EinstellungenRoute> { entry ->
         val route = entry.toRoute<EinstellungenRoute>()
@@ -98,10 +99,16 @@ internal fun NavGraphBuilder.einstellungenGraph(
             state = stimmenState,
             actions = remember(stimmen, entry, back) {
                 StimmenActions(
-                    onBack = { if (entry.resumed()) nav.popBackStack() },
+                    // Aus der laufenden Übung (G6) führt Zurück in sie zurück: Die Seite geht, das Vollbild öffnet wieder.
+                    onBack = {
+                        if (entry.resumed()) {
+                            nav.popBackStack()
+                            if (back == StimmenBack.SESSION) onBackToSession()
+                        }
+                    },
                     onSample = stimmen::sample,
-                    // „Laden = Wählen“ nur aus „Klang & Stimme“ der Stille (RN-33b, RN-42).
-                    onDownload = { id -> stimmen.download(id, select = back == StimmenBack.STILLE) },
+                    // „Laden = Wählen“ aus „Klang & Stimme“ der Stille (RN-33b, RN-42) und aus der laufenden Übung (G6).
+                    onDownload = { id -> stimmen.download(id, select = back == StimmenBack.STILLE || back == StimmenBack.SESSION) },
                     onCancel = stimmen::cancel,
                     onSelect = stimmen::select,
                     onDelete = stimmen::delete,

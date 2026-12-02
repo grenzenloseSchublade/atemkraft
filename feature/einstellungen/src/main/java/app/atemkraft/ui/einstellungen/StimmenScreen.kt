@@ -64,8 +64,11 @@ import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
-/** Woher „Stimmen“ kam: aus den Einstellungen oder aus „Klang & Stimme“ der Stille (RN-33b, „Laden = Wählen“). */
-enum class StimmenBack { SETTINGS, STILLE }
+/**
+ * Woher „Stimmen“ kam: aus den Einstellungen, aus „Klang & Stimme“ der Stille (RN-33b, „Laden = Wählen“) oder aus der
+ * laufenden Übung (Wort-Schalter „Stimme“, G6: auch dort „Laden = Wählen“; Zurück öffnet die Übung wieder).
+ */
+enum class StimmenBack { SETTINGS, STILLE, SESSION }
 
 /** Name eines [StimmenBack] aus einer Route; unbekannt = Einstellungen (CODE-05). */
 fun stimmenBackOf(name: String?): StimmenBack = StimmenBack.entries.firstOrNull { it.name == name } ?: StimmenBack.SETTINGS
@@ -100,7 +103,13 @@ fun StimmenScreen(
         PageHeader(
             title = stringResource(R.string.stimmen_title),
             onBack = actions.onBack,
-            backDescription = stringResource(if (back == StimmenBack.STILLE) R.string.stimmen_back_stille else R.string.stimmen_back_settings),
+            backDescription = stringResource(
+                when (back) {
+                    StimmenBack.STILLE -> R.string.stimmen_back_stille
+                    StimmenBack.SESSION -> R.string.stimmen_back_session
+                    StimmenBack.SETTINGS -> R.string.stimmen_back_settings
+                },
+            ),
         )
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),

@@ -126,6 +126,8 @@ import app.atemkraft.ui.components.v3.GuidanceStatusRow
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.ProgressHairline
 import app.atemkraft.ui.components.v3.SecondaryButton
+import app.atemkraft.ui.components.v3.SenseSwitch
+import app.atemkraft.ui.components.v3.SenseSwitchRow
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.TutMirGutToggle
@@ -145,6 +147,7 @@ import kotlin.math.min
 /**
  * Was das Vollbild auslöst; jede Geste hat hier ihren Knopf (N5). [onStop] bricht im Countdown ab und führt am Ende
  * zurück; im Lauf fragt „Beenden“ erst ([onAskStop] pausiert und fragt, [onConfirmStop] beendet, [onCancelStop] atmet weiter).
+ * Wort-Schalter der Führung (G6): [onVibration], [onTone], [onVoice]; [onVoices] führt zur Seite „Stimmen“.
  */
 @Immutable
 class AblaufActions(
@@ -168,6 +171,10 @@ class AblaufActions(
     val onAskStop: () -> Unit = {},
     val onConfirmStop: () -> Unit = {},
     val onCancelStop: () -> Unit = {},
+    val onVibration: (Boolean) -> Unit = {},
+    val onTone: () -> Unit = {},
+    val onVoice: (Boolean) -> Unit = {},
+    val onVoices: () -> Unit = {},
 )
 
 /** Testkennung der Haarlinie „Fortschritt“ beim Atmen: Sie liegt nie auf der Figur (G3; Gate „Figur frei“ folgt mit R1). */
@@ -696,13 +703,41 @@ private fun HideSystemBars(hidden: Boolean) {
     }
 }
 
+/** Die Wort-Schalter beim Atmen (G6): Welle bzw. Vibration, Ton, Stimme – so, wie es wirklich vibriert und klingt. */
+@Composable
+private fun senseSwitches(state: AblaufUiState, actions: AblaufActions): List<SenseSwitch> {
+    val g = state.guidance
+    return listOf(
+        SenseSwitch(AtemIcons.Wave, stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration), g.haptics, actions.onVibration),
+        SenseSwitch(AtemIcons.Tone, stringResource(R.string.ablauf_guide_tone), g.tone, { actions.onTone() }),
+        SenseSwitch(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice), g.voice, actions.onVoice, offIcon = AtemIcons.VoiceOff),
+    )
+}
+
+/** „Stimme“ angetippt, aber auf dem Gerät spricht keine (G6): ein ehrlicher Satz und der Weg zu „Stimmen“. */
+@Composable
+private fun VoiceMissing(onVoices: () -> Unit) {
+    Text(
+        stringResource(R.string.ablauf_voice_missing),
+        style = MaterialTheme.typography.bodyMedium,
+        color = AtemColors.Text2,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = AtemDimens.GapTiny).semantics { liveRegion = LiveRegionMode.Polite },
+    )
+    TextLink(stringResource(R.string.ablauf_voice_missing_link), onClick = onVoices)
+}
+
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
 
-/** Zone C: Führung (nur Anzeige), bei Tonverlust die Hinweiszeile, solange die Stimme lädt ihr Satz. */
+/**
+ * Zone C: beim Atmen die Wort-Schalter „Welle · Ton · Stimme“ (G6; zeigen, was wirklich vibriert und klingt), in der Stille die
+ * Statuszeile (nur Anzeige); bei Tonverlust die Hinweiszeile, solange die Stimme lädt ihr Satz. Tippt man „Stimme“ an und auf
+ * dem Gerät spricht keine, steht darunter der ehrliche Satz mit dem Weg zu „Stimmen“.
+ */
 @Composable
 private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
     val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding)
@@ -710,13 +745,21 @@ private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
     when {
         loss != null -> SoundLossLine(loss, actions.onReclaimSound, frame)
 
-        state.voiceLoading -> Text(
-            stringResource(if (state.guidance.tone) R.string.ablauf_voice_loading else R.string.ablauf_voice_loading_silent),
-            style = MaterialTheme.typography.bodyMedium,
-            color = AtemColors.Text3,
-            textAlign = TextAlign.Center,
-            modifier = frame.heightIn(min = AtemDimens.MinTouchTarget).wrapContentHeight(Alignment.CenterVertically),
-        )
+        // Ab Schrift 1,5 im offenen Halten keine Wort-Schalter: „Wartet auf dich“ und „Weiter“ brauchen den Platz (RN-41, nie scrollen).
+        state.waiting && LocalDensity.current.fontScale >= LARGE_FONT -> Unit
+
+        state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN -> Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
+            SenseSwitchRow(senseSwitches(state, actions), Modifier.fillMaxWidth())
+            if (state.voiceLoading) {
+                Text(
+                    stringResource(if (state.guidance.tone) R.string.ablauf_voice_loading else R.string.ablauf_voice_loading_silent),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AtemColors.Text3,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (state.voiceHint) VoiceMissing(actions.onVoices)
+        }
 
         else -> GuidanceStatusRow(guidanceParts(state), frame)
     }

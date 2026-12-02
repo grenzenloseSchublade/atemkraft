@@ -56,24 +56,20 @@ internal fun firstHint(state: AblaufUiState): String? {
     return if (note.isNullOrBlank()) stringResource(R.string.ablauf_first, word) else stringResource(R.string.ablauf_first_note, word, note)
 }
 
-/** Statuszeile der Führung (nur Anzeige): Atmen Welle · Ton · Stimme, Stille Gong · Stimme – nur, was wirklich klingt. */
+/**
+ * Statuszeile der Führung in der Stille (nur Anzeige): Gong · Stimme – nur, was wirklich klingt. Beim Atmen stehen dort die
+ * Wort-Schalter „Welle · Ton · Stimme“ (G6).
+ */
 @Composable
 internal fun guidanceParts(state: AblaufUiState): List<GuidancePart> {
     val g = state.guidance
-    if (state.stage == Stage.SILENCE) {
-        return listOfNotNull(
-            when {
-                g.gongEveryMin != null -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_every, g.gongEveryMin))
-                g.gongEnds -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_ends))
-                g.gongStartOnly -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_start))
-                else -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_no_gong))
-            },
-            if (g.voice) GuidancePart(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice)) else GuidancePart(AtemIcons.VoiceOff, stringResource(R.string.ablauf_guide_voice_off)),
-        )
-    }
     return listOfNotNull(
-        if (g.haptics) GuidancePart(AtemIcons.Wave, stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration)) else null,
-        GuidancePart(AtemIcons.Tone, stringResource(if (g.tone) R.string.ablauf_guide_tone else R.string.ablauf_guide_tone_off)),
+        when {
+            g.gongEveryMin != null -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_every, g.gongEveryMin))
+            g.gongEnds -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_ends))
+            g.gongStartOnly -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_gong_start))
+            else -> GuidancePart(AtemIcons.Tone, stringResource(R.string.ablauf_guide_no_gong))
+        },
         if (g.voice) GuidancePart(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice)) else GuidancePart(AtemIcons.VoiceOff, stringResource(R.string.ablauf_guide_voice_off)),
     )
 }

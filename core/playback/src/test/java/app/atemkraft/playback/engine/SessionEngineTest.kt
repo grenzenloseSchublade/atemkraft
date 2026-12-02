@@ -354,6 +354,7 @@ class SessionEngineTest {
         fun loss() = (engine.state.value as EngineState.Active).soundLoss
         engine.onUnplugged()
         assertEquals(SoundLoss.UNPLUGGED, loss())
+        assertTrue("Kopfhörer ab: auch die Stimme schweigt", engine.voiceMuted.value)
         engine.onFocusLost(true)
         assertEquals(SoundLoss.FOCUS, loss())
         engine.onFocusLost(false)
@@ -362,6 +363,7 @@ class SessionEngineTest {
         assertNull(loss())
         engine.toggleMute()
         assertEquals(SoundLoss.MUTED, loss())
+        assertFalse("„Ton“ aus nimmt nur die Töne", engine.voiceMuted.value)
 
         // „Zum Einschlafen“: Intervall-Gong bei 2, 4 und 6 min, die letzten 2 min still, kein End-Gong.
         advanceTimeBy(5 * 60_000L)
@@ -511,6 +513,9 @@ class SessionEngineTest {
             Row("Atmen stumm, Dauerton läuft still", audioIntent(breathActive, continuous, muted = true, focusLost = false), AudioIntent(continuous = ToneIntent.SILENT, haptics = HapticIntent.PULSES, watchUnplug = true)),
             Row("Atmen Pause", audioIntent(breathActive.copy(paused = true), continuous, muted = false, focusLost = false), AudioIntent(continuous = ToneIntent.SILENT, gongs = true, watchUnplug = true)),
             Row("Atmen Ansage", audioIntent(breathActive, cues.copy(speakPhases = true), muted = false, focusLost = false), AudioIntent(FocusIntent.HOLD, phaseWords = true, wordFallbackTone = true, haptics = HapticIntent.PULSES, gongs = true, voiceLoaded = true, watchUnplug = true)),
+            // „Ton“ nimmt nur Töne (Entscheidung 2026-12-02): Die Stimme spricht weiter, ohne Ersatz-Ton; Kopfhörer ab nimmt beides.
+            Row("Atmen stumm mit Stimme: Worte bleiben", audioIntent(breathActive, cues.copy(speakPhases = true), muted = true, focusLost = false), AudioIntent(FocusIntent.HOLD, phaseWords = true, haptics = HapticIntent.PULSES, voiceLoaded = true, watchUnplug = true)),
+            Row("Kopfhörer ab: auch die Stimme schweigt", audioIntent(breathActive, cues.copy(speakPhases = true), muted = true, focusLost = false, voiceMuted = true), AudioIntent(haptics = HapticIntent.PULSES, voiceLoaded = true, watchUnplug = true)),
             Row("Ansage ohne Stimme: Wechselton", audioIntent(breathActive, cues.copy(speakPhases = true), muted = false, focusLost = false, AudioCapabilities(voiceReady = false)), AudioIntent(FocusIntent.HOLD, phaseTones = true, haptics = HapticIntent.PULSES, gongs = true, voiceLoaded = true, watchUnplug = true)),
             Row("Stille: Fokus je Klang", audioIntent(silenceActive, cues, muted = false, focusLost = false), AudioIntent(FocusIntent.PER_SOUND, gongs = true, guidance = true, watchUnplug = true)),
             Row("Stille stumm", audioIntent(silenceActive, cues, muted = true, focusLost = false), AudioIntent(watchUnplug = true)),

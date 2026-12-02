@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
@@ -366,6 +368,58 @@ fun GuidanceStatusRow(parts: List<GuidancePart>, modifier: Modifier = Modifier) 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
                 Icon(part.icon, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: das Wort daneben
                 Text(part.label, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
+            }
+        }
+    }
+}
+
+/**
+ * Ein Wort-Schalter der Führung (G6): Zeichen und Wort, an oder aus; [offIcon] zeigt „aus“, wo es ein eigenes Zeichen gibt
+ * (Stimme). [checked] ist, was wirklich klingt oder vibriert, nicht der Wunsch.
+ */
+@Immutable
+data class SenseSwitch(
+    val icon: ImageVector,
+    val label: String,
+    val checked: Boolean,
+    val onCheckedChange: (Boolean) -> Unit,
+    val offIcon: ImageVector = icon,
+)
+
+/**
+ * Wort-Schalter „Welle · Ton · Stimme“ beim Atmen (G6, Entscheidung 2026-12-02; Tafel `.atm-fuehrung` als Schalter statt
+ * Anzeige): je Schalter eine Pille mit Zeichen 18 dp und Wort `labelLarge`, mindestens 48 dp hoch. An: Rand
+ * [AtemColors.Text2] (1,5 dp) und Wort [AtemColors.Text]; aus: Rand [AtemColors.Line] und Wort [AtemColors.Text3] – der Rand
+ * trägt den Zustand, nicht die Farbe allein, und es gibt kein Häkchen und keine Glut. Bricht nur zwischen ganzen Schaltern um.
+ * TalkBack: je Schalter ein Stopp mit Rolle Schalter und Zustand („Stimme, Schalter, aus“).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SenseSwitchRow(switches: List<SenseSwitch>, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier = modifier.semantics { isTraversalGroup = true },
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        switches.forEach { sense ->
+            val color = if (sense.checked) AtemColors.Text else AtemColors.Text3
+            Row(
+                modifier = Modifier
+                    .heightIn(min = AtemDimens.MinTouchTarget)
+                    .clip(CircleShape)
+                    .border(
+                        if (sense.checked) AtemDimens.BorderControl else AtemDimens.BorderThin,
+                        if (sense.checked) AtemColors.Text2 else AtemColors.Line,
+                        CircleShape,
+                    )
+                    .toggleable(value = sense.checked, role = Role.Switch, onValueChange = sense.onCheckedChange)
+                    .padding(horizontal = AtemDimens.ChoiceCompactPaddingH),
+                horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(if (sense.checked) sense.icon else sense.offIcon, contentDescription = null, tint = color, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: das Wort daneben
+                Text(sense.label, style = MaterialTheme.typography.labelLarge, color = color)
             }
         }
     }

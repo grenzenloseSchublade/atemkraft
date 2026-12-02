@@ -154,7 +154,7 @@ class EngineAudioAdapter(
             }.collect { _voiceLoading.value = it }
         }
         scope.launch {
-            combine(engine.state, engine.muted, engine.focusLost, cues) { s, m, l, c -> Inputs(s, m, l, c) }
+            combine(engine.state, engine.muted, engine.focusLost, cues, engine.voiceMuted) { s, m, l, c, v -> Inputs(s, m, l, c, v) }
                 .collect(::onInputs)
         }
     }
@@ -205,7 +205,8 @@ class EngineAudioAdapter(
      */
     fun say(text: String): Boolean {
         val e = engine ?: return false
-        if (!applied.voiceLoaded || !voice.available || voice.loading || e.muted.value || e.focusLost.value) return false
+        // „Ton“ aus nimmt die Stimme nicht (Entscheidung 2026-12-02); Kopfhörer ab und Fokusverlust schon.
+        if (!applied.voiceLoaded || !voice.available || voice.loading || e.voiceMuted.value || e.focusLost.value) return false
         if (!focusForSound(SPEECH_FOCUS_MS)) return false
         voice.stop()
         voice.sayText(text)
@@ -223,7 +224,7 @@ class EngineAudioAdapter(
         if (!applied.voiceLoaded) voice.release()
     }
 
-    private data class Inputs(val state: EngineState, val muted: Boolean, val lost: Boolean, val cues: CueSettings)
+    private data class Inputs(val state: EngineState, val muted: Boolean, val lost: Boolean, val cues: CueSettings, val voiceMuted: Boolean)
 
     /** Eine Stimme, deren Modell noch lädt, gilt als nicht bereit: Bis dahin führt der Wechselton (RN-43 #3). */
     private fun caps() = AudioCapabilities(voiceReady = voice.available && !voice.loading, waveSupported = hapticPlayer.waveSupported)
@@ -245,9 +246,11 @@ class EngineAudioAdapter(
         waveHalted = halt
         updateNotice(state, i.cues)
 
-        val next = audioIntent(state, i.cues, i.muted, i.lost, caps())
+        val next = audioIntent(state, i.cues, i.muted, i.lost, caps(), i.voiceMuted)
         if (next == applied) return
         val prev = applied
+        // Welle in der Sitzung ausgeschaltet (Wort-Schalter, G6): Die laufende Welle endet jetzt, nicht erst mit der Phase.
+        if (prev.haptics == HapticIntent.WAVE && next.haptics != HapticIntent.WAVE && !halt) hapticPlayer.stopWave()
         // Vor den Nebenwirkungen setzen: Ein Fokus-Rückruf darf hier wieder hereinkommen.
         applied = next
         applyVoice(prev, next)
@@ -333,7 +336,7 @@ class EngineAudioAdapter(
     private fun onEvent(event: EngineEvent) {
         val e = engine ?: return
         when (event) {
-            is EngineEvent.PhaseStarted -> onPhase(event.audio, event.fresh, e.muted.value)
+            is EngineEvent.PhaseStarted -> onPhase(event.audio, event.fresh, e.muted.value, e.voiceMuted.value)
 
             is EngineEvent.Gong -> {
                 if (event.kind == GongKind.BREATH_FINISH) {
@@ -357,9 +360,9 @@ class EngineAudioAdapter(
     }
 
     /** Beginn einer Atemphase (auch beim Fortsetzen mitten in ihr, dann ohne Wechselton und Ansage). */
-    private fun onPhase(audio: PhaseAudio, fresh: Boolean, muted: Boolean) {
+    private fun onPhase(audio: PhaseAudio, fresh: Boolean, muted: Boolean, voiceMuted: Boolean) {
         val plan = plan ?: return
-        val intent = phaseStartIntent(plan, cues.value, muted, focusLost = false, caps = caps())
+        val intent = phaseStartIntent(plan, cues.value, muted, focusLost = false, caps = caps(), voiceMuted = voiceMuted)
         val cue = audio.type.toCueEvent()
         // Welle: folgt dem Füllstand, auch beim Fortsetzen mitten in der Phase.
         val level = audio.level

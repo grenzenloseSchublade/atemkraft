@@ -85,6 +85,14 @@ class SessionEngine(
     /** Woher das Stummschalten kam: [SoundLoss.MUTED] (Person) oder [SoundLoss.UNPLUGGED]; null = nicht stumm. */
     private var muteReason: SoundLoss? = null
 
+    private val _voiceMuted = MutableStateFlow(false)
+
+    /**
+     * Auch die Stimme schweigt: nur bei abgezogenen Kopfhörern ([SoundLoss.UNPLUGGED]). Der Stummschalter „Ton“ der Person
+     * nimmt beim Atmen nur die Töne (Entscheidung 2026-12-02, sinne §3); Eingabe für [audioIntent].
+     */
+    val voiceMuted: StateFlow<Boolean> = _voiceMuted.asStateFlow()
+
     /** Thread des Vertrags (siehe Klassen-KDoc); vom ersten Aufruf festgelegt. */
     private var owner: Thread? = null
 
@@ -641,7 +649,10 @@ class SessionEngine(
     private fun setMuted(reason: SoundLoss?) {
         muteReason = reason
         _muted.value = reason != null
-        if (reason != null) emit(EngineEvent.StopSpeech)
+        _voiceMuted.value = reason == SoundLoss.UNPLUGGED
+        // „Ton“ aus lässt die Stimme beim Atmen sprechen; Kopfhörer ab und „Ton“ aus in der Stille (Gong und Sätze) nicht.
+        val silence = run?.let { it.plan.segments.getOrNull(it.segment) } is Segment.Silence
+        if (reason != null && (reason != SoundLoss.MUTED || silence)) emit(EngineEvent.StopSpeech)
         val r = run ?: return
         if (_state.value is EngineState.Active) publish(r)
     }

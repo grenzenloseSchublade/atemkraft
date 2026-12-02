@@ -14,6 +14,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -1848,6 +1850,63 @@ class RaumNavigationTest {
         node(hasText("Resonanz-Atmung") and isHeading()).performClick()
         idle()
         assertFalse(running())
+        stopBreathing()
+    }
+
+    /**
+     * Sinne in der Sitzung (G6, Entscheidung 2026-12-02): Wort-Schalter „Vibration · Ton · Stimme“ mit Rolle Schalter und Zustand.
+     * „Ton“ schaltet nur die Töne (stumm), nicht die Stimme; „Vibration“ schaltet die Einstellung. „Stimme“ schaltet ein, wenn eine
+     * spricht – sonst schaltet es nicht vorgeblich ein, sondern sagt ehrlich, dass keine da ist, mit dem Weg zu „Stimmen“; Zurück
+     * von dort öffnet die Übung wieder. Kommt eine Stimme, schaltet derselbe Schalter sie ein.
+     */
+    @Test
+    fun `Sinne-Schalter - Ton nur Toene, Stimme ehrlich mit Weg zu Stimmen`() {
+        val voice = MutableStateFlow(false)
+        ablauf = AblaufViewModel(
+            engine,
+            notes,
+            settings,
+            ExerciseRepository(patterns),
+            nowMs = { scheduler.currentTime },
+            sound = object : FlowSound {
+                override val soundLoss: StateFlow<SoundLossNotice?> = MutableStateFlow(null)
+                override val voiceLoading: StateFlow<Boolean> = MutableStateFlow(false)
+                override val speechAvailable: StateFlow<Boolean> = voice
+                override fun reclaim() = Unit
+                override fun say(text: String) = false
+            },
+        )
+        show()
+        breatheBriefly()
+        fun sense(word: Int) = node(hasText(text(word)) and isToggleable())
+        // „Ton“: nur stumm (dieser Lauf), die Stimme bleibt, wie sie ist.
+        sense(AblaufR.string.ablauf_guide_tone).assertIsOn().performClick()
+        idle()
+        assertTrue(engine.muted.value)
+        assertFalse(engine.voiceMuted.value)
+        sense(AblaufR.string.ablauf_guide_tone).assertIsOff()
+        // „Vibration“ (keine Welle eingestellt): schaltet die Einstellung.
+        sense(AblaufR.string.ablauf_guide_vibration).assertIsOn().performClick()
+        awaitMain { !runBlocking { settings.cueSettings.first() }.haptics }
+        // „Stimme“ ohne Stimme auf dem Gerät: kein vorgebliches An, sondern der Satz mit dem Weg zu „Stimmen“.
+        sense(AblaufR.string.ablauf_guide_voice).assertIsOff().performClick()
+        idle()
+        sense(AblaufR.string.ablauf_guide_voice).assertIsOff()
+        assertFalse(runBlocking { settings.cueSettings.first() }.speakPhases)
+        node(hasText(text(AblaufR.string.ablauf_voice_missing))).assertExists()
+        node(hasText(text(AblaufR.string.ablauf_voice_missing_link)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("StimmenRoute"))
+        assertTrue("die Übung läuft weiter", engine.state.value is EngineState.Active)
+        node(hasContentDescription(text(EinstellungenR.string.stimmen_back_session)) and hasClickAction()).performClick()
+        idle()
+        // Zurück öffnet die Übung wieder; nun spricht eine Stimme, derselbe Schalter schaltet sie ein.
+        voice.value = true
+        idle()
+        node(hasText(text(AblaufR.string.ablauf_voice_missing))).assertDoesNotExist()
+        sense(AblaufR.string.ablauf_guide_voice).assertIsOff().performClick()
+        awaitMain { runBlocking { settings.cueSettings.first() }.speakPhases && ablauf.state.value.guidance.voice }
+        sense(AblaufR.string.ablauf_guide_voice).assertIsOn()
         stopBreathing()
     }
 

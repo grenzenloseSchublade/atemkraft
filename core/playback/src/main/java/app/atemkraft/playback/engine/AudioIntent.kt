@@ -42,7 +42,10 @@ data class AudioIntent(
 
 /**
  * Rein und tabellarisch testbar: Ton, Haptik, Stimme und Fokus aus Zustand, Einstellungen, Stummschalter
- * und Fokusverlust. Stummschalter und Fokusverlust nehmen nur den Ton, nie die Vibration.
+ * und Fokusverlust. Stummschalter und Fokusverlust nehmen nur den Ton, nie die Vibration. Beim Atmen nimmt der
+ * Stummschalter „Ton“ nur die Töne (Wechselton, Dauerton, Abschluss-Gong), nicht die Worte der Stimme
+ * (Entscheidung 2026-12-02, sinne §3); die Stimme schweigt bei Fokusverlust und bei [voiceMuted] (Kopfhörer ab).
+ * In der Stille nimmt „Ton“ weiter Gong und Sätze – dort gibt es keinen eigenen Schalter für die Stimme.
  */
 fun audioIntent(
     state: EngineState,
@@ -50,6 +53,7 @@ fun audioIntent(
     muted: Boolean,
     focusLost: Boolean,
     caps: AudioCapabilities = AudioCapabilities(),
+    voiceMuted: Boolean = false,
 ): AudioIntent {
     val silent = muted || focusLost
     val speechOn = cues.speakPhases && caps.voiceReady
@@ -67,11 +71,13 @@ fun audioIntent(
             is Segment.Breath -> {
                 val playing = !state.paused
                 val audible = playing && !silent
+                val speaking = playing && speechOn && !focusLost && !voiceMuted
+                val tones = !muted && cues.soundMode != SoundMode.OFF
                 AudioIntent(
-                    focus = if (playing && !muted && (cues.soundMode != SoundMode.OFF || speechOn)) FocusIntent.HOLD else FocusIntent.NONE,
+                    focus = if (playing && (tones || (speechOn && !voiceMuted))) FocusIntent.HOLD else FocusIntent.NONE,
                     phaseTones = audible && cues.soundMode == SoundMode.CUES && !speechOn,
-                    phaseWords = audible && speechOn,
-                    wordFallbackTone = audible && speechOn && cues.soundMode == SoundMode.CUES,
+                    phaseWords = speaking,
+                    wordFallbackTone = speaking && audible && cues.soundMode == SoundMode.CUES,
                     continuous = when {
                         cues.soundMode != SoundMode.CONTINUOUS -> ToneIntent.OFF
                         audible -> ToneIntent.AUDIBLE
@@ -150,11 +156,12 @@ fun phaseStartIntent(
     muted: Boolean,
     focusLost: Boolean,
     caps: AudioCapabilities = AudioCapabilities(),
+    voiceMuted: Boolean = false,
 ): AudioIntent {
     val i = plan.segments.indexOfFirst { it is Segment.Breath }
     if (i < 0) return AudioIntent()
     val running = EngineState.Active(plan, i, 0, null, 0L, 0L, paused = false, waiting = false, activeMs = 0L, progress = 0f, muted = muted)
-    return audioIntent(running, cues, muted, focusLost, caps)
+    return audioIntent(running, cues, muted, focusLost, caps, voiceMuted)
 }
 
 /**

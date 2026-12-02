@@ -327,6 +327,8 @@ class AppContainer(context: Context) {
                     override val soundLoss = runtime.soundLoss
                     override val voiceLoading = runtime.voiceLoading
                     override val speechAvailable = runtime.speechAvailable
+                    override val waveSupported get() = runtime.waveSupported
+                    override fun checkSpeech() = runtime.checkSpeech()
                     override fun reclaim() = runtime.reclaimSound()
                     override fun say(text: String): Boolean = runtime.say(text)
                 },
