@@ -16,8 +16,12 @@ package app.atemkraft.domain
  * Daten.
  */
 object CircleFractions {
-    /** Ende eines Einatmens, auf das ein Nachatmen folgt (Seufzer). */
-    const val PARTIAL_FULL = 0.8f
+    /**
+     * Ende eines Einatmens, auf das ein Nachatmen folgt (Seufzer). 0,65 statt 0,8 (Entscheidung 2026-12-02): Am S24
+     * war „noch ein“ nur 0,2 hoch (auf 360 dp etwa 17 dp) und nicht als zweiter Atemzug zu sehen. Der Wert gilt für
+     * Bild, Welle und Dauerton zugleich; die Übungsdaten (Dauern, kein Halten) bleiben, wie sie sind.
+     */
+    const val PARTIAL_FULL = 0.65f
 
     /** Ende eines Ausatmens, auf das ein weiteres Ausatmen folgt (Wim Hof „ganz“). */
     const val PARTIAL_EMPTY = 0.2f
