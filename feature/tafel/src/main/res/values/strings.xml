@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte der Tafel einer Übung (Tafeln RN-3, RN-15, RN-17, RN-47, RN-48, RN-49). Inhalte (Beschreibung,
+     Anleitung, Hinweise, Studien, Lehre, Quellen) kommen aus :core:content; hier stehen nur die Wörter der Seite.
+     Geschützte Leerzeichen zwischen Zahl und Einheit und vor „·“ (TEXT-10). -->
+<resources>
+    <string name="tafel_back_room">Zurück in den Raum</string>
+    <string name="tafel_back_list">Zurück zu Alle Übungen</string>
+
+    <!-- Kopf: Familie als Wort (E-2 offen), Zeile unter dem Namen. -->
+    <string name="tafel_kicker">Tafel · %1$s</string>
+    <string name="tafel_kicker_own">Tafel · Eigenes Muster</string>
+    <string name="tafel_kicker_habit">Tafel · Gewohnheit</string>
+    <string name="tafel_meta_habit">zum Lesen · ohne Takt</string>
+    <string name="tafel_meta_per_minute">etwa %1$s Atemzüge pro Minute</string>
+    <string name="tafel_meta_hold_none">ohne Halten</string>
+    <string name="tafel_meta_hold_fixed">mit Halten</string>
+    <string name="tafel_meta_hold_open">Halten offen</string>
+    <plurals name="tafel_rounds">
+        <item quantity="one">%1$d Runde</item>
+        <item quantity="other">%1$d Runden</item>
+    </plurals>
+    <string name="tafel_intense">intensiv</string>
+
+    <!-- Abschnitte (Überschriften in Versalien gezeichnet, gelesen wie geschrieben). -->
+    <string name="tafel_mechanics">Mechanik</string>
+    <string name="tafel_mechanics_changed">angepasst: %1$s</string>
+    <string name="tafel_mechanics_changed_part">%1$s %2$d s</string>
+    <string name="tafel_instruction">Anleitung</string>
+    <string name="tafel_how">So geht’s</string>
+    <string name="tafel_adjusted_note">Angepasst: Den Takt zeigt dir die Mechanik oben.</string>
+    <string name="tafel_safety">Hinweise &amp; Sicherheit</string>
+    <string name="tafel_intense_title">Intensiv: bitte vor dem ersten Mal lesen</string>
+    <string name="tafel_studies">Studienlage</string>
+    <string name="tafel_studies_what">Was heißt „%1$s“?</string>
+    <string name="tafel_more">Mehr dazu</string>
+    <string name="tafel_lore_more">Mehr in der Yoga-Lehre ›</string>
+    <string name="tafel_terms">Begriffe</string>
+    <string name="tafel_term_open">Begriff %1$s erklären</string>
+    <string name="tafel_sources">Quellen</string>
+    <string name="tafel_see_also">Siehe auch</string>
+    <string name="tafel_see_also_anlass">Anlass: %1$s</string>
+    <string name="tafel_see_also_anlass_spoken">Alle Übungen zum Anlass %1$s</string>
+    <string name="tafel_see_also_shape_spoken">Alle Übungen nach Atemform: %1$s</string>
+    <string name="tafel_see_also_exercise_spoken">Tafel %1$s öffnen</string>
+    <string name="tafel_shape_even">Ohne Halten</string>
+    <string name="tafel_shape_long_exhale">Langer Ausatem</string>
+    <string name="tafel_shape_hold">Mit Halten</string>
+    <string name="tafel_shape_steps">In Stufen</string>
+    <string name="tafel_shape_strong">Kräftig</string>
+    <string name="tafel_last">Zuletzt geübt: %1$s</string>
+    <string name="tafel_last_feeling">danach %1$s</string>
+    <string name="tafel_last_no_feeling">noch ohne Befinden</string>
+
+    <!-- Gewohnheiten (RN-47): Lese-Tafel ohne Startleiste. -->
+    <string name="tafel_habit_info">Eine Gewohnheit für den Alltag, kein getakteter Ablauf in der App.</string>
+    <string name="tafel_habit_end">Ende der Tafel. Ohne Takt gibt es hier kein „Beginnen“.</string>
+
+    <!-- Startleiste (RN-3, RN-15, RN-17, RN-49): sichtbar kurz, gesprochen ausgeschrieben. -->
+    <string name="tafel_start">Beginnen · %1$s</string>
+    <string name="tafel_start_silence">%1$s + %2$d min Stille</string>
+    <string name="tafel_start_no_silence">%1$s · ohne Stille</string>
+    <string name="tafel_start_spoken">%1$s beginnen, %2$s</string>
+    <string name="tafel_start_spoken_about">%1$s, etwa %2$s</string>
+    <string name="tafel_start_spoken_silence">%1$s, danach %2$s Stille</string>
+    <string name="tafel_start_spoken_no_silence">%1$s, ohne Stille danach</string>
+    <plurals name="tafel_minutes_spoken">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+
+    <!-- Blatt Studienlage (RN-48) und Begriff (RN-37). -->
+    <string name="tafel_evidence_title">Studienlage: %1$s</string>
+    <string name="tafel_evidence_intro">Jede Übung trägt ein Etikett. Es sagt, wie sicher das Wissen ist, nicht wie stark eine Übung wirkt.</string>
+    <string name="tafel_evidence_well">Eine Auswertung vieler Studien oder mehrere unabhängige Studien zeigen dasselbe.</string>
+    <string name="tafel_evidence_studied">Es gibt Studien, aber wenige, kleine oder nur mit bestimmten Gruppen.</string>
+    <string name="tafel_evidence_little">Die Wirkweise ist plausibel, direkte Studien fehlen weitgehend.</string>
+    <string name="tafel_evidence_this">Diese Übung.</string>
+    <string name="tafel_evidence_sources">Quellen dieser Übung</string>
+    <string name="tafel_terms_all">Alle Begriffe ›</string>
+</resources>

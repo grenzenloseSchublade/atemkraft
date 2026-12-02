@@ -45,9 +45,14 @@ class TafelDataTest {
         assertEquals(SeeAlso(Situation.SLEEP, BreathShape.EVEN, "nadi-shodhana"), seeAlso("resonanz"))
         assertEquals(SeeAlso(Situation.FOCUS, BreathShape.HOLD, "resonanz"), seeAlso("box-4-4-4-4"))
         assertEquals(SeeAlso(Situation.HIGH_PHASE, BreathShape.STRONG, "feueratmung"), seeAlso("wim-hof"))
+        // Gewohnheiten (RN-47): Anlass, den sie unter „Gewohnheiten“ nennt, keine Atemform.
+        assertEquals(SeeAlso(Situation.BREATHLESSNESS, null, "buteyko"), seeAlso("nasenatmung"))
+        assertEquals(SeeAlso(null, null, "ujjayi"), seeAlso("sky"))
         BuiltInExercises.all.forEach { exercise ->
             val related = TafelLinks.seeAlsoFor(exercise).relatedId ?: return@forEach
-            assertTrue(exercise.id, related != exercise.id && byId.getValue(related).guided)
+            assertTrue(exercise.id, related != exercise.id && related in byId)
+            // Eine Übung mit Sitzung verweist nur auf Übungen mit Sitzung.
+            assertTrue(exercise.id, !exercise.guided || byId.getValue(related).guided)
         }
     }
 }

@@ -271,6 +271,16 @@ class RaumViewModel(
         }
     }
 
+    /**
+     * Beginnen von der Tafel (RN-3): mit genau der Anpassung, die die Tafel zeigt ([overrides], null = keine), ohne
+     * sie erneut zu lesen – ein Tipp direkt nach einer Änderung startet, was dasteht. Sonst wie [startExercise]:
+     * intensiv erst die Sicherheitsfrage, läuft noch etwas, die Nachfrage; eine unbekannte Id beginnt nichts.
+     */
+    fun startExercise(exerciseId: String, overrides: IntervalOverrides?) {
+        val exercise = exercises.byId(exerciseId)?.takeIf { it.guided } ?: return
+        start(breathOption(exercise, overrides, silenceAfter.value, stillness.value))
+    }
+
     /** Nachfrage bestätigt: Die laufende endet nach der Logbuch-Regel, die neue beginnt (ggf. nach der Sicherheitsfrage). */
     fun confirmConflict() {
         val ask = conflict.value ?: return

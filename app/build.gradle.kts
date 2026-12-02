@@ -289,6 +289,7 @@ dependencies {
     implementation(project(":feature:ablauf"))
     implementation(project(":feature:einstellungen"))
     implementation(project(":feature:uebungen"))
+    implementation(project(":feature:tafel"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

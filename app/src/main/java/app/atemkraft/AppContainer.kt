@@ -40,6 +40,7 @@ import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.PlayerSoundPreview
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.settings.SettingsViewModel
+import app.atemkraft.ui.tafel.TafelViewModel
 import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -269,6 +270,25 @@ class AppContainer(context: Context) {
                 settings = settingsRepository,
                 patterns = savedPatternsRepository,
                 exercises = exerciseRepository,
+                saved = createSavedStateHandle(),
+            )
+        }
+    }
+
+    /**
+     * Tafel einer Übung der Vorschau v3 (RN-3): die Übung der Route (`SavedStateHandle` mit ihren Argumenten), ihre
+     * Anpassung, Markierung und neueste Sitzung; geschrieben wird im [appScope] (Zurück direkt nach dem Tipp
+     * verliert nichts). Die Uhr für „Zuletzt geübt“ ist die Wanduhr des Geräts.
+     */
+    fun tafelViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            TafelViewModel(
+                settings = settingsRepository,
+                patterns = savedPatternsRepository,
+                exercises = exerciseRepository,
+                logbook = logbookRepository,
+                appScope = appScope,
+                nowMs = System::currentTimeMillis,
                 saved = createSavedStateHandle(),
             )
         }

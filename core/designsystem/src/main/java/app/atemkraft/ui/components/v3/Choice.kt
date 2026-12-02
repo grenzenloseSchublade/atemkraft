@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -143,11 +144,45 @@ fun <T> ToggleChipRow(
 }
 
 /**
- * Eine Wahl als Pille (Tafel `.rn-wahl`), gemeinsam für [ChoiceRow], [ToggleChipRow] und den Umschalter
+ * Verweise als Wort-Pillen (Tafel `.rn-wahlen` mit `a.rn-wahl`, RN-3 „Begriffe“ und „Siehe auch“): gezeichnet wie
+ * [ChoiceRow], doch jede Pille ist ein Knopf (`Role.Button`) ohne Auswahlzustand – sie öffnet ein Blatt oder führt
+ * weiter. [label] liefert das Wort (Sanskrit kursiv, [italicSanskrit]), [spoken] den Namen für TalkBack (etwa „Begriff
+ * HRV erklären“). Die Reihe bricht zwischen ganzen Pillen um, nie im Wort.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> LinkChipRow(
+    items: List<T>,
+    label: (T) -> AnnotatedString,
+    spoken: (T) -> String,
+    onClick: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+    ) {
+        items.forEach { item ->
+            val name = spoken(item)
+            ChoicePill(
+                text = "",
+                annotated = label(item),
+                selected = false,
+                interactionModifier = Modifier
+                    .clickable(role = Role.Button) { onClick(item) }
+                    .semantics { contentDescription = name },
+            )
+        }
+    }
+}
+
+/**
+ * Eine Wahl als Pille (Tafel `.rn-wahl`), gemeinsam für [ChoiceRow], [ToggleChipRow], [LinkChipRow] und den Umschalter
  * „∞ offen“ ([DurationChooser]): mindestens 48 dp hoch, Rand 1,5 dp, `labelLarge` (mit [compact]
  * `labelMedium` und Innenrand 12, Tafel `.au-filter`); gewählt nach [selection] – Glut-Fläche, tonal oder
  * Glut-Rand (2,5 dp, Wort in Glut) –, gesperrt leise. [interactionModifier] macht sie wählbar
- * (selectable, toggleable).
+ * (selectable, toggleable); [annotated] ersetzt [text], wo ein Wort kursiv steht (Sanskrit).
  */
 @Composable
 internal fun ChoicePill(
@@ -158,6 +193,7 @@ internal fun ChoicePill(
     enabled: Boolean = true,
     selection: ChoiceSelection = ChoiceSelectionStyle,
     compact: Boolean = false,
+    annotated: AnnotatedString? = null,
 ) {
     val container = when {
         !selected -> Color.Transparent
@@ -188,7 +224,7 @@ internal fun ChoicePill(
         contentAlignment = Alignment.Center,
     ) {
         val style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
-        Text(text, style = style, color = color, textAlign = TextAlign.Center)
+        Text(annotated ?: AnnotatedString(text), style = style, color = color, textAlign = TextAlign.Center)
     }
 }
 

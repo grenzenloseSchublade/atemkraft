@@ -5,6 +5,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.withStyle
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.BreathSide
 import app.atemkraft.domain.BreathingFamily
@@ -16,6 +21,7 @@ import app.atemkraft.domain.MechanicsPart
 import app.atemkraft.domain.MechanicsStep
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.RepeatKind
+import app.atemkraft.domain.SANSKRIT_SPAN
 import app.atemkraft.domain.formatDecimal
 import app.atemkraft.domain.minutesRounded
 import java.time.Instant
@@ -317,3 +323,21 @@ internal fun secondsSpoken(millis: Long): String = if (millis % MILLIS_PER_SECON
 
 private const val MILLIS_PER_SECOND = 1000.0
 private const val HALF = 0.5f
+
+/**
+ * Sanskrit kursiv (TEXT-14): die Stellen zwischen Sternchen ([SANSKRIT_SPAN], „*nāḍī śodhana*“) kursiv, ohne die
+ * Sternchen; Größe, Gewicht und Farbe bleiben beim umgebenden Text. TalkBack liest den Text ohne Zeichen. Wie
+ * `sanskritText` von 2.11, für die neue Oberfläche (Tafel, Begriffe).
+ */
+fun italicSanskrit(text: String): AnnotatedString {
+    if ('*' !in text) return AnnotatedString(text)
+    return buildAnnotatedString {
+        var last = 0
+        SANSKRIT_SPAN.findAll(text).forEach { match ->
+            append(text, last, match.range.first)
+            withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(match.groupValues[1]) }
+            last = match.range.last + 1
+        }
+        append(text, last, text.length)
+    }
+}

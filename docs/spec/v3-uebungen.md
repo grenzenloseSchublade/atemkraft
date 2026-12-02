@@ -71,11 +71,11 @@ Eine Live-Region je Zustandswechsel, höflich, entprellt um `AtemMotion.SearchSt
 | Raum › Mehr › Alle Übungen | Seite (Ebene 1); Zurück öffnet Mehr wieder (NF6) | 2 |
 | Fuß von RN-2 „Alle Übungen“ | Seite; Zurück in den Raum | – |
 | ▶ an einer Zeile | Countdown im Vollbild über der Liste (`RaumViewModel.startExercise`); intensiv erst die Sicherheitsfrage, läuft etwas, die Nachfrage | 3 ab Raum (K7) |
-| Zeile | Tafel (Ebene 2): bis Scheibe 4 der ehrliche Platzhalter mit dem Namen (`PlatzhalterRoute(title)`, auch eigene Muster); Zurück heißt „Zurück zu Alle Übungen“ (`PlaceholderBack.LIST`, ebenso Muster des Tages, Meins und eine Übung aus der Yoga-Lehre); Filter, Ordnung und Stelle der Liste bleiben | – |
+| Zeile | Tafel (Ebene 2, Scheibe 4: `TafelRoute(id, LIST, title)`, [v3-tafel.md](v3-tafel.md), auch eigene Muster); Zurück heißt „Zurück zu Alle Übungen“ (`TafelBack.LIST`; Muster des Tages und Meins weiter `PlaceholderBack.LIST`); Filter, Ordnung und Stelle der Liste bleiben | – |
 | „Muster des Tages ›“ | Platzhalter `DAILY` (Scheibe 5) | – |
-| „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre von 2.11 im alten Look (`LehreUebergangRoute`, Übergang bis zur Scheibe Wissen) mit der Mini-Leiste der neuen Oberfläche darunter; eine Übung darin ersetzt die Lehre im Stapel (Tafel-Platzhalter, Tiefe ≤ 2) | – |
+| „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre von 2.11 im alten Look (`LehreUebergangRoute`, Übergang bis zur Scheibe Wissen) mit der Mini-Leiste der neuen Oberfläche darunter; eine Übung darin ersetzt die Lehre im Stapel (Tafel, Tiefe ≤ 2) | – |
 | „Neue Muster entstehen in Meins ›“ | Platzhalter Meins | – |
-| Zeile unter einem Anlass oder in der Suche | Tafel-Platzhalter; Zurück: Anlass bzw. Suchtext und Stelle bleiben | – |
+| Zeile unter einem Anlass oder in der Suche | Tafel; Zurück: Anlass bzw. Suchtext und Stelle bleiben | – |
 | Band „Passt zum Anlass“ | wählt den Anlass (leert die Eingabe) | – |
 | Ende „Zurück in den Raum“ | Raum, auch wenn auf der Liste begonnen wurde (`popBackStack(RaumRoute)`), Mehr bleibt zu | – |
 

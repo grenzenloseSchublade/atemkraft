@@ -95,6 +95,7 @@ import app.atemkraft.ui.settings.PatternTransfer
 import app.atemkraft.ui.settings.SettingsScreen
 import app.atemkraft.ui.settings.SettingsUiState
 import app.atemkraft.ui.settings.VoicesScreen
+import app.atemkraft.ui.tafel.TafelSheets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -707,8 +708,41 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     }
 
     /**
+     * Tafel einer Übung (Scheibe 4, RN-3, RN-15, RN-17, RN-47, RN-49) als hohes Bild: Nadi Shodhana (◉ gemerkt, „Zuletzt
+     * geübt“ mit Befinden), Resonanz-Atmung (5 min Stille danach, gestern noch ohne Befinden), Box-Atmung, Wim Hof
+     * (Hinweise oben, Abschnitte der Mechanik) und Buteyko (Gewohnheit ohne Startleiste); in Gerätehöhe mit der
+     * Mini-Leiste. Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
+     */
+    @Test
+    fun v3Tafel() {
+        val widths = if (worstCase) listOf(device.widthDp, WIDE_DP) else listOf(device.widthDp)
+        widths.forEach { width ->
+            val x = if (width == device.widthDp) "" else "_$width"
+            snap("v3_tafel_nadi$x", widthDp = width) { V3TafelScene(V3Tafel.nadi) }
+            snap("v3_tafel_resonanz$x", widthDp = width) { V3TafelScene(V3Tafel.resonanz) }
+            snap("v3_tafel_box$x", widthDp = width) { V3TafelScene(V3Tafel.box) }
+            snap("v3_tafel_wimhof$x", widthDp = width) { V3TafelScene(V3Tafel.wimHof) }
+            snap("v3_tafel_gewohnheit$x", widthDp = width) { V3TafelScene(V3Tafel.buteyko) }
+            snap("v3_tafel_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3TafelScene(V3Tafel.nadi, minimized = true) }
+        }
+    }
+
+    /**
+     * Über der Tafel (eigenes Fenster in Gerätegröße): Blatt Studienlage (RN-48, drei Stufen, „Diese Übung.“), Blatt
+     * eines Begriffs (RN-37) und die Sicherheitsfrage vor Wim Hof (RN-17 #dialog).
+     */
+    @Test
+    fun v3TafelBlaetter() {
+        val (w, h) = windowDp
+        snap("v3_studienlage", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.nadi, sheet = TafelSheets.EVIDENCE) }
+        snap("v3_begriff", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.nadi, sheet = TafelSheets.term(V3Tafel.term)) }
+        snap("v3_sicherheit_tafel", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.wimHof, safety = true) }
+    }
+
+    /**
      * Vorschau v3 quer (RN-40) bei Schrift 2,0: Raum, Atmen, offenes Halten, „Stille einrichten“ (ohne
-     * Form), laufende Stille („Beenden“ in Zone E), „Alle Übungen“ (eine Spalte, mittig) und die Suche „beruhigen“. Eigenes,
+     * Form), laufende Stille („Beenden“ in Zone E), „Alle Übungen“ (eine Spalte, mittig), die Suche „beruhigen“ und die
+     * Tafel Nadi Shodhana (links Kopf und Mechanik, rechts die Abschnitte und die Startleiste). Eigenes,
      * breites Fenster wie [landscape]: Im schmalen Fenster der übrigen Szenen sähe das Bild nur die Mitte
      * der Szene, die Gates aber alles.
      */
@@ -724,6 +758,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_stille_laeuft_quer", heightDp = qh, widthDp = qw, running = true) { V3FlowScene(V3Stille.running) }
         snap("v3_alle_uebungen_quer", heightDp = qh, widthDp = qw) { V3UebungenScene(V3Uebungen.all) }
         snap("v3_suche_quer", heightDp = qh, widthDp = qw) { V3UebungenScene(V3Uebungen.search(V3Uebungen.Q_CALM), query = V3Uebungen.Q_CALM) }
+        snap("v3_tafel_quer", heightDp = qh, widthDp = qw) { V3TafelScene(V3Tafel.nadi) }
     }
 
     /** Startpunkt-Sheet offen: eigenes Fenster, also Fenster in Gerätegröße ([setUp]) und Aufnahme des ganzen Bildschirms. */

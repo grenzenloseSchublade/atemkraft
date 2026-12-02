@@ -49,6 +49,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.domain.BreathShape
+import app.atemkraft.domain.Situation
 import app.atemkraft.ui.ablauf.AblaufActions
 import app.atemkraft.ui.ablauf.AblaufOverlay
 import app.atemkraft.ui.ablauf.AblaufViewModel
@@ -63,6 +65,7 @@ import app.atemkraft.ui.components.inertWhen
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
+import app.atemkraft.ui.glossary.GlossaryScreen
 import app.atemkraft.ui.raum.MehrSheet
 import app.atemkraft.ui.raum.PlaceholderBack
 import app.atemkraft.ui.raum.PlaceholderScreen
@@ -73,11 +76,18 @@ import app.atemkraft.ui.raum.RaumScreen
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.settings.SettingsViewModel
 import app.atemkraft.ui.settings.VoicesScreen
+import app.atemkraft.ui.tafel.TafelActions
+import app.atemkraft.ui.tafel.TafelBack
+import app.atemkraft.ui.tafel.TafelScreen
+import app.atemkraft.ui.tafel.TafelUiState
+import app.atemkraft.ui.tafel.TafelViewModel
+import app.atemkraft.ui.tafel.tafelBackOf
 import app.atemkraft.ui.theme.AtemkraftTheme
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 import app.atemkraft.ui.uebungen.UebungenActions
+import app.atemkraft.ui.uebungen.UebungenOrder
 import app.atemkraft.ui.uebungen.UebungenScreen
 import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.serialization.Serializable
@@ -104,9 +114,25 @@ data class PlatzhalterRoute(val target: String, val exerciseId: String? = null, 
 @Serializable
 data class UebungenRoute(val fromMore: Boolean = false, val anlass: String? = null, val order: String? = null)
 
-/** Yoga-Lehre (Übergang bis zur Scheibe Wissen): die Seite von 2.11 im alten Look, aus „Mehr in der Yoga-Lehre ›“. */
+/**
+ * Yoga-Lehre (Übergang bis zur Scheibe Wissen): die Seite von 2.11 im alten Look, aus „Mehr in der Yoga-Lehre ›“.
+ * [focus]: Kennung einer Muster-Karte (aus der Lehre einer Tafel), die aufgeklappt oben steht – wie 2.11 aus der
+ * Detailseite; unbekannt oder null: die Seite von oben.
+ */
 @Serializable
-object LehreUebergangRoute
+data class LehreUebergangRoute(val focus: String? = null)
+
+/** Begriffe (Übergang bis zur Scheibe 6): die Seite von 2.11 im alten Look, aus „Alle Begriffe ›“ der Blätter der Tafel. */
+@Serializable
+object BegriffeUebergangRoute
+
+/**
+ * Tafel einer Übung (RN-3, Ebene 1 aus dem Raum, Ebene 2 aus „Alle Übungen“): [exerciseId] eingebaut oder eigenes
+ * Muster („muster-7“), [back] Name eines `TafelBack` (wie Zurück heißt; unbekannt = Raum, CODE-05), [title] der Name
+ * für Kopf und `paneTitle`, solange die Übung lädt (SA-28). Es liegt höchstens eine Tafel im Stapel ([openTafel]).
+ */
+@Serializable
+data class TafelRoute(val exerciseId: String, val back: String = TafelBack.ROOM.name, val title: String? = null)
 
 /**
  * „Stille einrichten“ (RN-23): aus „Lieber nur Stille“ im Raum, dem Fuß von RN-2, „Stille einrichten“
@@ -135,12 +161,13 @@ data class EinstellungenRoute(val fromMore: Boolean = true)
  * erst, wenn der Kern gefragt ist (eine neu erzeugte Activity kennt den Zustand des Ablaufs noch nicht).
  * Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum, „Stille“ öffnet Stille
  * einrichten (RN-23); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der ersten Sitzung
- * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory] und [uebungenFactory] bauen die
- * ViewModels von „Stille einrichten“ und „Alle Übungen“ je Besuch der Seite (Tests geben ihre eigenen).
+ * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory], [uebungenFactory] und [tafelFactory] bauen
+ * die ViewModels von „Stille einrichten“, „Alle Übungen“ und der Tafel je Besuch der Seite (Tests geben ihre eigenen).
  *
- * Beginnen gehört dem Raum, auch von einer Seite aus (▶ in „Alle Übungen“): Sicherheitsfrage und Nachfrage
- * stehen deshalb hier über dem NavHost ([RaumQuestions]). „Zurück in den Raum“ am Ende führt wirklich in den
- * Raum, auch wenn auf einer Seite begonnen wurde (navigation §4).
+ * Beginnen gehört dem Raum, auch von einer Seite aus (▶ in „Alle Übungen“, „Beginnen“ auf der Tafel): Sicherheitsfrage
+ * und Nachfrage stehen deshalb hier über dem NavHost ([RaumQuestions]); die Tafel bleibt unter dem Vollbild liegen
+ * (ihre Bewegung steht dann), ein Abbruch im Countdown führt zu ihr zurück. „Zurück in den Raum“ am Ende führt
+ * wirklich in den Raum, auch wenn auf einer Seite begonnen wurde (navigation §4).
  */
 @Composable
 internal fun AtemraumApp(
@@ -152,6 +179,7 @@ internal fun AtemraumApp(
     navController: NavHostController = rememberNavController(),
     stilleFactory: ViewModelProvider.Factory = v3Container().stilleViewModelFactory(),
     uebungenFactory: ViewModelProvider.Factory = v3Container().uebungenViewModelFactory(),
+    tafelFactory: ViewModelProvider.Factory = v3Container().tafelViewModelFactory(),
 ) {
     val raum by raumViewModel.state.collectAsStateWithLifecycle()
     val flow by ablaufViewModel.state.collectAsStateWithLifecycle()
@@ -231,12 +259,17 @@ internal fun AtemraumApp(
             },
         )
     }
-    val openPage: (PlaceholderTarget, String?, Boolean) -> Unit = remember(navController) {
+    val openPage: (PlaceholderTarget, String?, Boolean) -> Unit = remember(navController, raumViewModel) {
         { target, exerciseId, fromMore ->
             moreOnReturn = fromMore
             when (target) {
                 PlaceholderTarget.SETTINGS -> navController.navigate(EinstellungenRoute(fromMore))
+
                 PlaceholderTarget.ALL_EXERCISES -> navController.navigate(UebungenRoute(fromMore))
+
+                // „Unter der Form“ (Lasche, RN-2, RN-44): die Tafel dieser Übung, mit 1 Tipp (K5).
+                PlaceholderTarget.PLATE -> exerciseId?.let { id -> navController.openTafel(id, TafelBack.ROOM.name, raumViewModel.nameOf(id)) }
+
                 else -> navController.navigate(PlatzhalterRoute(target.name, exerciseId, back = (if (fromMore) PlaceholderBack.MORE else PlaceholderBack.ROOM).name))
             }
         }
@@ -360,18 +393,41 @@ internal fun AtemraumApp(
                     )
                 }
                 composable<LehreUebergangRoute> { entry ->
+                    val route = entry.toRoute<LehreUebergangRoute>()
                     LehreUebergang(
                         miniBar = miniBar,
+                        focus = route.focus,
                         onBack = dropUnlessResumed { navController.popBackStack() },
                         // Eine Übung aus der Lehre ersetzt die Lehre im Stapel: Tiefe ≤ 2, Zurück führt zu „Alle Übungen“.
+                        // Kam die Lehre von einer Tafel, ersetzt die neue Tafel jene (keine Tafel-Ketten, AB-18).
                         onOpenExercise = { id ->
                             if (entry.resumed()) {
                                 val name = BuiltInExercises.all.firstOrNull { it.id == id }?.name
-                                navController.navigate(PlatzhalterRoute(PlaceholderTarget.PLATE.name, id, back = PlaceholderBack.LIST.name, title = name)) {
-                                    popUpTo<LehreUebergangRoute> { inclusive = true }
+                                if (navController.hasTafel()) {
+                                    navController.openTafel(id, TafelBack.LIST.name, name)
+                                } else {
+                                    navController.navigate(TafelRoute(id, TafelBack.LIST.name, name)) {
+                                        popUpTo<LehreUebergangRoute> { inclusive = true }
+                                    }
                                 }
                             }
                         },
+                    )
+                }
+                composable<BegriffeUebergangRoute> {
+                    BegriffeUebergang(miniBar = miniBar, onBack = dropUnlessResumed { navController.popBackStack() })
+                }
+                composable<TafelRoute> { entry ->
+                    val route = entry.toRoute<TafelRoute>()
+                    val tafel: TafelViewModel = viewModel(factory = tafelFactory)
+                    val tafelState by tafel.state.collectAsStateWithLifecycle()
+                    TafelScreen(
+                        state = tafelState,
+                        actions = remember(tafel, entry) { tafelActions(tafel, raumViewModel, navController, entry) },
+                        back = tafelBackOf(route.back),
+                        miniBar = miniBar,
+                        // Die Tafel bleibt unter dem Vollbild komponiert (AB-26); ihre Bewegung steht solange.
+                        covered = overlayOpen,
                     )
                 }
                 composable<PlatzhalterRoute> { entry ->
@@ -456,8 +512,8 @@ private fun StimmenUebergang(onBack: () -> Unit, settings: SettingsViewModel = v
 /**
  * Was „Alle Übungen“ auslöst: Filter, Ordnung, Anlass und Suche im eigenen ViewModel, Beginnen im Raum ([raum], dort die
  * Fragen), Wege über den [nav] – nur aus dem aktiven Ziel ([entry], wie `dropUnlessResumed`), damit ein zweiter
- * Tipp in der Animation nichts doppelt öffnet. Die Tafel (Zeile) bleibt bis Scheibe 4 ein ehrlicher Platzhalter,
- * ebenso „Muster des Tages“ (Scheibe 5) und Meins.
+ * Tipp in der Animation nichts doppelt öffnet. Die Zeile öffnet die Tafel (Ebene 2, Zurück heißt „Zurück zu Alle
+ * Übungen“); „Muster des Tages“ (Scheibe 5) und Meins bleiben ehrliche Platzhalter.
  */
 private fun uebungenActions(
     vm: UebungenViewModel,
@@ -475,15 +531,86 @@ private fun uebungenActions(
         onFilter = vm::setFilter,
         onResetFilters = vm::resetFilters,
         onOrder = vm::setOrder,
-        onOpen = { id, name -> go(PlatzhalterRoute(PlaceholderTarget.PLATE.name, id, back = fromList, title = name)) },
+        onOpen = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.LIST.name, name) },
         onStart = raum::startExercise,
         onDaily = { go(PlatzhalterRoute(PlaceholderTarget.DAILY.name, back = fromList)) },
-        onYoga = { go(LehreUebergangRoute) },
+        onYoga = { go(LehreUebergangRoute()) },
         onMine = { go(PlatzhalterRoute(PlaceholderTarget.MINE.name, back = fromList)) },
         onAnlass = vm::setAnlass,
         onQuery = vm::setQuery,
         onShowFamilies = vm::showFamilies,
     )
+}
+
+/**
+ * Was die Tafel auslöst: ◉ im eigenen ViewModel ([vm], App-Scope), Beginnen im Raum ([raum]) mit genau der Anpassung,
+ * die die Tafel zeigt (Was dasteht, ist, was läuft); Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Eine
+ * Übung aus „Siehe auch“ ersetzt die Tafel ([openTafel]); Anlass und Atemform führen zu „Alle Übungen“ ([toList]).
+ * Fehlt die Übung (gelöschtes Muster), geht die Seite zurück – nur, solange sie oben liegt (RN-42 lf6).
+ */
+private fun tafelActions(
+    vm: TafelViewModel,
+    raum: RaumViewModel,
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+): TafelActions {
+    fun go(route: Any) {
+        if (entry.resumed()) nav.navigate(route)
+    }
+    return TafelActions(
+        onBack = { if (entry.resumed()) nav.popBackStack() },
+        onMissing = { if (nav.currentBackStackEntry == entry) nav.popBackStack() },
+        onStart = {
+            val ready = vm.state.value as? TafelUiState.Ready
+            if (ready != null && entry.resumed()) raum.startExercise(ready.exercise.id, ready.overrides)
+        },
+        onMarked = vm::setMarked,
+        onLore = { id -> go(LehreUebergangRoute(focus = id)) },
+        onGlossary = { go(BegriffeUebergangRoute) },
+        onExercise = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.ROOM.name, name) },
+        onAnlass = { situation: Situation -> if (entry.resumed()) nav.toList(anlass = situation.name) },
+        onShape = { _: BreathShape -> if (entry.resumed()) nav.toList(order = UebungenOrder.SHAPE.name) },
+    )
+}
+
+/** Liegt eine Tafel im Stapel? */
+private fun NavHostController.hasTafel(): Boolean = entryOf<TafelRoute>() != null
+
+/** Der oberste Eintrag der Route [T] im Stapel, sonst null (`getBackStackEntry` wirft, wenn es keinen gibt). */
+private inline fun <reified T : Any> NavHostController.entryOf(): NavBackStackEntry? = try {
+    getBackStackEntry<T>()
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+/**
+ * Öffnet die Tafel von [exerciseId]. Liegt schon eine Tafel im Stapel, ersetzt die neue sie samt allem darüber und
+ * übernimmt ihren Zurück-Weg (keine Tafel-Ketten, AB-18, NF1 konservativ); sonst kommt sie obenauf mit [back].
+ */
+private fun NavHostController.openTafel(exerciseId: String, back: String, title: String?) {
+    val existing = entryOf<TafelRoute>()
+    if (existing == null) {
+        navigate(TafelRoute(exerciseId, back, title))
+    } else {
+        navigate(TafelRoute(exerciseId, existing.toRoute<TafelRoute>().back, title)) { popUpTo<TafelRoute> { inclusive = true } }
+    }
+}
+
+/**
+ * „Alle Übungen“ mit [anlass] bzw. [order] (Siehe auch: „Anlass: Schlafen“, „Ohne Halten“). Liegt die Liste schon im
+ * Stapel, ersetzt die neue sie (gleicher Zurück-Weg, Mehr bleibt Mehr); sonst ersetzt sie die Tafel – Tiefe ≤ 2.
+ */
+private fun NavHostController.toList(anlass: String? = null, order: String? = null) {
+    val list = entryOf<UebungenRoute>()
+    val fromMore = list?.toRoute<UebungenRoute>()?.fromMore ?: false
+    navigate(UebungenRoute(fromMore = fromMore, anlass = anlass, order = order)) {
+        if (list != null) popUpTo<UebungenRoute> { inclusive = true } else popUpTo<TafelRoute> { inclusive = true }
+    }
+}
+
+/** Der Name einer Übung, die der Raum gerade zeigt (Vorschlag, Zuletzt, Tut mir gut, RN-2), für die Tafel beim Laden. */
+private fun RaumViewModel.nameOf(id: String): String? = state.value.let { s ->
+    (listOfNotNull(s.suggestion, s.last) + s.marked + s.moodOptions).firstOrNull { it.key == id }?.name
 }
 
 /** Ist [this] das aktive Ziel? Wege nur von dort (ein Tipp in der Animation öffnet nichts doppelt). */
@@ -495,11 +622,27 @@ private fun NavBackStackEntry.resumed(): Boolean = lifecycle.currentState.isAtLe
  * Mini-Leiste der neuen Oberfläche ([miniBar]): Eine minimierte Übung bleibt auch hier erreichbar (navigation.md).
  */
 @Composable
-private fun LehreUebergang(miniBar: @Composable () -> Unit, onBack: () -> Unit, onOpenExercise: (String) -> Unit) {
+private fun LehreUebergang(miniBar: @Composable () -> Unit, focus: String?, onBack: () -> Unit, onOpenExercise: (String) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         AtemkraftTheme {
             Surface(modifier = Modifier.weight(1f).fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
-                YogaLehreScreen(onBack = onBack, onOpenExercise = onOpenExercise)
+                YogaLehreScreen(onBack = onBack, onOpenExercise = onOpenExercise, focus = focus)
+            }
+        }
+        miniBar()
+    }
+}
+
+/**
+ * Begriffe als Übergang bis zur Scheibe 6 (RN-37/RN-56 kommen dort): die Seite von 2.11 im alten Look, damit „Alle
+ * Begriffe ›“ in den Blättern der Tafel nicht ins Leere führt; darunter die Mini-Leiste (wie die Yoga-Lehre).
+ */
+@Composable
+private fun BegriffeUebergang(miniBar: @Composable () -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        AtemkraftTheme {
+            Surface(modifier = Modifier.weight(1f).fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
+                GlossaryScreen(onBack = onBack)
             }
         }
         miniBar()
