@@ -128,8 +128,9 @@ data class BreathFormState(
  *   gestrichelten Linie „ganz voll“ (Hub nach [SessionLook.hub]), aus senkt ihn; in der Stille liegt er tief, flach und in
  *   [AtemColors.Still].
  * - **Lichtkiesel:** ein höher und runder, aus breiter und flacher; Stille legt ihn auf eine Linie.
- * - **Kurve mit Stift:** die Kurve des Musters ([rhythm]), der Lichtpunkt folgt
- *   [BreathFormState.cycleProgress]; Halten gestrichelt. Ohne [rhythm] zeigt sie die Glut-Welle.
+ * - **Kurve mit Stift:** die Kurve des Musters ([rhythm]) als laufendes Band (R3): Es zieht mit
+ *   [BreathFormState.cycleProgress] von rechts nach links durch einen festen Lichtpunkt; Halten ist ein Plateau
+ *   (gestrichelt), das Nachatmen eine Stufe. Ohne [rhythm] zeigt sie die Glut-Welle.
  *
  * Halten und Nachatmen haben in jeder Figur eine eigene Gestalt (G8, [SessionLook.hold]): Ein Lichtpunkt wandert über die
  * Dauer des Haltens, die Figur glimmt oder nimmt die Farbe des Haltens an; das Nachatmen leuchtet am Anfang hell auf. In der
@@ -751,8 +752,7 @@ private fun CacheDrawScope.penCache(rhythm: BreathRhythm, edgeFade: Boolean): Pe
  * bei [dotX]; nach [progress] des Atemzugs (0…1) ist es um diesen Anteil von [cycleW] weitergezogen. Bei reduzierter Bewegung
  * ([standing]) steht es: Der Atemzug beginnt am Punkt, die Lage markiert der Punkt auf dem Band.
  */
-internal fun penCycleStart(dotX: Float, cycleW: Float, progress: Float, standing: Boolean): Float =
-    if (standing) dotX else dotX - progress.coerceIn(0f, 1f) * cycleW
+internal fun penCycleStart(dotX: Float, cycleW: Float, progress: Float, standing: Boolean): Float = if (standing) dotX else dotX - progress.coerceIn(0f, 1f) * cycleW
 
 /**
  * Kurve mit Stift als laufendes Band (R3 „Der Weg voraus“, Entscheidung 2026-12-02): Der Rhythmus der laufenden Übung zieht
