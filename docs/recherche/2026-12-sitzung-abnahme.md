@@ -1,6 +1,6 @@
 # Abnahme der Atem-Sitzung am Gerät (nach dem Test am S24)
 
-Stand: 2026-12-03, Branch `build/v3-atemraum` nach den Paketen 1–4 der Sitzungs-Überarbeitung (lokal, nicht gepusht,
+Stand: 2026-12-03, Branch `build/v3-atemraum` nach den Paketen 1–4 der Sitzungs-Überarbeitung und dem Review danach (lokal, nicht gepusht,
 Version unverändert 2.11.0). Grundlage: die Entscheidungen vom 2026-12-02 ([DECISIONS](../DECISIONS.md), Zeilen
 2026-12-02 und 2026-12-03), [v3-ablauf.md](../spec/v3-ablauf.md), [sinne.md](../konzept/sinne.md) §11 und §12,
 [v3-einstellungen.md](../spec/v3-einstellungen.md). Teil der [Abnahme 3.0](2026-12-02-abnahme-v3.md); Upgrade (A11) und
@@ -23,13 +23,14 @@ WORTBRUCH und ABGESCHNITTEN (Szenen `v3_werk_*`, `v3_frage_beenden*`).
 
 | # | Schritt | Erledigt |
 |---|---|---|
-| 0.1 | Debug-APK aufs S24: `adb install -r paket5-debug.apk` (Datei aus dem Analyse-Ordner, SHA-256 siehe Bericht des Pakets). Sie heißt „Atemkraft 3 (Vorschau)“ (`app.atemkraft.debug`) und liegt neben der installierten App. | ☐ |
+| 0.1 | Debug-APK aufs S24: `adb install -r sitzung-debug.apk` (Datei aus dem Analyse-Ordner, SHA-256 siehe Bericht des Pakets). Sie heißt „Atemkraft 3 (Vorschau)“ (`app.atemkraft.debug`) und liegt neben der installierten App. | ☐ |
 | 0.2 | **Ab Werk:** Für A1–A10 soll die Vorschau ihre Vorgaben zeigen. Hat sie keine Daten, die du behalten willst: vorher `adb uninstall app.atemkraft.debug`. Sonst unter Mehr › Einstellungen › „Was siehst du beim Atmen?“ Sekunden, „Was als Nächstes kommt“ und Fortschritt aus. | ☐ |
 | 0.3 | **120 Hz:** Einstellungen › Anzeige › Bewegungsglättung „Adaptiv“. Akku über 50 %, Energiesparmodus aus (er begrenzt auf 60 Hz). | ☐ |
 | 0.4 | **Aufnahme:** Schnelleinstellungen › Bildschirmaufnahme mit „Medientöne“ (dann ist auch der Ton drauf), oder ohne Ton `adb shell screenrecord --bit-rate 12000000 /sdcard/Movies/A1.mp4` (höchstens 3 min, Strg+C beendet) und `adb pull /sdcard/Movies/A1.mp4`. Eine Aufnahme hat meist weniger Bilder je Sekunde als der Bildschirm: Ob etwas ruckelt, beurteilst du mit dem Auge, die Aufnahme ist nur der Beleg. Vibration zeigt keine Aufnahme; dafür ein Satz im Ergebnis. | ☐ |
 | 0.5 | **Aufnahmen nicht ins Repo** (Größe; Benachrichtigungen anderer Apps können darauf sein). Sie bleiben auf dem Rechner, hier steht nur der Dateiname (`A1.mp4` …). | ☐ |
 | 0.6 | **Prüfstand:** Im Vollbild einer laufenden Übung oben im Kopf der Knopf „Prüfstand der Atemfigur öffnen“. Jede Wahl wirkt sofort, gilt bis die App beendet wird und wird nie gespeichert. Für A1–A10 die Vorgaben lassen (Abschnitt 2, Spalte „Vorgabe“); die Varianten erst in Abschnitt 2. | ☐ |
-| 0.7 | **Übungen:** Cyclic Sighing, Physiological Sigh, Box-Atmung, 4-7-8-Atmung (alle unter „Alle Übungen“). **Figur** wechseln: Mehr › Einstellungen › Atemfigur (Glut-Welle, Lichtkiesel, Kurve mit Stift). | ☐ |
+| 0.7 | **Übungen:** Cyclic Sighing, Physiological Sigh, Box-Atmung, 4-7-8-Atmung, für A2 auch Wim Hof (alle unter „Alle Übungen“). **Figur** wechseln: Mehr › Einstellungen › Atemfigur (Glut-Welle, Lichtkiesel, Kurve mit Stift). | ☐ |
+| 0.8 | **Bedienungshilfen aus (außer für A9):** Einstellungen › Bedienungshilfen › Installierte Apps – jeder Dienst, der dort an ist (Passwortmanager, Automatisierung, Samsung-Dienste), zählt für die App als Bedienhilfe. Dann gibt es keine Ruhe, nie „dunkel“, keinen Tipp auf die Figur, und der Hinweis verblasst nicht: A4, A6 und A10 prüften etwas anderes. Notieren, welche Dienste an waren: … | ☐ |
 
 Die Zahlen in „Soll“ sind nachgerechnet für die Glut-Welle auf 360 dp Breite (S24 hoch), Hub mittel, Seufzer 0,65. Hub der
 Bühne: Scheitel 32 → 160 von 220 Einheiten, also etwa 118 dp zwischen leer und voll; die Kurve ist ein Kosinus, das Nachatmen
@@ -59,9 +60,13 @@ beginnt doppelt so schnell wie im Mittel und läuft weich aus.
   - Glut-Welle: Ein Lichtpunkt wandert in der Haltezeit über den Bogen (etwa 250 dp; Box etwa 63 dp/s, 4-7-8 etwa 36 dp/s).
   - Lichtkiesel: Der Punkt umrundet den mittleren Kiesel. Kurve mit Stift: Das Halten ist ein gestricheltes Plateau, das
     durch den festen Lichtpunkt zieht.
-  - In der letzten Sekunde jeder Phase hellt sich der Rand auf (Vorankündigung).
+  - In der letzten Sekunde jeder Phase hellt sich der Rand auf (Vorankündigung); nach dem Wechsel klingt das Licht in etwa
+    0,25 s aus, statt in einem Bild zu erlöschen.
   - Nach höchstens 1 s ist klar: Die App lebt, es wird gehalten.
-- **Aufnahme:** `A2-box.mp4`, `A2-478.mp4`
+  - **Wim Hof, Halten bis zum Atemreiz** (eine Runde, 30 Atemzüge abwarten): Der Lichtpunkt pendelt ruhig hin und her (einmal
+    hin und zurück in 12 s), auch nach einer Minute. Kurve mit Stift: In den Atemzügen zieht das Band in jeder Runde; im Halten
+    danach liegt ein Plateau auf Höhe der Lunge (leer bzw. voll), kein Band, das steht oder zurückspringt.
+- **Aufnahme:** `A2-box.mp4`, `A2-478.mp4`, `A2-wimhof.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
 ### A3 „noch ein“ ist sichtbar
@@ -86,8 +91,10 @@ beginnt doppelt so schnell wie im Mittel und läuft weich aus.
   - Nach 5 s verschwinden die Knöpfe und die Systemleisten (Status- und Navigationsleiste); Figur und Wort bleiben, nichts
     springt. „Beenden“ bleibt unten stehen.
   - Ein Tipp auf freie Fläche zeigt die Knöpfe, der nächste verbirgt sie wieder. Er pausiert nie.
-  - Ein Tipp auf die Figur pausiert; noch einmal geht es weiter.
-  - Der Hinweis heißt „Tippen zeigt und verbirgt die Knöpfe“.
+  - Ein Tipp auf die Figur pausiert; noch einmal geht es weiter. **Achten auf:** Als Figur zählt die ganze Bühne (etwa
+    360 × 200 dp), nicht nur der gezeichnete Bogen. Pausiert ein Tipp „in die Mitte“, der die Knöpfe verbergen sollte? (→ F7)
+  - Der Hinweis heißt „Tippen zeigt und verbirgt die Knöpfe“. Dass ein Tipp auf die Figur pausiert, steht nirgends sichtbar
+    (→ F9).
   - Lang drücken zeigt „Wo bin ich?“ 4 s über den Worten; die Figur behält ihre Größe.
 - **Aufnahme:** `A4.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
@@ -96,8 +103,8 @@ beginnt doppelt so schnell wie im Mittel und läuft weich aus.
 
 | # | Weg | Soll | Aufnahme | Ergebnis |
 |---|---|---|---|---|
-| 5.1 | Vollbild: „Beenden“ unten | Pausiert sofort, „Wirklich beenden?“ kommt von unten; „Weiter atmen“ groß, „Beenden“ leise darunter; der Satz zum Logbuch („Nach 4 min kommt sie so ins Logbuch.“ bzw. „… nicht ins Logbuch.“) stimmt. | `A5-1.mp4` | ☐ |
-| 5.2 | In der Frage: Zurück, daneben tippen, ✕ | Alle drei heißen „Weiter atmen“: Die Übung läuft weiter, wo sie war. | `A5-2.mp4` | ☐ |
+| 5.1 | Vollbild: „Beenden“ unten | Pausiert sofort, „Wirklich beenden?“ kommt von unten; „Weiter atmen“ groß, „Beenden“ leise darunter; der Satz zum Logbuch („Mit 4 min kommt sie ins Logbuch.“ bzw. „… nicht ins Logbuch.“) stimmt. | `A5-1.mp4` | ☐ |
+| 5.2 | In der Frage: Zurück, daneben tippen, ✕ | Alle drei stellen den Zustand von vorher her: Die Übung lief, also läuft sie weiter, wo sie war. War sie vorher schon pausiert (Mini-Leiste: erst Pause, dann ✕), bleibt sie pausiert; nur „Weiter atmen“ setzt dann fort. | `A5-2.mp4` | ☐ |
 | 5.3 | Frage offen lassen, 1 min warten | Bleibt pausiert, nichts endet. | `A5-3.mp4` | ☐ |
 | 5.4 | In der Frage „Beenden“ | Erst jetzt endet sie; Eintrag im Logbuch nach der Regel aus 5.1. | `A5-4.mp4` | ☐ |
 | 5.5 | Ruhe-Ansicht: einmal auf „Beenden“ | Der erste Tipp weckt nur, keine Frage. | `A5-5.mp4` | ☐ |
@@ -106,6 +113,8 @@ beginnt doppelt so schnell wie im Mittel und läuft weich aus.
 | 5.8 | Benachrichtigung: „Beenden“, Gerät gesperrt | Bis zum Entsperren läuft die Übung weiter; danach die Frage. Nichts endet. | `A5-8.mp4` | ☐ |
 | 5.9 | Stopp von außen: `adb shell cmd media_session dispatch stop` (geht an die App, die zuletzt Ton spielte; oder Stopp an Kopfhörer/Uhr, falls vorhanden) | Pausiert nur. | `A5-9.mp4` | ☐ |
 | 5.10 | Stille einrichten, laufen lassen, Kachel „Beenden · nur hier“ | Wie 5.1, mit „Weiter in der Stille“. | `A5-10.mp4` | ☐ |
+| 5.11 | Im Countdown: ✕ der Mini-Leiste bzw. „Beenden“ in der Benachrichtigung | Gebaut: bricht ohne Frage ab (noch nichts begonnen, kein Eintrag) – wie „Abbrechen“ im Vollbild. Ob das so bleibt: F8. | `A5-11.mp4` | ☐ |
+| 5.12 | In der Pause: „Von vorne“ | Gebaut: beginnt mit einem Tipp von vorn; ab 1 min wird das Begonnene wie bei „Beenden“ ins Logbuch geschrieben. Ob es erst fragen soll: F6. | `A5-12.mp4` | ☐ |
 
 Bewusst ohne Frage: „Abbrechen“ im Countdown (noch nichts begonnen, kein Eintrag).
 
@@ -130,7 +139,9 @@ Bewusst ohne Frage: „Abbrechen“ im Countdown (noch nichts begonnen, kein Ein
     ist und das Gerät sie kann).
   - Spricht eine Stimme (gewählte Stimme, sonst die des Geräts): „Stimme“ geht an, ab der nächsten Phase spricht sie.
   - Spricht keine: „Auf diesem Gerät spricht noch keine deutsche Stimme.“ und „Stimme laden“. Das führt zu „Stimmen“, die Übung
-    läuft unten klein weiter; eine dort geladene Stimme ist gleich gewählt; „Zurück zur Übung“ öffnet sie wieder.
+    läuft unten klein weiter; eine dort geladene Stimme ist gleich gewählt; „Zurück zur Übung“ und die Zurück-Geste öffnen sie
+    wieder, und die Stimme ist dann an (der Tipp von vorhin gilt).
+  - Der Satz „keine Stimme“ bleibt stehen, solange man ihn liest: Die Knöpfe ruhen nicht nach 5 s.
   - „Ton“ aus nimmt nur die Töne; die Stimme spricht weiter.
   - Am S24 notieren: Gibt es eine deutsche Sprachausgabe des Geräts (Samsung oder Google)? ☐ ja ☐ nein
 - **Aufnahme:** `A7.mp4` (mit Medientönen)
@@ -230,6 +241,11 @@ Wahl fest wird.
 | F3 | Soll der erste Wort-Schalter nur die Welle schalten statt die ganze Vibration? | ganze Vibration, Wort „Vibration“, solange die Welle aus ist |
 | F4 | Soll „Ton“ in der Stille nur den Gong stumm machen (die Sätze sprechen weiter)? | nein, Gong und Sätze |
 | F5 | Sollen auch sehr kurze Phasen (unter 2 s, etwa „noch ein“ und Feueratmung) im Dunkeln vorangekündigt werden? | nein |
+| F6 | Soll „Von vorne“ in der Pause erst fragen wie „Beenden“ (es schreibt ab 1 min das Begonnene ins Logbuch, der Fortschritt ist weg; 5.12)? | nein, ein Tipp (wie 2.11) |
+| F7 | Pause per Tipp auf die Figur: die ganze Bühne (wie gebaut), nur die gezeichnete Figur, oder beim Hinschauen gar nicht (Pause nur über den Knopf)? | ganze Bühne |
+| F8 | Im Countdown bricht ✕ der Mini-Leiste und „Beenden“ der Benachrichtigung ohne Frage ab (5.11). So lassen? Sonst öffnen beide nur das Vollbild, dort steht „Abbrechen“. | ohne Frage |
+| F9 | Soll ein sichtbarer Satz sagen, dass ein Tipp auf die Figur pausiert (bzw. dunkel ein Tipp irgendwo)? Die Gestenzeilen sind seit Paket 3 weg; die Namen mit Geste hört nur, wer keine Bedienhilfe hat. | nein, nur der Hinweis zum Ein- und Ausblenden |
+| F10 | Soll nur TalkBack, Schalterzugriff und Voice Access als Bedienhilfe zählen statt jeder Bedienungshilfe-Dienst (0.8)? | jeder Dienst (sichere Richtung: es kostet nur die Ruhe) |
 
 ## 3. Nach der Wahl (eigene Scheibe, erst nach deiner Rückmeldung)
 
@@ -252,5 +268,5 @@ Wahl fest wird.
 |---|---|---|
 | A1–A11 | | |
 | Varianten V1–V7 gewählt | | |
-| F1–F5 entschieden | | |
+| F1–F10 entschieden | | |
 | Scheibe „nach der Wahl“ gebaut (Commit) | | |
