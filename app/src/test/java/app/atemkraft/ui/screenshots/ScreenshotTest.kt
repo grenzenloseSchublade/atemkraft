@@ -264,6 +264,18 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         frageBeenden("_$WIDE_DP")
     }
 
+    /**
+     * [v3FrageBeenden] quer, nur bei Schrift 2,0: Die Schicht ist höchstens 90 % von etwa 360 dp hoch; Titel, Sätze, „Weiter atmen“
+     * und „Beenden“ ohne WORTBRUCH und ABGESCHNITTEN (eigenes Fenster, gedreht).
+     */
+    @Test
+    fun querSheetFrageBeenden() {
+        assumeTrue(worstCase)
+        val (qw, qh) = windowDp.second to windowDp.first
+        snap("v3_frage_beenden_quer", heightDp = qh, widthDp = qw, running = true, screen = true) { V3FlowScene(V3Raum.askStop) }
+        snap("v3_frage_beenden_stille_quer", heightDp = qh, widthDp = qw, running = true, screen = true) { V3FlowScene(V3Raum.askStopSilence) }
+    }
+
     private fun frageBeenden(x: String) {
         val h = windowDp.second
         val w = if (x.isEmpty()) windowDp.first else WIDE_DP

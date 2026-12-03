@@ -3,6 +3,7 @@ package app.atemkraft
 import android.content.Context
 import android.os.SystemClock
 import android.provider.OpenableColumns
+import android.view.accessibility.AccessibilityManager
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
@@ -52,7 +53,9 @@ import app.atemkraft.ui.tafel.TafelViewModel
 import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -176,7 +179,9 @@ class AppContainer(context: Context) {
             voiceModelManager = voiceModelManager,
             activeVoice = settingsRepository.neuralVoiceId,
             phaseWords = playbackResources.phaseWords,
-            sessionDark = settingsRepository.sessionDark,
+            // Mit Bedienhilfe wird die Oberfläche nie dunkel (sinne §7): dann auch der Ton nicht – sonst schwiege die Stimme nach den
+            // ersten Atemzügen, obwohl der Schirm hell bleibt und gerade sie gebraucht wird.
+            sessionDark = combine(settingsRepository.sessionDark, assistanceActive(context)) { dark, assistance -> dark && !assistance },
             darkGuide = benchDarkGuide,
         )
     }
@@ -330,6 +335,7 @@ class AppContainer(context: Context) {
                     override val voiceLoading = runtime.voiceLoading
                     override val speechAvailable = runtime.speechAvailable
                     override val waveSupported get() = runtime.waveSupported
+                    override val hasVibrator get() = hapticPlayer.hasVibrator
                     override fun checkSpeech() = runtime.checkSpeech()
                     override fun reclaim() = runtime.reclaimSound()
                     override fun say(text: String): Boolean = runtime.say(text)
@@ -450,3 +456,15 @@ class AppContainer(context: Context) {
 
 /** Countdown, Atmen, Pause oder Stille: Der Kern hat etwas vor sich bzw. läuft. */
 private fun EngineState.isRunning(): Boolean = this is EngineState.Preparing || this is EngineState.Active
+
+/**
+ * Läuft eine Bedienhilfe (TalkBack, Switch Access …)? Dieselbe Frage wie `rememberAssistanceActive` der Oberfläche, als Flow für den
+ * Ton des Kerns: Beide müssen „dunkel“ gleich sehen. Folgt Änderungen live.
+ */
+private fun assistanceActive(context: Context): Flow<Boolean> = callbackFlow {
+    val manager = context.applicationContext.getSystemService(AccessibilityManager::class.java)
+    trySend(manager?.isEnabled == true)
+    val listener = AccessibilityManager.AccessibilityStateChangeListener { trySend(it) }
+    manager?.addAccessibilityStateChangeListener(listener)
+    awaitClose { manager?.removeAccessibilityStateChangeListener(listener) }
+}.distinctUntilChanged()

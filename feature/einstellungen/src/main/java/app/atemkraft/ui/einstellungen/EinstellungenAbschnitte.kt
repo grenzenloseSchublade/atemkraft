@@ -92,7 +92,8 @@ private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions,
         val rhythm = remember { BuiltInExercises.all.firstOrNull { it.id == PREVIEW_EXERCISE }?.breathRhythm() }
         if (rhythm != null) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                BreathForm(state.form, rememberBreathLoop(rhythm), size = BreathFormSize.SMALL, rhythm = rhythm)
+                val loop = rememberBreathLoop(rhythm)
+                BreathForm(state.form, { loop.value }, size = BreathFormSize.SMALL, rhythm = rhythm)
             }
         }
         val names = mapOf(

@@ -219,7 +219,10 @@ class EngineAudioAdapter(
      */
     fun say(text: String): Boolean {
         val e = engine ?: return false
-        // „Ton“ aus nimmt die Stimme nicht (Entscheidung 2026-12-02); Kopfhörer ab und Fokusverlust schon.
+        // „Ton“ aus nimmt die Stimme beim Atmen nicht (Entscheidung 2026-12-02); Kopfhörer ab und Fokusverlust schon. In der Stille
+        // nimmt „Ton“ auch die Sätze (sinne §11) – dann auch „Wo bin ich?“, sonst spräche eine stumme Stille im Bett laut.
+        val inSilence = (e.state.value as? EngineState.Active)?.current is Segment.Silence
+        if (inSilence && e.muted.value) return false
         if (!applied.voiceLoaded || !voice.available || voice.loading || e.voiceMuted.value || e.focusLost.value) return false
         if (!focusForSound(SPEECH_FOCUS_MS)) return false
         voice.stop()

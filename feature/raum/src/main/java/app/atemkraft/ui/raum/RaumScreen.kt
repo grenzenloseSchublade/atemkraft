@@ -271,7 +271,12 @@ private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> 
         if (liveForm != null) {
             BreathForm(state.formStyle, liveForm(), formModifier, rhythm = liveRhythm)
         } else {
-            BreathForm(state.formStyle, option?.rhythm?.let { rememberBreathLoop(it) } ?: BreathFormState(fraction = 1f), formModifier, rhythm = option?.rhythm)
+            val loop = option?.rhythm?.let { rememberBreathLoop(it) }
+            if (loop != null) {
+                BreathForm(state.formStyle, { loop.value }, formModifier, rhythm = option?.rhythm)
+            } else {
+                BreathForm(state.formStyle, BreathFormState(fraction = 1f), formModifier)
+            }
         }
         if (withText && liveForm == null && option != null) FormText(option, state.reason)
     }

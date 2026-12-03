@@ -273,6 +273,7 @@ internal fun AtemraumApp(
             onAskStop = ablaufViewModel::requestStop,
             onConfirmStop = ablaufViewModel::confirmStop,
             onCancelStop = ablaufViewModel::cancelStop,
+            onContinueStop = ablaufViewModel::continueAfterStop,
             onAgain = ablaufViewModel::again,
             onRestart = ablaufViewModel::restart,
             onMute = ablaufViewModel::toggleMute,

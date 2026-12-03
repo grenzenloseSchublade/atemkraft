@@ -49,6 +49,12 @@ private val darkChosen = MutableStateFlow(DarkGuide())
 /** Gewählte Führung bei „Beim Atmen dunkel“ (Paket 4, R2): Haptik und Ton für Halten und Vorankündigung; der Kern liest sie je Phase. */
 internal val benchDarkGuide: StateFlow<DarkGuide> = darkChosen.asStateFlow()
 
+/** Zurück zur Vorgabe (Tests: Der Prüfstand gilt für den ganzen Prozess, ein gescheiterter Test darf die folgenden nicht färben). */
+internal fun resetBench() {
+    chosen.value = SessionLook()
+    darkChosen.value = DarkGuide()
+}
+
 /** Eintrag in der Bedienschicht des Vollbilds (Kopf, neben dem Ton). */
 internal val sessionBench: (@Composable () -> Unit)? = { SessionBenchEntry() }
 

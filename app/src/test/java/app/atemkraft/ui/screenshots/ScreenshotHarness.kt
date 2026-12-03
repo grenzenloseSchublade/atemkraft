@@ -91,6 +91,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
 
         /** Blätter im breitesten Fenster der Matrix (412 dp, Gerätehöhe): Tests, deren Name so beginnt (v3 Anpassen bei Schrift 2,0). */
         private const val WIDE_SHEET_TEST = "wideSheet"
+        private const val LAND_SHEET_TEST = "querSheet"
         internal const val WIDE_SHEET_DP = 412
 
         /** Bis zu dieser Schriftgröße scrollt eine Seite mit `noScroll` nicht; bei 2,0 darf sie (Notlösung). */
@@ -150,6 +151,9 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         // hohen Testfensters. Vor setContent, weil der Wechsel die Activity neu erzeugt.
         if (testName.methodName.startsWith(WIDE_SHEET_TEST)) {
             RuntimeEnvironment.setQualifiers("w${WIDE_SHEET_DP}dp-h${windowDp.second}dp-xhdpi")
+        } else if (testName.methodName.startsWith(LAND_SHEET_TEST)) {
+            // Schicht quer: das Gerät gedreht (Breite und Höhe getauscht).
+            RuntimeEnvironment.setQualifiers("w${windowDp.second}dp-h${windowDp.first}dp-land-xhdpi")
         } else if (testName.methodName.startsWith("safetyDialog") || SHEET_TESTS.any(testName.methodName::startsWith)) {
             RuntimeEnvironment.setQualifiers("w${windowDp.first}dp-h${windowDp.second}dp-xhdpi")
         }

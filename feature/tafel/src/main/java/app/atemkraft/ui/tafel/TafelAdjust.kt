@@ -221,7 +221,8 @@ private fun PhasesLine(mechanics: Mechanics, ready: TafelUiState.Ready, perMinut
             modifier = Modifier.weight(1f).semantics { contentDescription = spoken },
         )
         if (withForm && rhythm != null) {
-            BreathForm(ready.formStyle, rememberBreathLoop(rhythm), size = BreathFormSize.SMALL, rhythm = rhythm)
+            val loop = rememberBreathLoop(rhythm)
+            BreathForm(ready.formStyle, { loop.value }, size = BreathFormSize.SMALL, rhythm = rhythm)
         }
     }
 }

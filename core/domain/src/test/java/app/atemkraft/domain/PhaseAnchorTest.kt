@@ -1,6 +1,7 @@
 package app.atemkraft.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
@@ -111,13 +112,41 @@ class PhaseAnchorTest {
         assertEquals(0f, endingAt(exhale, 5_900), EPS)
         assertEquals(0.5f, endingAt(exhale, 6_500), EPS)
         assertEquals(1f, endingAt(exhale, 7_000), EPS)
-        // Nachatmen 1 s: die zweite halbe Sekunde.
+        // Kurze Phasen: die zweite halbe Sekunde. Das kurze Nachatmen kündigt nicht an – es leuchtet selbst auf und klingt ab.
+        val short = PhaseAnchor(PhaseType.EXHALE, 1f, 0f, durationMs = 1_000, atMs = 0, running = true)
+        assertEquals(0f, endingAt(short, 400), EPS)
+        assertEquals(0.5f, endingAt(short, 750), EPS)
         val topUp = PhaseAnchor(PhaseType.INHALE_TOP_UP, CircleFractions.PARTIAL_FULL, 1f, durationMs = 1_000, atMs = 0, running = true)
-        assertEquals(0f, endingAt(topUp, 400), EPS)
-        assertEquals(0.5f, endingAt(topUp, 750), EPS)
+        assertEquals(0f, endingAt(topUp, 900), EPS)
         // Offenes Halten und Pause: kein Wechsel in Sicht bzw. die Zeit steht.
         assertEquals(0f, endingAt(PhaseAnchor(PhaseType.HOLD_EMPTY, 0f, 0f, durationMs = 0, atMs = 0, running = true), 60_000), EPS)
         assertEquals(0f, endingAt(exhale.copy(running = false, elapsedMs = 1_000), 99_000), EPS)
+        // Nach dem Wechsel erlischt das Licht nicht in einem Bild, es klingt aus (auch in ein offenes Halten hinein).
+        val next = exhale.copy(afterAnnounce = true)
+        assertEquals(1f, endingAt(next, 0), EPS)
+        assertEquals(0.5f, endingAt(next, ANNOUNCE_FADE_MS / 2), EPS)
+        assertEquals(0f, endingAt(next, ANNOUNCE_FADE_MS), EPS)
+        assertEquals(0.5f, endingAt(PhaseAnchor(PhaseType.HOLD_EMPTY, 0f, 0f, atMs = 0, running = true, afterAnnounce = true), ANNOUNCE_FADE_MS / 2), EPS)
+    }
+
+    /**
+     * Offenes Halten (Wim Hof, bis zum Atemreiz): Der Anker läuft – seine Zeit wächst mit der Uhr, damit der Lichtpunkt sich bewegt
+     * und nicht wie „hängt“ dasteht –, wird nie fertig, und die Meldungen des Kerns alle 100 ms setzen ihn nur fort: kein neuer
+     * Anker, kein Neuaufbau der Figur zehnmal je Sekunde.
+     */
+    @Test
+    fun `Offenes Halten - laeuft mit der Uhr, wird nie fertig, Takte des Kerns setzen nur fort`() {
+        val open = PhaseAnchor(PhaseType.HOLD_EMPTY, 0f, 0f, durationMs = 0, elapsedMs = 0, atMs = 1_000, running = true)
+        assertTrue(open.open)
+        assertEquals(60_000L, open.elapsedAt(61_000))
+        assertFalse(open.settledAt(600_000))
+        assertEquals(0f, levelAt(open, 61_000), EPS)
+        for (tick in 1..20) {
+            val next = open.copy(elapsedMs = tick * 100L, atMs = 1_000 + tick * 100L)
+            assertTrue("Takt $tick setzt fort", open.continuedBy(next, slackMs = 50))
+        }
+        // Ein neuer Phasenwechsel oder eine Pause ist ein neuer Anker.
+        assertFalse(open.continuedBy(open.copy(running = false, elapsedMs = 500, atMs = 1_500), slackMs = 50))
     }
 
     private companion object {

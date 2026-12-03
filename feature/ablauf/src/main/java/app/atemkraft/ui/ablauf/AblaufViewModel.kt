@@ -9,6 +9,7 @@ import app.atemkraft.data.ExerciseRepository
 import app.atemkraft.data.MeditationDisplay
 import app.atemkraft.data.SessionDisplay
 import app.atemkraft.data.SettingsRepository
+import app.atemkraft.domain.ANNOUNCE_MS
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
@@ -19,6 +20,7 @@ import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
+import app.atemkraft.domain.stepIndexIn
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.GongKind
@@ -49,7 +51,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /** Zustand des Ablaufs, grob (ohne den Füllstand der Form, den die Figur je Bild aus [AblaufViewModel.anchor] rechnet). */
 enum class Stage { HIDDEN, COUNTDOWN, BREATH, SILENCE, ENDED }
@@ -74,7 +75,7 @@ data class EndInfo(
 /**
  * Die Führung: beim Atmen die Wort-Schalter „Welle · Ton · Stimme“ (G6) – [haptics] Vibration an, [wave] sie folgt als Welle
  * (das Gerät kann es), [tone] Töne an und nicht stumm, [voice] die Stimme spricht wirklich (an und auf dem Gerät da) –, in der
- * Stille die Statuszeile Gong und Stimme.
+ * Stille die Statuszeile Gong und Stimme. [canVibrate]: Das Gerät hat einen Vibrationsmotor (sonst fehlt der Schalter).
  */
 @Immutable
 data class Guidance(
@@ -85,6 +86,7 @@ data class Guidance(
     val gongEnds: Boolean,
     val gongEveryMin: Int?,
     val gongStartOnly: Boolean = false,
+    val canVibrate: Boolean = true,
 )
 
 /**
@@ -236,6 +238,9 @@ interface FlowSound {
     /** Kann das Gerät die Vibration als Welle (Amplitude)? Sonst vibriert sie als Impuls. */
     val waveSupported: Boolean get() = true
 
+    /** Hat das Gerät einen Vibrationsmotor? Sonst fehlt der Wort-Schalter „Vibration“ (Tablet), wie in den Einstellungen. */
+    val hasVibrator: Boolean get() = true
+
     /** Sprachausgabe des Geräts anbinden, damit [speechAvailable] stimmt (ohne ein Sprachmodell zu laden). */
     fun checkSpeech() = Unit
 
@@ -284,6 +289,9 @@ class AblaufViewModel(
 
     /** „Beenden“ hat pausiert und fragt (G4); ohne Antwort bleibt der Lauf pausiert. */
     private val stopAsked = MutableStateFlow(false)
+
+    /** Lief der Lauf, als „Beenden“ fragte? Dann setzt Wegtippen der Frage ihn fort ([cancelStop]). */
+    private var resumeOnCancel = true
 
     /** „Stimme“ angetippt, aber keine da (G6): Der Satz mit dem Weg zu „Stimmen“ steht, bis die Stimme kommt oder der Lauf endet. */
     private val voiceHint = MutableStateFlow(false)
@@ -366,11 +374,21 @@ class AblaufViewModel(
 
     init {
         viewModelScope.launch { state.collect(::announce) }
+        // „Stimme“ angetippt, als die Sprachausgabe noch nicht angebunden war oder keine Stimme da war (G6): Spricht danach eine – die
+        // Anbindung kam nach, oder auf „Stimmen“ wurde eine geladen –, gilt der Wunsch, ohne zweiten Tipp.
+        viewModelScope.launch {
+            sound.speechAvailable.collect { speaks ->
+                if (speaks && voiceHint.value) {
+                    voiceHint.value = false
+                    settings.setSpeakPhases(true)
+                }
+            }
+        }
         viewModelScope.launch { engine.state.collect(::watchAfterglow) }
         viewModelScope.launch {
             engine.state.collect { s ->
                 val next = anchorOf(s, nowMs())
-                if (!_anchor.value.continuedBy(next)) _anchor.value = next
+                if (!_anchor.value.continuedBy(next, ANCHOR_SLACK_MS)) _anchor.value = next
                 // Läuft der Lauf von anderswo weiter (Kopfhörertaste, Benachrichtigung) oder endet er, ist die Frage erledigt.
                 if (stopAsked.value && (s !is EngineState.Active || (!s.paused && !s.waiting))) stopAsked.value = false
                 if (s !is EngineState.Active && s !is EngineState.Preparing) voiceHint.value = false
@@ -452,6 +470,8 @@ class AblaufViewModel(
     fun requestStop() {
         when (val s = engine.state.value) {
             is EngineState.Active -> {
+                // Lief der Lauf? Nur dann setzt Wegtippen ihn fort; war er schon pausiert (Mini-Leiste, Benachrichtigung), bleibt er es.
+                if (!stopAsked.value) resumeOnCancel = !s.paused && !s.waiting
                 if (!s.paused && !s.waiting) engine.pause()
                 stopAsked.value = true
             }
@@ -466,8 +486,15 @@ class AblaufViewModel(
         engine.stop()
     }
 
-    /** „Weiter atmen“ (Vorgabe, auch Zurück und Wegtippen): die Frage geht, der Lauf setzt genau dort fort. */
+    /** Zurück, Wegtippen, ✕ der Frage: die Frage geht, der Zustand von vorher kommt wieder (lief der Lauf, läuft er genau dort weiter). */
     fun cancelStop() {
+        if (!stopAsked.value) return
+        stopAsked.value = false
+        if (resumeOnCancel && (engine.state.value as? EngineState.Active)?.paused == true) engine.resume()
+    }
+
+    /** „Weiter atmen“ (Vorgabe): die Frage geht, der Lauf setzt genau dort fort – auch wenn er vorher pausiert war (ausdrücklich gewählt). */
+    fun continueAfterStop() {
         if (!stopAsked.value) return
         stopAsked.value = false
         if ((engine.state.value as? EngineState.Active)?.paused == true) engine.resume()
@@ -502,9 +529,16 @@ class AblaufViewModel(
      * Ton-Knopf im Kopf); stehen die Töne in den Einstellungen auf aus: „Töne“ einschalten (bleibt); sonst stumm.
      */
     fun toggleTone() {
+        val off = cues.value.soundMode == SoundMode.OFF
         when {
-            state.value.muted -> engine.toggleMute()
-            cues.value.soundMode == SoundMode.OFF -> viewModelScope.launch { settings.setSoundMode(SoundMode.CUES) }
+            // Ein Tipp stellt den Zielzustand her: stumm und Töne aus heißt beides aufheben, sonst bliebe der Schalter aus.
+            state.value.muted -> {
+                engine.toggleMute()
+                if (off) viewModelScope.launch { settings.setSoundMode(SoundMode.CUES) }
+            }
+
+            off -> viewModelScope.launch { settings.setSoundMode(SoundMode.CUES) }
+
             else -> engine.toggleMute()
         }
     }
@@ -725,7 +759,8 @@ class AblaufViewModel(
         val silence = (planOf(engine.state.value)?.segments?.getOrNull(if (s.stage == Stage.SILENCE && !s.silenceOnly) 1 else 0) as? Segment.Silence)
         val endGong = silence?.let { it.endGong && !it.sleepEnding } ?: true
         return Guidance(
-            haptics = cue.haptics,
+            haptics = cue.haptics && sound.hasVibrator,
+            canVibrate = sound.hasVibrator,
             // Was wirklich vibriert und klingt (G6, B3): Welle nur, wo das Gerät sie kann; Ton nicht, wenn stumm; Stimme nur, wenn eine spricht.
             wave = cue.hapticWave && sound.waveSupported,
             tone = cue.soundMode != SoundMode.OFF && !s.muted,
@@ -754,8 +789,11 @@ class AblaufViewModel(
             } else {
                 val total = (phase.duration as? PhaseDuration.Fixed)?.millis ?: 0L
                 val cycle = seg.rhythm?.takeIf { it.steps.isNotEmpty() }
-                // Lage im Atemzug (W1): der Abschnitt der Kurve, der zu dieser Phase gehört – nicht der Fortschritt der Übung.
-                val k = cycle?.let { s.phaseIndex % it.steps.size }?.takeIf { cycle.steps[it].type == phase.type }
+                // Lage im Atemzug (W1): der Abschnitt der Kurve, der zu dieser Phase gehört – nicht der Fortschritt der Übung; gezählt
+                // ab dem Beginn der Runde (Wim Hof: nur die Atemzüge, das Halten danach liegt außerhalb).
+                val k = cycle?.stepIndexIn(seg.timeline, s.phaseIndex)
+                // Hat sich die Phase davor angekündigt (feste Dauer)? Dann klingt ihr Licht am Anfang dieser aus.
+                val before = seg.timeline.getOrNull(s.phaseIndex - 1)?.duration as? PhaseDuration.Fixed
                 PhaseAnchor(
                     type = phase.type,
                     from = phase.circle.from,
@@ -763,10 +801,13 @@ class AblaufViewModel(
                     durationMs = total,
                     elapsedMs = if (total > 0L) (total - s.remainingMs).coerceIn(0L, total) else s.elapsedMs,
                     atMs = now,
-                    running = total > 0L && !s.paused && !s.waiting,
+                    // Auch das offene Halten läuft (s.waiting): Seine Zeit wächst mit der Uhr, der Lichtpunkt wandert, und der Anker
+                    // bleibt über die 100-ms-Takte des Kerns derselbe.
+                    running = !s.paused && (total > 0L || s.waiting),
                     cycleStartMs = if (k != null) cycle.steps.take(k).sumOf { it.millis } else 0L,
                     cycleStepMs = if (k != null) cycle.steps[k].millis else 0L,
                     cycleMs = if (k != null) cycle.cycleMillis else 0L,
+                    afterAnnounce = before != null && before.millis >= ANNOUNCE_MS,
                 )
             }
         }
@@ -843,12 +884,6 @@ class LiveRegionThrottle(private val minGapMs: Long) {
         lastAt = null
     }
 }
-
-/**
- * Setzt [next] diesen Anker nur fort (gleiche Phase, gleicher Lauf, die Zeit stimmt bis auf einen Takt)? Dann bleibt
- * der Anker stehen, und nichts setzt sich neu zusammen.
- */
-private fun PhaseAnchor.continuedBy(next: PhaseAnchor): Boolean = copy(elapsedMs = next.elapsedMs, atMs = next.atMs) == next && abs(elapsedAt(next.atMs) - next.elapsedMs) <= ANCHOR_SLACK_MS
 
 /** So weit darf ein Takt des Kerns von der Rechnung des Ankers abweichen, ohne dass ein neuer Anker kommt. */
 private const val ANCHOR_SLACK_MS = 50L

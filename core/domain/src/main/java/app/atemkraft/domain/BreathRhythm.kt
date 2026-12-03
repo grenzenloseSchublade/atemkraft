@@ -72,6 +72,23 @@ data class BreathRhythm(val steps: List<BreathStep>, val firstPartOnly: Boolean 
 }
 
 /**
+ * Welcher Abschnitt dieses Atemzugs die Phase [index] der [timeline] ist (Kurve mit Stift, R3) – oder null, wenn sie nicht dazu
+ * gehört. Gezählt wird ab dem Beginn ihrer Runde, nicht über die ganze Übung: Bei Übungen aus mehreren Teilen
+ * ([BreathRhythm.firstPartOnly], Wim Hof: 30 Atemzüge, dann Halten bis zum Atemreiz, Erholungsatem, Halten) zeigt der Rhythmus
+ * nur den ersten Teil; die Phasen danach liegen außerhalb, und in der zweiten Runde beginnt das Zählen neu. Vorher lag dort
+ * jedes Einatmen auf dem Abschnitt „aus“, und das Band stand 30 Atemzüge lang.
+ */
+fun BreathRhythm.stepIndexIn(timeline: List<RuntimePhase>, index: Int): Int? {
+    val phase = timeline.getOrNull(index) ?: return null
+    if (steps.isEmpty()) return null
+    var start = index
+    while (start > 0 && timeline[start - 1].roundIndex == phase.roundIndex) start--
+    // Alle Phasen der Runde bis hier folgen dem Rhythmus; die erste, die abweicht, beendet seinen Teil.
+    for (j in start..index) if (timeline[j].type != steps[(j - start) % steps.size].type) return null
+    return (index - start) % steps.size
+}
+
+/**
  * Ein Atemzug der Übung für die Rhythmuskurve oben auf der Detailseite – oder null, wo er nichts
  * Wahres zeigen würde (Nutzer 2026-10-30):
  * - Programme ohne Takt (`guided = false`): keine Kurve.

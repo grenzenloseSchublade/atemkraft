@@ -32,14 +32,15 @@ const val FLOW_ASK_STOP_TAG = "ablauf-frage-beenden"
 /**
  * „Wirklich beenden?“ (G4, Entscheidung 2026-12-02): Beenden hat den Lauf schon pausiert; die Schicht sagt das und was ins
  * Logbuch käme (Logbuch-Regel wie die Nachfrage im Raum), dann „Weiter atmen“ groß und als Vorgabe – mit dem Fokus, damit
- * TalkBack und Tastatur dort landen – und leise „Beenden“. Zurück, Wegtippen, Griff und ✕ heißen „Weiter atmen“ ([onContinue]);
- * ohne Antwort bleibt der Lauf pausiert. Die Schicht trägt `paneTitle` = Titel (AtemSheet); die Ansage „Pausiert“ macht die eine
- * Live-Region des Vollbilds.
+ * TalkBack und Tastatur dort landen – und leise „Beenden“. „Weiter atmen“ ([onContinue]) setzt fort; Zurück, Wegtippen, Griff und
+ * ✕ ([onDismiss]) stellen den Zustand vor „Beenden“ wieder her (lief die Übung, läuft sie weiter; war sie schon pausiert, bleibt sie
+ * es). Ohne Antwort bleibt der Lauf pausiert. Im offenen Halten wartet die Übung, statt zu pausieren – das sagt die Schicht so.
+ * Die Schicht trägt `paneTitle` = Titel (AtemSheet); die Ansage „Pausiert“ macht die eine Live-Region des Vollbilds.
  */
 @Composable
-internal fun StopQuestion(state: AblaufUiState, onContinue: () -> Unit, onStop: () -> Unit) {
+internal fun StopQuestion(state: AblaufUiState, onContinue: () -> Unit, onDismiss: () -> Unit, onStop: () -> Unit) {
     val silence = state.stage == Stage.SILENCE
-    AtemSheet(title = stringResource(R.string.ablauf_ask_stop_title), onDismiss = onContinue) {
+    AtemSheet(title = stringResource(R.string.ablauf_ask_stop_title), onDismiss = onDismiss) {
         val keep = remember { FocusRequester() }
         LaunchedEffect(Unit) {
             try {
@@ -50,7 +51,13 @@ internal fun StopQuestion(state: AblaufUiState, onContinue: () -> Unit, onStop: 
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                stringResource(if (silence) R.string.ablauf_ask_stop_paused_silence else R.string.ablauf_ask_stop_paused),
+                stringResource(
+                    when {
+                        silence -> R.string.ablauf_ask_stop_paused_silence
+                        state.waiting -> R.string.ablauf_ask_stop_waiting
+                        else -> R.string.ablauf_ask_stop_paused
+                    },
+                ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = AtemColors.Text2,
                 modifier = Modifier.fillMaxWidth(),

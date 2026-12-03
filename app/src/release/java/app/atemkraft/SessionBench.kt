@@ -17,3 +17,6 @@ internal val benchDarkGuide: StateFlow<DarkGuide> = MutableStateFlow(DarkGuide()
 
 /** Release: kein Eintrag in der Bedienschicht. */
 internal val sessionBench: (@Composable () -> Unit)? = null
+
+/** Release: nichts zurückzusetzen. */
+internal fun resetBench() = Unit

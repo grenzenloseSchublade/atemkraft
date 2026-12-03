@@ -90,7 +90,7 @@
     <string name="raum_safety_dismiss">Abbrechen</string>
     <!-- Nachfrage bei laufender Übung (RN-22 #konflikt). -->
     <string name="raum_conflict_title">%1$s läuft noch</string>
-    <string name="raum_conflict_logged">%1$s beginnen beendet sie. Nach %2$d min kommt sie so ins Logbuch.</string>
+    <string name="raum_conflict_logged">%1$s beginnen beendet sie. Mit %2$d min kommt sie ins Logbuch.</string>
     <string name="raum_conflict_not_logged">%1$s beginnen beendet sie. Unter 1 min kommt sie nicht ins Logbuch.</string>
     <string name="raum_conflict_start">%1$s beginnen</string>
     <string name="raum_conflict_continue">Weiter mit %1$s</string>

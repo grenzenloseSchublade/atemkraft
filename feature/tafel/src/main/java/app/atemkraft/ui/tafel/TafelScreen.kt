@@ -394,8 +394,12 @@ private fun Head(head: TafelHead, ready: TafelUiState.Ready, covered: Boolean) {
                 Text(head.name, style = style, color = AtemColors.Text, modifier = Modifier.semantics { heading() })
             }
             if (withForm && rhythm != null) {
-                val form = if (covered) rhythm.formStateAt(0L) else rememberBreathLoop(rhythm)
-                BreathForm(ready.formStyle, form, size = BreathFormSize.SMALL, rhythm = rhythm)
+                if (covered) {
+                    BreathForm(ready.formStyle, rhythm.formStateAt(0L), size = BreathFormSize.SMALL, rhythm = rhythm)
+                } else {
+                    val loop = rememberBreathLoop(rhythm)
+                    BreathForm(ready.formStyle, { loop.value }, size = BreathFormSize.SMALL, rhythm = rhythm)
+                }
             }
         }
         FlowRow(

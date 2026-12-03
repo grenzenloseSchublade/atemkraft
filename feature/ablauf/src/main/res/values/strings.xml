@@ -64,7 +64,8 @@
     <string name="ablauf_ask_stop_title">Wirklich beenden?</string>
     <string name="ablauf_ask_stop_paused">Die Übung ist pausiert.</string>
     <string name="ablauf_ask_stop_paused_silence">Die Stille ist pausiert.</string>
-    <string name="ablauf_ask_stop_logged">Nach %1$d min kommt sie so ins Logbuch.</string>
+    <string name="ablauf_ask_stop_waiting">Die Übung wartet auf dich.</string>
+    <string name="ablauf_ask_stop_logged">Mit %1$d min kommt sie ins Logbuch.</string>
     <string name="ablauf_ask_stop_not_logged">Unter 1 min kommt sie nicht ins Logbuch.</string>
     <string name="ablauf_ask_stop_continue">Weiter atmen</string>
     <string name="ablauf_ask_stop_continue_silence">Weiter in der Stille</string>

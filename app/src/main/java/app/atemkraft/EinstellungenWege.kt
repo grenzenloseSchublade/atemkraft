@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -95,25 +96,28 @@ internal fun NavGraphBuilder.einstellungenGraph(
         val back = stimmenBackOf(entry.toRoute<StimmenRoute>().back)
         val stimmen: StimmenViewModel = viewModel(factory = factories.stimmen)
         val stimmenState by stimmen.state.collectAsStateWithLifecycle()
+        val actions = remember(stimmen, entry, back) {
+            StimmenActions(
+                // Aus der laufenden Übung (G6) führt Zurück in sie zurück: Die Seite geht, das Vollbild öffnet wieder.
+                onBack = {
+                    if (entry.resumed()) {
+                        nav.popBackStack()
+                        if (back == StimmenBack.SESSION) onBackToSession()
+                    }
+                },
+                onSample = stimmen::sample,
+                // „Laden = Wählen“ aus „Klang & Stimme“ der Stille (RN-33b, RN-42) und aus der laufenden Übung (G6).
+                onDownload = { id -> stimmen.download(id, select = back == StimmenBack.STILLE || back == StimmenBack.SESSION) },
+                onCancel = stimmen::cancel,
+                onSelect = stimmen::select,
+                onDelete = stimmen::delete,
+            )
+        }
+        // Aus der Übung (G6): Auch die Zurück-Geste (und Predictive Back) öffnet sie wieder – wie der Pfeil „Zurück zur Übung“.
+        BackHandler(enabled = back == StimmenBack.SESSION) { actions.onBack() }
         StimmenScreen(
             state = stimmenState,
-            actions = remember(stimmen, entry, back) {
-                StimmenActions(
-                    // Aus der laufenden Übung (G6) führt Zurück in sie zurück: Die Seite geht, das Vollbild öffnet wieder.
-                    onBack = {
-                        if (entry.resumed()) {
-                            nav.popBackStack()
-                            if (back == StimmenBack.SESSION) onBackToSession()
-                        }
-                    },
-                    onSample = stimmen::sample,
-                    // „Laden = Wählen“ aus „Klang & Stimme“ der Stille (RN-33b, RN-42) und aus der laufenden Übung (G6).
-                    onDownload = { id -> stimmen.download(id, select = back == StimmenBack.STILLE || back == StimmenBack.SESSION) },
-                    onCancel = stimmen::cancel,
-                    onSelect = stimmen::select,
-                    onDelete = stimmen::delete,
-                )
-            },
+            actions = actions,
             back = back,
             miniBar = miniBar,
         )

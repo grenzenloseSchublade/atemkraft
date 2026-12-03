@@ -67,6 +67,7 @@ import app.atemkraft.ui.theme.v3.AtemMotion
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -106,7 +107,9 @@ enum class BreathFormSize {
  * Zustand der Atemfigur: [fraction] Füllstand 0…1 (`CircleFractions`, 0 = ausgeatmet), [phase] die
  * laufende Phase, [cycleProgress] die Lage im Atemzug 0…1 (Kurve mit Stift), [still] die Stille
  * (die Figur liegt). In der Phase (G8): [phaseProgress] 0…1 (Lichtpunkt des Haltens, Nachatmen), [phaseMs] vorbei
- * (Glimmen) und [ending] 0…1 in ihrer letzten Sekunde (Vorankündigung des Wechsels).
+ * (Glimmen) und [ending] 0…1 in ihrer letzten Sekunde (Vorankündigung des Wechsels). [open]: offenes Halten, das auf den Tipp
+ * wartet (der Lichtpunkt pendelt, statt über eine Dauer zu wandern). [inRhythm] false: Die Phase liegt außerhalb des Atemzugs
+ * der Kurve mit Stift (Wim Hof nach den Atemzügen) – die Kurve zeigt dann ein Plateau auf dem Füllstand statt des Bands.
  */
 @Immutable
 data class BreathFormState(
@@ -117,6 +120,8 @@ data class BreathFormState(
     val phaseProgress: Float = 0f,
     val phaseMs: Long = 0L,
     val ending: Float = 0f,
+    val open: Boolean = false,
+    val inRhythm: Boolean = true,
 )
 
 /**
@@ -150,6 +155,23 @@ fun BreathForm(
     rhythm: BreathRhythm? = null,
 ) {
     BreathFormFrame(style, state.still, size, rhythm, modifier) { state }
+}
+
+/**
+ * Atemfigur, deren Zustand sich je Bild ändert ([rememberBreathLoop]): [state] wird erst beim Zeichnen gelesen – Raum, Tafel und
+ * Einstellungen setzen sich dafür nicht 120-mal je Sekunde neu zusammen.
+ */
+@Composable
+fun BreathForm(
+    style: BreathFormStyle,
+    state: () -> BreathFormState,
+    modifier: Modifier = Modifier,
+    size: BreathFormSize = BreathFormSize.STAGE,
+    rhythm: BreathRhythm? = null,
+) {
+    // Nur die Stille liest die Komposition (selten), den Rest erst das Zeichnen.
+    val still by remember(state) { derivedStateOf { state().still } }
+    BreathFormFrame(style, still, size, rhythm, modifier, state)
 }
 
 /**
@@ -195,14 +217,16 @@ val LocalFormProbe = staticCompositionLocalOf<((BreathFormState) -> Unit)?> { nu
  * Zustand der Figur je Bild aus [anchor] (nach dem Vorbild von [rememberBreathLoop]): Die Uhr läuft im
  * Takt des Bildschirms (`withInfiniteAnimationFrameNanos`), an die Uhr des Kerns ([LocalBreathClock]) einmal
  * je Anker angelegt. Das Ergebnis ist ein State, den erst das Zeichnen liest – kein Neuaufbau je Bild. Steht
- * die Phase (Pause, offen, vorbei) oder ist Bewegung reduziert, läuft keine Uhr.
+ * die Phase (Pause, vorbei), läuft keine Uhr. Bei „Bewegung reduzieren“ steht das Bild der Phase ([standingFormState]) – wie die
+ * Figur, damit Glutsaum und Figur dasselbe zeigen.
  */
 @Composable
 fun rememberAnchoredLevel(anchor: PhaseAnchor): State<BreathFormState> {
     val clock = LocalBreathClock.current
     val reduceMotion = rememberReduceMotion()
+    if (reduceMotion) return remember(anchor) { mutableStateOf(anchor.standingFormState()) }
     val now = remember(anchor, clock) { mutableLongStateOf(clock()) }
-    if (anchor.running && !reduceMotion) {
+    if (anchor.running) {
         LaunchedEffect(anchor, clock) {
             var offset: Long? = null
             do {
@@ -226,7 +250,12 @@ fun PhaseAnchor.formStateAt(nowMs: Long): BreathFormState = BreathFormState(
     phaseProgress = progressAt(nowMs),
     phaseMs = elapsedAt(nowMs),
     ending = endingAt(this, nowMs),
+    open = open,
+    inRhythm = inRhythm,
 )
+
+/** Gehört die Phase zum Atemzug der Kurve mit Stift? Stehende Anker und „keine Phase“ immer. */
+private val PhaseAnchor.inRhythm: Boolean get() = cycleMs > 0L || type == null
 
 /**
  * Das stehende Bild der Phase bei „Bewegung reduzieren“ (W9): wohin sie führt ([PhaseAnchor.to] – ein voll, aus leer, die
@@ -238,6 +267,7 @@ fun PhaseAnchor.standingFormState(): BreathFormState = BreathFormState(
     cycleProgress = if (cycleMs > 0L) ((cycleStartMs + cycleStepMs / 2f) / cycleMs).coerceIn(0f, 1f) else 0f,
     still = still,
     phaseProgress = HALF,
+    inRhythm = inRhythm,
 )
 
 private const val NANOS_PER_MS = 1_000_000L
@@ -306,25 +336,29 @@ private fun BreathFormFrame(
 const val BREATH_STAGE_RATIO = 390f / 220f
 
 /**
- * Lässt die Figur im Takt von [rhythm] atmen (Raum, Vorschau): Zustand je Bild aus der Uhr, endlos.
- * Bei „Bewegung reduzieren“ steht sie („halten“, voll). Ohne laufende Uhr (eingefrorene Animationen
- * im Test) bleibt der Anfang des Atemzugs.
+ * Lässt die Figur im Takt von [rhythm] atmen (Raum, Vorschau): Zustand je Bild aus der Uhr, endlos. Das Ergebnis ist ein State,
+ * den erst das Zeichnen liest ([BreathForm] mit `{ loop.value }`) – die Seite setzt sich nicht je Bild neu zusammen. Bei „Bewegung
+ * reduzieren“ steht sie voll, ohne Phase (kein Lichtpunkt des Haltens: es wird nichts gehalten). Ohne laufende Uhr
+ * (eingefrorene Animationen im Test) bleibt der Anfang des Atemzugs.
  */
 @Composable
-fun rememberBreathLoop(rhythm: BreathRhythm): BreathFormState {
+fun rememberBreathLoop(rhythm: BreathRhythm): State<BreathFormState> {
     val reduceMotion = rememberReduceMotion()
     val look = LocalSessionLook.current
     val shown = remember(rhythm, look) { rhythm.shownBy(look) }
-    var current by remember(shown) { mutableStateOf(shown.formStateAt(0L)) }
-    if (reduceMotion) return BreathFormState(fraction = 1f, phase = PhaseType.HOLD_FULL, cycleProgress = 0f, phaseProgress = HALF)
+    val current = remember(shown, reduceMotion) { mutableStateOf(if (reduceMotion) RESTING else shown.formStateAt(0L)) }
+    if (reduceMotion) return current
     LaunchedEffect(shown) {
         val start = withInfiniteAnimationFrameMillis { it }
         while (true) {
-            withInfiniteAnimationFrameMillis { now -> current = shown.formStateAt(now - start) }
+            withInfiniteAnimationFrameMillis { now -> current.value = shown.formStateAt(now - start) }
         }
     }
     return current
 }
+
+/** Stehendes Bild der Vorschau bei „Bewegung reduzieren“: voll, ohne Phase. */
+private val RESTING = BreathFormState(fraction = 1f)
 
 /** Zustand der Figur [millis] nach Beginn eines Atemzugs von [this] (läuft im Kreis), samt Lage in der Phase (G8). */
 fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
@@ -382,10 +416,26 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
 
     /** Lichtpunkt des Haltens sichtbar 0…1 (Gestalt „Lichtpunkt“). */
     val holdDot = if (look.hold == HoldShape.LIGHT_DOT) hold else 0f
+
+    /**
+     * Weg des Lichtpunkts 0…1: über die Dauer des Haltens; im offenen Halten (keine Dauer) pendelt er ruhig hin und her, damit
+     * auch das längste Halten nicht wie „hängt“ dasteht. Bei reduzierter Bewegung steht er in der Mitte.
+     */
+    val dotTrack = when {
+        reduceMotion -> HALF
+        state.open -> HALF - HALF * cos(2.0 * PI * state.phaseMs / OPEN_DOT_PERIOD_MS).toFloat()
+        else -> phaseProgress
+    }
+
+    /** Außerhalb des Atemzugs der Kurve mit Stift (Wim Hof nach den Atemzügen). */
+    val inRhythm = state.inRhythm
 }
 
 /** Glimmen beim Halten: ein Auf und Ab in dieser Zeit. */
 private const val GLOW_PERIOD_MS = 2_400.0
+
+/** Offenes Halten: Der Lichtpunkt läuft in dieser Zeit einmal hin und zurück (etwa 40 dp je Sekunde auf der Bühne). */
+private const val OPEN_DOT_PERIOD_MS = 12_000.0
 
 /** Geometrie der Glut-Welle im Raster der Tafel: Bild [w] × [h], Mittelpunkt, Radius „ganz voll“, Senkung in der Stille. */
 private class WaveGeometry(val w: Float, val h: Float, val cx: Float, val cy: Float, val radius: Float, val stillDrop: Float)
@@ -427,8 +477,14 @@ private const val DOT_TO = 0.85f
 private const val WAVE_DOT = 6f
 private const val WAVE_DOT_HALO = 15f
 
-/** Striche der Glut-Welle, je Größe einmal angelegt: Linie „ganz voll“ gestrichelt, Rand, heller Rand (Nachatmen, Ankündigung). */
-private class WaveStrokes(val fullLine: Stroke, val rim: Stroke, val accent: Stroke)
+/**
+ * Striche und Verläufe der Glut-Welle, je Größe einmal angelegt (W10): Linie „ganz voll“ gestrichelt, Rand, heller Rand
+ * (Nachatmen, Ankündigung); Schein und Füllung als Verlauf im Einheitskreis ([UNIT_RADIUS]), je Bild nur verschoben und skaliert.
+ */
+private class WaveStrokes(val fullLine: Stroke, val rim: Stroke, val accent: Stroke, val halo: Brush, val fill: Brush)
+
+/** Radius, in dem die Verläufe der Glut-Welle einmal angelegt werden; gezeichnet wird mit Maßstab. */
+private const val UNIT_RADIUS = 1_000f
 
 private fun CacheDrawScope.waveStrokes(size: BreathFormSize): WaveStrokes {
     val rim = (if (size == BreathFormSize.STAGE) AtemDimens.FormRimStage else AtemDimens.FormRimSmall).toPx()
@@ -439,7 +495,33 @@ private fun CacheDrawScope.waveStrokes(size: BreathFormSize): WaveStrokes {
         ),
         rim = Stroke(rim),
         accent = Stroke(rim * ACCENT_WIDTH),
+        halo = Brush.radialGradient(
+            HALO_IN to AtemColors.Ember.copy(alpha = 0f),
+            HALO_PEAK to AtemColors.Ember.copy(alpha = AtemAlpha.FormHalo),
+            1f to AtemColors.Ember.copy(alpha = 0f),
+            center = Offset.Zero,
+            radius = UNIT_RADIUS,
+        ),
+        // Volle Deckung; die Stille nimmt sie über `alpha` zurück (die Stopps skalieren gleich).
+        fill = Brush.radialGradient(
+            FILL_IN to AtemColors.Ember.copy(alpha = 0f),
+            FILL_MID to AtemColors.Ember.copy(alpha = AtemAlpha.FormFillMid),
+            1f to AtemColors.Ember.copy(alpha = AtemAlpha.FormFillRim),
+            center = Offset.Zero,
+            radius = UNIT_RADIUS,
+        ),
     )
+}
+
+/** Ein Kreis mit dem Verlauf [brush] aus dem Einheitskreis ([UNIT_RADIUS]) um [center] mit [radius]. */
+private fun DrawScope.drawUnitCircle(brush: Brush, center: Offset, radius: Float, alpha: Float = 1f) {
+    if (radius <= 0f) return
+    withTransform({
+        translate(center.x, center.y)
+        scale(radius / UNIT_RADIUS, radius / UNIT_RADIUS, pivot = Offset.Zero)
+    }) {
+        drawCircle(brush, radius = UNIT_RADIUS, center = Offset.Zero, alpha = alpha)
+    }
 }
 
 /** Der helle Rand ist so viel breiter als der Rand. */
@@ -484,30 +566,8 @@ private fun DrawScope.drawEmberWave(geo: WaveGeometry, pose: Pose, size: BreathF
         center = f.fullCenter,
         style = strokes.fullLine,
     )
-    val halo = radius * HALO_SCALE
-    drawCircle(
-        brush = Brush.radialGradient(
-            HALO_IN to AtemColors.Ember.copy(alpha = 0f),
-            HALO_PEAK to AtemColors.Ember.copy(alpha = AtemAlpha.FormHalo),
-            1f to AtemColors.Ember.copy(alpha = 0f),
-            center = center,
-            radius = halo,
-        ),
-        radius = halo,
-        center = center,
-    )
-    val fill = lerp(1f, AtemAlpha.FormStillFill, pose.still)
-    drawCircle(
-        brush = Brush.radialGradient(
-            FILL_IN to AtemColors.Ember.copy(alpha = 0f),
-            FILL_MID to AtemColors.Ember.copy(alpha = AtemAlpha.FormFillMid * fill),
-            1f to AtemColors.Ember.copy(alpha = AtemAlpha.FormFillRim * fill),
-            center = center,
-            radius = radius,
-        ),
-        radius = radius,
-        center = center,
-    )
+    drawUnitCircle(strokes.halo, center, radius * HALO_SCALE)
+    drawUnitCircle(strokes.fill, center, radius, alpha = lerp(1f, AtemAlpha.FormStillFill, pose.still))
     val rim = lerp(lerp(AtemColors.Ember, AtemColors.FigureHold, pose.holdColor), AtemColors.Still, pose.still)
     drawCircle(color = rim, radius = radius, center = center, style = strokes.rim)
     // Nachatmen, Vorankündigung, Glimmen: ein heller, breiterer Rand darüber.
@@ -521,7 +581,7 @@ private fun DrawScope.drawEmberWave(geo: WaveGeometry, pose: Pose, size: BreathF
 private fun DrawScope.drawWaveHoldDot(geo: WaveGeometry, pose: Pose, size: BreathFormSize) {
     if (pose.holdDot <= 0f) return
     val f = waveFrame(geo, pose, size)
-    val x = this.size.width * lerp(DOT_FROM, DOT_TO, pose.phaseProgress)
+    val x = this.size.width * lerp(DOT_FROM, DOT_TO, pose.dotTrack)
     val dx = x - f.center.x
     if (dx * dx >= f.radius * f.radius) return
     val at = Offset(x, f.center.y - sqrt(f.radius * f.radius - dx * dx))
@@ -567,6 +627,14 @@ private fun pebbleAmplitude(hub: BreathHub): Float = when (hub) {
 
 private fun pathOf(d: String): Path = PathParser().parsePathString(d).toPath()
 
+/** [point] um den Ursprung um [degrees] gedreht (wie `rotate` im Zeichnen). */
+private fun rotated(point: Offset, degrees: Float): Offset {
+    val rad = degrees * PI.toFloat() / 180f
+    val c = cos(rad)
+    val s = sin(rad)
+    return Offset(point.x * c - point.y * s, point.x * s + point.y * c)
+}
+
 /** Fit des Rasters 200 × 160 ins Bild (ganz sichtbar, mittig): Maßstab und linke obere Ecke. */
 private fun DrawScope.smallFit(): Pair<Float, Offset> {
     val k = minOf(size.width / SMALL_W, size.height / SMALL_H)
@@ -606,18 +674,22 @@ private fun DrawScope.drawPebble(cache: PebbleCache, pose: Pose) {
             drawPath(PEBBLE_MANTLE, cache.mantle, alpha = AtemAlpha.PebbleMantle, colorFilter = filter)
             // Halten in Farbe: der mittlere Kiesel nimmt das Gold des Haltens an.
             if (pose.holdColor > 0f) drawPath(PEBBLE_MANTLE, AtemColors.FigureHold, alpha = AtemAlpha.FormHoldGlow * pose.holdColor)
-            // Halten als Lichtpunkt: Er umrundet den mittleren Kiesel einmal in der Dauer des Haltens.
-            if (pose.holdDot > 0f) {
-                val at = cache.rimMeasure.getPosition(cache.rimLength * pose.phaseProgress)
-                drawCircle(AtemColors.Ember, radius = PEBBLE_DOT_HALO, center = at, alpha = AtemAlpha.CurveDotHalo * pose.holdDot)
-                drawCircle(AtemColors.FigureLight, radius = PEBBLE_DOT, center = at, alpha = pose.holdDot)
-            }
         }
         rotate(PEBBLE_CORE_TURN, pivot = Offset.Zero) {
             drawPath(PEBBLE_CORE, cache.core, colorFilter = filter)
             // Nachatmen, Vorankündigung, Glimmen: Der Kern leuchtet hell auf.
             if (pose.accent > 0f) drawPath(PEBBLE_CORE, AtemColors.FigureLight, alpha = pose.accent)
         }
+    }
+    // Halten als Lichtpunkt: Er umrundet den mittleren Kiesel einmal in der Dauer des Haltens. Der Ort folgt der Gestalt des
+    // Kiesels, der Punkt selbst wird außerhalb des Maßstabs gezeichnet – sonst wäre er eine liegende Ellipse.
+    if (pose.holdDot > 0f) {
+        val rim = cache.rimMeasure.getPosition(cache.rimLength * pose.dotTrack)
+        val turned = rotated(rim, PEBBLE_MANTLE_TURN)
+        val scaled = Offset(cache.pivot.x + (turned.x - cache.pivot.x) * sx, cache.pivot.y + (turned.y - cache.pivot.y) * sy)
+        val at = Offset(origin.x + SMALL_W / 2 * k + scaled.x * k, origin.y + SMALL_H / 2 * k + scaled.y * k)
+        drawCircle(AtemColors.Ember, radius = PEBBLE_DOT_HALO * k, center = at, alpha = AtemAlpha.CurveDotHalo * pose.holdDot)
+        drawCircle(AtemColors.FigureLight, radius = PEBBLE_DOT * k, center = at, alpha = pose.holdDot)
     }
     if (pose.still > 0f) {
         val y = origin.y + (SMALL_H / 2 + PEBBLE_LINE_Y) * k
@@ -763,6 +835,10 @@ internal fun penCycleStart(dotX: Float, cycleW: Float, progress: Float, standing
 private fun DrawScope.drawCurvePen(pen: PenCache, pose: Pose) {
     val k = pen.k
     val curve = 1f - pose.still
+    if (!pose.inRhythm) {
+        drawPenPlateau(pen, pose, curve)
+        return
+    }
     val t = pose.progress.coerceIn(0f, 1f) * pen.cycleMs
     val start = penCycleStart(pen.dotX, pen.cycleW, pose.progress, pose.reduceMotion)
     // Halten in Farbe: die Plateaus im Gold des Haltens.
@@ -808,6 +884,27 @@ private fun DrawScope.drawCurvePen(pen: PenCache, pose: Pose) {
         drawLine(AtemColors.Still, p(PEN_LEFT, PEN_STILL_Y), p(PEN_RIGHT, PEN_STILL_Y), PEN_STROKE * k, cap = StrokeCap.Round, alpha = pose.still)
         drawPenDot(p((PEN_LEFT + PEN_RIGHT) / 2, PEN_STILL_Y), k, k, AtemColors.Still, pose.still)
     }
+}
+
+/**
+ * Kurve mit Stift außerhalb des Atemzugs (Wim Hof nach den Atemzügen: Halten bis zum Atemreiz, Erholungsatem, Halten): ein
+ * Plateau auf dem Füllstand der Phase durch den festen Lichtpunkt, statt eines Bands, das nicht zur Phase passt. Halten ist
+ * gestrichelt; beim Erholungsatem steigt der Punkt mit dem Plateau.
+ */
+private fun DrawScope.drawPenPlateau(pen: PenCache, pose: Pose, curve: Float) {
+    val k = pen.k
+    val base = pen.origin.y + PEN_BASE * k
+    drawLine(AtemColors.Line, Offset(pen.left, base), Offset(pen.right, base), PEN_BASE_STROKE * k)
+    if (curve <= 0f) return
+    val y = pen.origin.y + lerp(PEN_EMPTY, PEN_FULL, pose.fraction) * k
+    val holding = pose.hold > 0f
+    val tint = if (holding && pose.look.hold == HoldShape.COLOR) AtemColors.FigureHold else AtemColors.Ember
+    val stroke = if (holding) pen.dashed else pen.solid
+    fun plateau(alpha: Float) = drawLine(tint, Offset(pen.left, y), Offset(pen.right, y), stroke.width, StrokeCap.Round, stroke.pathEffect, alpha)
+    plateau(AtemAlpha.CurveTrack * curve)
+    clipRect(left = pen.left, right = pen.dotX) { plateau(curve) }
+    pen.edge?.let { drawRect(it, topLeft = Offset(pen.left, 0f), size = Size(pen.right - pen.left, size.height), blendMode = BlendMode.DstIn) }
+    drawPenDot(Offset(pen.dotX, y), k * (1f + PEN_DOT_SWELL * pose.accent), k, AtemColors.Ember, curve)
 }
 
 private fun DrawScope.drawPenDot(at: Offset, haloK: Float, k: Float, glow: Color, alpha: Float) {

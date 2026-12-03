@@ -148,7 +148,8 @@ import kotlin.math.min
 
 /**
  * Was das Vollbild auslöst; jede Geste hat hier ihren Knopf (N5). [onStop] bricht im Countdown ab und führt am Ende
- * zurück; im Lauf fragt „Beenden“ erst ([onAskStop] pausiert und fragt, [onConfirmStop] beendet, [onCancelStop] atmet weiter).
+ * zurück; im Lauf fragt „Beenden“ erst ([onAskStop] pausiert und fragt, [onConfirmStop] beendet, [onContinueStop] „Weiter atmen“
+ * setzt fort, [onCancelStop] – Zurück, Wegtippen – stellt den Zustand von vorher wieder her: lief die Übung, läuft sie weiter).
  * Wort-Schalter der Führung (G6): [onVibration], [onTone], [onVoice]; [onVoices] führt zur Seite „Stimmen“.
  */
 @Immutable
@@ -173,6 +174,7 @@ class AblaufActions(
     val onAskStop: () -> Unit = {},
     val onConfirmStop: () -> Unit = {},
     val onCancelStop: () -> Unit = {},
+    val onContinueStop: () -> Unit = onCancelStop,
     val onVibration: (Boolean) -> Unit = {},
     val onTone: () -> Unit = {},
     val onVoice: (Boolean) -> Unit = {},
@@ -320,7 +322,8 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
     val running = (state.stage == Stage.BREATH || state.stage == Stage.SILENCE) && !state.paused && !state.waiting
     val hideable = running && !assistance
     val darkMode = state.stage == Stage.BREATH && state.dark && !assistance
-    val autoHide = hideable && (state.autoCalm || darkMode)
+    // Steht der Satz „keine Stimme“ mit dem Weg zu „Stimmen“, ruht die Schicht nicht von selbst: Man liest ihn gerade.
+    val autoHide = hideable && (state.autoCalm || darkMode) && !state.voiceHint
     LaunchedEffect(hideable) { if (!hideable) hiddenWish = false }
     LaunchedEffect(touches, autoHide, hiddenWish, state.stage) {
         if (autoHide && !hiddenWish) {
@@ -366,6 +369,13 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
         }
     }
     DimWindow(dark)
+    // Unter dem schwarzen Schleier sieht niemand die Figur: Sie steht (keine Bild-Uhr, kein Akku), nur der Glutsaum atmet mit.
+    // Beim Wecken setzt der Anker des Kerns ohne Sprung fort.
+    val figureAnchor: () -> PhaseAnchor = if (dark) {
+        { anchor().copy(running = false) }
+    } else {
+        anchor
+    }
     val hidden by animateFloatAsState(if (veiled) 0f else 1f, tween(AtemMotion.CalmFade), label = "calm")
     Box(
         Modifier
@@ -385,7 +395,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden), bench)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
+                    Middle(state, figureAnchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
                     Column(
                         Modifier.weight(SIDE_WEIGHT).fillMaxHeight().alpha(hidden).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
@@ -398,7 +408,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
         } else {
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden), bench)
-                Middle(state, anchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
+                Middle(state, figureAnchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.alpha(hidden)) {
                     GuidanceZone(state, actions)
                     Tiles(state, actions, TileOptions(vertical = false, veiled = veiled, assistance = assistance, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
@@ -426,7 +436,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
             requestFocusSafely(pauseFocus)
         }
     }
-    if (state.askStop) StopQuestion(state, onContinue = actions.onCancelStop, onStop = actions.onConfirmStop)
+    if (state.askStop) StopQuestion(state, onContinue = actions.onContinueStop, onDismiss = actions.onCancelStop, onStop = actions.onConfirmStop)
 }
 
 /**
@@ -543,7 +553,7 @@ private fun Middle(
             }
             // Feste Höhe der Worte beim Atmen (G7): Phasenwort und zwei Zeilen Hinweis in der Schrift des Geräts – bei Schrift 2,0
             // wird so die Form kleiner, das Wort nie. Countdown, Pause und Stille messen ihre Worte wie bisher.
-            val reserve = breathWordsReserve(landscape).takeIf { state.stage == Stage.BREATH && !state.paused }
+            val reserve = breathWordsReserve(landscape, hairline = state.showProgress && state.breathProgress != null).takeIf { state.stage == Stage.BREATH && !state.paused }
             FormAndWords(
                 viewport = viewport,
                 reserve = reserve,
@@ -631,18 +641,21 @@ private fun FormAndWords(viewport: Dp, reserve: Int?, form: @Composable () -> Un
 
 /**
  * Feste Höhe der Worte beim Atmen (G7, Pixel): oberer Rand, Phasenwort (quer kleiner, RN-40) und zwei Zeilen Hinweis in der Schrift
- * des Geräts – gemessen an der Schrift, nicht am Inhalt, damit die Form über alle Phasen gleich groß bleibt.
+ * des Geräts – gemessen an der Schrift, nicht am Inhalt, damit die Form über alle Phasen gleich groß bleibt. Mit [hairline] (Fortschritt
+ * an) zählen Linie und Abstand darüber mit; sonst wären die Worte mit zweizeiligem Hinweis höher als die Reserve, und die Form
+ * spränge beim Wechsel.
  */
 @Composable
-private fun breathWordsReserve(landscape: Boolean): Int {
+private fun breathWordsReserve(landscape: Boolean, hairline: Boolean): Int {
     val measurer = rememberTextMeasurer()
     val typography = MaterialTheme.typography
     val density = LocalDensity.current
     val word = phaseWord(PhaseType.INHALE)
-    return remember(measurer, typography, density, landscape, word) {
+    return remember(measurer, typography, density, landscape, word, hairline) {
         val wordHeight = measurer.measure(word, if (landscape) typography.displaySmall else typography.displayLarge).size.height
         val hintLine = measurer.measure(word, typography.bodyLarge).size.height
-        wordHeight + HINT_LINES * hintLine + with(density) { (AtemDimens.ListGap + AtemDimens.GapSmall).roundToPx() }
+        val line = if (hairline) with(density) { (AtemDimens.ProgressHairline + AtemDimens.GapSmall).roundToPx() } else 0
+        wordHeight + HINT_LINES * hintLine + line + with(density) { (AtemDimens.ListGap + AtemDimens.GapSmall).roundToPx() }
     }
 }
 
@@ -749,12 +762,23 @@ private fun HideSystemBars(hidden: Boolean) {
     }
 }
 
+/**
+ * Stehen die Wort-Schalter (G6)? Beim Atmen und im Countdown – außer im offenen Halten ab Schrift 1,5 (RN-41: „Wartet auf dich“
+ * und „Weiter“ brauchen den Platz). Dann steht im Kopf wieder der Ton-Knopf.
+ */
+@Composable
+private fun sensesShown(state: AblaufUiState): Boolean {
+    val large = LocalDensity.current.fontScale >= LARGE_FONT
+    return (state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN) && !(state.waiting && large)
+}
+
 /** Die Wort-Schalter beim Atmen (G6): Welle bzw. Vibration, Ton, Stimme – so, wie es wirklich vibriert und klingt. */
 @Composable
 private fun senseSwitches(state: AblaufUiState, actions: AblaufActions): List<SenseSwitch> {
     val g = state.guidance
-    return listOf(
-        SenseSwitch(AtemIcons.Wave, stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration), g.haptics, actions.onVibration),
+    return listOfNotNull(
+        // Ohne Vibrationsmotor (Tablet) fehlt der Schalter: Er stünde auf „an“, obwohl nichts vibriert.
+        if (g.canVibrate) SenseSwitch(AtemIcons.Wave, stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration), g.haptics, actions.onVibration) else null,
         SenseSwitch(AtemIcons.Tone, stringResource(R.string.ablauf_guide_tone), g.tone, { actions.onTone() }),
         SenseSwitch(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice), g.voice, actions.onVoice, offIcon = AtemIcons.VoiceOff),
     )
@@ -792,7 +816,7 @@ private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
         loss != null -> SoundLossLine(loss, actions.onReclaimSound, frame)
 
         // Ab Schrift 1,5 im offenen Halten keine Wort-Schalter: „Wartet auf dich“ und „Weiter“ brauchen den Platz (RN-41, nie scrollen).
-        state.waiting && LocalDensity.current.fontScale >= LARGE_FONT -> Unit
+        (state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN) && !sensesShown(state) -> Unit
 
         state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN -> Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
             if (state.stage == Stage.BREATH && !state.paused) FlowInfoLine(state)
@@ -858,7 +882,10 @@ private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, modifier: M
             modifier = Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall).semantics { heading() },
         )
         bench?.invoke()
-        if (state.soundLoss != null) {
+        if (state.soundLoss == null && sensesShown(state)) {
+            // Beim Atmen und im Countdown schaltet der Wort-Schalter „Ton“ (G6): kein zweiter „Ton“, der anderes sagen könnte.
+            Spacer(Modifier.size(AtemDimens.MinTouchTarget))
+        } else if (state.soundLoss != null) {
             AtemIconButton(
                 icon = AtemIcons.SoundOff,
                 contentDescription = stringResource(R.string.ablauf_sound_paused_spoken),
@@ -1237,9 +1264,10 @@ private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: Til
     val plain = options.assistance
     // Ab Schrift 1,5 entfällt der Satz unter „Beenden · nur hier“ (Platz für die Mitte).
     val hints = LocalDensity.current.fontScale < LARGE_FONT
-    // Gestenzeilen unter den Kacheln gibt es nicht mehr (G7, Elementbudget): Die Gesten nennen die Namen für TalkBack, der Schleier
-    // sagt einmal „Tippen zeigt und verbirgt die Knöpfe“. Pause/Weiter: beim Hinschauen ein Tipp auf die Form, bei „Beim Atmen
-    // dunkel“ irgendwo (Entscheidung 2026-12-02).
+    // Gestenzeilen unter den Kacheln gibt es nicht mehr (G7, Elementbudget); der Schleier sagt einmal „Tippen zeigt und verbirgt
+    // die Knöpfe“. Pause/Weiter: beim Hinschauen ein Tipp auf die Form, bei „Beim Atmen dunkel“ irgendwo (Entscheidung 2026-12-02).
+    // Die Namen mit Geste gelten nur ohne Bedienhilfe – mit TalkBack sind die Gesten aus, dann gelten die schlichten Namen. Gehört
+    // werden sie also kaum (etwa von Tests und Werkzeugen); ob Sehende einen sichtbaren Hinweis brauchen, ist offen (Abnahme F9).
     val dark = options.darkMode
     val resumeName = when {
         plain -> R.string.ablauf_resume

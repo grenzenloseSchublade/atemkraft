@@ -28,7 +28,10 @@ class MainActivity : ComponentActivity() {
         // App-Shortcut (Long-Press auf das Icon): nur die Aktion zählt, geprüft gegen feste Konstanten
         // (AppShortcut.fromAction, SEC-PLAT-02); nach dem Drehen nicht noch einmal.
         val shortcut = if (savedInstanceState == null) AppShortcut.fromAction(intent?.action) else null
-        if (savedInstanceState == null) {
+        // Aus „Zuletzt verwendet“ kommt der alte Start-Intent wieder (etwa „Beenden“ der Benachrichtigung): Er pausiert und fragt
+        // nicht noch einmal eine Übung, die inzwischen läuft.
+        val fromHistory = ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (savedInstanceState == null && !fromHistory) {
             openSession.value = intent?.action == PlaybackService.ACTION_OPEN_SESSION
             askStop.value = intent?.action == PlaybackService.ACTION_ASK_STOP
         }

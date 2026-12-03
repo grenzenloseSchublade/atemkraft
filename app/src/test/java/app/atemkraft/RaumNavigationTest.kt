@@ -1786,6 +1786,13 @@ class RaumNavigationTest {
         advance(1_000L)
         assertTrue((engine.state.value as EngineState.Active).remainingMs < waited.remainingMs)
 
+        // ✕ der Frage (wie Zurück und Wegtippen) stellt den Zustand von vorher her: lief die Übung, läuft sie weiter.
+        stopLink.performSemanticsAction(SemanticsActions.OnClick)
+        idle()
+        closeSheet()
+        assertFalse("lief vorher, läuft weiter", (engine.state.value as EngineState.Active).paused)
+        node(hasText(text(AblaufR.string.ablauf_ask_stop_title))).assertDoesNotExist()
+
         // Minimiert: ✕ der Mini-Leiste beendet nicht, es öffnet das Vollbild mit der Frage.
         back()
         node(hasContentDescription(text(AblaufR.string.ablauf_stop_spoken)) and hasClickAction()).performClick()
@@ -1793,6 +1800,17 @@ class RaumNavigationTest {
         assertTrue((engine.state.value as EngineState.Active).paused)
         node(hasText(text(AblaufR.string.ablauf_ask_stop_title))).assertExists()
         node(hasTestTag(FLOW_STOP_TAG)).assertExists()
+        // War die Übung schon vorher pausiert, bleibt sie es nach ✕ der Frage; erst „Weiter atmen“ setzt fort.
+        closeSheet()
+        node(hasText(text(AblaufR.string.ablauf_ask_stop_title))).assertDoesNotExist()
+        rule.runOnUiThread { engine.pause() }
+        idle()
+        stopLink.performSemanticsAction(SemanticsActions.OnClick)
+        idle()
+        closeSheet()
+        assertTrue("war pausiert, bleibt pausiert", (engine.state.value as EngineState.Active).paused)
+        stopLink.performSemanticsAction(SemanticsActions.OnClick)
+        idle()
         // Erst „Beenden“ in der Frage beendet (unter 1 min ohne Eintrag).
         confirmStop()
         assertTrue(engine.state.value is EngineState.Idle)
@@ -1862,7 +1880,7 @@ class RaumNavigationTest {
      * Sinne in der Sitzung (G6, Entscheidung 2026-12-02): Wort-Schalter „Vibration · Ton · Stimme“ mit Rolle Schalter und Zustand.
      * „Ton“ schaltet nur die Töne (stumm), nicht die Stimme; „Vibration“ schaltet die Einstellung. „Stimme“ schaltet ein, wenn eine
      * spricht – sonst schaltet es nicht vorgeblich ein, sondern sagt ehrlich, dass keine da ist, mit dem Weg zu „Stimmen“; Zurück
-     * von dort öffnet die Übung wieder. Kommt eine Stimme, schaltet derselbe Schalter sie ein.
+     * (auch die Geste) öffnet von dort die Übung wieder. Kommt danach eine Stimme, gilt der Wunsch ohne zweiten Tipp.
      */
     @Test
     fun `Sinne-Schalter - Ton nur Toene, Stimme ehrlich mit Weg zu Stimmen`() {
@@ -1903,15 +1921,19 @@ class RaumNavigationTest {
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("StimmenRoute"))
         assertTrue("die Übung läuft weiter", engine.state.value is EngineState.Active)
-        node(hasContentDescription(text(EinstellungenR.string.stimmen_back_session)) and hasClickAction()).performClick()
-        idle()
-        // Zurück öffnet die Übung wieder; nun spricht eine Stimme, derselbe Schalter schaltet sie ein.
+        node(hasContentDescription(text(EinstellungenR.string.stimmen_back_session)) and hasClickAction()).assertExists()
+        // Auch die Zurück-Geste (nicht nur der Pfeil „Zurück zur Übung“) öffnet die Übung wieder.
+        back()
+        assertFalse(nav.currentDestination?.route.orEmpty().contains("StimmenRoute"))
+        sense(AblaufR.string.ablauf_guide_voice).assertExists()
+        // Nun spricht eine Stimme (geladen oder die Sprachausgabe kam nach): Der Wunsch von vorhin gilt, ohne zweiten Tipp.
         voice.value = true
-        idle()
-        node(hasText(text(AblaufR.string.ablauf_voice_missing))).assertDoesNotExist()
-        sense(AblaufR.string.ablauf_guide_voice).assertIsOff().performClick()
         awaitMain { runBlocking { settings.cueSettings.first() }.speakPhases && ablauf.state.value.guidance.voice }
+        node(hasText(text(AblaufR.string.ablauf_voice_missing))).assertDoesNotExist()
         sense(AblaufR.string.ablauf_guide_voice).assertIsOn()
+        // Derselbe Schalter schaltet sie wieder aus.
+        sense(AblaufR.string.ablauf_guide_voice).performClick()
+        awaitMain { !runBlocking { settings.cueSettings.first() }.speakPhases }
         stopBreathing()
     }
 
@@ -1925,19 +1947,24 @@ class RaumNavigationTest {
         show()
         breatheBriefly()
         val before = runBlocking { settings.sessionDisplay.first() to settings.cueSettings.first() }
-        node(hasContentDescription(text(R.string.bench_open)) and hasClickAction()).performClick()
-        idle()
-        node(hasText(text(R.string.bench_hold_glow)) and hasClickAction()).performClick()
-        node(hasText(text(R.string.bench_hub_large)) and hasClickAction()).performClick()
-        idle()
-        assertEquals(SessionLook(hub = BreathHub.LARGE, hold = HoldShape.GLOW), benchLook)
-        assertEquals(before, runBlocking { settings.sessionDisplay.first() to settings.cueSettings.first() })
-        node(hasText(text(R.string.bench_hold_dot)) and hasClickAction()).performClick()
-        node(hasText(text(R.string.bench_hub_medium)) and hasClickAction()).performClick()
-        idle()
-        assertEquals(SessionLook(), benchLook)
-        closeSheet()
-        stopBreathing()
+        try {
+            node(hasContentDescription(text(R.string.bench_open)) and hasClickAction()).performClick()
+            idle()
+            node(hasText(text(R.string.bench_hold_glow)) and hasClickAction()).performClick()
+            node(hasText(text(R.string.bench_hub_large)) and hasClickAction()).performClick()
+            idle()
+            assertEquals(SessionLook(hub = BreathHub.LARGE, hold = HoldShape.GLOW), benchLook)
+            assertEquals(before, runBlocking { settings.sessionDisplay.first() to settings.cueSettings.first() })
+            node(hasText(text(R.string.bench_hold_dot)) and hasClickAction()).performClick()
+            node(hasText(text(R.string.bench_hub_medium)) and hasClickAction()).performClick()
+            idle()
+            assertEquals(SessionLook(), benchLook)
+            closeSheet()
+            stopBreathing()
+        } finally {
+            // Der Prüfstand gilt für den ganzen Prozess: Scheitert eine Prüfung oben, liefen sonst alle folgenden Tests mit Hub groß.
+            resetBench()
+        }
     }
 
     /**
