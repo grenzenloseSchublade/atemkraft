@@ -272,7 +272,7 @@ Hohe Befunde: **SA-01** → in 2.12 behoben (00a8cdb, Gate ÜBERDECKT), im Neuba
 ### Entscheidungen des Eigentümers (Schritt 1)
 
 Stand 2026-12-01: Die Entscheidung des Tages ([DECISIONS.md](../DECISIONS.md)) beantwortet E-10 ganz und E-2, E-3, E-4,
-E-6 zum Teil. Was die Tafeln nach der Empfehlung zeichnen, gilt nicht als entschieden.
+E-6 zum Teil. Am 2026-12-02 (UX-Prüfung) sind E-9 und E-11 entschieden. Was die Tafeln nach der Empfehlung zeichnen, gilt nicht als entschieden.
 
 | E | Frage | Empfehlung | Stand | betrifft |
 |---|---|---|---|---|
@@ -284,9 +284,9 @@ E-6 zum Teil. Was die Tafeln nach der Empfehlung zeichnen, gilt nicht als entsch
 | E-6 | Ende: gleiche Regel für Atmen und Stille? „Nochmal“ und „Von vorne“ behalten? „Geschafft“ streichen (F7, F15)? | ab 60 s immer Nachspüren (überspringbar). „Nochmal“ wiederholt den ganzen Plan, „Von vorne“ entfällt, „Geschafft“ entfällt. | **teilweise entschieden 2026-12-01:** „Beenden“ ist in der laufenden Übung immer erreichbar (RN-4, RN-19 #dunkel, RN-45c). Der Kern setzt die Empfehlung um (`Finished(USER)` ab 1 min, `again()`); „Von vorne“ und „Geschafft“ offen. | ZT-05, AB-12, AB-26, SA-25 |
 | E-7 | ◉ und „In Meins“ am Ende, auch für Muster des Tages und Entwurf (F8, KL-2)? | ja, ◉ gilt dem gewählten Einstieg | offen. RN-5, RN-21 und RN-45b zeichnen die Empfehlung. | AB-03, AB-13 |
 | E-8 | Durchgehend „Stille“ statt „Meditation“, auch Shortcut und Benachrichtigung, IDs bleiben (F14, NF4)? | ja | offen. Die Tafeln sagen durchgehend „Stille“. | SA-11, SB-16, SB-19 |
-| E-9 | Neue gespeicherte Felder (Befinden vorher, Zone, Atemfigur, dunkel, Gesten) und `CheckpointPort` gegen Prozess-Tod (F12, B2)? | ja, nur lokal, mit Sicherung v3 und Datenschutz-Texten im selben Commit | offen. Der Kern hat `CheckpointPort` als optionalen Parameter; ohne E-9 speichert er nichts. Doppelter Eintrag bei Prozess-Tod zwischen Schreiben und Löschen ist bis dahin offen. | ZT-04, ZT-17, AB-06 |
+| E-9 | Neue gespeicherte Felder (Befinden vorher, Zone, Atemfigur, dunkel, Gesten) und `CheckpointPort` gegen Prozess-Tod (F12, B2)? | ja, nur lokal, mit Sicherung v3 und Datenschutz-Texten im selben Commit | **entschieden 2026-12-02** ([DECISIONS](../DECISIONS.md)): Nach einem Prozess-Tod wird die Sitzung beim nächsten Öffnen pausiert wieder angeboten (weiter an derselben Stelle oder beenden mit Eintrag). Der Zwischenstand des Kerns (`CheckpointPort`) wird lokal gespeichert, nicht in der Sicherung, und nach 12 h nach der Logbuch-Regel nachgetragen und verworfen; SECURITY.md und PRIVACY.md im selben Commit. Umsetzung im UX-Paket 2. Die übrigen Felder dieser Frage sind mit 3.0 gebaut. | ZT-04, ZT-17, AB-06 |
 | E-10 | SA-01 und SB-01 noch im Altbau beheben (Schritt 2)? | ja, beide klein und hoch, sie betreffen alle bis zur Umschaltung | **entschieden 2026-12-01: ja**, dazu Editor-Entwurf, ◉ am Muster des Tages zweistufig und Serie ab Werk aus. Umgesetzt auf `fix/v2.12` (Schritt 2). | SA-01, SB-01, AB-06, AB-25 |
-| E-11 | Gewählte Wort-Chips tonal (Fläche F2, Rand Glut, Text hell und fett) statt Glut-Fläche? RN-8, RN-11, RN-34 und RN-54 zeichnen schon tonal, RN-stil `.rn-wahl[aria-pressed]` noch Glut. | tonal, wegen Leitplanke 1 (eine Glut-Fläche je Bildschirm) | offen (neu aus der Tafel-Runde) | Designsystem, RN-stil |
+| E-11 | Gewählte Wort-Chips tonal (Fläche F2, Rand Glut, Text hell und fett) statt Glut-Fläche? RN-8, RN-11, RN-34 und RN-54 zeichnen schon tonal, RN-stil `.rn-wahl[aria-pressed]` noch Glut. | tonal, wegen Leitplanke 1 (eine Glut-Fläche je Bildschirm) | **entschieden 2026-12-02** ([DECISIONS](../DECISIONS.md)): „gewählt“ ist überall Fläche mit Glut-Rand; die volle Glut-Fläche gehört nur der Hauptaktion, eine je Bild; Verweise und Navigation nie als Pille. Ein Baustein im Designsystem, Prüfung „eine Glut-Fläche je Bild“; Umsetzung im UX-Paket 6. | Designsystem, RN-stil |
 
 ### Konzept-Lücken (Schritt 3), Fehler, die das Ziel noch mitträgt
 

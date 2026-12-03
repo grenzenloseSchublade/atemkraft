@@ -13,10 +13,10 @@ erreichbar, „Beim Atmen dunkel“ ab Werk aus, Tonverlust spürbar) und dem Ab
 | # | Regel | Quelle |
 |---|---|---|
 | N1 | **Ein Raum, ein Stapel.** Der Raum (RN-1) ist Start und Ziel jedes Wegs; es gibt keine Tabs und keine Leiste. | D30 |
-| N2 | **Tiefe ≤ 2.** Über dem Raum liegen höchstens zwei Seiten. Schichten, Blätter, Dialoge und Vollbilder zählen nicht, öffnen aber keine weitere Seite. | V Regel 1, Auftrag |
+| N2 | **Tiefe ≤ 2.** Über dem Raum liegen höchstens zwei Seiten. Schichten, Blätter, Dialoge und Vollbilder zählen nicht, öffnen aber keine weitere Seite. **Querverweise als Blatt (entschieden 2026-12-02):** Übung, Begriff und „Siehe auch“ aus Lese-Seiten (Yoga-Lehre, Wissen, Körper, Begriffe) und aus der Tafel öffnen ein Blatt (Kurz-Tafel mit Kurve, Studienlage, „Beginnen“ und „Ganze Tafel ›“; Begriff-Blatt); Zurück bleibt an der Lesestelle samt Scrollstand. Umsetzung im UX-Paket 5. | V Regel 1, Auftrag, [DECISIONS](../DECISIONS.md) 2026-12-02 |
 | N3 | **Während des Atmens keine Tiefe.** Vollbilder der Sitzung führen nur zu Pause, Stille, Ende oder hinaus; nie zu einer Seite. | V Regel 4 |
 | N4 | **Zurück führt dorthin, woher man kam**, mit Vorschau (Predictive Back); abgefangen wird nur, wo sonst etwas verloren ginge. | GESTALTUNG §6, I-315 |
-| N5 | **Jede Geste hat einen Knopf**: „Unter der Form“ ziehen oder tippen, „In die Stille“ wischen oder tippen, „Wo bin ich?“ lang drücken oder tippen. | D30, RN-Notizen |
+| N5 | **Jede Geste hat einen Knopf**: „Unter der Form“ ziehen oder tippen, „In die Stille“ wischen oder tippen, „Wo bin ich?“ lang drücken oder tippen. **Entschieden 2026-12-02:** Der Wisch nach unten verkleinert die Sitzung (wie überall in Android) statt in die Stille zu gehen; „In die Stille“ bleibt Kachel und TalkBack-Aktion, in den ersten 8–10 s der Stille führt eine leise Zeile „Zurück zum Atmen“ an dieselbe Stelle zurück, „Von vorne“ bekommt einen gleichwertigen Rückweg. Umsetzung im UX-Paket 2. | D30, RN-Notizen, [DECISIONS](../DECISIONS.md) 2026-12-02 |
 | N6 | **Einstiege von außen nur mit fester Aktion**, ohne Daten (SEC-PLAT-02); jeder landet im Raum oder in der laufenden Sitzung. | SECURITY.md, [spec/navigation.md](../spec/navigation.md) |
 
 ## 2. Schichten von unten
@@ -40,7 +40,7 @@ allem. Richtungen haben eine Bedeutung: **nach oben ziehen = darunter schauen** 
 
 **Ebene** = Seiten über dem Raum. **Typ** = Vorschlag für E4 (STYLEGUIDE §4.6; „Raum“ ersetzt TabStart). Eine Seite der
 Ebene 2 öffnet Verweise auf Übungen, Zonen und Begriffe als **Blatt** (Kurz-Tafel mit Kurve, Studienlage und Beginnen;
-Zonen-Blatt; Begriff-Blatt), damit N2 und N4 zugleich halten (offene Frage NF1).
+Zonen-Blatt; Begriff-Blatt), damit N2 und N4 zugleich halten (NF1, entschieden 2026-12-02: Blatt).
 
 | Ort | RN | Art | Ebene | erreicht von | Typ |
 |---|---|---|---|---|---|
@@ -198,9 +198,9 @@ Gilt nach der Entscheidung des Eigentümers und erst ab der Umschaltung auf v3; 
 
 | # | Frage | Empfehlung |
 |---|---|---|
-| NF1 | Verweis aus Ebene 2 auf eine Übung: Kurz-Tafel als Blatt (Zurück stimmt, zweite Darstellung) oder Seite ersetzen (eine Darstellung, Zurück springt auf Ebene 1)? | Blatt |
+| NF1 | Verweis aus Ebene 2 auf eine Übung: Kurz-Tafel als Blatt (Zurück stimmt, zweite Darstellung) oder Seite ersetzen (eine Darstellung, Zurück springt auf Ebene 1)? | **entschieden 2026-12-02: Blatt** – auch für Begriffe und „Siehe auch“ aus der Tafel; die Lesestelle bleibt (N2, [DECISIONS](../DECISIONS.md)). |
 | NF2 | Zurück in der Sitzung: minimieren wie heute oder Frage „Beenden?“ | minimieren; Beenden nur über den Knopf |
 | NF3 | Endet eine minimierte Sitzung, öffnet sich Nachspüren dann von selbst? | nein; Mini-Leiste bietet es an |
-| NF4 | Shortcut „Meditation“ in „Stille“ umbenennen (ID bleibt)? | ja, Begriff wie im Raum |
+| NF4 | Shortcut „Meditation“ in „Stille“ umbenennen (ID bleibt)? | **entschieden 2026-12-02: ja** (übrige Befunde nach Empfehlung), Begriff wie im Raum; Umsetzung im UX-Paket 5. |
 | NF5 | RN-4 verlinkte die Statuszeile zu den Einstellungen – widerspricht N3. | erledigt in den Tafeln: Die Statuszeile ist nur Anzeige; Führung stellt man in Einstellungen und „Ton und Welle“ (RN-11, RN-50), Tonverlust holt ein Tipp auf die Zeile zurück (RN-43). **Neu gefasst 2026-12-02 (Test am S24):** Beim Atmen ist die Zeile Wort-Schalter „Welle · Ton · Stimme“ – sie schalten an Ort und Stelle (Vibration und Stimme über die bestehenden Einstellungen, „Ton“ macht diesen Lauf stumm), kein Link in die Einstellungen. Einzige Ausnahme von N3: Spricht auf dem Gerät keine Stimme, führt „Stimme laden“ zur Seite „Stimmen“; das Vollbild geht dabei zur Mini-Leiste (die Übung läuft weiter), Zurück öffnet es wieder. |
 | NF6 | Zurück aus Ebene 1: Mehr wieder offen oder gleich Raum? | Mehr wieder offen (woher man kam) |
