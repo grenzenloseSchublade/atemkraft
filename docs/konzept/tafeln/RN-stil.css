@@ -54,11 +54,11 @@ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5p
 /* Icon-Knopf 48 px; immer mit aria-label, das SVG aria-hidden. */
 .rn-ib{width:var(--rn-tipp);height:var(--rn-tipp);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:24px;color:var(--rn-tx2)}
 .rn-ib svg{width:24px;height:24px}
-/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (Glut, ohne Häkchen). */
+/* Befinden-Wörter als Wahl: Reihe .rn-wahlen, Wort .rn-wahl; gewählt = aria-pressed="true" (E-11, entschieden 2026-12-02: Fläche F2, Rand Glut, ohne Häkchen; Glut-Fläche nur für die Hauptaktion). */
 .rn-wahlen{display:flex;flex-wrap:wrap;gap:8px}
 .rn-wahl{min-height:var(--rn-tipp);display:inline-flex;align-items:center;padding:0 18px;border-radius:24px;border:1.5px solid var(--rn-edge);
 font-size:var(--rn-s3);color:var(--rn-tx);white-space:nowrap}
-.rn-wahl[aria-pressed="true"]{background:var(--rn-glut);border-color:var(--rn-glut);color:var(--rn-auf-glut);font-weight:700}
+.rn-wahl[aria-pressed="true"]{background:var(--rn-f2);border-color:var(--rn-glut);color:var(--rn-tx);font-weight:700}
 /* Studienlage-Marke: drei Punkte + Wort; .rn-gut (3 voll), .rn-gep (2), .rn-kaum (1). Farbe nie allein. */
 .rn-studie{display:inline-flex;align-items:center;gap:8px;font-size:var(--rn-s4);font-weight:700;line-height:1.2;white-space:nowrap}
 .rn-studie .rn-punkte{display:inline-flex;gap:3px}

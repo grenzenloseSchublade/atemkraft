@@ -2,7 +2,7 @@
 
 Offene Arbeit zu den Regeln aus [STYLEGUIDE.md](STYLEGUIDE.md), [SECURITY.md](SECURITY.md) und [PROCESS.md](PROCESS.md). Die IDs `S-n` und `A-n` nennen die Baseline (`config/style-baseline.txt`, STYLEGUIDE §13.2) und `// TODO(S-n)` im Code (CODE-06). Regelzellen der S-Zeilen prüft `rule-length` wie im Styleguide (≤ 400 Zeichen).
 
-Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefunde werden nicht öffentlich geführt ([SECURITY.md](SECURITY.md#melden)). Reihenfolge = Priorität. Aufwand **S** < 1 h · **M** ≤ 1 Tag · **L** > 1 Tag. IDs werden nie neu vergeben; die nächste freie ist S-69 bzw. A-28.
+Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefunde werden nicht öffentlich geführt ([SECURITY.md](SECURITY.md#melden)). Reihenfolge = Priorität. Aufwand **S** < 1 h · **M** ≤ 1 Tag · **L** > 1 Tag. IDs werden nie neu vergeben; die nächste freie ist S-79 bzw. A-28.
 
 ### Qualität (Maßnahmen aus den Qualitätsberichten [2026-10-30](recherche/2026-10-30-iso25010.md) und [3.0, 2026-12-02](recherche/2026-12-02-iso25010-v3.md), [ISO-Zuordnung](PROCESS.md#iso25010); Abnahme 3.0: [Checkliste](recherche/2026-12-02-abnahme-v3.md))
 
@@ -22,6 +22,16 @@ Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefund
 | S-58 | LAYOUT-03, -05 | Splitscreen (320 × 640) und Tablet bei Schrift 2,0 in die `TestMatrix` (nur Gates); R-VISUAL bekommt einen Splitscreen-Schritt. | S |
 | S-60 | – (Interaktion) | Laut-Denken-Test mit 3–5 Personen: erste Übung, eigenes Muster, Logbuch finden. | M |
 | S-64 | MUSTER-14 | **Nur der Eigentümer (Gerät):** Nachfrage „Muster speichern?“ nach Shortcut oder Erinnerung (`EditorDrafts`, F-01): Wegtippen und Zurück öffnen den Entwurf heute wieder im Editor über dem Ziel. Ist ein „Später“ besser (Entwurf behalten, Dialog zu, Ziel bleibt)? Dafür fehlt ein Weg zurück zum Entwurf und ein dritter Knopf im Dialog – erst entscheiden, dann bauen. | S |
+| S-69 | – (Eigentümer) | **Nur der Eigentümer:** UX-Prüfung 2026-12-02, konservativ gebaut – Sinne-Schalter merken sich Verschiedenes (Welle und Stimme bleiben, Ton nur für diese Übung; ein verblassender Satz zeigt es): alle „bleibt“ oder alle „nur diese Übung“? | S |
+| S-70 | N2, NF1 | **Nur der Eigentümer:** „Ganze Tafel ›“ aus dem Kurz-Tafel-Blatt ersetzt die Lese-Seite (Lesestelle weg); Tafel obenauf wäre Tiefe 3. Dazu: „Mehr“ als echtes Ziel im Stapel braucht ein Blatt-Ziel der Navigation aus einer neuen Bibliothek – nicht gebaut. | S |
+| S-71 | TEXT-02 | **Nur der Eigentümer:** Wörter mit Entscheidungsbezug nicht geändert (Wortliste v3 nur eindeutige Fälle): Form/Atemfigur/Atemform (Entscheidung 2026-12-01), „Welle“ für Vibration gegen Glut-Welle, „noch ein“/„nachatmen“, Übungsnamen deutsch vorn, Original in Klammern (KL-6); Tonfall „Wirklich beenden?“, „Gute Nacht.“, Telegrammstil in Anleitungen (→, ×). | M |
+| S-72 | TYPO-01, F4 | **Nur der Eigentümer:** Pillen immer fett (F4) übertönen den Inhalt; Vorschlag der UX-Prüfung: ungewählt Regular in `Text2`, gewählt `Text` (Breite springt nicht, wenn das Gewicht gleich bleibt). Nicht geändert. | S |
+| S-73 | – (Gerät) | **Nur der Eigentümer (Gerät):** Phasenwort gedämpft gegen hell im dunklen Zimmer (Prüfstand, Abnahme §6.5); Raum Variante b gegen Entwurf a ([raum-variante-a.md](konzept/raum-variante-a.md), Abnahme 11.17); „Wie ist dir gerade?“ nur mit Mangel-Wörtern, ein fünftes neutrales Wort (UX-Bericht zugang 12). | S |
+| S-74 | A11Y-07 | Fokus-Rückgabe mit TalkBack: Ziele ohne `.focusable()` (Klick-Elemente im Ablauf, Assistance) scheitern vermutlich still; erst nach dem Gerätetest (Abnahme 11.1) nachrüsten. | S |
+| S-75 | SEITE-02, Befund 15 | „Alle Übungen“ auf 360 × 640 bei Schrift 1,0: nur zwei Übungen im ersten Bild (die Sätze der Liste nach Familie brauchen den Platz; auf 360 × 800 drei, `v3FilterBlatt`). Sätze erst ab der zweiten Zeile zeigen oder kürzer setzen – Entscheidung offen. | S |
+| S-76 | FARBE-04 | Glut als Zeichenfarbe schärfen (Kurve der Mechanik, Editor, Körperlinien in `Still`/`Text2`, nur der laufende Punkt bzw. die gewählte Zone in Glut; UX-Bericht Stil 8) – zusammen mit dem Farbkonzept; Yoga-Lehre an das System angleichen (Bänder statt Kästchen, Lila nur als Kennzeichen). | M |
+| S-77 | – (UX-Prüfung, Danach) | Nach dem Release neu ansehen: eigene Wahl „Form bewegt sich auch reduziert“ (SI-A6), Raum auf Tablets 600 dp breit, Dauerton mit Audio-Priorität und Gong vorab, Audiofokus beim Atmen, pausierte Sitzung nach langer Zeit schließen, Bluetooth-Versatz, Lasche folgt dem Finger, „Mehr“ unten (Einhand). | M |
+| S-78 | MOTION-04 | Die Schicht von unten (`AtemSheet`) gleitet mit der Bewegung von M3; `ModalBottomSheet` nimmt keine eigene Kurve an (STYLEGUIDE §8). Erst mit einer neuen M3-Fassung oder eigenem Gerüst. | S |
 | S-61 | MUSTER-05 | Zweistufiges Löschen (`rememberArmedConfirm`) im Compose-Test mit Uhr +4 s und mit Bedienungshilfe. | S |
 
 Kleinere Punkte ohne ID (Gong-Import auf wählbare Werte, `withinCreationRules` im `DailyPatternGoldenTest`, Fall für den `corruptionHandler` u. a.) führt der Bericht unter „Niedrig, bei Gelegenheit“.

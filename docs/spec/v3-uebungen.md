@@ -22,10 +22,9 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 3, Pakete P2 (Liste, Familien, Filter, Reg
 |---|---|---|
 | Kopf | Zurück („Zurück zu Mehr“ bzw. „Zurück in den Raum“; mit Anlass oder Suche „Zurück zu Alle Übungen“), „Alle Übungen“ | `PageHeader`, `paneTitle` |
 | Suche | Pille „Name, Anlass oder Wort“ | `SearchPill`; Text nur im `rememberTextFieldState` der Seite |
-| Anlässe | Label „ANLÄSSE“, sieben Chips (Stress, Kurzatmig, Schlafen, Fokus, Wach, Erschöpft, Ankommen) | `ToggleChipRow` kompakt mit Glut-Rand; gewählt „gewählt. Tippen hebt den Anlass auf“ |
-| Filter | Label „FILTER“ mit Zahl „17 Übungen“; Chips „Bis 3 min“ · „Ohne Halten“ · „Aus dem Yoga“; mit Filter „Filter zurücksetzen“; „Mehr in der Yoga-Lehre ›“ | `SectionLabel` (Überschrift), `ToggleChipRow` kompakt (Kontrollkästchen mit Zustand, Glut-Rand `ListChoiceSelection`, bricht zwischen ganzen Chips um); die Zahl ist die eine Live-Region der Seite (höflich, entprellt 600 ms) |
-| Ordnen nach | Familie · Atemform · A–Z | `ChoiceRow` kompakt mit Glut-Rand; nur ohne Filter |
-| Muster des Tages | „Muster des Tages“, „Heute ruhig · oder selbst gestalten“ (aktivierend: „Heute sanft aktivierend · …“) | `BandRow`; öffnet das Blatt „Muster des Tages“ über der Liste (Scheibe 5, [v3-meins.md](v3-meins.md)); nur ohne Filter |
+| Anlässe | Label „ANLÄSSE“, sieben Chips (Stress, Kurzatmig, Schlafen, Fokus, Wach, Erschöpft, Ankommen) | `ToggleChipRow` kompakt, gewählt wie überall (E-11: Fläche mit Glut-Rand); gewählt „gewählt. Tippen hebt den Anlass auf“ |
+| Filtern und ordnen | zugeklappte Zeile „Filtern und ordnen“, Meta: die gewählten Filter oder „Nach Familie“ und die Zahl („Bis 3 min · 4 Übungen“) | `BandRow`, öffnet das Blatt (UX-Prüfung 2026-12-02, Befund 15: vorher 14 Bedienelemente vor der ersten Übung); Ziel des Fokus nach „Filter zurücksetzen“ auf der Seite |
+| Blatt „Filtern und ordnen“ | Label „FILTER“ mit Zahl „17 Übungen“; Chips „Bis 3 min“ · „Ohne Halten“ · „Aus dem Yoga“; mit Filter „Filter zurücksetzen“; ohne Filter „ORDNEN NACH“ Familie · Atemform · A–Z | `AtemSheet` (MUSTER-11: sofort wirksam), `SectionLabel`, `ToggleChipRow` und `ChoiceRow` kompakt, gewählt wie überall (E-11); die Zahl ist die eine Live-Region der Liste (höflich, entprellt 600 ms); nach „Filter zurücksetzen“ geht der Fokus an „Filter“ |
 | Familie | Kopf „Beruhigen“ mit „9 Übungen“, Zeilen | `GroupHeader`; „Aktivieren“ mit dem Warnsatz darüber (`CautionLine`, `Situations.INTENSE_WARNING`) |
 | Gewohnheiten | Kopf „Gewohnheiten · 3 zum Lesen“, „Gewohnheiten übst du im Alltag, ohne Takt in der App. Ihre Tafel erklärt, wie.“, Nasenatmung, Buteyko, SKY (von der Basis zum Kursprogramm, `Habits.order` in `:core:content`) | Zeile ohne Dauer, Kurve und ▶, mit Chevron (SA-24); nur nach Familie und ohne Filter |
 | Eigene Muster | Kopf „Eigene Muster · 2 Muster“, Zeilen mit „eigenes Muster“, „Neue Muster entstehen in Meins ›“ | AB-05; nur, wenn es welche gibt |
@@ -93,7 +92,8 @@ Kein neuer Schlüssel, keine Berechtigung, keine Verbindung. Markierungen, Anpas
 - **Register Körper** fehlt bis zur Scheibe Wissen/Körper (Inhalt „setzt hier an“, Zonen-Seiten RN-8).
 - **Reihenfolge in Atemform-Gruppen** folgt den Familien (wie die Liste); RN-14 #reg-form ordnet einzelne Gruppen anders (Box vor 4-7-8, Dirgha zuerst).
 - **Sätze eigener Muster** sind die erzeugten (`shortDescription`, „Einatmen 4 s · Ausatmen 8 s. …“), nicht „Von dir gestaltet: …“ wie auf der Tafel; sie brechen nur an ihren Punkten um.
-- **Gewählte Chips mit Glut-Rand** (E-11 offen, eine Stelle `ListChoiceSelection`); Familie nur als Wort (E-2/F6 offen).
+- **Gewählte Chips** wie überall (E-11, entschieden 2026-12-02: Fläche mit Glut-Rand); Familie nur als Wort (E-2/F6 offen).
+- **Am Ende der Liste** (nach den Gruppen, ohne Filter): „Muster des Tages ›“ (`BandRow`, öffnet das Blatt über der Liste, [v3-meins.md](v3-meins.md)) und „Mehr in der Yoga-Lehre ›“, dann die Legende ◉ – erst der Inhalt, dann, was weiterführt. Bei 360 dp und Schrift 1,0 stehen auf einem 800 dp hohen Gerät drei Übungen im ersten Bild, auf 360 × 640 zwei (die Sätze der Liste nach Familie brauchen den Platz; `v3FilterBlatt`).
 - **Yoga-Lehre** war bis Scheibe 6 P3 ein Übergang im alten Look; seitdem die v3-Seite (RN-38).
 - **Anlass-Treffer der Suche** stehen als Band „Passt zum Anlass“ (RN-14 #s-eigen), das den Anlass wählt – in 2.11 standen die Empfehlungen aufgeklappt in der Suche (ein Tipp mehr). Das Echo des getroffenen Worts („„abends“ gehört zu diesem Anlass“) kennt `SituationSearch` nicht; das Band sagt nur die Zahl („Schlafen · 3 Übungen“).
 - **„Mehr: Atem schulen“** unter „Kurzatmig“ (RN-46) steht nicht: Die Familie zeigt nur die zwei Übungen der Empfehlung (Regel von 2.11, `moreFamilyFor`).
