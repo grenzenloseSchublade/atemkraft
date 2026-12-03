@@ -142,6 +142,17 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         if (worstCase) snap("v3_erststart_$WIDE_DP", heightDp = h, widthDp = WIDE_DP) { V3RaumScene(V3Raum.firstStart) }
     }
 
+    /**
+     * Nach der ersten Sitzung zurück im Raum: die Zeile zur Benachrichtigung mit „Erlauben“ und „Nicht jetzt“ (UX-Prüfung
+     * 2026-12-02, Befund 1); bei Schrift 2,0 auch 412 dp breit – die beiden stehen dann untereinander, kein Wort bricht.
+     */
+    @Test
+    fun v3RaumErlaubnis() {
+        val h = windowDp.second
+        snap("v3_raum_erlaubnis", heightDp = h) { V3RaumScene(V3Raum.withQuick, notificationOffer = true) }
+        if (worstCase) snap("v3_raum_erlaubnis_$WIDE_DP", heightDp = h, widthDp = WIDE_DP) { V3RaumScene(V3Raum.withQuick, notificationOffer = true) }
+    }
+
     /** „Wie ist dir gerade?“ entfaltet (RN-2, angespannt): Schicht über dem Raum, eigenes Fenster. */
     @Test
     fun v3RaumWie() {

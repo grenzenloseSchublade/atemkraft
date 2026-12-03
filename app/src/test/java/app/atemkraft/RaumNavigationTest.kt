@@ -1,5 +1,7 @@
 package app.atemkraft
 
+import android.Manifest
+import android.content.pm.ActivityInfo
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -251,12 +253,13 @@ class RaumNavigationTest {
 
     /**
      * Erststart (RN-32): ohne `welcome_dismissed` grüßt der Raum mit „Schön, dass du da bist.“, schlägt die Resonanz-Atmung mit
-     * 3 min vor (wie die Willkommenskarte von 2.11, nicht gespeichert) und zeigt „Neu hier?“ – nie über dem Vollbild. Nach der
-     * ersten Sitzung fragt die App einmal nach der Benachrichtigung (RN-39), die erste Antwort am Ende stellt „Befinden fragen“
-     * an (RN-5). „Verstanden“ schreibt den Schlüssel von 2.11; ein neuer Raum zeigt das Band nicht mehr.
+     * 3 min vor (wie die Willkommenskarte von 2.11, nicht gespeichert) und zeigt „Neu hier?“ – nie über dem Vollbild. „Verstanden“
+     * schreibt den Schlüssel von 2.11; ein neuer Raum zeigt das Band nicht mehr. Die Frage nach der Benachrichtigung kommt nie im
+     * Übergang zum Ende (kein Systemdialog über dem Nachspüren), sondern zurück im Raum als Zeile nach „Neu hier?“; erst
+     * „Erlauben“ öffnet den Dialog des Systems, danach fragt die App nie wieder (DECISIONS 2026-11-25, UX-Prüfung 2026-12-02).
      */
     @Test
-    fun `Erststart - Neu hier einmal, Verstanden speichert, nie ueber dem Vollbild`() {
+    fun `Erststart - Neu hier einmal, Verstanden speichert, Erlaubnis erst im Raum`() {
         settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "first.preferences_pb") })
         logDao.rows.clear()
         raum = RaumViewModel(settings, logbook, patterns, ExerciseRepository(patterns), engine, notes, hourNow = { EVENING })
@@ -274,20 +277,32 @@ class RaumNavigationTest {
         idle()
         assertStarted("resonanz")
         node(hasText(text(RaumR.string.raum_welcome_title))).assertDoesNotExist()
-        // Ende nach dem Atmen: Danach fragt die App einmal nach der Benachrichtigung (RN-39, wie 2.11).
+        // Ende nach dem Atmen: kein Systemdialog im Übergang zum Ende, nichts gemerkt.
         rule.runOnUiThread { engine.skipCountdown() }
         advance(RUN_MS)
         rule.runOnUiThread { engine.stop() }
         idle()
-        rule.waitUntil(WAIT_MS) { runBlocking { settings.notificationAsked.first() } }
+        assertEquals(Stage.ENDED, ablauf.state.value.stage)
+        assertNull("kein Dialog über dem Ende", shadowOf(rule.activity).lastRequestedPermission)
+        assertFalse(runBlocking { settings.notificationAsked.first() })
         node(hasText(text(AblaufR.string.ablauf_back_room)) and hasClickAction()).performClick()
         idle()
+        // Zurück im Raum steht erst „Neu hier?“, die Zeile zur Benachrichtigung noch nicht (eins nach dem anderen).
+        node(hasText(text(RaumR.string.raum_notify_text))).assertDoesNotExist()
         // „Verstanden“: gespeichert, das Band geht, der Gruß der Tageszeit kommt; ein neuer Raum zeigt es nicht mehr.
         node(hasText(text(RaumR.string.raum_welcome_ok)) and hasClickAction()).performScrollTo().performClick()
         idle()
         rule.waitUntil(WAIT_MS) { runBlocking { settings.welcomeDismissed.first() } }
         node(hasText(text(RaumR.string.raum_welcome_title))).assertDoesNotExist()
         node(hasText(text(RaumR.string.raum_greeting_evening)) and isHeading()).assertExists()
+        // Jetzt die Zeile mit dem Satz, wozu; „Erlauben“ öffnet den Dialog des Systems, gemerkt wird „gefragt“, die Zeile geht.
+        node(hasText(text(RaumR.string.raum_notify_text))).performScrollTo().assertIsDisplayed()
+        assertNull(shadowOf(rule.activity).lastRequestedPermission)
+        node(hasText(text(RaumR.string.raum_notify_allow)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { runBlocking { settings.notificationAsked.first() } }
+        assertTrue(shadowOf(rule.activity).lastRequestedPermission.requestedPermissions.contains(Manifest.permission.POST_NOTIFICATIONS))
+        node(hasText(text(RaumR.string.raum_notify_text))).assertDoesNotExist()
         val again = RaumViewModel(settings, logbook, patterns, ExerciseRepository(patterns), engine, notes, hourNow = { EVENING })
         rule.waitUntil(WAIT_MS) { again.state.value.suggestion != null }
         assertFalse(again.state.value.welcome)
@@ -348,9 +363,12 @@ class RaumNavigationTest {
         rule.runOnUiThread { engine.skipCountdown() }
         advance(1_000L)
         node(hasContentDescription(text(AblaufR.string.ablauf_pause_spoken))).assertExists()
+        // Beim Atmen im Vollbild ist die Lage gesperrt (Drehen weckt nichts auf), minimiert wieder frei.
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LOCKED, rule.activity.requestedOrientation)
         back()
         assertTrue(engine.state.value is EngineState.Active)
         node(hasContentDescription(text(AblaufR.string.ablauf_pause_spoken))).assertDoesNotExist()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, rule.activity.requestedOrientation)
         node(hasContentDescription("Öffnen: Box-Atmung", substring = true)).performClick()
         idle()
         // „Beenden“ unter einer Minute (nach der Frage): kein Eintrag, zurück in den Raum.
@@ -371,6 +389,8 @@ class RaumNavigationTest {
         assertTrue(engine.state.value is EngineState.Finished)
         assertEquals(1, log.entries.size)
         assertEquals("box-4-4-4-4", log.entries.single().exerciseId)
+        // Am Ende bleibt der Bildschirm noch wach (Nachklang, Nachspüren), aber nicht beliebig lange.
+        assertTrue("am Ende wach", ablauf.state.value.endAwake)
         // Nachklang (ab Werk an wie 2.11): ein Tipp überspringt.
         node(hasContentDescription(text(AblaufR.string.ablauf_afterglow_skip)) and hasClickAction()).performClick()
         idle()
@@ -379,6 +399,10 @@ class RaumNavigationTest {
         idle()
         advance(0L)
         assertEquals(Feeling.CALMER, log.answers[1L]?.feeling)
+        assertTrue(ablauf.state.value.endAwake)
+        rule.runOnUiThread { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(END_AWAKE_MS)) }
+        idle()
+        assertFalse("nach 90 s darf der Bildschirm ausgehen", ablauf.state.value.endAwake)
         node(hasText(text(AblaufR.string.ablauf_back_room)) and hasClickAction()).performClick()
         idle()
         assertTrue(engine.state.value is EngineState.Idle)
@@ -562,6 +586,7 @@ class RaumNavigationTest {
         assertFalse("in der Stille „Zum Einschlafen“ darf der Bildschirm ausgehen", ablauf.state.value.keepScreenOn)
         advance(5 * MINUTE_MS + SLACK_MS)
         assertTrue(engine.state.value is EngineState.Finished)
+        assertFalse("nach „Zum Einschlafen“ bleibt der Bildschirm am Ende nicht wach", ablauf.state.value.endAwake)
         assertEquals(2, log.entries.size)
         assertEquals(ExerciseIds.BREATH_BEFORE, log.entries.last().exerciseId)
         assertEquals(5 * MINUTE_MS, log.entries.last().silenceMs)
@@ -2538,6 +2563,9 @@ class RaumNavigationTest {
         const val SLACK_MS = 2_000L
 
         const val MINUTE_MS = 60_000L
+
+        /** Etwas mehr als die 90 s, die der Bildschirm am Ende höchstens wach bleibt (`AblaufViewModel.END_AWAKE_MS`). */
+        const val END_AWAKE_MS = 91_000L
 
         /** So lange darf das Lesen der gespeicherten Wahl (DataStore auf IO) dauern. */
         const val WAIT_MS = 5_000L

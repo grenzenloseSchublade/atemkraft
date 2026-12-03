@@ -2,6 +2,8 @@ package app.atemkraft
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.view.WindowManager
@@ -137,7 +139,9 @@ import app.atemkraft.feature.raum.R as RaumR
  * Frage „Wirklich beenden?“; ✕ der Mini-Leiste ebenso (G4) – kein Weg beendet mit einem Tipp.
  * Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum, „Stille“ öffnet Stille
  * einrichten (RN-23); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der ersten Sitzung
- * fragt die App einmal nach der Benachrichtigung, wie 2.11. [stilleFactory], [uebungenFactory], [tafelFactory],
+ * bietet der Raum einmal die Frage nach der Benachrichtigung an (eine ruhige Zeile mit „Erlauben“ und „Nicht jetzt“, nie im
+ * Übergang zum Ende). Beim Atmen und in der Stille im Vollbild ist die Lage gesperrt; am Ende bleibt der Bildschirm im
+ * Vollbild noch begrenzt wach. [stilleFactory], [uebungenFactory], [tafelFactory],
  * [meinsFactory], [logbuchFactory], [dailyFactory] und [editorFactory] bauen die ViewModels von „Stille einrichten“,
  * „Alle Übungen“, der Tafel, Meins, dem Logbuch, dem Blatt „Muster des Tages“ und dem Muster-Editor, [einstellungenFactory],
  * [stimmenFactory], [erinnerungFactory] und [sicherungFactory] die der Einstellungen, Stimmen, Erinnerung und Sicherung (Tests
@@ -213,17 +217,24 @@ internal fun AtemraumApp(
             consumeOpenSession()
         }
     }
-    val askNotifications = rememberNotificationAsk(asked = notificationAsked, onAsk = ablaufViewModel::markNotificationAsked)
+    // Nach einer Sitzung bietet der Raum die Frage nach der Benachrichtigung als ruhige Zeile an (DECISIONS 2026-11-25 und
+    // 2026-12-02): nie im Übergang zum Ende, nie über Nachklang und Nachspüren. Kein neues Feld – der Merker
+    // `notificationAsked` sagt, ob schon gefragt wurde; das Angebot selbst gilt bis zur nächsten Sitzung nach einem Neustart.
+    val notifications = rememberNotificationAsk(onAsk = ablaufViewModel::markNotificationAsked)
+    var notifyOffer by rememberSaveable { mutableStateOf(false) }
     var lastStage by remember { mutableStateOf(flow.stage) }
     LaunchedEffect(flow.stage) {
         val ended = flow.stage == Stage.ENDED || flow.stage == Stage.HIDDEN
-        if (ended && (lastStage == Stage.BREATH || lastStage == Stage.SILENCE)) askNotifications()
+        if (ended && (lastStage == Stage.BREATH || lastStage == Stage.SILENCE)) notifyOffer = true
         lastStage = flow.stage
     }
-    // Eine Politik mit dem Kern (`EngineState.keepsScreenOn`): nicht in der Pause und nicht in einer Stille „Zum Einschlafen“.
-    KeepScreenOnWhile(flow.keepScreenOn)
 
     val overlayOpen = expanded && flow.stage != Stage.HIDDEN
+    // Eine Politik mit dem Kern (`EngineState.keepsScreenOn`): nicht in der Pause und nicht in einer Stille „Zum Einschlafen“.
+    // Am Ende im Vollbild noch begrenzt wach (Nachklang, Nachspüren; `AblaufUiState.endAwake`), minimiert nicht.
+    KeepScreenOnWhile(flow.keepScreenOn || (flow.endAwake && overlayOpen))
+    // Drehen weckt nichts auf: Beim Atmen und in der Stille im Vollbild bleibt die Lage, in der begonnen wurde.
+    LockOrientationWhile(overlayOpen && (flow.stage == Stage.BREATH || flow.stage == Stage.SILENCE))
     val openStille: () -> Unit = remember(navController) {
         {
             moreOnReturn = false
@@ -345,7 +356,7 @@ internal fun AtemraumApp(
             }
         }
     }
-    val raumActions = remember(raumViewModel, openPage, openStilleFromBelow) {
+    val raumActions = remember(raumViewModel, openPage, openStilleFromBelow, notifications) {
         RaumActions(
             onMore = { moreOpen = true },
             onStart = raumViewModel::start,
@@ -362,6 +373,14 @@ internal fun AtemraumApp(
             },
             onDismissConflict = raumViewModel::dismissConflict,
             onDismissWelcome = raumViewModel::dismissWelcome,
+            onAllowNotifications = {
+                notifyOffer = false
+                notifications.allow()
+            },
+            onLaterNotifications = {
+                notifyOffer = false
+                notifications.later()
+            },
         )
     }
     val miniBar: @Composable () -> Unit = {
@@ -452,6 +471,7 @@ internal fun AtemraumApp(
                         miniBar = miniBar,
                         status = if (overlayOpen) null else flowStatusLine(flow),
                         liveRhythm = flow.rhythm,
+                        notificationOffer = notifyOffer && !notificationAsked && notifications.needed && !overlayOpen,
                     )
                 }
                 einstellungenGraph(
@@ -741,28 +761,42 @@ private const val GROW_SHARE = 3
 private val FROM_BAR = TransformOrigin(0.5f, 1f)
 
 /**
- * Einmal nach der ersten Sitzung nach der Benachrichtigung fragen (wie 2.11, `rememberNotificationAsk`
- * im Altbau): ab Android 13, nur wenn noch nie gefragt und nicht erlaubt; danach nie wieder ungefragt.
+ * Die Frage nach der Benachrichtigung (ab Android 13): [needed], solange sie nicht erlaubt ist (beim Zurückkehren neu
+ * gelesen, etwa nach den Android-Einstellungen); [allow] merkt „gefragt“ und öffnet den Dialog des Systems, [later] merkt
+ * nur „gefragt“ – danach fragt die App nie wieder ungefragt (wie 2.11).
  */
+private class NotificationAsk(val needed: Boolean, val allow: () -> Unit, val later: () -> Unit)
+
 @Composable
-private fun rememberNotificationAsk(asked: Boolean, onAsk: () -> Unit): () -> Unit {
+private fun rememberNotificationAsk(onAsk: () -> Unit): NotificationAsk {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    val currentAsked by rememberUpdatedState(asked)
     val currentOnAsk by rememberUpdatedState(onAsk)
-    return remember(context, launcher) {
-        {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !currentAsked &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
+    var needed by remember(context) { mutableStateOf(notificationsMissing(context)) }
+    LifecycleResumeEffect(context) {
+        needed = notificationsMissing(context)
+        onPauseOrDispose { }
+    }
+    return remember(context, launcher, needed) {
+        NotificationAsk(
+            needed = needed,
+            allow = {
                 currentOnAsk()
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && needed) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            },
+            later = { currentOnAsk() },
+        )
     }
 }
 
-/** Bildschirm wach, solange geatmet wird (nicht in der Pause, nicht am Ende, nicht in der Stille „Zum Einschlafen“), wie 2.11. */
+/** Ab Android 13 braucht die Benachrichtigung der Sitzung eine Erlaubnis; ist sie noch nicht erteilt? */
+private fun notificationsMissing(context: Context): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+/**
+ * Bildschirm wach, solange geatmet wird (nicht in der Pause, nicht in der Stille „Zum Einschlafen“), wie 2.11, und am Ende im
+ * Vollbild noch begrenzt (Nachklang, Nachspüren).
+ */
 @Composable
 private fun KeepScreenOnWhile(enabled: Boolean) {
     val view = LocalView.current
@@ -772,6 +806,25 @@ private fun KeepScreenOnWhile(enabled: Boolean) {
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 }
+
+/**
+ * Lage sperren, solange [enabled] (Atmen und Stille im Vollbild): Kippt das Gerät im Liegen, baut sich nichts neu auf und keine
+ * Helligkeit springt; danach gilt wieder die vorige Wahl der Activity. Quer beginnen bleibt möglich (gesperrt wird die Lage, in der
+ * das Atmen beginnt), kein `configChanges` im Manifest.
+ */
+@Composable
+private fun LockOrientationWhile(enabled: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(enabled) {
+        val activity = view.context as? Activity
+        if (!enabled || activity == null) return@DisposableEffect onDispose { }
+        val before = activity.swapOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED)
+        onDispose { activity.swapOrientation(before) }
+    }
+}
+
+/** Setzt die gewünschte Lage der Activity auf [to] und gibt die vorige zurück. */
+private fun Activity.swapOrientation(to: Int): Int = requestedOrientation.also { requestedOrientation = to } // Abweichung LAYOUT-03: nur auf Zeit beim Atmen und in der Stille im Vollbild, in der Lage, in der begonnen wurde; kein Layout verlässt sich darauf (UX-Prüfung 2026-12-02, Befund 6)
 
 /** Der [AppContainer] der laufenden App (für die Fabriken der ViewModels). */
 @Composable

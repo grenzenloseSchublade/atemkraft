@@ -55,9 +55,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -318,7 +320,8 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
     val assistance = rememberAssistanceActive()
     // Jede Berührung schiebt die automatische Ruhe auf (sinne §7); verborgen wird nur durch Warten oder einen Tipp.
     var touches by remember { mutableIntStateOf(0) }
-    var hiddenWish by remember { mutableStateOf(false) }
+    // Übersteht das Neuerstellen der Activity (Schrift, Nachtmodus; Drehen ist beim Atmen gesperrt): Nichts weckt dann auf.
+    var hiddenWish by rememberSaveable { mutableStateOf(false) }
     val running = (state.stage == Stage.BREATH || state.stage == Stage.SILENCE) && !state.paused && !state.waiting
     val hideable = running && !assistance
     val darkMode = state.stage == Stage.BREATH && state.dark && !assistance
@@ -341,7 +344,14 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
     // (Kopfhörer ab, Fokus weg), weckt die Zeile doch ([MiddleGestures.onWhereUnspoken]).
     val veiled = hiddenWish && hideable
     val dark = veiled && darkMode
-    LaunchedEffect(state.whereSeq) { if (state.whereSeq > 0 && !(dark && state.guidance.voice)) wakeUp() }
+    // Jede Frage weckt einmal – nicht noch einmal, wenn die Activity neu entsteht (die Zahl der beantworteten Fragen bleibt).
+    var whereSeen by rememberSaveable { mutableLongStateOf(0L) }
+    LaunchedEffect(state.whereSeq) {
+        if (state.whereSeq > whereSeen) {
+            whereSeen = state.whereSeq
+            if (!(dark && state.guidance.voice)) wakeUp()
+        }
+    }
     val calm = veiled && !dark
     // Tipp auf freie Fläche (nicht auf Knopf oder Form): im Countdown beginnen, im offenen Halten weiter, dunkel
     // Pause/Weiter, sonst die Schicht verbergen (zeigen tut der Schleier).

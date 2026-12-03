@@ -15,6 +15,10 @@
     <string name="raum_welcome_device_strong">Nur auf diesem Gerät.</string>
     <string name="raum_welcome_device">Kein Konto, keine Cloud, kein Tracking.</string>
     <string name="raum_welcome_ok">Verstanden</string>
+    <!-- Nach der ersten Sitzung, zurück im Raum: einmal die Frage nach der Benachrichtigung (DECISIONS 2026-11-25, 2026-12-02). -->
+    <string name="raum_notify_text">Darf Atemkraft während einer Übung eine Benachrichtigung zeigen? Dann kannst du auch bei gesperrtem Bildschirm pausieren oder beenden.</string>
+    <string name="raum_notify_allow">Erlauben</string>
+    <string name="raum_notify_later">Nicht jetzt</string>
     <!-- RN-42 „Muster fehlt“: zuletzt geübt, dann gelöscht; „Zuletzt“ rückt auf die Übung davor. -->
     <string name="raum_last_gone">„%1$s“ gibt es nicht mehr. Unter „Zuletzt“ steht jetzt, was du davor geübt hast.</string>
     <string name="raum_breathes_with">Die Form atmet mit deiner Übung.</string>

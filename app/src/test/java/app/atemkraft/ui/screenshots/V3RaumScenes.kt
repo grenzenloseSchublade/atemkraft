@@ -369,13 +369,14 @@ internal object V3Raum {
 }
 
 @Composable
-internal fun V3RaumScene(state: RaumUiState, minimized: Boolean = false) {
+internal fun V3RaumScene(state: RaumUiState, minimized: Boolean = false, notificationOffer: Boolean = false) {
     AtemraumTheme {
         RaumScreen(
             state = if (minimized) state.copy(live = LiveKind.BREATH) else state,
             actions = V3Raum.actions,
             liveForm = if (minimized) ({ V3Raum.inhale }) else null,
             miniBar = { if (minimized) MiniFlowBar(V3Raum.breathing, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
+            notificationOffer = notificationOffer,
         )
         // Die Fragen zeichnet in der App die Schale über allen Seiten (AtemraumApp); hier die Szene selbst.
         RaumQuestions(state, V3Raum.actions)

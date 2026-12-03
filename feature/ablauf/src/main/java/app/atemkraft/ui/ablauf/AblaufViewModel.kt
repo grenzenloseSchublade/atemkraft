@@ -105,7 +105,8 @@ data class Guidance(
  * [showTime] „Zeit in der Stille“ (`med_show_time`), [showRing] „Fortschritt als Ring“ (`med_show_progress`)
  * mit [silenceProgress] (vorbei 0…1, null bei ∞). [whereSinceMs]: Zeit der Stille, als „Wo bin
  * ich?“ gefragt wurde. [keepScreenOn]: Der Bildschirm bleibt an (nicht in der Pause, nicht in einer
- * Stille „Zum Einschlafen“, `EngineState.keepsScreenOn`).
+ * Stille „Zum Einschlafen“, `EngineState.keepsScreenOn`). [endAwake]: Am Ende (Nachklang, Nachspüren) bleibt er noch
+ * höchstens 90 s ab dem Ende an – die Schale nur im Vollbild –, nicht nach einer Stille „Zum Einschlafen“.
  *
  * Beim Atmen (RN-11 „Was siehst du beim Atmen?“, Schlüssel von 2.11; ab Werk aus, wer 2.11 hatte, behält seine Werte –
  * Entscheidung 2026-12-02): [showSeconds]
@@ -171,6 +172,7 @@ data class AblaufUiState(
     val silenceProgress: Float? = null,
     val whereSinceMs: Long? = null,
     val keepScreenOn: Boolean = false,
+    val endAwake: Boolean = false,
     val showSeconds: Boolean = false,
     val phaseSecondsLeft: Int? = null,
     val showNext: Boolean = false,
@@ -302,6 +304,11 @@ class AblaufViewModel(
     private var whereSpoken = 0L
     private val afterglow = MutableStateFlow(false)
     private var afterglowJob: Job? = null
+
+    /** Am Ende noch wach (Nachklang, Nachspüren): bis [END_AWAKE_MS] nach `Finished.atMs` ([watchEndAwake]). */
+    private val endAwake = MutableStateFlow(false)
+    private var endAwakeJob: Job? = null
+    private var endAwakeAt: Long? = null
     private val throttle = LiveRegionThrottle(MIN_GAP_MS)
     private var seq = 0L
     private var lastLoss: SoundLossNotice? = null
@@ -335,8 +342,8 @@ class AblaufViewModel(
         settings.breathFormName,
     ) { (cue, still), shown, stillShown, dark, form -> Prefs(cue, still, shown, stillShown, dark, breathFormStyleOf(form)) }
 
-    private val extras = combine(notes.moodBefore, afterglow, sound.soundLoss, sound.voiceLoading, sound.speechAvailable) { mood, glow, loss, loading, voice ->
-        Extras(mood, glow, loss, loading, voice)
+    private val extras = combine(notes.moodBefore, combine(afterglow, endAwake, ::Pair), sound.soundLoss, sound.voiceLoading, sound.speechAvailable) { mood, (glow, awake), loss, loading, voice ->
+        Extras(mood, glow, awake, loss, loading, voice)
     }
 
     val state: StateFlow<AblaufUiState> = combine(
@@ -367,6 +374,7 @@ class AblaufViewModel(
             voiceLoading = x.voiceLoading && base.stage == Stage.BREATH,
             dark = p.dark && darkAllowed(p.cues),
             afterglow = x.afterglow && base.stage == Stage.ENDED,
+            endAwake = x.endAwake && base.stage == Stage.ENDED,
             formStyle = p.form,
             askStop = ask && running,
         ).shownWith(p.display, p.stillnessDisplay)
@@ -385,6 +393,7 @@ class AblaufViewModel(
             }
         }
         viewModelScope.launch { engine.state.collect(::watchAfterglow) }
+        viewModelScope.launch { engine.state.collect(::watchEndAwake) }
         viewModelScope.launch {
             engine.state.collect { s ->
                 val next = anchorOf(s, nowMs())
@@ -432,6 +441,39 @@ class AblaufViewModel(
             else -> {
                 breathLast = false
                 stopAfterglow()
+            }
+        }
+    }
+
+    /**
+     * Ende ohne Bruch (UX-Prüfung 2026-12-02, Befund 2): Nach einer Übung mit ruhigen Händen dimmte das Gerät im Nachklang, und
+     * wer die Augen öffnete, sah den Sperrbildschirm statt „Wie ist dir jetzt?“. Deshalb bleibt der Bildschirm ab dem Ende
+     * höchstens [END_AWAKE_MS] an, gerechnet auf der Uhr des Kerns ab `Finished.atMs` – nicht nach einer Stille „Zum
+     * Einschlafen“ (dort soll er ausgehen). „Zurück in den Raum“ beendet es (der Kern ist dann `Idle`).
+     */
+    private fun watchEndAwake(s: EngineState) {
+        val sleeping = (engine.lastPlan?.segments?.lastOrNull() as? Segment.Silence)?.sleepEnding == true
+        when {
+            s is EngineState.Finishing -> endAwake.value = !sleeping
+
+            s is EngineState.Finished && !sleeping -> {
+                if (endAwakeAt == s.atMs && endAwakeJob?.isActive == true) return
+                endAwakeAt = s.atMs
+                endAwakeJob?.cancel()
+                val left = END_AWAKE_MS - (nowMs() - s.atMs)
+                endAwake.value = left > 0L
+                if (left > 0L) {
+                    endAwakeJob = viewModelScope.launch {
+                        delay(left)
+                        endAwake.value = false
+                    }
+                }
+            }
+
+            else -> {
+                endAwakeJob?.cancel()
+                endAwakeAt = null
+                endAwake.value = false
             }
         }
     }
@@ -855,13 +897,23 @@ class AblaufViewModel(
 
     private data class Asked(val where: Position?, val seq: Long, val since: Long?, val stop: Boolean, val hint: Boolean)
 
-    private data class Extras(val mood: MoodBefore?, val afterglow: Boolean, val soundLoss: SoundLossNotice?, val voiceLoading: Boolean, val speech: Boolean)
+    private data class Extras(
+        val mood: MoodBefore?,
+        val afterglow: Boolean,
+        val endAwake: Boolean,
+        val soundLoss: SoundLossNotice?,
+        val voiceLoading: Boolean,
+        val speech: Boolean,
+    )
 
     private companion object {
         const val MINUTE_MS = 60_000L
         const val SECOND_MS = 1_000L
         const val MIN_GAP_MS = 2_000L
         const val WHERE_SHOWN_MS = 4_000L
+
+        /** So lange bleibt der Bildschirm am Ende höchstens an (Nachklang 18 s und Zeit zum Antworten). */
+        const val END_AWAKE_MS = 90_000L
     }
 }
 

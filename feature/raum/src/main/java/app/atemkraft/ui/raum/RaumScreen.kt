@@ -90,7 +90,8 @@ enum class PlaceholderBack { MINE, LOG }
  * Was der Raum auslöst. [onStart] beginnt eine Übung, mit dem Wort aus „Wie ist dir gerade?“, wenn
  * von dort; [onStillness] öffnet „Stille einrichten“ (RN-23: „Lieber nur Stille“, Fuß von RN-2,
  * „Stille einrichten“ in RN-44); [onOpen] führt zu einer Seite ([PlaceholderTarget]), bei der Tafel mit
- * der Übung; [onDismissWelcome] ist „Verstanden“ beim Erststart (RN-32).
+ * der Übung; [onDismissWelcome] ist „Verstanden“ beim Erststart (RN-32). [onAllowNotifications] („Erlauben“, öffnet den
+ * Dialog des Systems) und [onLaterNotifications] („Nicht jetzt“) beantworten die Zeile zur Benachrichtigung.
  */
 @Immutable
 class RaumActions(
@@ -106,6 +107,8 @@ class RaumActions(
     val onContinueRunning: () -> Unit = {},
     val onDismissConflict: () -> Unit = {},
     val onDismissWelcome: () -> Unit = {},
+    val onAllowNotifications: () -> Unit = {},
+    val onLaterNotifications: () -> Unit = {},
 )
 
 /**
@@ -119,7 +122,9 @@ class RaumActions(
  * läuft oder minimiert zu Ende ging (RN-22 #1, #4; RN-25 #4). Sicherheitsfrage und Nachfrage zeichnet die
  * Schale über allen Seiten ([RaumQuestions]). Beim Erststart ([RaumUiState.welcome], RN-32) grüßt der Raum mit „Schön,
  * dass du da bist.“, und unter „Lieber nur Stille“ steht das Band „Neu hier?“ – keine Strecke, kein Blatt; es scrollt
- * mit (quer und bei großer Schrift). Nach „Verstanden“ geht der Fokus an die Form.
+ * mit (quer und bei großer Schrift). Nach „Verstanden“ geht der Fokus an die Form. Mit [notificationOffer] (nach der
+ * ersten Sitzung, nur wenn die Erlaubnis fehlt und noch nie gefragt wurde) steht dort, nach dem Erststart, die Zeile zur
+ * Benachrichtigung; nach der Antwort geht der Fokus ebenso an die Form.
  */
 @Composable
 fun RaumScreen(
@@ -129,6 +134,7 @@ fun RaumScreen(
     miniBar: @Composable () -> Unit,
     status: String? = null,
     liveRhythm: BreathRhythm? = null,
+    notificationOffer: Boolean = false,
 ) {
     var markedOpen by rememberSaveable { mutableStateOf(false) }
     val afterWelcome = rememberFocusMove()
@@ -136,6 +142,17 @@ fun RaumScreen(
         actions.onDismissWelcome()
         afterWelcome.request()
     }
+    val notify = NotifyAnswers(
+        shown = notificationOffer && !state.welcome,
+        onAllow = {
+            actions.onAllowNotifications()
+            afterWelcome.request()
+        },
+        onLater = {
+            actions.onLaterNotifications()
+            afterWelcome.request()
+        },
+    )
     BoxWithConstraints(Modifier.fillMaxSize().background(AtemColors.Night)) {
         val compact = maxHeight < AtemDimens.CompactHeightMax
         Column(Modifier.fillMaxSize()) {
@@ -151,7 +168,7 @@ fun RaumScreen(
                     ) {
                         Greeting(state, status)
                         if (liveForm == null) state.suggestion?.let { FormText(it, state.reason) }
-                        RaumRest(state, actions, dismissWelcome) { markedOpen = true }
+                        RaumRest(state, actions, dismissWelcome, notify) { markedOpen = true }
                     }
                 }
             } else {
@@ -160,7 +177,7 @@ fun RaumScreen(
                         Greeting(state, status)
                         RaumForm(state, actions, liveForm, liveRhythm, withText = true)
                     }
-                    RaumRest(state, actions, dismissWelcome) { markedOpen = true }
+                    RaumRest(state, actions, dismissWelcome, notify) { markedOpen = true }
                 }
             }
             // Sichtbar über der Lasche, für TalkBack nach ihr (navigation §8: … „Unter der Form“ → Mini-Leiste).
@@ -297,12 +314,16 @@ private fun FormText(option: StartOption, reason: String) {
     }
 }
 
+/** Die Zeile zur Benachrichtigung: [shown] und die beiden Antworten (die Schale merkt „gefragt“, der Raum rückt den Fokus). */
+private class NotifyAnswers(val shown: Boolean, val onAllow: () -> Unit, val onLater: () -> Unit)
+
 /**
  * Unter der Form: „Zuletzt“ und „Tut mir gut“ (darunter der Satz, wenn das zuletzt geübte Muster gelöscht ist, RN-42),
- * „Lieber nur Stille“, beim Erststart das Band „Neu hier?“ (RN-32) und „Wie ist dir gerade?“.
+ * „Lieber nur Stille“, beim Erststart das Band „Neu hier?“ (RN-32), sonst nach der ersten Sitzung einmal die Zeile zur
+ * Benachrichtigung, und „Wie ist dir gerade?“.
  */
 @Composable
-private fun RaumRest(state: RaumUiState, actions: RaumActions, onDismissWelcome: () -> Unit, onOpenList: () -> Unit) {
+private fun RaumRest(state: RaumUiState, actions: RaumActions, onDismissWelcome: () -> Unit, notify: NotifyAnswers, onOpenList: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(vertical = AtemDimens.GapSmall),
         verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
@@ -320,7 +341,25 @@ private fun RaumRest(state: RaumUiState, actions: RaumActions, onDismissWelcome:
         }
         TextLink(stringResource(R.string.raum_only_silence), onClick = actions.onStillness)
         if (state.welcome) WelcomeBand(onDismissWelcome)
+        if (notify.shown) NotifyBand(notify)
         MoodChoice(state.mood, actions.onMood)
+    }
+}
+
+/**
+ * Frage nach der Benachrichtigung, zurück im Raum nach der ersten Sitzung (DECISIONS 2026-11-25, UX-Prüfung 2026-12-02): ein
+ * leises Band ohne Fläche mit dem Satz, wozu, darunter „Erlauben“ (öffnet den Dialog des Systems) und „Nicht jetzt“ als Link.
+ * Nebeneinander, solange beide Wörter passen, sonst untereinander (kein Wort bricht, LAYOUT-03). Keine Live-Region: Die Zeile
+ * steht schon da, wenn der Raum erscheint.
+ */
+@Composable
+private fun NotifyBand(notify: NotifyAnswers) {
+    Band {
+        Text(stringResource(R.string.raum_notify_text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+        EvenRow {
+            SecondaryButton(stringResource(R.string.raum_notify_allow), onClick = notify.onAllow)
+            TextLink(stringResource(R.string.raum_notify_later), onClick = notify.onLater)
+        }
     }
 }
 
