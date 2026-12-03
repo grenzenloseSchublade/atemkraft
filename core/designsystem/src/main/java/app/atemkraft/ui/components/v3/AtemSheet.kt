@@ -17,6 +17,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MonotonicFrameClock
@@ -69,6 +71,10 @@ private const val SHEET_MAX_HEIGHT = 0.9f
  * daneben, Griff und ✕ schließen ([onDismiss]). Erst schließen, dann handeln: Was woandershin
  * führt, ruft [AtemSheetScope.closeThen] statt seiner Aktion – das Blatt gleitet sichtbar hinaus,
  * die Aktion läuft erst, wenn sein Fenster weg ist (wie `AppBottomSheet`).
+ *
+ * Mit [animateIn] false steht die Schicht sofort, ohne hereinzugleiten: für eine Schicht, die beim Rückweg wieder dasteht
+ * („Mehr“ nach Zurück aus einer Seite, NF6) – ein Übergang je Wechsel, nicht zwei nacheinander (UX-Prüfung 2026-12-02).
+ * Schließen gleitet immer.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,9 +84,24 @@ fun AtemSheet(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     headerAction: (@Composable () -> Unit)? = null,
+    animateIn: Boolean = true,
     content: @Composable AtemSheetScope.() -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val density = LocalDensity.current
+    // Beim ersten Bild festgelegt: Ein späterer Wechsel von [animateIn] baut die Schicht nicht neu.
+    val standing = remember { !animateIn }
+    val sheetState = if (standing) {
+        remember(density) {
+            SheetState(
+                skipPartiallyExpanded = true,
+                positionalThreshold = { with(density) { AtemDimens.SheetDragThreshold.toPx() } },
+                velocityThreshold = { with(density) { AtemDimens.SheetDragVelocity.toPx() } },
+                initialValue = SheetValue.Expanded,
+            )
+        }
+    } else {
+        rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    }
     val scope = rememberCoroutineScope()
     val owner = LocalLifecycleOwner.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)

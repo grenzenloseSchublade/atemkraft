@@ -42,7 +42,7 @@ import app.atemkraft.feature.raum.R as RaumR
 /**
  * Einstiege nach dem Umschalten (Phase 5, P5-2, docs/spec/v3-migration.md §4): Jeder Weg von außen landet im Atemraum,
  * mit der echten [AtemkraftApplication] (echter `AppContainer`, echter Kern [app.atemkraft.playback.engine.adapter.EngineRuntime])
- * und der echten [MainActivity] – Launcher, die Shortcuts „Resonanz-Atmung“, „Meditation“ und „Zuletzt geübt“ (der
+ * und der echten [MainActivity] – Launcher, die Shortcuts „Resonanz-Atmung“, „Stille“ und „Zuletzt geübt“ (der
  * dynamische Shortcut mit seinem echten Intent), die Erinnerung (dieselbe Aktion `OPEN_LAST`, gebaut wie im
  * `ReminderJobService`) und der Tipp auf die Sitzungs-Benachrichtigung (`ACTION_OPEN_SESSION`, beim Start und als neuer
  * Intent). Jeder Zielzustand übersteht das Neuerstellen der Activity (Drehen), ohne dass der Einstieg ein zweites Mal wirkt.
@@ -100,9 +100,9 @@ class EinstiegeTest {
         assertEquals(AppShortcut.RESONANCE_EXERCISE_ID, again.state.value.suggestion?.key)
     }
 
-    /** Shortcut „Meditation“: Stille einrichten (RN-23); nach dem Drehen bleibt die Seite offen. */
+    /** Shortcut „Stille“ (Kennung „meditation“): Stille einrichten (RN-23); nach dem Drehen bleibt die Seite offen. */
     @Test
-    fun `Shortcut Meditation oeffnet Stille einrichten`() {
+    fun `Shortcut Stille oeffnet Stille einrichten`() {
         val scenario = launch(shortcutIntent(AppShortcut.MEDITATION))
         awaitNode(hasText(text(AblaufR.string.stille_intro)))
         scenario.recreate()

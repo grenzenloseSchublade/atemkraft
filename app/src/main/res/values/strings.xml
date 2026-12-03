@@ -6,7 +6,8 @@
          Shortcuts brauchen eine String-Ressource, daher steht der Übungsname hier wie in BuiltInExercises. -->
     <string name="shortcut_resonance_short">Resonanz</string>
     <string name="shortcut_resonance_long">Resonanz-Atmung</string>
-    <string name="shortcut_meditation">Meditation</string>
+    <!-- „Stille“ wie im Raum (NF4, UX-Prüfung 2026-12-02); die Kennung des Shortcuts bleibt „meditation“. -->
+    <string name="shortcut_meditation">Stille</string>
     <string name="shortcut_last_long">Zuletzt: %1$s</string>
 
     <!-- Phasen-Labels (Standard; Übungen können eigene Labels mitbringen). Halten voll und leer
@@ -124,10 +125,10 @@
     <!-- Meditation -->
     <string name="meditation_speech_label">Sprachanleitung</string>
     <string name="meditation_speech_hint">Kurze Sätze zum Ankommen, sparsam in der Mitte und einer zum Ausklang.</string>
-    <!-- Ein Kanal für beide Sitzungsarten (Meditation und Atemübung, PlaybackService). -->
+    <!-- Ein Kanal für beide Sitzungsarten (Stille und Atemübung, PlaybackService). -->
     <string name="session_notification_channel">Laufende Sitzung</string>
     <!-- Beschreibung des Kanals in den Systemeinstellungen: wofür die Erlaubnis gebraucht wird (ARC-6). -->
-    <string name="session_notification_channel_description">Zeigt eine laufende Atemübung oder Meditation mit „Beenden“ – auch auf dem Sperrbildschirm.</string>
+    <string name="session_notification_channel_description">Zeigt eine laufende Atemübung oder Stille mit „Beenden“ – auch auf dem Sperrbildschirm.</string>
     <!-- Ohne Namen der Übung: Die Benachrichtigung steht auch auf dem Sperrbildschirm. -->
     <string name="session_notification_title">Atemübung läuft</string>
     <!-- Benachrichtigung des Ablauf-Kerns (RN-39): ohne Übungsnamen; Wortlaut beim Tonverlust wie RN-43. -->

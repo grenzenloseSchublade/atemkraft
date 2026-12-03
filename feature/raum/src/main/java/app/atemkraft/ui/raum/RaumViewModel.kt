@@ -27,6 +27,7 @@ import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
 import app.atemkraft.domain.isRoundBased
 import app.atemkraft.playback.engine.EngineState
+import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.Segment
 import app.atemkraft.playback.engine.SessionEngine
@@ -82,6 +83,14 @@ data class StartOption(
 enum class LiveKind { NONE, BREATH, SILENCE }
 
 /**
+ * Wohin die Lasche „Unter der Form“ führt, solange etwas läuft (UX-Prüfung 2026-12-02, Befund 8): [exerciseId] die Tafel der
+ * laufenden Übung (auch in ihrer Stille danach) mit ihrem Namen [name]; null = eine eingerichtete Stille, dann „Stille
+ * einrichten“.
+ */
+@Immutable
+data class LiveUnder(val exerciseId: String?, val name: String)
+
+/**
  * Nachfrage, wenn beim Beginnen noch etwas läuft (RN-22 #konflikt): [running] und [next] sind Namen,
  * leer = die Stille; [loggedMinutes] die Minuten, mit denen die laufende ins Logbuch käme, null = unter
  * 1 min (kein Eintrag, Logbuch-Regel wie 2.11).
@@ -102,7 +111,10 @@ data class SafetyAsk(val name: String, val cautions: List<String>)
  * (`welcome_dismissed` wie die Willkommenskarte von 2.11); [welcomeKnown] false, solange der Schlüssel noch nicht gelesen ist
  * (dann stehen weder Gruß noch Vorschlag da, damit beim allerersten Bild nichts springt). [lastGone]: Name eines Musters, das
  * zuletzt geübt und dann gelöscht wurde (RN-42 „Muster fehlt“) – nur, wenn der Raum über „Zuletzt“ (Shortcut oder
- * Erinnerung) geöffnet wurde, bis zum nächsten Beginnen; „Zuletzt“ zeigt dann, was davor geübt wurde.
+ * Erinnerung) geöffnet wurde, bis zum nächsten Beginnen; „Zuletzt“ zeigt dann, was davor geübt wurde. [markedOpen]: das Blatt
+ * „Tut mir gut“ ist offen. Wort und Blatt bleiben gewählt, während eine Tafel daraus darüber liegt (der Rückweg zeigt sie wieder,
+ * UX-Prüfung 2026-12-02, Befund 9); erst Beginnen oder Schließen nimmt sie weg. [liveUnder]: wohin die Lasche führt, solange
+ * etwas läuft (null bei einem Probelauf aus dem Editor: dann gibt es keine Tafel und keine Lasche).
  */
 @Immutable
 data class RaumUiState(
@@ -120,6 +132,8 @@ data class RaumUiState(
     val welcome: Boolean = false,
     val welcomeKnown: Boolean = true,
     val lastGone: String? = null,
+    val markedOpen: Boolean = false,
+    val liveUnder: LiveUnder? = null,
 )
 
 /**
@@ -151,6 +165,7 @@ class RaumViewModel(
 
     private val daypart = MutableStateFlow(daypartOf(hourNow()))
     private val mood = MutableStateFlow<MoodBefore?>(null)
+    private val markedOpen = MutableStateFlow(false)
     private val pending = MutableStateFlow<Pending?>(null)
     private val conflict = MutableStateFlow<Pending?>(null)
 
@@ -175,11 +190,22 @@ class RaumViewModel(
     /** Der Raum kam über „Zuletzt“ (Shortcut oder Erinnerung): Dann erklärt RN-42, wenn das Muster fehlt; bis zum nächsten Beginnen. */
     private val lastAsked = MutableStateFlow(false)
 
-    private val suggestion: Flow<StartOption?> = combine(daypart, featured, welcomeOpen) { part, id, welcome -> Triple(part, id, welcome) }.flatMapLatest { (part, id, known) ->
+    /** Die zuletzt geübte Übung (ohne gelöschte Muster: dann die davor, RN-42). */
+    private val lastExercise: Flow<Exercise?> = combine(logbook.entries, patterns.patterns, ::lastPracticed).distinctUntilChanged()
+
+    /**
+     * Über „Zuletzt“ geöffnet (Shortcut, Erinnerung): Die zuletzt geübte Übung steht als Form im Raum, ein Tipp beginnt sie
+     * (UX-Prüfung 2026-12-02, Befund 7; ohne Zutun beginnt nichts, E-4) – bis zum nächsten Beginnen.
+     */
+    private val lastAsForm: Flow<Exercise?> = combine(lastAsked, lastExercise) { asked, exercise -> exercise.takeIf { asked } }.distinctUntilChanged()
+
+    private val suggestion: Flow<StartOption?> = combine(daypart, featured, welcomeOpen, lastAsForm) { part, id, welcome, lastForm ->
+        Suggest(part, id, welcome, lastForm)
+    }.flatMapLatest { (part, id, known, lastForm) ->
         if (known == null) return@flatMapLatest flowOf(null)
         val welcome: Boolean = known
         val content = RaumContent.suggestionFor(part)
-        val chosen = id?.let { featuredId -> BuiltInExercises.all.firstOrNull { it.id == featuredId } }
+        val chosen = id?.let { featuredId -> BuiltInExercises.all.firstOrNull { it.id == featuredId } } ?: lastForm
         // Erststart: die Resonanz-Atmung mit kurzer Dauer wie die Willkommenskarte von 2.11, nicht gespeichert.
         val first = if (chosen == null && welcome) BuiltInExercises.all.firstOrNull { it.id == WELCOME_EXERCISE_ID } else null
         val exercise = chosen ?: first ?: BuiltInExercises.all.firstOrNull { it.id == content.exerciseId }
@@ -203,8 +229,7 @@ class RaumViewModel(
     /** Minuten, mit denen die laufende Übung jetzt ins Logbuch käme (für die Nachfrage, die offen stehen kann). */
     private val liveMinutes: Flow<Long> = engine.state.map { s -> ((s as? EngineState.Active)?.activeMs ?: 0L) / MINUTE_MS }.distinctUntilChanged()
 
-    private val last: Flow<StartOption?> = combine(logbook.entries, patterns.patterns, ::lastPracticed)
-        .distinctUntilChanged()
+    private val last: Flow<StartOption?> = lastExercise
         .flatMapLatest { exercise -> if (exercise == null) flowOf(null) else options(listOf(exercise)).map { it.firstOrNull() } }
 
     private val marked: Flow<List<StartOption>> = combine(settings.markedExercises, patterns.patterns) { ids, saved ->
@@ -217,11 +242,11 @@ class RaumViewModel(
         if (m == null) flowOf(emptyList()) else options(RaumContent.moodFor(m).exerciseIds.mapNotNull { id -> BuiltInExercises.all.firstOrNull { it.id == id } })
     }
 
-    private val live: Flow<LiveKind> = engine.state.map { s ->
+    private val live: Flow<Pair<LiveKind, LiveUnder?>> = engine.state.map { s ->
         when (s) {
-            is EngineState.Preparing -> LiveKind.BREATH.takeIf { s.plan.segments.firstOrNull() is Segment.Breath } ?: LiveKind.SILENCE
-            is EngineState.Active -> if (s.current is Segment.Silence) LiveKind.SILENCE else LiveKind.BREATH
-            else -> LiveKind.NONE
+            is EngineState.Preparing -> (LiveKind.BREATH.takeIf { s.plan.segments.firstOrNull() is Segment.Breath } ?: LiveKind.SILENCE) to underOf(s.plan)
+            is EngineState.Active -> (if (s.current is Segment.Silence) LiveKind.SILENCE else LiveKind.BREATH) to underOf(s.plan)
+            else -> LiveKind.NONE to null
         }
     }.distinctUntilChanged()
 
@@ -231,11 +256,13 @@ class RaumViewModel(
      */
     val state: StateFlow<RaumUiState> = combine(
         combine(daypart, suggestion, last, marked) { part, offer, recent, list -> Front(part, offer, recent, list) },
-        combine(mood, moodOptions) { m, list -> m to list },
+        combine(mood, moodOptions, markedOpen) { m, list, open -> Layers(m, list, open) },
         live,
-        combine(pending, conflict, liveMinutes, featured) { ask, clash, minutes, chosen -> Asks(ask, clash, minutes, chosen != null) },
+        combine(pending, conflict, liveMinutes, combine(featured, lastAsForm) { id, lastForm -> id != null || lastForm != null }) { ask, clash, minutes, outside ->
+            Asks(ask, clash, minutes, outside)
+        },
         combine(settings.breathFormName, welcomeOpen, lastGone, lastAsked) { form, welcome, gone, asked -> Triple(form, welcome, gone?.takeIf { asked }) },
-    ) { front, (m, moodList), liveKind, asks, (form, welcome, gone) ->
+    ) { front, layers, (liveKind, under), asks, (form, welcome, gone) ->
         RaumUiState(
             daypart = front.daypart,
             suggestion = front.suggestion,
@@ -243,9 +270,11 @@ class RaumViewModel(
             reason = RaumContent.suggestionFor(front.daypart).takeIf { !asks.featured && it.exerciseId == front.suggestion?.key }?.reason.orEmpty(),
             last = front.last,
             marked = front.marked,
-            mood = m,
-            moodOptions = moodList,
+            mood = layers.mood,
+            moodOptions = layers.moodOptions,
+            markedOpen = layers.markedOpen,
             live = liveKind,
+            liveUnder = under,
             safety = asks.safety?.option?.exercise?.let { SafetyAsk(it.name, it.cautions) },
             conflict = asks.conflict?.let { conflictOf(it, asks.liveMinutes) },
             formStyle = breathFormStyleOf(form),
@@ -261,10 +290,13 @@ class RaumViewModel(
     }
 
     /**
-     * Shortcut „Zuletzt“ oder Erinnerung (beide `OPEN_LAST`): Fehlt das zuletzt geübte Muster, sagt der Raum es einmal
-     * (RN-42 „Statt leerer Seite der Raum“), bis zum nächsten Beginnen – nicht dauerhaft bei jedem Besuch.
+     * Shortcut „Zuletzt“ oder Erinnerung (beide `OPEN_LAST`): Die zuletzt geübte Übung steht als Form im Raum (ein Tipp beginnt
+     * sie, nichts beginnt von selbst, E-4). Fehlt das zuletzt geübte Muster, sagt der Raum es einmal (RN-42 „Statt leerer Seite
+     * der Raum“) und zeigt die Übung davor – beides bis zum nächsten Beginnen, nicht dauerhaft bei jedem Besuch.
      */
     fun openedForLast() {
+        // Der zuletzt gewählte Einstieg gilt: Eine vorher gewählte Form (Shortcut Resonanz) weicht der zuletzt geübten Übung.
+        featured.value = null
         lastAsked.value = true
     }
 
@@ -297,12 +329,23 @@ class RaumViewModel(
         mood.value = null
     }
 
+    /** „Tut mir gut“ öffnen (RN-44); es bleibt offen, während eine Tafel daraus darüber liegt. */
+    fun openMarked() {
+        markedOpen.value = true
+    }
+
+    /** „Tut mir gut“ schließen, ohne zu beginnen. */
+    fun closeMarked() {
+        markedOpen.value = false
+    }
+
     /**
      * Beginnen: eine intensive Übung fragt erst (MUSTER-06, je Übung und Inhalt wie 2.11), sonst startet
      * der Plan sofort. [before] ist das Wort aus RN-2, wenn von dort begonnen; RN-2 schließt dann.
      */
     fun start(option: StartOption, before: MoodBefore? = null) {
         mood.value = null
+        markedOpen.value = false
         featured.value = null
         lastAsked.value = false
         // RN-22 #konflikt: Läuft noch etwas, fragt Beginnen erst nach; nichts startet von selbst.
@@ -463,10 +506,26 @@ class RaumViewModel(
 
     private data class Front(val daypart: Daypart, val suggestion: StartOption?, val last: StartOption?, val marked: List<StartOption>)
 
+    /** Was die Form zeigt: Tageszeit, von außen gewählte Übung, Erststart (null = noch nicht gelesen), „Zuletzt“ als Form. */
+    private data class Suggest(val daypart: Daypart, val featured: String?, val welcome: Boolean?, val lastForm: Exercise?)
+
+    /** Die Blätter des Raums: das Wort samt Vorschlägen und ob „Tut mir gut“ offen ist. */
+    private data class Layers(val mood: MoodBefore?, val moodOptions: List<StartOption>, val markedOpen: Boolean)
+
     private data class Pending(val option: StartOption, val mood: MoodBefore?)
 
-    /** Offene Fragen und was sie brauchen: Sicherheitsfrage, Nachfrage samt laufender Minuten, ob die Form von außen gewählt ist. */
+    /** Offene Fragen und was sie brauchen: Sicherheitsfrage, Nachfrage samt laufender Minuten, ob die Form von außen gewählt ist (Shortcut, „Zuletzt“). */
     private data class Asks(val safety: Pending?, val conflict: Pending?, val liveMinutes: Long, val featured: Boolean)
+
+    /**
+     * Wohin die Lasche während des Laufs [plan] führt: eine eingerichtete Stille zu „Stille einrichten“, eine Übung (auch in ihrer
+     * Stille danach) zu ihrer Tafel; ein Probelauf aus dem Editor hat keine Tafel (null).
+     */
+    private fun underOf(plan: SessionPlan): LiveUnder? {
+        if (plan.origin == PlanOrigin.STILLNESS) return LiveUnder(exerciseId = null, name = "")
+        val breath = plan.segments.firstOrNull() as? Segment.Breath ?: return null
+        return LiveUnder(breath.exerciseId, breath.name).takeIf { breath.exerciseId != ExerciseIds.DRAFT }
+    }
 
     private companion object {
         const val SECONDS_PER_MINUTE = 60

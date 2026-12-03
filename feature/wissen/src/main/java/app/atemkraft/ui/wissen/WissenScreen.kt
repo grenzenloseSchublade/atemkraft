@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -31,23 +32,22 @@ import app.atemkraft.ui.components.v3.EvidenceMark
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PlateSection
+import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
- * Was Wissen auslöst; die Wege gehören der Schale. Wege hinein: [onBody] den Körper, [onShape] „Alle Übungen“ nach
- * Atemform, [onAnlass] mit den Anlässen oben, [onAz] nach A–Z (die drei treten an die Stelle von Wissen, Ebene 1).
- * Lehre: [onYoga] die Yoga-Lehre, [onEnergetics] den Körper in der Energetik, [onTerms] die Begriffe. Studien: [onBreathingBody]
- * den Körper bei Brust & Zwerchfell mit offenem Zonen-Blatt („Der Körper beim Atmen“).
+ * Was Wissen auslöst; die Wege gehören der Schale. Wege hinein: [onBody] den Körper. Lehre: [onYoga] die Yoga-Lehre,
+ * [onEnergetics] den Körper in der Energetik, [onTerms] die Begriffe. Studien: [onBreathingBody] den Körper bei Brust &
+ * Zwerchfell mit offenem Zonen-Blatt („Der Körper beim Atmen“). Am Ende [onAll] „Alle Übungen ›“ (tritt an die Stelle von
+ * Wissen, Ebene 1).
  */
 @Immutable
 class WissenActions(
     val onBack: () -> Unit,
     val onBody: () -> Unit,
-    val onShape: () -> Unit,
-    val onAnlass: () -> Unit,
-    val onAz: () -> Unit,
+    val onAll: () -> Unit,
     val onYoga: () -> Unit,
     val onEnergetics: () -> Unit,
     val onTerms: () -> Unit,
@@ -56,9 +56,10 @@ class WissenActions(
 
 /**
  * Wissen (Seitentyp Lese-Kapitel als Übersicht, RN-7, Ebene 1 aus „Mehr“): Kopf mit Zurück ([back]: aus „Mehr“ zu offenem
- * Mehr, NF6), darunter die Register von C als Wege hinein (Körper, Atemform, Anlass, A–Z), „Was die Lehre sagt“ mit der
- * Marke der Lehre (Yoga-Lehre, Energetik, Begriffe) und „Was Studien zeigen“ mit den drei Stufen, „Wie sicher ist das
- * Wissen?“ (Blatt Studienlage RN-48 ohne Übung) und „Der Körper beim Atmen“. Nur Text, keine Atemfigur (KOMP-04).
+ * Mehr, NF6), darunter „Wege hinein“ (Körper), „Was die Lehre sagt“ mit der Marke der Lehre (Yoga-Lehre, Energetik,
+ * Begriffe) und „Was Studien zeigen“ mit den drei Stufen, „Wie sicher ist das Wissen?“ (Blatt Studienlage RN-48 ohne Übung)
+ * und „Der Körper beim Atmen“; am Ende der Verweis „Alle Übungen ›“ (UX-Prüfung 2026-12-02: Atemform, Anlass und A–Z waren
+ * nur verkleidete Sprünge in dieselbe Liste). Nur Text, keine Atemfigur (KOMP-04).
  * Vorlesen (N12) ist nicht gebaut: kein „anhören“, kein Satz dazu – es gäbe sonst einen toten Knopf.
  *
  * Eine Spalte, höchstens [AtemDimens.ContentMaxWidth], mittig (auch quer); unten die Mini-Leiste ([miniBar]). Abschnitte
@@ -88,6 +89,12 @@ fun WissenScreen(
                 Ways(actions)
                 LorePart(actions)
                 StudiesPart(actions, onEvidence = { evidenceOpen = true })
+                // Querverweis, kein Register: führt aus Wissen hinaus in die Liste aller Übungen.
+                TextLink(
+                    stringResource(R.string.wissen_all),
+                    onClick = actions.onAll,
+                    modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
+                )
             }
         }
         miniBar()
@@ -112,14 +119,11 @@ internal fun backDescription(back: WissenBack): String = stringResource(
     },
 )
 
-/** „Wege hinein“ (RN-7 `.wis-wege`): die Register Körper, Atemform, Anlass, A–Z als Bänder. */
+/** „Wege hinein“ (RN-7 `.wis-wege`): das Register Körper als Band. */
 @Composable
 private fun Ways(actions: WissenActions) {
     PlateSection(stringResource(R.string.wissen_ways)) {}
     BandRow(title = stringResource(R.string.wissen_body), meta = stringResource(R.string.wissen_body_meta), onClick = actions.onBody)
-    BandRow(title = stringResource(R.string.wissen_shape), meta = stringResource(R.string.wissen_shape_meta), onClick = actions.onShape)
-    BandRow(title = stringResource(R.string.wissen_anlass), meta = stringResource(R.string.wissen_anlass_meta), onClick = actions.onAnlass)
-    BandRow(title = stringResource(R.string.wissen_az), meta = stringResource(R.string.wissen_az_meta), onClick = actions.onAz)
 }
 
 /**

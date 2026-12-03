@@ -60,6 +60,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.atemkraft.domain.BreathShape
@@ -141,7 +142,9 @@ import app.atemkraft.feature.raum.R as RaumR
  * [askStop] („Beenden“ in der Benachrichtigung, `PlaybackService.ACTION_ASK_STOP`) öffnet das Vollbild pausiert mit der
  * Frage „Wirklich beenden?“; ✕ der Mini-Leiste ebenso (G4) – kein Weg beendet mit einem Tipp.
  * Shortcuts (navigation §6): „Resonanz-Atmung“ legt sie als Form in den Raum, „Stille“ öffnet Stille
- * einrichten (RN-23); „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen). Nach der ersten Sitzung
+ * einrichten (RN-23); „Zuletzt“ und die Erinnerung legen die zuletzt geübte Übung als Form in den Raum (ein Tipp beginnt, E-4
+ * offen). Querverweise auf eine Übung aus Lese-Seiten und „Siehe auch“ öffnen die Kurz-Tafel als Blatt der Schale
+ * ([PlatePeekLayer], N2). Nach der ersten Sitzung
  * bietet der Raum einmal die Frage nach der Benachrichtigung an (eine ruhige Zeile mit „Erlauben“ und „Nicht jetzt“, nie im
  * Übergang zum Ende). Beim Atmen und in der Stille im Vollbild ist die Lage gesperrt; am Ende bleibt der Bildschirm im
  * Vollbild noch begrenzt wach. [stilleFactory], [uebungenFactory], [tafelFactory],
@@ -197,8 +200,15 @@ internal fun AtemraumApp(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     var moreOnReturn by rememberSaveable { mutableStateOf(false) }
+    // Mehr kam beim Rückweg wieder (NF6): Es steht sofort, ohne nach der Seite noch einmal hereinzugleiten.
+    var moreStanding by rememberSaveable { mutableStateOf(false) }
     // Das Blatt „Muster des Tages“: offen über Meins, „Alle Übungen“ oder der Yoga-Lehre (Name eines DailyFrom), sonst null.
     var dailyFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    // Die Kurz-Tafel (N2, NF1): eine Übung aus einer Lese-Seite oder aus „Siehe auch“ als Blatt über ihrer Seite, sonst null.
+    var peek by rememberSaveable(stateSaver = PlatePeek.Saver) { mutableStateOf<PlatePeek?>(null) }
+    val peekExercise: (NavBackStackEntry, String, String?) -> Unit = remember {
+        { over, id, title -> peek = PlatePeek(id, title.orEmpty(), over.id) }
+    }
 
     LifecycleResumeEffect(raumViewModel) {
         raumViewModel.refreshDaypart()
@@ -377,11 +387,16 @@ internal fun AtemraumApp(
     }
     val raumActions = remember(raumViewModel, openPage, openStilleFromBelow, notifications) {
         RaumActions(
-            onMore = { moreOpen = true },
+            onMore = {
+                moreStanding = false
+                moreOpen = true
+            },
             onStart = raumViewModel::start,
             onStillness = openStilleFromBelow,
             onMood = raumViewModel::chooseMood,
             onCloseMood = raumViewModel::closeMood,
+            onOpenMarked = raumViewModel::openMarked,
+            onCloseMarked = raumViewModel::closeMarked,
             onOpen = { target, id -> openPage(target, id, false) },
             onConfirmSafety = raumViewModel::confirmSafety,
             onDismissSafety = raumViewModel::dismissSafety,
@@ -489,12 +504,16 @@ internal fun AtemraumApp(
                 },
             ) {
                 composable<RaumRoute> {
-                    // NF6: Zurück aus einer Seite, die aus „Mehr“ kam, öffnet Mehr wieder.
-                    LaunchedEffect(Unit) {
+                    // NF6: Zurück aus einer Seite, die aus „Mehr“ kam, öffnet Mehr wieder – erst, wenn der Raum wirklich oben
+                    // liegt (nicht schon in der Vorschau der Zurück-Geste oder mitten im Übergang; eine abgebrochene Geste
+                    // lässt Mehr zu), und ohne Hineingleiten (UX-Prüfung 2026-12-02, Befund 3, kurzfristige Lösung).
+                    LifecycleResumeEffect(Unit) {
                         if (moreOnReturn) {
                             moreOnReturn = false
+                            moreStanding = true
                             moreOpen = true
                         }
+                        onPauseOrDispose { }
                     }
                     RaumScreen(
                         state = raum,
@@ -555,7 +574,7 @@ internal fun AtemraumApp(
                 composable<LehreRoute> { entry ->
                     val route = entry.toRoute<LehreRoute>()
                     LehreScreen(
-                        actions = remember(entry) { lehreActions(navController, entry, onDaily = { dailyFrom = DailyFrom.LORE.name }) },
+                        actions = remember(entry) { lehreActions(navController, entry, onDaily = { dailyFrom = DailyFrom.LORE.name }, onPeek = peekExercise) },
                         back = wissenBackOf(route.back),
                         miniBar = miniBar,
                         focus = route.focus,
@@ -564,7 +583,7 @@ internal fun AtemraumApp(
                 composable<BegriffeRoute> { entry ->
                     val route = entry.toRoute<BegriffeRoute>()
                     BegriffeScreen(
-                        actions = remember(entry) { begriffeActions(navController, entry) },
+                        actions = remember(entry) { begriffeActions(navController, entry, onPeek = peekExercise) },
                         back = wissenBackOf(route.back),
                         miniBar = miniBar,
                         focus = route.focus,
@@ -584,7 +603,7 @@ internal fun AtemraumApp(
                     val koerperState by koerper.state.collectAsStateWithLifecycle()
                     KoerperScreen(
                         state = koerperState,
-                        actions = remember(koerper, entry) { koerperActions(koerper, navController, entry) },
+                        actions = remember(koerper, entry) { koerperActions(koerper, navController, entry, onPeek = peekExercise) },
                         back = wissenBackOf(route.back),
                         miniBar = miniBar,
                     )
@@ -595,7 +614,7 @@ internal fun AtemraumApp(
                     val tafelState by tafel.state.collectAsStateWithLifecycle()
                     TafelScreen(
                         state = tafelState,
-                        actions = remember(tafel, entry) { tafelActions(tafel, raumViewModel, navController, entry) },
+                        actions = remember(tafel, entry) { tafelActions(tafel, raumViewModel, navController, entry, onPeek = peekExercise) },
                         back = tafelBackOf(route.back),
                         miniBar = miniBar,
                         // Die Tafel bleibt unter dem Vollbild komponiert (AB-26); ihre Bewegung steht solange.
@@ -667,6 +686,19 @@ internal fun AtemraumApp(
                     onClose = { dailyFrom = null },
                 )
             }
+            // Die Kurz-Tafel steht nur über ihrer Seite, solange diese oben liegt (nie über dem Vollbild, nicht über einer Seite darüber
+            // wie „Stimmen“ – zurück auf der Seite steht es wieder); geht die Seite, geht das Blatt mit.
+            val top by navController.currentBackStackEntryAsState()
+            peek?.let { open ->
+                val over = top?.takeIf { it.id == open.over }
+                if (over != null && !overlayOpen) {
+                    PlatePeekLayer(open, over, tafelFactory, onStart = raumViewModel::startExercise, nav = navController, onClose = { peek = null })
+                }
+            }
+            // Liegt der Raum oben, gibt es keine Seite mehr, über der es stünde („Zurück in den Raum“ räumt alle Seiten ab).
+            LaunchedEffect(top) {
+                if (top?.destination?.hasRoute<RaumRoute>() == true) peek = null
+            }
             // Beginnen fragt hier, über jeder Seite: Sicherheitsfrage und Nachfrage (RN-17 #dialog, RN-22 #konflikt).
             RaumQuestions(raum, raumActions)
             // Ein Entwurf einer beendeten Activity (oder hinter „Zurück in den Raum“) fragt nach, einer nach dem anderen (F-01).
@@ -683,6 +715,7 @@ internal fun AtemraumApp(
                 MehrSheet(
                     onDismiss = { moreOpen = false },
                     onOpen = { target -> openPage(target, null, true) },
+                    animateIn = !moreStanding,
                 )
             }
             // Übergänge mit Herkunft (G9): Aus der Mini-Leiste wächst das Vollbild von unten und schrumpft beim Minimieren dorthin

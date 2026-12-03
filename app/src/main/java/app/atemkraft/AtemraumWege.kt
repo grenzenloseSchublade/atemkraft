@@ -93,7 +93,7 @@ internal fun uebungenActions(
 /**
  * Was die Tafel auslöst: ◉ und Anpassen im eigenen ViewModel ([vm], App-Scope), Beginnen im Raum ([raum]) mit genau
  * der Anpassung, die die Tafel zeigt, auch direkt nach einem Schritt (Was dasteht, ist, was läuft); Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Eine
- * Übung aus „Siehe auch“ ersetzt die Tafel ([openTafel]); Anlass und Atemform führen zu „Alle Übungen“ ([toList]).
+ * Übung aus „Siehe auch“ öffnet die Kurz-Tafel über ihr ([onPeek], „Ganze Tafel ›“ ersetzt sie dann, [openTafel]); Anlass und Atemform führen zu „Alle Übungen“ ([toList]).
  * Fehlt die Übung (gelöschtes Muster), geht die Seite zurück – nur, solange sie oben liegt (RN-42 lf6). Muster
  * (RN-31): ✎ öffnet den Editor (Zurück zur Tafel), beim Muster des Tages „Als eigenes Muster anpassen ›“ einen Entwurf
  * mit seiner Folge; Löschen und Wiederherstellen schreibt das ViewModel, Duplizieren öffnet die Kopie an Stelle der
@@ -105,6 +105,7 @@ internal fun tafelActions(
     raum: RaumViewModel,
     nav: NavHostController,
     entry: NavBackStackEntry,
+    onPeek: (NavBackStackEntry, String, String?) -> Unit,
 ): TafelActions {
     val back = tafelBackOf(entry.toRoute<TafelRoute>().back)
     fun go(route: Any) {
@@ -121,7 +122,8 @@ internal fun tafelActions(
         // Lese-Seiten: Läge sie auf Ebene 3, tritt sie an die Stelle der Tafel (Tiefe ≤ 2, openReading).
         onLore = { id -> if (entry.resumed()) nav.openReading { LehreRoute(focus = id, back = it.name) } },
         onGlossary = { term -> if (entry.resumed()) nav.openReading { BegriffeRoute(focus = term, back = it.name) } },
-        onExercise = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.ROOM.name, name) },
+        // „Siehe auch“: die Kurz-Tafel über dieser Tafel (Querverweis als Blatt, N2); erst „Ganze Tafel ›“ ersetzt sie.
+        onExercise = { id, name -> if (entry.resumed()) onPeek(entry, id, name) },
         onAnlass = { situation: Situation -> if (entry.resumed()) nav.toList(anlass = situation.name) },
         onShape = { _: BreathShape -> if (entry.resumed()) nav.toList(order = UebungenOrder.SHAPE.name) },
         onStep = vm::step,
@@ -188,9 +190,10 @@ internal fun NavHostController.toList(anlass: String? = null, order: String? = n
     }
 }
 
-/** Der Name einer Übung, die der Raum gerade zeigt (Vorschlag, Zuletzt, Tut mir gut, RN-2), für die Tafel beim Laden. */
+/** Der Name einer Übung, die der Raum gerade zeigt (Vorschlag, Zuletzt, Tut mir gut, RN-2, die laufende), für die Tafel beim Laden. */
 internal fun RaumViewModel.nameOf(id: String): String? = state.value.let { s ->
     (listOfNotNull(s.suggestion, s.last) + s.marked + s.moodOptions).firstOrNull { it.key == id }?.name
+        ?: s.liveUnder?.takeIf { it.exerciseId == id }?.name
 }
 
 /** Ist [this] das aktive Ziel? Wege nur von dort (ein Tipp in der Animation öffnet nichts doppelt). */

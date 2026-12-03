@@ -20,12 +20,6 @@
     <string name="wissen_ways">Wege hinein</string>
     <string name="wissen_body">Körper</string>
     <string name="wissen_body_meta">Nase, Brust, Bauch</string>
-    <string name="wissen_shape">Atemform</string>
-    <string name="wissen_shape_meta">lang aus, mit Halten …</string>
-    <string name="wissen_anlass">Anlass</string>
-    <string name="wissen_anlass_meta">Einschlafen, Fokus …</string>
-    <string name="wissen_az">A–Z</string>
-    <string name="wissen_az_meta">alle Übungen nach Namen</string>
     <string name="wissen_lore">Was die Lehre sagt</string>
     <string name="wissen_yoga">Yoga-Lehre</string>
     <string name="wissen_yoga_meta">Phasen, Techniken, Muster, Herkunft</string>
@@ -36,6 +30,7 @@
     <string name="wissen_evidence">Wie sicher ist das Wissen?</string>
     <string name="wissen_evidence_meta">Was die drei Stufen heißen</string>
     <string name="wissen_breathing_body">Der Körper beim Atmen</string>
+    <string name="wissen_all">Alle Übungen ›</string>
     <string name="wissen_breathing_body_meta">Nase, Brust &amp; Zwerchfell, Bauch</string>
 
     <!-- Körper (RN-8, RN-8b): Schicht, Figur, Zonen. -->

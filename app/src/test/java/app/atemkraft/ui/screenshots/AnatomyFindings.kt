@@ -28,7 +28,8 @@ import kotlin.math.abs
  *   die Breite der Aktionen frei),
  * - Fließtext einer Karte mit Aktionen endet vor der Inhaltskante (er muss unter den Aktionen
  *   durchlaufen; ohne Aktionen – Zeichen, Expander, Einstellungen – gibt es nichts zu unterlaufen,
- *   und Zeilen im Inhalt dürfen dort eigene Endspalten haben),
+ *   und Zeilen im Inhalt dürfen dort eigene Endspalten haben; die Beschriftung eines Knopfs oder
+ *   Verweises ist kein Fließtext),
  * - Steuerzeile oder tippbare Kopfzeile niedriger als 48 dp.
  */
 internal object AnatomyFindings {
@@ -116,10 +117,12 @@ internal object AnatomyFindings {
                     if (c.rect().overlaps(titleText.rect())) out += "ANATOMIE\t$where\tTippfläche „${nameOf(c)}“ über dem Titel"
                 }
             }
-            // Karte mit Aktionen: Mehrzeiliger Text unter der Titelzeile reicht bis zur Inhaltskante.
+            // Karte mit Aktionen: Mehrzeiliger Text unter der Titelzeile reicht bis zur Inhaltskante. Die Beschriftung eines
+            // Knopfs oder Verweises ist kein Fließtext (sie steht in ihrer Fläche, etwa „Beginnen“ an seinen Punkten geteilt).
             if (inCard && below.any { it.tag() in ACTION_TAGS }) {
                 allTexts
                     .filter { it !in below && it.positionInRoot.y >= rowRect.bottom - density && it.positionInRoot.y < nextTop && it.rect().overlaps(window) }
+                    .filterNot { it.inControl() }
                     .forEach { t ->
                         if (lineCount(t) > 1 && t.rect().right < contentEdge - EDGE_TOLERANCE_DP * density) {
                             out += "ANATOMIE\t$where\tFließtext „${nameOf(t)}“ endet ${dp(t.rect().right - rowRect.left)} dp vor der Inhaltskante ${dp(contentEdge - rowRect.left)} dp"
@@ -131,6 +134,9 @@ internal object AnatomyFindings {
     }
 
     private fun SemanticsNode.tag() = config.getOrNull(SemanticsProperties.TestTag)
+
+    /** Der Text gehört zu einem Knopf oder Verweis (er selbst oder ein Vorfahr ist tippbar). */
+    private fun SemanticsNode.inControl(): Boolean = generateSequence(this) { it.parent }.any { it.config.contains(SemanticsActions.OnClick) }
 
     private fun SemanticsNode.rect() = Rect(positionInRoot, size.toSize())
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -131,13 +132,11 @@ fun MechanicsCurve(
                 drawMechanics(mechanics, layout, if (animate) time else null)
             }
         }
-        // Für TalkBack ausgeblendet: Die Kurve sagt dasselbe in Worten („22 Sekunden“ statt „22 s“).
-        DotText(
-            line,
-            style = smallStyle,
-            color = AtemColors.Text2,
-            modifier = Modifier.semantics(mergeDescendants = true) { hideFromAccessibility() },
-        )
+        // Für TalkBack ausgeblendet: Die Kurve sagt dasselbe in Worten („22 Sekunden“ statt „22 s“). Über die volle Breite, auch an
+        // Punkten geteilt: Unter dem Kopf eines Blatts mit ✕ läuft Text bis zur Inhaltskante (ANATOMIE, Kurz-Tafel).
+        BoxWithConstraints(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { hideFromAccessibility() }) {
+            Text(dotLines(line, smallStyle, constraints.maxWidth, measurer), style = smallStyle, color = AtemColors.Text2, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 

@@ -48,6 +48,8 @@
     <string name="raum_how_are_you">Wie ist dir gerade?</string>
     <string name="raum_under_form">Unter der Form: was hier passiert</string>
     <string name="raum_under_form_spoken">Unter der Form: was hier passiert. Tafel zu %1$s öffnen</string>
+    <!-- Läuft eine eingerichtete Stille, führt die Lasche zu ihr (UX-Prüfung 2026-12-02, Befund 8). -->
+    <string name="raum_under_form_stillness_spoken">Unter der Form: was hier passiert. Stille einrichten öffnen</string>
     <string name="raum_under_form_action">öffnen</string>
     <!-- „Wie ist dir gerade?“ entfaltet (RN-2). -->
     <string name="raum_you_are">Dir ist gerade %1$s</string>

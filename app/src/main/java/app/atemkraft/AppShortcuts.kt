@@ -14,7 +14,8 @@ import kotlinx.coroutines.launch
 
 /**
  * App-Shortcuts (Long-Press auf das Icon, Auswertung 2026-10-24): statisch „Resonanz-Atmung“ und
- * „Meditation“ (`res/xml/shortcuts.xml`), dynamisch „Zuletzt geübt“. Jeder Shortcut startet
+ * „Stille“ (`res/xml/shortcuts.xml`, Kennung und Aktion heißen weiter „meditation“, NF4), dynamisch „Zuletzt geübt“ (legt die
+ * Übung als Form in den Raum). Jeder Shortcut startet
  * `MainActivity` explizit mit einer festen Aktion und **ohne Daten oder Extras**: Die App vergleicht
  * nur die Aktion mit diesen Konstanten ([fromAction]); was „zuletzt“ war, liest sie beim Öffnen
  * selbst aus dem Logbuch (SEC-PLAT-02). Kein neuer exportierter Einstieg.

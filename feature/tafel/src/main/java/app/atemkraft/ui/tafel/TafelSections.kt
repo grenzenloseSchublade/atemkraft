@@ -140,10 +140,11 @@ internal fun holdsWord(holds: MechanicsHolds): String = stringResource(
 
 /**
  * Meta unter dem Namen (`.tv-meta`): Teile mit Trennpunkt, Sanskrit kursiv; „angepasst“ in Glut (RN-15 #angepasst).
- * Passt sie nicht in eine Zeile, steht jeder Teil auf einer eigenen (nie „·“ am Zeilenende, TEXT-10).
+ * Passt sie nicht in eine Zeile, steht jeder Teil auf einer eigenen (nie „·“ am Zeilenende, TEXT-10). [fill]: über die volle
+ * Breite (unter dem Kopf eines Blatts läuft Text bis zur Inhaltskante, ANATOMIE).
  */
 @Composable
-internal fun MetaLine(meta: TafelMeta, adjusted: Boolean, modifier: Modifier = Modifier) {
+internal fun MetaLine(meta: TafelMeta, adjusted: Boolean, modifier: Modifier = Modifier, fill: Boolean = false) {
     val parts: List<AnnotatedString> = buildList {
         when (meta) {
             is TafelMeta.Sanskrit -> {
@@ -199,7 +200,7 @@ internal fun MetaLine(meta: TafelMeta, adjusted: Boolean, modifier: Modifier = M
                 }
             }
         }
-        Text(shown, style = style, color = AtemColors.Text2)
+        Text(shown, style = style, color = AtemColors.Text2, modifier = if (fill) Modifier.fillMaxWidth() else Modifier)
     }
 }
 

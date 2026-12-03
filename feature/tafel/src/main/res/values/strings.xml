@@ -53,6 +53,9 @@
     <string name="tafel_see_also_anlass_spoken">Alle Übungen zum Anlass %1$s</string>
     <string name="tafel_see_also_shape_spoken">Alle Übungen nach Atemform: %1$s</string>
     <string name="tafel_see_also_exercise_spoken">Tafel %1$s öffnen</string>
+    <!-- Kurz-Tafel als Blatt (navigation N2, NF1): der Weg zur ganzen Seite, als leiser Verweis. -->
+    <string name="tafel_peek_full">Ganze Tafel ›</string>
+    <string name="tafel_peek_full_spoken">Ganze Tafel zu %1$s öffnen</string>
     <string name="tafel_shape_even">Ohne Halten</string>
     <string name="tafel_shape_long_exhale">Langer Ausatem</string>
     <string name="tafel_shape_hold">Mit Halten</string>

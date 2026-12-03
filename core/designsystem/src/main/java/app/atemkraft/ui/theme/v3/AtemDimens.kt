@@ -193,6 +193,13 @@ object AtemDimens {
      */
     val SwipeDown = 96.dp
 
+    /**
+     * Schicht von unten, die schon steht (`AtemSheet(animateIn = false)`): ab diesem Weg bzw. dieser Geschwindigkeit (je Sekunde)
+     * schließt ein Wischen nach unten – dieselben Werte wie `rememberModalBottomSheetState` von M3.
+     */
+    val SheetDragThreshold = 56.dp
+    val SheetDragVelocity = 125.dp
+
     /** Dauer (RN-23 `.ns-zahl`): Breite der großen Zahl zwischen − und +, damit die Knöpfe beim Zählen nicht springen. */
     val DurationValueWidth = 168.dp
 

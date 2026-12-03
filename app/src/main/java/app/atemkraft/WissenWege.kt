@@ -9,7 +9,6 @@ import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
 import app.atemkraft.ui.editor.EditorBack
 import app.atemkraft.ui.tafel.TafelBack
-import app.atemkraft.ui.uebungen.UebungenOrder
 import app.atemkraft.ui.wissen.BegriffeActions
 import app.atemkraft.ui.wissen.KoerperActions
 import app.atemkraft.ui.wissen.KoerperViewModel
@@ -19,27 +18,22 @@ import app.atemkraft.ui.wissen.WissenBack
 
 // Wege von Wissen, Körper, Yoga-Lehre und Begriffen (Scheibe 6, RN-7 bis RN-10, RN-38, RN-56), aus der Schale ausgelagert wie AtemraumWege.kt. Tiefe ≤ 2
 // (navigation N2): Wissen ist Ebene 1, Körper, Yoga-Lehre und Begriffe Ebene 2. Läge eine Lese-Seite auf Ebene 3, tritt
-// sie an die Stelle der obersten Seite ([openReading]); eine Übung aus einer Lese-Seite tritt an deren Stelle
-// ([openFromReading]). Blätter (Zonen-Blatt, Studienlage) zählen nicht. Wege nur aus dem aktiven Ziel ([resumed]).
+// sie an die Stelle der obersten Seite ([openReading]); eine Übung aus einer Lese-Seite öffnet die Kurz-Tafel als Blatt über ihr
+// (Querverweis, Entscheidung 2026-12-02: Zurück bleibt an der Lesestelle), erst „Ganze Tafel ›“ tritt an ihre Stelle
+// ([openFromReading]). Blätter (Kurz-Tafel, Zonen-Blatt, Studienlage) zählen nicht. Wege nur aus dem aktiven Ziel ([resumed]).
 
 /**
- * Was Wissen auslöst (RN-7): Körper, Energetik und „Der Körper beim Atmen“ als Lese-Seiten ([openReading]); Atemform,
- * Anlass und A–Z führen zu „Alle Übungen“ an Stelle von Wissen ([listFromWissen], Ebene 1). Yoga-Lehre und Begriffe sind
- * Lese-Seiten.
+ * Was Wissen auslöst (RN-7): Körper, Energetik und „Der Körper beim Atmen“ als Lese-Seiten ([openReading]); „Alle Übungen ›“
+ * am Ende führt zu „Alle Übungen“ an Stelle von Wissen ([listFromWissen], Ebene 1). Yoga-Lehre und Begriffe sind Lese-Seiten.
  */
 internal fun wissenActions(nav: NavHostController, entry: NavBackStackEntry, back: WissenBack, drafts: EditorDrafts): WissenActions {
     fun read(route: (WissenBack) -> Any) {
         if (entry.resumed()) nav.openReading(route)
     }
-    fun list(anlass: String? = null, order: String? = null) {
-        if (entry.resumed()) nav.listFromWissen(back, anlass, order, drafts)
-    }
     return WissenActions(
         onBack = { if (entry.resumed()) nav.popBackStack() },
         onBody = { read { KoerperRoute(back = it.name) } },
-        onShape = { list(order = UebungenOrder.SHAPE.name) },
-        onAnlass = { list() },
-        onAz = { list(order = UebungenOrder.AZ.name) },
+        onAll = { if (entry.resumed()) nav.listFromWissen(back, anlass = null, order = null, drafts) },
         onYoga = { read { LehreRoute(back = it.name) } },
         onEnergetics = { read { KoerperRoute(layer = BodyLayer.ENERGETICS.name, back = it.name) } },
         onTerms = { read { BegriffeRoute(back = it.name) } },
@@ -49,39 +43,53 @@ internal fun wissenActions(nav: NavHostController, entry: NavBackStackEntry, bac
 
 /**
  * Was der Körper auslöst (RN-8 bis RN-10): Zone, Schicht und Blatt im ViewModel ([vm]); eine Übung („Setzt hier an“,
- * auch aus dem Zonen-Blatt, „Üben: Nadi Shodhana“) tritt an die Stelle des Körpers ([openFromReading]); „Mehr in der
+ * auch aus dem Zonen-Blatt, „Üben: Nadi Shodhana“) öffnet die Kurz-Tafel über dem Körper ([onPeek]); „Mehr in der
  * Yoga-Lehre ›“ öffnet die Yoga-Lehre ([openReading]).
  */
-internal fun koerperActions(vm: KoerperViewModel, nav: NavHostController, entry: NavBackStackEntry): KoerperActions = KoerperActions(
+internal fun koerperActions(
+    vm: KoerperViewModel,
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+    onPeek: (NavBackStackEntry, String, String?) -> Unit,
+): KoerperActions = KoerperActions(
     onBack = { if (entry.resumed()) nav.popBackStack() },
     onRegion = vm::selectRegion,
     onLayer = vm::selectLayer,
     onSheet = vm::setSheet,
-    // Nach dem Schließen des Blatts (closeThen) ist der Körper wieder oben: nur dann.
-    onExercise = { id, name -> if (nav.currentBackStackEntry == entry) nav.openFromReading(entry, id, name) },
+    // Nach dem Schließen des Zonen-Blatts (closeThen) ist der Körper wieder oben: nur dann (keine Schicht auf einer Schicht).
+    onExercise = { id, name -> if (nav.currentBackStackEntry == entry) onPeek(entry, id, name) },
     onLore = { if (entry.resumed()) nav.openReading { LehreRoute(back = it.name) } },
 )
 
 /**
- * Was die Yoga-Lehre auslöst (RN-38): Eine Übung („Üben ›“, „Üben mit“, Zeitstrahl) tritt an die Stelle der Lehre
- * ([openFromReading]); das Muster des Tages öffnet das Blatt über der Lehre ([onDaily]); Energetik und Begriffe sind
- * Lese-Seiten ([openReading]).
+ * Was die Yoga-Lehre auslöst (RN-38): Eine Übung („Üben ›“, „Üben mit“, Zeitstrahl) öffnet die Kurz-Tafel über der Lehre
+ * ([onPeek], die Lesestelle bleibt); das Muster des Tages öffnet das Blatt über der Lehre ([onDaily]); Energetik und Begriffe
+ * sind Lese-Seiten ([openReading]).
  */
-internal fun lehreActions(nav: NavHostController, entry: NavBackStackEntry, onDaily: () -> Unit): LehreActions = LehreActions(
+internal fun lehreActions(
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+    onDaily: () -> Unit,
+    onPeek: (NavBackStackEntry, String, String?) -> Unit,
+): LehreActions = LehreActions(
     onBack = { if (entry.resumed()) nav.popBackStack() },
-    onExercise = { id, name -> if (entry.resumed()) nav.openFromReading(entry, id, name) },
+    onExercise = { id, name -> if (entry.resumed()) onPeek(entry, id, name) },
     onDaily = { if (entry.resumed()) onDaily() },
     onEnergetics = { if (entry.resumed()) nav.openReading { KoerperRoute(layer = BodyLayer.ENERGETICS.name, back = it.name) } },
     onTerms = { if (entry.resumed()) nav.openReading { BegriffeRoute(back = it.name) } },
 )
 
 /**
- * Was die Begriffe auslösen (RN-56): „<Übung> üben ›“ tritt an die Stelle der Begriffe ([openFromReading]); „Im Körper
+ * Was die Begriffe auslösen (RN-56): „<Übung> üben ›“ öffnet die Kurz-Tafel über den Begriffen ([onPeek]); „Im Körper
  * zeigen ›“ und „Mehr in der Yoga-Lehre ›“ öffnen Lese-Seiten ([openReading], Tiefe ≤ 2).
  */
-internal fun begriffeActions(nav: NavHostController, entry: NavBackStackEntry): BegriffeActions = BegriffeActions(
+internal fun begriffeActions(
+    nav: NavHostController,
+    entry: NavBackStackEntry,
+    onPeek: (NavBackStackEntry, String, String?) -> Unit,
+): BegriffeActions = BegriffeActions(
     onBack = { if (entry.resumed()) nav.popBackStack() },
-    onExercise = { id, name -> if (entry.resumed()) nav.openFromReading(entry, id, name) },
+    onExercise = { id, name -> if (entry.resumed()) onPeek(entry, id, name) },
     onBody = { layer -> if (entry.resumed()) nav.openReading { KoerperRoute(layer = layer.name, back = it.name) } },
     onLore = { if (entry.resumed()) nav.openReading { LehreRoute(back = it.name) } },
 )
@@ -139,7 +147,8 @@ internal fun NavHostController.openReading(route: (WissenBack) -> Any) {
 }
 
 /**
- * Öffnet die Tafel von [exerciseId] aus der Lese-Seite [entry]: Liegt schon eine Tafel im Stapel (und kein Editor), ersetzt
+ * Öffnet die Tafel von [exerciseId] aus der Lese-Seite [entry] („Ganze Tafel ›“ der Kurz-Tafel, „Unter der Form ›“ im Muster
+ * des Tages über der Lehre): Liegt schon eine Tafel im Stapel (und kein Editor), ersetzt
  * die neue sie samt allem darüber ([openTafel], keine Tafel-Ketten); sonst tritt sie an die Stelle der Lese-Seite, und
  * Zurück nennt die Seite darunter (Wissen, „Alle Übungen“, Meins …).
  */

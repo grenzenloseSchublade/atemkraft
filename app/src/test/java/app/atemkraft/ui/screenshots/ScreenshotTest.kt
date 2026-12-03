@@ -1,14 +1,11 @@
 package app.atemkraft.ui.screenshots
 
 import android.animation.ValueAnimator
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.IntSize
 import app.atemkraft.R
 import app.atemkraft.data.BuiltInExercises
@@ -165,14 +162,12 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_mehr", heightDp = windowDp.second, widthDp = windowDp.first, screen = true) { V3MehrScene() }
     }
 
-    /** „Tut mir gut“ (RN-44, schlicht): ein Tipp auf die Kachel im Raum öffnet die Schicht. */
+    /** „Tut mir gut“ (RN-44, schlicht): die Schicht über dem Raum (offen hält sie der Raum, `RaumUiState.markedOpen`). */
     @Test
     fun v3TutMirGut() {
         snap("v3_tut_mir_gut", heightDp = windowDp.second, widthDp = windowDp.first, screen = true, prepare = {
-            compose.onNodeWithContentDescription("Tut mir gut: 3 gemerkt, zeigen").performSemanticsAction(SemanticsActions.OnClick)
-            compose.waitForIdle()
             compose.onNodeWithText("Was du dir gemerkt hast. Ein Tipp, und du atmest.").assertExists()
-        }) { V3RaumScene(V3Raum.withQuick) }
+        }) { V3RaumScene(V3Raum.withQuick.copy(markedOpen = true)) }
     }
 
     /** Sicherheitsfrage v3 vor einer intensiven Übung („Zuletzt: Wim Hof“), Texte wie 2.11 (RN-17 folgt). */
@@ -603,7 +598,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
     /**
      * Über der Tafel (eigenes Fenster in Gerätegröße): Blatt Studienlage (RN-48, drei Stufen, „Diese Übung.“), Blatt
-     * eines Begriffs (RN-37) und die Sicherheitsfrage vor Wim Hof (RN-17 #dialog).
+     * eines Begriffs (RN-37), die Sicherheitsfrage vor Wim Hof (RN-17 #dialog) und die Kurz-Tafel (N2, Querverweis als Blatt):
+     * Wim Hof (intensiv, Runden) und Nadi Shodhana (Sanskrit in der Meta, Lehre) – bei Schrift 2,0 auch 412 dp breit.
      */
     @Test
     fun v3TafelBlaetter() {
@@ -611,6 +607,11 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_studienlage", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.nadi, sheet = TafelSheets.EVIDENCE) }
         snap("v3_begriff", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.nadi, sheet = TafelSheets.term(V3Tafel.term)) }
         snap("v3_sicherheit_tafel", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.wimHof, safety = true) }
+        snap("v3_kurz_tafel", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.box, peek = V3Tafel.wimHof) }
+        snap("v3_kurz_tafel_nadi", heightDp = h, widthDp = w, screen = true) { V3TafelScene(V3Tafel.box, peek = V3Tafel.nadi) }
+        if (worstCase) {
+            snap("v3_kurz_tafel_$WIDE_DP", heightDp = h, widthDp = WIDE_DP, screen = true) { V3TafelScene(V3Tafel.box, peek = V3Tafel.wimHof) }
+        }
     }
 
     /**

@@ -49,9 +49,7 @@ internal object V3Wissen {
     val wissenActions = WissenActions(
         onBack = {},
         onBody = {},
-        onShape = {},
-        onAnlass = {},
-        onAz = {},
+        onAll = {},
         onYoga = {},
         onEnergetics = {},
         onTerms = {},

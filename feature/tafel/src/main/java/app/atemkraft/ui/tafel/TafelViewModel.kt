@@ -251,8 +251,8 @@ class TafelViewModel(
     /** Gespeicherte Anpassung ([stored], null beim Muster des Tages) und die eigene Eingabe ([own]). */
     private data class Chosen(val stored: IntervalOverrides?, val own: ExerciseAdjustment?)
 
-    private companion object {
-        /** Argumente der Route `TafelRoute(exerciseId, back, title, adjust)`. */
+    internal companion object {
+        /** Argumente der Route `TafelRoute(exerciseId, back, title, adjust)` und der Kurz-Tafel ([platePeekArgs]). */
         const val EXERCISE_KEY = "exerciseId"
         const val TITLE_KEY = "title"
     }

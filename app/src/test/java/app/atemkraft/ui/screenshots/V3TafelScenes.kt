@@ -15,6 +15,7 @@ import app.atemkraft.playback.engine.ExerciseAdjustment
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.raum.RaumQuestions
+import app.atemkraft.ui.tafel.PlatePeekSheet
 import app.atemkraft.ui.tafel.ResetNote
 import app.atemkraft.ui.tafel.TafelActions
 import app.atemkraft.ui.tafel.TafelBack
@@ -150,6 +151,7 @@ internal fun V3TafelScene(
     sheet: String? = null,
     resetNote: ResetNote? = null,
     deleteAsk: Boolean = false,
+    peek: TafelUiState? = null,
 ) {
     AtemraumTheme {
         TafelScreen(
@@ -160,5 +162,7 @@ internal fun V3TafelScene(
             initial = TafelInitial(sheet = sheet, resetNote = resetNote, deleteAsk = deleteAsk),
         )
         if (safety) RaumQuestions(V3Raum.safety, V3Raum.actions)
+        // Kurz-Tafel aus „Siehe auch“ über der Tafel (N2): ein Blatt, die Tafel bleibt darunter.
+        peek?.let { PlatePeekSheet(it, onDismiss = {}, onStart = {}, onFullPlate = {}) }
     }
 }

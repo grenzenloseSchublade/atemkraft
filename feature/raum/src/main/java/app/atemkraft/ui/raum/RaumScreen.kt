@@ -29,7 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +48,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import app.atemkraft.data.RaumContent
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.MoodBefore
@@ -91,7 +95,8 @@ enum class PlaceholderBack { MINE, LOG }
  * von dort; [onStillness] öffnet „Stille einrichten“ (RN-23: „Lieber nur Stille“, Fuß von RN-2,
  * „Stille einrichten“ in RN-44); [onOpen] führt zu einer Seite ([PlaceholderTarget]), bei der Tafel mit
  * der Übung; [onDismissWelcome] ist „Verstanden“ beim Erststart (RN-32). [onAllowNotifications] („Erlauben“, öffnet den
- * Dialog des Systems) und [onLaterNotifications] („Nicht jetzt“) beantworten die Zeile zur Benachrichtigung.
+ * Dialog des Systems) und [onLaterNotifications] („Nicht jetzt“) beantworten die Zeile zur Benachrichtigung. [onOpenMarked] und
+ * [onCloseMarked] öffnen und schließen „Tut mir gut“ (RN-44).
  */
 @Immutable
 class RaumActions(
@@ -109,6 +114,8 @@ class RaumActions(
     val onDismissWelcome: () -> Unit = {},
     val onAllowNotifications: () -> Unit = {},
     val onLaterNotifications: () -> Unit = {},
+    val onOpenMarked: () -> Unit = {},
+    val onCloseMarked: () -> Unit = {},
 )
 
 /**
@@ -125,6 +132,11 @@ class RaumActions(
  * mit (quer und bei großer Schrift). Nach „Verstanden“ geht der Fokus an die Form. Mit [notificationOffer] (nach der
  * ersten Sitzung, nur wenn die Erlaubnis fehlt und noch nie gefragt wurde) steht dort, nach dem Erststart, die Zeile zur
  * Benachrichtigung; nach der Antwort geht der Fokus ebenso an die Form.
+ *
+ * Die Blätter „Wie ist dir gerade?“ und „Tut mir gut“ stehen nur, solange der Raum das aktive Ziel ist: „Unter der Form“ in einem
+ * Blatt öffnet die Tafel, Wort bzw. Blatt bleiben gewählt, und beim Rückweg steht das Blatt wieder da – nicht schon in der
+ * Vorschau der Zurück-Geste (UX-Prüfung 2026-12-02, Befund 9). Läuft etwas, führt die Lasche zur Tafel der laufenden Übung bzw.
+ * zu „Stille einrichten“ ([RaumUiState.liveUnder], Befund 8).
  */
 @Composable
 fun RaumScreen(
@@ -137,7 +149,6 @@ fun RaumScreen(
     notificationOffer: Boolean = false,
     covered: Boolean = false,
 ) {
-    var markedOpen by rememberSaveable { mutableStateOf(false) }
     val afterWelcome = rememberFocusMove()
     val dismissWelcome = {
         actions.onDismissWelcome()
@@ -169,7 +180,7 @@ fun RaumScreen(
                     ) {
                         Greeting(state, status)
                         if (liveForm == null) state.suggestion?.let { FormText(it, state.reason) }
-                        RaumRest(state, actions, dismissWelcome, notify) { markedOpen = true }
+                        RaumRest(state, actions, dismissWelcome, notify)
                     }
                 }
             } else {
@@ -178,19 +189,48 @@ fun RaumScreen(
                         Greeting(state, status)
                         RaumForm(state, actions, liveForm, liveRhythm, withText = true, covered = covered)
                     }
-                    RaumRest(state, actions, dismissWelcome, notify) { markedOpen = true }
+                    RaumRest(state, actions, dismissWelcome, notify)
                 }
             }
             // Sichtbar über der Lasche, für TalkBack nach ihr (navigation §8: … „Unter der Form“ → Mini-Leiste).
             Box(Modifier.semantics { traversalIndex = 1f }) { miniBar() }
-            UnderFormTab(
-                exerciseName = state.suggestion?.name.orEmpty(),
-                onOpen = { actions.onOpen(PlaceholderTarget.PLATE, state.suggestion?.key) },
-            )
+            UnderTab(state, actions)
         }
     }
-    if (state.mood != null) MoodSheet(state, actions)
-    if (markedOpen) MarkedSheet(state.marked, actions) { markedOpen = false }
+    // Nur über dem aktiven Raum (nicht im Übergang, nicht in der Vorschau der Zurück-Geste); „away“: eben zur Tafel gegangen.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val stage by lifecycle.currentStateAsState()
+    var away by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(lifecycle) {
+        away = false
+        onPauseOrDispose { }
+    }
+    if (stage.isAtLeast(Lifecycle.State.RESUMED) && !away) {
+        if (state.mood != null) MoodSheet(state, actions, onAway = { away = true })
+        if (state.markedOpen) MarkedSheet(state.marked, actions, onAway = { away = true })
+    }
+}
+
+/**
+ * Die Lasche: ohne laufende Übung zur Tafel des Vorschlags in der Form; läuft eine Übung, zu ihrer Tafel, läuft eine eingerichtete
+ * Stille, zu „Stille einrichten“; bei einem Probelauf aus dem Editor gibt es keine (er hat keine Tafel).
+ */
+@Composable
+private fun UnderTab(state: RaumUiState, actions: RaumActions) {
+    if (state.live == LiveKind.NONE) {
+        UnderFormTab(
+            spoken = stringResource(R.string.raum_under_form_spoken, state.suggestion?.name.orEmpty()),
+            onOpen = { actions.onOpen(PlaceholderTarget.PLATE, state.suggestion?.key) },
+        )
+        return
+    }
+    val under = state.liveUnder ?: return
+    val id = under.exerciseId
+    if (id == null) {
+        UnderFormTab(spoken = stringResource(R.string.raum_under_form_stillness_spoken), onOpen = actions.onStillness)
+    } else {
+        UnderFormTab(spoken = stringResource(R.string.raum_under_form_spoken, under.name), onOpen = { actions.onOpen(PlaceholderTarget.PLATE, id) })
+    }
 }
 
 /**
@@ -327,13 +367,13 @@ private class NotifyAnswers(val shown: Boolean, val onAllow: () -> Unit, val onL
  * Benachrichtigung, und „Wie ist dir gerade?“.
  */
 @Composable
-private fun RaumRest(state: RaumUiState, actions: RaumActions, onDismissWelcome: () -> Unit, notify: NotifyAnswers, onOpenList: () -> Unit) {
+private fun RaumRest(state: RaumUiState, actions: RaumActions, onDismissWelcome: () -> Unit, notify: NotifyAnswers) {
     Column(
         Modifier.fillMaxWidth().padding(vertical = AtemDimens.GapSmall),
         verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        QuickRow(state, actions, onOpenList)
+        QuickRow(state, actions)
         state.lastGone?.let { name ->
             Text(
                 stringResource(R.string.raum_last_gone, name),
@@ -405,7 +445,7 @@ private fun WelcomeBand(onDismiss: () -> Unit) {
  * Countdown, „Tut mir gut“ öffnet die gemerkten Übungen (RN-44). Jede Kachel nur, wenn es sie gibt.
  */
 @Composable
-private fun QuickRow(state: RaumUiState, actions: RaumActions, onOpenList: () -> Unit) {
+private fun QuickRow(state: RaumUiState, actions: RaumActions) {
     val last = state.last
     if (last == null && state.marked.isEmpty()) return
     val group = stringResource(R.string.raum_quick_group)
@@ -427,7 +467,7 @@ private fun QuickRow(state: RaumUiState, actions: RaumActions, onOpenList: () ->
                 label = stringResource(R.string.raum_marked),
                 value = pluralStringResource(R.plurals.raum_marked_count, count, count),
                 spoken = pluralStringResource(R.plurals.raum_marked_spoken, count, count),
-                onClick = onOpenList,
+                onClick = actions.onOpenMarked,
                 modifier = m,
             ) { TutMirGutMark() }
         }
@@ -497,12 +537,11 @@ private fun MoodChoice(selected: MoodBefore?, onMood: (MoodBefore) -> Unit) {
 
 /**
  * Lasche „Unter der Form: was hier passiert“ (RN-1 `.raum-unter`): unten, Fläche mit Griff; Tippen
- * oder Hochziehen öffnen die Tafel der Übung in der Form (N5: jede Geste hat einen Knopf).
+ * oder Hochziehen öffnen die Tafel der Übung in der Form (N5: jede Geste hat einen Knopf); [spoken] nennt das Ziel.
  */
 @Composable
-private fun UnderFormTab(exerciseName: String, onOpen: () -> Unit) {
+private fun UnderFormTab(spoken: String, onOpen: () -> Unit) {
     val threshold = with(LocalDensity.current) { AtemDimens.SwipeThreshold.toPx() }
-    val spoken = stringResource(R.string.raum_under_form_spoken, exerciseName)
     val actionLabel = stringResource(R.string.raum_under_form_action)
     Column(
         Modifier

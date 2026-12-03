@@ -19,6 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -48,12 +52,15 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * „Wie ist dir gerade?“ entfaltet (RN-2): Schicht über dem Raum mit dem gewählten Wort im Titel, dem
  * Satz für jetzt und den passenden Übungen als Bänder – ein Tipp beginnt, mit dem Wort für „Vorher:
  * …“. Zu: ✕, Griff, Zurück (die Schicht folgt dem Finger, Predictive Back) oder das Wort noch einmal.
+ * „Unter der Form“ öffnet die Tafel, das Wort bleibt gewählt ([onAway]: das Blatt geht nur aus dem Bild und steht beim Rückweg
+ * wieder da, UX-Prüfung 2026-12-02, Befund 9).
  */
 @Composable
-internal fun MoodSheet(state: RaumUiState, actions: RaumActions) {
+internal fun MoodSheet(state: RaumUiState, actions: RaumActions, onAway: () -> Unit) {
     val mood = state.mood ?: return
     val content = RaumContent.moodFor(mood)
-    AtemSheet(title = stringResource(R.string.raum_you_are, content.word), onDismiss = actions.onCloseMood) {
+    var toPlate by remember { mutableStateOf(false) }
+    AtemSheet(title = stringResource(R.string.raum_you_are, content.word), onDismiss = { if (toPlate) onAway() else actions.onCloseMood() }) {
         val sheet = this
         Text(content.sentence, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         val list = stringResource(R.string.raum_suggestions)
@@ -62,7 +69,10 @@ internal fun MoodSheet(state: RaumUiState, actions: RaumActions) {
                 StartBand(
                     option = option,
                     onStart = { sheet.closeThen { actions.onStart(option, mood) } },
-                    onUnder = { sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, option.key) } },
+                    onUnder = {
+                        toPlate = true
+                        sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, option.key) }
+                    },
                 )
             }
         }
@@ -87,12 +97,14 @@ private fun SheetFoot(onStillness: () -> Unit, onAll: () -> Unit) {
 
 /**
  * „Tut mir gut“ (RN-44): die gemerkten Übungen und die gemerkte Stille als Bänder, ein Tipp beginnt; darunter
- * „Unter der Form“ zur Tafel, bei der Stille „Stille einrichten“ (RN-23). Unten der Satz, wo man merkt, und
- * „Alles in Meins ›“ (schließt erst, dann Meins mit allen Markierungen, RN-6).
+ * „Unter der Form“ zur Tafel (das Blatt bleibt offen und steht beim Rückweg wieder da, [onAway]), bei der Stille „Stille
+ * einrichten“ (RN-23). Unten der Satz, wo man merkt, und „Alles in Meins ›“ (schließt erst, dann Meins mit allen Markierungen,
+ * RN-6).
  */
 @Composable
-internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onDismiss: () -> Unit) {
-    AtemSheet(title = stringResource(R.string.raum_marked_title), onDismiss = onDismiss) {
+internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onAway: () -> Unit) {
+    var toPlate by remember { mutableStateOf(false) }
+    AtemSheet(title = stringResource(R.string.raum_marked_title), onDismiss = { if (toPlate) onAway() else actions.onCloseMarked() }) {
         val sheet = this
         Text(stringResource(R.string.raum_marked_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         val list = stringResource(R.string.raum_marked_list)
@@ -104,7 +116,10 @@ internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onDism
                     onUnder = if (option.exercise == null) {
                         { sheet.closeThen(actions.onStillness) }
                     } else {
-                        { sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, option.key) } }
+                        {
+                            toPlate = true
+                            sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, option.key) }
+                        }
                     },
                 )
             }
@@ -248,11 +263,12 @@ internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
 
 /**
  * Schicht „Mehr“ (RN-12): Meins, Wissen, Alle Übungen, Einstellungen (je Name und Satz), Über und unten
- * „Alles bleibt auf diesem Gerät. Kein Konto.“ Ein Tipp schließt erst, dann geht es weiter ([onOpen]).
+ * „Alles bleibt auf diesem Gerät. Kein Konto.“ Ein Tipp schließt erst, dann geht es weiter ([onOpen]). [animateIn] false: Mehr
+ * steht beim Rückweg aus einer Seite sofort wieder da (NF6), ohne nach dem Hinausgleiten der Seite noch hereinzugleiten.
  */
 @Composable
-fun MehrSheet(onDismiss: () -> Unit, onOpen: (PlaceholderTarget) -> Unit, modifier: Modifier = Modifier) {
-    AtemSheet(title = stringResource(R.string.raum_more_title), onDismiss = onDismiss, modifier = modifier) {
+fun MehrSheet(onDismiss: () -> Unit, onOpen: (PlaceholderTarget) -> Unit, modifier: Modifier = Modifier, animateIn: Boolean = true) {
+    AtemSheet(title = stringResource(R.string.raum_more_title), onDismiss = onDismiss, modifier = modifier, animateIn = animateIn) {
         MoreRow(R.string.raum_more_mine, R.string.raum_more_mine_meta) { closeThen { onOpen(PlaceholderTarget.MINE) } }
         MoreRow(R.string.raum_more_knowledge, R.string.raum_more_knowledge_meta) { closeThen { onOpen(PlaceholderTarget.KNOWLEDGE) } }
         MoreRow(R.string.raum_more_all, R.string.raum_more_all_meta) { closeThen { onOpen(PlaceholderTarget.ALL_EXERCISES) } }
