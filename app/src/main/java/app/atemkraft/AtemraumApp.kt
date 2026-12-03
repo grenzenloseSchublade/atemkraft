@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -182,8 +183,12 @@ internal fun AtemraumApp(
     sicherungFactory: ViewModelProvider.Factory = v3Container().sicherungViewModelFactory(),
     editorDrafts: EditorDrafts = v3Container().editorDrafts,
     draftSaver: EditorDraftSaver = v3Container().editorDraftSaver,
+    onRaumReady: () -> Unit = {},
 ) {
     val raum by raumViewModel.state.collectAsStateWithLifecycle()
+    // Kaltstart ohne Sprung (Befund 9, S-66): Das Startfenster bleibt, bis der Raum vollständig ist (Gruß, Vorschlag, „Zuletzt“).
+    val raumReady by rememberUpdatedState(onRaumReady)
+    LaunchedEffect(raum.welcomeKnown) { if (raum.welcomeKnown) raumReady() }
     val flow by ablaufViewModel.state.collectAsStateWithLifecycle()
     val announcement by ablaufViewModel.announcement.collectAsStateWithLifecycle()
     val notificationAsked by ablaufViewModel.notificationAsked.collectAsStateWithLifecycle()
@@ -244,6 +249,8 @@ internal fun AtemraumApp(
     KeepScreenOnWhile(flow.keepScreenOn || (flow.endAwake && overlayOpen))
     // Drehen weckt nichts auf: Beim Atmen und in der Stille im Vollbild bleibt die Lage, in der begonnen wurde.
     LockOrientationWhile(overlayOpen && (flow.stage == Stage.BREATH || flow.stage == Stage.SILENCE))
+    // Die Lautstärketasten stellen während einer Sitzung die Medien-Lautstärke (Ton und Stimme), nicht den Klingelton (Befund 8).
+    MediaVolumeKeysWhile(flow.stage == Stage.COUNTDOWN || flow.stage == Stage.BREATH || flow.stage == Stage.SILENCE)
     val openStille: () -> Unit = remember(navController) {
         {
             moreOnReturn = false
@@ -298,6 +305,7 @@ internal fun AtemraumApp(
             onRestart = ablaufViewModel::restart,
             onUndo = ablaufViewModel::undo,
             onWhereDismiss = ablaufViewModel::dismissWhere,
+            onTickNeed = ablaufViewModel::setTickNeed,
             onMute = ablaufViewModel::toggleMute,
             onSilenceAfter = ablaufViewModel::setSilenceAfter,
             onToSilence = ablaufViewModel::toSilence,
@@ -496,6 +504,8 @@ internal fun AtemraumApp(
                         status = if (overlayOpen) null else flowStatusLine(flow),
                         liveRhythm = flow.rhythm,
                         notificationOffer = notifyOffer && !notificationAsked && notifications.needed && !overlayOpen,
+                        // Unter dem Vollbild sieht niemand den Raum: Seine Form steht (wie die Tafel, AB-26), nur eine Figur zeichnet.
+                        covered = overlayOpen,
                     )
                 }
                 einstellungenGraph(
@@ -849,6 +859,18 @@ private fun LockOrientationWhile(enabled: Boolean) {
         if (!enabled || activity == null) return@DisposableEffect onDispose { }
         val before = activity.swapOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED)
         onDispose { activity.swapOrientation(before) }
+    }
+}
+
+/** Lautstärketasten auf die Medien-Lautstärke, solange [enabled] (eine Sitzung läuft); danach wieder wie das System entscheidet. */
+@Composable
+private fun MediaVolumeKeysWhile(enabled: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(enabled) {
+        val activity = view.context as? Activity
+        if (!enabled || activity == null) return@DisposableEffect onDispose { }
+        activity.volumeControlStream = AudioManager.STREAM_MUSIC
+        onDispose { activity.volumeControlStream = AudioManager.USE_DEFAULT_STREAM_TYPE }
     }
 }
 

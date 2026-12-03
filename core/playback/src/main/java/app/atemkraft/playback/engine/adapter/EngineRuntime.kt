@@ -55,6 +55,7 @@ class EngineRuntime(
         gongTailMs = audio::gongTailMs,
         epochMs = System::currentTimeMillis,
         checkpoint = FileCheckpointPort(File(context.noBackupFilesDir, CheckpointFile.FILE_NAME)),
+        startReady = audio::startReady,
     )
 
     /** Wort „Wie ist dir gerade?“ zum laufenden Plan, nur im Speicher ([RunNotes]). */
@@ -72,6 +73,9 @@ class EngineRuntime(
 
     /** Die Stimme der Phasen lädt noch; bis dahin führt der Ton (RN-43 #3). */
     val voiceLoading: StateFlow<Boolean> get() = audio.voiceLoading
+
+    /** Medien-Lautstärke auf null während eines Laufs: Ton und Stimme wären nicht zu hören (Befund 8). */
+    val quiet: StateFlow<Boolean> get() = audio.quiet
 
     /** Spricht eine Stimme (installierte Stimme oder Sprachausgabe des Geräts)? Erst nach [checkSpeech] verlässlich. */
     val speechAvailable: StateFlow<Boolean> get() = audio.speechAvailable

@@ -73,8 +73,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         /** Breiteste Breite der Matrix (dp): große Telefone in Standard-Anzeigegröße. */
         private const val WIDE_DP = 412
 
-        /** Etwas mehr als die 5 s bis Ruhe-Ansicht bzw. „Beim Atmen dunkel“ (`AtemMotion.FlowIdle`). */
-        private const val IDLE_FLOW_MS = 6_000L
+        /** Die 5 s bis Ruhe-Ansicht bzw. „Beim Atmen dunkel“ (`AtemMotion.FlowIdle`) und das Abblenden ins Dunkel (`DarkFadeIn`, 1,5 s). */
+        private const val IDLE_FLOW_MS = 7_000L
     }
 
     private val worstCase get() = fontScale == TestMatrix.MAX_FONT_SCALE

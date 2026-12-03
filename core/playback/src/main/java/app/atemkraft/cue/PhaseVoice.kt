@@ -59,9 +59,13 @@ class PhaseVoice(context: Context, private val voiceModelManager: VoiceModelMana
      */
     fun deleteVoice(voiceId: String) = piper.releaseVoiceThen(voiceId) { voiceModelManager.delete(voiceId) }
 
-    /** Vor der Übung: System-TTS anbinden und das Modell der Stimme laden (idempotent). */
+    /**
+     * Vor der Übung (ab dem Countdown): System-TTS anbinden und das Modell der Stimme laden (idempotent); die fünf Phasenwörter
+     * spricht die Stimme dabei einmal vorab, damit sie später taktgenau kommen (Befund 8).
+     */
     fun prepare() {
         system.ensureInit()
+        piper.warm(PhaseWord.entries.map { appContext.getString(words.of(it)) })
         piper.ensureInit()
     }
 

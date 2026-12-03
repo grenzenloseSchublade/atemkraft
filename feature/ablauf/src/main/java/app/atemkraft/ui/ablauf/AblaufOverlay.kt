@@ -10,10 +10,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -131,6 +134,7 @@ import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.FlowTile
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
+import app.atemkraft.ui.components.v3.LocalSessionLook
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.ProgressHairline
 import app.atemkraft.ui.components.v3.SecondaryButton
@@ -189,6 +193,7 @@ class AblaufActions(
     val onVoices: () -> Unit = {},
     val onUndo: () -> Unit = {},
     val onWhereDismiss: () -> Unit = {},
+    val onTickNeed: (Boolean) -> Unit = {},
 )
 
 /** Testkennung der Haarlinie „Fortschritt“ beim Atmen: Sie liegt nie auf der Figur (G3, Gate `FIGUR-FREI`). */
@@ -264,9 +269,28 @@ fun AblaufOverlay(
     }
     val pane = flowTitle(state)
     val reduced = rememberReduceMotion()
+    // Helligkeit bei „Beim Atmen dunkel“ (Befund 6): Der Lauf meldet, ob es dunkel ist; geweckt (Tipp, Tonverlust, Ende des Atmens)
+    // kommt zuerst eine gedämpfte Stufe, die volle Helligkeit erst mit der nächsten Berührung. Hier oben, damit auch das Ende nicht
+    // aufblitzt, wenn der Lauf geht.
+    var dark by remember { mutableStateOf(false) }
+    var glow by remember { mutableStateOf(Glow.FULL) }
+    LaunchedEffect(dark) {
+        glow = when {
+            dark -> Glow.DARK
+            glow == Glow.DARK -> Glow.WAKE
+            else -> glow
+        }
+    }
+    DimWindow(glow, reduced)
     Box(
         modifier
             .fillMaxSize()
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    if (glow == Glow.WAKE) glow = Glow.FULL
+                }
+            }
             .graphicsLayer {
                 val scale = 1f - shrink * PREDICTIVE_SHRINK
                 scaleX = scale // Abweichung LAYOUT-04: Predictive Back schrumpft das ganze Vollbild zur Mini-Leiste, kein Bedienelement
@@ -294,7 +318,7 @@ fun AblaufOverlay(
                         FlowScreen.AFTERGLOW -> AfterglowContent(shown, actions)
                         FlowScreen.END -> EndContent(shown, actions, focusFirst = afterAfterglow)
                         FlowScreen.NONE -> Unit
-                        FlowScreen.RUNNING -> RunningContent(shown, anchor, actions, landscape, bench)
+                        FlowScreen.RUNNING -> RunningContent(shown, anchor, actions, landscape, bench, onDark = { dark = it })
                     }
                 }
             }
@@ -335,9 +359,6 @@ private const val PREDICTIVE_SHRINK = 0.1f
 /** Quer: Anteil der rechten Spalte (Führung, Kacheln, Beenden) an der Breite. */
 private const val SIDE_WEIGHT = 0.42f
 
-/** So hell bleibt das Fenster bei „Beim Atmen dunkel“ (0 … 1; ganz aus schaltete manches Gerät das Display ab). */
-private const val DARK_BRIGHTNESS = 0.01f
-
 /**
  * Countdown, Atmen, Pause, offenes Halten und Stille: dieselben Zonen A bis E (RN-45).
  *
@@ -353,7 +374,14 @@ private const val DARK_BRIGHTNESS = 0.01f
  * blendet ein und aus.
  */
 @Composable
-private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> PhaseAnchor, actions: AblaufActions, landscape: Boolean, bench: (@Composable () -> Unit)?) {
+private fun ColumnScope.RunningContent(
+    state: AblaufUiState,
+    anchor: () -> PhaseAnchor,
+    actions: AblaufActions,
+    landscape: Boolean,
+    bench: (@Composable () -> Unit)?,
+    onDark: (Boolean) -> Unit,
+) {
     val assistive = rememberAssistiveTool()
     val exploring = rememberTouchExploration()
     val reduced = rememberReduceMotion()
@@ -418,14 +446,27 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
             requestFocusSafely(pauseFocus)
         }
     }
-    DimWindow(dark)
-    // Unter dem schwarzen Schleier sieht niemand die Figur: Sie steht (keine Bild-Uhr, kein Akku), nur der Glutsaum atmet mit.
-    // Beim Wecken setzt der Anker des Kerns ohne Sprung fort.
+    val reportDark by rememberUpdatedState(onDark)
+    SideEffect { reportDark(dark) }
+    DisposableEffect(Unit) { onDispose { reportDark(false) } }
+    // Unter dem schwarzen Schleier sieht niemand die Figur: Sie steht (keine Bild-Uhr, kein Akku), nur der Glutsaum atmet mit; ist
+    // der Schleier ganz da, wird sie gar nicht gezeichnet (Akku, Wärme). Beim Wecken setzt der Anker des Kerns ohne Sprung fort.
     val figureAnchor: () -> PhaseAnchor = if (dark) {
         { anchor().copy(running = false) }
     } else {
         anchor
     }
+    val veilShown = remember { MutableTransitionState(false) }
+    veilShown.targetState = veiled
+    val covered = dark && veilShown.isIdle && veilShown.currentState
+    // Sekunden, Fortschritt und die Uhr der Stille brauchen jede Sekunde einen Stand vom Kern; sonst schläft er bis zum nächsten
+    // Ereignis (UX-Prüfung 2026-12-02 „Akku“). Unter der Ruhe-Ansicht ruhen die Sekunden mit Zone C, unter dem Dunkel alles.
+    val secondsShown = when (state.stage) {
+        Stage.SILENCE -> true
+        Stage.BREATH -> (state.phaseSecondsLeft != null && !veiled) || (state.breathProgress != null && !dark)
+        else -> false
+    }
+    TickNeed(secondsShown, actions.onTickNeed)
     val hidden by animateFloatAsState(if (veiled) 0f else 1f, tween(AtemMotion.CalmFade), label = "calm")
     Box(
         Modifier
@@ -445,7 +486,7 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden), bench)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Middle(state, figureAnchor, actions, MiddleGestures(!exploring, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
+                    Middle(state, figureAnchor, actions, MiddleGestures(!exploring, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = true, covered = covered, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
                     Column(
                         Modifier.weight(SIDE_WEIGHT).fillMaxHeight().alpha(hidden).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
@@ -458,21 +499,22 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
         } else {
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden), bench)
-                Middle(state, figureAnchor, actions, MiddleGestures(!exploring, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
+                Middle(state, figureAnchor, actions, MiddleGestures(!exploring, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = false, covered = covered, modifier = Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.alpha(hidden)) {
                     GuidanceZone(state, actions)
                     Tiles(state, actions, TileOptions(vertical = false, veiled = veiled, assistance = exploring, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
                 }
             }
         }
-        // Der Schleier blendet ein und aus; beim Ausblenden behält er sein Bild (dunkel bleibt dunkel, bis er weg ist).
+        // Der Schleier blendet ein und aus; beim Ausblenden behält er sein Bild (dunkel bleibt dunkel, bis er weg ist). Dunkel sinkt er
+        // gemeinsam mit der Helligkeit des Fensters (DarkFadeIn) und hebt sich beim Wecken ebenso (DarkFadeOut), Befund 6.
         var veilDark by remember { mutableStateOf(dark) }
         SideEffect { if (veiled) veilDark = dark }
         androidx.compose.animation.AnimatedVisibility(
-            visible = veiled,
+            visibleState = veilShown,
             modifier = Modifier.matchParentSize(),
-            enter = fadeIn(AtemMotion.enter(reduced, AtemMotion.CalmFade)),
-            exit = AtemMotion.stageOut(reduced),
+            enter = fadeIn(if (darkMode) AtemMotion.enter(reduced, AtemMotion.DarkFadeIn) else AtemMotion.enter(reduced, AtemMotion.CalmFade)),
+            exit = if (veilDark) fadeOut(AtemMotion.exit(reduced, AtemMotion.DarkFadeOut)) else AtemMotion.stageOut(reduced),
         ) {
             Veil(state, if (veiled) dark else veilDark, anchor, onWake = wakeUp, onWhere = actions.onWhere)
         }
@@ -563,6 +605,7 @@ private fun Middle(
     gestures: MiddleGestures,
     landscape: Boolean,
     modifier: Modifier = Modifier,
+    covered: Boolean = false,
 ) {
     val swipe = with(LocalDensity.current) { AtemDimens.SwipeDown.toPx() }
     val customActions = flowCustomActions(state, actions)
@@ -632,7 +675,8 @@ private fun Middle(
                         Modifier
                     }
                     Box(Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha).testTag(FLOW_FORM_TAG).then(formTap), contentAlignment = Alignment.Center) {
-                        BreathForm(state.formStyle, anchor(), Modifier.testTag(FLOW_FIGURE_TAG), rhythm = state.rhythm)
+                        // Unter dem deckenden Schleier nicht zeichnen; die Form behält ihren Platz, beim Wecken steht sie ohne Sprung da.
+                        BreathForm(state.formStyle, anchor(), Modifier.testTag(FLOW_FIGURE_TAG).drawWithContent { if (!covered) drawContent() }, rhythm = state.rhythm)
                     }
                 },
                 words = {
@@ -832,19 +876,6 @@ private fun Veil(state: AblaufUiState, dark: Boolean, anchor: () -> PhaseAnchor,
     }
 }
 
-/** „Beim Atmen dunkel“: nur die Fensterhelligkeit, solange der Schleier schwarz ist; danach wie vorher. */
-@Composable
-private fun DimWindow(dim: Boolean) {
-    val view = LocalView.current
-    DisposableEffect(dim) {
-        val window = view.context.findActivity()?.window
-        if (!dim || window == null) return@DisposableEffect onDispose { }
-        val before = window.attributes.screenBrightness
-        window.attributes = window.attributes.apply { screenBrightness = DARK_BRIGHTNESS }
-        onDispose { window.attributes = window.attributes.apply { screenBrightness = before } }
-    }
-}
-
 /**
  * Status- und Navigationsleiste aus, solange die Schicht verborgen ist (Ruhe, dunkel; wie 2.11 `HideSystemBars`): keine Uhr,
  * keine Symbole. Ein Wisch vom Rand holt sie kurz zurück. Das Vollbild rechnet mit den Leisten, auch wenn sie fehlen
@@ -917,7 +948,7 @@ private fun VoiceMissing(onVoices: () -> Unit) {
     TextLink(stringResource(R.string.ablauf_voice_missing_link), onClick = onVoices)
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
@@ -985,10 +1016,31 @@ private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
                 AnimatedVisibility(visible = shown.voiceHint, enter = AtemMotion.stageIn(reduced), exit = AtemMotion.stageOut(reduced)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) { VoiceMissing(actions.onVoices) }
                 }
+                QuietLine(shown.deviceQuiet, reduced)
             }
 
-            GuidanceKind.STATUS -> GuidanceStatusRow(guidanceParts(shown), frame)
+            GuidanceKind.STATUS -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                GuidanceStatusRow(guidanceParts(shown), frame)
+                QuietLine(shown.deviceQuiet, reduced, Modifier.padding(horizontal = AtemDimens.ScreenPadding))
+            }
         }
+    }
+}
+
+/**
+ * Die Medien-Lautstärke steht auf null, während Ton oder Stimme führen sollen (Befund 8): ein ruhiger Satz unter der Führung, auch in
+ * der Pause; er kommt und geht mit der Lautstärke (eine höfliche Live-Region).
+ */
+@Composable
+private fun QuietLine(quiet: Boolean, reduced: Boolean, modifier: Modifier = Modifier) {
+    AnimatedVisibility(visible = quiet, modifier = modifier, enter = AtemMotion.stageIn(reduced), exit = AtemMotion.stageOut(reduced)) {
+        Text(
+            stringResource(R.string.ablauf_device_quiet),
+            style = MaterialTheme.typography.bodyMedium,
+            color = AtemColors.Text2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = AtemDimens.GapTiny).semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 
@@ -1175,7 +1227,8 @@ private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
         Text(
             state.phaseLabel ?: phaseWord(state.phase),
             style = if (landscape) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
-            color = AtemColors.Text,
+            // Im Debug-Prüfstand wählbar: das Phasenwort gedämpft (Dunkeladaptation, UX-Prüfung 2026-12-02 §4); ab Werk Text.
+            color = if (LocalSessionLook.current.dimWord) AtemColors.Text2 else AtemColors.Text,
             textAlign = TextAlign.Center,
             modifier = Modifier.testTag(FLOW_KEY_TAG),
         )

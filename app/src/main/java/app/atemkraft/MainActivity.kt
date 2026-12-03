@@ -3,6 +3,8 @@ package app.atemkraft
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -16,6 +18,9 @@ class MainActivity : ComponentActivity() {
 
     /** „Beenden“ in der Benachrichtigung: pausieren und fragen (G4; nur die feste Aktion zählt, SEC-PLAT-02). */
     private val askStop = mutableStateOf(false)
+
+    /** Der Raum ist vollständig (Gruß, Vorschlag, „Zuletzt“): Das Startfenster darf gehen ([holdStartWindow]). */
+    private var raumReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,6 +40,7 @@ class MainActivity : ComponentActivity() {
             openSession.value = intent?.action == PlaybackService.ACTION_OPEN_SESSION
             askStop.value = intent?.action == PlaybackService.ACTION_ASK_STOP
         }
+        if (savedInstanceState == null) holdStartWindow()
         setContent {
             // Oberfläche „Atemraum“ (seit dem Umschalten, Phase 5): Raum statt Tabs. Shortcuts nach
             // navigation §6; „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen).
@@ -46,8 +52,37 @@ class MainActivity : ComponentActivity() {
                 },
                 shortcut = shortcut,
                 askStop = askStop.value,
+                onRaumReady = ::onRaumReady,
             )
         }
+    }
+
+    /**
+     * Kaltstart ohne Sprung (UX-Prüfung 2026-12-02, Befund 9; S-66): Das Startfenster (Nacht, wie der Raum) bleibt stehen, bis der
+     * Raum zum ersten Mal vollständig ist – sonst käme zuerst ein Raum ohne Vorschlag, und ein paar Bilder später spränge der Inhalt
+     * herein. Ohne Bibliothek: Android zeichnet nicht, solange der Listener nein sagt (der Weg der Plattform-Doku zum Startbildschirm);
+     * nach [START_HOLD_MAX_MS] zeichnet es in jedem Fall, damit ein langsamer Speicher nie einen Hänger macht.
+     */
+    private fun holdStartWindow() {
+        val content = findViewById<View>(android.R.id.content)
+        // Echte Zeit, nicht die Uhr des Loopers: Die Obergrenze gilt auch, wenn sonst nichts geschieht.
+        val since = System.nanoTime()
+        content.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    val go = raumReady || System.nanoTime() - since >= START_HOLD_MAX_MS * NANOS_PER_MS
+                    if (go) content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return go
+                }
+            },
+        )
+    }
+
+    /** Der Raum steht vollständig: Startfenster freigeben und melden, dass der Start fertig ist (`am start -W`, R-PERF). */
+    private fun onRaumReady() {
+        if (raumReady) return
+        raumReady = true
+        reportFullyDrawn()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -63,5 +98,11 @@ class MainActivity : ComponentActivity() {
         // Ein ungespeicherter Entwurf im Editor wird zur Nachfrage (F-01).
         if (isFinishing) (application as AtemkraftApplication).container.editorDrafts.finished()
         super.onDestroy()
+    }
+
+    private companion object {
+        /** Höchstens so lange hält die App das Startfenster ([holdStartWindow]); danach zeigt sie, was sie hat. */
+        const val START_HOLD_MAX_MS = 800L
+        const val NANOS_PER_MS = 1_000_000L
     }
 }

@@ -225,6 +225,10 @@ class RaumViewModel(
         }
     }.distinctUntilChanged()
 
+    /**
+     * Beginnt ohne Gruß und Vorschlag ([RaumUiState.welcomeKnown] false), bis der Schlüssel „Neu hier?“ gelesen ist
+     * (v3-einstellungen: beim ersten Bild springt nichts); so lange hält die App das Startfenster (UX-Prüfung 2026-12-02, Befund 9).
+     */
     val state: StateFlow<RaumUiState> = combine(
         combine(daypart, suggestion, last, marked) { part, offer, recent, list -> Front(part, offer, recent, list) },
         combine(mood, moodOptions) { m, list -> m to list },
@@ -250,7 +254,7 @@ class RaumViewModel(
             // Nur mit „Zuletzt“: Der Satz sagt, dass dort jetzt die Übung davor steht (sonst fehlt die Zeile).
             lastGone = gone?.takeIf { front.last != null },
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, RaumUiState(daypart = daypart.value))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, RaumUiState(daypart = daypart.value, welcomeKnown = false))
 
     init {
         viewModelScope.launch { if (settings.meditationSettings.first().speech) checkSpeech() }

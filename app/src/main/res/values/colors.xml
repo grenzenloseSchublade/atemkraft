@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window_background">#160F2E</color>
+    <!-- Startfenster in Nacht (AtemColors.Night) wie der Raum: kein Farbsprung beim Kaltstart (S-66, UX-Prüfung 2026-12-02 Befund 9).
+         Bis 2.11 das Indigo #160F2E. -->
+    <color name="window_background">#0C0A0E</color>
     <!-- Abweichung FARBE-01: Grund des App-Symbols und der Shortcut-Symbole bleibt #1A0B2E –
          das Symbol bleibt, wie es ist (Eigentümer 2026-10-30). -->
     <color name="ic_launcher_background">#1A0B2E</color>

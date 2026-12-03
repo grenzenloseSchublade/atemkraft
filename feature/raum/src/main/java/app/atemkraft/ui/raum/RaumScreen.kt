@@ -135,6 +135,7 @@ fun RaumScreen(
     status: String? = null,
     liveRhythm: BreathRhythm? = null,
     notificationOffer: Boolean = false,
+    covered: Boolean = false,
 ) {
     var markedOpen by rememberSaveable { mutableStateOf(false) }
     val afterWelcome = rememberFocusMove()
@@ -160,7 +161,7 @@ fun RaumScreen(
             if (compact) {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Box(Modifier.weight(FORM_SHARE).padding(horizontal = AtemDimens.GapSmall).focusMoveTarget(afterWelcome), contentAlignment = Alignment.Center) {
-                        RaumForm(state, actions, liveForm, liveRhythm, withText = false)
+                        RaumForm(state, actions, liveForm, liveRhythm, withText = false, covered = covered)
                     }
                     Column(
                         Modifier.weight(1f - FORM_SHARE).verticalScroll(rememberScrollState()),
@@ -175,7 +176,7 @@ fun RaumScreen(
                 FillScroll(Modifier.weight(1f)) {
                     Column(Modifier.focusMoveTarget(afterWelcome), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
                         Greeting(state, status)
-                        RaumForm(state, actions, liveForm, liveRhythm, withText = true)
+                        RaumForm(state, actions, liveForm, liveRhythm, withText = true, covered = covered)
                     }
                     RaumRest(state, actions, dismissWelcome, notify) { markedOpen = true }
                 }
@@ -266,10 +267,11 @@ private fun Greeting(state: RaumUiState, status: String?) {
  * („Resonanz-Atmung beginnen, 10 Minuten, danach Stille. Am Abend schlagen wir Ruhiges vor.“); mit
  * [withText] stehen „Tippen, um zu beginnen“, Übung und Grund darunter (hochkant). Läuft eine Übung,
  * atmet sie mit ([liveForm]) im Takt der laufenden Übung ([liveRhythm], nicht des Vorschlags); dass die Übung unten
- * weiterläuft, sagt die Mini-Leiste.
+ * weiterläuft, sagt die Mini-Leiste. Liegt das Vollbild darüber ([covered]), steht sie (wie die Tafel, AB-26): Sonst zeichneten
+ * während einer Sitzung zwei Figuren, eine davon ungesehen (UX-Prüfung 2026-12-02, Akku).
  */
 @Composable
-private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> PhaseAnchor)?, liveRhythm: BreathRhythm?, withText: Boolean) {
+private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> PhaseAnchor)?, liveRhythm: BreathRhythm?, withText: Boolean, covered: Boolean) {
     val formModifier = Modifier.widthIn(max = AtemDimens.FormStageMaxWidth)
     val option = state.suggestion
     val spoken = option?.let { if (state.reason.isBlank()) beginSpoken(it) else stringResource(R.string.raum_sentence, beginSpoken(it), state.reason) }
@@ -285,7 +287,9 @@ private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> 
         else -> Modifier
     }
     Column(Modifier.fillMaxWidth().then(frame), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (liveForm != null) {
+        if (covered) {
+            BreathForm(state.formStyle, BreathFormState(fraction = 1f), formModifier)
+        } else if (liveForm != null) {
             BreathForm(state.formStyle, liveForm(), formModifier, rhythm = liveRhythm)
         } else {
             val loop = option?.rhythm?.let { rememberBreathLoop(it) }

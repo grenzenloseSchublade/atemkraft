@@ -135,7 +135,9 @@ beim nächsten Durchgang angeglichen.
 Keine Karten, keine Schatten auf Flächen; Tiefe zeigen Linie, Fläche und Scrim. Bewegung: Atemfigur folgt dem Takt der
 Übung; Schicht und Seitenwechsel `AtemMotion.NavPush` hinein, `NavPop` zurück (kürzer); Zustände der Sitzung blenden in
 `StageFade` über, die Figur nie (UX-Prüfung 2026-12-02, Befund 3). Zwei Kurven als Token: `EaseEnter` (was kommt, setzt
-sich) und `EaseExit` (was geht, löst sich); Specs nur über `AtemMotion.enter`/`exit`/`stage` (STYLEGUIDE §8). „Bewegung
+sich) und `EaseExit` (was geht, löst sich); Specs nur über `AtemMotion.enter`/`exit`/`stage` (STYLEGUIDE §8). „Beim Atmen
+dunkel“ blendet Schleier und Fensterhelligkeit gemeinsam: `DarkFadeIn` (1,5 s) hinunter, `DarkFadeOut` (0,5 s) geweckt erst
+bis zu einer gedämpften Stufe, die volle Helligkeit mit der nächsten Berührung (Befund 6). „Bewegung
 reduzieren“ (Systemeinstellung) hält jede Figur an und zeigt die Phase als Wort; Übergänge blenden dann nur kurz über.
 
 ## 4. Bausteine

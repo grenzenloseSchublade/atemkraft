@@ -1853,8 +1853,9 @@ class RaumNavigationTest {
         idle()
         assertFalse((engine.state.value as EngineState.Active).paused)
         node(hasText(text(AblaufR.string.ablauf_ask_stop_title))).assertDoesNotExist()
-        advance(1_000L)
-        assertTrue((engine.state.value as EngineState.Active).remainingMs < waited.remainingMs)
+        // Ohne Sekunden im Bild meldet der Kern nur Ereignisse (Takt, UX-Paket 4): nach dem Ende der Phase ist die Zeit weitergelaufen.
+        advance(6_000L)
+        assertTrue((engine.state.value as EngineState.Active).activeMs > waited.activeMs)
 
         // ✕ der Frage (wie Zurück und Wegtippen) stellt den Zustand von vorher her: lief die Übung, läuft sie weiter.
         stopLink.performSemanticsAction(SemanticsActions.OnClick)

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /**
@@ -33,6 +34,10 @@ import java.util.concurrent.Executors
  * die Stimme des Ablauf-Kerns. Laden, Synthese und Wiedergabe laufen seriell auf
  * einem eigenen Thread – eine Ansage wartet so hinter dem Laden, statt verloren zu gehen; ein
  * Epochen-Zähler bricht laufende/wartende Ausgaben sauber ab.
+ *
+ * Taktgenau (UX-Prüfung 2026-12-02, Befund 8): Die festen Wörter ([warm], die fünf Phasenwörter) spricht die Stimme gleich nach
+ * dem Laden einmal vorab und hält sie als PCM im Speicher (keine Datei); beim Phasenwechsel spielen sie sofort wie ein Wechselton,
+ * statt um die Rechenzeit des Geräts verspätet zu kommen. [loaded] meldet die Stimme erst danach bereit.
  */
 class PiperSpeechGuide(
     context: Context,
@@ -77,6 +82,12 @@ class PiperSpeechGuide(
 
     @Volatile private var currentTrack: AudioTrack? = null
 
+    /** Texte, die nach dem Laden vorab gesprochen werden ([warm]). */
+    @Volatile private var warmTexts: List<String> = emptyList()
+
+    /** Vorab gesprochene Texte der geladenen Stimme, nur im Speicher; verworfen mit dem Modell. */
+    private val spoken = ConcurrentHashMap<String, FloatArray>()
+
     init {
         scope.launch {
             modelManager.states.collect { states ->
@@ -100,6 +111,11 @@ class PiperSpeechGuide(
 
     /** Ist [voiceId] die aktuell gewünschte (aktive) Stimme? Quelle für die Lösch-Koordination. */
     fun isDesired(voiceId: String): Boolean = desiredVoiceId == voiceId
+
+    /** Diese festen Texte nach dem Laden einmal vorab sprechen (vor [ensureInit] setzen). */
+    fun warm(texts: List<String>) {
+        warmTexts = texts
+    }
 
     /** Modell der aktiven Stimme laden (falls installiert); idempotent, nicht-blockierend. */
     override fun ensureInit() {
@@ -176,6 +192,12 @@ class PiperSpeechGuide(
             sampleRate = engine.sampleRate()
             tts = engine
             loadedVoiceId = target
+            // Die festen Wörter einmal vorab (Befund 8); ein neuerer Wunsch in der Schlange bricht ab und stellt sich selbst her.
+            for (text in warmTexts) {
+                if (myEpoch != initEpoch) break
+                runCatching { engine.generate(text = text, sid = 0, speed = SPEED) }.getOrNull()
+                    ?.samples?.takeIf { it.isNotEmpty() }?.let { spoken[text] = it }
+            }
             _loaded.value = true
         }
     }
@@ -185,6 +207,7 @@ class PiperSpeechGuide(
         tts?.let { runCatching { it.release() } }
         tts = null
         loadedVoiceId = null
+        spoken.clear()
         _loaded.value = false
     }
 
@@ -204,6 +227,11 @@ class PiperSpeechGuide(
         executor.execute {
             if (myEpoch != epoch) return@execute
             val engine = tts ?: return@execute
+            // Vorab gesprochen: sofort abspielen, ohne Rechenzeit.
+            spoken[text]?.let {
+                play(it, sampleRate, myEpoch)
+                return@execute
+            }
             val audio = runCatching { engine.generate(text = text, sid = 0, speed = SPEED) }
                 .getOrNull() ?: return@execute
             if (myEpoch != epoch) return@execute

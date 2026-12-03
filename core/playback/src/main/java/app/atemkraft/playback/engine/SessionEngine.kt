@@ -6,6 +6,7 @@ import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingAnswer
 import app.atemkraft.domain.PhaseDuration
+import app.atemkraft.domain.RuntimePhase
 import app.atemkraft.domain.SessionKind
 import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.domain.SessionProgress
@@ -18,6 +19,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +50,14 @@ import kotlin.math.min
  * @param gongTailMs Wie lange ein hörbarer End-Gong nachklingt (Klangprofil des Geräts). Ob er hörbar
  *   ist (Plan, Stummschalter, Fokus), entscheidet der Kern (Regel 6 und 9, B12).
  * @param epochMs Wanduhr nur für den Startzeitpunkt im Logbuch.
+ * @param startReady Ist die Führung bereit (die Stimme fertig geladen, UX-Prüfung 2026-12-02 Befund 8)? Der Countdown wartet
+ *   darauf höchstens [START_WAIT_MAX_MS] – lieber 2 s länger „1“ als eine Stimme, die mitten im Atmen einsetzt.
+ *
+ * **Takt** ([setTickNeed], UX-Prüfung 2026-12-02 „Akku“): Seit die Atemfigur ihren Füllstand selbst aus dem Anker rechnet (G1),
+ * braucht kein Bild mehr den Kern. Er schläft bis zum nächsten Ereignis – Phasenende, Vorankündigung, Zwischenstand, volle
+ * Minute (Mini-Leiste, Logbuch-Minuten), Gong und Satz der Stille – und meldet jede Sekunde nur, solange die Oberfläche
+ * Sekunden oder Fortschritt zeigt. Bis zum ersten [setTickNeed] meldet er wie bis 3.0 je Bild ([SessionTiming.FRAME_MS], in der
+ * Stille alle [SILENCE_TICK_MS]): für Aufrufer ohne Oberfläche, die den Zustand fortlaufend lesen (Kern-Tests).
  */
 class SessionEngine(
     private val clock: MonotonicClock,
@@ -57,6 +67,7 @@ class SessionEngine(
     private val gongTailMs: () -> Long,
     private val epochMs: () -> Long,
     private val checkpoint: CheckpointPort? = null,
+    private val startReady: () -> Boolean = { true },
 ) {
     /** Läufe, Ticks und Freigabe; ein Fehler darin endet wie ein Stopp (Regel 4). */
     private val scope = supervisedScope(dispatcher)
@@ -105,6 +116,12 @@ class SessionEngine(
     /** Der Wechsel, der sich noch zurücknehmen lässt ([undo]); [undoJob] macht ihn nach der Frist endgültig. */
     private var undo: Undo? = null
     private var undoJob: Job? = null
+
+    /** Wie oft der Kern ohne Ereignis meldet ([setTickNeed]); bis zum ersten Aufruf je Bild wie bis 3.0. */
+    private var tick = Tick.FRAME
+
+    /** Weckt einen schlafenden Takt, wenn sich [tick] ändert (die Sekunden sollen gleich stimmen, nicht erst nach der Phase). */
+    private val nudge = Channel<Unit>(Channel.CONFLATED)
 
     /** In diesem Prozess lief schon ein Lauf: Ein Zwischenstand wird dann nicht mehr angeboten, nur nachgetragen ([recover]). */
     private var used = false
@@ -161,6 +178,19 @@ class SessionEngine(
         runner = launchRunner(r)
         // Der Zwischenstand trägt jetzt, was der alte Lauf noch schreiben müsste (Prozesstod in der Frist verliert nichts).
         if (restart != null) saveCheckpoint(r)
+    }
+
+    /**
+     * Braucht die Oberfläche jede Sekunde einen neuen Zustand ([seconds]: Sekunden der Phase, Fortschritt, Uhr der Stille – sichtbar
+     * und im Vordergrund)? Sonst meldet der Kern nur Ereignisse und volle Minuten (UX-Prüfung 2026-12-02 „Akku“: 20 min Atmen in der
+     * Tasche hielten die CPU sonst 30-mal je Sekunde wach). Phasenwechsel bleiben exakt: Sie hängen an der Uhr, nicht am Takt.
+     */
+    fun setTickNeed(seconds: Boolean) {
+        confined()
+        val next = if (seconds) Tick.SECOND else Tick.EVENT
+        if (next == tick) return
+        tick = next
+        nudge.trySend(Unit)
     }
 
     /** Regel 7: nicht in [EngineState.Preparing] und nicht im offenen Halten; Restzeit exakt aus der Uhr. */
@@ -560,6 +590,10 @@ class SessionEngine(
                     _state.value = EngineState.Preparing(n, r.plan, undoOffer())
                     delay(SessionTiming.COUNTDOWN_STEP_MS)
                 }
+                // Lädt die Stimme noch, bleibt „1“ etwas länger stehen (höchstens [START_WAIT_MAX_MS]): Sie soll das erste „ein“
+                // sagen, nicht mitten im Atmen einsetzen (Befund 8). Ein Tipp auf die Zahl beginnt sofort ([skipCountdown]).
+                val until = clock.nowMs() + START_WAIT_MAX_MS
+                while (!startReady() && clock.nowMs() < until) delay(START_POLL_MS)
             }
             r.runningSince = clock.nowMs()
         }
@@ -619,17 +653,18 @@ class SessionEngine(
                     r.phaseFresh = false
                     maybeCheckpoint(r, phaseStart = true)
                     val end = r.phaseStartActive + d.millis
+                    val announced = d.millis >= MIN_ANNOUNCED_PHASE_MS
                     while (true) {
                         val left = end - r.activeNow(clock.nowMs())
                         if (left <= 0L) break
                         // Vorankündigung (R2): einmal je Phase, auch nach einem Weiter in ihrer letzten Sekunde.
-                        if (left <= ANNOUNCE_MS && !r.endingSent && d.millis >= MIN_ANNOUNCED_PHASE_MS) {
+                        if (left <= ANNOUNCE_MS && !r.endingSent && announced) {
                             r.endingSent = true
                             emit(EngineEvent.PhaseEndingSoon(phase.type))
                         }
                         publish(r)
                         maybeCheckpoint(r)
-                        delay(min(left, SessionTiming.FRAME_MS))
+                        if (tick == Tick.FRAME) delay(min(left, SessionTiming.FRAME_MS)) else sleep(breathWake(r, left, announced && !r.endingSent))
                     }
                     // Fortlaufender Anker ohne Drift; nach einem Stall kein Nachholen im Zeitraffer.
                     r.phaseStartActive = max(end, r.activeNow(clock.nowMs()) - CATCHUP_SLACK_MS)
@@ -657,7 +692,9 @@ class SessionEngine(
             while (true) {
                 publish(r)
                 maybeCheckpoint(r)
-                if (withTimeoutOrNull(USER_PACED_TICK_MS) { signal.await() } != null) break
+                // Offenes Halten: Die Figur rechnet ihre Zeit selbst; der Kern meldet sich höchstens jede Sekunde (Zwischenstand, Minuten).
+                val wait = if (tick == Tick.FRAME) USER_PACED_TICK_MS else SECOND_MS
+                if (withTimeoutOrNull(wait) { signal.await() } != null) break
             }
         } finally {
             r.waiting = false
@@ -678,9 +715,59 @@ class SessionEngine(
             if (left != null && left <= 0L) break
             publish(r)
             maybeCheckpoint(r)
-            delay(min(left ?: SILENCE_TICK_MS, SILENCE_TICK_MS))
+            if (tick == Tick.FRAME) delay(min(left ?: SILENCE_TICK_MS, SILENCE_TICK_MS)) else sleep(silenceWake(r, seg, elapsed, left))
         }
     }
+
+    /** Schläft [ms] oder bis [setTickNeed] den Takt ändert. */
+    private suspend fun sleep(ms: Long) {
+        withTimeoutOrNull(ms.coerceAtLeast(1L)) { nudge.receive() }
+    }
+
+    /**
+     * Bis wann der Kern beim Atmen schlafen darf: Phasenende ([left]), Vorankündigung ([announce]), Zwischenstand, volle Minute der
+     * aktiven Zeit (Logbuch-Minuten der Nachfrage und des Raums) und des Rests („noch … min“ der Mini-Leiste); mit [Tick.SECOND]
+     * auch die volle Sekunde der Phase (Sekunden) und der Übung (Fortschritt).
+     */
+    private fun breathWake(r: Run, left: Long, announce: Boolean): Long {
+        val active = r.activeNow(clock.nowMs())
+        var wake = left
+        if (announce && left > ANNOUNCE_MS) wake = min(wake, left - ANNOUNCE_MS)
+        wake = min(wake, commonWake(r, active, planLeft = left + r.fixedAfterPhase + r.fixedLater))
+        if (tick == Tick.SECOND) {
+            wake = min(wake, untilStep(left, SECOND_MS))
+            val elapsed = r.fixedSegment - left - r.fixedAfterPhase
+            wake = min(wake, SECOND_MS - Math.floorMod(elapsed, SECOND_MS))
+        }
+        return wake
+    }
+
+    /** Wie [breathWake] für die Stille: Ende, Intervall-Gong, nächster Satz, Zwischenstand, Minuten; mit [Tick.SECOND] ihre Uhr. */
+    private fun silenceWake(r: Run, seg: Segment.Silence, elapsed: Long, left: Long?): Long {
+        val active = r.activeNow(clock.nowMs())
+        var wake = left ?: Long.MAX_VALUE
+        if (r.nextGongAtMs != Long.MAX_VALUE) wake = min(wake, r.nextGongAtMs - elapsed)
+        seg.speech.getOrNull(r.speechIndex)?.let { wake = min(wake, max(it.atMs, r.speechNotBefore) - elapsed) }
+        wake = min(wake, commonWake(r, active, planLeft = (left ?: 0L) + r.fixedLater))
+        // Offen zählt die Mini-Leiste „seit … min“ hoch.
+        if (left == null) wake = min(wake, MINUTE_MS - Math.floorMod(elapsed, MINUTE_MS))
+        if (tick == Tick.SECOND) {
+            wake = min(wake, SECOND_MS - Math.floorMod(elapsed, SECOND_MS))
+            if (left != null) wake = min(wake, untilStep(left, SECOND_MS))
+        }
+        return wake
+    }
+
+    /** Zwischenstand und volle Minuten (aktive Zeit und Rest des Plans [planLeft]); gilt beim Atmen und in der Stille. */
+    private fun commonWake(r: Run, active: Long, planLeft: Long): Long {
+        var wake = MINUTE_MS - Math.floorMod(active, MINUTE_MS)
+        if (planLeft > 0L) wake = min(wake, untilStep(planLeft, MINUTE_MS))
+        if (checkpoint != null) wake = min(wake, CHECKPOINT_EVERY_MS - (active - r.lastCheckpointAt))
+        return wake
+    }
+
+    /** Bis ein Rest [left] die nächste ganze Stufe [step] erreicht (dort wechselt eine aufgerundete Anzeige). */
+    private fun untilStep(left: Long, step: Long): Long = Math.floorMod(left - 1, step) + 1
 
     /** Intervall-Gong an der aktiven Zeit der Stille; nicht am Ende und bei „Zum Einschlafen“ nicht in den letzten Minuten. */
     private fun maybeIntervalGong(r: Run, seg: Segment.Silence, elapsed: Long) {
@@ -1141,6 +1228,18 @@ class SessionEngine(
         port.save(null)
     }
 
+    /** Takt ohne Ereignis ([setTickNeed]). */
+    private enum class Tick {
+        /** Je Bild wie bis 3.0 (bis zum ersten [setTickNeed]). */
+        FRAME,
+
+        /** Jede volle Sekunde (Sekunden, Fortschritt, Uhr der Stille sichtbar). */
+        SECOND,
+
+        /** Nur Ereignisse und volle Minuten. */
+        EVENT,
+    }
+
     /** Der veränderliche Stand eines Laufs; lebt nur im Kern. */
     private class Run(var plan: SessionPlan, val startedAtEpochMs: Long) {
         var started = false
@@ -1192,6 +1291,36 @@ class SessionEngine(
 
         fun activeNow(nowMs: Long): Long = bankedMs + (runningSince?.let { nowMs - it } ?: 0L)
 
+        /** Feste Zeit des laufenden Atem-Segments (Summe der festen Phasen); für den Takt ([setTickNeed]). */
+        val fixedSegment: Long get() = sums()[0]
+
+        /** Feste Zeit der Phasen nach der laufenden im selben Segment. */
+        val fixedAfterPhase: Long get() = sums()[1]
+
+        /** Feste Zeit der Segmente nach dem laufenden (Stille danach). */
+        val fixedLater: Long get() = sums()[2]
+
+        private var sumsKey: Triple<SessionPlan, Int, Int>? = null
+        private var sumsCache = LongArray(3)
+
+        /** Einmal je Phase gerechnet (der Plan wird nur über seine Identität verglichen, Datenklassen prüfen die zuerst). */
+        private fun sums(): LongArray {
+            val key = Triple(plan, segment, phaseIndex)
+            if (key == sumsKey) return sumsCache
+            val seg = plan.segments.getOrNull(segment)
+            val timeline = (seg as? Segment.Breath)?.timeline.orEmpty()
+            fun fixed(p: RuntimePhase) = (p.duration as? PhaseDuration.Fixed)?.millis ?: 0L
+            val later = plan.segments.drop(segment + 1).sumOf { s ->
+                when (s) {
+                    is Segment.Breath -> s.timeline.sumOf(::fixed)
+                    is Segment.Silence -> s.durationMs ?: 0L
+                }
+            }
+            sumsCache = longArrayOf(timeline.sumOf(::fixed), timeline.drop(phaseIndex + 1).sumOf(::fixed), later)
+            sumsKey = key
+            return sumsCache
+        }
+
         fun bank(nowMs: Long) {
             bankedMs = activeNow(nowMs)
             runningSince = null
@@ -1208,8 +1337,17 @@ class SessionEngine(
         /** Takt der hochzählenden Zeit in offenen Phasen. */
         const val USER_PACED_TICK_MS = 100L
 
-        /** Takt der Stille: Sekundenanzeige, Gongs und Ansagen; spart gegenüber 33 ms Akku (ZT-19). */
+        /** Takt der Stille bis zum ersten [setTickNeed]: Sekundenanzeige, Gongs und Ansagen; spart gegenüber 33 ms Akku (ZT-19). */
         const val SILENCE_TICK_MS = 200L
+
+        const val SECOND_MS = 1_000L
+        const val MINUTE_MS = 60_000L
+
+        /** So lange wartet der Countdown höchstens auf die Stimme ([startReady]); danach führt der Ton, bis sie steht. */
+        const val START_WAIT_MAX_MS = 2_000L
+
+        /** In diesem Abstand fragt der wartende Countdown nach. */
+        const val START_POLL_MS = 100L
 
         /** Nach dem Weiter aus der Pause so lange keine Ansage. */
         const val RESUME_QUIET_MS = 15_000L

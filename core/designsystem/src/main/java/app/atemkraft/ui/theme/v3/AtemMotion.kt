@@ -55,6 +55,15 @@ object AtemMotion {
     /** Ruhe-Ansicht: Kopf, Führung und Kacheln blenden langsam aus (wie `Motion.CalmFade` in 2.11). */
     val CalmFade = 500
 
+    /**
+     * „Beim Atmen dunkel“ (UX-Prüfung 2026-12-02, Befund 6): So lange sinken schwarzer Schleier und Fensterhelligkeit gemeinsam –
+     * vorher wurde es schlagartig schwarz. Mit [EaseEnter]: rasch aus dem Hellen, langsam ins Dunkle, wo das Auge empfindlich ist.
+     */
+    val DarkFadeIn = 1_500
+
+    /** Wecken aus dem Dunkel: Schleier und Helligkeit kommen zurück, zuerst nur bis zu einer gedämpften Stufe (mit [EaseExit]). */
+    val DarkFadeOut = 500
+
     /** Sitzung: So lange steht der Satz, was ein Sinn-Schalter bewirkt („Bleibt so, bis du es änderst.“), dann verblasst er. */
     val SenseNote = 3_000
 

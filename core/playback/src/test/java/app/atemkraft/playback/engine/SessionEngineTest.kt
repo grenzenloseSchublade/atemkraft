@@ -741,10 +741,59 @@ class SessionEngineTest {
         }
     }
 
+    /**
+     * Takt (UX-Prüfung 2026-12-02 „Akku“): Ohne Anzeige meldet der Kern je Phase nur ihren Beginn und die Vorankündigung (dazu volle
+     * Minuten) statt 30-mal je Sekunde; die Phasen wechseln trotzdem auf die Millisekunde. Zeigt die Oberfläche Sekunden, kommt jede
+     * volle Sekunde ein Zustand – ab dem Umschalten, nicht erst mit der nächsten Phase. Lädt die Stimme noch, wartet der Countdown
+     * höchstens 2 s auf sie (Befund 8).
+     */
+    @Test
+    fun takt_ohneAnzeigeNurEreignisse_mitSekundenJedeSekunde_countdownWartetAufDieStimme() = runTest {
+        val engine = engine()
+        val starts = mutableListOf<Long>()
+        val states = mutableListOf<Pair<Long, EngineState.Active>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            engine.events.collect { if (it is EngineEvent.PhaseStarted) starts += testScheduler.currentTime }
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            engine.state.collect { s -> if (s is EngineState.Active) states += testScheduler.currentTime to s }
+        }
+        engine.setTickNeed(seconds = false)
+        // Box-Atmung: 4 × 4 s, fünf Runden (80 s).
+        val box = breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.HOLD_FULL, 4_000), phase(PhaseType.EXHALE, 4_000), phase(PhaseType.HOLD_EMPTY, 4_000), rounds = 5)
+        engine.start(SessionPlan(listOf(box), countdown = false))
+        advanceTimeBy(40_000)
+        assertEquals((0 until 10).map { it * 4_000L }, starts)
+        assertTrue("höchstens drei Zustände je Phase, waren ${states.size}", states.size <= 10 * 3)
+
+        // Sekunden sichtbar: gleich ein Zustand, danach jede Sekunde der Phase (4, 3, 2, 1).
+        val from = states.size
+        advanceTimeBy(500)
+        engine.setTickNeed(seconds = true)
+        advanceTimeBy(8_000)
+        // Was die Sekunden zeigen (aufgerundet), aufeinanderfolgend gleiche zusammengefasst: jede Sekunde kommt vor.
+        val shown = states.drop(from).map { (it.second.remainingMs + 999) / 1_000 }.fold(listOf<Long>()) { acc, n -> if (acc.lastOrNull() == n) acc else acc + n }
+        assertEquals(listOf(4L, 3L, 2L, 1L, 4L, 3L, 2L, 1L), shown.take(8))
+        assertTrue("nicht mehr als eine je Sekunde und Phase", states.size - from <= 8 + 2 * 2)
+        advanceTimeBy(40_000)
+        assertEquals((0 until 20).map { it * 4_000L }, starts)
+        assertTrue(engine.state.value is EngineState.Finished)
+
+        // Der Countdown wartet höchstens 2 s auf die Stimme.
+        val waiting = engine(startReady = { false })
+        waiting.start(SessionPlan(listOf(box)))
+        advanceTimeBy(3_000 + 1_900)
+        assertTrue(waiting.state.value is EngineState.Preparing)
+        advanceTimeBy(200)
+        assertTrue(waiting.state.value is EngineState.Active)
+        waiting.discard()
+    }
+
     private fun TestScope.engine(
         checkpoint: CheckpointPort? = null,
         clock: MonotonicClock = MonotonicClock { testScheduler.currentTime },
-    ) = SessionEngine(clock, StandardTestDispatcher(testScheduler), log, foreground, { TAIL_MS }, { 0L }, checkpoint)
+        startReady: () -> Boolean = { true },
+    ) = SessionEngine(clock, StandardTestDispatcher(testScheduler), log, foreground, { TAIL_MS }, { 0L }, checkpoint, startReady)
 
     private fun TestScope.record(engine: SessionEngine): MutableList<EngineEvent> {
         val events = mutableListOf<EngineEvent>()

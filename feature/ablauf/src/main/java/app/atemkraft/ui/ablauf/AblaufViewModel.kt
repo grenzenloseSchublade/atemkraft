@@ -192,6 +192,7 @@ data class AblaufUiState(
     val voiceHint: Boolean = false,
     val undo: UndoOffer? = null,
     val interrupted: Boolean = false,
+    val deviceQuiet: Boolean = false,
 ) {
     /** Die Stille gehört zur eingerichteten Stille (RN-23), auch nach „Vorher atmen“; nicht die feste Stille nach einer Übung (KL-3). */
     val ownStillness: Boolean get() = silenceOnly || origin == PlanOrigin.STILLNESS
@@ -256,6 +257,9 @@ interface FlowSound {
     /** Hat das Gerät einen Vibrationsmotor? Sonst fehlt der Wort-Schalter „Vibration“ (Tablet), wie in den Einstellungen. */
     val hasVibrator: Boolean get() = true
 
+    /** Die Medien-Lautstärke steht während des Laufs auf null: Ton und Stimme sind nicht zu hören (Befund 8). */
+    val quiet: StateFlow<Boolean> get() = NEVER_QUIET
+
     /** Sprachausgabe des Geräts anbinden, damit [speechAvailable] stimmt (ohne ein Sprachmodell zu laden). */
     fun checkSpeech() = Unit
 
@@ -274,6 +278,9 @@ interface FlowSound {
         override fun say(text: String) = false
     }
 }
+
+/** Ohne Angabe ist das Gerät nie leise ([FlowSound.quiet]). */
+private val NEVER_QUIET: StateFlow<Boolean> = MutableStateFlow(false)
 
 /**
  * ViewModel des Ablaufs (adr-nachtrag §3): liest nur den Zustand des Kerns ([SessionEngine.state]) und
@@ -363,8 +370,14 @@ class AblaufViewModel(
         settings.breathFormName,
     ) { (cue, still), shown, stillShown, dark, form -> Prefs(cue, still, shown, stillShown, dark, breathFormStyleOf(form)) }
 
-    private val extras = combine(notes.moodBefore, combine(afterglow, endAwake, ::Pair), sound.soundLoss, sound.voiceLoading, sound.speechAvailable) { mood, (glow, awake), loss, loading, voice ->
-        Extras(mood, glow, awake, loss, loading, voice)
+    private val extras = combine(
+        notes.moodBefore,
+        combine(afterglow, endAwake, ::Pair),
+        combine(sound.soundLoss, sound.quiet, ::Pair),
+        sound.voiceLoading,
+        sound.speechAvailable,
+    ) { mood, (glow, awake), (loss, quiet), loading, voice ->
+        Extras(mood, glow, awake, loss, loading, voice, quiet)
     }
 
     val state: StateFlow<AblaufUiState> = combine(
@@ -378,8 +391,11 @@ class AblaufViewModel(
         val running = base.stage == Stage.BREATH || base.stage == Stage.SILENCE
         // Sätze der Stille zählen nur, wenn eine Stimme spricht (sie sind nach der Wahl geplant).
         val voiced = x.speech || base.silenceGuide == SilenceGuide.NONE
+        val guidance = guidanceOf(p.cues, base, x.speech)
         base.copy(
-            guidance = guidanceOf(p.cues, base, x.speech),
+            guidance = guidance,
+            // Lautstärke null, während etwas klingen soll (Befund 8): beim Atmen Ton oder Stimme, in der Stille ein Gong oder Sätze.
+            deviceQuiet = x.quiet && running && audible(base, guidance),
             voiceHint = hint && running && !x.speech,
             silenceGuide = if (voiced) base.silenceGuide else SilenceGuide.NONE,
             speechCount = if (voiced) base.speechCount else 0,
@@ -402,6 +418,8 @@ class AblaufViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AblaufUiState())
 
     init {
+        // Ab jetzt meldet der Kern nur, was die Oberfläche braucht (bis 3.0 je Bild); das Vollbild fordert Sekunden an.
+        engine.setTickNeed(false)
         engine.recover()
         viewModelScope.launch { state.collect(::announce) }
         // „Stimme“ angetippt, als die Sprachausgabe noch nicht angebunden war oder keine Stimme da war (G6): Spricht danach eine – die
@@ -851,6 +869,24 @@ class AblaufViewModel(
         )
     }
 
+    /** Soll gerade etwas klingen? Beim Atmen Ton oder Stimme; in der Stille, solange sie nicht stumm ist, ein Gong oder ihre Sätze. */
+    private fun audible(s: AblaufUiState, g: Guidance): Boolean = when (s.stage) {
+        Stage.BREATH -> g.tone || g.voice
+        Stage.SILENCE -> !s.muted && (g.voice || g.gongEnds || g.gongStartOnly || g.gongEveryMin != null)
+        else -> false
+    }
+
+    /**
+     * Braucht das Vollbild jede Sekunde einen Stand (Sekunden, Fortschritt, Uhr der Stille sichtbar)? Sonst schläft der Kern bis zum
+     * nächsten Ereignis (UX-Prüfung 2026-12-02 „Akku“); das Vollbild meldet es, solange es im Vordergrund steht.
+     */
+    fun setTickNeed(seconds: Boolean) = engine.setTickNeed(seconds)
+
+    override fun onCleared() {
+        // Ohne Oberfläche braucht niemand Sekunden: Ein Lauf im Dienst meldet nur noch Ereignisse und volle Minuten.
+        engine.setTickNeed(false)
+    }
+
     /** Minuten, mit denen der Lauf beim Beenden ins Logbuch käme (wie die Nachfrage im Raum); null = unter 1 min. */
     private fun loggedMinutes(s: EngineState.Active): Int? = (s.activeMs / MINUTE_MS).toInt().takeIf { it >= 1 }
 
@@ -950,6 +986,7 @@ class AblaufViewModel(
         val soundLoss: SoundLossNotice?,
         val voiceLoading: Boolean,
         val speech: Boolean,
+        val quiet: Boolean,
     )
 
     companion object {

@@ -183,6 +183,8 @@
     <string name="ablauf_lost_unplugged">Kopfhörer getrennt. Tippen, um ihn am Handy fortzusetzen.</string>
     <string name="ablauf_lost_spoken">%1$s. %2$s</string>
     <string name="ablauf_voice_loading">Stimme lädt noch. Bis dahin führt der Ton.</string>
+    <!-- Befund 8: Medien-Lautstärke auf null, während Ton oder Stimme führen sollen. -->
+    <string name="ablauf_device_quiet">Die Lautstärke steht auf null – Ton und Stimme sind nicht zu hören.</string>
     <string name="ablauf_voice_loading_silent">Stimme lädt noch.</string>
     <!-- Nachklang (RN-21 #1). -->
     <string name="ablauf_afterglow">atmet aus</string>

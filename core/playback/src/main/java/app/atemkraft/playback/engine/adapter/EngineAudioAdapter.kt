@@ -7,6 +7,7 @@ import app.atemkraft.cue.AudioFocusController
 import app.atemkraft.cue.ContinuousTonePlayer
 import app.atemkraft.cue.CueEvent
 import app.atemkraft.cue.HapticPlayer
+import app.atemkraft.cue.MediaVolume
 import app.atemkraft.cue.PhaseAudio
 import app.atemkraft.cue.PhaseVoice
 import app.atemkraft.cue.PhaseWord
@@ -99,7 +100,20 @@ class EngineAudioAdapter(
     private val voice = PhaseVoice(context, voiceModelManager, phaseWords)
     private val audioManager: AudioManager? = context.applicationContext.getSystemService()
     private val unplug = UnplugWatcher(context)
+    private val volume = MediaVolume(context)
     private var engine: SessionEngine? = null
+
+    /**
+     * Die Medien-Lautstärke steht während eines Laufs auf null (Befund 8): Ton und Stimme wären nicht zu hören. Die Oberfläche sagt es,
+     * wenn gerade etwas klingen soll.
+     */
+    val quiet: StateFlow<Boolean> get() = volume.quiet
+
+    /**
+     * Ist die Führung bereit, dass der Countdown enden darf (Befund 8)? Nein, solange die gewählte Stimme geladen werden soll und noch
+     * lädt – samt ihren fünf vorab gesprochenen Phasenwörtern. Der Kern wartet darauf höchstens 2 s.
+     */
+    fun startReady(): Boolean = !(applied.voiceLoaded && voice.loading)
 
     /** Ein Anruf oder eine andere App nimmt den Fokus: still sein, den Kern melden lassen (AUDIO-02). */
     private val audioFocus = AudioFocusController(context) { lost ->
@@ -187,6 +201,7 @@ class EngineAudioAdapter(
         voice.stop()
         voice.release()
         unplug.stop()
+        volume.stop()
         audioFocus.abandon()
         // Beim nächsten Lauf wirkt jede Absicht wieder als Änderung.
         applied = AudioIntent()
@@ -258,6 +273,13 @@ class EngineAudioAdapter(
         if (nowPreparing && !preparing) tonePlayer.silenceGong()
         preparing = nowPreparing
         // Welle anhalten in Pause, Countdown und ohne Lauf; am Ende nicht (dort spielt das Doppel-Muster).
+        // Lautstärke nur während eines Laufs beobachten; bei jedem Zustand einmal nachfragen (falls ein Gerät die Einstellung nicht schreibt).
+        if (state is EngineState.Preparing || state is EngineState.Active) {
+            volume.watch()
+            volume.check()
+        } else {
+            volume.stop()
+        }
         val halt = state is EngineState.Idle || nowPreparing || (state is EngineState.Active && state.paused)
         if (halt && !waveHalted && i.cues.haptics && i.cues.hapticWave) hapticPlayer.stopWave()
         waveHalted = halt
