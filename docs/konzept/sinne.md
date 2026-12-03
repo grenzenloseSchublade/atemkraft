@@ -211,3 +211,14 @@ Spezifikation: [v3-ablauf.md](../spec/v3-ablauf.md) „Übergänge und Ansagen�
 | Sinne-Schalter merken sich Verschiedenes (§11) | Verhalten unverändert (Welle und Stimme bleiben, „Ton“ gilt für diesen Lauf); nach dem ersten Umschalten je Sinn und Lauf sagt ein Satz 3 s lang, was gilt. Frage an den Eigentümer: alle „bleibt“ oder alle „nur diese Übung“? | – |
 | Stille (§6) | Fortschritt als Linie unter der Form, kein Ring um sie; die gestrichelte Linie „ganz voll“ der Glut-Welle blendet mit dem Hinlegen aus. | Ring um die liegende Form |
 | Übergänge (§6) | Zustände blenden über, die Figur steht durch (`AtemMotion.StageFade`, Kurven `EaseEnter`/`EaseExit`); bei „Bewegung reduzieren“ kurz überblenden statt zu springen. | harte Schnitte |
+
+## 14. Nachtrag 2026-12-03: Dunkel, hörbare Führung, Akku (UX-Prüfung 2026-12-02, Paket 4)
+
+Grundlage: UX-Prüfbericht vom 2026-12-02 (Befunde 6 „Dunkel“, 8, 9, 10, „Kleineres“ Akku). Spezifikation: [v3-ablauf.md](../spec/v3-ablauf.md) „Ruhe, dunkel, Nachklang“, [ablauf-kern.md](../spec/ablauf-kern.md) „Takt“.
+
+| Thema | Gilt jetzt | Ersetzt |
+|---|---|---|
+| „Beim Atmen dunkel“ (§7) | Schleier und Fensterhelligkeit sinken gemeinsam in 1,5 s (`AtemMotion.DarkFadeIn`); geweckt (Tipp, Tonverlust, Ende des Atmens) kommen sie in 0,5 s zurück, aber nur bis zu einer gedämpften Stufe (30 % der vorigen Helligkeit); die volle Helligkeit kommt mit der nächsten Berührung. Unter dem ganz deckenden Schleier wird die Figur nicht gezeichnet. | schlagartig schwarz und schlagartig hell |
+| Leises Gerät (§3, §4) | Steht die Medien-Lautstärke auf null, während Ton oder Stimme führen sollen (in der Stille: Gong oder Sätze), sagt eine ruhige Zeile unter der Führung „Die Lautstärke steht auf null – Ton und Stimme sind nicht zu hören.“ (auch in der Pause, eine höfliche Ansage). Die Lautstärketasten stellen während einer Sitzung die Medien-Lautstärke. Der Wort-Schalter „Ton“ bleibt, wie er ist (was die App spielt; die Zeile sagt, was das Gerät hörbar macht). | die App merkte es nicht |
+| Stimme taktgenau (§4) | Die gewählte neuronale Stimme spricht ihre fünf Phasenwörter gleich nach dem Laden einmal vorab (nur im Speicher, keine Datei) und spielt sie beim Phasenwechsel sofort; geladen wird ab dem Countdown, der dafür höchstens 2 s länger auf „1“ steht. Die Sprachausgabe des Geräts bleibt, wie sie ist. | jedes Wort live gerechnet, verspätet; Stimme setzte mitten im Atmen ein |
+| Akku | Der Kern schläft zwischen den Ereignissen und meldet Sekunden nur, wenn sie zu sehen sind; der Raum unter dem Vollbild steht. | 30 Zustände je Sekunde, auch bei Bildschirm aus; zwei Figuren zeichneten |
