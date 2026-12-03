@@ -31,5 +31,13 @@
     <string name="bench_dark_ending_where">Ankündigen vor dem Ende von</string>
     <string name="bench_dark_ending_hold">Halten</string>
     <string name="bench_dark_ending_all">jeder Phase</string>
+    <string name="bench_word">Phasenwort</string>
+    <string name="bench_word_full">hell</string>
+    <string name="bench_word_dim">gedämpft</string>
+    <string name="bench_frames">Verspätete Bilder</string>
+    <string name="bench_frames_value">%1$d / %2$d · %3$s %%</string>
+    <string name="bench_frames_start">Zählen</string>
+    <string name="bench_frames_stop">Anhalten</string>
+    <string name="bench_frames_reset">Neu zählen</string>
     <string name="bench_note">Die Wahl gilt, bis die App beendet wird, und wird nie gespeichert. Den Fortschritt schaltest du in den Einstellungen unter „Beim Atmen“. Haptik und Ton wirken nur bei „Beim Atmen dunkel“; der Ton nur, wo Töne gerade klingen.</string>
 </resources>

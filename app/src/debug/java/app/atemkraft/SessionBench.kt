@@ -1,5 +1,6 @@
 package app.atemkraft
 
+import android.view.Choreographer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,12 +10,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import app.atemkraft.playback.engine.DarkGuide
 import app.atemkraft.playback.engine.EndingCue
@@ -26,6 +30,7 @@ import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.HoldShape
 import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.SessionLook
+import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,8 +39,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Prüfstand der Atem-Sitzung (Paket 3, R1 „Ein Atemzug, ein Bild“; nur Debug-Build): Der Eigentümer wählt am Gerät, wie die
- * Atemfigur atmet – Hub, Gestalt des Haltens, Zwischenstand des Seufzers, Vorankündigung – und wie „Beim Atmen dunkel“ Halten
- * und Wechsel spüren lässt (Paket 4, R2), während eine echte Übung läuft.
+ * Atemfigur atmet – Hub, Gestalt des Haltens, Zwischenstand des Seufzers, Vorankündigung, Phasenwort gedämpft – und wie „Beim Atmen
+ * dunkel“ Halten und Wechsel spüren lässt (Paket 4, R2), während eine echte Übung läuft. Dazu zählt er verspätete Bilder
+ * ([LateFrames], UX-Prüfung 2026-12-02 Befund 10: die Schwelle von R-PERF ohne Profiler am Gerät ablesen).
  * Die Wahl liegt nur im Speicher dieses Prozesses (nie gespeichert, nicht in der Sicherung); nach der Wahl werden die
  * übrigen Varianten und dieser Prüfstand gelöscht (Paket 5). Die Release-APK hat ein leeres Gegenstück (`src/release`).
  */
@@ -53,6 +59,54 @@ internal val benchDarkGuide: StateFlow<DarkGuide> = darkChosen.asStateFlow()
 internal fun resetBench() {
     chosen.value = SessionLook()
     darkChosen.value = DarkGuide()
+    LateFrames.stop()
+    LateFrames.reset()
+}
+
+/**
+ * Zähler verspäteter Bilder (Befund 10, R-PERF „flüssig“): Nach „Zählen“ im Prüfstand meldet sich der Choreographer zu jedem Bild,
+ * bis „Anhalten“ oder das Vollbild geht (auch bei geschlossener Schicht); kommt ein Bild später als 1,5 Bildzeiten nach dem vorigen,
+ * zählt es als verspätet (bei 120 Hz über 12,5 ms, bei 60 Hz über 25 ms). Die Schwelle steht in STYLEGUIDE R-PERF (unter 1 % je
+ * Minute laufender Sitzung). Nur im Debug-Build, nur im Speicher; ab Werk aus, weil ein Rückruf je Bild den Bildtakt selbst wach hält.
+ */
+private object LateFrames : Choreographer.FrameCallback {
+    val frames = mutableIntStateOf(0)
+    val late = mutableIntStateOf(0)
+    val running = mutableStateOf(false)
+    private var lastNs = 0L
+    private var frameNs = 1_000_000_000L / 60
+
+    fun start(refreshRate: Float) {
+        if (running.value) return
+        if (refreshRate > 0f) frameNs = (1_000_000_000L / refreshRate).toLong()
+        running.value = true
+        lastNs = 0L
+        Choreographer.getInstance().postFrameCallback(this)
+    }
+
+    fun stop() {
+        if (!running.value) return
+        running.value = false
+        Choreographer.getInstance().removeFrameCallback(this)
+    }
+
+    fun reset() {
+        frames.intValue = 0
+        late.intValue = 0
+        lastNs = 0L
+    }
+
+    override fun doFrame(frameTimeNanos: Long) {
+        if (lastNs != 0L) {
+            frames.intValue++
+            if (frameTimeNanos - lastNs > frameNs * LATE_FACTOR_TENTHS / 10) late.intValue++
+        }
+        lastNs = frameTimeNanos
+        if (running.value) Choreographer.getInstance().postFrameCallback(this)
+    }
+
+    /** Verspätet ab 1,5 Bildzeiten (in Zehnteln, ganzzahlig gerechnet). */
+    private const val LATE_FACTOR_TENTHS = 15L
 }
 
 /** Eintrag in der Bedienschicht des Vollbilds (Kopf, neben dem Ton). */
@@ -62,6 +116,8 @@ internal val sessionBench: (@Composable () -> Unit)? = { SessionBenchEntry() }
 @Composable
 private fun SessionBenchEntry(modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
+    // Gezählt wird nach „Zählen“, solange das Vollbild läuft (der Eintrag steht in seinem Kopf), auch bei geschlossener Schicht.
+    DisposableEffect(Unit) { onDispose { LateFrames.stop() } }
     AtemIconButton(icon = AtemIcons.Adjust, contentDescription = stringResource(R.string.bench_open), onClick = { open = true }, modifier = modifier)
     if (open) {
         val dark by darkChosen.collectAsState()
@@ -99,6 +155,22 @@ private fun SessionBenchSheet(look: SessionLook, onLook: (SessionLook) -> Unit, 
         BenchChoice(stringResource(R.string.bench_announce), listOf(true, false), look.announce, { onLook(look.copy(announce = it)) }) {
             stringResource(if (it) R.string.bench_on else R.string.bench_off)
         }
+        // Dunkeladaptation (UX-Prüfung 2026-12-02 §4): Das Phasenwort ist heller als die Figur; gedämpft im dunklen Zimmer ansehen.
+        BenchChoice(stringResource(R.string.bench_word), listOf(false, true), look.dimWord, { onLook(look.copy(dimWord = it)) }) {
+            stringResource(if (it) R.string.bench_word_dim else R.string.bench_word_full)
+        }
+        SectionLabel(stringResource(R.string.bench_frames), Modifier.fillMaxWidth().padding(top = AtemDimens.ListGap))
+        val frames = LateFrames.frames.intValue
+        val late = LateFrames.late.intValue
+        val share = if (frames == 0) "0" else "%.1f".format(java.util.Locale.GERMANY, late * PERCENT / frames)
+        Text(stringResource(R.string.bench_frames_value, late, frames, share), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+        val view = LocalView.current
+        if (LateFrames.running.value) {
+            TextLink(stringResource(R.string.bench_frames_stop), onClick = LateFrames::stop)
+        } else {
+            TextLink(stringResource(R.string.bench_frames_start), onClick = { LateFrames.start(view.display?.refreshRate ?: 0f) })
+        }
+        TextLink(stringResource(R.string.bench_frames_reset), onClick = LateFrames::reset)
         SectionLabel(stringResource(R.string.bench_dark), Modifier.fillMaxWidth().padding(top = AtemDimens.ListGap))
         BenchChoice(stringResource(R.string.bench_dark_hold), listOf(false, true), dark.holdTone, { onDark(dark.copy(holdTone = it)) }) {
             stringResource(if (it) R.string.bench_dark_pulse_tone else R.string.bench_dark_pulse)
@@ -129,3 +201,5 @@ private fun <T> BenchChoice(title: String, options: List<T>, selected: T, onSele
         ChoiceRow(options = options, selected = selected, onSelect = onSelect, label = { words.getValue(it) }, groupName = null, modifier = Modifier.fillMaxWidth())
     }
 }
+
+private const val PERCENT = 100f

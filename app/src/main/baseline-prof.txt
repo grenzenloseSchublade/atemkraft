@@ -1,17 +1,20 @@
 # Baseline-Profil für den App-Code (docs/STORE.md „Baseline-Profil“). AGP übersetzt diese Regeln
 # beim Release-Build nach assets/dexopt/baseline.prof (R8 schreibt die Namen um); androidx.profileinstaller
 # (transitiv über Compose) meldet das Profil beim ersten Start an ART. Ohne diese Regeln liefen Start,
-# Atmen-Tab und Muster-Editor die ersten Male im Interpreter (Referenz A54, Release v2.10.0: Editor aus
-# dem Blatt „Muster des Tages“ p99 97–150 ms, docs/recherche/2026-10-30-iso25010.md#messwerte).
+# Raum, Sitzung und Tafel die ersten Male im Interpreter: Der erste Tipp auf die Form stockte, bevor der
+# Countdown stand (S-65; Referenz 2.x: A54, Release v2.10.0, Editor p99 97–150 ms ohne Profil,
+# docs/recherche/2026-10-30-iso25010.md#messwerte).
 #
 # Von Hand statt per Macrobenchmark: kein neues Modul, kein Gerät im Build, bitgleich nachbaubar
 # (SEC-BUILD-06). Ganze Pakete der heißen Wege, keine einzelnen Methoden – die Wege ändern sich mit
-# jedem Release, die Pakete nicht. Nicht enthalten: Meditation, Stimmen (cue/tts), Atemlehre, Lernen,
-# Begriffe, Einstellungen, Über, Logbuch – selten, oder ihr Schwerpunkt liegt in nativem Code.
+# jedem Release, die Pakete nicht. Stand 3.0 (Atemraum, S-65): die Pakete von 2.11 (ui/home, ui/detail,
+# ui/own, ui/patterns, ui/session, ui/navigation) sind gelöscht und stehen hier nicht mehr. Nicht enthalten:
+# Stimmen (cue/tts), Wissen und Lehre, Meins, Logbuch, Einstellungen, der Parkplatz der Lese-Seiten von
+# 2.11 (ui/theme, ui/components ohne v3, ui/atemlehre) – selten, oder ihr Schwerpunkt liegt in nativem Code.
 #
 # H = heiß (vorab übersetzt), S = Start, P = nach dem Start; L… = Klasse ins App-Image (nur Start).
 
-# Start: Application, Container, Activity, NavGraph, Playback-Host (nur das Wurzelpaket).
+# Start: Application, Container, Activity, Schale (AtemraumApp, Wege) und Playback-Host (nur das Wurzelpaket).
 HSPLapp/atemkraft/*;->**(**)**
 Lapp/atemkraft/*;
 # Daten und Modell: Repositories, Room, DataStore, eingebaute Übungen, Tagesmuster.
@@ -19,21 +22,19 @@ HSPLapp/atemkraft/data/**;->**(**)**
 Lapp/atemkraft/data/**;
 HSPLapp/atemkraft/domain/**;->**(**)**
 Lapp/atemkraft/domain/**;
-# Gemeinsame Oberfläche: Theme, Komponenten (auch die Bottom Sheets), Tab-Leiste und Navigation.
-HSPLapp/atemkraft/ui/theme/**;->**(**)**
-Lapp/atemkraft/ui/theme/**;
-HSPLapp/atemkraft/ui/components/**;->**(**)**
-Lapp/atemkraft/ui/components/**;
-HSPLapp/atemkraft/ui/navigation/**;->**(**)**
-Lapp/atemkraft/ui/navigation/**;
-# Atmen-Tab (Startseite) mit Blatt „Muster des Tages“.
-HSPLapp/atemkraft/ui/home/**;->**(**)**
-Lapp/atemkraft/ui/home/**;
-# Nach dem Start: Detailseite, Tab „Eigene“ (zweiter Weg in den Editor), Muster-Editor samt Kurve,
-# Sitzung mit Ablauf, Service, Ton und Haptik (ohne Stimmen).
-HPLapp/atemkraft/ui/detail/**;->**(**)**
-HPLapp/atemkraft/ui/own/**;->**(**)**
-HPLapp/atemkraft/ui/patterns/**;->**(**)**
-HPLapp/atemkraft/ui/session/**;->**(**)**
+# Designsystem „Atemraum“: Tokens, Theme und Bausteine (Atemfigur, Bänder, Blätter, Kurve).
+HSPLapp/atemkraft/ui/theme/v3/**;->**(**)**
+Lapp/atemkraft/ui/theme/v3/**;
+HSPLapp/atemkraft/ui/components/v3/**;->**(**)**
+Lapp/atemkraft/ui/components/v3/**;
+# Der Raum: die Startseite mit Form, Vorschlag, „Zuletzt“ und „Tut mir gut“.
+HSPLapp/atemkraft/ui/raum/**;->**(**)**
+Lapp/atemkraft/ui/raum/**;
+# Nach dem Start: die Sitzung (Vollbild, Mini-Leiste, Stille einrichten) mit dem Ablauf-Kern, Dienst, Ton und Haptik
+# (ohne Stimmen); Tafel einer Übung, „Alle Übungen“ und der Editor eigener Muster (zweiter Weg in eine Übung).
+HPLapp/atemkraft/ui/ablauf/**;->**(**)**
 HPLapp/atemkraft/playback/**;->**(**)**
 HPLapp/atemkraft/cue/*;->**(**)**
+HPLapp/atemkraft/ui/tafel/**;->**(**)**
+HPLapp/atemkraft/ui/uebungen/**;->**(**)**
+HPLapp/atemkraft/ui/editor/**;->**(**)**
