@@ -13,7 +13,7 @@ erreichbar, „Beim Atmen dunkel“ ab Werk aus, Tonverlust spürbar) und dem Ab
 | # | Regel | Quelle |
 |---|---|---|
 | N1 | **Ein Raum, ein Stapel.** Der Raum (RN-1) ist Start und Ziel jedes Wegs; es gibt keine Tabs und keine Leiste. | D30 |
-| N2 | **Tiefe ≤ 2.** Über dem Raum liegen höchstens zwei Seiten. Schichten, Blätter, Dialoge und Vollbilder zählen nicht, öffnen aber keine weitere Seite. **Querverweise als Blatt (entschieden 2026-12-02):** Übung, Begriff und „Siehe auch“ aus Lese-Seiten (Yoga-Lehre, Wissen, Körper, Begriffe) und aus der Tafel öffnen ein Blatt (Kurz-Tafel mit Kurve, Studienlage, „Beginnen“ und „Ganze Tafel ›“; Begriff-Blatt); Zurück bleibt an der Lesestelle samt Scrollstand. Umsetzung im UX-Paket 5. | V Regel 1, Auftrag, [DECISIONS](../DECISIONS.md) 2026-12-02 |
+| N2 | **Tiefe ≤ 2.** Über dem Raum liegen höchstens zwei Seiten. Schichten, Blätter, Dialoge und Vollbilder zählen nicht, öffnen aber keine weitere Seite. **Querverweise als Blatt (entschieden 2026-12-02):** Übung, Begriff und „Siehe auch“ aus Lese-Seiten (Yoga-Lehre, Wissen, Körper, Begriffe) und aus der Tafel öffnen ein Blatt (Kurz-Tafel mit Kurve, Studienlage, „Beginnen“ und „Ganze Tafel ›“; Begriff-Blatt); Zurück bleibt an der Lesestelle samt Scrollstand. **Gebaut 2026-12-03 (UX-Paket 5):** Übung aus Yoga-Lehre, Körper (auch aus dem Zonen-Blatt), Begriffen und „Siehe auch“ der Tafel → Kurz-Tafel (`PlatePeekSheet`, ein Blatt der Schale über ihrer Seite); erst „Ganze Tafel ›“ setzt die Tafel an die Stelle der Seite (Lesestelle dann weg, Frage an den Eigentümer). Einzelne Begriffe öffnet heute nur die Tafel, dort schon als Blatt. | V Regel 1, Auftrag, [DECISIONS](../DECISIONS.md) 2026-12-02 |
 | N3 | **Während des Atmens keine Tiefe.** Vollbilder der Sitzung führen nur zu Pause, Stille, Ende oder hinaus; nie zu einer Seite. | V Regel 4 |
 | N4 | **Zurück führt dorthin, woher man kam**, mit Vorschau (Predictive Back); abgefangen wird nur, wo sonst etwas verloren ginge. | GESTALTUNG §6, I-315 |
 | N5 | **Jede Geste hat einen Knopf**: „Unter der Form“ ziehen oder tippen, „In die Stille“ wischen oder tippen, „Wo bin ich?“ lang drücken oder tippen. **Entschieden 2026-12-02:** Der Wisch nach unten verkleinert die Sitzung (wie überall in Android) statt in die Stille zu gehen; „In die Stille“ bleibt Kachel und TalkBack-Aktion, in den ersten 8–10 s der Stille führt eine leise Zeile „Zurück zum Atmen“ an dieselbe Stelle zurück, „Von vorne“ bekommt einen gleichwertigen Rückweg. **Gebaut 2026-12-03 (UX-Paket 2):** Wisch nach unten verkleinert beim Atmen und in der Stille; 10 s lang „Zurück zum Atmen“ bzw. „Zurück zur vorigen Stelle“ (mit Bedienhilfe die empfohlene Zeit des Systems), der Eintrag kommt erst nach der Frist. | D30, RN-Notizen, [DECISIONS](../DECISIONS.md) 2026-12-02 |
@@ -27,7 +27,7 @@ allem. Richtungen haben eine Bedeutung: **nach oben ziehen = darunter schauen** 
 
 | Schicht | Was | RN | Geste und Knopf |
 |---|---|---|---|
-| 0 Raum | Gruß, Form mit Vorschlag nach Tageszeit, „Zuletzt“ und „Tut mir gut“ (schnell wieder), „Lieber nur Stille“, „Wie ist dir gerade?“, „Unter der Form“, „Mehr“ | RN-1 | „Zuletzt“ beginnt (Countdown), „Tut mir gut“ öffnet die Schicht RN-44 |
+| 0 Raum | Gruß, Form mit Vorschlag nach Tageszeit, „Zuletzt“ und „Tut mir gut“ (schnell wieder), „Lieber nur Stille“, „Wie ist dir gerade?“, „Unter der Form“, „Mehr“ | RN-1 | „Zuletzt“ beginnt (Countdown), „Tut mir gut“ öffnet die Schicht RN-44; läuft eine Übung minimiert, führt „Unter der Form“ zu ihrer Tafel, bei einer eingerichteten Stille zu „Stille einrichten“ (gebaut 2026-12-03) |
 | 1 Schicht im Raum | „Wie ist dir gerade?“ entfaltet sich im Raum (Vorschläge zum Wort); „Tut mir gut“ zeigt die gemerkten Übungen, ein Tipp beginnt | RN-2, RN-44 | Wort bzw. „Tut mir gut“ tippen; zu: ✕, Zurück oder Wort erneut |
 | 1 Schicht über dem Raum | **Mehr** (Meins, Wissen, Alle Übungen, Einstellungen), Erststart einmalig | RN-12, RN-32 | „Mehr“ oben; zu: nach unten, Griff, Zurück |
 | 2 Seiten | Ebene 1 und 2 (§3) | RN-3, RN-6, RN-7, … | „Unter der Form“ ziehen oder tippen; Bänder |
@@ -40,7 +40,9 @@ allem. Richtungen haben eine Bedeutung: **nach oben ziehen = darunter schauen** 
 
 **Ebene** = Seiten über dem Raum. **Typ** = Vorschlag für E4 (STYLEGUIDE §4.6; „Raum“ ersetzt TabStart). Eine Seite der
 Ebene 2 öffnet Verweise auf Übungen, Zonen und Begriffe als **Blatt** (Kurz-Tafel mit Kurve, Studienlage und Beginnen;
-Zonen-Blatt; Begriff-Blatt), damit N2 und N4 zugleich halten (NF1, entschieden 2026-12-02: Blatt).
+Zonen-Blatt; Begriff-Blatt), damit N2 und N4 zugleich halten (NF1, entschieden 2026-12-02: Blatt; gebaut 2026-12-03). Die
+Blätter des Raums („Wie ist dir gerade?“, „Tut mir gut“) bleiben gewählt, während eine Tafel daraus darüber liegt, und stehen
+beim Rückweg wieder da (erst, wenn der Raum wieder oben liegt; Beginnen oder Schließen nimmt sie weg).
 
 | Ort | RN | Art | Ebene | erreicht von | Typ |
 |---|---|---|---|---|---|
@@ -118,11 +120,11 @@ darunter mit Mini-Leiste, nicht das Ende der Sitzung (NF2).
 | App-Start, warm | wo man war (Stapel und Schicht bleiben, auch nach Drehen und Prozess-Tod) | – | Core App Quality; laufende Sitzung → Vollbild |
 | App-Start nach Prozess-Tod während einer Sitzung | Raum, darüber das Vollbild der Sitzung **pausiert an derselben Stelle** („Die App wurde zwischendurch beendet. …“), „Weiter“ oder „Beenden“ (mit Eintrag nach der Logbuch-Regel); älter als 12 h: nur nachgetragen, nichts angeboten (E-9, gebaut 2026-12-03) | 1 („Weiter“) | Zwischenstand `no_backup/session_resume.json`, nicht in der Sicherung; der Dienst startet erst mit „Weiter“ (kein Start aus dem Hintergrund) |
 | Erststart | RN-32 einmalig über dem Raum (Gesundheitshinweis, „nur auf dem Gerät“), dann Raum | 2 | keine Strecke; Erlaubnis für Benachrichtigungen erst nach der ersten Sitzung (B), zurück im Raum als ruhige Zeile mit „Erlauben“ und „Nicht jetzt“ – nie im Übergang zum Ende, nie über dem Nachspüren (UX-Prüfung 2026-12-02) |
-| Erinnerung RN-39 | Raum; was zuletzt geübt wurde, steht unter der Form bei „Zuletzt“; ohne Logbuch nur der Vorschlag | 1 | feste Aktion `openLast`, liest „zuletzt“ selbst (heute `ReminderJobService`); kommt nicht während einer Sitzung (RN-34) |
+| Erinnerung RN-39 | Raum mit der zuletzt geübten Übung als Form (wie der Shortcut „Zuletzt“, UX-Prüfung 2026-12-02, Befund 7); ohne Logbuch nur der Vorschlag | 1 | feste Aktion `openLast`, liest „zuletzt“ selbst (heute `ReminderJobService`); kommt nicht während einer Sitzung (RN-34) |
 | Sitzungs-Benachrichtigung | Vollbild der laufenden Sitzung; Pause/Weiter und Beenden direkt | 0 | Sperrbildschirm ohne Übungsname (B); Kanal `meditation`, Nr. 2901 eingefroren |
 | Shortcut „Resonanz-Atmung“ | Raum mit Resonanz als Form | 1 | ID `resonance`, Aktion `OPEN_RESONANCE` bleiben ([v3-migration.md](../spec/v3-migration.md)) |
-| Shortcut „Meditation“ | Stille einrichten RN-23 | 1 | ID `meditation`; Beschriftung „Stille“ (NF4) |
-| Shortcut „Zuletzt: <Übung>“ | Vorschlag: beginnt wie „Zuletzt“ im Raum: Countdown RN-18, dann Atmen. **Gebaut in 3.0:** Raum mit „Zuletzt“, ein Tipp (E-4 offen) | 0 | ID `last`, dynamisch; Regel aus RN-39 (KL-1). adr-nachtrag §2 nennt noch `TafelRoute` |
+| Shortcut „Stille“ | Stille einrichten RN-23 | 1 | ID und Aktion `meditation` bleiben; Beschriftung „Stille“ (NF4, gebaut 2026-12-03), ebenso die Beschreibung des Benachrichtigungskanals |
+| Shortcut „Zuletzt: <Übung>“ | Vorschlag: beginnt wie „Zuletzt“ im Raum: Countdown RN-18, dann Atmen. **Gebaut 2026-12-03:** Raum mit der zuletzt geübten Übung als Form (ein Tipp beginnt sie, bis zum nächsten Beginnen; nichts beginnt von selbst, E-4 offen) | 1 | ID `last`, dynamisch; Regel aus RN-39 (KL-1). adr-nachtrag §2 nennt noch `TafelRoute` |
 | Kopfhörertaste, MediaSession | Pause/Weiter ohne Bildschirm | – | wie heute |
 | Deep Links (URL) | **keine** | – | keine `<data>`, kein App-Link (SEC-PLAT-02); Routen nur intern, typsicher (`@Serializable`, CODE-05) |
 | Datei öffnen (Sicherung) | nur aus Sicherung RN-35 per Dateiauswahl des Systems | – | kein `ACTION_VIEW`-Filter |
@@ -199,9 +201,9 @@ Gilt nach der Entscheidung des Eigentümers und erst ab der Umschaltung auf v3; 
 
 | # | Frage | Empfehlung |
 |---|---|---|
-| NF1 | Verweis aus Ebene 2 auf eine Übung: Kurz-Tafel als Blatt (Zurück stimmt, zweite Darstellung) oder Seite ersetzen (eine Darstellung, Zurück springt auf Ebene 1)? | **entschieden 2026-12-02: Blatt** – auch für Begriffe und „Siehe auch“ aus der Tafel; die Lesestelle bleibt (N2, [DECISIONS](../DECISIONS.md)). |
+| NF1 | Verweis aus Ebene 2 auf eine Übung: Kurz-Tafel als Blatt (Zurück stimmt, zweite Darstellung) oder Seite ersetzen (eine Darstellung, Zurück springt auf Ebene 1)? | **entschieden 2026-12-02: Blatt** – auch für Begriffe und „Siehe auch“ aus der Tafel; die Lesestelle bleibt (N2, [DECISIONS](../DECISIONS.md)). **Gebaut 2026-12-03.** Die Kurz-Tafel liest aus denselben Quellen und Bausteinen wie die Tafel (keine eigenen Texte). Offen: „Ganze Tafel ›“ ersetzt die Lese-Seite wie bisher (Lesestelle dann weg) – oder Tafel obenauf (Tiefe 3)? |
 | NF2 | Zurück in der Sitzung: minimieren wie heute oder Frage „Beenden?“ | minimieren; Beenden nur über den Knopf |
 | NF3 | Endet eine minimierte Sitzung, öffnet sich Nachspüren dann von selbst? | nein; Mini-Leiste bietet es an |
-| NF4 | Shortcut „Meditation“ in „Stille“ umbenennen (ID bleibt)? | **entschieden 2026-12-02: ja** (übrige Befunde nach Empfehlung), Begriff wie im Raum; Umsetzung im UX-Paket 5. |
+| NF4 | Shortcut „Meditation“ in „Stille“ umbenennen (ID bleibt)? | **entschieden 2026-12-02: ja** (übrige Befunde nach Empfehlung), Begriff wie im Raum; **gebaut 2026-12-03** (UX-Paket 5). |
 | NF5 | RN-4 verlinkte die Statuszeile zu den Einstellungen – widerspricht N3. | erledigt in den Tafeln: Die Statuszeile ist nur Anzeige; Führung stellt man in Einstellungen und „Ton und Welle“ (RN-11, RN-50), Tonverlust holt ein Tipp auf die Zeile zurück (RN-43). **Neu gefasst 2026-12-02 (Test am S24):** Beim Atmen ist die Zeile Wort-Schalter „Welle · Ton · Stimme“ – sie schalten an Ort und Stelle (Vibration und Stimme über die bestehenden Einstellungen, „Ton“ macht diesen Lauf stumm), kein Link in die Einstellungen. Einzige Ausnahme von N3: Spricht auf dem Gerät keine Stimme, führt „Stimme laden“ zur Seite „Stimmen“; das Vollbild geht dabei zur Mini-Leiste (die Übung läuft weiter), Zurück – Pfeil „Zurück zur Übung“ und Zurück-Geste – öffnet es wieder. |
-| NF6 | Zurück aus Ebene 1: Mehr wieder offen oder gleich Raum? | Mehr wieder offen (woher man kam) |
+| NF6 | Zurück aus Ebene 1: Mehr wieder offen oder gleich Raum? | Mehr wieder offen (woher man kam). **Kurzfristig gebaut 2026-12-03:** Mehr öffnet erst, wenn der Raum wieder oben liegt (nicht in der Vorschau der Zurück-Geste, nicht nach einer abgebrochenen Geste), und steht sofort, ohne nach der Seite noch hereinzugleiten (ein Übergang je Wechsel). Mehr als echtes Ziel im Stapel ginge nur mit einem Blatt-Ziel der Navigation (Zusatzbibliothek) – nicht gebaut, Frage an den Eigentümer. |

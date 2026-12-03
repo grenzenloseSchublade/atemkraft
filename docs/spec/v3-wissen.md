@@ -19,7 +19,7 @@ RN-48 (Link nach Wissen), RN-40 (quer); [inhalte-atlas](../konzept/inhalte-atlas
 | Seitenmodell Begriffe (rein) | `BegriffeContent.kt` | `BegriffeGroup` (zwei Gruppen aus `Glossary`, Zahlen der Sprungzeile), `begriffFocusOf` (ganzer Name → Begriff, unbekannt = keiner), `begriffWegeOf` (Übung und Schicht aus `TermLinks`) |
 | Seitenmodell Lehre (rein) | `LehreContent.kt` | Sprung (`lehreFocusOf`: Abschnitt, Muster-Karte, unbekannt = von oben), Techniken zum Üben/Verstehen, Meta der Muster ohne „z. B.“, Verweise „Üben mit“ (Übung oder Muster des Tages), Wege des Zeitstrahls (Abschnitt, Üben, Lesen) |
 | Figuren | `figure/BodyFigures.kt`, `figure/LoreFigures.kt` | `ZoneFigure`, `DiaphragmPair`, `ChannelFigure`, `ChannelStroke`, `ChannelSign`, `VayuFigure`: eine Silhouette aus den Tafel-Pfaden (viewBox 38 8 124 196), still, nur Fläche und Umriss; `PhaseCurve` (viewBox 350 × 78) |
-| Schale | `AtemraumRoutes.kt` (`WissenRoute(back)`, `KoerperRoute(region, layer, detail, back)`, `LehreRoute(focus, back)`, `BegriffeRoute(focus, back)`), `WissenWege.kt` (`wissenActions`, `koerperActions`, `lehreActions`, `begriffeActions`, `openReading`, `openFromReading`, `listFromWissen`, `openFromLore`, `openEditorFromLore`) | Einstiege, Tiefe ≤ 2 |
+| Schale | `AtemraumRoutes.kt` (`WissenRoute(back)`, `KoerperRoute(region, layer, detail, back)`, `LehreRoute(focus, back)`, `BegriffeRoute(focus, back)`), `WissenWege.kt` (`wissenActions`, `koerperActions`, `lehreActions`, `begriffeActions`, `openReading`, `openFromReading`, `listFromWissen`, `openFromLore`, `openEditorFromLore`), `PlatePeekLayer.kt` (Kurz-Tafel über einer Lese-Seite, `openFullPlate`) | Einstiege, Tiefe ≤ 2 |
 | Tafel | `:feature:tafel` (`TafelSection.Body`, `BodySection`, `TafelActions.onBody`/`onKnowledge`, `TafelActions.onGlossary(term)`, `TafelBack.KNOWLEDGE`) | „Am Körper“, Link im Blatt Studienlage, „Alle Begriffe ›“ mit dem Begriff des Blatts |
 
 Kein neuer gespeicherter Wert, keine Schema-Änderung, Berechtigung, Verbindung oder Bibliothek; SECURITY.md und PRIVACY.md
@@ -30,7 +30,7 @@ unverändert.
 | Zone | Inhalt | Regel |
 |---|---|---|
 | Kopf | „Wissen“, Zurück „Zurück zu Mehr“ (bzw. Tafel, „Alle Übungen“ …) | `PageHeader`, `paneTitle`; aus Mehr öffnet Zurück Mehr wieder (NF6) |
-| Wege hinein | Körper „Nase, Brust, Bauch“, Atemform, Anlass, A–Z | `BandRow`; die drei Übungs-Wege öffnen „Alle Übungen“ (Ebene 1) an Stelle von Wissen |
+| Wege hinein | Körper „Nase, Brust, Bauch“ | `BandRow`. Atemform, Anlass und A–Z sind entfallen (UX-Prüfung 2026-12-02, Befund 15 Teil Wissen: verkleidete Sprünge in dieselbe Liste); am Ende der Seite steht dafür der Verweis „Alle Übungen ›“ (`TextLink`), er öffnet „Alle Übungen“ (Ebene 1) an Stelle von Wissen |
 | Was die Lehre sagt | Marke „Lehre · nicht untersucht“; Yoga-Lehre, Energetik, Begriffe („*prāṇa*, *vāyu*, *bandha* und mehr“, kursiv aus `Atlas`) | nie Studienfarbe |
 | Was Studien zeigen | drei Marken der Studienlage, „Wie sicher ist das Wissen?“ (Blatt Studienlage ohne Übung, `EvidenceLevelsSheet(null)`), „Der Körper beim Atmen“ (Körper, Brust & Zwerchfell, Zonen-Blatt offen) | Marke: Wort und Punkte, Farbe nie allein |
 
@@ -88,16 +88,16 @@ Text, Textstelle), „Setzt hier an“ (schließt erst das Blatt, dann die Tafel
 |---|---|
 | Mehr › Wissen | Wissen (Ebene 1, `WissenBack.MORE`) |
 | Wissen › Körper, Energetik, „Der Körper beim Atmen“ | Körper (Ebene 2, Zurück zu Wissen) |
-| Wissen › Atemform, Anlass, A–Z | „Alle Übungen“ an Stelle von Wissen (liegt die Liste schon im Stapel, ersetzt die neue sie; sonst Ebene 1, aus Mehr öffnet Zurück Mehr) |
+| Wissen › „Alle Übungen ›“ | „Alle Übungen“ an Stelle von Wissen (liegt die Liste schon im Stapel, ersetzt die neue sie; sonst Ebene 1, aus Mehr öffnet Zurück Mehr) |
 | Wissen › Yoga-Lehre; Körper › „Mehr in der Yoga-Lehre ›“; Tafel › „Mehr in der Yoga-Lehre ›“; „Alle Übungen“ › „Mehr in der Yoga-Lehre ›“; Editor › „… in der Yoga-Lehre ›“ | Yoga-Lehre (`openReading`: aus einer Seite auf Ebene 2 an deren Stelle, über dem Editor obenauf) |
-| Yoga-Lehre › Übung („Üben ›“, „Üben mit“, Zeitstrahl) | Tafel an Stelle der Lehre (`openFromReading`); liegt eine Tafel im Stapel, ersetzt die neue jene |
+| Yoga-Lehre › Übung („Üben ›“, „Üben mit“, Zeitstrahl) | Kurz-Tafel als Blatt über der Lehre (N2, gebaut 2026-12-03, [v3-tafel.md](v3-tafel.md) § Kurz-Tafel); Zurück schließt es, Lesestelle und Scrollstand bleiben. „Ganze Tafel ›“: Tafel an Stelle der Lehre (`openFromReading`); liegt eine Tafel im Stapel, ersetzt die neue jene |
 | Yoga-Lehre › „Muster des Tages“ | Blatt über der Lehre (`DailyFrom.LORE`), Schließen bleibt dort; „Unter der Form ›“ öffnet die Tafel an Stelle der Lehre, „Selbst anpassen“ den Editor an Stelle der Lehre (Zurück nennt die Seite darunter, neu `EditorBack.KNOWLEDGE`) |
 | Yoga-Lehre › „Kanäle und Verschlüsse am Körper ›“ | Körper in der Energetik an Stelle der Lehre |
 | Wissen › Begriffe, Yoga-Lehre › „Begriffe ›“ | Begriffe (`openReading`: auf Ebene 2, aus der Lehre an deren Stelle) |
 | Tafel › Begriff (Blatt) › „Alle Begriffe ›“ | Begriffe mit dem Begriff offen (`BegriffeRoute(focus = Name)`): aus dem Raum obenauf (Zurück zur Tafel), auf Ebene 2 an Stelle der Tafel |
-| Begriffe › „<Übung> üben ›“ | Tafel an Stelle der Begriffe (`openFromReading`) |
+| Begriffe › „<Übung> üben ›“ | Kurz-Tafel über den Begriffen; „Ganze Tafel ›“: Tafel an Stelle der Begriffe (`openFromReading`) |
 | Begriffe › „Im Körper zeigen ›“, „Mehr in der Yoga-Lehre ›“ | Körper in der Schicht des Begriffs bzw. Yoga-Lehre an Stelle der Begriffe, wenn diese auf Ebene 2 liegen |
-| Körper › Übung (Seite, Zonen-Blatt, „Üben: Nadi Shodhana“) | Tafel an Stelle des Körpers, Zurück nennt die Seite darunter (`TafelBack.KNOWLEDGE` …); liegt eine Tafel im Stapel, ersetzt die neue jene |
+| Körper › Übung (Seite, Zonen-Blatt, „Üben: Nadi Shodhana“) | Kurz-Tafel über dem Körper (aus dem Zonen-Blatt erst nach dessen Schließen, keine Schicht auf einer Schicht); „Ganze Tafel ›“: Tafel an Stelle des Körpers, Zurück nennt die Seite darunter (`TafelBack.KNOWLEDGE` …); liegt eine Tafel im Stapel, ersetzt die neue jene |
 | Tafel › „Am Körper“, Blatt Studienlage › „Wie sicher ist das Wissen? ›“ | Körper bzw. Wissen: aus dem Raum obenauf, auf Ebene 2 an Stelle der Tafel; liegt Wissen direkt unter der Tafel (Wissen › Körper/Lehre/Begriffe › Übung), führt „Wie sicher ist das Wissen? ›“ dorthin zurück (`openKnowledge`), kein zweites Wissen |
 
 `openReading`: Liegen schon zwei Seiten über dem Raum, tritt die Lese-Seite an die Stelle der obersten und Zurück nennt die
@@ -111,7 +111,7 @@ Editor), liegt die Lehre auf Ebene 3, und was aus ihr öffnet (Begriffe, Energet
 Stelle – die Tiefe bleibt 3. navigation.md N2 zählt Vollbilder (der Editor ist ein Vollbild-Werkzeug) nicht, sagt aber auch
 „öffnen keine weitere Seite“. Konservativ gebaut: Der Editor wird nie ersetzt (F-01), die Tiefe 3 ist begrenzt (nie 4) und
 im `RaumNavigationTest` festgehalten. Zu entscheiden: Lehre über dem Editor als Blatt bzw. ohne eigene Route, oder die
-Ausnahme so lassen. Räumt ein Weg den Editor ab (Wissen › Atemform, Anlass, A–Z über dem Editor), wartet ein ungespeicherter
+Ausnahme so lassen. Räumt ein Weg den Editor ab (Wissen › „Alle Übungen ›“ über dem Editor), wartet ein ungespeicherter
 Entwurf auf die Nachfrage „Muster speichern?“ wie nach „Zurück in den Raum“ (`listFromWissen`, F-01).
 
 ## Prüfung
@@ -135,10 +135,11 @@ Mini-Leiste), `v3_lehre_vayus` (*apāna*), `v3_lehre_fokus` (Sprung zur Karte *l
 Phasen in `v3_koerper_figuren`. `KoerperContentTest` (Zonen mit Inhalten und auflösbaren Übungen, Vorsicht nur im Bauch, Vorgaben aus der Route, Energetik
 nur mit Textstelle); `ContentRulesTest` (Atlas-Texte gegen health-claims und Typografie, Verweise); `TafelContentTest`
 (Abschnitt „body“ nach der Lehre); `RaumNavigationTest` (Mehr › Wissen › Zurück öffnet Mehr; Wissen › Körper › Bauch ›
-Zonen-Blatt › Zwerchfellatmung: Tafel auf Ebene 2, Zurück zu Wissen, › Studienlage › „Wie sicher …“ zurück zu Wissen
-(Ebene 1); A–Z an Stelle von Wissen; Tafel aus dem Raum › Am Körper › Zurück zur Tafel; „Alle Übungen“ › Tafel › Am Körper
+Zonen-Blatt › Zwerchfellatmung: Kurz-Tafel, „Ganze Tafel ›“ auf Ebene 2, Zurück zu Wissen, › Studienlage › „Wie sicher …“
+zurück zu Wissen (Ebene 1); „Alle Übungen ›“ an Stelle von Wissen; „Kurz-Tafel – Lesestelle bleibt“: Wissen › Yoga-Lehre, weit
+unten „… üben“ öffnet das Blatt, Schließen lässt Lehre und Scrollstand stehen, „Beginnen“ im Blatt beginnt genau diese Übung; Tafel aus dem Raum › Am Körper › Zurück zur Tafel; „Alle Übungen“ › Tafel › Am Körper
 und › Studienlage › Wissen mit Tiefe ≤ 2; „Editor - …“: Meins › Editor mit Entwurf › Lehre (Tiefe 3, Ausnahme NF-Editor) ›
-Begriffe an ihrer Stelle; Lehre › Übung: Tafel „Zurück zum Muster-Editor“ › Studienlage › Wissen › A–Z fragt „Muster
+Begriffe an ihrer Stelle; Lehre › Übung › „Ganze Tafel ›“: Tafel „Zurück zum Muster-Editor“ › Studienlage › Wissen › „Alle Übungen ›“ fragt „Muster
 speichern?“, Speichern legt den Entwurf an). Szenen `v3_wissen`, `v3_koerper`, `v3_koerper_nase`, `v3_koerper_bauch`,
 `v3_energetik`, `v3_wissen_minimiert`, `v3_koerper_minimiert` (bei Schrift 2,0 auch 412 dp), bei Schrift 1,0 auch
 `v3_koerper_384`, `_nase_384`, `_bauch_384`, `v3_energetik_384` und dieselben mit 412 (Zonen-Knöpfe neben der Figur), `v3_koerper_figuren`, `v3_zonen_blatt`, `_nase`, `_bauch`, `v3_wissen_studienlage` (Fenster in
@@ -159,8 +160,12 @@ Gerätegröße, auch 412 dp: `wideSheetWissen`), `v3_wissen_quer`, `v3_koerper_q
 - **„Spüren“ in Nase & Hals** und die Reihenfolge der Übungen folgen inhalte-atlas, nicht dem Text auf RN-8b.
 - **Statische Figuren:** Die Figur „Ein Atemzug“ von 2.11 atmete; v3 zeigt Ein und Aus als Paar im Zonen-Blatt
   (Entscheidung „Atemfigur nur wo geatmet wird“). Die Figur ist nicht tippbar, die Zonen-Knöpfe tragen die Wahl.
-- **„Alle Übungen“ aus Wissen ersetzt Wissen** (Ebene 1, navigation §3); Zurück führt dann zu Mehr statt zu Wissen (NF1,
-  am Gerät ansehen).
+- **„Alle Übungen ›“ aus Wissen ersetzt Wissen** (Ebene 1, navigation §3); Zurück führt dann zu Mehr statt zu Wissen (am Gerät
+  ansehen). Gezeichnet als Verweis am Ende, nicht mehr als Register.
+- **Kurz-Tafel statt Seitenwechsel** (N2, NF1, gebaut 2026-12-03): Übungen aus Lehre, Körper und Begriffen öffnen ein Blatt; erst
+  „Ganze Tafel ›“ ersetzt die Lese-Seite (konservativ, Frage an den Eigentümer: obenauf mit Tiefe 3 wäre die Alternative). Ein
+  einzelner Begriff öffnet sich aus den Lese-Seiten nirgends als Seite (die Begriffe klappen in der Seite auf, die Lehre verweist
+  nur auf alle Begriffe); das Begriff-Blatt der Tafel bleibt deshalb in `feature/tafel`.
 - Offen aus inhalte-atlas §7: *suṣumṇā* behalten (gebaut), „gilt als kühlend/wärmend“ (IA-A2), Vorsicht im Bauch (gebaut),
   Sitali ohne Zone (IA-A6). E-11 (Wahl tonal) offen, gebaut tonal wie RN-8.
 - `WissenViewModel` (adr-Tabelle) entfällt: Wissen hat keinen Zustand außer dem Blatt (Seitenzustand). Auch die Yoga-Lehre

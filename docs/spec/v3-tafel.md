@@ -89,19 +89,31 @@ Ein Blatt für alles, was sich an einer Übung einstellen lässt, je Übung gesp
 
 **Vom Ende einer Übung (RN-21 #ende, KL-7):** „Nochmal · Anpassen“; Anpassen schließt das Ende (der Eintrag bleibt) und öffnet die Tafel der Übung mit offenem Blatt (`TafelRoute(adjust = true)`, einmal); liegt schon eine Tafel im Stapel, ersetzt die neue sie. Nach einer eingerichteten Stille öffnet Anpassen wie bisher „Stille einrichten“. Das Muster des Tages hat am Ende nur „Nochmal“ (seine Tafel kommt mit Scheibe 5, E-7 offen).
 
+## Kurz-Tafel (Blatt, N2, NF1)
+
+Ein Querverweis auf eine Übung (Yoga-Lehre, Körper samt Zonen-Blatt, Begriffe, „Siehe auch“ der Tafel) öffnet kein neues Ziel,
+sondern `PlatePeekSheet` als Blatt über der Seite: Titel der Name (wie auf der Tafel, Yoga-Techniken ohne Klammer), Meta mit
+„intensiv“, Kurzbeschreibung, Mechanik im Takt, Studienlage (Punkte und Wort; Muster: „keine Studien“), „Beginnen · …“ als
+einzige Glut-Fläche (gespeicherte Anpassung; intensiv über die Sicherheitsfrage der Schale; Gewohnheiten ohne) und „Ganze
+Tafel ›“ als leiser Verweis. Beides schließt erst das Blatt. Inhalt nur aus `TafelUiState.Ready` (eigenes `TafelViewModel` je
+Übung im Speicher der Seite darunter, Schlüssel `kurz-tafel:<id>`, gleiche Quellen) – keine zweite Darstellung mit eigenen
+Texten. Die Schale hält das Blatt (`PlatePeek`, übersteht Drehen; es steht nur, solange seine Seite oben liegt, und geht mit
+ihr). Szenen `v3_kurz_tafel` (Wim Hof), `v3_kurz_tafel_nadi`, bei Schrift 2,0 auch 412 dp; Test „Kurz-Tafel – Lesestelle
+bleibt“ im `RaumNavigationTest`.
+
 ## Wege
 
 | Von | Nach | Tipps |
 |---|---|---|
-| Lasche „Unter der Form“, „Unter der Form“ in RN-2 und RN-44 | Tafel (Ebene 1, `TafelBack.ROOM`) | 1 ab Raum (K5) |
+| Lasche „Unter der Form“, „Unter der Form“ in RN-2 und RN-44 | Tafel (Ebene 1, `TafelBack.ROOM`); aus RN-2 und RN-44 bleibt das Blatt gewählt und steht beim Rückweg wieder da; läuft eine Übung minimiert, öffnet die Lasche deren Tafel (UX-Prüfung 2026-12-02, Befunde 8, 9) | 1 ab Raum (K5) |
 | Zeile in „Alle Übungen“ (auch Anlass, Suche) | Tafel (Ebene 2, `TafelBack.LIST`); Zurück: Filter, Anlass, Suche und Stelle bleiben | 3 ab Raum; Beginnen im 4. (K7) |
-| Übung in der Yoga-Lehre, im Körper und im Zonen-Blatt | Tafel ersetzt die Lese-Seite, Zurück nennt die Seite darunter (`TafelBack.KNOWLEDGE` „Zurück zu Wissen“, `LIST`, `MINE` …); kam sie von einer Tafel, ersetzt die neue jene | – |
+| Übung in der Yoga-Lehre, im Körper, im Zonen-Blatt und in den Begriffen | **Kurz-Tafel** als Blatt über der Seite (§ Kurz-Tafel, N2, gebaut 2026-12-03); Zurück schließt es, die Lesestelle bleibt. „Ganze Tafel ›“ darin: Tafel ersetzt die Lese-Seite, Zurück nennt die Seite darunter (`TafelBack.KNOWLEDGE` „Zurück zu Wissen“, `LIST`, `MINE` …); kam sie von einer Tafel, ersetzt die neue jene | 1 bis zum Blatt, „Beginnen“ im 2. |
 | „Beginnen · …“ | Countdown im Vollbild über der Tafel; intensiv erst die Sicherheitsfrage über der Tafel; Abbrechen im Countdown führt zur Tafel zurück; „Zurück in den Raum“ am Ende in den Raum | – |
 | „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre (RN-38, `LehreRoute(focus)`) mit der Karte aufgeklappt und oben; liegt die Tafel auf Ebene 2, tritt die Lehre an ihre Stelle (`openReading`, Scheibe 6 P2/P3) | – |
 | „Am Körper: <Zone> ›“ | Körper bei dieser Zone (`KoerperRoute`, [v3-wissen.md](v3-wissen.md)): aus dem Raum obenauf (Zurück zur Tafel), auf Ebene 2 an Stelle der Tafel | – |
 | Blatt Studienlage → „Wie sicher ist das Wissen? ›“ | Wissen (`WissenRoute`, RN-48 → RN-7), nach dem Schließen des Blatts; wie „Am Körper“ obenauf oder an Stelle der Tafel | – |
 | Begriff-Pille, „Was heißt …?“ | Blatt | – |
-| „Siehe auch“: Übung | ersetzt die Tafel (keine Tafel-Ketten, AB-18; NF1 offen) und übernimmt ihren Zurück-Weg | – |
+| „Siehe auch“: Übung | **Kurz-Tafel** als Blatt über der Tafel (NF1 entschieden 2026-12-02, gebaut 2026-12-03); „Ganze Tafel ›“ ersetzt die Tafel (keine Tafel-Ketten, AB-18) und übernimmt ihren Zurück-Weg | – |
 | „Siehe auch“: Anlass, Atemform | „Alle Übungen“ mit diesem Anlass bzw. nach Atemform; liegt die Liste schon im Stapel, ersetzt die neue sie, sonst ersetzt sie die Tafel (Tiefe ≤ 2) | – |
 | „Anpassen · … ›“ | Blatt „Anpassen“; „Beginnen“ darin schließt es und beginnt | Beginnen im Blatt: 2 ab der Tafel |
 | Ende einer Übung → „Anpassen“ | Tafel mit offenem Blatt (Ebene 1 bzw. an der Stelle der vorhandenen Tafel) | 1 |
@@ -121,7 +133,8 @@ Ein Blatt für alles, was sich an einer Übung einstellen lässt, je Übung gesp
 ## Abweichungen und Offenes
 
 - **Familie nur als Wort** (E-2/F6 offen), Charakter „ruhig“ nicht gezeigt, nur „intensiv“ als Warnmarke.
-- **NF1 offen:** Eine Übung aus „Siehe auch“ ersetzt die Tafel (konservativ); ein Kurz-Tafel-Blatt wäre die Alternative.
+- **NF1 gebaut (2026-12-03):** Eine Übung aus „Siehe auch“ öffnet die Kurz-Tafel; erst „Ganze Tafel ›“ ersetzt die Tafel. Offen: ob
+  „Ganze Tafel ›“ aus einer Lese-Seite deren Stelle nehmen soll (heute, Lesestelle dann weg) oder obenauf kommen (Tiefe 3).
 - **Gewohnheiten:** Der Satz oben ist für alle drei gleich (RN-47 formuliert ihn je Gewohnheit; das bräuchte neue Inhalte in `:core:content`).
 - **Studienlage-Zeile:** Die Tafeln zeigen neben der Kurzquelle die Größe der Studie („6 Studien, 525 Personen“); diese Angabe gibt es nicht als Daten. Die Tafel zeigt die Kurzformen; das ganze Zitat steht unter „Quellen“.
 - **Inhalte unverändert** (KL-12, SA-05, SA-06 offen): `effectDetail` mit Fachsprache und die SKY-Vertiefung stehen hinter „Mehr dazu“; eine Änderung in `:core:content` änderte auch 2.11.
