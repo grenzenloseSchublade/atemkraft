@@ -53,6 +53,7 @@ import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.BulletList
 import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvidenceMark
 import app.atemkraft.ui.components.v3.LinkChipRow
@@ -269,7 +270,7 @@ internal fun StudiesSection(section: TafelSection.Studies, onEvidence: () -> Uni
         section.level?.let { level -> TextLink(stringResource(R.string.tafel_studies_what, evidenceWord(level)), onClick = onEvidence) }
         section.detail?.let { detail ->
             Disclosure(stringResource(R.string.tafel_more), expanded = more, onExpandedChange = { more = it })
-            if (more) PlateText(detail, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
+            DisclosureBody(more) { PlateText(detail, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2) }
         }
     }
 }
@@ -287,7 +288,7 @@ internal fun LoreSectionView(section: TafelSection.Lore, onLore: (String) -> Uni
             PlateText(section.lore.teaser, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
             if (section.lore.detail.isNotBlank()) {
                 Disclosure(stringResource(R.string.tafel_more), expanded = more, onExpandedChange = { more = it })
-                if (more) PlateText(section.lore.detail, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
+                DisclosureBody(more) { PlateText(section.lore.detail, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2) }
             }
             section.lore.source?.let { PlateText(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3) }
         }

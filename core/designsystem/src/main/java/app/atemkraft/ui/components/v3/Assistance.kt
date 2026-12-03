@@ -1,6 +1,8 @@
 package app.atemkraft.ui.components.v3
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.animation.ValueAnimator
+import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,21 +28,85 @@ import androidx.compose.ui.platform.LocalContext
 fun rememberReduceMotion(): Boolean = remember { !ValueAnimator.areAnimatorsEnabled() }
 
 /**
- * Läuft eine Bedienhilfe (TalkBack, Switch Access, Voice Access …)? Folgt Änderungen live. Dann
- * blendet nichts aus: keine Ruhe-Ansicht, nie „Beim Atmen dunkel“ (designsystem-v3 §5.2). Bewusst
- * breit: Dass auch andere Dienste zählen, kostet nur die Ruhe – die sichere Richtung.
+ * Tastet ein Screenreader den Bildschirm ab (TalkBack „Tippen zum Erkunden“)? Dann gehören Tippen und Wischen ihm: Die Gesten
+ * des Ablaufs sind aus (jede hat ihren Knopf), und die Namen der Knöpfe nennen keine Geste. Folgt Änderungen live.
  */
 @Composable
-fun rememberAssistanceActive(): Boolean {
+fun rememberTouchExploration(): Boolean {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
-    var enabled by remember(manager) { mutableStateOf(manager?.isEnabled == true) }
+    var exploring by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
     DisposableEffect(manager) {
-        val listener = AccessibilityManager.AccessibilityStateChangeListener { enabled = it }
-        manager?.addAccessibilityStateChangeListener(listener)
-        onDispose { manager?.removeAccessibilityStateChangeListener(listener) }
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { exploring = it }
+        manager?.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
     }
-    return enabled
+    return exploring
+}
+
+/**
+ * Läuft ein Werkzeug der Bedienhilfe, das den Bildschirm liest oder bedient (Screenreader, Braille, Schalter- oder
+ * Sprachsteuerung; [assistiveToolRunning])? Dann blendet nichts aus: keine Ruhe-Ansicht, nie „Beim Atmen dunkel“, der Hinweis
+ * der Phase bleibt stehen (designsystem-v3 §5.2). Andere Dienste mit Zugriff auf die Bedienungshilfen – Passwortmanager,
+ * Automatisierung, Assistenten-Menüs – zählen nicht mehr (UX-Prüfung 2026-12-02, Befund 4: vorher nahm jeder solche Dienst
+ * still Ruhe, Dunkel und Gesten). Folgt Änderungen live.
+ */
+@Composable
+fun rememberAssistiveTool(): Boolean {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+    var running by remember(manager) { mutableStateOf(manager?.assistiveToolRunning() == true) }
+    DisposableEffect(manager) {
+        val unsubscribe = manager?.onAssistanceChange { running = manager.assistiveToolRunning() }
+        onDispose { unsubscribe?.invoke() }
+    }
+    return running
+}
+
+/**
+ * Läuft ein Werkzeug der Bedienhilfe? Wahr, wenn ein Screenreader den Bildschirm abtastet oder ein aktiver Dienst sich als
+ * Werkzeug der Bedienhilfe ausweist (`isAccessibilityTool`, ab Android 12) bzw. gesprochen oder in Braille rückmeldet oder die
+ * Schaltersteuerung ist (vor Android 12 und für Dienste, die das Merkmal nicht setzen). Dieselbe Frage für Oberfläche
+ * ([rememberAssistiveTool]) und Ton des Kerns: Beide müssen „dunkel“ gleich sehen.
+ */
+fun AccessibilityManager.assistiveToolRunning(): Boolean {
+    if (!isEnabled) return false
+    if (isTouchExplorationEnabled) return true
+    return getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).orEmpty().any { it.isAssistiveTool() }
+}
+
+/** Werkzeug der Bedienhilfe (siehe [assistiveToolRunning]). */
+private fun AccessibilityServiceInfo.isAssistiveTool(): Boolean {
+    val declared = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isAccessibilityTool
+    val readsOut = feedbackType and (AccessibilityServiceInfo.FEEDBACK_SPOKEN or AccessibilityServiceInfo.FEEDBACK_BRAILLE) != 0
+    return declared || readsOut || id.orEmpty().contains(SWITCH_ACCESS, ignoreCase = true)
+}
+
+/** Kennung der Schaltersteuerung von Google; sie meldet weder gesprochen noch in Braille zurück. */
+private const val SWITCH_ACCESS = "switchaccess"
+
+/**
+ * Meldet jede Änderung, die [assistiveToolRunning] umstoßen kann: Bedienhilfe an/aus, Tippen zum Erkunden und ab Android 13
+ * die Liste der Dienste. Gibt das Abmelden zurück.
+ */
+fun AccessibilityManager.onAssistanceChange(changed: () -> Unit): () -> Unit {
+    val state = AccessibilityManager.AccessibilityStateChangeListener { changed() }
+    val touch = AccessibilityManager.TouchExplorationStateChangeListener { changed() }
+    addAccessibilityStateChangeListener(state)
+    addTouchExplorationStateChangeListener(touch)
+    // Als Any: Den Typ gibt es erst ab Android 13.
+    val services: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        AccessibilityManager.AccessibilityServicesStateChangeListener { changed() }.also { addAccessibilityServicesStateChangeListener(it) }
+    } else {
+        null
+    }
+    return {
+        removeAccessibilityStateChangeListener(state)
+        removeTouchExplorationStateChangeListener(touch)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && services is AccessibilityManager.AccessibilityServicesStateChangeListener) {
+            removeAccessibilityServicesStateChangeListener(services)
+        }
+    }
 }
 
 /**

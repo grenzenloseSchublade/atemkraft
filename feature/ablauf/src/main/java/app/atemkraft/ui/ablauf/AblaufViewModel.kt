@@ -94,7 +94,7 @@ data class Guidance(
 
 /**
  * Zustand des Vollbilds und der Mini-Leiste (Tafeln RN-45, RN-22). Atmen: [phase], [phaseLabel] und
- * [note] der laufenden Phase, [silenceNext] („danach Stille“); Pause: [elapsedMs] von [plannedMs]
+ * [note] der laufenden Phase, ihre Länge [phaseMs] (null = offen; für die Drossel der Ansage), [silenceNext] („danach Stille“); Pause: [elapsedMs] von [plannedMs]
  * und [next]; Stille: [silenceLeftS] bzw. offen [silenceOpen]; [minutesLeft] für die Mini-Leiste;
  * Ende: [end]. [where] ist die Zeile „Wo bin ich?“, solange sie steht ([whereSeq] zählt jede Frage,
  * damit die Stimme sie einmal spricht). Offenes Halten (RN-20): [waiting], [lastRound] und [next].
@@ -105,8 +105,8 @@ data class Guidance(
  * Stille (RN-25, aus `silenceInfoOf`): [origin] des Plans (eingerichtete Stille oder Übung), [silenceGuide]
  * mit [spoken] von [speechCount] („Body-Scan · 7 von 15“), [nextGongS] bis zum nächsten Intervall-Gong,
  * [endGong] („· Gong am Ende“), [sleepEnding] („Zum Einschlafen“), [silenceElapsedS] seit Beginn;
- * [showTime] „Zeit in der Stille“ (`med_show_time`), [showRing] „Fortschritt als Ring“ (`med_show_progress`)
- * mit [silenceProgress] (vorbei 0…1, null bei ∞). [whereSinceMs]: Zeit der Stille, als „Wo bin
+ * [showTime] „Zeit in der Stille“ (`med_show_time`), [showSilenceProgress] „Fortschritt“ (`med_show_progress`, in 2.11
+ * „als Ring“; seit 3.0 eine Linie unter der Form) mit [silenceProgress] (vorbei 0…1, null bei ∞). [whereSinceMs]: Zeit der Stille, als „Wo bin
  * ich?“ gefragt wurde. [keepScreenOn]: Der Bildschirm bleibt an (nicht in der Pause, nicht in einer
  * Stille „Zum Einschlafen“, `EngineState.keepsScreenOn`). [endAwake]: Am Ende (Nachklang, Nachspüren) bleibt er noch
  * höchstens 90 s ab dem Ende an – die Schale nur im Vollbild –, nicht nach einer Stille „Zum Einschlafen“.
@@ -136,6 +136,7 @@ data class AblaufUiState(
     val countdown: Int = 0,
     val phase: PhaseType? = null,
     val phaseLabel: String? = null,
+    val phaseMs: Long? = null,
     val note: String? = null,
     val silenceNext: Boolean = false,
     val silenceNextMinutes: Int = 0,
@@ -175,7 +176,7 @@ data class AblaufUiState(
     val sleepEnding: Boolean = false,
     val silenceElapsedS: Long = 0L,
     val showTime: Boolean = true,
-    val showRing: Boolean = true,
+    val showSilenceProgress: Boolean = true,
     val silenceProgress: Float? = null,
     val whereSinceMs: Long? = null,
     val keepScreenOn: Boolean = false,
@@ -200,13 +201,13 @@ data class AblaufUiState(
  * Was die Einstellungen am Vollbild zeigen – eine Stelle für das ViewModel und die Szenen „ab Werk“ (Bericht zum Test am S24, §4.4:
  * die Szenen zeigten eigene Werte statt der Vorgaben, der Ring auf der Figur fiel so nicht auf). Ruhe-Ansicht: beim Atmen der
  * Schalter der Übung, in der Stille der der Meditation (wie 2.11, F4 offen). „Zeit in der Stille“ (`med_show_time`) und
- * „Fortschritt als Ring“ (`med_show_progress`, nur in der Stille) ab Werk an wie 2.11; „Was siehst du beim Atmen?“
+ * „Fortschritt“ in der Stille (`med_show_progress`, in 2.11 „als Ring“) ab Werk an wie 2.11; „Was siehst du beim Atmen?“
  * (`show_session_seconds`, `show_next_phase`, `show_session_progress`) ab Werk aus (Entscheidung 2026-12-02).
  */
 fun AblaufUiState.shownWith(display: SessionDisplay, stillness: MeditationDisplay): AblaufUiState = copy(
     autoCalm = if (stage == Stage.SILENCE) stillness.autoCalm else display.autoCalm,
     showTime = stillness.showTime,
-    showRing = stillness.showProgress,
+    showSilenceProgress = stillness.showProgress,
     showSeconds = display.showSeconds,
     showNext = display.showNextPhase,
     showProgress = display.showProgress,
@@ -281,11 +282,12 @@ interface FlowSound {
  * neu erzeugtes ViewModel kennt so Name, Übung und geplante Dauer des Endes.
  *
  * Die Live-Region ist gedrosselt ([LiveRegionThrottle]): ein Zustandswechsel (Countdown, Atmen, Pause,
- * Stille, Ende) wird immer angesagt, ein Phasenwechsel höchstens alle 2 s und nie, solange die Stimme
+ * Stille, Ende) wird immer angesagt, eine Phase, wenn sie mindestens 2 s dauert, und nie, solange die Stimme
  * die Phasen ansagt (KL-13).
  *
  * [undoWindowMs]: Frist des Rückwegs („In die Stille“, „Von vorne“); in der App mit Bedienhilfe die empfohlene Zeit des Systems
- * (`getRecommendedTimeoutMillis`), sonst [UNDO_WINDOW_MS]. Beim Entstehen fragt es den Kern einmal nach einem Zwischenstand
+ * (`getRecommendedTimeoutMillis`), sonst [UNDO_WINDOW_MS]. [whereShownMs]: so lange steht „Wo bin ich?“, ebenso nach der
+ * Empfehlung des Systems (Lesezeit), sonst [WHERE_SHOWN_MS]. Beim Entstehen fragt es den Kern einmal nach einem Zwischenstand
  * ([SessionEngine.recover], E-9): Hinterließ ein Prozesstod einen Lauf, steht er pausiert da.
  */
 class AblaufViewModel(
@@ -296,6 +298,7 @@ class AblaufViewModel(
     private val nowMs: () -> Long,
     private val sound: FlowSound = FlowSound.None,
     private val undoWindowMs: () -> Long = { UNDO_WINDOW_MS },
+    private val whereShownMs: () -> Long = { WHERE_SHOWN_MS },
 ) : ViewModel() {
 
     private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
@@ -326,7 +329,7 @@ class AblaufViewModel(
     private val endAwake = MutableStateFlow(false)
     private var endAwakeJob: Job? = null
     private var endAwakeAt: Long? = null
-    private val throttle = LiveRegionThrottle(MIN_GAP_MS)
+    private val throttle = LiveRegionThrottle(MIN_PHASE_MS)
     private var seq = 0L
     private var lastLoss: SoundLossNotice? = null
     private var lastUndo: UndoKind? = null
@@ -640,8 +643,9 @@ class AblaufViewModel(
     }
 
     /**
-     * „Wo bin ich?“ (lang drücken, Kachel, eigene Aktion): die Zeile steht 4 s; die Oberfläche meldet
-     * ihren Text über [whereShown] zurück, damit er einmal gesagt wird.
+     * „Wo bin ich?“ (lang drücken, Kachel, eigene Aktion): die Zeile steht 4 s (mit Bedienhilfe so lange, wie das System zum Lesen
+     * empfiehlt, [whereShownMs]); ein Tipp auf sie schließt früher ([dismissWhere]). Die Oberfläche meldet ihren Text über
+     * [whereShown] zurück, damit er einmal gesagt wird.
      */
     fun whereAmI() {
         val state = engine.state.value
@@ -651,10 +655,17 @@ class AblaufViewModel(
         whereSeq.value += 1
         whereJob?.cancel()
         whereJob = viewModelScope.launch {
-            delay(WHERE_SHOWN_MS)
+            delay(whereShownMs())
             where.value = null
             whereSince.value = null
         }
+    }
+
+    /** „Wo bin ich?“ gelesen: Ein Tipp auf die Zeile schließt sie vor der Zeit. */
+    fun dismissWhere() {
+        whereJob?.cancel()
+        where.value = null
+        whereSince.value = null
     }
 
     /**
@@ -761,6 +772,7 @@ class AblaufViewModel(
                     stage = Stage.BREATH,
                     phase = s.phase?.type,
                     phaseLabel = s.phase?.label,
+                    phaseMs = (s.phase?.duration as? PhaseDuration.Fixed)?.millis,
                     note = s.phase?.note,
                     silenceNext = s.plan.segments.getOrNull(s.segment + 1) is Segment.Silence,
                     silenceAllowed = breath?.let { b -> BuiltInExercises.all.firstOrNull { it.id == b.exerciseId }?.silenceAfterAllowed ?: true } ?: false,
@@ -889,7 +901,6 @@ class AblaufViewModel(
      */
     private fun announce(s: AblaufUiState) {
         if (s.stage == Stage.HIDDEN) {
-            throttle.reset()
             lastLoss = null
             lastUndo = null
             return
@@ -910,14 +921,13 @@ class AblaufViewModel(
             return
         }
         if (undoNew) {
-            throttle.offer(nowMs(), important = true, quiet = false)
             _announcement.value = key.copy(seq = ++seq, undo = undo, undoSeconds = (s.undo.windowMs / SECOND_MS).toInt())
             return
         }
         if (!stageChanged && !phaseChanged) return
         // Die Stimme sagt die Phasen, wenn sie wirklich spricht (G6: „Ton“ aus nimmt sie nicht mehr).
         val voiceSpeaks = s.guidance.voice && s.stage == Stage.BREATH
-        if (throttle.offer(nowMs(), important = stageChanged, quiet = phaseChanged && voiceSpeaks)) {
+        if (throttle.offer(important = stageChanged, quiet = phaseChanged && voiceSpeaks, phaseMs = s.phaseMs)) {
             _announcement.value = key.copy(seq = ++seq)
         }
     }
@@ -942,35 +952,30 @@ class AblaufViewModel(
         val speech: Boolean,
     )
 
-    private companion object {
-        const val MINUTE_MS = 60_000L
-        const val SECOND_MS = 1_000L
-        const val MIN_GAP_MS = 2_000L
+    companion object {
+        /** Kürzere Phasen sagt die Live-Region nicht an ([LiveRegionThrottle]). */
+        private const val MIN_PHASE_MS = 2_000L
+
+        /** So lange steht „Wo bin ich?“ ohne Bedienhilfe (die App fragt das System nach seiner Empfehlung, [whereShownMs]). */
         const val WHERE_SHOWN_MS = 4_000L
+        private const val MINUTE_MS = 60_000L
+        private const val SECOND_MS = 1_000L
 
         /** So lange bleibt der Bildschirm am Ende höchstens an (Nachklang 18 s und Zeit zum Antworten). */
-        const val END_AWAKE_MS = 90_000L
+        private const val END_AWAKE_MS = 90_000L
     }
 }
 
 /**
- * Drossel der einen Live-Region (RN-45, KL-13): Wichtiges (ein Zustandswechsel) kommt immer durch,
- * eine Phase höchstens alle [minGapMs] und nie, wenn sie [quiet] ist (die Stimme sagt sie schon an).
+ * Drossel der einen Live-Region (RN-45, KL-13): Ein Zustandswechsel ([important]) kommt immer durch. Eine Phase wird angesagt,
+ * wenn sie mindestens [minPhaseMs] dauert (eine offene Phase, [phaseMs] null, immer) und die Stimme sie nicht schon sagt
+ * ([quiet]). Kürzere Phasen – der Nachschub des Seufzers, Stufen von Viloma, schnelles Atmen – schweigen, damit die folgende lange
+ * Phase durchkommt; zwei Ansagen liegen so von selbst mindestens [minPhaseMs] auseinander. Vorher galt ein Abstand von 2 s zur
+ * letzten Ansage: Beim Seufzer fiel „aus“, die längste Phase, eine Sekunde nach „noch ein“ weg (UX-Prüfung 2026-12-02, Befund 7).
  */
-class LiveRegionThrottle(private val minGapMs: Long) {
-    private var lastAt: Long? = null
-
-    /** true, wenn jetzt angesagt werden darf; merkt sich dann den Zeitpunkt. */
-    fun offer(nowMs: Long, important: Boolean, quiet: Boolean): Boolean {
-        val previous = lastAt
-        val allowed = important || (!quiet && (previous == null || nowMs - previous >= minGapMs))
-        if (allowed) lastAt = nowMs
-        return allowed
-    }
-
-    fun reset() {
-        lastAt = null
-    }
+class LiveRegionThrottle(private val minPhaseMs: Long) {
+    /** true, wenn jetzt angesagt werden darf. */
+    fun offer(important: Boolean, quiet: Boolean, phaseMs: Long? = null): Boolean = important || (!quiet && (phaseMs == null || phaseMs >= minPhaseMs))
 }
 
 /** So weit darf ein Takt des Kerns von der Rechnung des Ankers abweichen, ohne dass ein neuer Anker kommt. */

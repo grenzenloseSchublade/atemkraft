@@ -12,11 +12,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -295,6 +297,7 @@ internal fun AtemraumApp(
             onAgain = ablaufViewModel::again,
             onRestart = ablaufViewModel::restart,
             onUndo = ablaufViewModel::undo,
+            onWhereDismiss = ablaufViewModel::dismissWhere,
             onMute = ablaufViewModel::toggleMute,
             onSilenceAfter = ablaufViewModel::setSilenceAfter,
             onToSilence = ablaufViewModel::toSilence,
@@ -392,9 +395,18 @@ internal fun AtemraumApp(
         )
     }
     val miniBar: @Composable () -> Unit = {
-        if (!overlayOpen) {
+        // Der Platz der Mini-Leiste wächst und schrumpft, statt dass die Seite darüber springt (Befund 3); beim Gehen zeigt sie
+        // ihren letzten Stand (der Ablauf ist dann schon verborgen).
+        val reduced = rememberReduceMotion()
+        var lastShown by remember { mutableStateOf(flow) }
+        SideEffect { if (flow.stage != Stage.HIDDEN) lastShown = flow }
+        AnimatedVisibility(
+            visible = !overlayOpen && flow.stage != Stage.HIDDEN,
+            enter = expandVertically(AtemMotion.enter(reduced, AtemMotion.NavPush)) + fadeIn(AtemMotion.enter(reduced, AtemMotion.NavPush)),
+            exit = shrinkVertically(AtemMotion.exit(reduced, AtemMotion.NavPop)) + fadeOut(AtemMotion.exit(reduced, AtemMotion.NavPop)),
+        ) {
             MiniFlowBar(
-                state = flow,
+                state = if (flow.stage != Stage.HIDDEN) flow else lastShown,
                 anchor = { anchor },
                 onOpen = { expanded = true },
                 onTogglePause = ablaufViewModel::togglePause,
@@ -434,33 +446,37 @@ internal fun AtemraumApp(
                 startDestination = RaumRoute,
                 modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).inertWhen(overlayOpen),
                 // Seitlich nur, was „tiefer“ führt; die Tafel aus „Unter der Form“ kommt von unten und geht nach unten weg, der
-                // Raum bleibt darunter stehen (G9). Bei „Bewegung reduzieren“ blenden alle Wechsel nur über (AtemMotion).
+                // Raum bleibt darunter stehen (G9). Hinein mit der Kurve „hinein“, zurück kürzer mit der Kurve „hinaus“; bei
+                // „Bewegung reduzieren“ blenden alle Wechsel nur kurz über (AtemMotion).
                 enterTransition = {
                     when {
-                        reduceMotion -> fadeIn(tween(AtemMotion.NavPush))
-                        targetState.fromBelow() -> slideInVertically(tween(AtemMotion.NavPush)) { it }
-                        else -> slideInHorizontally(tween(AtemMotion.NavPush)) { it }
+                        reduceMotion -> fadeIn(AtemMotion.enter(reduced = true, AtemMotion.NavPush))
+                        targetState.fromBelow() -> slideInVertically(AtemMotion.enter(reduced = false, AtemMotion.NavPush)) { it }
+                        else -> slideInHorizontally(AtemMotion.enter(reduced = false, AtemMotion.NavPush)) { it }
                     }
                 },
                 exitTransition = {
                     when {
-                        reduceMotion -> fadeOut(tween(AtemMotion.NavPush))
+                        reduceMotion -> fadeOut(AtemMotion.exit(reduced = true, AtemMotion.NavPop))
+
                         targetState.fromBelow() -> ExitTransition.KeepUntilTransitionsFinished
-                        else -> slideOutHorizontally(tween(AtemMotion.NavPush)) { -it / PARALLAX }
+
+                        // Die Seite darunter zieht mit der neuen mit (gleiche Dauer und Kurve), sonst liefen sie auseinander.
+                        else -> slideOutHorizontally(AtemMotion.enter(reduced = false, AtemMotion.NavPush)) { -it / PARALLAX }
                     }
                 },
                 popEnterTransition = {
                     when {
-                        reduceMotion -> fadeIn(tween(AtemMotion.NavPush))
+                        reduceMotion -> fadeIn(AtemMotion.enter(reduced = true, AtemMotion.NavPush))
                         initialState.fromBelow() -> EnterTransition.None
-                        else -> slideInHorizontally(tween(AtemMotion.NavPush)) { -it / PARALLAX }
+                        else -> slideInHorizontally(AtemMotion.exit(reduced = false, AtemMotion.NavPop)) { -it / PARALLAX }
                     }
                 },
                 popExitTransition = {
                     when {
-                        reduceMotion -> fadeOut(tween(AtemMotion.NavPush))
-                        initialState.fromBelow() -> slideOutVertically(tween(AtemMotion.NavPush)) { it }
-                        else -> slideOutHorizontally(tween(AtemMotion.NavPush)) { it }
+                        reduceMotion -> fadeOut(AtemMotion.exit(reduced = true, AtemMotion.NavPop))
+                        initialState.fromBelow() -> slideOutVertically(AtemMotion.exit(reduced = false, AtemMotion.NavPop)) { it }
+                        else -> slideOutHorizontally(AtemMotion.exit(reduced = false, AtemMotion.NavPop)) { it }
                     }
                 },
             ) {
@@ -664,18 +680,23 @@ internal fun AtemraumApp(
             AnimatedVisibility(
                 visible = overlayOpen,
                 enter = when {
-                    reduceMotion || flow.stage == Stage.COUNTDOWN -> fadeIn(tween(AtemMotion.NavPush))
+                    reduceMotion -> fadeIn(AtemMotion.enter(reduced = true, AtemMotion.NavPush))
 
-                    else -> slideInVertically(tween(AtemMotion.NavPush)) { it / GROW_SHARE } +
-                        scaleIn(tween(AtemMotion.NavPush), initialScale = GROW_FROM, transformOrigin = FROM_BAR) +
-                        fadeIn(tween(AtemMotion.NavPush))
+                    flow.stage == Stage.COUNTDOWN -> fadeIn(AtemMotion.enter(reduced = false, AtemMotion.StageFade))
+
+                    else -> slideInVertically(AtemMotion.enter(reduced = false, AtemMotion.NavPush)) { it / GROW_SHARE } +
+                        scaleIn(AtemMotion.enter(reduced = false, AtemMotion.NavPush), initialScale = GROW_FROM, transformOrigin = FROM_BAR) +
+                        fadeIn(AtemMotion.enter(reduced = false, AtemMotion.NavPush))
                 },
                 exit = when {
-                    reduceMotion || flow.stage == Stage.HIDDEN -> fadeOut(tween(AtemMotion.NavPush))
+                    reduceMotion -> fadeOut(AtemMotion.exit(reduced = true, AtemMotion.NavPop))
 
-                    else -> slideOutVertically(tween(AtemMotion.NavPush)) { it / GROW_SHARE } +
-                        scaleOut(tween(AtemMotion.NavPush), targetScale = GROW_FROM, transformOrigin = FROM_BAR) +
-                        fadeOut(tween(AtemMotion.NavPush))
+                    // Ende → Raum: Schwarz blendet in die Nacht des Raums, ohne Sprung.
+                    flow.stage == Stage.HIDDEN -> fadeOut(AtemMotion.exit(reduced = false, AtemMotion.StageFade))
+
+                    else -> slideOutVertically(AtemMotion.exit(reduced = false, AtemMotion.NavPop)) { it / GROW_SHARE } +
+                        scaleOut(AtemMotion.exit(reduced = false, AtemMotion.NavPop), targetScale = GROW_FROM, transformOrigin = FROM_BAR) +
+                        fadeOut(AtemMotion.exit(reduced = false, AtemMotion.NavPop))
                 },
             ) {
                 AblaufOverlay(

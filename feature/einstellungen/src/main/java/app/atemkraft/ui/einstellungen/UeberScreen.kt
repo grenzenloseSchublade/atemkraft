@@ -40,6 +40,7 @@ import app.atemkraft.ui.components.v3.BandHeader
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.TextLink
@@ -130,7 +131,7 @@ fun UeberScreen(
                         expanded = licensesOpen,
                         onExpandedChange = { licensesOpen = it },
                     )
-                    if (licensesOpen) Licenses(failed = failed == AppLinks.LICENSES, onOpen = { open(AppLinks.LICENSES) })
+                    DisclosureBody(licensesOpen) { Licenses(failed = failed == AppLinks.LICENSES, onOpen = { open(AppLinks.LICENSES) }) }
                 }
             }
         }

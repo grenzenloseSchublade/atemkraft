@@ -33,6 +33,7 @@ import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.PlateStartButton
 import app.atemkraft.ui.components.v3.mechanicsSteps
@@ -123,7 +124,7 @@ internal fun AdjustSheet(
             }
             if (adjustment.phasesShown) {
                 Disclosure(stringResource(R.string.tafel_adjust_phases), expanded = expanded, onExpandedChange = { expanded = it })
-                if (expanded) {
+                DisclosureBody(expanded) {
                     listOf(
                         AdjustField.INHALE to R.string.tafel_adjust_inhale,
                         AdjustField.HOLD to R.string.tafel_adjust_hold,

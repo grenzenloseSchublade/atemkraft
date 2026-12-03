@@ -800,8 +800,9 @@ CHECKS: list[Check] = [
           multiline=True, skip_imports=True),
     Check("cd-style", "ICON-02", src("*.kt"),
           [r"IconButton\([^)]*semantics\s*\{\s*contentDescription", r"contentDescription\s*=\s*null(?!.*//\s*dekorativ:)"]),
+    # Auch Kurven nur aus den Tokens (AtemMotion.EaseEnter/EaseExit, UX-Prüfung 2026-12-02): keine eigene Bézier-Kurve.
     Check("motion-literal", "MOTION-04", src("ui/*.kt", "MainActivity.kt"),
-          [r"tween\(\s*(durationMillis\s*=\s*)?\d", r"val\s+\w*(dur|Duration|Ms|Millis)\w*\s*=\s*\d"],
+          [r"tween\(\s*(durationMillis\s*=\s*)?\d", r"val\s+\w*(dur|Duration|Ms|Millis)\w*\s*=\s*\d", r"CubicBezierEasing\("],
           exclude=src("ui/theme/*"), level="SOLL"),
     Check("motion-literal-delay", "MOTION-04", src("ui/components/*.kt"), [r"delay\(\s*\d"], level="SOLL"),
     Check("player-in-composable", "AUDIO-04", src("ui/*.kt"), [r"remember\s*\{\s*(Haptic|ToneCue|Continuous)\w*Player\("]),

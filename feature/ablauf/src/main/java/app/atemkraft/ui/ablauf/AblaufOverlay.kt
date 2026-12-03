@@ -5,21 +5,24 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -52,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,9 +72,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -93,6 +94,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -123,6 +125,7 @@ import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.CautionLine
+import app.atemkraft.ui.components.v3.CenteredMarqueeTitle
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvenRow
@@ -137,8 +140,9 @@ import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.TutMirGutToggle
 import app.atemkraft.ui.components.v3.feelingWord
-import app.atemkraft.ui.components.v3.rememberAssistanceActive
+import app.atemkraft.ui.components.v3.rememberAssistiveTool
 import app.atemkraft.ui.components.v3.rememberReduceMotion
+import app.atemkraft.ui.components.v3.rememberTouchExploration
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -147,14 +151,14 @@ import app.atemkraft.ui.theme.v3.AtemShapes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlin.math.abs
-import kotlin.math.min
 
 /**
  * Was das Vollbild auslöst; jede Geste hat hier ihren Knopf (N5). [onStop] bricht im Countdown ab und führt am Ende
  * zurück; im Lauf fragt „Beenden“ erst ([onAskStop] pausiert und fragt, [onConfirmStop] beendet, [onContinueStop] „Weiter atmen“
  * setzt fort, [onCancelStop] – Zurück, Wegtippen – stellt den Zustand von vorher wieder her: lief die Übung, läuft sie weiter).
  * Wort-Schalter der Führung (G6): [onVibration], [onTone], [onVoice]; [onVoices] führt zur Seite „Stimmen“. [onUndo]: Rückweg nach
- * „In die Stille“ bzw. „Von vorne“ (Entscheidung 2026-12-02); [onMinimize] auch der Wisch nach unten.
+ * „In die Stille“ bzw. „Von vorne“ (Entscheidung 2026-12-02); [onMinimize] auch der Wisch nach unten; [onWhereDismiss] schließt
+ * „Wo bin ich?“ vor der Zeit (ein Tipp auf die Zeile).
  */
 @Immutable
 class AblaufActions(
@@ -184,6 +188,7 @@ class AblaufActions(
     val onVoice: (Boolean) -> Unit = {},
     val onVoices: () -> Unit = {},
     val onUndo: () -> Unit = {},
+    val onWhereDismiss: () -> Unit = {},
 )
 
 /** Testkennung der Haarlinie „Fortschritt“ beim Atmen: Sie liegt nie auf der Figur (G3, Gate `FIGUR-FREI`). */
@@ -258,6 +263,7 @@ fun AblaufOverlay(
         Stage.HIDDEN -> Unit
     }
     val pane = flowTitle(state)
+    val reduced = rememberReduceMotion()
     Box(
         modifier
             .fillMaxSize()
@@ -273,12 +279,23 @@ fun AblaufOverlay(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Quer (niedriges Fenster, RN-40): Form und Kacheln nebeneinander über die ganze Breite.
             val landscape = maxWidth > maxHeight && maxHeight < AtemDimens.CompactHeightMax
-            Column(Modifier.fillMaxSize().widthIn(max = if (landscape) maxWidth else AtemDimens.ContentMaxWidth).align(Alignment.TopCenter)) {
-                when {
-                    state.stage == Stage.ENDED && state.afterglow -> AfterglowContent(state, actions)
-                    state.stage == Stage.ENDED -> EndContent(state, actions, focusFirst = afterAfterglow)
-                    state.stage == Stage.HIDDEN -> Unit
-                    else -> RunningContent(state, anchor, actions, landscape, bench)
+            // Lauf, Nachklang und Ende blenden ineinander (UX-Prüfung 2026-12-02, Befund 3: vorher harte Schnitte zwischen weichen
+            // Atemzügen); innerhalb eines Inhalts wechselt nur, was sich ändert. Der gehende Inhalt zeigt seinen letzten Stand.
+            AnimatedContent(
+                targetState = state,
+                modifier = Modifier.fillMaxSize().widthIn(max = if (landscape) maxWidth else AtemDimens.ContentMaxWidth).align(Alignment.TopCenter),
+                transitionSpec = { AtemMotion.stage(reduced) },
+                contentAlignment = Alignment.TopCenter,
+                contentKey = { it.screen },
+                label = "flowScreen",
+            ) { shown ->
+                Column(Modifier.fillMaxSize()) {
+                    when (shown.screen) {
+                        FlowScreen.AFTERGLOW -> AfterglowContent(shown, actions)
+                        FlowScreen.END -> EndContent(shown, actions, focusFirst = afterAfterglow)
+                        FlowScreen.NONE -> Unit
+                        FlowScreen.RUNNING -> RunningContent(shown, anchor, actions, landscape, bench)
+                    }
                 }
             }
         }
@@ -295,6 +312,17 @@ fun AblaufOverlay(
         }
     }
 }
+
+/** Was das Vollbild zeigt: Ein Wechsel blendet über ([AtemMotion.stage]). */
+private enum class FlowScreen { RUNNING, AFTERGLOW, END, NONE }
+
+private val AblaufUiState.screen: FlowScreen
+    get() = when {
+        stage == Stage.ENDED && afterglow -> FlowScreen.AFTERGLOW
+        stage == Stage.ENDED -> FlowScreen.END
+        stage == Stage.HIDDEN -> FlowScreen.NONE
+        else -> FlowScreen.RUNNING
+    }
 
 /** Ränder des Vollbilds: mit den Systemleisten, auch wenn die Ruhe sie verbirgt (sonst spränge alles beim Aus- und Einblenden). */
 @OptIn(ExperimentalLayoutApi::class)
@@ -317,20 +345,25 @@ private const val DARK_BRIGHTNESS = 0.01f
  * Bedienschicht – symmetrisch wie 2.11; Pause und Weiter gehen über den Knopf und einen Tipp auf die Form (sinne §5, §10
  * Nr. 3). Nur bei „Beim Atmen dunkel“ heißt ein Tipp auf freie Fläche Pause/Weiter (R2: es gibt dort nichts auszublenden).
  * Nach 5 s ohne Berührung kommt die Ruhe-Ansicht (`session_auto_calm`, in der Stille `med_auto_calm`), bei „Beim Atmen
- * dunkel“ stattdessen der schwarze Schleier mit gedimmtem Fenster. Verborgen ist die Schicht nie mit Bedienhilfe, nie in
- * Pause, Countdown oder offenem Halten; dann sind auch Status- und Navigationsleiste aus (wie 2.11). Ein Tipp auf den
- * Schleier weckt nur (auch auf „Beenden“), lang drücken fragt „Wo bin ich?“; ein Tonverlust weckt einmal.
+ * dunkel“ stattdessen der schwarze Schleier mit gedimmtem Fenster. Verborgen ist die Schicht nie mit einem Werkzeug der
+ * Bedienhilfe (Screenreader, Schaltersteuerung …, `rememberAssistiveTool`), nie in Pause, Countdown oder offenem Halten; dann sind
+ * auch Status- und Navigationsleiste aus (wie 2.11). Die Gesten sind nur aus, solange ein Screenreader den Bildschirm abtastet
+ * (`rememberTouchExploration`) – ein Passwortmanager mit Zugriff auf die Bedienungshilfen nimmt nichts mehr (Befund 4). Ein Tipp
+ * auf den Schleier weckt nur (auch auf „Beenden“), lang drücken fragt „Wo bin ich?“; ein Tonverlust weckt einmal. Der Schleier
+ * blendet ein und aus.
  */
 @Composable
 private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> PhaseAnchor, actions: AblaufActions, landscape: Boolean, bench: (@Composable () -> Unit)?) {
-    val assistance = rememberAssistanceActive()
+    val assistive = rememberAssistiveTool()
+    val exploring = rememberTouchExploration()
+    val reduced = rememberReduceMotion()
     // Jede Berührung schiebt die automatische Ruhe auf (sinne §7); verborgen wird nur durch Warten oder einen Tipp.
     var touches by remember { mutableIntStateOf(0) }
     // Übersteht das Neuerstellen der Activity (Schrift, Nachtmodus; Drehen ist beim Atmen gesperrt): Nichts weckt dann auf.
     var hiddenWish by rememberSaveable { mutableStateOf(false) }
     val running = (state.stage == Stage.BREATH || state.stage == Stage.SILENCE) && !state.paused && !state.waiting
-    val hideable = running && !assistance
-    val darkMode = state.stage == Stage.BREATH && state.dark && !assistance
+    val hideable = running && !assistive
+    val darkMode = state.stage == Stage.BREATH && state.dark && !assistive
     // Steht der Satz „keine Stimme“ mit dem Weg zu „Stimmen“ oder die Zeile des Rückwegs, ruht die Schicht nicht von selbst: Man
     // liest sie gerade, und der Rückweg gilt nur kurz.
     val autoHide = hideable && (state.autoCalm || darkMode) && !state.voiceHint && state.undo == null
@@ -406,33 +439,43 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
                 }
             }
             // Freie Fläche außerhalb der Mitte (Kopf, zwischen den Kacheln): Knöpfe und die Mitte nehmen ihren Tipp selbst.
-            .then(if (assistance) Modifier else Modifier.pointerInput(Unit) { detectTapGestures(onTap = { freeTap() }) }),
+            .then(if (exploring) Modifier else Modifier.pointerInput(Unit) { detectTapGestures(onTap = { freeTap() }) }),
     ) {
         if (landscape) {
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden), bench)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Middle(state, figureAnchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
+                    Middle(state, figureAnchor, actions, MiddleGestures(!exploring, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = true, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
                     Column(
                         Modifier.weight(SIDE_WEIGHT).fillMaxHeight().alpha(hidden).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
                     ) {
                         GuidanceZone(state, actions)
-                        Tiles(state, actions, TileOptions(vertical = true, veiled = veiled, assistance = assistance, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
+                        Tiles(state, actions, TileOptions(vertical = true, veiled = veiled, assistance = exploring, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
                     }
                 }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 FlowHeader(state, actions, Modifier.alpha(hidden), bench)
-                Middle(state, figureAnchor, actions, MiddleGestures(!assistance, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
+                Middle(state, figureAnchor, actions, MiddleGestures(!exploring, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = false, modifier = Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.alpha(hidden)) {
                     GuidanceZone(state, actions)
-                    Tiles(state, actions, TileOptions(vertical = false, veiled = veiled, assistance = assistance, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
+                    Tiles(state, actions, TileOptions(vertical = false, veiled = veiled, assistance = exploring, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
                 }
             }
         }
-        if (veiled) Veil(state, dark, anchor, onWake = wakeUp, onWhere = actions.onWhere)
+        // Der Schleier blendet ein und aus; beim Ausblenden behält er sein Bild (dunkel bleibt dunkel, bis er weg ist).
+        var veilDark by remember { mutableStateOf(dark) }
+        SideEffect { if (veiled) veilDark = dark }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = veiled,
+            modifier = Modifier.matchParentSize(),
+            enter = fadeIn(AtemMotion.enter(reduced, AtemMotion.CalmFade)),
+            exit = AtemMotion.stageOut(reduced),
+        ) {
+            Veil(state, if (veiled) dark else veilDark, anchor, onWake = wakeUp, onWhere = actions.onWhere)
+        }
     }
     // Zone E: Beenden bzw. Abbrechen, immer an derselben Stelle – auch in Ruhe und dunkel.
     Row(Modifier.fillMaxWidth().padding(bottom = AtemDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
@@ -506,6 +549,11 @@ private class MiddleGestures(val enabled: Boolean, val onFreeTap: () -> Unit, va
  * Zeit der Stille stehen immer ohne Scrollen im Bild – beim Atmen kann man nicht scrollen, ohne zu
  * pausieren oder zu wischen. Beim Atmen („Ein Atemzug, ein Bild“, G7) haben die Worte eine feste Höhe (Phasenwort und zwei
  * Zeilen Hinweis): Die Form behält ihre Größe über alle Phasen; „Wo bin ich?“ legt sich über die Worte, statt sie zu schieben.
+ *
+ * Wechselt der Zustand (Countdown → Atmen → Pause → Stille), blenden nur die Worte über ([AtemMotion.stage]); die Figur steht
+ * durchgehend und wird nie doppelt gezeichnet (Befund 3). „Wo bin ich?“ blendet ein und aus, die Worte darunter treten weich zurück.
+ * Fortschritt (Atmen `show_session_progress`, Stille `med_show_progress`) steht als Haarlinie unter der Bühne, nie auf der Figur
+ * (G3; in der Stille vorher ein Ring um die liegende Form, Befund 12).
  */
 @Composable
 private fun Middle(
@@ -529,6 +577,7 @@ private fun Middle(
         }
     }
     val longPress: (Offset) -> Unit = { if (state.stage != Stage.COUNTDOWN) actions.onWhere() }
+    val reduced = rememberReduceMotion()
     BoxWithConstraints(modifier) {
         val viewport = maxHeight
         Column(
@@ -576,9 +625,6 @@ private fun Middle(
                 viewport = viewport,
                 reserve = reserve,
                 form = {
-                    // „Fortschritt als Ring“ (RN-11) nur in einer Stille mit Ende (`med_show_progress`): Dort liegt die Figur flach.
-                    // Beim Atmen nie auf der Figur (G3): dort die Haarlinie darunter.
-                    val ring = state.silenceProgress.takeIf { state.stage == Stage.SILENCE && state.showRing }
                     // Tipp auf die Form = Pause/Weiter (sinne §5): Die Form nimmt ihren Tipp selbst, die freie Fläche bekommt ihn nicht.
                     val formTap = if (gestures.enabled) {
                         Modifier.pointerInput(state.stage, state.waiting) { detectTapGestures(onTap = { figureTap() }, onLongPress = longPress) }
@@ -587,39 +633,77 @@ private fun Middle(
                     }
                     Box(Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).alpha(formAlpha).testTag(FLOW_FORM_TAG).then(formTap), contentAlignment = Alignment.Center) {
                         BreathForm(state.formStyle, anchor(), Modifier.testTag(FLOW_FIGURE_TAG), rhythm = state.rhythm)
-                        ring?.let { SilenceRing(it, Modifier.matchParentSize()) }
                     }
                 },
                 words = {
-                    // „Wo bin ich?“ liegt 4 s über den Worten (die Form behält ihre Größe); die Worte darunter treten so lange zurück.
+                    // „Wo bin ich?“ liegt über den Worten (die Form behält ihre Größe); die Worte darunter treten so lange zurück.
                     val where = state.where
+                    var lastWhere by remember { mutableStateOf(where to state.whereSinceMs) }
+                    SideEffect { if (where != null) lastWhere = where to state.whereSinceMs }
+                    val wordsAlpha by animateFloatAsState(if (where != null) 0f else 1f, AtemMotion.enter(reduced, AtemMotion.StageFade), label = "whereWords")
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                        Column(
-                            Modifier
+                        AnimatedContent(
+                            targetState = state,
+                            modifier = Modifier
                                 .fillMaxWidth()
-                                .alpha(if (where != null) 0f else 1f)
+                                .alpha(wordsAlpha)
                                 .semantics(mergeDescendants = true) { this.customActions = customActions },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            // Fortschritt beim Atmen (`show_session_progress`, ab Werk aus): Haarlinie am unteren Rand der Bühne, außerhalb der
-                            // Figur (G3); sie gehört zu den Worten, damit die Form ihre Höhe nicht teilen muss.
-                            if (state.stage == Stage.BREATH && state.showProgress) {
-                                state.breathProgress?.let {
-                                    ProgressHairline(it, Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).padding(bottom = AtemDimens.GapSmall).testTag(FLOW_PROGRESS_TAG))
+                            transitionSpec = { AtemMotion.stage(reduced) },
+                            contentAlignment = Alignment.TopCenter,
+                            contentKey = { it.words },
+                            label = "flowWords",
+                        ) { shown ->
+                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                FlowProgress(shown)
+                                when (shown.words) {
+                                    FlowWords.COUNTDOWN -> CountdownMiddle(shown, actions)
+                                    FlowWords.SILENCE, FlowWords.SILENCE_PAUSED -> SilenceMiddle(shown, actions)
+                                    FlowWords.PAUSED -> PausedMiddle(shown, actions)
+                                    FlowWords.BREATH -> BreathMiddle(shown, landscape)
                                 }
                             }
-                            when (state.stage) {
-                                Stage.COUNTDOWN -> CountdownMiddle(state, actions)
-                                Stage.SILENCE -> SilenceMiddle(state, actions)
-                                else -> if (state.paused) PausedMiddle(state, actions) else BreathMiddle(state, landscape)
+                        }
+                        androidx.compose.animation.AnimatedVisibility(visible = where != null, enter = AtemMotion.stageIn(reduced), exit = AtemMotion.stageOut(reduced)) {
+                            val (position, since) = if (where != null) where to state.whereSinceMs else lastWhere
+                            position?.let {
+                                WhereLine(it, since.takeIf { state.ownStillness }, onDismiss = actions.onWhereDismiss) { text ->
+                                    if (!actions.onWhereShown(text)) gestures.onWhereUnspoken()
+                                }
                             }
                         }
-                        where?.let { WhereLine(it, state.whereSinceMs.takeIf { state.ownStillness }) { text -> if (!actions.onWhereShown(text)) gestures.onWhereUnspoken() } }
                     }
                 },
             )
         }
     }
+}
+
+/** Welche Worte die Mitte zeigt: Ein Wechsel blendet über, die Figur darüber bleibt stehen. */
+private enum class FlowWords { COUNTDOWN, BREATH, PAUSED, SILENCE, SILENCE_PAUSED }
+
+private val AblaufUiState.words: FlowWords
+    get() = when {
+        stage == Stage.COUNTDOWN -> FlowWords.COUNTDOWN
+        stage == Stage.SILENCE && paused -> FlowWords.SILENCE_PAUSED
+        stage == Stage.SILENCE -> FlowWords.SILENCE
+        paused -> FlowWords.PAUSED
+        else -> FlowWords.BREATH
+    }
+
+/**
+ * Fortschritt als Haarlinie am unteren Rand der Bühne, außerhalb der Figur (G3, Gate `FIGUR-FREI`): beim Atmen über die ganze Übung
+ * (`show_session_progress`, ab Werk aus), in der Stille mit Ende über die Stille (`med_show_progress`, ab Werk an; bei ∞ keine).
+ * Sie gehört zu den Worten, damit die Form ihre Höhe nicht teilen muss. In der Stille lag vorher ein Ring um die liegende Form,
+ * den die gestrichelte Linie „ganz voll“ schnitt – das unruhigste Bild dort, wo nichts zu tun ist (Befund 12).
+ */
+@Composable
+private fun FlowProgress(state: AblaufUiState) {
+    val progress = when (state.stage) {
+        Stage.BREATH -> state.breathProgress.takeIf { state.showProgress }
+        Stage.SILENCE -> state.silenceProgress.takeIf { state.showSilenceProgress }
+        else -> null
+    } ?: return
+    ProgressHairline(progress, Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).padding(bottom = AtemDimens.GapSmall).testTag(FLOW_PROGRESS_TAG))
 }
 
 /**
@@ -713,7 +797,7 @@ private fun flowCustomActions(state: AblaufUiState, actions: AblaufActions): Lis
  * Tippen weckt, lang drücken fragt „Wo bin ich?“.
  */
 @Composable
-private fun BoxScope.Veil(state: AblaufUiState, dark: Boolean, anchor: () -> PhaseAnchor, onWake: () -> Unit, onWhere: () -> Unit) {
+private fun Veil(state: AblaufUiState, dark: Boolean, anchor: () -> PhaseAnchor, onWake: () -> Unit, onWhere: () -> Unit) {
     val word = state.phaseLabel ?: phaseWord(state.phase)
     val spoken = if (dark) {
         stringResource(R.string.ablauf_dark_wake_spoken, flowTitle(state))
@@ -722,7 +806,7 @@ private fun BoxScope.Veil(state: AblaufUiState, dark: Boolean, anchor: () -> Pha
     }
     Box(
         Modifier
-            .matchParentSize()
+            .fillMaxSize()
             .testTag(FLOW_VEIL_TAG)
             .then(if (dark) Modifier.background(AtemColors.Black) else Modifier)
             .pointerInput(Unit) { detectTapGestures(onTap = { onWake() }, onLongPress = { onWhere() }) }
@@ -782,25 +866,43 @@ private fun HideSystemBars(hidden: Boolean) {
 
 /**
  * Stehen die Wort-Schalter (G6)? Beim Atmen und im Countdown – außer im offenen Halten ab Schrift 1,5 (RN-41: „Wartet auf dich“
- * und „Weiter“ brauchen den Platz). Dann steht im Kopf wieder der Ton-Knopf.
+ * und „Weiter“ brauchen den Platz). [large]: Schrift ab 1,5.
+ */
+private fun sensesShown(state: AblaufUiState, large: Boolean): Boolean = (state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN) && !(state.waiting && large)
+
+/**
+ * Die Wort-Schalter beim Atmen (G6): Welle bzw. Vibration, Ton, Stimme – so, wie es wirklich vibriert und klingt. [explain] sagt nach
+ * dem ersten Umschalten, was gilt: Welle und Stimme bleiben (Einstellung), „Ton“ macht diesen Lauf stumm bzw. wieder laut – außer die
+ * Töne standen in den Einstellungen auf aus, dann schaltet er sie ein (bleibt).
  */
 @Composable
-private fun sensesShown(state: AblaufUiState): Boolean {
-    val large = LocalDensity.current.fontScale >= LARGE_FONT
-    return (state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN) && !(state.waiting && large)
-}
-
-/** Die Wort-Schalter beim Atmen (G6): Welle bzw. Vibration, Ton, Stimme – so, wie es wirklich vibriert und klingt. */
-@Composable
-private fun senseSwitches(state: AblaufUiState, actions: AblaufActions): List<SenseSwitch> {
+private fun senseSwitches(state: AblaufUiState, actions: AblaufActions, explain: (Int, SenseNote) -> Unit): List<SenseSwitch> {
     val g = state.guidance
+    val toneKeeps = !state.muted && !g.tone
     return listOfNotNull(
         // Ohne Vibrationsmotor (Tablet) fehlt der Schalter: Er stünde auf „an“, obwohl nichts vibriert.
-        if (g.canVibrate) SenseSwitch(AtemIcons.Wave, stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration), g.haptics, actions.onVibration) else null,
-        SenseSwitch(AtemIcons.Tone, stringResource(R.string.ablauf_guide_tone), g.tone, { actions.onTone() }),
-        SenseSwitch(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice), g.voice, actions.onVoice, offIcon = AtemIcons.VoiceOff),
+        if (g.canVibrate) {
+            SenseSwitch(AtemIcons.Wave, stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration), g.haptics, {
+                actions.onVibration(it)
+                explain(SENSE_VIBRATION, SenseNote.KEEPS)
+            })
+        } else {
+            null
+        },
+        SenseSwitch(AtemIcons.Tone, stringResource(R.string.ablauf_guide_tone), g.tone, {
+            actions.onTone()
+            explain(SENSE_TONE, if (toneKeeps) SenseNote.KEEPS else SenseNote.ONCE)
+        }),
+        SenseSwitch(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice), g.voice, {
+            actions.onVoice(it)
+            explain(SENSE_VOICE, SenseNote.KEEPS)
+        }, offIcon = AtemIcons.VoiceOff),
     )
 }
+
+private const val SENSE_VIBRATION = 0
+private const val SENSE_TONE = 1
+private const val SENSE_VOICE = 2
 
 /** „Stimme“ angetippt, aber auf dem Gerät spricht keine (G6): ein ehrlicher Satz und der Weg zu „Stimmen“. */
 @Composable
@@ -824,37 +926,117 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 /**
  * Zone C: beim Atmen die Wort-Schalter „Welle · Ton · Stimme“ (G6; zeigen, was wirklich vibriert und klingt), in der Stille die
  * Statuszeile (nur Anzeige); bei Tonverlust die Hinweiszeile, solange die Stimme lädt ihr Satz. Tippt man „Stimme“ an und auf
- * dem Gerät spricht keine, steht darunter der ehrliche Satz mit dem Weg zu „Stimmen“.
+ * dem Gerät spricht keine, steht darunter der ehrliche Satz mit dem Weg zu „Stimmen“. Was wechselt, blendet über bzw. ein und
+ * aus (Befund 3).
+ *
+ * Über den Wort-Schaltern steht beim Atmen und im Countdown eine Zeile fester Höhe ([InfoSlot]): Sekunden, „Als Nächstes“, „danach
+ * Stille“ – und nach dem ersten Umschalten eines Sinns in diesem Lauf kurz, was gilt ([SenseNote]: Welle und Stimme bleiben,
+ * „Ton“ gilt nur für diese Übung). Ihre Höhe steht schon im Countdown, damit die Form beim Beginnen und beim Satz nicht springt.
  */
 @Composable
 private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
-    val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding)
-    val loss = state.soundLoss
-    val undo = state.undo
-    when {
-        // Rückweg (Entscheidung 2026-12-02): nur in seiner Frist, an der Stelle der Führung; sie kehrt danach zurück.
-        undo != null -> UndoLine(undo.kind, actions.onUndo, frame)
-
-        loss != null -> SoundLossLine(loss, actions.onReclaimSound, frame)
-
-        // Ab Schrift 1,5 im offenen Halten keine Wort-Schalter: „Wartet auf dich“ und „Weiter“ brauchen den Platz (RN-41, nie scrollen).
-        (state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN) && !sensesShown(state) -> Unit
-
-        state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN -> Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
-            if (state.stage == Stage.BREATH && !state.paused) FlowInfoLine(state)
-            SenseSwitchRow(senseSwitches(state, actions), Modifier.fillMaxWidth())
-            if (state.voiceLoading) {
-                Text(
-                    stringResource(if (state.guidance.tone) R.string.ablauf_voice_loading else R.string.ablauf_voice_loading_silent),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AtemColors.Text3,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (state.voiceHint) VoiceMissing(actions.onVoices)
+    val reduced = rememberReduceMotion()
+    // Was ein Sinn-Schalter bedeutet, sagt ein verblassender Satz – einmal je Sinn und Lauf (das Verhalten bleibt, Plan §4 Nr. 1).
+    var note by remember { mutableStateOf<SenseNote?>(null) }
+    var noteSeq by remember { mutableIntStateOf(0) }
+    val explained = remember { mutableSetOf<Int>() }
+    val explain: (Int, SenseNote) -> Unit = { sense, what ->
+        if (explained.add(sense)) {
+            note = what
+            noteSeq++
         }
+    }
+    val large = LocalDensity.current.fontScale >= LARGE_FONT
+    LaunchedEffect(noteSeq) {
+        if (note != null) {
+            delay(AtemMotion.SenseNote.toLong())
+            note = null
+        }
+    }
+    AnimatedContent(
+        targetState = state,
+        modifier = Modifier.fillMaxWidth(),
+        transitionSpec = { AtemMotion.stage(reduced) },
+        contentAlignment = Alignment.TopCenter,
+        contentKey = { it.guidanceKind(large) },
+        label = "guidance",
+    ) { shown ->
+        val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding)
+        when (shown.guidanceKind(large)) {
+            // Rückweg (Entscheidung 2026-12-02): nur in seiner Frist, an der Stelle der Führung; sie kehrt danach zurück.
+            GuidanceKind.UNDO -> shown.undo?.let { UndoLine(it.kind, actions.onUndo, frame) }
 
-        else -> GuidanceStatusRow(guidanceParts(state), frame)
+            GuidanceKind.LOSS -> shown.soundLoss?.let { SoundLossLine(it, actions.onReclaimSound, frame) }
+
+            // Ab Schrift 1,5 im offenen Halten keine Wort-Schalter: „Wartet auf dich“ und „Weiter“ brauchen den Platz (RN-41, nie scrollen).
+            GuidanceKind.NONE -> Unit
+
+            GuidanceKind.SENSES -> Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
+                InfoSlot(shown, note.takeIf { !shown.voiceHint }, reduced)
+                SenseSwitchRow(senseSwitches(shown, actions, explain), Modifier.fillMaxWidth())
+                AnimatedVisibility(visible = shown.voiceLoading, enter = AtemMotion.stageIn(reduced), exit = AtemMotion.stageOut(reduced)) {
+                    Text(
+                        stringResource(if (shown.guidance.tone) R.string.ablauf_voice_loading else R.string.ablauf_voice_loading_silent),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = AtemColors.Text3,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                AnimatedVisibility(visible = shown.voiceHint, enter = AtemMotion.stageIn(reduced), exit = AtemMotion.stageOut(reduced)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { VoiceMissing(actions.onVoices) }
+                }
+            }
+
+            GuidanceKind.STATUS -> GuidanceStatusRow(guidanceParts(shown), frame)
+        }
+    }
+}
+
+/** Was Zone C zeigt; ein Wechsel blendet über. */
+private enum class GuidanceKind { UNDO, LOSS, NONE, SENSES, STATUS }
+
+private fun AblaufUiState.guidanceKind(large: Boolean): GuidanceKind = when {
+    undo != null -> GuidanceKind.UNDO
+    soundLoss != null -> GuidanceKind.LOSS
+    (stage == Stage.BREATH || stage == Stage.COUNTDOWN) && !sensesShown(this, large) -> GuidanceKind.NONE
+    stage == Stage.BREATH || stage == Stage.COUNTDOWN -> GuidanceKind.SENSES
+    else -> GuidanceKind.STATUS
+}
+
+/** Was nach dem ersten Umschalten eines Sinns gilt (UX-Prüfung 2026-12-02: die Schalter merken sich Verschiedenes). */
+private enum class SenseNote(val text: Int) {
+    /** Welle bzw. Vibration, Stimme, „Ton“ aus den Einstellungen eingeschaltet: Es bleibt für jede Übung. */
+    KEEPS(R.string.ablauf_sense_keeps),
+
+    /** „Ton“ stumm bzw. wieder laut: nur für diesen Lauf. */
+    ONCE(R.string.ablauf_sense_once),
+}
+
+/**
+ * Zeile fester Höhe über den Wort-Schaltern (eine Zeile `bodyMedium`, im Countdown wie beim Atmen): der Satz eines Sinns ([note],
+ * eine höfliche Live-Region, verblasst nach [AtemMotion.SenseNote]) oder beim Atmen [FlowInfoLine]. Wechsel blenden über.
+ */
+@Composable
+private fun InfoSlot(state: AblaufUiState, note: SenseNote?, reduced: Boolean) {
+    val line = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() } + AtemDimens.GapTiny
+    Crossfade(
+        targetState = note,
+        modifier = Modifier.fillMaxWidth().heightIn(min = line),
+        animationSpec = AtemMotion.enter(reduced, AtemMotion.StageFade),
+        label = "senseNote",
+    ) { shown ->
+        if (shown != null) {
+            val text = stringResource(shown.text)
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = AtemDimens.GapTiny).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        } else if (state.stage == Stage.BREATH && !state.paused) {
+            FlowInfoLine(state)
+        }
     }
 }
 
@@ -898,8 +1080,10 @@ private fun SoundLossLine(loss: SoundLossNotice, onReclaim: () -> Unit, modifier
 }
 
 /**
- * Zone A: Minimieren · Name · Ton (RN-4 `.atm-kopf`); bei Tonverlust zeigt der Ton-Knopf „pausiert“ (RN-43). Im Debug-Build steht
- * vor dem Ton der Prüfstand ([bench]).
+ * Zone A: Minimieren · Name · Ton (RN-4 `.atm-kopf`). Der Ton-Knopf steht nur in der Stille – dort ist er der einzige Weg, Gong und
+ * Sätze leise zu machen; beim Atmen und im Countdown schaltet der Wort-Schalter „Ton“ (G6, UX-Prüfung 2026-12-02: kein zweiter „Ton“,
+ * der anderes sagen könnte). Bei Tonverlust zeigt der Knopf „pausiert“ (RN-43). Der Name läuft als Laufschrift statt umzubrechen
+ * ([CenteredMarqueeTitle]). Im Debug-Build steht vor dem Ton der Prüfstand ([bench]).
  */
 @Composable
 private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, modifier: Modifier = Modifier, bench: (@Composable () -> Unit)? = null) {
@@ -912,31 +1096,29 @@ private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, modifier: M
             contentDescription = stringResource(if (state.stage == Stage.SILENCE) R.string.ablauf_minimize_silence else R.string.ablauf_minimize),
             onClick = actions.onMinimize,
         )
-        Text(
-            flowTitle(state),
+        CenteredMarqueeTitle(
+            AnnotatedString(flowTitle(state)),
             style = MaterialTheme.typography.bodyLarge,
             color = AtemColors.Text2,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall).semantics { heading() },
+            modifier = Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall),
         )
         bench?.invoke()
-        if (state.soundLoss == null && sensesShown(state)) {
-            // Beim Atmen und im Countdown schaltet der Wort-Schalter „Ton“ (G6): kein zweiter „Ton“, der anderes sagen könnte.
-            Spacer(Modifier.size(AtemDimens.MinTouchTarget))
-        } else if (state.soundLoss != null) {
+        if (state.soundLoss != null) {
             AtemIconButton(
                 icon = AtemIcons.SoundOff,
                 contentDescription = stringResource(R.string.ablauf_sound_paused_spoken),
                 onClick = actions.onReclaimSound,
                 tint = AtemColors.Ember,
             )
-        } else {
+        } else if (state.stage == Stage.SILENCE) {
             AtemIconToggle(
                 checked = !state.muted,
                 onCheckedChange = { actions.onMute() },
                 icon = if (state.muted) AtemIcons.SoundOff else AtemIcons.Sound,
                 contentDescription = stringResource(R.string.ablauf_sound),
             )
+        } else {
+            Spacer(Modifier.size(AtemDimens.MinTouchTarget))
         }
     }
 }
@@ -974,7 +1156,7 @@ private fun CountdownMiddle(state: AblaufUiState, actions: AblaufActions) {
  */
 @Composable
 private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
-    val assistance = rememberAssistanceActive()
+    val assistance = rememberAssistiveTool()
     val reduceMotion = rememberReduceMotion()
     // Je Phase neu: Der Hinweis steht 2 s, dann verblasst er; sein Platz bleibt (feste Höhe der Worte).
     var hintShown by remember(state.phase, state.phaseLabel, state.note) { mutableStateOf(true) }
@@ -1171,53 +1353,26 @@ private fun BodyScanLine(state: AblaufUiState, top: Boolean) {
 }
 
 /**
- * Feiner Ring um die Form (RN-11 „Fortschritt als Ring“: zeigt, wie viel vorbei ist, wie der Ring in 2.11), nur in der
- * Stille, wo die Figur flach liegt (beim Atmen lag er quer über der Glut-Welle; dort steht jetzt die Haarlinie, G3): Spur [AtemColors.Line], vorbei [AtemColors.Still], oben beginnend im
- * Uhrzeigersinn. [progress] 0…1 sekundengenau aus der Uhr des Laufs.
+ * „Wo bin ich?“ (RN-19 #wo): Runde, Restzeit, als Nächstes – 4 s lang (mit Bedienhilfe so lange, wie das System zum Lesen
+ * empfiehlt); ein Tipp schließt früher ([onDismiss]). Der Satz geht einmal an Stimme oder Ansage ([onShow]). In der eingerichteten
+ * Stille ([sinceMs]) die Zeit seit Beginn (RN-25).
  */
 @Composable
-private fun SilenceRing(progress: Float, modifier: Modifier = Modifier) {
-    Canvas(
-        modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: Zeichnung; die Zeit sagen Uhr bzw. „Wo bin ich?“
-    ) {
-        val stroke = AtemDimens.FormFullLineStroke.toPx()
-        val diameter = min(size.width, size.height) - stroke
-        val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-        val arc = Size(diameter, diameter)
-        drawArc(AtemColors.Line, startAngle = 0f, sweepAngle = FULL_CIRCLE, useCenter = false, topLeft = topLeft, size = arc, style = Stroke(stroke))
-        drawArc(
-            AtemColors.Still,
-            startAngle = RING_START,
-            sweepAngle = FULL_CIRCLE * progress.coerceIn(0f, 1f),
-            useCenter = false,
-            topLeft = topLeft,
-            size = arc,
-            style = Stroke(stroke, cap = StrokeCap.Round),
-        )
-    }
-}
-
-/** Ein voller Kreis und der Anfang oben (12 Uhr) in Grad. */
-private const val FULL_CIRCLE = 360f
-private const val RING_START = -90f
-
-/**
- * „Wo bin ich?“ (RN-19 #wo): Runde, Restzeit, als Nächstes – 4 s lang; der Satz geht einmal an Stimme
- * oder Ansage ([onShow]). In der eingerichteten Stille ([sinceMs]) die Zeit seit Beginn (RN-25).
- */
-@Composable
-private fun WhereLine(position: Position, sinceMs: Long?, onShow: (String) -> Unit) {
+private fun WhereLine(position: Position, sinceMs: Long?, onDismiss: () -> Unit, onShow: (String) -> Unit) {
     val (head, next) = whereLines(position, sinceMs)
     // Gesprochen mit ausgeschriebenen Minuten (A11Y-06): Stimme und TalkBack lesen „1:10“ sonst als Uhrzeit.
     val spoken = listOfNotNull(whereSpoken(position, sinceMs), next).joinToString(". ")
     val shown by rememberUpdatedState(onShow)
     LaunchedEffect(position) { shown(spoken) }
+    val close = stringResource(R.string.ablauf_where_close)
     Column(
         Modifier
             .padding(top = AtemDimens.SectionGap, start = AtemDimens.ScreenPadding, end = AtemDimens.ScreenPadding)
             .testTag(FLOW_DETAIL_TAG)
+            .clip(AtemShapes.large)
             .background(AtemColors.Surface2, AtemShapes.large)
             .border(AtemDimens.BorderThin, AtemColors.Line, AtemShapes.large)
+            .clickable(role = Role.Button, onClickLabel = close, onClick = onDismiss)
             .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap)
             .semantics(mergeDescendants = true) { contentDescription = spoken },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1260,13 +1415,37 @@ private class TileOptions(
  */
 @Composable
 private fun Tiles(state: AblaufUiState, actions: AblaufActions, options: TileOptions) {
+    val reduced = rememberReduceMotion()
+    // Countdown → Atmen, Halten → Weiter: Die Kacheln blenden über (Befund 3); innerhalb wechseln nur Wort und Zeichen.
+    AnimatedContent(
+        targetState = state,
+        modifier = Modifier.fillMaxWidth(),
+        transitionSpec = { AtemMotion.stage(reduced) },
+        contentAlignment = Alignment.TopCenter,
+        contentKey = { it.tilesKind },
+        label = "tiles",
+    ) { shown -> TilesFor(shown, actions, options) }
+}
+
+/** Was Zone D zeigt; ein Wechsel blendet über. */
+private enum class TilesKind { EMPTY, WAITING, TILES }
+
+private val AblaufUiState.tilesKind: TilesKind
+    get() = when {
+        stage == Stage.COUNTDOWN -> TilesKind.EMPTY
+        waiting -> TilesKind.WAITING
+        else -> TilesKind.TILES
+    }
+
+@Composable
+private fun TilesFor(state: AblaufUiState, actions: AblaufActions, options: TileOptions) {
     val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall)
-    when {
-        state.stage == Stage.COUNTDOWN -> Spacer(frame.heightIn(min = AtemDimens.FlowTileHeight))
+    when (state.tilesKind) {
+        TilesKind.EMPTY -> Spacer(frame.heightIn(min = AtemDimens.FlowTileHeight))
 
-        state.waiting -> WaitingContinue(state, options, frame)
+        TilesKind.WAITING -> WaitingContinue(state, options, frame)
 
-        else -> {
+        TilesKind.TILES -> {
             val specs = tileSpecs(state, actions, options)
             if (options.vertical) {
                 Column(frame, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
@@ -1386,7 +1565,8 @@ private class TileSpec(
 internal const val LARGE_FONT = 1.5f
 
 /**
- * Nachspüren (RN-5, RN-5b, RN-45b, RN-21 #ende): Kopf Ton · Name · ◉, die ruhende Form, was zu Ende
+ * Nachspüren (RN-5, RN-5b, RN-45b, RN-21 #ende): Kopf Name · ◉ (kein Ton mehr: Am Ende klingt nichts, was er schalten könnte;
+ * der Fokus beginnt beim Namen als Überschrift, UX-Prüfung 2026-12-02), die ruhende Form, was zu Ende
  * ging (Status), „Wie ist dir jetzt?“ mit den drei Wörtern der Übung (ruhig oder aktivierend), „Vorher:
  * …“ nur aus dem laufenden Plan; unten Nochmal (der ganze Plan) und „Anpassen“ (schließt das Ende, der
  * Eintrag bleibt; nach einer eingerichteten Stille öffnet die Schale Stille einrichten, nach einer Übung ihre
@@ -1402,14 +1582,8 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
         Modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemDimens.GapTiny),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AtemIconToggle(
-            checked = !state.muted,
-            onCheckedChange = { actions.onMute() },
-            icon = if (state.muted) AtemIcons.SoundOff else AtemIcons.Sound,
-            contentDescription = stringResource(R.string.ablauf_sound),
-            modifier = Modifier.focusRequester(headFocus),
-        )
-        EndTitle(state, end, Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall))
+        Spacer(Modifier.size(AtemDimens.MinTouchTarget))
+        EndTitle(state, end, Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall).focusRequester(headFocus).focusable())
         if (state.markable) TutMirGutToggle(marked = state.marked, onMarkedChange = actions.onMarked) else Spacer(Modifier.size(AtemDimens.MinTouchTarget))
     }
     Column(
@@ -1473,14 +1647,14 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
 
 /**
  * Titel im Kopf des Endes: die Übung, „Stille“ oder nach „Atmen → Stille“ beide mit Pfeil (RN-5
- * „Resonanz-Atmung → Stille“). Die Schrift hat kein „→“: Der Pfeil ist ein Zeichen im Text, TalkBack
- * hört „…, danach Stille“.
+ * „Resonanz-Atmung → Stille“), als Überschrift und Laufschrift. Die Schrift hat kein „→“: Der Pfeil ist ein Zeichen im Text,
+ * TalkBack hört „…, danach Stille“.
  */
 @Composable
 private fun EndTitle(state: AblaufUiState, end: EndInfo, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.bodyLarge
     if (state.silenceOnly || end.silenceMs <= 0L) {
-        Text(if (state.silenceOnly) stillnessTitle(state) else state.name, style = style, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = modifier)
+        CenteredMarqueeTitle(AnnotatedString(if (state.silenceOnly) stillnessTitle(state) else state.name), style = style, color = AtemColors.Text2, modifier = modifier)
         return
     }
     val silence = stringResource(R.string.ablauf_silence)
@@ -1497,7 +1671,7 @@ private fun EndTitle(state: AblaufUiState, end: EndInfo, modifier: Modifier = Mo
             Icon(AtemIcons.Then, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.fillMaxSize()) // dekorativ: der Name sagt „danach Stille“
         },
     )
-    Text(text, style = style, color = AtemColors.Text2, textAlign = TextAlign.Center, inlineContent = arrow, modifier = modifier.semantics { contentDescription = spoken })
+    CenteredMarqueeTitle(text, style = style, color = AtemColors.Text2, inlineContent = arrow, modifier = modifier.semantics { contentDescription = spoken })
 }
 
 private const val ARROW_ID = "dann"

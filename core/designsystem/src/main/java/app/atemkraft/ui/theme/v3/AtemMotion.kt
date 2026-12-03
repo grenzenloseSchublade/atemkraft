@@ -1,12 +1,50 @@
 package app.atemkraft.ui.theme.v3
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+
 /**
- * Bewegungs-Tokens des Designsystems „Atemraum“ (MOTION-04): Dauern in ms. „Bewegung reduzieren“
- * (Systemeinstellung, `rememberReduceMotion`) hält jede Figur an und überspringt Übergänge.
+ * Bewegungs-Tokens des Designsystems „Atemraum“ (MOTION-04): Dauern in ms und die zwei Kurven. Jede Bewegung kommt von
+ * hier, Dauer **und** Kurve (UX-Prüfung 2026-12-02, Befund 3: zwischen weichen Atemzügen wirkten harte Schnitte wie
+ * Stolperer). Was kommt, setzt sich mit [EaseEnter]; was geht, löst sich mit [EaseExit] und geht schneller, als es kam.
+ * „Bewegung reduzieren“ (Systemeinstellung, `rememberReduceMotion`) hält jede Figur an; Übergänge blenden dann nur kurz
+ * über ([Reduced]) statt zu gleiten.
  */
 object AtemMotion {
-    /** Schicht und Seitenwechsel: Hinein- und Hinausgleiten. */
+    /** Schicht und Seitenwechsel: Hineingleiten (und die Seite darunter, die mitzieht). */
     val NavPush = 300
+
+    /** Zurück: Die Seite gleitet hinaus, die darunter kommt zurück – kürzer als hinein. */
+    val NavPop = 250
+
+    /**
+     * Ein Zustand der Sitzung blendet in den nächsten (Countdown → Atmen → Stille → Pause → Nachklang → Nachspüren); auch
+     * Zeilen, die im Lauf kommen und gehen („Wo bin ich?“, Tonverlust, „Stimme lädt“, Rückweg). Die Atemfigur blendet nie mit.
+     */
+    val StageFade = 400
+
+    /** Das Alte geht beim Überblenden schneller, als das Neue kommt ([StageFade]); nur über [stage] und [stageOut]. */
+    private val StageFadeOut = 250
+
+    /**
+     * „Bewegung reduzieren“: statt zu gleiten oder zu wachsen nur kurz überblenden (nie ein harter Schnitt); nur über [enter] und
+     * [exit] mit `reduced`.
+     */
+    private val Reduced = 150
+
+    /** Kurve „hinein“ (verlangsamend, wie M3 emphasized decelerate): Was kommt, gleitet aus und setzt sich. */
+    val EaseEnter: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+    /** Kurve „hinaus“ (beschleunigend, wie M3 emphasized accelerate): Was geht, löst sich zügig. */
+    val EaseExit: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
     /** Atemfigur: vom Atmen in die Stille und zurück (legt sich hin, richtet sich auf). */
     val FormSettle = 1_200
@@ -16,6 +54,9 @@ object AtemMotion {
 
     /** Ruhe-Ansicht: Kopf, Führung und Kacheln blenden langsam aus (wie `Motion.CalmFade` in 2.11). */
     val CalmFade = 500
+
+    /** Sitzung: So lange steht der Satz, was ein Sinn-Schalter bewirkt („Bleibt so, bis du es änderst.“), dann verblasst er. */
+    val SenseNote = 3_000
 
     /** Atmen (G7): So lange steht der Hinweis der Phase („durch die Nase“), dann verblasst er; mit Bedienhilfe bleibt er. */
     val PhaseHint = 2_000
@@ -40,4 +81,26 @@ object AtemMotion {
      * Kurve schreibt einmal, nicht je Raste; wie `Motion.AutoSaveSettle` in 2.11, MUSTER-14).
      */
     val AutoSaveSettle = 800L
+
+    /** Hinein: [durationMs] mit [EaseEnter]; bei „Bewegung reduzieren“ ([reduced]) nur [Reduced] lang, ohne Kurve. */
+    fun <T> enter(reduced: Boolean, durationMs: Int): FiniteAnimationSpec<T> = if (reduced) tween(Reduced) else tween(durationMs, easing = EaseEnter)
+
+    /** Hinaus: [durationMs] mit [EaseExit]; bei „Bewegung reduzieren“ ([reduced]) nur [Reduced] lang, ohne Kurve. */
+    fun <T> exit(reduced: Boolean, durationMs: Int): FiniteAnimationSpec<T> = if (reduced) tween(Reduced) else tween(durationMs, easing = EaseExit)
+
+    /**
+     * Ein Zustand blendet in den nächsten (`AnimatedContent`): das Neue in [StageFade] mit [EaseEnter], das Alte schneller in
+     * [StageFadeOut] mit [EaseExit]; die Höhe folgt weich (ohne Beschnitt, damit nichts angeschnitten aussieht).
+     */
+    fun stage(reduced: Boolean): ContentTransform = ContentTransform(
+        targetContentEnter = fadeIn(enter(reduced, StageFade)),
+        initialContentExit = fadeOut(exit(reduced, StageFadeOut)),
+        sizeTransform = SizeTransform(clip = false) { _, _ -> enter(reduced, StageFade) },
+    )
+
+    /** Eine Zeile kommt im Lauf dazu (`AnimatedVisibility`, „Wo bin ich?“, „Stimme lädt“): blendet in [StageFade] ein. */
+    fun stageIn(reduced: Boolean): EnterTransition = fadeIn(enter(reduced, StageFade))
+
+    /** Eine Zeile geht: blendet in [StageFadeOut] aus. */
+    fun stageOut(reduced: Boolean): ExitTransition = fadeOut(exit(reduced, StageFadeOut))
 }

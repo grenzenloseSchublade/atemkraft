@@ -31,6 +31,9 @@
     <string name="ablauf_guide_vibration">Vibration</string>
     <string name="ablauf_guide_tone">Ton</string>
     <string name="ablauf_guide_voice">Stimme</string>
+    <!-- Nach dem ersten Umschalten eines Sinns je Lauf: was gilt (UX-Prüfung 2026-12-02; Welle und Stimme bleiben, Ton nur dieser Lauf). -->
+    <string name="ablauf_sense_keeps">Bleibt so, bis du es änderst.</string>
+    <string name="ablauf_sense_once">Nur für diese Übung.</string>
     <string name="ablauf_guide_voice_off">Stimme aus</string>
     <string name="ablauf_guide_gong_ends">Gong Start &amp; Ende</string>
     <string name="ablauf_guide_gong_start">Gong am Anfang</string>
@@ -47,6 +50,8 @@
     <string name="ablauf_resume_spoken">Weiter. Geste: auf die Form tippen</string>
     <string name="ablauf_resume_dark_spoken">Weiter. Geste: irgendwo tippen</string>
     <string name="ablauf_where">Wo bin ich?</string>
+    <!-- Tipp auf die Zeile „Wo bin ich?“ schließt sie früher (TalkBack: „Doppeltippen zum Schließen“). -->
+    <string name="ablauf_where_close">schließen</string>
     <string name="ablauf_where_spoken">Wo bin ich? Sagt Runde und Restzeit. Geste: lang drücken</string>
     <string name="ablauf_where_silence_spoken">Wo bin ich? Sagt die Zeit bis zum Ende. Geste: lang drücken</string>
     <!-- Mit Bedienhilfe sind die Gesten aus (sinne §5): Namen ohne Geste. -->

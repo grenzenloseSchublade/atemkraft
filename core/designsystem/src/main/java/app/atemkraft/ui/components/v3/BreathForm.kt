@@ -559,9 +559,10 @@ private fun DrawScope.drawEmberWave(geo: WaveGeometry, pose: Pose, size: BreathF
     val f = waveFrame(geo, pose, size)
     val center = f.center
     val radius = f.radius
-    // „Ganz voll“: gestrichelter Kreis am Ort des vollen Bogens; beim Halten in der Farbe des Haltens.
+    // „Ganz voll“: gestrichelter Kreis am Ort des vollen Bogens; beim Halten in der Farbe des Haltens. In der Stille gibt es kein
+    // „voll“: Die Linie blendet mit dem Hinlegen aus (UX-Prüfung 2026-12-02, Befund 12 – sie schnitt die liegende Form).
     drawCircle(
-        color = lerp(AtemColors.Ember, AtemColors.FigureHold, pose.holdColor).copy(alpha = AtemAlpha.FormFullLine),
+        color = lerp(AtemColors.Ember, AtemColors.FigureHold, pose.holdColor).copy(alpha = AtemAlpha.FormFullLine * (1f - pose.still)),
         radius = f.fullRadius,
         center = f.fullCenter,
         style = strokes.fullLine,

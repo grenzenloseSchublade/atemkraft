@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -31,6 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -141,6 +146,39 @@ private fun TitleButton(title: String, description: String?, wrap: Boolean, onCl
             .padding(horizontal = AtemDimens.GapSmall),
         contentAlignment = Alignment.CenterStart,
     ) { TitleWithPencil(title, wrap) }
+}
+
+/**
+ * Name in einem Kopf ohne Zurück (Sitzung, Ende): eine Zeile in der Mitte, die als Laufschrift einmal durchläuft, wenn sie nicht
+ * passt – wie der Titel von [PageHeader], nie gekürzt, nie im Wort gebrochen (UX-Prüfung 2026-12-02: der Name der Übung brach
+ * im Kopf der Sitzung um); bei „Bewegung reduzieren“ bricht er zwischen Wörtern um. Überschrift; [inlineContent] für Zeichen im
+ * Text (der Pfeil „→“ am Ende).
+ */
+@Composable
+fun CenteredMarqueeTitle(
+    text: AnnotatedString,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    inlineContent: Map<String, InlineTextContent> = emptyMap(),
+) {
+    val reduceMotion = rememberReduceMotion()
+    Box(modifier.semantics(mergeDescendants = true) { heading() }, contentAlignment = Alignment.Center) {
+        if (reduceMotion) {
+            Text(text, style = style, color = color, textAlign = TextAlign.Center, inlineContent = inlineContent)
+        } else {
+            Text(
+                text = text,
+                style = style,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                inlineContent = inlineContent,
+                modifier = Modifier.testTag(MARQUEE_TITLE_TAG).basicMarquee(iterations = 1),
+            )
+        }
+    }
 }
 
 /**

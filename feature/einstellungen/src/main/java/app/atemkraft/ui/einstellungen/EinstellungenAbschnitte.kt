@@ -34,6 +34,7 @@ import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.focusMoveTarget
+import app.atemkraft.ui.components.v3.rememberAssistiveTool
 import app.atemkraft.ui.components.v3.rememberBreathLoop
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -116,10 +117,12 @@ private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions,
 
 /**
  * „Wie führt sie dich?“: Beim Atmen dunkel, dann „Führen mit“ Vibration, Ton, Stimme. Ohne deutsche Sprachausgabe
- * bleibt „Stimme“ wählbar, darunter steht der Satz RN-42 (Welle und Ton führen weiter).
+ * bleibt „Stimme“ wählbar, darunter steht der Satz RN-42 (Welle und Ton führen weiter). Läuft ein Werkzeug der Bedienhilfe,
+ * sagt ein Satz unter „Beim Atmen dunkel“, dass es dann nicht dunkel wird (sonst wirkte der Schalter kaputt, Befund 4).
  */
 @Composable
 private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions) {
+    val assistive = rememberAssistiveTool()
     Band {
         BandHeader(stringResource(R.string.einst_guide_title))
         SwitchRow(
@@ -129,6 +132,7 @@ private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions
             onCheckedChange = actions.onDark,
         )
         if (state.dark && !state.darkWorks) Hint(R.string.einst_dark_none)
+        if (state.dark && assistive) Hint(R.string.einst_dark_assist)
         Text(
             stringResource(R.string.einst_lead_title),
             style = MaterialTheme.typography.titleMedium,
@@ -165,6 +169,7 @@ private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions
  */
 @Composable
 private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions) {
+    val assistive = rememberAssistiveTool()
     Band {
         BandHeader(stringResource(R.string.einst_seen_title))
         SwitchRow(
@@ -173,6 +178,7 @@ private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions)
             checked = state.display.autoCalm,
             onCheckedChange = actions.onAutoCalm,
         )
+        if (state.display.autoCalm && assistive) Hint(R.string.einst_calm_assist)
         SwitchRow(
             title = stringResource(R.string.einst_seconds),
             meta = stringResource(R.string.einst_seconds_meta),
@@ -202,12 +208,14 @@ private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions)
 }
 
 /**
- * „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht), den Ring und die Zeit zeigen, wie der Meditations-Tab von 2.11 – eigene
+ * „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht), den Fortschritt (eine Linie unter der Form) und die Zeit zeigen, wie der
+ * Meditations-Tab von 2.11 – eigene
  * Schlüssel (`med_*`), deshalb eigene Schalter neben denen beim Atmen (`session_*`). Der Satz nennt die Stille, damit die
  * gleichnamigen Schalter auch ohne Überschrift unterscheidbar sind (A11Y-06); das Zusammenlegen wie RN-11 ist E-5/F4.
  */
 @Composable
 private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenActions) {
+    val assistive = rememberAssistiveTool()
     Band {
         BandHeader(stringResource(R.string.einst_stillness_title))
         SwitchRow(
@@ -216,6 +224,7 @@ private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenAct
             checked = state.stillness.autoCalm,
             onCheckedChange = actions.onStillnessCalm,
         )
+        if (state.stillness.autoCalm && assistive) Hint(R.string.einst_calm_assist)
         SwitchRow(
             title = stringResource(R.string.einst_stillness_ring),
             meta = stringResource(R.string.einst_stillness_ring_meta),

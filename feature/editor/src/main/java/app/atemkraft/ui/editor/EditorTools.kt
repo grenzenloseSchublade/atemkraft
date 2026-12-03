@@ -58,6 +58,7 @@ import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.CautionMark
 import app.atemkraft.ui.components.v3.CautionSection
 import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.LoreSection
@@ -301,7 +302,7 @@ internal fun SequenceSection(edit: PatternEdit, onSelect: (Int) -> Unit) {
             metaSpoken = stringResource(R.string.editor_sequence_meta_spoken, pattern.phases.size, FreePattern.MAX_PHASES, FreePattern.MIN_SECONDS, FreePattern.MAX_SECONDS),
             modifier = Modifier.semantics { heading() },
         )
-        if (open) {
+        DisclosureBody(open) {
             Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
                 pattern.phases.forEachIndexed { i, phase -> SequenceRow(i, pattern.labelAt(i), phase.seconds, i == edit.selected) { onSelect(i) } }
             }
@@ -378,7 +379,7 @@ internal fun LoreSectionView(exercise: Exercise, onLore: (String) -> Unit) {
             Text(italicSanskrit(lore.teaser), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
             if (lore.detail.isNotBlank()) {
                 Disclosure(stringResource(R.string.editor_lore_more), expanded = more, onExpandedChange = { more = it })
-                if (more) Text(italicSanskrit(lore.detail), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
+                DisclosureBody(more) { Text(italicSanskrit(lore.detail), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2) }
             }
         }
         cards.forEach { card ->

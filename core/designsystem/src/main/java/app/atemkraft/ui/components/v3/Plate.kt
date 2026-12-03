@@ -1,8 +1,13 @@
 package app.atemkraft.ui.components.v3
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -333,7 +338,7 @@ fun AdjustStepRow(
 /**
  * Aufklapper (`.an-auf`, RN-16 „Phasen anpassen“, „Mehr dazu“): Zeile über die volle Breite, mindestens 48 dp,
  * [title] `labelLarge` in [AtemColors.Text], am Ende der Pfeil ([AtemColors.Text3]), aufgeklappt nach oben
- * gedreht. Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“; den Inhalt zeigt der Aufrufer darunter. Optional
+ * gedreht. Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“; den Inhalt zeigt der Aufrufer darunter in [DisclosureBody]. Optional
  * unter dem Titel [meta] (`bodyMedium` [AtemColors.Text2], bricht nur an ihren Punkten um), etwa „11 Sitzungen ·
  * 96 min“ unter einem Monat im Logbuch (RN-29); der Pfeil bleibt auf der ersten Titelzeile. Mit [metaSpoken] (dieselbe
  * Meta ausgeschrieben, ohne „·“, A11Y-06) heißt der Knopf „November, 11 Sitzungen, 96 Minuten“.
@@ -382,6 +387,29 @@ fun Disclosure(
         ) {
             Icon(AtemIcons.Expand, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.rotate(turn)) // dekorativ: der Zustand steht im Namen
         }
+    }
+}
+
+/**
+ * Inhalt unter einem [Disclosure] (oder einer eigenen aufklappbaren Zeile): Er klappt auf und zu, statt zu springen (UX-Prüfung
+ * 2026-12-02, Befund 3) – hinein mit [AtemMotion.EaseEnter], zu kürzer mit [AtemMotion.EaseExit]; bei „Bewegung reduzieren“
+ * blendet er nur kurz über. [arrangement] ordnet mehrere Kinder (ab Werk der Abstand von [Band] und [PlateSection]).
+ */
+@Composable
+fun DisclosureBody(
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+    arrangement: Arrangement.Vertical = Arrangement.spacedBy(AtemDimens.GapSmall),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val reduced = rememberReduceMotion()
+    AnimatedVisibility(
+        visible = expanded,
+        modifier = modifier,
+        enter = if (reduced) fadeIn(AtemMotion.enter(reduced = true, AtemMotion.NavPush)) else expandVertically(AtemMotion.enter(reduced = false, AtemMotion.NavPush)) + fadeIn(AtemMotion.enter(reduced = false, AtemMotion.NavPush)),
+        exit = if (reduced) fadeOut(AtemMotion.exit(reduced = true, AtemMotion.NavPop)) else shrinkVertically(AtemMotion.exit(reduced = false, AtemMotion.NavPop)) + fadeOut(AtemMotion.exit(reduced = false, AtemMotion.NavPop)),
+    ) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = arrangement, content = content)
     }
 }
 

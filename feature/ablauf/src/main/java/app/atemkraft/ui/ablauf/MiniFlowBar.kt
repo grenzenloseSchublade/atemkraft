@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.Constraints
 import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.feature.ablauf.R
 import app.atemkraft.ui.components.v3.AtemIconButton
-import app.atemkraft.ui.components.v3.AtemIconToggle
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
@@ -46,7 +45,7 @@ import app.atemkraft.ui.theme.v3.FlowTileShape
  * Mini-Leiste der laufenden Übung (RN-22): unten über dem Raum und jeder Seite, nie über einem
  * Vollbild. Vorn die Form als Ausschnitt mit Name und „noch 6 min · danach Stille“ (in der Stille
  * „Stille · noch 12 min“, offen „seit 7 min“, RN-25 #4) – Tippen oder
- * Hochwischen öffnet das Vollbild –, dann Pause/Weiter als Umschalter und ✕ „Übung beenden“ (wie
+ * Hochwischen öffnet das Vollbild –, dann Pause bzw. Weiter als Knopf mit wechselndem Namen und ✕ „Übung beenden“ (wie
  * „Beenden“). Ist die Übung minimiert zu Ende gegangen, bietet sie „Zu Ende · Wie ist dir jetzt? ›“
  * an; Nachspüren öffnet sich nicht von selbst (NF3), ✕ schließt, der Eintrag bleibt ohne Befinden.
  * Im offenen Halten (RN-20) steht „wartet auf dich“ und statt Pause ein „Weiter“ ([onContinue]), wie
@@ -123,12 +122,12 @@ fun MiniFlowBar(
                 if (state.waiting) {
                     AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.ablauf_resume), onClick = onContinue, tint = AtemColors.Ember)
                 } else if (!ended && state.stage != Stage.COUNTDOWN) {
-                    AtemIconToggle(
-                        checked = state.paused,
-                        onCheckedChange = { onTogglePause() },
+                    // Ein Knopf mit wechselndem Namen („Pause“, „Weiter“) statt eines Schalters „Pause, an“: Er sagt, was ein Tipp tut.
+                    AtemIconButton(
                         icon = if (state.paused) AtemIcons.Play else AtemIcons.Pause,
-                        contentDescription = stringResource(R.string.ablauf_pause),
-                        onTint = AtemColors.Ember,
+                        contentDescription = stringResource(if (state.paused) R.string.ablauf_resume else R.string.ablauf_pause),
+                        onClick = onTogglePause,
+                        tint = if (state.paused) AtemColors.Ember else AtemColors.Text,
                     )
                 }
                 AtemIconButton(

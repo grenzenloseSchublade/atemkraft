@@ -34,6 +34,7 @@ import app.atemkraft.feature.meins.R
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.EarlierWeekDots
 import app.atemkraft.ui.components.v3.LinkChipRow
 import app.atemkraft.ui.components.v3.PageHeader
@@ -182,7 +183,7 @@ private fun WeekSection(view: MeinsView, weeksOpen: Boolean, actions: MeinsActio
             Text(pluralStringResource(R.plurals.meins_streak, days, days), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         }
         Disclosure(stringResource(R.string.meins_weeks), expanded = weeksOpen, onExpandedChange = actions.onWeeksOpen)
-        if (weeksOpen) {
+        DisclosureBody(weeksOpen) {
             view.earlier.forEach { week -> EarlierWeekDots(start = week.start, practiced = week.days.map { it.practiced }) }
         }
     }

@@ -133,8 +133,10 @@ beim nächsten Durchgang angeglichen.
 | `extraLarge` | 24 | Schicht oben, Lasche „Unter der Form“ |
 
 Keine Karten, keine Schatten auf Flächen; Tiefe zeigen Linie, Fläche und Scrim. Bewegung: Atemfigur folgt dem Takt der
-Übung; Schicht und Seitenwechsel `Motion.NavPush`; „Bewegung reduzieren“ (System oder eigene Einstellung) hält jede
-Figur an und zeigt die Phase als Wort.
+Übung; Schicht und Seitenwechsel `AtemMotion.NavPush` hinein, `NavPop` zurück (kürzer); Zustände der Sitzung blenden in
+`StageFade` über, die Figur nie (UX-Prüfung 2026-12-02, Befund 3). Zwei Kurven als Token: `EaseEnter` (was kommt, setzt
+sich) und `EaseExit` (was geht, löst sich); Specs nur über `AtemMotion.enter`/`exit`/`stage` (STYLEGUIDE §8). „Bewegung
+reduzieren“ (Systemeinstellung) hält jede Figur an und zeigt die Phase als Wort; Übergänge blenden dann nur kurz über.
 
 ## 4. Bausteine
 
@@ -196,7 +198,7 @@ Blatt → **Schicht**, Vollbild-Ablauf → **Vollbild-Ablauf**; Dialog ist kein 
 | Schicht | leer, laden (Stimmen), Fehler | Breite ≤ `ContentMaxWidth`, Höhe ≤ 90 %, Inhalt scrollt | Titel bricht um, Steuerzeilen wachsen | `paneTitle` = Titel, Fokus auf dem Titel, Zurück schließt | Schicht auf Schicht, Karte um Steuerungen |
 | Tafel | angepasst, eigene, intensiv (Vorsicht), ohne Sitzung (Programm), Ablauf minimiert | List-Detail: Kurve und Name links, Abschnitte rechts; Startleiste rechts unten, ≥ 120 dp Inhalt (SEITE-03) | Startleiste einzeilig bis 1,3, darüber zweizeilig | Abschnitte als Überschriften; Kurve mit Textalternative (Takt in Worten) | Sekunden außerhalb der Mechanik (SEITE-04), Lehre ohne Raute |
 | Liste | leer, keine Treffer, laden (Stimmen) | eine Spalte, ≤ `ContentMaxWidth`, mittig | Bänder wachsen, nichts gekürzt | Gruppenlabel als Überschrift | Karten, horizontales Scrollen außer Filter, Atemfigur (statt ihrer Rhythmuskurve, KOMP-04) |
-| Vollbild-Ablauf | Countdown, läuft, Pause, Warten auf dich, Stille, Nachspüren, Ende, dunkel | Figur links, Phasenwort und Knöpfe rechts senkrecht | Phasenwort darf auf `displaySmall` fallen, Knöpfe bleiben 72 | eine Live-Region je Phasenwechsel; jede Geste hat einen Knopf; mit Bedienhilfe nie dunkel; dunkel atmet unten ein schwacher Glutsaum mit (R2, `AtemDimens.DarkSeamHeight`, `AtemAlpha.DarkSeam`, ohne Semantik) | Tiefe, Lesen, Liste, Studienlage (Vision Regel 4) |
+| Vollbild-Ablauf | Countdown, läuft, Pause, Warten auf dich, Stille, Nachspüren, Ende, dunkel | Figur links, Phasenwort und Knöpfe rechts senkrecht | Phasenwort darf auf `displaySmall` fallen, Knöpfe bleiben 72 | eine Live-Region je Zustandswechsel, Phasen ab 2 s (kürzere schweigen, die folgende kommt durch; Befund 7); jede Geste hat einen Knopf; Gesten aus nur, solange ein Screenreader abtastet; mit einem Werkzeug der Bedienhilfe (Screenreader, Braille, Schaltersteuerung) keine Ruhe und nie dunkel, Passwortmanager zählen nicht (Befund 4); dunkel atmet unten ein schwacher Glutsaum mit (R2, `AtemDimens.DarkSeamHeight`, `AtemAlpha.DarkSeam`, ohne Semantik) | Tiefe, Lesen, Liste, Studienlage (Vision Regel 4) |
 | Einstellungen | Stimme fehlt, Erinnerung ohne Berechtigung | eine Spalte, ≤ `ContentMaxWidth` | Endspalten halten ihre Breite (LAYOUT-07) | Frage als Überschrift, Schalter mit Name und Zustand | Erklärtexte über zwei Zeilen |
 | Lese-Kapitel | Abschnitt offen, Vorlesen läuft | Figur links, Text rechts (Supporting Pane) | Figur über dem Text | Abschnitte klebend, Überschriften; Sanskrit mit Aussprache-Text | Glut-Knopf, Studienfarbe für Lehre |
 

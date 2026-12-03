@@ -1,2 +1,3 @@
 animationSpec = tween(300)
 val fadeDurationMs = 180
+val settle = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)

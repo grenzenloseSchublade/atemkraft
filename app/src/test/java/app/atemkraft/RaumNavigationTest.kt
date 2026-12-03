@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -107,6 +108,7 @@ import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FLOW_ASK_CONTINUE_TAG
 import app.atemkraft.ui.ablauf.FLOW_ASK_STOP_TAG
+import app.atemkraft.ui.ablauf.FLOW_FIGURE_TAG
 import app.atemkraft.ui.ablauf.FLOW_FORM_TAG
 import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
 import app.atemkraft.ui.ablauf.FLOW_VEIL_TAG
@@ -132,6 +134,7 @@ import app.atemkraft.ui.meins.LogbuchViewModel
 import app.atemkraft.ui.meins.MeinsViewModel
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.tafel.TafelViewModel
+import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -2035,12 +2038,12 @@ class RaumNavigationTest {
     }
 
     /**
-     * Bewegungstest (G1, Test am S24): Die Atemfigur im Vollbild ändert ihren gezeichneten Füllstand zwischen zwei Bildern
+     * Bewegungstest (G1, Test am S24; Zustandswechsel seit der UX-Prüfung 2026-12-02): Die Atemfigur im Vollbild ändert ihren gezeichneten Füllstand zwischen zwei Bildern
      * 100 ms auseinander – auch mit Sekunden, „Als Nächstes“ und Fortschritt aus, wenn sich sonst nichts im Bild ändert.
      * Vorher las die Schale den Füllstand als `{ form.value }` (kein Compose-Zustand): Die Figur stand eine Phase lang
      * und sprang beim Wechsel. Gelesen wird, was die Figur zeichnet (`LocalFormProbe`); die Uhr des Bildschirms läuft von
      * Hand (`autoAdvance = false`), die des Kerns ebenso. Geprüft im Einatmen (steigt) und nach dem Wechsel im Ausatmen
-     * (fällt), weich: am Anfang der Phase langsamer als in der Mitte.
+     * (fällt), weich: am Anfang der Phase langsamer als in der Mitte. Beim Wechsel in die Stille steht die Figur durch, die Worte blenden.
      */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -2079,6 +2082,20 @@ class RaumNavigationTest {
         rule.mainClock.advanceTimeBy(FRAME_GAP_MS)
         val exhaleB = frame()
         assertTrue("Ausatmen fällt zwischen zwei Bildern: $exhaleA → $exhaleB", exhaleB < exhaleA)
+        // Zustandswechsel Atmen → Stille (UX-Prüfung 2026-12-02, Befund 3): Die Figur bleibt derselbe Knoten – sie steht außerhalb
+        // des Überblendens und wird nie doppelt gezeichnet –, die Worte des Atmens blenden aus, statt in einem Bild zu verschwinden.
+        val out = text(AblaufR.string.ablauf_out)
+        fun figures() = rule.onAllNodes(hasTestTag(FLOW_FIGURE_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.id }
+        val figure = figures().single()
+        rule.runOnUiThread { ablauf.toSilence() }
+        idle()
+        frame()
+        assertEquals("die Figur steht durch den Wechsel", listOf(figure), figures())
+        rule.onAllNodes(hasText(out), useUnmergedTree = true).assertCountEquals(1)
+        rule.mainClock.advanceTimeBy(AtemMotion.StageFade.toLong())
+        frame()
+        rule.onAllNodes(hasText(out), useUnmergedTree = true).assertCountEquals(0)
+        assertEquals("die Figur steht in der Stille", listOf(figure), figures())
         rule.mainClock.autoAdvance = true
     }
 

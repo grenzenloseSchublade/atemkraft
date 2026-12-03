@@ -38,6 +38,8 @@ import app.atemkraft.playback.engine.adapter.EngineRuntime
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FlowSound
 import app.atemkraft.ui.ablauf.StilleViewModel
+import app.atemkraft.ui.components.v3.assistiveToolRunning
+import app.atemkraft.ui.components.v3.onAssistanceChange
 import app.atemkraft.ui.editor.EditorDraftSaver
 import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.einstellungen.BackupFiles
@@ -327,11 +329,23 @@ class AppContainer(context: Context) {
      * Frist des Rückwegs nach „In die Stille“ und „Von vorne“ (Entscheidung 2026-12-02): 10 s, mit Bedienhilfe so lange, wie das
      * System für Bedienelemente empfiehlt (Einstellung „Zeit für Aktionen“, ab Android 10).
      */
-    private fun undoWindowMs(): Long {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return UNDO_WINDOW_MS
-        val manager = appContext.getSystemService(AccessibilityManager::class.java) ?: return UNDO_WINDOW_MS
-        val flags = AccessibilityManager.FLAG_CONTENT_CONTROLS or AccessibilityManager.FLAG_CONTENT_TEXT
-        return manager.getRecommendedTimeoutMillis(UNDO_WINDOW_MS.toInt(), flags).toLong()
+    private fun undoWindowMs(): Long = recommendedMs(UNDO_WINDOW_MS, controls = true)
+
+    /**
+     * So lange steht „Wo bin ich?“ (ab Werk 4 s): mit Bedienhilfe so lange, wie das System zum Lesen eines Texts empfiehlt (UX-Prüfung
+     * 2026-12-02, Kleineres); ein Tipp schließt früher.
+     */
+    private fun whereShownMs(): Long = recommendedMs(AblaufViewModel.WHERE_SHOWN_MS, controls = false)
+
+    /**
+     * Die Zeit, die das System für Text (mit [controls] auch für Bedienelemente) empfiehlt (Einstellung „Zeit für Aktionen“, ab
+     * Android 10); sonst [defaultMs].
+     */
+    private fun recommendedMs(defaultMs: Long, controls: Boolean): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return defaultMs
+        val manager = appContext.getSystemService(AccessibilityManager::class.java) ?: return defaultMs
+        val flags = AccessibilityManager.FLAG_CONTENT_TEXT or (if (controls) AccessibilityManager.FLAG_CONTENT_CONTROLS else 0)
+        return manager.getRecommendedTimeoutMillis(defaultMs.toInt(), flags).toLong()
     }
 
     fun ablaufViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
@@ -344,6 +358,7 @@ class AppContainer(context: Context) {
                 exercises = exerciseRepository,
                 nowMs = SystemClock::elapsedRealtime,
                 undoWindowMs = ::undoWindowMs,
+                whereShownMs = ::whereShownMs,
                 sound = object : FlowSound {
                     override val soundLoss = runtime.soundLoss
                     override val voiceLoading = runtime.voiceLoading
@@ -472,13 +487,12 @@ class AppContainer(context: Context) {
 private fun EngineState.isRunning(): Boolean = this is EngineState.Preparing || this is EngineState.Active
 
 /**
- * Läuft eine Bedienhilfe (TalkBack, Switch Access …)? Dieselbe Frage wie `rememberAssistanceActive` der Oberfläche, als Flow für den
- * Ton des Kerns: Beide müssen „dunkel“ gleich sehen. Folgt Änderungen live.
+ * Läuft ein Werkzeug der Bedienhilfe (Screenreader, Braille, Schaltersteuerung …)? Dieselbe Frage wie `rememberAssistiveTool` der
+ * Oberfläche (`assistiveToolRunning`), als Flow für den Ton des Kerns: Beide müssen „dunkel“ gleich sehen. Folgt Änderungen live.
  */
 private fun assistanceActive(context: Context): Flow<Boolean> = callbackFlow {
     val manager = context.applicationContext.getSystemService(AccessibilityManager::class.java)
-    trySend(manager?.isEnabled == true)
-    val listener = AccessibilityManager.AccessibilityStateChangeListener { trySend(it) }
-    manager?.addAccessibilityStateChangeListener(listener)
-    awaitClose { manager?.removeAccessibilityStateChangeListener(listener) }
+    trySend(manager?.assistiveToolRunning() == true)
+    val unsubscribe = manager?.onAssistanceChange { trySend(manager.assistiveToolRunning()) }
+    awaitClose { unsubscribe?.invoke() }
 }.distinctUntilChanged()

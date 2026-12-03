@@ -44,6 +44,7 @@ import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BandHeader
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.PageHeader
@@ -131,7 +132,7 @@ fun SicherungScreen(
                         expanded = transferOpen,
                         onExpandedChange = { transferOpen = it },
                     )
-                    if (transferOpen) Hint(stringResource(R.string.sicherung_transfer_text))
+                    DisclosureBody(transferOpen) { Hint(stringResource(R.string.sicherung_transfer_text)) }
                 }
             }
         }

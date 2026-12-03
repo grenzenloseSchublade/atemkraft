@@ -33,6 +33,7 @@ import app.atemkraft.data.LogPeriod
 import app.atemkraft.domain.Feeling
 import app.atemkraft.feature.meins.R
 import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.InlineConfirm
 import app.atemkraft.ui.components.v3.PageHeader
@@ -176,7 +177,7 @@ fun LogbuchScreen(
                             metaSpoken = totalsSpoken(period, section.totals),
                             modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
                         )
-                        if (expanded) Lines(section, zone, open)
+                        DisclosureBody(expanded, arrangement = Arrangement.Top) { Lines(section, zone, open) }
                     } else {
                         PlateSection(stringResource(periodLabel(period)), trailing = { Totals(totalsText(period, section.totals), totalsSpoken(period, section.totals)) }) {}
                         Lines(section, zone, open)

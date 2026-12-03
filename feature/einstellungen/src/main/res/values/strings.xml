@@ -75,9 +75,10 @@
     <string name="einst_stillness_calm_meta">In der Stille nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
     <string name="einst_seen_calm_meta">Beim Atmen nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
     <string name="einst_stillness_time">Zeit in der Stille</string>
-    <string name="einst_stillness_ring">Fortschritt als Ring</string>
-    <string name="einst_stillness_ring_meta">Ein feiner Ring zeigt, wie viel der Stille vorbei ist.</string>
-    <!-- Beim Atmen nie als Ring auf der Figur (Entscheidung 2026-12-02), sondern als Linie unter ihr. -->
+    <!-- Schlüssel med_show_progress von 2.11 („Fortschritt als Ring“). Seit der UX-Prüfung 2026-12-02 auch in der Stille eine Linie
+         unter der Form statt eines Rings um sie (Befund 12), wie beim Atmen (Entscheidung 2026-12-02). -->
+    <string name="einst_stillness_ring">Fortschritt</string>
+    <string name="einst_stillness_ring_meta">Eine feine Linie unter der Form zeigt, wie viel der Stille vorbei ist.</string>
     <string name="einst_seen_progress">Fortschritt</string>
     <string name="einst_seen_progress_meta">Eine feine Linie unter der Form zeigt, wie viel der Übung vorbei ist.</string>
     <string name="einst_stillness_time_meta">Die Restzeit, bei ∞\u00A0offen die Zeit seit Beginn.</string>
@@ -90,6 +91,9 @@
     <string name="einst_next_meta">Bei den Knöpfen, etwa „Als Nächstes: aus“.</string>
     <string name="einst_afterglow">Nachklang am Ende</string>
     <string name="einst_afterglow_meta">Die Form atmet noch 18\u00A0s aus, dann kommt das Ende.</string>
+    <!-- Mit einem Werkzeug der Bedienhilfe (TalkBack, Schaltersteuerung …) blendet nichts aus (UX-Prüfung 2026-12-02, Befund 4). -->
+    <string name="einst_calm_assist">Solange eine Bedienhilfe wie TalkBack läuft, bleiben die Knöpfe sichtbar.</string>
+    <string name="einst_dark_assist">Solange eine Bedienhilfe wie TalkBack läuft, bleibt der Bildschirm hell.</string>
     <string name="einst_where">Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.</string>
     <!-- Was gilt für jede Übung? (session_silence_after, show_safety_warning). -->
     <string name="einst_each_title">Was gilt für jede Übung?</string>

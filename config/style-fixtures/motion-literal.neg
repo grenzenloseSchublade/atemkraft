@@ -1,1 +1,2 @@
 animationSpec = tween(Motion.Short)
+animationSpec = tween(AtemMotion.StageFade, easing = AtemMotion.EaseEnter)

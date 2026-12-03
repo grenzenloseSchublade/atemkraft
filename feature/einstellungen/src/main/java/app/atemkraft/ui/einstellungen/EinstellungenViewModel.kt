@@ -188,7 +188,7 @@ class EinstellungenViewModel(
     /** „In der Stille · Knöpfe ausblenden“ (`med_auto_calm`, wie der Meditations-Tab von 2.11). */
     fun setStillnessCalm(enabled: Boolean) = edit { settings.setMeditationAutoCalm(enabled) }
 
-    /** „In der Stille · Fortschritt als Ring“ (`med_show_progress`, wie der Meditations-Tab von 2.11). */
+    /** „In der Stille · Fortschritt“ (`med_show_progress`, „Fortschritt als Ring“ in 2.11; seit 3.0 eine Linie unter der Form). */
     fun setStillnessRing(enabled: Boolean) = edit { settings.setMeditationShowProgress(enabled) }
 
     /** „In der Stille · Zeit in der Stille“ (`med_show_time`). */
@@ -203,7 +203,7 @@ class EinstellungenViewModel(
     /** „Was als Nächstes kommt“ (`show_next_phase`). */
     fun setShowNext(enabled: Boolean) = edit { settings.setShowNextPhase(enabled) }
 
-    /** „Fortschritt als Ring“ beim Atmen (`show_session_progress`). */
+    /** „Fortschritt“ beim Atmen (`show_session_progress`): eine Linie unter der Form. */
     fun setShowProgress(enabled: Boolean) = edit { settings.setShowProgress(enabled) }
 
     /** „Nachklang am Ende“ (`session_afterglow`). */

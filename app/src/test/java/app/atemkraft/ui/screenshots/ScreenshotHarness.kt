@@ -332,8 +332,8 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
      * `FIGUR-FREI` (G3, G7; Bericht zum Test am S24, §4.3): Nichts schneidet die Atemfigur im Ablauf ([FLOW_FIGURE_TAG]) – kein
      * Fortschritt ([FLOW_PROGRESS_TAG]), kein Text, kein Bedienelement desselben Fensters, auch nicht im selben Rahmen. Vorher lag
      * der Fortschrittsring quer über der Glut-Welle, und kein Gate sah es: Beide waren Zeichnungen ohne Semantik. Ausgenommen sind,
-     * was die Figur enthält (Rahmen, Mitte), und der Schleier der Ruhe (durchsichtig, nur Tippfläche); der Ring der Stille hat keine
-     * Semantik und liegt gewollt um die flache Figur.
+     * was die Figur enthält (Rahmen, Mitte), und der Schleier der Ruhe (durchsichtig, nur Tippfläche). Seit der UX-Prüfung 2026-12-02
+     * (Befund 12) gilt das auch in der Stille: Ihr Fortschritt ist eine Haarlinie unter der Bühne wie beim Atmen, kein Ring mehr um die Form.
      */
     private fun figureFindings(screen: String): List<String> {
         val prefix = "${device.name}\tfs${(fontScale * 100).toInt()}\tFIGUR-FREI\t$screen"

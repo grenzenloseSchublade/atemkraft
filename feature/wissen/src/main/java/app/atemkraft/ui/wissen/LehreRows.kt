@@ -44,6 +44,7 @@ import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.wissen.R
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.CautionMark
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.components.v3.rememberReduceMotion
@@ -121,13 +122,12 @@ internal fun ExpandRow(
             trailing?.invoke()
         }
         below?.invoke()
-        if (expanded) {
-            Column(
-                Modifier.fillMaxWidth().padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.BandPaddingV),
-                verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
-                content = content,
-            )
-        }
+        DisclosureBody(
+            expanded,
+            modifier = Modifier.fillMaxWidth().padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.BandPaddingV),
+            arrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+            content = content,
+        )
     }
 }
 
