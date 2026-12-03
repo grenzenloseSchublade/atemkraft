@@ -24,8 +24,8 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 7, Pakete P1 (Einstellungen vollständig, 
 | Hinweis (nur nach beschädigter Datei) | Band oben: „Deine Einstellungen wurden zurückgesetzt, weil ihre Datei beschädigt war. …“ als Status (eine Ansage), Knopf „Verstanden“. Er steht, bis „Verstanden“ getippt ist; dann gilt er als gemeldet (2.11 meldete schon beim Zeigen, dieselben Schlüssel `settings_reset_at`/`settings_reset_seen_at`). Fokus danach auf die Atemfigur. |
 | Wie sieht die Form aus? | Die Frage als Kopf wie bei jedem Abschnitt, „Eine Wahl, überall dieselbe.“, kleine Vorschau, darunter die Zeile „Atemfigur“ (gesprochen als Name der Wahl) und die Einzelwahl Glut-Welle · Lichtkiesel · Kurve mit Stift (Namen unverändert), „Die Glut-Welle ist der Standard.“ – die einzige Atemfigur der Seite (KOMP-04). |
 | Wie führt sie dich? | „Beim Atmen dunkel“ (ab Werk aus; Hinweis, wenn nichts führt), „Führen mit“ Vibration · Ton · Stimme; ohne deutsche Sprachausgabe unter „Stimme“ der Satz RN-42 „Keine deutsche Sprachausgabe auf dem Gerät. Welle und Ton führen weiter.“ (die Wahl bleibt). Darunter „Ton und Welle ›“ (Schicht RN-50) und „Stimmen ›“ mit der gewählten, geladenen Stimme bzw. „Stimme des Geräts“. |
-| Was siehst du beim Atmen? | Knöpfe ausblenden · Sekunden · Was als Nächstes kommt · Fortschritt als Ring · Nachklang am Ende, darunter „Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.“ |
-| In der Stille | Knöpfe ausblenden · Fortschritt als Ring · Zeit in der Stille; die Sätze nennen die Stille („In der Stille nach 5 s …“, „… wie viel der Stille vorbei ist.“), die beim Atmen die Übung – so unterscheiden sich die gleichnamigen Schalter auch ohne Überschrift (A11Y-06). |
+| Was siehst du beim Atmen? | Knöpfe ausblenden · Sekunden · Was als Nächstes kommt · Fortschritt · Nachklang am Ende, darunter „Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.“ |
+| In der Stille | Knöpfe ausblenden · Fortschritt · Zeit in der Stille; die Sätze nennen die Stille („In der Stille nach 5 s …“, „… wie viel der Stille vorbei ist.“), die beim Atmen die Übung – so unterscheiden sich die gleichnamigen Schalter auch ohne Überschrift (A11Y-06). |
 | Was gilt für jede Übung? | Danach in die Stille · Hinweis zur Sicherheit jedes Mal |
 | Logbuch und Befinden | Nach dem Befinden fragen · Serie zeigen |
 | Was bleibt bei dir? | „Erinnerung ›“ (Meta „aus“, „08:00 · jeden Tag“ oder „08:00 · Mo, Mi, Fr“; gesprochen „Erinnerung: 8:00 Uhr, Montag, Mittwoch, Freitag“), „Sicherung ›“ (als Datei), „Logbuch leeren …“ (fragt erst nach; nur mit Einträgen, Zeichen Eimer), „Über Atemkraft ›“ mit der Version. Nach dem Leeren: „Logbuch geleert.“ als Ansage unter dem Kopf, Fokus auf „Über Atemkraft“. |
@@ -156,7 +156,7 @@ Alle Schlüssel sind die von 2.11 (eine Wahl gilt in beiden Oberflächen) bzw. d
 | Fortschritt (Atmen) | `show_session_progress` | aus (wie Sekunden) | Haarlinie unter der Bühne über die ganze Übung, nie auf der Figur (G3, Entscheidung 2026-12-02) |
 | Nachklang am Ende | `session_afterglow` | an | Nachklang 18 s |
 | Knöpfe ausblenden (Stille) | `med_auto_calm` | an | Ruhe-Ansicht in der Stille |
-| Fortschritt als Ring (Stille) | `med_show_progress` | an | Ring in der Stille |
+| Fortschritt (Stille; 2.11 „als Ring“) | `med_show_progress` | an | Linie unter der Form in der Stille (seit 2026-12-03, vorher Ring um sie) |
 | Zeit in der Stille | `med_show_time` | an | Uhr der Stille |
 | Danach in die Stille | `session_silence_after` | aus | Vorgabe jeder Übung (Anpassen je Übung geht vor) |
 | Hinweis zur Sicherheit jedes Mal | `show_safety_warning` | an | Sicherheitsfrage vor intensiven Übungen |

@@ -195,3 +195,19 @@ Eigentümer am Gerät im Prüfstand des Debug-Builds (Paket 5 macht die Wahl fes
 | Lang drücken dunkel | fragt „Wo bin ich?“; mit Stimme antwortet die Stimme und der Schirm bleibt schwarz (Augen zu), ohne Stimme hellt er auf und zeigt die Zeile (Frage 4: aufhellen, keine eigenen Impulse). | Frage 4 |
 | Glutsaum | Unten auf dem schwarzen Schirm atmet ein schwacher Saum in Glut mit (bei voller Lunge 56 dp hoch, halb hell; leer ein Drittel davon). Er führt nicht, er zeigt nur, dass die Übung läuft; bildgenau aus dem Anker wie die Figur, bei „Bewegung reduzieren“ steht er je Phase. | §7 „schwarze Fläche über allem“ |
 | Kurve mit Stift | **laufendes Band:** Der Rhythmus der angepassten Übung (W2) zieht ohne Zahlen von rechts nach links durch einen festen Lichtpunkt; rechts kommt der Atem, links leuchtet das Gewesene. Halten ist ein Plateau (gestrichelt), das Nachatmen eine Stufe (steigt schnell an). Bei „Bewegung reduzieren“ steht das Band, der Abschnitt der Phase leuchtet, der Punkt steht an der Lage im Atemzug. | §6 Tabelle Zeile „Kurve mit Stift“ (Punkt zeichnet die Kurve, läuft waagrecht, springt) |
+
+
+## 13. Nachtrag 2026-12-03: Übergänge, Bedienhilfe, Ansagen (UX-Prüfung 2026-12-02, Paket 3)
+
+Grundlage: UX-Prüfbericht vom 2026-12-02 (Befunde 3, 4, 7, 12 und „Kleineres“), Entscheidungen in [DECISIONS.md](../DECISIONS.md).
+Spezifikation: [v3-ablauf.md](../spec/v3-ablauf.md) „Übergänge und Ansagen“.
+
+| Thema | Gilt jetzt | Ersetzt |
+|---|---|---|
+| Bedienhilfe (§5, §7) | zwei Stufen: Gesten aus nur, solange ein Screenreader abtastet (TalkBack „Tippen zum Erkunden“); keine Ruhe-Ansicht, nie „dunkel“ und der Hinweis der Phase bleibt nur, solange ein Werkzeug der Bedienhilfe läuft (Screenreader, Braille, Schalter- oder Sprachsteuerung: ab Android 12 `isAccessibilityTool`, darunter gesprochene oder Braille-Rückmeldung und die Schaltersteuerung). Passwortmanager, Automatisierung und Assistenten-Menüs zählen nicht mehr. Die Einstellungen sagen es unter „Knöpfe ausblenden“ und „Beim Atmen dunkel“, solange ein solches Werkzeug läuft. Im Zweifel bleibt es sichtbar (die sichere Richtung). | „jeder aktive Dienst zählt“ (Abnahme 0.8, F10) |
+| Ansage der Phasen (§5, RN-45) | Die Live-Region sagt jede Phase an, die mindestens 2 s dauert (offene immer); kürzere schweigen, die folgende kommt durch. Beim Seufzer hört man „ein“ und „aus“, nicht „noch ein“. | „höchstens alle 2 s“ (beim Seufzer fiel „aus“ weg) |
+| „Wo bin ich?“ (§5) | steht 4 s, mit Bedienhilfe so lange, wie das System zum Lesen empfiehlt; ein Tipp auf die Zeile schließt sie früher. | fest 4 s |
+| Kopf-Schalter „Ton“ (§11) | nur noch in der Stille; beim Atmen, im Countdown, im offenen Halten und am Ende nicht (dort schaltet der Wort-Schalter bzw. klingt nichts mehr). | „in der Stille und im offenen Halten ab Schrift 1,5“, Ton-Knopf am Ende |
+| Sinne-Schalter merken sich Verschiedenes (§11) | Verhalten unverändert (Welle und Stimme bleiben, „Ton“ gilt für diesen Lauf); nach dem ersten Umschalten je Sinn und Lauf sagt ein Satz 3 s lang, was gilt. Frage an den Eigentümer: alle „bleibt“ oder alle „nur diese Übung“? | – |
+| Stille (§6) | Fortschritt als Linie unter der Form, kein Ring um sie; die gestrichelte Linie „ganz voll“ der Glut-Welle blendet mit dem Hinlegen aus. | Ring um die liegende Form |
+| Übergänge (§6) | Zustände blenden über, die Figur steht durch (`AtemMotion.StageFade`, Kurven `EaseEnter`/`EaseExit`); bei „Bewegung reduzieren“ kurz überblenden statt zu springen. | harte Schnitte |
