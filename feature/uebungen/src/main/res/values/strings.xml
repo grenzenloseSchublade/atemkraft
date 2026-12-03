@@ -7,6 +7,11 @@
     <string name="uebungen_back_room">Zurück in den Raum</string>
 
     <!-- Filter (MUSTER-12): UND-verknüpft, mit Trefferzahl. -->
+    <!-- Zugeklappte Zeile über der Liste; das Blatt hält Filter und „Ordnen nach“ (UX-Prüfung 2026-12-02, Befund 15). -->
+    <string name="uebungen_filter_row">Filtern und ordnen</string>
+    <string name="uebungen_filter_row_spoken">%1$s: %2$s</string>
+    <string name="uebungen_filter_row_open">öffnen</string>
+    <string name="uebungen_sort_by">Nach %1$s</string>
     <string name="uebungen_filter">Filter</string>
     <string name="uebungen_filter_short">Bis 3 min</string>
     <string name="uebungen_filter_no_hold">Ohne Halten</string>
@@ -52,9 +57,9 @@
         <item quantity="other">%1$d Muster</item>
     </plurals>
     <string name="uebungen_own_more">Neue Muster entstehen in Meins ›</string>
-    <string name="uebungen_legend">hinter dem Namen: Tut mir gut – deine Markierung, keine Bewertung</string>
+    <string name="uebungen_legend">hinter dem Namen: Tut mir gut – von dir gemerkt, keine Bewertung</string>
     <!-- Für TalkBack: Das Zeichen ◉ ist stumm, der Satz nennt es. -->
-    <string name="uebungen_legend_spoken">Zeichen Tut mir gut hinter dem Namen: deine Markierung, keine Bewertung</string>
+    <string name="uebungen_legend_spoken">Zeichen Tut mir gut hinter dem Namen: von dir gemerkt, keine Bewertung</string>
 
     <!-- Suche und Anlässe (RN-14, RN-46): Zustände derselben Seite; der Suchtext wird nie gespeichert (SEC-PRIV-06). -->
     <string name="uebungen_back_all">Zurück zu Alle Übungen</string>
@@ -90,7 +95,7 @@
     <string name="uebungen_search_anlass_open">Anlass zeigen</string>
     <!-- „4-7-8“ ist der Name der Übung, kein Bereich: Bindestriche, kein Halbgeviertstrich. -->
     <string name="uebungen_search_digits" tools:ignore="TypographyDashes">Ziffern ab drei treffen den Namen: „478“ und „4-7-8“ finden dasselbe.</string>
-    <string name="uebungen_search_own_hint">Eigene Muster findet die Suche über ihren Namen; sie stehen auch in Meins und im Register.</string>
+    <string name="uebungen_search_own_hint">Eigene Muster findet die Suche über ihren Namen; sie stehen auch in Meins und unter „Eigene Muster“ in der Liste.</string>
     <string name="uebungen_search_back_hint">Anlässe, Filter und Ordnen kommen zurück, wenn du die Suche leerst.</string>
     <string name="uebungen_search_none">Nichts gefunden</string>
     <string name="uebungen_search_none_hint">Die Suche kennt Alltagswörter wie ‚nervös‘, ‚müde‘ oder ‚Bett‘ und die Namen der Übungen – keine Beschwerden.</string>

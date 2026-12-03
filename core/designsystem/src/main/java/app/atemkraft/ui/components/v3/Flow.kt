@@ -43,7 +43,7 @@ import app.atemkraft.ui.theme.v3.FlowTileShape
 /**
  * Ablauf-Knopf (Tafel `.atm-k`, designsystem-v3 §5 „drei Ablauf-Knöpfe 72“): Kachel mindestens
  * [AtemDimens.FlowTileHeight] hoch, Rand [AtemColors.Edge], Symbol und Wort `labelMedium` mittig;
- * mit [primary] Glut gefüllt (Weiter in der Pause – die eine Glut-Fläche). Darunter leise die Geste
+ * mit [primary] Glut gefüllt (Weiter in der Pause – die eine Glut-Fläche, Merker [EmberFill]). Darunter leise die Geste
  * ([gesture], „tippen“, „lang drücken“), für TalkBack ausgeblendet: Den Namen [spoken] trägt die
  * Kachel („Pause. Geste: irgendwo tippen“). Jede Geste hat so ihren Knopf (N5). Das Wort bricht nur
  * zwischen Wörtern um.
@@ -68,6 +68,7 @@ fun FlowTile(
                 .clip(FlowTileShape)
                 .background(container)
                 .border(AtemDimens.BorderControl, if (primary) AtemColors.Ember else AtemColors.Edge, FlowTileShape)
+                .then(if (primary) Modifier.emberFill() else Modifier)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = spoken }
                 .padding(horizontal = AtemDimens.GapTiny, vertical = AtemDimens.GapSmall),
@@ -90,10 +91,10 @@ fun FlowTile(
 }
 
 /**
- * Gleich breite Elemente nebeneinander (Ablauf-Kacheln, im Raum „Zuletzt“ und „Tut mir gut“), gleich
+ * Gleich breite Elemente nebeneinander (Ablauf-Kacheln, Knöpfe nebeneinander), gleich
  * hoch. Passt das längste Wort eines Elements nicht in seine Breite (große Schrift, langer Name),
  * stehen alle untereinander über die volle Breite – so bricht kein Wort (LAYOUT-03). [slots]: Plätze in
- * der Reihe; weniger Elemente lassen ihren Platz leer (Raum: „Zuletzt“ allein nimmt die halbe Breite).
+ * der Reihe; weniger Elemente lassen ihren Platz leer.
  */
 @Composable
 fun EvenRow(

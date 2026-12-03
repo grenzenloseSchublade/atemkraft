@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -26,10 +27,13 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
@@ -58,7 +62,9 @@ fun Band(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .bandBleed(LocalBandBleed.current)
+            .then(modifier)
             .fillMaxWidth()
             .background(if (filled) AtemColors.Surface1 else Color.Transparent)
             .topLine()
@@ -107,7 +113,9 @@ fun BandRow(
     val titleStyle = MaterialTheme.typography.titleMedium
     val titleLine = rememberLineHeight(titleStyle)
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .bandBleed(LocalBandBleed.current)
+            .then(modifier)
             .fillMaxWidth()
             .heightIn(min = AtemDimens.BandRowHeight)
             .topLine()
@@ -132,6 +140,76 @@ fun BandRow(
                 Icon(trailing, contentDescription = null, tint = AtemColors.Text3) // dekorativ: den Namen trägt die Zeile
             }
         }
+    }
+}
+
+/**
+ * Verweis-Zeilen (E-11, Entscheidung 2026-12-02: Verweise nie als Pille; UX-Prüfung Befund 13): je Verweis eine Zeile
+ * mindestens 48 dp hoch über die Breite des Inhalts – das Wort `bodyLarge` in [AtemColors.Text] (Sanskrit kursiv über
+ * [label], [italicSanskrit]), am Ende das leise Chevron, mittig auf der ersten Zeile. Ohne Linie zwischen den Zeilen, ohne
+ * Rand und Fläche: So sieht ein Verweis nie wie eine Wahl aus. Das Wort bricht nur zwischen Wörtern um. Ein Tipp öffnet ein
+ * Blatt (Kurz-Tafel, Begriff) oder führt weiter ([onClick]). Für Verweise mitten in einer Seite (Lehre „Üben mit“, Körper
+ * „Setzt hier an“, Tafel „Begriffe“ und „Siehe auch“, Sprünge der Begriffe); ein Band, das als Ganzes woandershin führt,
+ * bleibt eine [BandRow], ein einzelner leiser Weg ein [TextLink].
+ *
+ * TalkBack: je Zeile ein Stopp `Role.Button` mit dem Namen [spoken] („Begriff HRV erklären“); [itemModifier] erreicht eine
+ * Zeile (Fokus-Ziel).
+ */
+@Composable
+fun <T> LinkRows(
+    items: List<T>,
+    label: (T) -> AnnotatedString,
+    spoken: (T) -> String,
+    onClick: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    itemModifier: (T) -> Modifier = { Modifier },
+) {
+    val style = MaterialTheme.typography.bodyLarge
+    val line = rememberLineHeight(style)
+    Column(modifier.fillMaxWidth()) {
+        items.forEach { item ->
+            val name = spoken(item)
+            Row(
+                modifier = itemModifier(item)
+                    .fillMaxWidth()
+                    .heightIn(min = AtemDimens.MinTouchTarget)
+                    .clickable(role = Role.Button) { onClick(item) }
+                    .semantics { contentDescription = name }
+                    .padding(vertical = AtemDimens.GapSmall),
+                horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(label(item), style = style, color = AtemColors.Text, modifier = Modifier.weight(1f))
+                Box(Modifier.size(AtemDimens.IconMark, line), contentAlignment = Alignment.Center) {
+                    Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: den Namen trägt die Zeile
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Wie weit Bänder seitlich über den Innenrand ihres Behälters hinausreichen: [AtemSheet] setzt ihn auf seinen Innenrand
+ * ([AtemDimens.BandPaddingH]), auf Seiten ist er 0. So laufen [Band], [BandRow], [PlateSection], [GroupHeader],
+ * [ExerciseRow], die Zeilen von Meins und Logbuch, [PlateAction], [PlateActionGroup] und [InlineConfirm] im Blatt randlos wie
+ * auf Seiten, und ihr Text steht an derselben Kante wie Titel und freie Elemente des Blatts – vorher rückten Blätter Bänder
+ * doppelt ein (36 statt 20 dp, UX-Prüfung 2026-12-02).
+ */
+internal val LocalBandBleed = staticCompositionLocalOf { 0.dp }
+
+/** Lässt ein Band um [bleed] auf beiden Seiten über die Grenzen seines Platzes hinausreichen (0: unverändert). */
+internal fun Modifier.bandBleed(bleed: Dp): Modifier = if (bleed <= 0.dp) {
+    this
+} else {
+    layout { measurable, constraints ->
+        val side = bleed.roundToPx()
+        val wide = if (constraints.hasBoundedWidth) {
+            constraints.copy(minWidth = constraints.minWidth + 2 * side, maxWidth = constraints.maxWidth + 2 * side)
+        } else {
+            constraints
+        }
+        val placeable = measurable.measure(wide)
+        layout((placeable.width - 2 * side).coerceAtLeast(0), placeable.height) { placeable.placeRelative(-side, 0) }
     }
 }
 

@@ -1,8 +1,13 @@
 package app.atemkraft.ui.screenshots
 
 import android.animation.ValueAnimator
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +24,8 @@ import app.atemkraft.ui.ablauf.FLOW_FIGURE_TAG
 import app.atemkraft.ui.ablauf.StilleSheet
 import app.atemkraft.ui.atemlehre.AtemlehreScreen
 import app.atemkraft.ui.atemlehre.PranayamaScreen
+import app.atemkraft.ui.components.v3.PrimaryButton
+import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.editor.EditorInitial
 import app.atemkraft.ui.editor.EditorUiState
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
@@ -42,6 +49,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.roundToInt
+import app.atemkraft.feature.uebungen.R as UebungenR
 
 /**
  * Alle Screens durch die Gates des [ScreenshotHarness] (Wortbruch, Abschneiden, Tippflächen) auf
@@ -70,6 +78,12 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         /** Breiteste Breite der Matrix (dp): große Telefone in Standard-Anzeigegröße. */
         private const val WIDE_DP = 412
 
+        /** So viele ganze Übungen zeigt „Alle Übungen“ bei Schrift 1,0 mindestens im ersten Bild (Befund 15). */
+        private const val FIRST_IMAGE_ROWS = 3
+
+        /** Höhe (dp) eines üblichen Geräts mit 360 dp Breite für das erste Bild von „Alle Übungen“ (etwa 360 × 800). */
+        private const val FIRST_IMAGE_HEIGHT_DP = 800
+
         /** Die 5 s bis Ruhe-Ansicht bzw. „Beim Atmen dunkel“ (`AtemMotion.FlowIdle`) und das Abblenden ins Dunkel (`DarkFadeIn`, 1,5 s). */
         private const val IDLE_FLOW_MS = 7_000L
     }
@@ -97,7 +111,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     /**
      * Bausteine v3 (STYLEGUIDE §5.3): alle Bausteine und die Atemfigur in einem hohen Bild
      * ([V3BausteineScene]), die Bausteine der Tafel in einem zweiten ([V3TafelBausteineScene]: Mechanik,
-     * Abschnitte, Nachfrage, Stepper-Zeilen, Startleiste); bei Schrift 2,0 auch 412 dp breit.
+     * Abschnitte, Nachfrage, Stepper-Zeilen, Startleiste) und die Startleiste mit Ansage in einem eigenen (je Bild eine
+     * Glut-Fläche, `EINE-GLUT`); bei Schrift 2,0 auch 412 dp breit.
      */
     @Test
     fun v3Bausteine() {
@@ -105,6 +120,34 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         if (worstCase) snap("v3_bausteine_$WIDE_DP", widthDp = WIDE_DP) { V3BausteineScene() }
         snap("v3_bausteine_tafel") { V3TafelBausteineScene() }
         if (worstCase) snap("v3_bausteine_tafel_$WIDE_DP", widthDp = WIDE_DP) { V3TafelBausteineScene() }
+        snap("v3_bausteine_startleiste") { V3StartBarStatusScene() }
+    }
+
+    /**
+     * Gegenprobe der Gates `EINE-GLUT` und `LASCHE-FREI` (UX-Prüfung 2026-12-02, E-11 und Raum Variante b): Zwei Hauptknöpfe in
+     * einem Bild meldet das Gate, einer nicht; ein Text, der direkt an der Lasche des Raums steht, wird gemeldet, mit Luft nicht.
+     */
+    @Test
+    fun gegenprobeGates() {
+        assumeTrue(!worstCase)
+        val twoEmbers = probe {
+            Column {
+                PrimaryButton("Beginnen", onClick = {})
+                PrimaryButton("Weiter", onClick = {})
+            }
+        }
+        assertTrue(twoEmbers.toString(), twoEmbers.any { "\tEINE-GLUT\t" in it })
+        val oneEmber = probe {
+            Column {
+                PrimaryButton("Beginnen", onClick = {})
+                SecondaryButton("Weiter", onClick = {})
+            }
+        }
+        assertTrue(oneEmber.toString(), oneEmber.isEmpty())
+        val tight = probe { TabProbe(gapDp = 0) }
+        assertTrue(tight.toString(), tight.any { "\tLASCHE-FREI\t" in it })
+        val free = probe { TabProbe(gapDp = 8) }
+        assertTrue(free.toString(), free.isEmpty())
     }
 
     /** Schicht v3 offen („Mehr“, RN-12): eigenes Fenster in Gerätegröße ([setUp]), Aufnahme des ganzen Bildschirms. */
@@ -529,6 +572,38 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_anlass_wach$x", widthDp = width) { V3UebungenScene(V3Uebungen.awake) }
             listOf("478" to V3Uebungen.Q_478, "yoga" to V3Uebungen.Q_YOGA, "beruhigen" to V3Uebungen.Q_CALM, "abend" to V3Uebungen.Q_EVENING, "leer" to V3Uebungen.Q_NONE)
                 .forEach { (name, q) -> snap("v3_suche_$name$x", widthDp = width) { V3UebungenScene(V3Uebungen.search(q), query = q) } }
+        }
+    }
+
+    /**
+     * Inhalt vor Bedienung (UX-Prüfung 2026-12-02, Befund 15): „Alle Übungen“ zeigt bei 360 dp und Schrift 1,0 auf einem üblichen
+     * Gerät ([FIRST_IMAGE_HEIGHT_DP] hoch) im ersten Bild mindestens drei Übungen (▶ ganz im Bild; vorher standen 14 Bedienelemente
+     * vor der ersten). Auf 360 × 640 sind es zwei – die Sätze der Liste nach Familie brauchen den Platz; der Wert steht in der
+     * `.tsv`. Dazu das Blatt „Filtern und ordnen“ offen, ohne und mit Filtern – eigenes Fenster in Gerätegröße.
+     */
+    @Test
+    fun v3FilterBlatt() {
+        var whole = 0
+        listOf(windowDp.second, FIRST_IMAGE_HEIGHT_DP).forEach { height ->
+            snap("v3_alle_uebungen_erstes_bild_$height", heightDp = height, measure = {
+                val frame = compose.onNodeWithTag(SHOT).fetchSemanticsNode().boundsInRoot
+                val starts = compose.onAllNodes(SemanticsMatcher("▶") { node -> node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.endsWith(" beginnen") } == true })
+                    .fetchSemanticsNodes()
+                whole = starts.count { node -> node.boundsInRoot.top >= frame.top && node.boundsInRoot.bottom <= frame.bottom }
+                val tops = starts.take(FIRST_IMAGE_ROWS).joinToString(" ") { ((it.positionInRoot.y - frame.top) / compose.density.density).toInt().toString() }
+                listOf("ERSTES_BILD\t$whole Übungen\t▶ bei $tops dp")
+            }) { V3UebungenScene(V3Uebungen.all) }
+        }
+        if (!worstCase) assertTrue("Im ersten Bild nur $whole Übungen", whole >= FIRST_IMAGE_ROWS)
+        listOf("" to V3Uebungen.all, "_filter" to V3Uebungen.short).forEach { (x, state) ->
+            snap("v3_filter_blatt$x", heightDp = windowDp.second, widthDp = windowDp.first, screen = true, prepare = {
+                // Das Blatt bleibt beim Wechsel der Szene offen (gleicher Platz in der Komposition): nur öffnen, wenn es zu ist.
+                val title = app.getString(UebungenR.string.uebungen_filter_row)
+                if (compose.onAllNodes(hasText(title) and isHeading()).fetchSemanticsNodes().isEmpty()) {
+                    compose.onNode(hasText(title) and hasClickAction()).performClick()
+                }
+                compose.waitForIdle()
+            }) { V3UebungenScene(state) }
         }
     }
 

@@ -41,8 +41,8 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
  * Primärer Knopf (Tafel `.rn-btn-p`): Glut gefüllt, Text [AtemColors.OnEmber] `labelLarge`, Pille,
- * mindestens 48 dp hoch; mit [full] über die ganze Breite und 56 dp (`.rn-voll`). **Höchstens einer
- * je Bildschirm** und nie neben einer gewählten Glut-Wahl (FARBE-04 v3). [icon] steht vor dem Wort.
+ * mindestens 48 dp hoch; mit [full] über die ganze Breite und 56 dp (`.rn-voll`). Die Hauptaktion: **höchstens einer
+ * je Bild** (E-11, Gate `EINE-GLUT` über den Merker [EmberFill]); eine gewählte Wahl ist nie Glut gefüllt. [icon] steht vor dem Wort.
  * Der Text bricht nur zwischen Wörtern um, nie im Wort; Beschriftungen mit „·“ teilt der Aufrufer an den
  * Punkten, wenn sie nicht in eine Zeile passen ([dotLines]). Mit [enabled] false gesperrt: Fläche
  * [AtemColors.Surface2], Text [AtemColors.Text3], für TalkBack „deaktiviert“ (etwa, solange die
@@ -59,7 +59,7 @@ fun PrimaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.buttonSize(full),
+        modifier = modifier.buttonSize(full).then(if (enabled) Modifier.emberFill() else Modifier),
         enabled = enabled,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(

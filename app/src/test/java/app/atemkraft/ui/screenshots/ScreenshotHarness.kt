@@ -34,7 +34,10 @@ import app.atemkraft.ui.ablauf.FLOW_KEY_TAG
 import app.atemkraft.ui.ablauf.FLOW_PROGRESS_TAG
 import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
 import app.atemkraft.ui.ablauf.FLOW_VEIL_TAG
+import app.atemkraft.ui.components.v3.EmberFill
 import app.atemkraft.ui.components.v3.MARQUEE_TITLE_TAG
+import app.atemkraft.ui.raum.RAUM_CONTENT_TAG
+import app.atemkraft.ui.raum.RAUM_TAB_TAG
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -83,11 +86,14 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         /** Mindestgröße einer Tippfläche (dp), hier für „Beenden“ ([stopFindings]). */
         private const val MIN_TOUCH_DP = 48
 
+        /** So viel Luft (dp, `AtemDimens.GapSmall`) braucht der Inhalt des Raums über der Lasche ([tabFindings]). */
+        private const val TAB_CLEARANCE_DP = 8
+
         /** Höhe für Listen-Screens bei fontScale 1,0; wächst mit der Schrift. */
         private const val TALL_DP = 4000
 
         /** Bottom Sheets (Vorlagen, Klang & Stimme, Muster des Tages, Anpassen, v3 Schicht): eigenes Fenster, also Fenster in Gerätegröße wie die Dialoge ([setUp]). */
-        private val SHEET_TESTS = listOf("v3Schicht", "v3RaumWie", "v3Mehr", "v3TutMirGut", "v3Konflikt", "v3TonUndWelle", "v3EinstellungenLeeren", "v3Uhrzeit", "v3KlangStimme", "v3TafelBlaetter", "v3Anpassen", "v3Eintrag", "v3MusterDesTages", "v3EditorSpeichern", "v3WissenBlaetter", "v3SicherungVorschau", "v3FrageBeenden", "v3AbWerkFrage")
+        private val SHEET_TESTS = listOf("v3Schicht", "v3RaumWie", "v3Mehr", "v3TutMirGut", "v3Konflikt", "v3TonUndWelle", "v3EinstellungenLeeren", "v3Uhrzeit", "v3KlangStimme", "v3TafelBlaetter", "v3Anpassen", "v3Eintrag", "v3MusterDesTages", "v3EditorSpeichern", "v3WissenBlaetter", "v3SicherungVorschau", "v3FrageBeenden", "v3AbWerkFrage", "v3FilterBlatt")
 
         /** Blätter im breitesten Fenster der Matrix (412 dp, Gerätehöhe): Tests, deren Name so beginnt (v3 Anpassen bei Schrift 2,0). */
         private const val WIDE_SHEET_TEST = "wideSheet"
@@ -219,7 +225,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         val findings = textBreaks(name)
         val controls = controlFindings(name) + if (running) stopFindings(name) + figureFindings(name) else emptyList()
         val anatomy = anatomyFindings(name)
-        val covers = coverFindings(name)
+        val covers = coverFindings(name) + emberFindings(name) + tabFindings(name)
         val checked = fontScale <= NO_SCROLL_MAX_FONT_SCALE
         val scrolls = if (noScroll && checked) scrollFindings(name) else emptyList()
         val measured = measure()
@@ -282,11 +288,77 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         }
     }
 
-    /** LAYOUT-03: Keine Grafik liegt über Text (SA-01, Figur „Ein Atemzug“ bei Schrift 2,0). */
+    /**
+     * LAYOUT-03: Keine Grafik liegt über Text (SA-01, Figur „Ein Atemzug“ bei Schrift 2,0); E-11: höchstens eine volle
+     * Glut-Fläche je Bild ([emberFindings]); nichts stößt an die Lasche des Raums ([tabFindings]).
+     */
     @After
     fun nothingCovered() {
         if (coverProblems.isNotEmpty()) {
-            fail("Grafik liegt über Text (LAYOUT-03, UEBERDECKT):\n" + coverProblems.joinToString("\n"))
+            fail("Grafik liegt über Text, mehr als eine Glut-Fläche im Bild oder Inhalt an der Lasche (LAYOUT-03, UEBERDECKT, EINE-GLUT, LASCHE-FREI):\n" + coverProblems.joinToString("\n"))
+        }
+    }
+
+    /**
+     * Gegenprobe eines Gates: [content] in Gerätegröße einsetzen und nur die Befunde von `EINE-GLUT` und `LASCHE-FREI`
+     * zurückgeben – ohne sie als Fehler zu zählen. So zeigt ein Test, dass das Gate einen bewusst falschen Aufbau meldet.
+     */
+    protected fun probe(heightDp: Int = device.heightDp, content: @Composable () -> Unit): List<String> {
+        currentWidthDp = device.widthDp
+        currentHeightDp = heightDp
+        current = content
+        compose.waitForIdle()
+        val found = emberFindings("gegenprobe") + tabFindings("gegenprobe")
+        current = null
+        return found
+    }
+
+    /**
+     * `EINE-GLUT` (E-11, Entscheidung 2026-12-02): Je Bild höchstens eine volle Glut-Fläche – die Hauptaktion. Gezählt werden
+     * die Knoten mit dem Merker [EmberFill] (`PrimaryButton`, `PlateStartButton`, „Weiter“ der Pause), die im Bild zu sehen sind
+     * (Grenzen nicht leer), je Fenster: Ein Blatt oder eine Nachfrage liegt als eigenes Fenster über der abgedunkelten Seite und
+     * hat seine eigene Hauptaktion. Eine gewählte Wahl ist nie Glut gefüllt (die Stilregel `ember-fill` hält das im Code fest).
+     */
+    private fun emberFindings(screen: String): List<String> {
+        val prefix = "${device.name}\tfs${(fontScale * 100).toInt()}\tEINE-GLUT\t$screen"
+        return compose.onAllNodes(SemanticsMatcher.keyIsDefined(EmberFill)).fetchSemanticsNodes()
+            .filter { it.layoutInfo.isPlaced && it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f }
+            .groupBy { node -> generateSequence(node) { it.parent }.last().id }.values
+            .filter { it.size > 1 }
+            .map { window ->
+                val names = window.joinToString(", ") { node ->
+                    "„" + (node.config.getOrNull(SemanticsProperties.ContentDescription) ?: node.config.getOrNull(SemanticsProperties.Text)?.map { it.text })
+                        .orEmpty().joinToString(" ") + "“"
+                }
+                "$prefix\t${window.size} Glut-Flächen: $names"
+            }
+    }
+
+    /**
+     * `LASCHE-FREI` (UX-Prüfung 2026-12-02, Befund 14, Raum Variante b): Über der Lasche „Unter der Form“ ([RAUM_TAB_TAG])
+     * hält jeder Text und jedes Bedienelement des Raums ([RAUM_CONTENT_TAG]) mindestens [TAB_CLEARANCE_DP] Abstand – auch der
+     * sichtbare Rest von Inhalt, der bei großer Schrift weiterscrollt. Vorher stieß bei 384 dp die zweite Pillenreihe an die
+     * Lasche. Die Mini-Leiste steht bewusst direkt über der Lasche und gehört nicht zum Inhalt.
+     */
+    private fun tabFindings(screen: String): List<String> {
+        val prefix = "${device.name}\tfs${(fontScale * 100).toInt()}\tLASCHE-FREI\t$screen"
+        val all = compose.onAllNodes(SemanticsMatcher("alle") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+        val tabs = all.filter { it.config.getOrNull(SemanticsProperties.TestTag) == RAUM_TAB_TAG }
+        if (tabs.isEmpty()) return emptyList()
+        val clearance = TAB_CLEARANCE_DP * compose.density.density - 0.5f
+        val content = all.filter { node -> generateSequence(node) { it.parent }.any { it.config.getOrNull(SemanticsProperties.TestTag) == RAUM_CONTENT_TAG } }
+        return tabs.flatMap { tab ->
+            val top = tab.boundsInRoot.top
+            content.asSequence()
+                .filter { node -> node.config.getOrNull(SemanticsProperties.Text) != null || node.config.getOrNull(SemanticsActions.OnClick) != null }
+                .filter { node -> !node.boundsInRoot.isEmpty && node.boundsInRoot.left < tab.boundsInRoot.right && node.boundsInRoot.right > tab.boundsInRoot.left }
+                .filter { node -> node.boundsInRoot.bottom > top - clearance }
+                .map { node ->
+                    val what = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ")
+                        ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+                    "$prefix\t„${what.take(40)}“ ${((top - node.boundsInRoot.bottom) / compose.density.density).toInt()} dp über der Lasche"
+                }
+                .toList()
         }
     }
 

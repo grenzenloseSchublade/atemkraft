@@ -118,9 +118,6 @@ class MeinsContentTest {
         assertTrue(hasMoreMarked(nine))
         assertEquals(MARKED_PREVIEW, markedShown(nine, expanded = false).size)
         assertEquals(nine, markedShown(nine, expanded = true))
-        // Kurz in der Pille wie RN-6; ein eigenes Muster heißt, wie es benannt ist.
-        assertEquals("Nadi Shodhana", MarkedItem.Practice("nadi-shodhana", "Nadi Shodhana (Wechselatmung)").pillName())
-        assertEquals("Abends (lang)", MarkedItem.Practice(ExerciseIds.saved(3L), "Abends (lang)").pillName())
     }
 
     @Test

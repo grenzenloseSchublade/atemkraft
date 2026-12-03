@@ -14,8 +14,6 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.atemkraft.data.BuiltInExercises
@@ -32,6 +30,7 @@ import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.FocusMove
+import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.rememberAssistiveTool
@@ -40,12 +39,14 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import java.time.DayOfWeek
 
-// Abschnitte der Einstellungen (RN-11), je eine Frage der Person als Kopf eines Bands (DECISIONS 2026-11-27 „Einstellungen
-// nach der Frage der Person“). Jeder Schalter schreibt genau einen Schlüssel von 2.11 bzw. der neuen Oberfläche
+// Abschnitte der Einstellungen (RN-11): je Band ein Substantiv als Kopf und die Frage der Person darunter (DECISIONS 2026-11-27
+// „Einstellungen nach der Frage der Person“; UX-Prüfung 2026-12-02, Befund 15: drei Ebenen in einer Schrift fanden keine
+// Gliederung). Zwischenköpfe sind `SectionLabel`. Jeder Schalter schreibt genau einen Schlüssel von 2.11 bzw. der neuen Oberfläche
 // (Tabelle in docs/spec/v3-einstellungen.md). Keine Atemfigur außer der kleinen Vorschau in „Atemfigur“ (KOMP-04).
 
 /**
- * Alle Abschnitte untereinander. [onTone] öffnet „Ton und Welle“, [onClear] die Nachfrage „Logbuch leeren?“; [cleared]
+ * Alle Abschnitte untereinander: Atemfigur, Führung, „Ton und Welle“, Stimmen, Erinnerung (weiter oben, vorher im letzten Band),
+ * Anzeige beim Atmen, Stille, Jede Übung, Logbuch und Befinden, Daten. [onTone] öffnet „Ton und Welle“, [onClear] die Nachfrage „Logbuch leeren?“; [cleared]
  * zeigt „Logbuch geleert.“ (eine Ansage) unter „Was bleibt bei dir?“. [afterClear] ist das Fokus-Ziel, wenn die Zeile
  * „Logbuch leeren …“ mit dem Leeren geht („Über Atemkraft“), [afterReset] das nach „Verstanden“ (die Atemfigur).
  */
@@ -74,6 +75,13 @@ internal fun ColumnScope.EinstellungenSections(
         meta = state.voiceName ?: stringResource(R.string.einst_voices_device),
         onClick = actions.onVoices,
     )
+    val reminderSpoken = reminderSpoken(state.reminder)
+    BandRow(
+        title = stringResource(R.string.einst_reminder),
+        meta = reminderMeta(state.reminder),
+        onClick = actions.onReminder,
+        modifier = Modifier.semantics { contentDescription = reminderSpoken },
+    )
     SeenBand(state, actions)
     StillnessBand(state, actions)
     EachBand(state, actions)
@@ -82,13 +90,14 @@ internal fun ColumnScope.EinstellungenSections(
 }
 
 /**
- * „Wie sieht die Form aus?“ als Kopf wie jede Frage der Seite (RN-11), darunter die kleine Vorschau der gewählten Figur, die
- * im Takt der Resonanz-Atmung atmet, und die Wahl „Atemfigur“ (sichtbar als Zeile, gesprochen als Name der Gruppe).
+ * „Atemfigur“ mit der Frage „Wie sieht die Form aus?“ darunter (RN-11), die kleine Vorschau der gewählten Figur, die im Takt
+ * der Resonanz-Atmung atmet, und die Wahl (gesprochen mit dem Namen des Kopfs als Gruppe).
  */
 @Composable
 private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions, modifier: Modifier = Modifier) {
     Band(modifier) {
-        BandHeader(stringResource(R.string.einst_form_question))
+        val title = stringResource(R.string.einst_form_title)
+        QuestionHeader(title, R.string.einst_form_question)
         Hint(R.string.einst_form_hint)
         val rhythm = remember { BuiltInExercises.all.firstOrNull { it.id == PREVIEW_EXERCISE }?.breathRhythm() }
         if (rhythm != null) {
@@ -102,21 +111,13 @@ private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions,
             BreathFormStyle.LIGHT_PEBBLE to stringResource(R.string.einst_form_pebble),
             BreathFormStyle.CURVE_PEN to stringResource(R.string.einst_form_curve),
         )
-        val title = stringResource(R.string.einst_form_title)
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = AtemColors.Text,
-            // Gesprochen trägt die Wahl den Namen (groupName); die Zeile wäre sonst ein zweiter Stopp mit demselben Wort.
-            modifier = Modifier.padding(top = AtemDimens.GapSmall).semantics { hideFromAccessibility() },
-        )
         ChoiceRow(BreathFormStyle.entries, state.form, actions.onForm, label = { names.getValue(it) }, groupName = title)
         Text(stringResource(R.string.einst_form_standard), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
     }
 }
 
 /**
- * „Wie führt sie dich?“: Beim Atmen dunkel, dann „Führen mit“ Vibration, Ton, Stimme. Ohne deutsche Sprachausgabe
+ * „Führung“ („Wie führt sie dich?“): Beim Atmen dunkel, dann unter dem Zwischenkopf „Führen mit“ Vibration, Ton, Stimme. Ohne deutsche Sprachausgabe
  * bleibt „Stimme“ wählbar, darunter steht der Satz RN-42 (Welle und Ton führen weiter). Läuft ein Werkzeug der Bedienhilfe,
  * sagt ein Satz unter „Beim Atmen dunkel“, dass es dann nicht dunkel wird (sonst wirkte der Schalter kaputt, Befund 4).
  */
@@ -124,7 +125,7 @@ private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions,
 private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions) {
     val assistive = rememberAssistiveTool()
     Band {
-        BandHeader(stringResource(R.string.einst_guide_title))
+        QuestionHeader(stringResource(R.string.einst_guide_head), R.string.einst_guide_title)
         SwitchRow(
             title = stringResource(R.string.einst_dark),
             meta = stringResource(R.string.einst_dark_meta),
@@ -133,12 +134,7 @@ private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions
         )
         if (state.dark && !state.darkWorks) Hint(R.string.einst_dark_none)
         if (state.dark && assistive) Hint(R.string.einst_dark_assist)
-        Text(
-            stringResource(R.string.einst_lead_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = AtemColors.Text,
-            modifier = Modifier.padding(top = AtemDimens.GapSmall).semantics { heading() },
-        )
+        SectionLabel(stringResource(R.string.einst_lead_title), Modifier.padding(top = AtemDimens.GapSmall))
         if (state.hasVibrator) {
             SwitchRow(
                 title = stringResource(R.string.einst_lead_vibration),
@@ -164,14 +160,14 @@ private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions
 }
 
 /**
- * „Was siehst du beim Atmen?“: Knöpfe ausblenden, Sekunden, was als Nächstes kommt, Ring, Nachklang – einzeln wie
+ * „Anzeige beim Atmen“ („Was siehst du beim Atmen?“): Knöpfe ausblenden, Sekunden, was als Nächstes kommt, Ring, Nachklang – einzeln wie
  * 2.11 (Zusammenlegen zu „Zahlen beim Atmen“ ist E-5/F4 und offen); darunter, dass „Wo bin ich?“ es auch ohne Zahlen sagt.
  */
 @Composable
 private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions) {
     val assistive = rememberAssistiveTool()
     Band {
-        BandHeader(stringResource(R.string.einst_seen_title))
+        QuestionHeader(stringResource(R.string.einst_seen_head), R.string.einst_seen_title)
         SwitchRow(
             title = stringResource(R.string.einst_stillness_calm),
             meta = stringResource(R.string.einst_seen_calm_meta),
@@ -208,7 +204,7 @@ private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions)
 }
 
 /**
- * „In der Stille“: Knöpfe ausblenden (Ruhe-Ansicht), den Fortschritt (eine Linie unter der Form) und die Zeit zeigen, wie der
+ * „Stille“ („Was siehst du in der Stille?“): Knöpfe ausblenden (Ruhe-Ansicht), den Fortschritt (eine Linie unter der Form) und die Zeit zeigen, wie der
  * Meditations-Tab von 2.11 – eigene
  * Schlüssel (`med_*`), deshalb eigene Schalter neben denen beim Atmen (`session_*`). Der Satz nennt die Stille, damit die
  * gleichnamigen Schalter auch ohne Überschrift unterscheidbar sind (A11Y-06); das Zusammenlegen wie RN-11 ist E-5/F4.
@@ -217,7 +213,7 @@ private fun SeenBand(state: EinstellungenUiState, actions: EinstellungenActions)
 private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenActions) {
     val assistive = rememberAssistiveTool()
     Band {
-        BandHeader(stringResource(R.string.einst_stillness_title))
+        QuestionHeader(stringResource(R.string.einst_stillness_title), R.string.einst_stillness_question)
         SwitchRow(
             title = stringResource(R.string.einst_stillness_calm),
             meta = stringResource(R.string.einst_stillness_calm_meta),
@@ -240,11 +236,11 @@ private fun StillnessBand(state: EinstellungenUiState, actions: EinstellungenAct
     }
 }
 
-/** „Was gilt für jede Übung?“: „Danach in die Stille“ als Vorgabe und der Sicherheitshinweis jedes Mal. */
+/** „Jede Übung“ („Was gilt für jede Übung?“): „Danach in die Stille“ als Vorgabe und der Sicherheitshinweis jedes Mal. */
 @Composable
 private fun EachBand(state: EinstellungenUiState, actions: EinstellungenActions) {
     Band {
-        BandHeader(stringResource(R.string.einst_each_title))
+        QuestionHeader(stringResource(R.string.einst_each_head), R.string.einst_each_title)
         SwitchRow(
             title = stringResource(R.string.einst_silence_after),
             meta = stringResource(R.string.einst_silence_after_meta),
@@ -281,14 +277,14 @@ private fun LogBand(state: EinstellungenUiState, actions: EinstellungenActions) 
 }
 
 /**
- * „Was bleibt bei dir?“: „Erinnerung ›“ (aus bzw. Uhrzeit und Tage), Sicherung als Datei, „Logbuch leeren …“ (nur mit Einträgen; fragt erst nach, zerstörend
+ * „Daten“ („Was bleibt bei dir?“): Sicherung als Datei, „Logbuch leeren …“ (nur mit Einträgen; fragt erst nach, zerstörend
  * zuletzt vor „Über“, MUSTER-05) und „Über Atemkraft“ mit der Version. Nach dem Leeren steht „Logbuch geleert.“ als
  * Ansage unter dem Kopf; der Fokus geht an „Über Atemkraft“ ([afterClear]).
  */
 @Composable
 private fun ColumnScope.KeepBand(state: EinstellungenUiState, actions: EinstellungenActions, version: String, onClear: () -> Unit, cleared: Boolean, afterClear: FocusMove) {
     Band {
-        BandHeader(stringResource(R.string.einst_keep_title))
+        QuestionHeader(stringResource(R.string.einst_keep_head), R.string.einst_keep_title)
         if (cleared) {
             Text(
                 stringResource(R.string.einst_cleared),
@@ -298,13 +294,6 @@ private fun ColumnScope.KeepBand(state: EinstellungenUiState, actions: Einstellu
             )
         }
     }
-    val reminderSpoken = reminderSpoken(state.reminder)
-    BandRow(
-        title = stringResource(R.string.einst_reminder),
-        meta = reminderMeta(state.reminder),
-        onClick = actions.onReminder,
-        modifier = Modifier.semantics { contentDescription = reminderSpoken },
-    )
     BandRow(title = stringResource(R.string.einst_backup), meta = stringResource(R.string.einst_backup_meta), onClick = actions.onBackup)
     if (state.logCount > 0) {
         BandRow(
@@ -340,6 +329,16 @@ private fun reminderSpoken(reminder: ReminderSettings): String {
     if (reminder.days.size == DayOfWeek.entries.size) return stringResource(R.string.einst_reminder_spoken_daily, time)
     val long = stringArrayResource(R.array.erinnerung_days_long)
     return stringResource(R.string.einst_reminder_spoken_days, time, reminder.days.sorted().joinToString(", ") { long[it.value - 1] })
+}
+
+/**
+ * Kopf eines Bands der Einstellungen: [title] als Substantiv (Überschrift, `titleMedium`), darunter die Frage der Person [question]
+ * leise (`bodyMedium`, [AtemColors.Text2]) – so trägt jede Ebene ein eigenes Merkmal (Kopf, Frage, Zwischenkopf, Zeile).
+ */
+@Composable
+private fun QuestionHeader(title: String, question: Int) {
+    BandHeader(title)
+    Text(stringResource(question), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
 }
 
 @Composable

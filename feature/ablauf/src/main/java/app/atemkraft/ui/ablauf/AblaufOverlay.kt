@@ -916,14 +916,14 @@ private fun senseSwitches(state: AblaufUiState, actions: AblaufActions, explain:
             SenseSwitch(AtemIcons.Wave, stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration), g.haptics, {
                 actions.onVibration(it)
                 explain(SENSE_VIBRATION, SenseNote.KEEPS)
-            })
+            }, offIcon = AtemIcons.WaveOff)
         } else {
             null
         },
         SenseSwitch(AtemIcons.Tone, stringResource(R.string.ablauf_guide_tone), g.tone, {
             actions.onTone()
             explain(SENSE_TONE, if (toneKeeps) SenseNote.KEEPS else SenseNote.ONCE)
-        }),
+        }, offIcon = AtemIcons.ToneOff),
         SenseSwitch(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice), g.voice, {
             actions.onVoice(it)
             explain(SENSE_VOICE, SenseNote.KEEPS)

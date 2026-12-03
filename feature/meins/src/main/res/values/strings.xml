@@ -17,14 +17,12 @@
     <string name="meins_log">Logbuch</string>
     <string name="meins_log_all">Ganzes Logbuch ›</string>
     <string name="meins_marked">Tut mir gut</string>
-    <string name="meins_marked_empty">Noch nichts markiert. Wähle nach dem Atmen oder auf einer Tafel „Tut mir gut“, dann steht es hier.</string>
+    <string name="meins_marked_empty">Noch nichts gemerkt. Wähle nach dem Atmen oder auf einer Tafel „Tut mir gut“, dann steht es hier.</string>
     <plurals name="meins_marked_all">
         <item quantity="one">Den einen zeigen</item>
         <item quantity="other">Alle %1$d zeigen</item>
     </plurals>
-    <string name="meins_marked_open">%1$s: Tafel öffnen</string>
-    <string name="meins_stillness">Stille\u00A0· %1$s</string>
-    <string name="meins_stillness_spoken">Stille, %1$s: einrichten</string>
+    <string name="meins_stillness_title">Stille</string>
     <string name="meins_patterns">Eigene Muster</string>
     <string name="meins_new">Neues Muster</string>
     <string name="meins_patterns_empty">Noch keine eigenen Muster. Gespeicherte Muster des Tages stehen auch hier.</string>
@@ -59,7 +57,7 @@
         <item quantity="one">Den einen Eintrag löschen?</item>
         <item quantity="other">Alle %1$d Einträge löschen?</item>
     </plurals>
-    <string name="logbuch_clear_detail">Das geht nicht rückgängig. Muster, „Tut mir gut“ und Einstellungen bleiben.</string>
+    <string name="logbuch_clear_detail">Das lässt sich nicht rückgängig machen. Muster, „Tut mir gut“ und Einstellungen bleiben.</string>
     <string name="logbuch_clear_backup">Vorher als Datei sichern ›</string>
     <plurals name="logbuch_clear_spoken">
         <item quantity="one">Den einen Eintrag endgültig löschen</item>
@@ -96,7 +94,7 @@
     <string name="entry_stillness">Stille einrichten</string>
     <string name="entry_delete">Eintrag löschen</string>
     <string name="entry_delete_question">Eintrag wirklich löschen?</string>
-    <string name="entry_delete_detail">Das geht nicht rückgängig. „Behalten“ klappt die Frage wieder zu.</string>
+    <string name="entry_delete_detail">Das lässt sich nicht rückgängig machen. „Behalten“ klappt die Frage wieder zu.</string>
     <string name="entry_delete_spoken">Eintrag %1$s endgültig löschen</string>
 
     <!-- Muster des Tages (RN-26): Karte, neu würfeln, in Meins speichern (Entfernen zweistufig), ausprobieren. -->

@@ -48,8 +48,8 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * [sentence] in [AtemColors.Text3]. Keine Linie zwischen den Zeilen einer Gruppe ([GroupHeader]).
  *
  * Zwei Ziele, zwei Fokus-Stopps: Die ganze Zeile (mindestens 64 dp, `Role.Button`) öffnet die Tafel
- * ([onOpen]) und heißt „Tafel: Name[, eigenes Muster], Dauer, Studienlage[, nur gesund und
- * ausgeruht][, Tut mir gut]. Satz“ ([durationSpoken] schreibt die Dauer aus, [spokenSentence] die Sekunden
+ * ([onOpen]) und heißt „Name[, eigenes Muster], Dauer, Studienlage[, nur gesund und
+ * ausgeruht][, Tut mir gut]. Satz“ (ohne „Tafel:“ davor, UX-Prüfung 2026-12-02) ([durationSpoken] schreibt die Dauer aus, [spokenSentence] die Sekunden
  * im Satz – der Name der Zeile verdeckt keinen sichtbaren Text, A11Y-02); ▶ beginnt ([onStart]) und heißt
  * „Name beginnen“. Was eine Zeile zeigt, ist, was läuft: Dauer und Kurve rechnet der Aufrufer mit der
  * gespeicherten Anpassung (`SessionPlanFactory.adjusted`, [durationLabel]).
@@ -71,23 +71,23 @@ fun ExerciseRow(
     onStart: (() -> Unit)? = null,
 ) {
     val own = stringResource(R.string.v3_own_pattern)
-    val label = stringResource(
-        R.string.v3_row_open,
-        listOfNotNull(
-            title,
-            own.takeIf { ownPattern },
-            durationSpoken,
-            evidence?.let { evidenceWord(it) },
-            stringResource(R.string.v3_caution_healthy_spoken).takeIf { intense },
-            stringResource(R.string.v3_tut_mir_gut).takeIf { marked },
-        ).joinToString(", "),
-    )
+    // Ohne „Tafel:“ davor (UX-Prüfung 2026-12-02, Wörter): Die Zeile heißt, was sie zeigt; dass sie öffnet, sagt ihre Rolle.
+    val label = listOfNotNull(
+        title,
+        own.takeIf { ownPattern },
+        durationSpoken,
+        evidence?.let { evidenceWord(it) },
+        stringResource(R.string.v3_caution_healthy_spoken).takeIf { intense },
+        stringResource(R.string.v3_tut_mir_gut).takeIf { marked },
+    ).joinToString(", ")
     val spoken = if (sentence != null) "$label. ${spokenSentence(sentence)}" else label
     val titleStyle = MaterialTheme.typography.titleMedium
     val titleLine = rememberLineHeight(titleStyle)
     val shownRhythm = rhythm?.takeIf { LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE }
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .bandBleed(LocalBandBleed.current)
+            .then(modifier)
             .fillMaxWidth()
             .heightIn(min = AtemDimens.BandRowHeight)
             .clickable(role = Role.Button, onClick = onOpen)

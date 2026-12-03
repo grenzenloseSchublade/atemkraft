@@ -149,6 +149,7 @@ internal object V3Meins {
         onEntry = {},
         onFirst = { _, _ -> },
         onExercise = { _, _ -> },
+        onStart = {},
         onStillness = {},
         onNewPattern = {},
         onEditPattern = { _, _ -> },

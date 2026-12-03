@@ -44,7 +44,7 @@ import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionMark
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.DotText
-import app.atemkraft.ui.components.v3.LinkChipRow
+import app.atemkraft.ui.components.v3.LinkRows
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.PageHeader
@@ -54,7 +54,6 @@ import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
-import app.atemkraft.ui.theme.v3.ChoiceSelection
 import app.atemkraft.ui.wissen.figure.ChannelFigure
 import app.atemkraft.ui.wissen.figure.ChannelSign
 import app.atemkraft.ui.wissen.figure.ChannelStroke
@@ -80,7 +79,7 @@ class KoerperActions(
  * Umschalter „Anatomie | Energetik ◇“ (die Lehre mit Raute und eigener Fläche, nie Studienfarbe).
  *
  * - **Anatomie:** die Figur mit drei Zonen (Schein der gewählten in Glut) und rechts die Zonen-Knöpfe (tonal, E-11 offen;
- *   bei großer Schrift oder zu wenig Breite unter der Figur), „Spüren“, „Setzt hier an“ (Übungen als Pillen, intensive
+ *   bei großer Schrift oder zu wenig Breite unter der Figur), „Spüren“, „Setzt hier an“ (Übungen als Verweis-Zeilen, intensive
  *   mit Warnmarke) und „Was hier passiert ›“ mit dem Kurzsatz, das das Zonen-Blatt öffnet (RN-9, [ZoneSheet]). Ein
  *   Zonenwechsel sagt die Figur einmal an (Live-Region).
  * - **Energetik:** Kasten „Lehre · nicht untersucht“ mit „Ein Bild der Yoga-Lehre, kein Befund am Körper.“, die Figur der
@@ -213,7 +212,6 @@ private fun ZonePicker(region: BodyRegion, onRegion: (BodyRegion) -> Unit) {
                     onSelect = onRegion,
                     label = { Atlas.zone(it).title },
                     groupName = group,
-                    selection = ChoiceSelection.TONAL,
                     modifier = Modifier.width(pill),
                 )
             }
@@ -230,7 +228,6 @@ private fun ZonePicker(region: BodyRegion, onRegion: (BodyRegion) -> Unit) {
                     onSelect = onRegion,
                     label = { Atlas.zone(it).title },
                     groupName = group,
-                    selection = ChoiceSelection.TONAL,
                     centered = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -272,14 +269,14 @@ private fun AnatomyText(zone: KoerperZone, actions: KoerperActions) {
 }
 
 /**
- * „Setzt hier an“: die Übungen der Zone als Pillen (ein Tipp öffnet die Tafel), intensive darunter mit Warnmarke
- * („Feueratmung: intensiv“; Farbe nie allein, die Pille sagt es auch TalkBack).
+ * „Setzt hier an“: die Übungen der Zone als Verweis-Zeilen (ein Tipp öffnet die Kurz-Tafel; Verweise nie als Pille, E-11),
+ * intensive darunter mit Warnmarke („Feueratmung: intensiv“; Farbe nie allein, die Zeile sagt es auch TalkBack).
  */
 @Composable
 internal fun ZoneExercises(exercises: List<ZoneExercise>, onExercise: (String, String) -> Unit, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-        LinkChipRow(
+        LinkRows(
             items = exercises,
             label = { AnnotatedString(it.label) },
             spoken = { resources.getString(if (it.intense) R.string.koerper_exercise_open_intense else R.string.koerper_exercise_open, it.name) },

@@ -791,6 +791,15 @@ CHECKS: list[Check] = [
            r"containerColor\s*=\s*(MaterialTheme\.colorScheme\.(primary|secondary|tertiary)\b|Neon\w+)"],
           exclude=src("ui/components/*"), multiline=True, per_file=True),
     Check("no-fab-toast", "PRIN-03", src("*.kt"), [r"FloatingActionButton|Toast\.|Snackbar"], skip_imports=True),
+    # Eine Glut-Fläche je Bild (E-11, Entscheidung 2026-12-02): Glut als Fläche nur in den Bausteinen der Hauptaktion
+    # (PrimaryButton und damit PlateStartButton, „Weiter“ der Pause als FlowTile). Gewählt ist Surface2 mit Glut-Rand, nie
+    # Glut gefüllt; Zeichen, Linien, Ränder und Schein (`.copy(alpha …)`) in Glut bleiben erlaubt. Zur Laufzeit zählt das
+    # Gate EINE-GLUT im Screenshot-Test die sichtbaren Glut-Flächen je Bild.
+    Check("ember-fill", "FARBE-04", src("ui/*.kt"),
+          [r"background\(\s*(?:color\s*=\s*)?AtemColors\.Ember\b(?!\.copy)",
+           r"containerColor\s*=\s*AtemColors\.Ember\b(?!\.copy)",
+           r"\b(?:container|fill|surface)\w*\s*=\s*(?:if\s*\([^)]*\)\s*)?AtemColors\.Ember\b(?!\.copy)"],
+          exclude=src("ui/components/v3/Buttons.kt", "ui/components/v3/Flow.kt")),
     Check("card-style", "KOMP-02", src("ui/*.kt", "MainActivity.kt"),
           [r"Card\((?:(?!\)\s*\{)[\s\S])*?\.clickable", r"HorizontalDivider\((?!(?:[^()]|\([^()]*\))*?color\s*=\s*DividerSubtle\b)"], multiline=True),
     Check("exception-message-ui", "MUSTER-04", src("ui/*.kt", "cue/tts/*.kt"),
@@ -849,6 +858,12 @@ CHECKS: list[Check] = [
     Check("locale-config", "TEXT-03", [], custom=locale_config),
     Check("typo-chars-strings", "TEXT-10", res("values*/strings.xml"), [r"„[^“<]*\"", r"\\'", r"”", r"—", r"~"]),
     Check("typo-chars-src", "TEXT-10", src("*.kt"), [r'\\"', r"”"]),
+    # Begriffsliste v3 (STYLEGUIDE §11.1, UX-Prüfung 2026-12-02): nur eindeutige Wörter in den Texten der Oberfläche –
+    # „verkleinern“ statt „minimieren“, „merken“ statt „markieren“, „Das lässt sich nicht rückgängig machen.“ als einziger
+    # Satz dafür, kein „Register“ (die Liste heißt „Alle Übungen“), kein „Tafel:“ vor dem Namen einer Zeile für TalkBack.
+    Check("wortliste-v3", "TEXT-02", res("values*/strings.xml"),
+          [r"(?i)minimier", r"(?i)markier", r"\bRegister\b", r"(?i)(?:geht|kann|lässt sich)\s+nicht\s+(?:mehr\s+)?rückgängig(?!\s+machen\.)",
+           r"(?i)rückgängig\s+gemacht", r">\s*Tafel:"]),
     # „~“ nur innerhalb eines String-Literals (gerade Zahl von " davor, dann ein offenes "):
     # Code-Kommentare hinter einer Anweisung („repeat = 60, // ~10 min“) bleiben erlaubt.
     Check("typo-chars-content", "TEXT-10", src("data/*.kt", "domain/*.kt"),

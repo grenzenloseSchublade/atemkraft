@@ -318,7 +318,9 @@ fun GroupHeader(
     count: String? = null,
 ) {
     FlowRow(
-        modifier = modifier
+        modifier = Modifier
+            .bandBleed(LocalBandBleed.current)
+            .then(modifier)
             .fillMaxWidth()
             .topLine()
             .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, top = AtemDimens.BandPaddingV, bottom = AtemDimens.GapSmall),

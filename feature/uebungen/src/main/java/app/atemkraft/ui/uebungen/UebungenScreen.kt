@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -55,6 +56,7 @@ import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.ExerciseFilter
 import app.atemkraft.domain.Situation
 import app.atemkraft.feature.uebungen.R
+import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionLine
@@ -70,11 +72,12 @@ import app.atemkraft.ui.components.v3.TutMirGutMark
 import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
 import app.atemkraft.ui.components.v3.familyName
+import app.atemkraft.ui.components.v3.focusMoveTarget
+import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemMotion
-import app.atemkraft.ui.theme.v3.ListChoiceSelection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -106,9 +109,11 @@ class UebungenActions(
  * [AtemDimens.ContentMaxWidth], mittig (quer ebenso), oben die Suchpille „Name, Anlass oder Wort“. Darunter einer
  * von drei Zuständen derselben Seite (entweder–oder, wie 2.11):
  *
- * - **Liste:** „Anlässe“ (sieben Chips), „Filter“ mit Trefferzahl und drei Chips (UND), „Mehr in der Yoga-Lehre ›“,
- *   ohne Filter „Ordnen nach“ und „Muster des Tages ›“, dann die Gruppen ([UebungenView]); am Fuß die Legende ◉.
- * - **Anlass** ([AnlassView], RN-46): der Chip mit Glut-Rand, Überschrift = Chip-Wort mit Zahl, der Notruf-Satz vor
+ * - **Liste:** „Anlässe“ (sieben Chips), die zugeklappte Zeile „Filtern und ordnen“ (was gilt und die Trefferzahl; ein Tipp
+ *   öffnet das Blatt mit „Filter“ – drei Chips, UND – und, ohne Filter, „Ordnen nach“), dann die Gruppen ([UebungenView]);
+ *   am Ende, ohne Filter, „Muster des Tages ›“, dann „Mehr in der Yoga-Lehre ›“ und die Legende ◉. Inhalt vor Bedienung
+ *   (UX-Prüfung 2026-12-02, Befund 15): Im ersten Bild stehen schon Übungen.
+ * - **Anlass** ([AnlassView], RN-46): der gewählte Chip, Überschrift = Chip-Wort mit Zahl, der Notruf-Satz vor
  *   allem anderen, Begründungssatz, sanfte Übungen, „Kräftig“ mit Warnsatz, Gewohnheiten, „Mehr: <Familie> ›“,
  *   „Muster des Tages ›“ und „Alle Übungen ›“. Filter und Ordnen ruhen.
  * - **Suche** ([SucheView], RN-14): Gruppen „Nach Name“ bzw. „Aus dem Yoga“, „Eigene Muster“, getroffene Familien
@@ -122,11 +127,11 @@ class UebungenActions(
  * gelten – eine Eingabe unter drei Buchstaben ist noch keine Suche, dort führt er zurück, wohin sein Name sagt.
  *
  * Eine Live-Region je Zustandswechsel, höflich und entprellt ([AtemMotion.SearchStatusSettle]): die Trefferzahl der
- * Filter, die Zahl des Anlasses bzw. die Zusammenfassung der Suche ([liveStatus]: sichtbar sofort, angesagt erst,
+ * Filter (im Blatt, dort wird gefiltert), die Zahl des Anlasses bzw. die Zusammenfassung der Suche ([liveStatus]: sichtbar sofort, angesagt erst,
  * wenn es feststeht). Sprünge setzen den Fokus (KL-13, SA-14, A11Y-07): „Mehr: <Familie> ›“ und „Alle 9 zeigen“
  * führen zur ganzen Liste, scrollen zum Familienkopf und geben ihm den Fokus; „Alle Übungen ›“ springt an den
  * Anfang zu „Anlässe“; verschwindet, was getippt wurde („Filter zurücksetzen“, ein Anlass aus der Suche), bekommt
- * „Filter“ bzw. der Kopf des Anlasses den Fokus. Der Scroll-Stand ([listState]) übersteht Tafel und Zurück.
+ * „Filter“ im Blatt, auf der Seite die Zeile „Filtern und ordnen“ bzw. der Kopf des Anlasses den Fokus. Der Scroll-Stand ([listState]) übersteht Tafel und Zurück.
  */
 @Composable
 fun UebungenScreen(
@@ -175,6 +180,7 @@ fun UebungenScreen(
         actions.onResetFilters()
         jump = Jump(FILTER_KEY, scroll = false)
     }
+    var filterOpen by rememberSaveable { mutableStateOf(false) }
 
     val entries = remember(state) { entriesOf(state) }
     val currentEntries by rememberUpdatedState(entries)
@@ -214,6 +220,10 @@ fun UebungenScreen(
         resetFilters = resetFilters,
         toAnlass = { jump = Jump(ANLASS_HEAD_KEY, scroll = false) },
         clearFocus = { focusManager.clearFocus() },
+        openFilters = {
+            focusManager.clearFocus()
+            filterOpen = true
+        },
     )
 
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
@@ -237,6 +247,8 @@ fun UebungenScreen(
         }
         miniBar()
     }
+    // Nur in der Liste (Anlass und Suche lassen Filter und Ordnen ruhen).
+    if (filterOpen && view.anlass == null && view.search == null) FilterSheet(scope, onDismiss = { filterOpen = false })
 }
 
 /** Schlüssel des Eintrags „Anlässe“ (Ziel von „Alle Übungen ›“). */
@@ -275,12 +287,9 @@ private sealed interface Entry {
         override val key = ANLAESSE_KEY
     }
 
+    /** Die zugeklappte Zeile „Filtern und ordnen“ (öffnet das Blatt). */
     data object Filter : Entry {
         override val key = FILTER_KEY
-    }
-
-    data object Order : Entry {
-        override val key = "order"
     }
 
     data class Daily(override val key: String) : Entry
@@ -427,8 +436,6 @@ private fun entriesOf(state: UebungenUiState): List<Entry> = buildList {
             add(Entry.Anlaesse)
             add(Entry.Filter)
             if (!view.filtering) {
-                add(Entry.Order)
-                add(Entry.Daily("daily"))
                 if (state.order == UebungenOrder.SHAPE) add(Entry.Lead("shape-intro", R.string.uebungen_shape_intro))
             } else if (view.yogaOrder && !view.empty) {
                 add(Entry.Lead("yoga-order", R.string.uebungen_yoga_order))
@@ -445,6 +452,9 @@ private fun entriesOf(state: UebungenUiState): List<Entry> = buildList {
                 if (group.warningPlace == WarningPlace.BELOW) add(Entry.Warning("$key-warn", group.warning))
                 if (group.title == GroupTitle.Own) add(Entry.OwnMore)
             }
+            // „Muster des Tages ›“ und der Weg in die Yoga-Lehre stehen am Ende: erst der Inhalt, dann, was weiterführt.
+            if (!view.filtering) add(Entry.Daily("daily"))
+            add(Entry.YogaLink)
             if (view.anyMarked) add(Entry.Legend)
         }
     }
@@ -577,6 +587,7 @@ private class Scope(
     val resetFilters: () -> Unit,
     val toAnlass: () -> Unit,
     val clearFocus: () -> Unit,
+    val openFilters: () -> Unit,
 ) {
 
     /**
@@ -606,15 +617,13 @@ private fun Scope.EntryContent(entry: Entry) {
 
         Entry.Anlaesse -> AnlaessePart(R.string.uebungen_anlaesse, Modifier.padding(top = AtemDimens.SectionGap))
 
-        Entry.Filter -> FilterPart(this)
-
-        Entry.Order -> OrderPart(state.order, actions.onOrder)
+        Entry.Filter -> FilterRow(this)
 
         is Entry.Daily -> BandRow(
             title = stringResource(R.string.uebungen_daily),
             meta = stringResource(if (state.dailyActivating) R.string.uebungen_daily_activating else R.string.uebungen_daily_calm),
             onClick = actions.onDaily,
-            modifier = if (entry.key == "daily") Content else Content.padding(top = AtemDimens.GapSmall),
+            modifier = Content.padding(top = AtemDimens.GapSmall),
         )
 
         is Entry.Lead -> Lead(if (entry.res != 0) stringResource(entry.res) else entry.text)
@@ -656,7 +665,7 @@ private fun Scope.EntryContent(entry: Entry) {
 
         Entry.AllLink -> StartLink(stringResource(R.string.uebungen_all_link), onClick = toTop, modifier = Inset)
 
-        Entry.YogaLink -> StartLink(stringResource(R.string.uebungen_yoga_link), onClick = actions.onYoga, modifier = Inset)
+        Entry.YogaLink -> StartLink(stringResource(R.string.uebungen_yoga_link), onClick = actions.onYoga, modifier = Inset.padding(top = AtemDimens.GapSmall))
 
         is Entry.SearchHead -> SectionLabel(
             text = searchLabel(entry.group),
@@ -718,35 +727,80 @@ private fun Scope.AnlaessePart(title: Int, modifier: Modifier = Modifier) {
 }
 
 /**
- * „Filter“ mit der Zahl (Live-Region), die Chips, „Filter zurücksetzen“ und „Mehr in der Yoga-Lehre ›“. „Filter“
- * ist das Ziel des Fokus, nachdem „Filter zurücksetzen“ verschwunden ist.
+ * Die zugeklappte Zeile „Filtern und ordnen“ (UX-Prüfung 2026-12-02, Befund 15: vorher standen 14 Bedienelemente vor der ersten
+ * Übung): als Meta, was gilt – die gewählten Filter oder „Nach Familie“ – und die Trefferzahl; ein Tipp öffnet das Blatt
+ * ([FilterSheet]). Ziel des Fokus, nachdem „Filter zurücksetzen“ auf der Seite verschwunden ist.
  */
 @Composable
-private fun FilterPart(scope: Scope) {
+private fun FilterRow(scope: Scope) {
+    val state = scope.state
+    val view = state.view
+    val count = if (view.empty) stringResource(R.string.uebungen_count_none) else filterCount(view.count, view.ownCount)
+    val chosen = ExerciseFilter.entries.filter { it in state.filters }.map { filterLabel(it) }
+    val what = chosen.ifEmpty { listOf(stringResource(R.string.uebungen_sort_by, orderLabel(state.order))) }
+    val meta = (what + count).joinToString(DOT_SEPARATOR)
+    val title = stringResource(R.string.uebungen_filter_row)
+    val spoken = stringResource(R.string.uebungen_filter_row_spoken, title, (what + count).joinToString(", "))
+    BandRow(
+        title = title,
+        meta = meta,
+        onClick = scope.openFilters,
+        onClickLabel = stringResource(R.string.uebungen_filter_row_open),
+        modifier = Content.padding(top = AtemDimens.GapSmall).jumpTarget(scope, FILTER_KEY).semantics { contentDescription = spoken },
+    )
+}
+
+/**
+ * Das Blatt „Filtern und ordnen“ (MUSTER-11: kurze Nebenoptionen, sofort wirksam, kein Bestätigen): „Filter“ mit der Zahl
+ * (Live-Region) und drei Chips (UND), „Filter zurücksetzen“, ohne Filter „Ordnen nach“ (Familie · Atemform · A–Z). Gewählt wie
+ * überall (E-11). Verschwindet „Filter zurücksetzen“ mit dem Tipp, bekommt „Filter“ den Fokus (A11Y-07).
+ */
+@Composable
+private fun FilterSheet(scope: Scope, onDismiss: () -> Unit) {
     val state = scope.state
     val view = state.view
     val count = if (view.empty) stringResource(R.string.uebungen_count_none) else filterCount(view.count, view.ownCount)
     val labels = ExerciseFilter.entries.associateWith { filterLabel(it) }
-    Column(
-        Inset.padding(top = AtemDimens.SectionGap, bottom = AtemDimens.GapSmall),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-    ) {
-        SectionLabel(
-            text = stringResource(R.string.uebungen_filter),
-            status = count,
-            statusModifier = Modifier.liveStatus(scope.live, LiveKind.LIST),
-            labelModifier = Modifier.jumpTarget(scope, FILTER_KEY),
-        )
-        ToggleChipRow(
-            options = ExerciseFilter.entries,
-            isOn = { it in state.filters },
-            onToggle = scope.actions.onFilter,
-            label = { labels.getValue(it) },
-            groupName = null,
-            compact = true,
-        )
-        if (state.filters.isNotEmpty() && !view.empty) TextLink(stringResource(R.string.uebungen_reset), onClick = scope.resetFilters)
-        TextLink(stringResource(R.string.uebungen_yoga_link), onClick = scope.actions.onYoga)
+    val afterReset = rememberFocusMove()
+    AtemSheet(title = stringResource(R.string.uebungen_filter_row), onDismiss = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+            SectionLabel(
+                text = stringResource(R.string.uebungen_filter),
+                status = count,
+                statusModifier = Modifier.liveStatus(scope.live, LiveKind.LIST),
+                labelModifier = Modifier.focusMoveTarget(afterReset).focusable(),
+            )
+            ToggleChipRow(
+                options = ExerciseFilter.entries,
+                isOn = { it in state.filters },
+                onToggle = scope.actions.onFilter,
+                label = { labels.getValue(it) },
+                groupName = null,
+                compact = true,
+            )
+            if (state.filters.isNotEmpty()) {
+                TextLink(
+                    stringResource(R.string.uebungen_reset),
+                    onClick = {
+                        scope.actions.onResetFilters()
+                        afterReset.request()
+                    },
+                )
+            }
+            if (!view.filtering) {
+                val group = stringResource(R.string.uebungen_order)
+                val orders = UebungenOrder.entries.associateWith { orderLabel(it) }
+                SectionLabel(text = group, modifier = Modifier.padding(top = AtemDimens.ListGap))
+                ChoiceRow(
+                    options = UebungenOrder.entries,
+                    selected = state.order,
+                    onSelect = scope.actions.onOrder,
+                    label = { orders.getValue(it) },
+                    groupName = null,
+                    compact = true,
+                )
+            }
+        }
     }
 }
 
@@ -758,28 +812,6 @@ private fun filterLabel(filter: ExerciseFilter): String = stringResource(
         ExerciseFilter.YOGA -> R.string.uebungen_filter_yoga
     },
 )
-
-/** „Ordnen nach“: Familie · Atemform · A–Z als Wahl mit Glut-Rand (E-11 offen, eine Stelle: `ListChoiceSelection`). */
-@Composable
-private fun OrderPart(order: UebungenOrder, onOrder: (UebungenOrder) -> Unit) {
-    val group = stringResource(R.string.uebungen_order)
-    val labels = UebungenOrder.entries.associateWith { orderLabel(it) }
-    Column(
-        Inset.padding(top = AtemDimens.GapSmall, bottom = AtemDimens.SectionGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-    ) {
-        SectionLabel(text = group)
-        ChoiceRow(
-            options = UebungenOrder.entries,
-            selected = order,
-            onSelect = onOrder,
-            label = { labels.getValue(it) },
-            groupName = null,
-            selection = ListChoiceSelection,
-            compact = true,
-        )
-    }
-}
 
 @Composable
 private fun orderLabel(order: UebungenOrder): String = stringResource(

@@ -35,8 +35,16 @@ object AtemIcons {
     /** Führung „Welle“ (Vibration). */
     val Wave: ImageVector by lazy { lineIcon("v3.wave", "M3 14c3-6 6-6 9 0s6 6 9 0") }
 
+    /** Führung „Welle aus“ (durchgestrichen, Sinne-Schalter aus). */
+    val WaveOff: ImageVector by lazy { lineIcon("v3.waveOff", "M3 14c3-6 6-6 9 0s6 6 9 0", "M3 21L21 3") }
+
     /** Führung „Ton“. */
     val Tone: ImageVector by lazy { lineIcon("v3.tone", "M9 18V6l10-2v12", "M6.5 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z", "M16.5 13.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z") }
+
+    /** Führung „Ton aus“ (durchgestrichen, Sinne-Schalter aus). */
+    val ToneOff: ImageVector by lazy {
+        lineIcon("v3.toneOff", "M9 18V6l10-2v12", "M6.5 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z", "M16.5 13.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z", "M3 21L21 3")
+    }
 
     /** Führung „Stimme“. */
     val Voice: ImageVector by lazy { lineIcon("v3.voice", "M5 10v4M9 7v10M13 9v6M17 6v12") }

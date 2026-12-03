@@ -43,7 +43,7 @@ import app.atemkraft.domain.BodyLayer
 import app.atemkraft.feature.wissen.R
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionMark
-import app.atemkraft.ui.components.v3.LinkChipRow
+import app.atemkraft.ui.components.v3.LinkRows
 import app.atemkraft.ui.components.v3.LoreDiamond
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.PageHeader
@@ -119,7 +119,7 @@ fun BegriffeScreen(
     }
 }
 
-/** Einleitung (RN-56 `.bg-intro`): ein Satz, dann die Sprungzeile zu den zwei Gruppen (Pillen, ≥ 48 dp, brechen zwischen Pillen um). */
+/** Einleitung (RN-56 `.bg-intro`): ein Satz, dann die Sprünge zu den zwei Gruppen als Verweis-Zeilen (≥ 48 dp; Verweise nie als Pille, E-11). */
 @Composable
 private fun Intro(jumps: LehreJumps) {
     val counts = BegriffeGroup.entries.associateWith { countText(it) }
@@ -130,7 +130,7 @@ private fun Intro(jumps: LehreJumps) {
         verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
     ) {
         Text(stringResource(R.string.begriffe_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
-        LinkChipRow(
+        LinkRows(
             items = BegriffeGroup.entries,
             label = { group ->
                 buildAnnotatedString {

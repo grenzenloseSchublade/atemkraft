@@ -21,6 +21,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -62,7 +63,9 @@ private const val SHEET_MAX_HEIGHT = 0.9f
  * Fläche [AtemColors.Surface1] oben gerundet mit Linie, oben der Griff 40 × 4 mittig in einer 48 dp
  * hohen Zeile – **als Knopf „Schließen“** – und zusätzlich ✕ rechts im Titel (F5: Der Griff allein
  * wird nicht als Schließen erkannt). Titel `titleLarge` als Überschrift, der Inhalt scrollt, höchstens
- * 90 % der Fensterhöhe, auf breiten Fenstern höchstens die Lesebreite. Keine Schicht auf einer Schicht.
+ * 90 % der Fensterhöhe, auf breiten Fenstern höchstens die Lesebreite. Keine Schicht auf einer Schicht. Titel und freie
+ * Elemente stehen am Innenrand [AtemDimens.BandPaddingH] (wie Kopf und Bandtext auf Seiten), Bänder laufen randlos
+ * ([LocalBandBleed]): Ein Band sieht im Blatt aus wie auf einer Seite, nicht wie ein eingerückter Unterpunkt.
  *
  * Optional unter dem Titel [subtitle] (`bodyMedium` [AtemColors.Text2], RN-16 „Resonanz-Atmung · nur für diese
  * Übung“) und vor ✕ eine Aktion [headerAction] (RN-16: ↺ „Anpassungen zurücksetzen“); höchstens zwei Knöpfe im Kopf.
@@ -156,7 +159,7 @@ fun AtemSheet(
                         traversalIndex = -1f
                     }
                     .verticalScroll(rememberScrollState())
-                    .padding(start = AtemDimens.ScreenPadding, end = AtemDimens.ScreenPadding, bottom = AtemDimens.SectionGap),
+                    .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.SectionGap),
             ) {
                 val sheetScope = remember(this, closeThen) { SheetScope(this, closeThen) }
                 TitleRow(title = title, style = MaterialTheme.typography.titleLarge, subtitle = subtitle) {
@@ -164,7 +167,8 @@ fun AtemSheet(
                     AtemIconButton(icon = AtemIcons.Close, contentDescription = closeLabel, onClick = { closeThen {} })
                 }
                 Spacer(Modifier.height(AtemDimens.ListGap))
-                sheetScope.content()
+                // Titel und freie Elemente stehen am Innenrand (20 dp wie auf Seiten), Bänder laufen randlos darüber hinaus.
+                CompositionLocalProvider(LocalBandBleed provides AtemDimens.BandPaddingH) { sheetScope.content() }
             }
             Grip(label = closeLabel, onClick = { closeThen {} }, modifier = Modifier.align(Alignment.TopCenter))
         }

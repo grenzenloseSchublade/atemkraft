@@ -632,7 +632,7 @@ internal fun AtemraumApp(
                     }
                     MeinsScreen(
                         state = meinsState,
-                        actions = remember(meins, entry) { meinsActions(meins, navController, entry, openStilleFrom, onDaily = { dailyFrom = DailyFrom.MINE.name }) },
+                        actions = remember(meins, raumViewModel, entry) { meinsActions(meins, raumViewModel, navController, entry, openStilleFrom, onDaily = { dailyFrom = DailyFrom.MINE.name }) },
                         back = meinsBackOf(route.back),
                         miniBar = miniBar,
                     )

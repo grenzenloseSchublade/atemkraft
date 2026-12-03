@@ -191,7 +191,9 @@ fun LogRow(
     val large = LocalDensity.current.fontScale >= LEADING_MAX_FONT_SCALE
     val parts = listOfNotNull(AnnotatedString(duration).takeIf { large }, AnnotatedString(time), after ?: note?.let(::AnnotatedString))
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .bandBleed(LocalBandBleed.current)
+            .then(modifier)
             .fillMaxWidth()
             .heightIn(min = AtemDimens.BandRowHeight)
             .clickable(role = Role.Button, onClick = onClick)
@@ -247,7 +249,9 @@ fun PatternRow(
     val titleLine = rememberLineHeight(titleStyle)
     val shownRhythm = rhythm?.takeIf { LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE }
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .bandBleed(LocalBandBleed.current)
+            .then(modifier)
             .fillMaxWidth()
             .heightIn(min = AtemDimens.BandRowHeight)
             .clickable(role = Role.Button, onClick = onOpen)

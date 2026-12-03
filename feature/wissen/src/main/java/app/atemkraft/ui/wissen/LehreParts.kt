@@ -48,7 +48,7 @@ import app.atemkraft.ui.components.v3.BulletList
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvidenceMark
-import app.atemkraft.ui.components.v3.LinkChipRow
+import app.atemkraft.ui.components.v3.LinkRows
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.RhythmLine
 import app.atemkraft.ui.components.v3.SectionLabel
@@ -290,11 +290,11 @@ internal fun PatternsPart(page: LehrePage) {
     }
 }
 
-/** Übungen als Pillen (Tafel) und das Muster des Tages (Blatt über der Lehre). */
+/** Übungen als Verweis-Zeilen (Kurz-Tafel) und das Muster des Tages (Blatt über der Lehre); nie als Pille (E-11). */
 @Composable
 private fun PracticeChips(links: List<PracticeLink>, page: LehrePage) {
     val resources = LocalResources.current
-    LinkChipRow(
+    LinkRows(
         items = links,
         label = {
             when (it) {
@@ -322,7 +322,7 @@ private fun PracticeChips(links: List<PracticeLink>, page: LehrePage) {
 }
 
 /**
- * Weitere Einflüsse (RN-38 `#yl-einfl`): Atemweg, Tageszeit, Typ als Abschnitt der Lehre (Übungen des Atemwegs als Pillen),
+ * Weitere Einflüsse (RN-38 `#yl-einfl`): Atemweg, Tageszeit, Typ als Abschnitt der Lehre (Übungen des Atemwegs als Verweis-Zeilen),
  * dann das Zitat mit Textstelle.
  */
 @Composable

@@ -1,0 +1,5 @@
+Box(Modifier.background(AtemColors.Surface2).border(AtemDimens.BorderControl, AtemColors.Ember, CircleShape))
+AtemIconButton(icon = AtemIcons.Play, contentDescription = name, onClick = onContinue, tint = AtemColors.Ember)
+drawCircle(AtemColors.Ember.copy(alpha = AtemAlpha.CurveDotHalo), radius = r, center = at)
+val accent = if (enabled) AtemColors.Ember else AtemColors.Text3
+val edge = if (chosen) AtemColors.Ember else AtemColors.Edge

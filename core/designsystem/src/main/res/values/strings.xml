@@ -89,7 +89,6 @@
     <string name="v3_family_balance">Ausgleichen</string>
     <string name="v3_family_functional">Atem schulen</string>
     <!-- Übungszeile in Listen (RN-13 `.au-ueb`): eine Zeile zur Tafel, ▶ beginnt. -->
-    <string name="v3_row_open">Tafel: %1$s</string>
     <string name="v3_row_start">%1$s beginnen</string>
     <string name="v3_own_pattern">eigenes Muster</string>
     <string name="v3_caution_healthy">nur gesund &amp; ausgeruht</string>

@@ -1,8 +1,6 @@
 package app.atemkraft.ui.raum
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,8 +75,13 @@ import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
-import app.atemkraft.ui.theme.v3.AtemShapes
 import app.atemkraft.ui.theme.v3.SheetShape
+
+/** Lasche „Unter der Form“ (Gate `LASCHE-FREI`: nichts aus [RAUM_CONTENT_TAG] stößt an sie). */
+const val RAUM_TAB_TAG = "raum-lasche"
+
+/** Der Inhalt des Raums über der Lasche (Gruß, Form, Wiederkehrer, „Wie ist dir gerade?“), ohne Mini-Leiste. */
+const val RAUM_CONTENT_TAG = "raum-inhalt"
 
 /**
  * Wohin ein Weg aus dem Raum führt: Die Schale führt jedes Ziel auf seine Seite (Meins, Wissen, „Alle Übungen“,
@@ -175,16 +181,21 @@ fun RaumScreen(
                         RaumForm(state, actions, liveForm, liveRhythm, withText = false, covered = covered)
                     }
                     Column(
-                        Modifier.weight(1f - FORM_SHARE).verticalScroll(rememberScrollState()),
+                        Modifier
+                            .weight(1f - FORM_SHARE)
+                            .padding(bottom = AtemDimens.GapSmall)
+                            .testTag(RAUM_CONTENT_TAG)
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
                     ) {
                         Greeting(state, status)
-                        if (liveForm == null) state.suggestion?.let { FormText(it, state.reason) }
+                        if (liveForm == null) state.suggestion?.let { FormText(it, state.reason, firstTime = state.last == null) }
                         RaumRest(state, actions, dismissWelcome, notify)
                     }
                 }
             } else {
-                FillScroll(Modifier.weight(1f)) {
+                // Luft über der Lasche, auch wenn der Inhalt bei großer Schrift weiterscrollt (LASCHE-FREI).
+                FillScroll(Modifier.weight(1f).padding(bottom = AtemDimens.GapSmall).testTag(RAUM_CONTENT_TAG)) {
                     Column(Modifier.focusMoveTarget(afterWelcome), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
                         Greeting(state, status)
                         RaumForm(state, actions, liveForm, liveRhythm, withText = true, covered = covered)
@@ -314,7 +325,9 @@ private fun Greeting(state: RaumUiState, status: String?) {
 private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> PhaseAnchor)?, liveRhythm: BreathRhythm?, withText: Boolean, covered: Boolean) {
     val formModifier = Modifier.widthIn(max = AtemDimens.FormStageMaxWidth)
     val option = state.suggestion
-    val spoken = option?.let { if (state.reason.isBlank()) beginSpoken(it) else stringResource(R.string.raum_sentence, beginSpoken(it), state.reason) }
+    // Den Grund sagt die Form nur, solange er dasteht (bis zum ersten „Zuletzt“, Raum Variante b).
+    val reason = state.reason.takeIf { state.last == null }.orEmpty()
+    val spoken = option?.let { if (reason.isBlank()) beginSpoken(it) else stringResource(R.string.raum_sentence, beginSpoken(it), reason) }
     val frame = when {
         liveForm != null -> Modifier
 
@@ -339,22 +352,26 @@ private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> 
                 BreathForm(state.formStyle, BreathFormState(fraction = 1f), formModifier)
             }
         }
-        if (withText && liveForm == null && option != null) FormText(option, state.reason)
+        if (withText && liveForm == null && option != null) FormText(option, state.reason, firstTime = state.last == null)
     }
 }
 
-/** „Tippen, um zu beginnen“, die Übung mit Dauer und der Grund des Vorschlags. */
+/**
+ * Die Übung mit Dauer unter der Form; „Tippen, um zu beginnen“ und der Grund des Vorschlags nur beim ersten Mal ([firstTime]:
+ * solange es kein „Zuletzt“ gibt, abgeleitet ohne eigenes Feld – nach „Logbuch leeren“ stehen sie wieder da). Raum Variante b
+ * (Entscheidung 2026-12-02, UX-Prüfung Befund 14): Wer einmal geatmet hat, weiß, dass die Form ein Knopf ist.
+ */
 @Composable
-private fun FormText(option: StartOption, reason: String) {
+private fun FormText(option: StartOption, reason: String, firstTime: Boolean) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
     ) {
-        Text(stringResource(R.string.raum_tap_to_begin), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, textAlign = TextAlign.Center)
+        if (firstTime) Text(stringResource(R.string.raum_tap_to_begin), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, textAlign = TextAlign.Center)
         // Bricht nur an den Punkten um (LAYOUT-03): „Resonanz-Atmung“ / „10 min“ / „danach Stille“.
         DotText(optionLine(option), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, textAlign = TextAlign.Center)
-        if (reason.isNotBlank()) Text(reason, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+        if (firstTime && reason.isNotBlank()) Text(reason, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
     }
 }
 
@@ -441,8 +458,10 @@ private fun WelcomeBand(onDismiss: () -> Unit) {
 }
 
 /**
- * Wiederkehrer-Zeile (RN-1 `.raum-wieder`, Gruppe „Schnell wieder“): „Zuletzt“ beginnt sofort mit dem
- * Countdown, „Tut mir gut“ öffnet die gemerkten Übungen (RN-44). Jede Kachel nur, wenn es sie gibt.
+ * Wiederkehrer (RN-1 `.raum-wieder`, Gruppe „Schnell wieder“) als leise Textzeilen statt umrandeter Kacheln (Raum Variante b,
+ * Entscheidung 2026-12-02; UX-Prüfung Befund 14 – im Raum steht keine Kastenform mehr neben Mini-Leiste und Lasche): „Zuletzt“
+ * mit Namen beginnt sofort mit dem Countdown, „Tut mir gut“ mit der Zahl öffnet die gemerkten Übungen (RN-44). Jede Zeile nur,
+ * wenn es sie gibt, mittig, mindestens 48 dp hoch; ein langer Name bricht zwischen Wörtern um.
  */
 @Composable
 private fun QuickRow(state: RaumUiState, actions: RaumActions) {
@@ -450,66 +469,61 @@ private fun QuickRow(state: RaumUiState, actions: RaumActions) {
     if (last == null && state.marked.isEmpty()) return
     val group = stringResource(R.string.raum_quick_group)
     val count = state.marked.size
-    val lastTile: (@Composable (Modifier) -> Unit)? = last?.let { option ->
-        { m ->
-            QuickTile(
-                label = stringResource(R.string.raum_last),
-                value = option.name,
-                spoken = stringResource(R.string.raum_last_spoken, option.name, durationSpoken(option)),
-                onClick = { actions.onStart(option, null) },
-                modifier = m,
-            ) { Icon(AtemIcons.Recent, contentDescription = null, tint = AtemColors.Text2) } // dekorativ: die Kachel nennt „Zuletzt“
-        }
-    }
-    val markedTile: (@Composable (Modifier) -> Unit)? = if (count > 0) {
-        { m ->
-            QuickTile(
-                label = stringResource(R.string.raum_marked),
-                value = pluralStringResource(R.plurals.raum_marked_count, count, count),
-                spoken = pluralStringResource(R.plurals.raum_marked_spoken, count, count),
-                onClick = actions.onOpenMarked,
-                modifier = m,
-            ) { TutMirGutMark() }
-        }
-    } else {
-        null
-    }
-    val tiles = listOfNotNull(lastTile, markedTile)
-    // Nebeneinander; passt ein langer Name nicht, untereinander (kein Wort bricht, LAYOUT-03).
-    EvenRow(
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = AtemDimens.ScreenPadding)
             .semantics { contentDescription = group },
-        slots = 2,
-    ) { tiles.forEach { it(Modifier) } }
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (last != null) {
+            QuickLine(
+                label = stringResource(R.string.raum_last),
+                value = last.name,
+                spoken = stringResource(R.string.raum_last_spoken, last.name, durationSpoken(last)),
+                onClick = { actions.onStart(last, null) },
+            ) { Icon(AtemIcons.Recent, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconMark)) } // dekorativ: die Zeile nennt „Zuletzt“
+        }
+        if (count > 0) {
+            QuickLine(
+                label = stringResource(R.string.raum_marked),
+                value = pluralStringResource(R.plurals.raum_marked_count, count, count),
+                spoken = pluralStringResource(R.plurals.raum_marked_spoken, count, count),
+                onClick = actions.onOpenMarked,
+                quietValue = true,
+            ) { TutMirGutMark(inList = true) }
+        }
+    }
 }
 
+/**
+ * Eine Wiederkehrer-Zeile: Zeichen, [label] und [value] in einer Zeile, mittig; passt sie nicht, bricht sie zwischen ihren
+ * Teilen und im Namen nur zwischen Wörtern (LAYOUT-03). [label] leise, [value] hell (bei [quietValue] leise: die Zahl).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QuickTile(
+private fun QuickLine(
     label: String,
     value: String,
     spoken: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    quietValue: Boolean = false,
     icon: @Composable () -> Unit,
 ) {
-    Row(
-        modifier = modifier
-            .heightIn(min = AtemDimens.QuickTileHeight)
-            .clip(AtemShapes.large)
-            .border(BorderStroke(AtemDimens.BorderControl, AtemColors.Edge), AtemShapes.large)
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = AtemDimens.MinTouchTarget)
             .clickable(onClick = onClick, role = Role.Button)
             .semantics { contentDescription = spoken }
-            .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapTiny),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            .padding(vertical = AtemDimens.GapTiny),
+        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(AtemDimens.IconDefault), contentAlignment = Alignment.Center) { icon() }
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
-            Text(value, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
-        }
+        icon()
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = if (quietValue) AtemColors.Text3 else AtemColors.Text, textAlign = TextAlign.Center)
     }
 }
 
@@ -546,6 +560,7 @@ private fun UnderFormTab(spoken: String, onOpen: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
+            .testTag(RAUM_TAB_TAG)
             .heightIn(min = AtemDimens.BandRowHeight)
             .clip(SheetShape)
             .background(AtemColors.Surface1)

@@ -473,7 +473,7 @@ private fun nameStyle(name: String, maxWidth: Int): TextStyle {
     }
 }
 
-/** Quer: Anteil der linken Spalte (Kopf, Name, Mechanik); die Abschnitte rechts brauchen die Breite für Pillen und Quellen. */
+/** Quer: Anteil der linken Spalte (Kopf, Name, Mechanik); die Abschnitte rechts brauchen die Breite für Verweise und Quellen. */
 private const val SIDE_WEIGHT = 0.42f
 
 /** Ab dieser Schriftgröße steht keine Atemfigur neben dem Namen: Der Platz gehört dem Namen (Plan s4). */

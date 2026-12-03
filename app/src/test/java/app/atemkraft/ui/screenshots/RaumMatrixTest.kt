@@ -19,6 +19,7 @@ import org.robolectric.annotation.GraphicsMode
  *   Änderungen: `rm -rf app/src/test/screenshots && scripts/build.sh recordRoborazziDebug` und die neuen Bilder
  *   mitcommitten (STYLEGUIDE §13.1).
  * - **Engstes Gerät:** dieselben sechs Zustände auf 360 × 640 bei Schrift 1,3, nur durch die Gates (kein Bild im Repo).
+ * - **Raum bei 384 dp** ([TestMatrix.RAUM_TAB_CONFIGS]): Schrift 1,0, 1,5 und 2,0 durch die Gates samt `LASCHE-FREI`.
  * - **„Stille einrichten“ ohne Scrollen** ([TestMatrix.DEVICE_CONFIGS], LAYOUT-08): „Klang & Stimme“ und der Knopf
  *   stehen fest unten, die Form nimmt, was bleibt; auf dem A54 scrollt die Seite bis Schrift 1,3 nicht, auf 360 × 640
  *   bei 1,3 darf die Dauer darüber scrollen.
@@ -55,6 +56,19 @@ class RaumMatrixTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("alle_uebungen", heightDp = h, reference = reference) { V3UebungenScene(V3Uebungen.all) }
         snap("meins", heightDp = h, reference = reference) { V3MeinsScene(V3Meins.full) }
         snap("wissen", heightDp = h, reference = reference) { V3WissenScene() }
+    }
+
+    /**
+     * Raum Variante b auf 384 dp bei Schrift 1,0, 1,5 und 2,0 ([TestMatrix.RAUM_TAB_CONFIGS]), ohne und mit „Zuletzt“ und minimiert,
+     * nur durch die Gates: `LASCHE-FREI` (nichts stößt an die Lasche), bei 1,0 scrollt er nicht (`noScroll`), kein Wort bricht.
+     */
+    @Test
+    fun raumLasche() {
+        assumeTrue(config in TestMatrix.RAUM_TAB_CONFIGS)
+        val h = device.heightDp
+        snap("raum_lasche_erst", heightDp = h, noScroll = fontScale <= 1.0f) { V3RaumScene(V3Raum.evening) }
+        snap("raum_lasche_zuletzt", heightDp = h, noScroll = fontScale <= 1.0f) { V3RaumScene(V3Raum.withQuick) }
+        snap("raum_lasche_minimiert", heightDp = h) { V3RaumScene(V3Raum.withQuick, minimized = true) }
     }
 
     @Test

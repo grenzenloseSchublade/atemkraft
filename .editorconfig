@@ -26,7 +26,9 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 # (LocalBreathClock: die Schale gibt die Uhr des Ablaufs hinein, sonst müsste jede Seite mit Figur sie durchreichen);
 # LocalFormProbe ist die Testsonde des Bewegungstests (ab Werk null, ui/components/v3/BreathForm.kt); LocalSessionLook das
 # Aussehen der Atemfigur (ab Werk die Vorgabe, nur der Prüfstand des Debug-Builds stellt um, ui/components/v3/SessionLook.kt).
-compose_allowed_composition_locals = LocalStickyHeaders,LocalStickyCopy,LocalCompactHeight,LocalBreathClock,LocalFormProbe,LocalSessionLook
+# LocalBandBleed: Die Schicht von unten (AtemSheet) sagt ihren Bändern, wie weit sie über ihren Innenrand hinausreichen, damit
+# ein Band im Blatt aussieht wie auf einer Seite (ui/components/v3/Band.kt; sonst müsste jedes Blatt es jedem Band durchreichen).
+compose_allowed_composition_locals = LocalStickyHeaders,LocalStickyCopy,LocalCompactHeight,LocalBreathClock,LocalFormProbe,LocalSessionLook,LocalBandBleed
 
 # Screens sind Wurzeln, kein wiederverwendbares Layout-Element: kein modifier-Parameter nötig.
 [**/*Screen.kt]

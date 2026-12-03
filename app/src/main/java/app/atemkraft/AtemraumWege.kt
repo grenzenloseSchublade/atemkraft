@@ -202,11 +202,12 @@ internal fun NavBackStackEntry.resumed(): Boolean = lifecycle.currentState.isAtL
 /**
  * Was „Meins“ auslöst (RN-6): Wege über den [nav] nur aus dem aktiven Ziel ([entry]). Tafeln kommen mit Zurück „zu
  * Meins“ ([openTafel]), der Eintrag öffnet im Logbuch ([openLogbuch]); die Stille öffnet „Stille einrichten“
- * ([onStillness]), „Muster des Tages“ das Blatt der Schale ([onDaily]). „Neues Muster“ und ✎ öffnen den Editor
+ * ([onStillness]), „Muster des Tages“ das Blatt der Schale ([onDaily]); ▶ in „Tut mir gut“ beginnt im Raum ([raum]). „Neues Muster“ und ✎ öffnen den Editor
  * (Zurück zu Meins); „Als Datei sichern“ öffnet die Sicherung (RN-55b, Zurück zu Meins).
  */
 internal fun meinsActions(
     vm: MeinsViewModel,
+    raum: RaumViewModel,
     nav: NavHostController,
     entry: NavBackStackEntry,
     onStillness: (PlaceholderBack) -> Unit,
@@ -223,6 +224,8 @@ internal fun meinsActions(
         onEntry = { id -> go(LogbuchRoute(entryId = id)) },
         onFirst = tafel,
         onExercise = tafel,
+        // ▶ in „Tut mir gut“: Beginnen im Raum (dort die Fragen), wie ▶ in „Alle Übungen“.
+        onStart = { id -> if (entry.resumed()) raum.startExercise(id) },
         onStillness = { if (entry.resumed()) onStillness(PlaceholderBack.MINE) },
         // „+ Neues Muster“ (RN-52): erst der Startpunkt über einem leeren Editor; Schließen legt nichts an.
         onNewPattern = { if (entry.resumed()) nav.openEditor(EditorRoute(back = EditorBack.MINE.name, start = true)) },

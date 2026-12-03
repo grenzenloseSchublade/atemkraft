@@ -54,8 +54,14 @@ object TestMatrix {
         TABLET_LANDSCAPE to 1.0f,
     )
 
-    /** Alle Fälle des RaumMatrixTest: die Referenz-Geräte und die Gerätehöhen, jeder Fall einmal. */
-    val RAUM_MATRIX: List<Pair<Device, Float>> = (RAUM_CONFIGS + DEVICE_CONFIGS).distinct()
+    /**
+     * Der Raum auf dem A54 (384 dp) bei Schrift 1,0, 1,5 und 2,0 nur mit den Gates, samt `LASCHE-FREI` (Raum Variante b,
+     * UX-Prüfung 2026-12-02 Befund 14: vorher stieß die zweite Pillenreihe an die Lasche).
+     */
+    val RAUM_TAB_CONFIGS: List<Pair<Device, Float>> = listOf(A54 to 1.0f, A54 to 1.5f, A54 to MAX_FONT_SCALE)
+
+    /** Alle Fälle des RaumMatrixTest: die Referenz-Geräte, die Gerätehöhen und der Raum bei 384 dp, jeder Fall einmal. */
+    val RAUM_MATRIX: List<Pair<Device, Float>> = (RAUM_CONFIGS + DEVICE_CONFIGS + RAUM_TAB_CONFIGS).distinct()
 
     /** Fenster des A54 für Interaktionstests, in xxhdpi wie das Gerät. */
     const val A54_QUALIFIERS = "w384dp-h832dp-xxhdpi"

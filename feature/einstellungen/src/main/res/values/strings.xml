@@ -16,7 +16,8 @@
     <string name="einst_form_pebble">Lichtkiesel</string>
     <string name="einst_form_curve">Kurve mit Stift</string>
     <string name="einst_form_standard">Die Glut-Welle ist der Standard.</string>
-    <!-- Wie führt sie dich? -->
+    <!-- Führung: Kopf als Substantiv, die Frage darunter (UX-Prüfung 2026-12-02, Befund 15). -->
+    <string name="einst_guide_head">Führung</string>
     <string name="einst_guide_title">Wie führt sie dich?</string>
     <string name="einst_dark">Beim Atmen dunkel</string>
     <string name="einst_dark_meta">Nach 5 s schwarz, dann führen nur Welle, Ton, Stimme.</string>
@@ -70,7 +71,8 @@
     <string name="einst_vibration_no_wave">Dein Gerät kann die Stärke nicht regeln. Du spürst einen Impuls je Wechsel.</string>
     <string name="einst_busy">Solange eine Übung läuft, bleibt das Anhören still.</string>
     <!-- In der Stille (RN-11 „Was siehst du …?“, Schlüssel med_auto_calm und med_show_time von 2.11). -->
-    <string name="einst_stillness_title">In der Stille</string>
+    <string name="einst_stillness_title">Stille</string>
+    <string name="einst_stillness_question">Was siehst du in der Stille?</string>
     <string name="einst_stillness_calm">Knöpfe ausblenden</string>
     <string name="einst_stillness_calm_meta">In der Stille nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
     <string name="einst_seen_calm_meta">Beim Atmen nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
@@ -84,6 +86,7 @@
     <string name="einst_stillness_time_meta">Die Restzeit, bei ∞\u00A0offen die Zeit seit Beginn.</string>
     <!-- Was siehst du beim Atmen? (Schlüssel session_auto_calm, show_session_seconds, show_next_phase, show_session_progress,
          session_afterglow von 2.11; „Knöpfe ausblenden“ mit dem Text der Stille). -->
+    <string name="einst_seen_head">Anzeige beim Atmen</string>
     <string name="einst_seen_title">Was siehst du beim Atmen?</string>
     <string name="einst_seconds">Sekunden</string>
     <string name="einst_seconds_meta">Wie lange die Phase noch dauert, klein bei den Knöpfen.</string>
@@ -96,6 +99,7 @@
     <string name="einst_dark_assist">Solange eine Bedienhilfe wie TalkBack läuft, bleibt der Bildschirm hell.</string>
     <string name="einst_where">Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.</string>
     <!-- Was gilt für jede Übung? (session_silence_after, show_safety_warning). -->
+    <string name="einst_each_head">Jede Übung</string>
     <string name="einst_each_title">Was gilt für jede Übung?</string>
     <string name="einst_silence_after">Danach in die Stille</string>
     <string name="einst_silence_after_meta">Gilt, bis du es bei einer Übung änderst.</string>
@@ -109,6 +113,7 @@
     <string name="einst_streak">Serie zeigen</string>
     <string name="einst_streak_meta">Meins nennt dann, an wie vielen Tagen in Folge du geübt hast.</string>
     <!-- Was bleibt bei dir? -->
+    <string name="einst_keep_head">Daten</string>
     <string name="einst_keep_title">Was bleibt bei dir?</string>
     <string name="einst_backup">Sicherung</string>
     <string name="einst_backup_meta">als Datei</string>
@@ -288,7 +293,7 @@
     <string name="sicherung_preview_title">In der Datei</string>
     <string name="sicherung_preview_patterns">Eigene Muster</string>
     <string name="sicherung_preview_log">Logbuch-Einträge mit Befinden</string>
-    <string name="sicherung_preview_marked">Markiert mit „Tut mir gut“</string>
+    <string name="sicherung_preview_marked">Gemerkt mit „Tut mir gut“</string>
     <string name="sicherung_preview_settings">Einstellungen und Anpassungen</string>
     <string name="sicherung_preview_without">Nicht in der Datei; deine Einstellungen bleiben.</string>
     <string name="sicherung_preview_row_spoken">%1$s: %2$s</string>

@@ -78,7 +78,8 @@ data class LogSection(val period: LogPeriod, val lines: List<LogLine>, val total
 /** Eine Markierung unter „Tut mir gut“ (RN-6, RN-44): eine Übung oder ein Muster (Tafel) oder die Stille. */
 @Immutable
 sealed interface MarkedItem {
-    data class Practice(val id: String, val name: String) : MarkedItem
+    /** Eine Übung oder ein Muster; [guided] (mit Sitzung, keine Gewohnheit): Die Zeile hat ▶ zum Beginnen. */
+    data class Practice(val id: String, val name: String, val guided: Boolean = true) : MarkedItem
 
     /** Die gemerkte Stille („Stille · 20 min“, „Stille · offen“) – ein Tipp öffnet „Stille einrichten“. */
     data class Stillness(val minutes: Int, val openEnded: Boolean) : MarkedItem
@@ -145,7 +146,7 @@ fun meinsView(input: MeinsInput): MeinsView {
     val streak = streakDays(input.entries, input.today, input.zone).takeIf { input.showStreak && it >= STREAK_MIN }
     val recent = input.entries.sortedByDescending { it.startedAtEpochMs }.take(RECENT_SHOWN)
         .map { logLine(it, input.today, input.zone, input.lookup) }
-    val marked = input.favorites.map { MarkedItem.Practice(it.id, it.name) } + listOfNotNull(input.stillness)
+    val marked = input.favorites.map { MarkedItem.Practice(it.id, it.name, it.guided) } + listOfNotNull(input.stillness)
     return MeinsView(
         sections = MeinsSection.entries.filter { it != MeinsSection.LOG || practiced },
         week = week,
@@ -158,12 +159,6 @@ fun meinsView(input: MeinsInput): MeinsView {
         practiced = practiced,
     )
 }
-
-/**
- * Name in der Wort-Pille (RN-6 „Nadi Shodhana“): eine eingebaute Übung ohne ihren Zusatz in Klammern („(Wechselatmung)“),
- * damit die Reihe kurze Pillen bleibt; ein eigenes Muster heißt, wie es benannt ist. TalkBack nennt den vollen Namen.
- */
-fun MarkedItem.Practice.pillName(): String = if (ExerciseIds.savedIdOf(id) != null) name else name.substringBefore(" (").trim().ifEmpty { name }
 
 /**
  * Die Markierungen, die „Tut mir gut“ zeigt: alle bis sechs; ab sieben zuerst sechs und „Alle n zeigen“, bis

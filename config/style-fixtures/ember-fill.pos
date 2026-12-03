@@ -1,0 +1,4 @@
+Box(Modifier.background(AtemColors.Ember))
+val container = if (selected) AtemColors.Ember else Color.Transparent
+colors = ButtonDefaults.buttonColors(containerColor = AtemColors.Ember)
+Row(Modifier.clip(CircleShape).background(color = AtemColors.Ember))

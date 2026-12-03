@@ -26,7 +26,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.ExerciseIds
@@ -36,7 +35,7 @@ import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.Disclosure
 import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.EarlierWeekDots
-import app.atemkraft.ui.components.v3.LinkChipRow
+import app.atemkraft.ui.components.v3.ExerciseRow
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PatternRow
 import app.atemkraft.ui.components.v3.PlateSection
@@ -46,7 +45,6 @@ import app.atemkraft.ui.components.v3.WeekDots
 import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
 import app.atemkraft.ui.components.v3.focusMoveTarget
-import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.weekSummary
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -73,6 +71,7 @@ class MeinsActions(
     val onEntry: (Long) -> Unit,
     val onFirst: (id: String, name: String) -> Unit,
     val onExercise: (id: String, name: String) -> Unit,
+    val onStart: (id: String) -> Unit,
     val onStillness: () -> Unit,
     val onNewPattern: () -> Unit,
     val onEditPattern: (id: String, name: String) -> Unit,
@@ -87,7 +86,7 @@ class MeinsActions(
  *   Bilanzsatz, „N Tage in Folge“ nur mit „Serie zeigen“ (nüchtern in `Text2`), „Vier Wochen“ zum Aufklappen
  *   (gemerkt). Ohne Sitzung: Striche, ein Satz und genau ein Weg („Erste Übung: Resonanz-Atmung ›“, RN-42 lf1).
  * - **Logbuch:** „Ganzes Logbuch ›“ und die zwei neuesten Einträge (Tipp öffnet den Eintrag, RN-30).
- * - **Tut mir gut:** alle Markierungen als Wort-Pillen (Tafel), die Stille zuletzt („Stille · 20 min“ → Stille
+ * - **Tut mir gut:** alle Markierungen als Zeilen wie in „Alle Übungen“ (Tafel, ▶ beginnt), die Stille zuletzt („Stille · 20 min“ → Stille
  *   einrichten); ab sieben „Alle n zeigen“ an Ort und Stelle (F9 offen). Leer: nur ein Satz (RN-42 lf2).
  * - **Eigene Muster:** „Neues Muster“ und je Muster die graue Kurve, Name, Form und Dauer, ✎ als zweiter Knopf.
  * - Zeile „Muster des Tages ›“ und Band „Als Datei sichern ›“.
@@ -199,51 +198,54 @@ private fun LogSectionView(view: MeinsView, zone: ZoneId, actions: MeinsActions)
     }
 }
 
-/** „Tut mir gut“ in Meins (RN-6, RN-44): Wort-Pillen, die Stille zuletzt; ab sieben „Alle n zeigen“. */
+/**
+ * „Tut mir gut“ in Meins (RN-6, RN-44): je Markierung eine Zeile wie in „Alle Übungen“ ([ExerciseRow]) – die Zeile öffnet die
+ * Tafel, ▶ beginnt (nur, was eine Sitzung hat); die Stille zuletzt („Stille · 20 min“, öffnet „Stille einrichten“). Verweise
+ * sind nie Pillen (E-11, UX-Prüfung 2026-12-02 Befund 13). Ab sieben „Alle n zeigen“.
+ */
 @Composable
 private fun MarkedSection(view: MeinsView, open: Boolean, onShowAll: () -> Unit, actions: MeinsActions) {
     PlateSection(stringResource(R.string.meins_marked)) {
         if (view.marked.isEmpty()) {
             Text(stringResource(R.string.meins_marked_empty), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-            return@PlateSection
         }
-        val shown = markedShown(view.marked, open)
-        // A11Y-07: „Alle n zeigen“ verschwindet mit dem Tipp; der Fokus geht an die erste neu gezeigte Pille.
-        val focus = rememberFocusMove()
-        val firstNew = view.marked.getOrNull(MARKED_PREVIEW)
-        val labels = shown.associateWith { item ->
-            when (item) {
-                // Kurz wie RN-6 („Nadi Shodhana“); TalkBack nennt den vollen Namen.
-                is MarkedItem.Practice -> italicSanskrit(item.pillName()) to stringResource(R.string.meins_marked_open, item.name)
+    }
+    if (view.marked.isEmpty()) return
+    val shown = markedShown(view.marked, open)
+    // A11Y-07: „Alle n zeigen“ verschwindet mit dem Tipp; der Fokus geht an die erste neu gezeigte Zeile.
+    val focus = rememberFocusMove()
+    val firstNew = view.marked.getOrNull(MARKED_PREVIEW)
+    shown.forEach { item ->
+        val rowModifier = if (item == firstNew) Modifier.focusMoveTarget(focus) else Modifier
+        when (item) {
+            is MarkedItem.Practice -> ExerciseRow(
+                title = item.name,
+                onOpen = { actions.onExercise(item.id, item.name) },
+                modifier = rowModifier,
+                onStart = if (item.guided) ({ actions.onStart(item.id) }) else null,
+            )
 
-                is MarkedItem.Stillness -> {
-                    val seconds = item.minutes * SECONDS_PER_MINUTE
-                    AnnotatedString(stringResource(R.string.meins_stillness, durationLabel(seconds, item.openEnded, stillness = true))) to
-                        stringResource(R.string.meins_stillness_spoken, durationSpoken(seconds, item.openEnded, stillness = true))
-                }
+            is MarkedItem.Stillness -> {
+                val seconds = item.minutes * SECONDS_PER_MINUTE
+                ExerciseRow(
+                    title = stringResource(R.string.meins_stillness_title),
+                    onOpen = actions.onStillness,
+                    modifier = rowModifier,
+                    duration = durationLabel(seconds, item.openEnded, stillness = true),
+                    durationSpoken = durationSpoken(seconds, item.openEnded, stillness = true),
+                )
             }
         }
-        LinkChipRow(
-            items = shown,
-            label = { labels.getValue(it).first },
-            spoken = { labels.getValue(it).second },
-            onClick = { item ->
-                when (item) {
-                    is MarkedItem.Practice -> actions.onExercise(item.id, item.name)
-                    is MarkedItem.Stillness -> actions.onStillness()
-                }
+    }
+    if (hasMoreMarked(view.marked) && !open) {
+        TextLink(
+            pluralStringResource(R.plurals.meins_marked_all, view.marked.size, view.marked.size),
+            onClick = {
+                onShowAll()
+                focus.request()
             },
-            itemModifier = { item -> if (item == firstNew) Modifier.focusMoveTarget(focus) else Modifier },
+            modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
         )
-        if (hasMoreMarked(view.marked) && !open) {
-            TextLink(
-                pluralStringResource(R.plurals.meins_marked_all, view.marked.size, view.marked.size),
-                onClick = {
-                    onShowAll()
-                    focus.request()
-                },
-            )
-        }
     }
 }
 

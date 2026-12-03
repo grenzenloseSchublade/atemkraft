@@ -136,9 +136,6 @@ object AtemDimens {
     /** Tippfläche „Öffnen“ in der Mini-Leiste: Mindesthöhe. */
     val MiniBarOpenHeight = 64.dp
 
-    /** Zeile „Zuletzt“ und „Tut mir gut“ im Raum: Mindesthöhe. */
-    val QuickTileHeight = 60.dp
-
     /** Atemfigur als ruhendes Band über die volle Breite (Nachspüren, RN-5): Höhe. */
     val FormBandHeight = 110.dp
 

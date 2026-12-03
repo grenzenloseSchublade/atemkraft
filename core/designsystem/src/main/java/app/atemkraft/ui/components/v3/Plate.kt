@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.splitAtDots
@@ -86,7 +88,9 @@ fun PlateSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .bandBleed(LocalBandBleed.current)
+            .then(modifier)
             .fillMaxWidth()
             .topLine()
             .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
@@ -432,7 +436,9 @@ fun PlateAction(
     live: Boolean = false,
 ) {
     Row(
-        modifier = modifier
+        modifier = Modifier
+            .bandBleed(LocalBandBleed.current)
+            .then(modifier)
             .fillMaxWidth()
             .heightIn(min = AtemDimens.PlateAdjustHeight)
             .clickable(role = Role.Button, onClick = onClick)
@@ -460,9 +466,12 @@ fun PlateAction(
  */
 @Composable
 fun PlateActionGroup(label: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier = modifier.fillMaxWidth().topLine().padding(vertical = AtemDimens.GapSmall)) {
-        CapsLabel(label, Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall))
-        content()
+    Column(modifier = Modifier.bandBleed(LocalBandBleed.current).then(modifier).fillMaxWidth().topLine().padding(vertical = AtemDimens.GapSmall)) {
+        // Die Zeilen darin reichen schon mit der Gruppe über den Rand des Blatts hinaus.
+        CompositionLocalProvider(LocalBandBleed provides 0.dp) {
+            CapsLabel(label, Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall))
+            content()
+        }
     }
 }
 
@@ -489,7 +498,9 @@ fun InlineConfirm(
     extra: (@Composable () -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .bandBleed(LocalBandBleed.current)
+            .then(modifier)
             .fillMaxWidth()
             .background(AtemColors.Surface1)
             .topLine()

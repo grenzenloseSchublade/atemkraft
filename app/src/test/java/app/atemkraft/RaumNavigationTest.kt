@@ -819,13 +819,14 @@ class RaumNavigationTest {
         node(hasText(text(RaumR.string.raum_safety_dismiss)) and hasClickAction()).performClick()
         idle()
         assertTrue(engine.state.value is EngineState.Idle)
-        // „Bis 3 min“, dann die Tafel der Box-Atmung (Ebene 2) und zurück.
-        val short = hasText(text(UebungenR.string.uebungen_filter_short)) and hasClickAction()
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(short)
-        node(short).performClick()
+        // „Bis 3 min“ im Blatt „Filtern und ordnen“ (zugeklappt über der Liste, Befund 15), dann die Tafel der Box-Atmung (Ebene 2)
+        // und zurück.
+        openFilters()
+        node(hasText(text(UebungenR.string.uebungen_filter_short)) and hasClickAction()).performClick()
         idle()
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Tafel: Box-Atmung", substring = true))
-        node(hasContentDescription("Tafel: Box-Atmung", substring = true) and hasClickAction()).performClick()
+        closeSheet()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(row("Box-Atmung"))
+        node(row("Box-Atmung") and hasClickAction()).performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
         assertEquals(2, depth())
@@ -833,11 +834,11 @@ class RaumNavigationTest {
         // Der Knopf sagt, wohin Zurück führt (RN-47).
         node(hasContentDescription(text(TafelR.string.tafel_back_list)) and hasClickAction()).assertExists()
         back()
-        node(hasContentDescription("Tafel: Box-Atmung", substring = true)).assertIsDisplayed()
-        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
-        // „Filter zurücksetzen“ verschwindet mit dem Tipp: Der Fokus geht auf „Filter“, nicht ins Leere (A11Y-07).
+        node(row("Box-Atmung")).assertIsDisplayed()
+        node(row("Resonanz-Atmung")).assertDoesNotExist()
+        // „Filter zurücksetzen“ verschwindet mit dem Tipp: Der Fokus geht auf „Filter“ im Blatt, nicht ins Leere (A11Y-07).
+        openFilters()
         val reset = hasText(text(UebungenR.string.uebungen_reset)) and hasClickAction()
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(reset)
         node(reset).performClick()
         idle()
         rule.waitUntil(WAIT_MS) {
@@ -887,21 +888,21 @@ class RaumNavigationTest {
         openAll()
         node(hasText("Stress") and hasClickAction()).performClick()
         idle()
-        node(hasContentDescription("Tafel: Cyclic Sighing", substring = true)).assertExists()
-        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
-        node(hasContentDescription("Tafel: Physiological Sigh", substring = true) and hasClickAction()).performClick()
+        node(row("Cyclic Sighing")).assertExists()
+        node(row("Resonanz-Atmung")).assertDoesNotExist()
+        node(row("Physiological Sigh") and hasClickAction()).performClick()
         idle()
         assertEquals(2, depth())
         back()
-        node(hasContentDescription("Tafel: Cyclic Sighing", substring = true)).assertExists()
-        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
+        node(row("Cyclic Sighing")).assertExists()
+        node(row("Resonanz-Atmung")).assertDoesNotExist()
         // Sprung zur Familie: ganze Liste, der Kopf hat den Fokus.
         val more = hasText(text(UebungenR.string.uebungen_more_family, "Beruhigen")) and hasClickAction()
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(more)
         node(more).performClick()
         idle()
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText("Beruhigen") and isHeading() and isFocused()).fetchSemanticsNodes().isNotEmpty() }
-        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertExists()
+        node(row("Resonanz-Atmung")).assertExists()
         // Suche: Zurück erst Tastatur, dann Suche, dann Seite (Mehr ist wieder offen, NF6).
         rule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
         idle()
@@ -909,12 +910,12 @@ class RaumNavigationTest {
         node(hasSetTextAction() and hasText(text(UebungenR.string.uebungen_search_label))).assertExists()
         node(hasSetTextAction()).performTextInput("Wechsel")
         idle()
-        node(hasContentDescription("Tafel: Nadi Shodhana", substring = true)).assertExists()
-        node(hasText(text(UebungenR.string.uebungen_filter_short)) and hasClickAction()).assertDoesNotExist()
+        node(row("Nadi Shodhana")).assertExists()
+        node(hasText(text(UebungenR.string.uebungen_filter_row)) and hasClickAction()).assertDoesNotExist()
         back()
-        node(hasContentDescription("Tafel: Nadi Shodhana", substring = true)).assertExists()
+        node(row("Nadi Shodhana")).assertExists()
         back()
-        node(hasText(text(UebungenR.string.uebungen_filter_short)) and hasClickAction()).assertExists()
+        node(hasText(text(UebungenR.string.uebungen_filter_row)) and hasClickAction()).assertExists()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
         back()
         node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
@@ -932,20 +933,22 @@ class RaumNavigationTest {
         // „Alle Übungen“ mit Filter: Seite und Filter bleiben.
         node(hasText(text(RaumR.string.raum_more_all)) and hasClickAction()).performClick()
         idle()
+        openFilters()
         node(hasText(text(UebungenR.string.uebungen_filter_short)) and hasClickAction()).performClick()
         idle()
+        closeSheet()
         restore.emulateSavedInstanceStateRestore()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
-        node(hasContentDescription("Tafel: Resonanz-Atmung", substring = true)).assertDoesNotExist()
-        node(hasContentDescription("Tafel: Physiological Sigh", substring = true)).assertExists()
+        node(row("Resonanz-Atmung")).assertDoesNotExist()
+        node(row("Physiological Sigh")).assertExists()
         // Der Suchtext übersteht das Neuerstellen und wird nie gespeichert (SEC-PRIV-06).
         node(hasSetTextAction()).performTextInput("Wechsel")
         idle()
         restore.emulateSavedInstanceStateRestore()
         idle()
         node(hasSetTextAction() and hasText("Wechsel")).assertExists()
-        node(hasContentDescription("Tafel: Nadi Shodhana", substring = true)).assertExists()
+        node(row("Nadi Shodhana")).assertExists()
         val stored = File(folder.root, "settings.preferences_pb")
         assertFalse(stored.exists() && String(stored.readBytes(), Charsets.ISO_8859_1).contains("Wechsel"))
     }
@@ -1276,7 +1279,7 @@ class RaumNavigationTest {
         show()
         openMeins()
         val nadiName = BuiltInExercises.all.first { it.id == "nadi-shodhana" }.name
-        val nadi = hasContentDescription(text(MeinsR.string.meins_marked_open, nadiName)) and hasClickAction()
+        val nadi = hasContentDescription(nadiName) and hasClickAction()
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(nadi).fetchSemanticsNodes().isNotEmpty() }
         node(nadi).performScrollTo().performClick()
         idle()
@@ -2518,13 +2521,26 @@ class RaumNavigationTest {
     /** Die gespeicherte Anpassung von [id] (`iv_<id>_*`). */
     private fun stored(id: String): IntervalOverrides? = runBlocking { settings.exerciseIntervals(id).first() }
 
+    /** Die Zeile einer Übung in einer Liste: Ihr Name beginnt mit [name] (ohne „Tafel:“ davor); ▶ daneben heißt „… beginnen“. */
+    private fun row(name: String): SemanticsMatcher = SemanticsMatcher("Zeile $name") { node ->
+        node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.startsWith(name) && !it.endsWith(" beginnen") } == true
+    }
+
     /** Die Zeile [name] in „Alle Übungen“ öffnet ihre Tafel (die Liste scrollt bis dorthin). */
     private fun openRow(name: String) {
-        val row = hasContentDescription(text(DesignR.string.v3_row_open, name), substring = true) and hasClickAction()
+        val row = row(name) and hasClickAction()
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(row)
         node(row).performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+    }
+
+    /** Öffnet in „Alle Übungen“ das Blatt „Filtern und ordnen“ (die Liste scrollt bis zur Zeile). */
+    private fun openFilters() {
+        val row = hasText(text(UebungenR.string.uebungen_filter_row)) and hasClickAction()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(row)
+        node(row).performClick()
+        idle()
     }
 
     /** Mehr › Alle Übungen (zwei Tipps ab dem Raum). */

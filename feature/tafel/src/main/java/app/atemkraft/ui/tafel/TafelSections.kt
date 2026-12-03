@@ -56,7 +56,7 @@ import app.atemkraft.ui.components.v3.Disclosure
 import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvidenceMark
-import app.atemkraft.ui.components.v3.LinkChipRow
+import app.atemkraft.ui.components.v3.LinkRows
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.MechanicsCurve
 import app.atemkraft.ui.components.v3.PlateAction
@@ -365,15 +365,15 @@ private const val BUST_NECK_TOP = 25f
 private const val BUST_NECK_BOTTOM = 30f
 private const val BUST_STROKE = 1.5f
 
-/** Das kurze Wort eines Begriffs („HRV – Herzratenvariabilität“ → „HRV“), wie die Pillen der Tafel es zeigen. */
+/** Das kurze Wort eines Begriffs („HRV – Herzratenvariabilität“ → „HRV“), wie die Zeilen der Tafel es zeigen. */
 internal fun shortTermName(name: String): String = name.split(" – ", " / ", DOT_SEPARATOR).first()
 
-/** Begriffe (RN-3): je Begriff eine Pille mit dem Wort aus dem Text ([TafelTerm.label]), ein Tipp öffnet das Blatt (RN-37). */
+/** Begriffe (RN-3): je Begriff eine Verweis-Zeile mit dem Wort aus dem Text ([TafelTerm.label]), ein Tipp öffnet das Blatt (RN-37). */
 @Composable
 internal fun TermsSection(section: TafelSection.Terms, onTerm: (String) -> Unit) {
     val resources = LocalResources.current
     PlateSection(stringResource(R.string.tafel_terms)) {
-        LinkChipRow(
+        LinkRows(
             items = section.terms,
             label = { italicSanskrit(it.label) },
             spoken = { resources.getString(R.string.tafel_term_open, it.label.withoutMarks()) },
@@ -407,7 +407,7 @@ private sealed interface SeeAlsoItem {
     data class Shape(val shape: BreathShape) : SeeAlsoItem
 }
 
-/** Siehe auch (RN-3, RN-15, RN-17, RN-49): verwandte Übung, Anlass, Atemform als Pillen. */
+/** Siehe auch (RN-3, RN-15, RN-17, RN-49): verwandte Übung, Anlass, Atemform als Verweis-Zeilen (nie als Pille, E-11). */
 @Composable
 internal fun LinksSection(section: TafelSection.Links, actions: TafelActions) {
     val resources = LocalResources.current
@@ -418,7 +418,7 @@ internal fun LinksSection(section: TafelSection.Links, actions: TafelActions) {
     }
     val shapeWords = BreathShape.entries.associateWith { shapeWord(it) }
     PlateSection(stringResource(R.string.tafel_see_also), style = PlateLabel.QUIET) {
-        LinkChipRow(
+        LinkRows(
             items = items,
             label = { item ->
                 when (item) {

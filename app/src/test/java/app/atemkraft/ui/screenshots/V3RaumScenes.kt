@@ -1,6 +1,17 @@
 package app.atemkraft.ui.screenshots
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.MeditationDisplay
@@ -43,6 +54,8 @@ import app.atemkraft.ui.einstellungen.EinstellungenUiState
 import app.atemkraft.ui.raum.ConflictAsk
 import app.atemkraft.ui.raum.LiveKind
 import app.atemkraft.ui.raum.MehrSheet
+import app.atemkraft.ui.raum.RAUM_CONTENT_TAG
+import app.atemkraft.ui.raum.RAUM_TAB_TAG
 import app.atemkraft.ui.raum.RaumActions
 import app.atemkraft.ui.raum.RaumQuestions
 import app.atemkraft.ui.raum.RaumScreen
@@ -394,6 +407,25 @@ internal fun V3RaumScene(state: RaumUiState, minimized: Boolean = false, notific
         RaumQuestions(state, V3Raum.actions)
     }
 }
+
+/**
+ * Gegenprobe für `LASCHE-FREI` ([ScreenshotTest.gegenprobeGates]): ein Text unten im Inhalt des Raums ([RAUM_CONTENT_TAG]),
+ * [gapDp] über einer Fläche mit der Kennung der Lasche ([RAUM_TAB_TAG]) – kein echter Raum, nur der Aufbau, den das Gate misst.
+ */
+@Composable
+internal fun TabProbe(gapDp: Int) {
+    AtemraumTheme {
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).fillMaxWidth().testTag(RAUM_CONTENT_TAG), verticalArrangement = Arrangement.Bottom) {
+                Text("Wie ist dir gerade?")
+            }
+            Spacer(Modifier.height(gapDp.dp))
+            Box(Modifier.fillMaxWidth().height(TAB_PROBE_HEIGHT_DP.dp).testTag(RAUM_TAB_TAG))
+        }
+    }
+}
+
+private const val TAB_PROBE_HEIGHT_DP = 64
 
 @Composable
 internal fun V3MehrScene() {

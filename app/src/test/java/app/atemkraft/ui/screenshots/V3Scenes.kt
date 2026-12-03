@@ -90,7 +90,6 @@ import app.atemkraft.ui.components.v3.weekSummary
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemraumTheme
-import app.atemkraft.ui.theme.v3.ListChoiceSelection
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -248,7 +247,6 @@ private fun V3ListBausteine() {
                 onSelect = {},
                 label = { it },
                 groupName = "Ordnen nach",
-                selection = ListChoiceSelection,
                 compact = true,
             )
             CautionMark("intensiv")
@@ -469,6 +467,15 @@ internal fun V3TafelBausteineScene() {
                 resetEnabled = true,
                 onReset = {},
             )
+        }
+    }
+}
+
+/** Die Startleiste mit Ansage („Anpassungen zurückgesetzt …“) als eigenes Bild: je Bild eine Glut-Fläche (E-11, `EINE-GLUT`). */
+@Composable
+internal fun V3StartBarStatusScene() {
+    AtemraumTheme {
+        Column(Modifier.fillMaxWidth().background(AtemColors.Night)) {
             PlateStartBar(
                 startText = "Beginnen · 5,5\u00A0min · ohne Stille",
                 startSpoken = "Nadi Shodhana beginnen, 6 Minuten, ohne Stille danach",

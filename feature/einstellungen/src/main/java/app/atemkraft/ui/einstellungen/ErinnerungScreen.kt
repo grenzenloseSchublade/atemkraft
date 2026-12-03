@@ -47,7 +47,6 @@ import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.ToggleChipRow
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
-import app.atemkraft.ui.theme.v3.ChoiceSelection
 import java.time.DayOfWeek
 
 /**
@@ -130,7 +129,6 @@ fun ErinnerungScreen(
                         onToggle = actions.onDay,
                         label = { short[it.value - 1] },
                         groupName = null,
-                        selection = ChoiceSelection.TONAL,
                         spoken = { long[it.value - 1] },
                         enabled = state.enabled,
                     )
@@ -234,7 +232,6 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
                 onSelect = { hour = it },
                 label = { twoDigits(it) },
                 groupName = hourName,
-                selection = ChoiceSelection.TONAL,
                 spoken = { hourSpoken(it) },
             )
             val minuteName = stringResource(R.string.uhrzeit_minute)
@@ -245,7 +242,6 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
                 onSelect = { minute = it },
                 label = { twoDigits(it) },
                 groupName = minuteName,
-                selection = ChoiceSelection.TONAL,
                 spoken = { minuteSpoken(it) },
             )
             Hint(R.string.uhrzeit_hint)

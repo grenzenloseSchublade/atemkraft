@@ -3,8 +3,8 @@
      „Festgelegte Texte“). Geschützte Leerzeichen zwischen Zahl und Einheit und vor „·“ (TEXT-10). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Kopf (Zone A). -->
-    <string name="ablauf_minimize">Minimieren, Übung läuft weiter</string>
-    <string name="ablauf_minimize_silence">Minimieren, Stille läuft weiter</string>
+    <string name="ablauf_minimize">Verkleinern, Übung läuft weiter</string>
+    <string name="ablauf_minimize_silence">Verkleinern, Stille läuft weiter</string>
     <string name="ablauf_sound">Ton</string>
     <string name="ablauf_silence">Stille</string>
     <string name="ablauf_silence_after">Stille nach %1$s</string>
@@ -227,7 +227,7 @@
     <string name="ablauf_mini_stop_silence">Stille beenden</string>
     <string name="ablauf_mini_soon">gleich geht’s los</string>
     <string name="ablauf_mini_waiting">wartet auf dich</string>
-    <!-- Ansage, während die Übung minimiert ist (RN-22 #1, #4, RN-25 #4); im Raum auch sichtbar. -->
+    <!-- Ansage, während die Übung verkleinert ist (RN-22 #1, #4, RN-25 #4); im Raum auch sichtbar. -->
     <string name="ablauf_status_minimized">Übung verkleinert, sie läuft unten weiter.</string>
     <string name="ablauf_status_minimized_silence">Stille verkleinert, sie läuft unten weiter.</string>
     <string name="ablauf_status_ended_logged">%1$s ist zu Ende. Der Eintrag steht im Logbuch.</string>

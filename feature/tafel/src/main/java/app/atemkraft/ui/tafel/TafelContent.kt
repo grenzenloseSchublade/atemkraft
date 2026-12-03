@@ -94,7 +94,7 @@ data class TafelHead(
 )
 
 /**
- * Ein Begriff der Tafel: [term] aus dem Glossar (das Blatt nennt ihn ganz) und [label], das Wort der Pille – die
+ * Ein Begriff der Tafel: [term] aus dem Glossar (das Blatt nennt ihn ganz) und [label], das Wort der Zeile – die
  * Schreibweise, die im Text steht („*laṅghana*“, nicht das erste Wort von „*bṛṃhaṇa* · *laṅghana* · *samāna*“); bei
  * einer Abkürzung mit Erklärung („HRV – Herzratenvariabilität“) die Abkürzung.
  */
@@ -343,7 +343,7 @@ fun tafelName(exercise: Exercise): String {
 /** Die neueste Sitzung der Übung [exerciseId] aus dem Logbuch (nie eine Summe, SEC-LEGAL-04). */
 fun latestOf(entries: List<SessionLogEntry>, exerciseId: String): SessionLogEntry? = entries.filter { it.exerciseId == exerciseId }.maxByOrNull { it.startedAtEpochMs }
 
-/** Das Wort der Begriff-Pille ([TafelTerm.label]): die Abkürzung vor „ – “, sonst die Schreibweise [found] im Text. */
+/** Das Wort der Begriff-Zeile ([TafelTerm.label]): die Abkürzung vor „ – “, sonst die Schreibweise [found] im Text. */
 private fun termLabel(term: GlossaryTerm, found: String): String = if (ABBREVIATION in term.name) term.name.substringBefore(ABBREVIATION) else found
 
 /** Trenner zwischen Abkürzung und Erklärung im Namen eines Begriffs („HRV – Herzratenvariabilität“). */
