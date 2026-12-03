@@ -55,7 +55,6 @@
     <string name="ablauf_where_since_spoken">Wo bin ich? Sagt die Zeit seit Beginn. Geste: lang drücken</string>
     <string name="ablauf_where_since_plain_spoken">Wo bin ich? Sagt die Zeit seit Beginn</string>
     <string name="ablauf_to_silence">In die Stille</string>
-    <string name="ablauf_to_silence_spoken">In die Stille. Geste: nach unten wischen</string>
     <string name="ablauf_stop">Beenden</string>
     <string name="ablauf_stop_spoken">Übung beenden</string>
     <string name="ablauf_stop_only_here">nur hier</string>
@@ -99,6 +98,17 @@
     <string name="ablauf_restart">Von vorne</string>
     <string name="ablauf_restart_spoken">Von vorne, der ganze Ablauf beginnt neu</string>
     <string name="ablauf_restart_silence_spoken">Von vorne, die Stille beginnt neu</string>
+    <!-- Rückweg (Entscheidung 2026-12-02): eine leise Zeile in den ersten Sekunden nach „In die Stille“ bzw. „Von vorne“. -->
+    <string name="ablauf_undo_silence">Zurück zum Atmen</string>
+    <string name="ablauf_undo_silence_link_spoken">Zurück zum Atmen, an derselben Stelle</string>
+    <string name="ablauf_undo_restart">Zurück zur vorigen Stelle</string>
+    <string name="ablauf_undo_restart_link_spoken">Zurück zur vorigen Stelle, die Übung geht dort weiter</string>
+    <string name="ablauf_undo_silence_spoken">Stille. Noch %1$s kannst du zurück zum Atmen.</string>
+    <string name="ablauf_undo_restart_spoken">Von vorne. Noch %1$s kannst du zurück zur vorigen Stelle.</string>
+    <!-- Nach einem Prozesstod pausiert wieder angeboten (E-9). -->
+    <string name="ablauf_interrupted">Die App wurde zwischendurch beendet. Du kannst an derselben Stelle weiteratmen.</string>
+    <string name="ablauf_interrupted_silence">Die App wurde zwischendurch beendet. Du kannst an derselben Stelle weitermachen.</string>
+    <string name="ablauf_interrupted_spoken">Pausiert. %1$s</string>
     <string name="ablauf_paused_time">%1$s von %2$s min</string>
     <string name="ablauf_paused_time_open">%1$s min</string>
     <string name="ablauf_paused_time_spoken">%1$s von %2$s</string>

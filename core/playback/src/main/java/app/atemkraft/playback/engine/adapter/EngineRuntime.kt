@@ -4,6 +4,7 @@ import android.content.Context
 import app.atemkraft.cue.HapticPlayer
 import app.atemkraft.cue.PhaseWordTexts
 import app.atemkraft.cue.tts.VoiceModelManager
+import app.atemkraft.data.CheckpointFile
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.playback.ForegroundLink
@@ -16,11 +17,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+import java.io.File
 
 /**
  * Der Ablauf-Kern samt seinen Adaptern, so wie die App ihn braucht (docs/spec/ablauf-kern.md,
  * „Umsetzung“): [SessionEngine] mit [ElapsedRealtimeClock], [RoomLogbookPort], [ServiceForegroundPort] am
- * eigenen Halter „engine“ und [EngineAudioAdapter]. Die App legt ihn beim ersten Zugriff an; seit 3.0 führt nur
+ * eigenen Halter „engine“, [EngineAudioAdapter] und [FileCheckpointPort] (Zwischenstand gegen den Prozesstod, E-9: im Ordner
+ * `no_backup`, also nie im Android-Backup und nicht in der Sicherung). Die App legt ihn beim ersten Zugriff an; seit 3.0 führt nur
  * er Sitzungen, und seine Stimme ist die einzige geladene neuronale Stimme der App ([deleteVoice]).
  *
  * [sessionDark] ist „Beim Atmen dunkel“ (`session_dark`): Halten und Wechsel werden spürbar, die Stimme ruht nach den ersten
@@ -51,6 +54,7 @@ class EngineRuntime(
         foreground = ServiceForegroundPort(serviceLink, onHold = audio::open, onRelease = audio::close),
         gongTailMs = audio::gongTailMs,
         epochMs = System::currentTimeMillis,
+        checkpoint = FileCheckpointPort(File(context.noBackupFilesDir, CheckpointFile.FILE_NAME)),
     )
 
     /** Wort „Wie ist dir gerade?“ zum laufenden Plan, nur im Speicher ([RunNotes]). */

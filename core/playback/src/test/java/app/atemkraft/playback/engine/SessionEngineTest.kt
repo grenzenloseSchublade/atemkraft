@@ -266,21 +266,68 @@ class SessionEngineTest {
         assertNull((engine.state.value as EngineState.Finished).answer)
     }
 
+    /**
+     * Rückweg (Entscheidung 2026-12-02, Befund 5): „In die Stille“ und „Von vorne“ lassen sich in der Frist zurücknehmen – ohne
+     * Gong, an derselben Stelle, und der Lauf kommt genau einmal ins Logbuch. Nach der Frist gilt der Wechsel, sein Eintrag kommt.
+     */
     @Test
-    fun zwischenstand_wirdNachProzesstodNachgetragen() = runTest {
-        val checkpoint = FakeCheckpoint()
-        val dead = engine(checkpoint = checkpoint)
-        dead.start(SessionPlan(listOf(silence(null)), countdown = false))
+    fun rueckweg_inDieStilleUndVonVorne_ohneGong_genauEinEintrag() = runTest {
+        val engine = engine()
+        val events = record(engine)
+        val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000), rounds = 12)), countdown = false)
+        fun active() = engine.state.value as EngineState.Active
+
+        // In die Stille nach 95 s, nach 5 s zurück: Ausatmen der 10. Runde mit 5 s Rest, die Stille zählt nicht.
+        engine.start(plan)
         advanceTimeBy(95_000)
-        // Der Prozess stirbt; die nächste Engine trägt nach, was der Zwischenstand sagt.
-        val next = engine(checkpoint = checkpoint)
-        var recovered = false
-        launch { recovered = next.recoverCheckpoint() }
+        engine.toSilence(silence(60_000), undoWindowMs = UNDO_WINDOW_MS)
+        assertEquals(UndoOffer(UndoKind.TO_SILENCE, UNDO_WINDOW_MS), active().undo)
+        advanceTimeBy(5_000)
+        assertTrue("der Eintrag wartet die Frist ab", log.entries.isEmpty())
+        events.clear()
+        engine.undo()
         runCurrent()
-        assertTrue(recovered)
-        assertEquals(90_000L, log.entries.single().durationMs)
-        assertNull(checkpoint.saved)
-        dead.discard() // die offene Stille nicht endlos weiterticken lassen
+        assertTrue(active().current is Segment.Breath)
+        assertEquals(19, active().phaseIndex)
+        assertEquals(5_000L, active().remainingMs)
+        assertEquals(95_000L, active().activeMs)
+        assertNull(active().undo)
+        assertTrue("ohne Gong", events.none { it is EngineEvent.Gong })
+        assertFalse("ohne Wechselton", events.filterIsInstance<EngineEvent.PhaseStarted>().single().fresh)
+        assertEquals(1, (engine.lastPlan ?: plan).segments.size)
+        advanceTimeBy(25_001)
+        assertEquals(120_000L, log.entries.single().durationMs)
+        assertEquals(12, log.entries.single().roundsCompleted)
+
+        // Frist verstrichen: Der Eintrag des Atmens kommt jetzt, ein Rückweg wirkt nicht mehr.
+        engine.start(plan)
+        advanceTimeBy(70_000)
+        engine.toSilence(silence(60_000), undoWindowMs = UNDO_WINDOW_MS)
+        advanceTimeBy(UNDO_WINDOW_MS - 1)
+        assertEquals(1, log.entries.size)
+        advanceTimeBy(2)
+        assertNull(active().undo)
+        assertEquals(70_000L, log.entries.last().durationMs)
+        engine.undo()
+        assertTrue(active().current is Segment.Silence)
+        engine.discard()
+        assertEquals(2, log.entries.size)
+
+        // „Von vorne“ in der Pause, zurück im Countdown bzw. ersten Atemzug: der alte Lauf genau dort, pausiert; ein Eintrag am Ende.
+        engine.start(plan.copy(countdown = true))
+        advanceTimeBy(3_000 + 80_000)
+        engine.pause()
+        val paused = active()
+        engine.again(undoWindowMs = UNDO_WINDOW_MS)
+        assertEquals(UndoOffer(UndoKind.RESTART, UNDO_WINDOW_MS), (engine.state.value as EngineState.Preparing).undo)
+        advanceTimeBy(4_000)
+        assertEquals(UndoKind.RESTART, active().undo?.kind)
+        engine.undo()
+        assertEquals(paused, engine.state.value)
+        engine.resume()
+        advanceTimeBy(40_001)
+        assertTrue(engine.state.value is EngineState.Finished)
+        assertEquals(listOf(120_000L, 70_000L, 120_000L), log.entries.map { it.durationMs })
     }
 
     @Test

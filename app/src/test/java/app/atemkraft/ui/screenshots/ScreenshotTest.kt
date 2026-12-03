@@ -199,6 +199,10 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_atmen_zahlen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.breathingNumbers) }
             snap("v3_wo_bin_ich$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.where) }
             snap("v3_pause$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.paused) }
+            // Nach einem Prozesstod (E-9) und der Rückweg nach „In die Stille“ bzw. „Von vorne“ (Entscheidung 2026-12-02).
+            snap("v3_pause_unterbrochen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.pausedInterrupted) }
+            snap("v3_stille_rueckweg$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.silenceUndo) }
+            snap("v3_countdown_rueckweg$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.countdownUndo) }
             snap("v3_halten_offen$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.waiting) }
             snap("v3_ton_fehlt_anruf$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.soundLostCall) }
             snap("v3_ton_fehlt_kopfhoerer$x", heightDp = h, widthDp = w, running = true) { V3FlowScene(V3Raum.soundLostUnplugged) }

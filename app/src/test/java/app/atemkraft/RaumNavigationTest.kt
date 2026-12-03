@@ -89,15 +89,19 @@ import app.atemkraft.domain.VoiceCatalog
 import app.atemkraft.domain.VoiceSpec
 import app.atemkraft.domain.splitAtDots
 import app.atemkraft.domain.withoutMarks
+import app.atemkraft.playback.engine.Checkpoint
 import app.atemkraft.playback.engine.EngineState
+import app.atemkraft.playback.engine.FakeCheckpoint
 import app.atemkraft.playback.engine.FakeForeground
 import app.atemkraft.playback.engine.FakeLogbook
 import app.atemkraft.playback.engine.PlanOrigin
+import app.atemkraft.playback.engine.ResumePoint
 import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.Segment
 import app.atemkraft.playback.engine.SessionEngine
 import app.atemkraft.playback.engine.SessionPlanFactory
 import app.atemkraft.playback.engine.SilenceGuide
+import app.atemkraft.playback.engine.UNDO_WINDOW_MS
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.ablauf.AblaufViewModel
@@ -412,7 +416,8 @@ class RaumNavigationTest {
     /**
      * RN-22 #konflikt: Läuft eine Übung minimiert, fragt Beginnen erst nach – „Abbrechen“ lässt sie,
      * „Weiter mit …“ öffnet sie, „… beginnen“ ersetzt sie nach der Logbuch-Regel. „In die Stille“ per
-     * Kachel: Das Atmen kommt ab 1 min ins Logbuch, die Stille beginnt sofort (Regel 12).
+     * Kachel: Die Stille beginnt sofort (Regel 12); in den ersten 10 s führt „Zurück zum Atmen“ an dieselbe Stelle, danach
+     * kommt das Atmen ab 1 min ins Logbuch – einmal (Entscheidung 2026-12-02).
      */
     @Test
     fun `Beginnen bei laufender Uebung fragt, In die Stille per Knopf`() {
@@ -434,9 +439,19 @@ class RaumNavigationTest {
         idle()
         node(hasText(text(RaumR.string.raum_conflict_continue, "Resonanz-Atmung")) and hasClickAction()).performClick()
         idle()
-        node(hasContentDescription(text(AblaufR.string.ablauf_to_silence_spoken)) and hasClickAction()).performClick()
+        node(hasContentDescription(text(AblaufR.string.ablauf_to_silence)) and hasClickAction()).performClick()
         idle()
         assertTrue((engine.state.value as EngineState.Active).current is Segment.Silence)
+        val breathMs = engine.state.value.let { (it as EngineState.Active).activeMs }
+        node(hasText(text(AblaufR.string.ablauf_undo_silence)) and hasClickAction()).assertIsDisplayed().performClick()
+        idle()
+        assertTrue((engine.state.value as EngineState.Active).current is Segment.Breath)
+        assertEquals(breathMs, (engine.state.value as EngineState.Active).activeMs)
+        node(hasContentDescription(text(AblaufR.string.ablauf_to_silence)) and hasClickAction()).performClick()
+        idle()
+        assertTrue(log.entries.isEmpty())
+        advance(UNDO_WINDOW_MS)
+        node(hasText(text(AblaufR.string.ablauf_undo_silence))).assertDoesNotExist()
         assertEquals(1, log.entries.size)
         // Aus der Stille: Box-Atmung beginnen ersetzt sie.
         back()
@@ -484,6 +499,33 @@ class RaumNavigationTest {
         rule.runOnUiThread { late.toSilence() }
         advance(1_000L)
         assertTrue((engine.state.value as EngineState.Active).current is Segment.Breath)
+    }
+
+    /**
+     * Prozesstod (E-9, Entscheidung 2026-12-02): Hinterließ er einen Zwischenstand, öffnet die App mit dem Lauf pausiert im
+     * Vollbild – an derselben Stelle, mit dem Satz, warum; der Dienst beginnt erst mit „Weiter“, das dort weiteratmet.
+     */
+    @Test
+    fun `Prozesstod - Lauf pausiert wieder angeboten, Weiter atmet dort weiter`() {
+        val box = BuiltInExercises.all.single { it.id == "box-4-4-4-4" }
+        val plan = SessionPlanFactory.breath(box, null, CueSettings(), false, MeditationConfig())
+        val point = ResumePoint(plan, segment = 0, phaseIndex = 5, phaseElapsedMs = 1_000L, segmentElapsedMs = 21_000L, activeMs = 21_000L, unloggedMs = 0L, silenceMs = 0L, speechIndex = 0, startedAtEpochMs = 0L)
+        val checkpoint = FakeCheckpoint().apply { saved = Checkpoint(0L, emptyList(), point) }
+        val foreground = FakeForeground()
+        engine = SessionEngine({ scheduler.currentTime }, StandardTestDispatcher(scheduler), log, foreground, { 0L }, { scheduler.currentTime }, checkpoint)
+        raum = RaumViewModel(settings, logbook, patterns, ExerciseRepository(patterns), engine, notes, hourNow = { EVENING })
+        ablauf = newAblauf()
+        show()
+        val offered = engine.state.value as EngineState.Active
+        assertTrue(offered.paused && offered.interrupted)
+        assertEquals(5, offered.phaseIndex)
+        node(hasText(text(AblaufR.string.ablauf_interrupted))).assertExists()
+        assertTrue(foreground.calls.isEmpty())
+        node(hasContentDescription(text(AblaufR.string.ablauf_resume_spoken)) and hasClickAction()).performClick()
+        idle()
+        assertFalse((engine.state.value as EngineState.Active).paused)
+        assertFalse(ablauf.state.value.interrupted)
+        assertEquals(listOf("hold"), foreground.calls)
     }
 
     /**

@@ -24,6 +24,9 @@ import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.Next
 import app.atemkraft.playback.engine.Position
 import app.atemkraft.playback.engine.SoundLoss
+import app.atemkraft.playback.engine.UNDO_WINDOW_MS
+import app.atemkraft.playback.engine.UndoKind
+import app.atemkraft.playback.engine.UndoOffer
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.ablauf.AblaufActions
 import app.atemkraft.ui.ablauf.AblaufOverlay
@@ -165,6 +168,15 @@ internal object V3Raum {
 
     /** Stille nach dem Atmen (RN-45a). */
     val silence = breathing.copy(stage = Stage.SILENCE, name = resonance.name, afterBreath = true, silenceLeftS = 192L, silenceMinutes = 5)
+
+    /** „In die Stille“ eben getippt: in der Frist die Zeile „Zurück zum Atmen“ (Entscheidung 2026-12-02). */
+    val silenceUndo = silence.copy(silenceLeftS = 296L, undo = UndoOffer(UndoKind.TO_SILENCE, UNDO_WINDOW_MS))
+
+    /** „Von vorne“ eben getippt: Countdown mit „Zurück zur vorigen Stelle“. */
+    val countdownUndo = countdown.copy(undo = UndoOffer(UndoKind.RESTART, UNDO_WINDOW_MS))
+
+    /** Nach einem Prozesstod pausiert wieder angeboten (E-9): der Satz unter „Pausiert“. */
+    val pausedInterrupted = paused.copy(interrupted = true)
 
     private val fourSevenEight = BuiltInExercises.all.first { it.id == "4-7-8" }
     private val wimHof = BuiltInExercises.all.first { it.id == "wim-hof" }

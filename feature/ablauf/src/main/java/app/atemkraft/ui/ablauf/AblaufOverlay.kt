@@ -113,6 +113,7 @@ import app.atemkraft.feature.ablauf.R
 import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.Position
 import app.atemkraft.playback.engine.SilenceGuide
+import app.atemkraft.playback.engine.UndoKind
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIconToggle
@@ -152,7 +153,8 @@ import kotlin.math.min
  * Was das Vollbild auslöst; jede Geste hat hier ihren Knopf (N5). [onStop] bricht im Countdown ab und führt am Ende
  * zurück; im Lauf fragt „Beenden“ erst ([onAskStop] pausiert und fragt, [onConfirmStop] beendet, [onContinueStop] „Weiter atmen“
  * setzt fort, [onCancelStop] – Zurück, Wegtippen – stellt den Zustand von vorher wieder her: lief die Übung, läuft sie weiter).
- * Wort-Schalter der Führung (G6): [onVibration], [onTone], [onVoice]; [onVoices] führt zur Seite „Stimmen“.
+ * Wort-Schalter der Führung (G6): [onVibration], [onTone], [onVoice]; [onVoices] führt zur Seite „Stimmen“. [onUndo]: Rückweg nach
+ * „In die Stille“ bzw. „Von vorne“ (Entscheidung 2026-12-02); [onMinimize] auch der Wisch nach unten.
  */
 @Immutable
 class AblaufActions(
@@ -181,6 +183,7 @@ class AblaufActions(
     val onTone: () -> Unit = {},
     val onVoice: (Boolean) -> Unit = {},
     val onVoices: () -> Unit = {},
+    val onUndo: () -> Unit = {},
 )
 
 /** Testkennung der Haarlinie „Fortschritt“ beim Atmen: Sie liegt nie auf der Figur (G3, Gate `FIGUR-FREI`). */
@@ -194,6 +197,9 @@ const val FLOW_STOP_TAG = "ablauf-beenden"
 
 /** Testkennung der Form beim Atmen: Ein Tipp auf sie heißt Pause/Weiter (Verhaltenstest Ruhe-Zyklus). */
 const val FLOW_FORM_TAG = "ablauf-form"
+
+/** Testkennung der Zeile des Rückwegs („Zurück zum Atmen“, „Zurück zur vorigen Stelle“). */
+const val FLOW_UNDO_TAG = "ablauf-rueckweg"
 
 /** Testkennung des Schleiers (Ruhe, dunkel): „Beenden“ liegt nie darunter (Harness `BEENDEN`). */
 const val FLOW_VEIL_TAG = "ablauf-schleier"
@@ -325,8 +331,9 @@ private fun ColumnScope.RunningContent(state: AblaufUiState, anchor: () -> Phase
     val running = (state.stage == Stage.BREATH || state.stage == Stage.SILENCE) && !state.paused && !state.waiting
     val hideable = running && !assistance
     val darkMode = state.stage == Stage.BREATH && state.dark && !assistance
-    // Steht der Satz „keine Stimme“ mit dem Weg zu „Stimmen“, ruht die Schicht nicht von selbst: Man liest ihn gerade.
-    val autoHide = hideable && (state.autoCalm || darkMode) && !state.voiceHint
+    // Steht der Satz „keine Stimme“ mit dem Weg zu „Stimmen“ oder die Zeile des Rückwegs, ruht die Schicht nicht von selbst: Man
+    // liest sie gerade, und der Rückweg gilt nur kurz.
+    val autoHide = hideable && (state.autoCalm || darkMode) && !state.voiceHint && state.undo == null
     LaunchedEffect(hideable) { if (!hideable) hiddenWish = false }
     LaunchedEffect(touches, autoHide, hiddenWish, state.stage) {
         if (autoHide && !hiddenWish) {
@@ -490,9 +497,10 @@ private class MiddleGestures(val enabled: Boolean, val onFreeTap: () -> Unit, va
 /**
  * Zone B (Mitte): Form, Phasenwort, Hinweis. Gesten (ohne Bedienhilfe; jede hat ihren Knopf): Tippen auf die Form =
  * Pause/Weiter (im Countdown sofort beginnen, im offenen Halten weiter), Tippen auf freie Fläche = Schicht verbergen (bei
- * „Beim Atmen dunkel“ Pause/Weiter; [MiddleGestures.onFreeTap]), lang drücken = „Wo bin ich?“, beim Atmen nach unten wischen
- * (≥ 96 dp) = „In die Stille“ (nur, wo die Übung Stille danach erlaubt). Dieselben Wege stehen als eigene Aktionen für
- * TalkBack an den Worten der Mitte (ein Fokus-Stopp).
+ * „Beim Atmen dunkel“ Pause/Weiter; [MiddleGestures.onFreeTap]), lang drücken = „Wo bin ich?“, beim Atmen und in der Stille
+ * nach unten wischen (≥ 96 dp) = verkleinern wie der Pfeil im Kopf (Entscheidung 2026-12-02; vorher „In die Stille“, das nun
+ * nur Kachel und eigene Aktion ist). Dieselben Wege stehen als eigene Aktionen für TalkBack an den Worten der Mitte (ein
+ * Fokus-Stopp).
  *
  * Die Form schrumpft mit dem Platz ([FormAndWords]): Phasenwort, „Wartet auf dich“, „Pausiert“ und die
  * Zeit der Stille stehen immer ohne Scrollen im Bild – beim Atmen kann man nicht scrollen, ohne zu
@@ -508,10 +516,10 @@ private fun Middle(
     landscape: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val swipe = with(LocalDensity.current) { AtemDimens.SwipeToStillness.toPx() }
+    val swipe = with(LocalDensity.current) { AtemDimens.SwipeDown.toPx() }
     val customActions = flowCustomActions(state, actions)
     val scroll = rememberScrollState()
-    val swipeAllowed = state.stage == Stage.BREATH && state.silenceAllowed
+    val swipeAllowed = state.stage == Stage.BREATH || state.stage == Stage.SILENCE
     val freeTap by rememberUpdatedState(gestures.onFreeTap)
     val figureTap: () -> Unit = {
         when {
@@ -546,7 +554,7 @@ private fun Middle(
                                         if (pulled.y > viewConfiguration.touchSlop && pulled.y > abs(pulled.x)) change.consume()
                                         if (!change.pressed) break
                                     }
-                                    if (pulled.y >= swipe && pulled.y > abs(pulled.x)) actions.onToSilence()
+                                    if (pulled.y >= swipe && pulled.y > abs(pulled.x)) actions.onMinimize()
                                 }
                             }
                     } else {
@@ -822,7 +830,11 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
     val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding)
     val loss = state.soundLoss
+    val undo = state.undo
     when {
+        // Rückweg (Entscheidung 2026-12-02): nur in seiner Frist, an der Stelle der Führung; sie kehrt danach zurück.
+        undo != null -> UndoLine(undo.kind, actions.onUndo, frame)
+
         loss != null -> SoundLossLine(loss, actions.onReclaimSound, frame)
 
         // Ab Schrift 1,5 im offenen Halten keine Wort-Schalter: „Wartet auf dich“ und „Weiter“ brauchen den Platz (RN-41, nie scrollen).
@@ -843,6 +855,22 @@ private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
         }
 
         else -> GuidanceStatusRow(guidanceParts(state), frame)
+    }
+}
+
+/**
+ * Rückweg (Entscheidung 2026-12-02, Befund 5): eine leise Zeile „Zurück zum Atmen“ nach „In die Stille“ bzw. „Zurück zur vorigen
+ * Stelle“ nach „Von vorne“, nur in der Frist, kein Dialog. Angesagt wird sie einmal mit der Frist (die eine Live-Region).
+ */
+@Composable
+private fun UndoLine(kind: UndoKind, onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    val (label, spoken) = when (kind) {
+        UndoKind.TO_SILENCE -> R.string.ablauf_undo_silence to R.string.ablauf_undo_silence_link_spoken
+        UndoKind.RESTART -> R.string.ablauf_undo_restart to R.string.ablauf_undo_restart_link_spoken
+    }
+    val name = stringResource(spoken)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        TextLink(stringResource(label), onClick = onUndo, modifier = Modifier.testTag(FLOW_UNDO_TAG).semantics { contentDescription = name })
     }
 }
 
@@ -1027,6 +1055,7 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
                 val next = stringResource(R.string.ablauf_next, word)
                 Text(next, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = next })
             }
+            if (state.interrupted) InterruptedLine(state)
         }
         // Nicht in der eingerichteten Stille mit „Vorher atmen“: Die Stille danach ist dort die gewählte (RN-23).
         if (state.silenceAllowed && state.origin != PlanOrigin.STILLNESS) {
@@ -1040,6 +1069,16 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
         }
         RestartLink(state, actions)
     }
+}
+
+/**
+ * Nach einem Prozesstod (E-9): Der Lauf steht pausiert an derselben Stelle; der Satz sagt, warum, und dass es dort weitergeht.
+ * „Weiter“ und „Beenden“ sind die gewohnten Knöpfe (Beenden fragt und schreibt den Eintrag).
+ */
+@Composable
+private fun InterruptedLine(state: AblaufUiState) {
+    val text = interruptedText(state)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = text })
 }
 
 /**
@@ -1085,6 +1124,7 @@ private fun SilenceMiddle(state: AblaufUiState, actions: AblaufActions) {
             pausedQuiet(state)?.let { quiet ->
                 Text(quiet, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = quiet })
             }
+            if (state.interrupted) InterruptedLine(state)
             RestartLink(state, actions)
             return@MiddleColumn
         }
@@ -1319,7 +1359,7 @@ private fun tileSpecs(state: AblaufUiState, actions: AblaufActions, options: Til
         state.silenceAllowed -> TileSpec(
             AtemIcons.ToStillness,
             stringResource(R.string.ablauf_to_silence),
-            stringResource(if (plain) R.string.ablauf_to_silence else R.string.ablauf_to_silence_spoken),
+            stringResource(R.string.ablauf_to_silence),
             actions.onToSilence,
             null,
         )

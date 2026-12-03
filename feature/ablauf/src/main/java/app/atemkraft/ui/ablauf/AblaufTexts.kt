@@ -14,6 +14,7 @@ import app.atemkraft.playback.engine.Next
 import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.Position
 import app.atemkraft.playback.engine.SoundLoss
+import app.atemkraft.playback.engine.UndoKind
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.GuidancePart
@@ -234,6 +235,8 @@ internal fun announcementText(announcement: Announcement, state: AblaufUiState):
     announcement.text != null -> announcement.text
     announcement.soundLoss != null -> soundLossTexts(announcement.soundLoss).let { (title, text) -> stringResource(R.string.ablauf_lost_spoken, title, text) }
     announcement.afterglow -> stringResource(R.string.ablauf_afterglow_spoken)
+    announcement.undo != null -> undoSpoken(announcement.undo, announcement.undoSeconds)
+    announcement.paused && state.interrupted -> stringResource(R.string.ablauf_interrupted_spoken, interruptedText(state))
     announcement.paused -> stringResource(R.string.ablauf_paused)
     announcement.stage == Stage.COUNTDOWN -> stringResource(R.string.ablauf_get_ready)
     announcement.stage == Stage.BREATH -> announcement.label ?: phaseWord(announcement.phase)
@@ -241,6 +244,20 @@ internal fun announcementText(announcement: Announcement, state: AblaufUiState):
     announcement.stage == Stage.ENDED -> endStatus(state)
     else -> ""
 }
+
+/** Rückweg (Entscheidung 2026-12-02): „Stille. Noch 10 Sekunden kannst du zurück zum Atmen.“ bzw. nach „Von vorne“ zur vorigen Stelle. */
+@Composable
+private fun undoSpoken(kind: UndoKind, seconds: Int): String {
+    val time = pluralStringResource(R.plurals.ablauf_seconds_spoken, seconds, seconds)
+    return when (kind) {
+        UndoKind.TO_SILENCE -> stringResource(R.string.ablauf_undo_silence_spoken, time)
+        UndoKind.RESTART -> stringResource(R.string.ablauf_undo_restart_spoken, time)
+    }
+}
+
+/** Nach einem Prozesstod pausiert wieder angeboten (E-9): der Satz unter „Pausiert“, beim Atmen bzw. in der Stille. */
+@Composable
+internal fun interruptedText(state: AblaufUiState): String = stringResource(if (state.stage == Stage.SILENCE) R.string.ablauf_interrupted_silence else R.string.ablauf_interrupted)
 
 /**
  * Tonverlust (RN-43): Überschrift und Satz. Beim Atmen „Ton pausiert“, in der Stille „Gong stumm“;

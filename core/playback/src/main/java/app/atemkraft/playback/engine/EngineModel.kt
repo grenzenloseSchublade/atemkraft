@@ -90,14 +90,17 @@ enum class GongKind { START, INTERVAL, END, BREATH_FINISH }
 sealed interface EngineState {
     data object Idle : EngineState
 
-    data class Preparing(val secondsLeft: Int, val plan: SessionPlan) : EngineState
+    /** Countdown; [undo]: „Von vorne“ lässt sich noch zurücknehmen ([SessionEngine.undo]). */
+    data class Preparing(val secondsLeft: Int, val plan: SessionPlan, val undo: UndoOffer? = null) : EngineState
 
     /**
      * Ein Segment läuft. Atmen: [phase] mit [remainingMs] (feste Phase) bzw. [elapsedMs] (offene Phase,
      * [waiting]). Stille: [phase] null, [remainingMs] bis zum Ende (0 bei ∞), [elapsedMs] seit Beginn der
      * Stille. [activeMs] ist die aktive Zeit des ganzen Laufs ohne Pausen. [soundLoss]: warum gerade
      * nichts klingt (null = Ton frei); Unfreiwilliges geht vor dem Stummschalter. [spoken]: so viele
-     * Sätze der laufenden Stille sind gesagt (0 beim Atmen; für [silenceInfoOf]).
+     * Sätze der laufenden Stille sind gesagt (0 beim Atmen; für [silenceInfoOf]). [undo]: der letzte Wechsel („In die
+     * Stille“, „Von vorne“) lässt sich noch zurücknehmen ([SessionEngine.undo]). [interrupted]: Der Lauf wurde nach einem
+     * Prozesstod pausiert wieder angeboten (E-9) und seither nicht fortgesetzt.
      */
     data class Active(
         val plan: SessionPlan,
@@ -113,6 +116,8 @@ sealed interface EngineState {
         val muted: Boolean,
         val soundLoss: SoundLoss? = null,
         val spoken: Int = 0,
+        val undo: UndoOffer? = null,
+        val interrupted: Boolean = false,
     ) : EngineState {
         val current: Segment get() = plan.segments[segment]
     }
@@ -208,16 +213,79 @@ interface ForegroundPort {
 }
 
 /**
- * Was beim Prozesstod nachzutragen wäre (B2, Entscheidung E-9): nur lokal, beim Ende gelöscht
- * (SEC-PRIV-04). Ohne Port bleibt es wie heute.
+ * Was der Rückweg zurücknimmt (Entscheidung 2026-12-02, Befund 5): [TO_SILENCE] „In die Stille“ (zurück zum Atmen an
+ * derselben Stelle), [RESTART] „Von vorne“ (zurück zur vorigen Stelle des alten Laufs).
  */
-sealed interface Checkpoint {
-    data class Append(val entry: SessionLogEntry) : Checkpoint
+enum class UndoKind { TO_SILENCE, RESTART }
 
-    data class AddSilence(val logId: Long, val silenceMs: Long) : Checkpoint
+/** Ein Wechsel lässt sich noch [windowMs] lang (ab dem Wechsel, Uhr des Kerns) zurücknehmen. */
+data class UndoOffer(val kind: UndoKind, val windowMs: Long)
+
+/** Eine Zeile, die die Logbuch-Regel schreiben würde (Zwischenstand, Rückweg): ein neuer Eintrag oder Stille an einen alten. */
+sealed interface LogDraft {
+    data class Append(val entry: SessionLogEntry) : LogDraft
+
+    data class AddSilence(val logId: Long, val silenceMs: Long) : LogDraft
 }
+
+/**
+ * Wo ein Lauf steht, damit er nach einem Prozesstod an derselben Stelle weitergehen kann (E-9): der ganze [plan] (wie er lief,
+ * mit „In die Stille“), Segment und Phase, die aktive Zeit in Phase, Segment und Lauf, was davon nicht ins Logbuch kam, die
+ * gesagten Sätze der Stille und der Beginn (Wanduhr, für das Logbuch). [logId]: der Eintrag des Atem-Teils, an den die Stille
+ * sich hängt; [breathEntry]: dieser Eintrag, noch nicht geschrieben (Rückweg-Frist lief); [carried]: was ein ersetzter Lauf noch
+ * zu schreiben hat („Von vorne“ in der Frist). Beides schreibt [SessionEngine.resumeAt] gleich.
+ */
+data class ResumePoint(
+    val plan: SessionPlan,
+    val segment: Int,
+    val phaseIndex: Int,
+    val phaseElapsedMs: Long,
+    val segmentElapsedMs: Long,
+    val activeMs: Long,
+    val unloggedMs: Long,
+    val silenceMs: Long,
+    val speechIndex: Int,
+    val startedAtEpochMs: Long,
+    val logId: Long? = null,
+    val breathEntry: SessionLogEntry? = null,
+    val carried: List<LogDraft> = emptyList(),
+) {
+    /** Passt der Punkt zu seinem Plan (Segment, Phase, Zeiten)? Ein Zwischenstand, für den das nicht gilt, wird nur nachgetragen. */
+    val valid: Boolean
+        get() {
+            val seg = plan.segments.getOrNull(segment) ?: return false
+            val times = activeMs >= 0L && segmentElapsedMs in 0L..activeMs && phaseElapsedMs in 0L..segmentElapsedMs && unloggedMs >= 0L && silenceMs >= 0L
+            return times && when (seg) {
+                is Segment.Breath -> phaseIndex in seg.timeline.indices
+                is Segment.Silence -> speechIndex in 0..seg.speech.size
+            }
+        }
+}
+
+/**
+ * Zwischenstand gegen den Prozesstod (B2, Entscheidung E-9): [drafts] trägt nach, wer nicht fortsetzt (älter als
+ * [RESUME_MAX_AGE_MS] oder ein anderes Format); [resume] bietet den Lauf pausiert wieder an. Nur lokal, nicht in der
+ * Sicherung, beim Ende gelöscht (SEC-PRIV-04). [savedAtEpochMs]: Wanduhr des letzten Stands, an dem gelaufen wurde.
+ */
+data class Checkpoint(
+    val savedAtEpochMs: Long,
+    val drafts: List<LogDraft>,
+    val resume: ResumePoint? = null,
+)
 
 interface CheckpointPort {
     suspend fun save(checkpoint: Checkpoint?)
     suspend fun load(): Checkpoint?
 }
+
+/** Was der Kern beim Öffnen mit einem Zwischenstand tat ([SessionEngine.recover]). */
+enum class Recovery { NONE, LOGGED, OFFERED }
+
+/** So alt darf ein Zwischenstand sein, um noch angeboten zu werden (E-9); älter wird er nachgetragen und verworfen. */
+const val RESUME_MAX_AGE_MS = 12 * 60 * 60_000L
+
+/** Frist des Rückwegs (Entscheidung 2026-12-02: 8–10 s); mit Bedienhilfe die empfohlene Zeit des Systems, höchstens [UNDO_WINDOW_MAX_MS]. */
+const val UNDO_WINDOW_MS = 10_000L
+
+/** Längste Frist des Rückwegs, auch wenn die Bedienhilfe mehr empfiehlt. */
+const val UNDO_WINDOW_MAX_MS = 60_000L

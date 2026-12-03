@@ -1,6 +1,7 @@
 package app.atemkraft
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.view.accessibility.AccessibilityManager
@@ -32,6 +33,7 @@ import app.atemkraft.playback.PlaybackServiceLinks
 import app.atemkraft.playback.PreviewCuePlayer
 import app.atemkraft.playback.ReminderScheduler
 import app.atemkraft.playback.engine.EngineState
+import app.atemkraft.playback.engine.UNDO_WINDOW_MS
 import app.atemkraft.playback.engine.adapter.EngineRuntime
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FlowSound
@@ -321,6 +323,17 @@ class AppContainer(context: Context) {
         VoiceCatalog.byId(id)?.takeIf { states[it.id] == VoiceDownloadState.Downloaded }?.displayName
     }
 
+    /**
+     * Frist des Rückwegs nach „In die Stille“ und „Von vorne“ (Entscheidung 2026-12-02): 10 s, mit Bedienhilfe so lange, wie das
+     * System für Bedienelemente empfiehlt (Einstellung „Zeit für Aktionen“, ab Android 10).
+     */
+    private fun undoWindowMs(): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return UNDO_WINDOW_MS
+        val manager = appContext.getSystemService(AccessibilityManager::class.java) ?: return UNDO_WINDOW_MS
+        val flags = AccessibilityManager.FLAG_CONTENT_CONTROLS or AccessibilityManager.FLAG_CONTENT_TEXT
+        return manager.getRecommendedTimeoutMillis(UNDO_WINDOW_MS.toInt(), flags).toLong()
+    }
+
     fun ablaufViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             val runtime = sessionEngine
@@ -330,6 +343,7 @@ class AppContainer(context: Context) {
                 settings = settingsRepository,
                 exercises = exerciseRepository,
                 nowMs = SystemClock::elapsedRealtime,
+                undoWindowMs = ::undoWindowMs,
                 sound = object : FlowSound {
                     override val soundLoss = runtime.soundLoss
                     override val voiceLoading = runtime.voiceLoading

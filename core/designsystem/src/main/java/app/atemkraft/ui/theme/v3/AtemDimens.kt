@@ -187,8 +187,11 @@ object AtemDimens {
     /** So weit muss ein Wischen ziehen, bis es als Geste zählt („Unter der Form“ hoch, Mini-Leiste hoch). */
     val SwipeThreshold = 48.dp
 
-    /** „In die Stille“ beim Atmen: nach unten wischen, mindestens so weit (sinne §5; deutlicher als ein Versehen). */
-    val SwipeToStillness = 96.dp
+    /**
+     * Vollbild der Sitzung verkleinern: nach unten wischen, mindestens so weit (sinne §5; deutlicher als ein Versehen). Bis zur
+     * UX-Prüfung 2026-12-02 hieß der Wisch „In die Stille“; jetzt verkleinert er wie überall in Android.
+     */
+    val SwipeDown = 96.dp
 
     /** Dauer (RN-23 `.ns-zahl`): Breite der großen Zahl zwischen − und +, damit die Knöpfe beim Zählen nicht springen. */
     val DurationValueWidth = 168.dp

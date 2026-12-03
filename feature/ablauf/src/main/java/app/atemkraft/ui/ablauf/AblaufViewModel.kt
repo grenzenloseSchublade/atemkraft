@@ -33,6 +33,9 @@ import app.atemkraft.playback.engine.SessionEngine
 import app.atemkraft.playback.engine.SessionPlan
 import app.atemkraft.playback.engine.SessionPlanFactory
 import app.atemkraft.playback.engine.SilenceGuide
+import app.atemkraft.playback.engine.UNDO_WINDOW_MS
+import app.atemkraft.playback.engine.UndoKind
+import app.atemkraft.playback.engine.UndoOffer
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.playback.engine.darkAllowed
 import app.atemkraft.playback.engine.keepsScreenOn
@@ -118,6 +121,10 @@ data class Guidance(
  * Beenden mit Netz (Entscheidung 2026-12-02): [askStop] – „Beenden“ hat pausiert und fragt „Wirklich beenden?“;
  * [stopLoggedMinutes] die Minuten, mit denen der Lauf so ins Logbuch käme (null = unter 1 min, wie die Nachfrage im Raum).
  * [voiceHint]: „Stimme“ wurde angetippt, aber auf dem Gerät spricht keine – der ehrliche Satz mit dem Weg zu „Stimmen“ (G6).
+ *
+ * Rückweg (Entscheidung 2026-12-02): [undo] – „In die Stille“ bzw. „Von vorne“ lässt sich noch zurücknehmen (die leise Zeile
+ * „Zurück zum Atmen“ bzw. „Zurück zur vorigen Stelle“). [interrupted]: Der Lauf wurde nach einem Prozesstod pausiert wieder
+ * angeboten (E-9), bis „Weiter“.
  */
 @Immutable
 data class AblaufUiState(
@@ -182,6 +189,8 @@ data class AblaufUiState(
     val askStop: Boolean = false,
     val stopLoggedMinutes: Int? = null,
     val voiceHint: Boolean = false,
+    val undo: UndoOffer? = null,
+    val interrupted: Boolean = false,
 ) {
     /** Die Stille gehört zur eingerichteten Stille (RN-23), auch nach „Vorher atmen“; nicht die feste Stille nach einer Übung (KL-3). */
     val ownStillness: Boolean get() = silenceOnly || origin == PlanOrigin.STILLNESS
@@ -206,7 +215,8 @@ fun AblaufUiState.shownWith(display: SessionDisplay, stillness: MeditationDispla
 /**
  * Eine Ansage der einen Live-Region (RN-45 „Von außen, mit TalkBack“): [stage] und, beim Atmen, die
  * Phase. [seq] zählt, damit dieselbe Ansage zweimal hintereinander erkennbar bleibt. [text] steht
- * für sich („Wo bin ich?“); [soundLoss] sagt den Tonverlust einmal an (RN-43); [afterglow] den Nachklang.
+ * für sich („Wo bin ich?“); [soundLoss] sagt den Tonverlust einmal an (RN-43); [afterglow] den Nachklang; [undo] den Rückweg
+ * mit seiner Frist in Sekunden ([undoSeconds]), einmal, wenn er kommt.
  */
 @Immutable
 data class Announcement(
@@ -218,6 +228,8 @@ data class Announcement(
     val text: String? = null,
     val soundLoss: SoundLossNotice? = null,
     val afterglow: Boolean = false,
+    val undo: UndoKind? = null,
+    val undoSeconds: Int = 0,
 )
 
 /**
@@ -271,6 +283,10 @@ interface FlowSound {
  * Die Live-Region ist gedrosselt ([LiveRegionThrottle]): ein Zustandswechsel (Countdown, Atmen, Pause,
  * Stille, Ende) wird immer angesagt, ein Phasenwechsel höchstens alle 2 s und nie, solange die Stimme
  * die Phasen ansagt (KL-13).
+ *
+ * [undoWindowMs]: Frist des Rückwegs („In die Stille“, „Von vorne“); in der App mit Bedienhilfe die empfohlene Zeit des Systems
+ * (`getRecommendedTimeoutMillis`), sonst [UNDO_WINDOW_MS]. Beim Entstehen fragt es den Kern einmal nach einem Zwischenstand
+ * ([SessionEngine.recover], E-9): Hinterließ ein Prozesstod einen Lauf, steht er pausiert da.
  */
 class AblaufViewModel(
     private val engine: SessionEngine,
@@ -279,6 +295,7 @@ class AblaufViewModel(
     private val exercises: ExerciseRepository,
     private val nowMs: () -> Long,
     private val sound: FlowSound = FlowSound.None,
+    private val undoWindowMs: () -> Long = { UNDO_WINDOW_MS },
 ) : ViewModel() {
 
     private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
@@ -312,6 +329,7 @@ class AblaufViewModel(
     private val throttle = LiveRegionThrottle(MIN_GAP_MS)
     private var seq = 0L
     private var lastLoss: SoundLossNotice? = null
+    private var lastUndo: UndoKind? = null
 
     private val _announcement = MutableStateFlow<Announcement?>(null)
 
@@ -381,6 +399,7 @@ class AblaufViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AblaufUiState())
 
     init {
+        engine.recover()
         viewModelScope.launch { state.collect(::announce) }
         // „Stimme“ angetippt, als die Sprachausgabe noch nicht angebunden war oder keine Stimme da war (G6): Spricht danach eine – die
         // Anbindung kam nach, oder auf „Stimmen“ wurde eine geladen –, gilt der Wunsch, ohne zweiten Tipp.
@@ -555,9 +574,13 @@ class AblaufViewModel(
 
     /**
      * „Von vorne“ in der Pause (wie 2.11, Abdeckung Nr. 91; ob es bleibt, ist offen: F7/E-6): derselbe Plan von vorn,
-     * das Wort von vorher bleibt (es ist derselbe Anlauf). Ab 1 min schreibt der Kern das Begonnene wie bei „Beenden“.
+     * das Wort von vorher bleibt (es ist derselbe Anlauf). Ab 1 min schreibt der Kern das Begonnene wie bei „Beenden“ – erst nach
+     * der Frist des Rückwegs ([undo]).
      */
-    fun restart() = engine.again()
+    fun restart() = engine.again(undoWindowMs())
+
+    /** Rückweg (Entscheidung 2026-12-02): „Zurück zum Atmen“ bzw. „Zurück zur vorigen Stelle“, solange die Frist läuft. */
+    fun undo() = engine.undo()
 
     fun toggleMute() = engine.toggleMute()
 
@@ -607,12 +630,13 @@ class AblaufViewModel(
     }
 
     /**
-     * „In die Stille“ (Kachel und Wischen): das Atmen endet nach der Logbuch-Regel, die Stille beginnt
-     * (Regel 12). Nie bei Übungen ohne Stille danach (`silenceAfterAllowed = false`, etwa im Gehen).
+     * „In die Stille“ (Kachel und TalkBack-Aktion; der Wisch nach unten verkleinert, Entscheidung 2026-12-02): das Atmen endet
+     * nach der Logbuch-Regel, die Stille beginnt (Regel 12); in der Frist führt „Zurück zum Atmen“ an dieselbe Stelle ([undo]).
+     * Nie bei Übungen ohne Stille danach (`silenceAfterAllowed = false`, etwa im Gehen).
      */
     fun toSilence() {
         if (!state.value.silenceAllowed) return
-        engine.toSilence(SessionPlanFactory.silenceAfterBreath(SessionPlanFactory.stillnessMinutes(stillness.value)))
+        engine.toSilence(SessionPlanFactory.silenceAfterBreath(SessionPlanFactory.stillnessMinutes(stillness.value)), undoWindowMs())
     }
 
     /**
@@ -697,6 +721,7 @@ class AblaufViewModel(
 
             is EngineState.Preparing -> base.copy(
                 stage = Stage.COUNTDOWN,
+                undo = s.undo,
                 countdown = s.secondsLeft,
                 phase = breath?.timeline?.firstOrNull()?.type,
                 note = breath?.timeline?.firstOrNull()?.note,
@@ -724,9 +749,10 @@ class AblaufViewModel(
         }
     }
 
-    private fun active(s: EngineState.Active, base: AblaufUiState, breath: Segment.Breath?, shown: SessionDisplay): AblaufUiState {
+    private fun active(s: EngineState.Active, base0: AblaufUiState, breath: Segment.Breath?, shown: SessionDisplay): AblaufUiState {
         val position = positionOf(s)
         val minutesLeft = position?.let { ((it.remainingMs + MINUTE_MS - 1) / MINUTE_MS).toInt() } ?: 0
+        val base = base0.copy(undo = s.undo, interrupted = s.interrupted)
         return when (val seg = s.current) {
             is Segment.Breath -> {
                 val total = seg.timeline.takeIf { t -> t.all { it.duration is PhaseDuration.Fixed } }?.sumOf { (it.duration as PhaseDuration.Fixed).millis }
@@ -865,17 +891,27 @@ class AblaufViewModel(
         if (s.stage == Stage.HIDDEN) {
             throttle.reset()
             lastLoss = null
+            lastUndo = null
             return
         }
         val loss = s.soundLoss
         val lossNew = loss != null && loss != lastLoss
         lastLoss = loss
+        // Der Rückweg kommt mit dem Wechsel („In die Stille“, „Von vorne“): einmal angesagt, samt Frist (eine Live-Region).
+        val undo = s.undo?.kind
+        val undoNew = undo != null && undo != lastUndo
+        lastUndo = undo
         val key = Announcement(0L, s.stage, if (s.stage == Stage.BREATH && !s.paused) s.phase else null, s.phaseLabel, s.paused, afterglow = s.afterglow)
         val last = _announcement.value
         val stageChanged = last == null || last.stage != key.stage || last.paused != key.paused || last.afterglow != key.afterglow
         val phaseChanged = !stageChanged && (last?.phase != key.phase || last?.label != key.label)
         if (lossNew) {
             _announcement.value = key.copy(seq = ++seq, soundLoss = loss)
+            return
+        }
+        if (undoNew) {
+            throttle.offer(nowMs(), important = true, quiet = false)
+            _announcement.value = key.copy(seq = ++seq, undo = undo, undoSeconds = (s.undo.windowMs / SECOND_MS).toInt())
             return
         }
         if (!stageChanged && !phaseChanged) return

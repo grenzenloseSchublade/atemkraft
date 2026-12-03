@@ -65,9 +65,9 @@ interface LogbookPort {
     suspend fun setFeeling(id: Long, feeling: Feeling)
 }
 interface ForegroundPort { fun hold(); fun release() }     // ein Halter für einen Lauf
-interface CheckpointPort {                                 // nur falls Entscheidung B2 = ja
+interface CheckpointPort {                                 // E-9: in der App FileCheckpointPort (no_backup)
     suspend fun save(checkpoint: Checkpoint?); suspend fun load(): Checkpoint?
-}
+}   // Checkpoint(savedAtEpochMs, drafts: List<LogDraft>, resume: ResumePoint?)
 ```
 
 ## Schnittstelle
@@ -110,7 +110,7 @@ fun audioIntent(state: EngineState, cues: CueSettings, muted: Boolean, focusLost
 | Befund | Behebung im Kern |
 |---|---|
 | B1 Fehlerpolitik ungleich | Regel 4 |
-| B2 Prozesstod ohne Zwischenstand | **Entscheidung des Eigentümers:** `CheckpointPort` speichert Plan und aktive Zeit lokal (SEC-PRIV-04: nur auf dem Gerät, beim Ende gelöscht); beim nächsten Start Eintrag nachtragen. Ohne Zustimmung bleibt es wie heute. |
+| B2 Prozesstod ohne Zwischenstand | **Entschieden 2026-12-02 (E-9), gebaut 2026-12-03:** `CheckpointPort` speichert Plan und Stand lokal (SEC-PRIV-04: nur auf dem Gerät, nicht in der Sicherung, beim Ende gelöscht); beim nächsten Öffnen wird der Lauf pausiert an derselben Stelle angeboten, älter als 12 h nach der Logbuch-Regel nachgetragen (Abschnitt „Rückweg und Wiederaufnahme“). |
 | B3 Ausschluss und Übergabe verteilt | Regel 1 und 2 |
 | B4 Eintrag geht beim Abbruch in `finishing` verloren | Regel 5, sichtbarer Zustand `Finishing` |
 | B5 Fokus vor Gong-Ende abgegeben (unsicher) | `audioIntent` hält den Fokus bis `tailMs` vorbei; R-AUDIO am A54 |
@@ -144,7 +144,7 @@ Code in `:core:playback`, Paket `app.atemkraft.playback.engine` (`EngineModel.kt
 - **Zeit:** Phasenenden, Restzeit und Gongs hängen an der aktiven Zeit des Laufs; Takt der Stille 200 ms statt 33 ms (ZT-19).
 - **Ende durch die Person:** mit Eintrag (ab einer Minute bzw. nach fertigem Atem-Segment) Ende-Screen `Finished(USER)` mit dem End-Gong des laufenden Segments, sonst `Idle` – für beide Segmentarten gleich (ZT-05; ob es so bleibt, entscheidet E-6).
 - **`audioIntent`** nimmt zusätzlich `AudioCapabilities` (Stimme bereit, Welle möglich), damit die Adapter auch dort nichts entscheiden; dazu `EngineState.keepsScreenOn` (B10).
-- **`CheckpointPort`** ist ein optionaler Parameter; ohne ihn (Stand bis E-9) speichert der Kern nichts. Zwischenstände laufen streng nacheinander; gelöscht wird erst, wenn der Eintrag geschrieben ist. Stirbt der Prozess genau zwischen Schreiben und Löschen, entsteht der Eintrag beim Nachtragen doppelt – offen bis E-9. B5, B6 und B13 liegen bei den Adaptern, die mit der Umschaltung entstehen.
+- **`CheckpointPort`** ist ein optionaler Parameter; ohne ihn speichert der Kern nichts (Tests). In der App hängt seit E-9 `FileCheckpointPort` daran (Abschnitt „Rückweg und Wiederaufnahme“). Zwischenstände laufen streng nacheinander; gelöscht wird erst, wenn der Eintrag geschrieben ist. Stirbt der Prozess genau zwischen Schreiben und Löschen, entsteht der Eintrag beim Nachtragen doppelt bzw. kommt der beendete Lauf noch einmal – ein Fenster von Millisekunden, bewusst offen. B5, B6 und B13 liegen bei den Adaptern, die mit der Umschaltung entstehen.
 
 
 ### Kern in der App (Scheibe 1, Paket P2, 2026-12-01)
@@ -155,7 +155,7 @@ Der Kern läuft jetzt mit allen Adaptern in der App, aber nur in der Vorschau v3
 - **Plan-Fabrik `SessionPlanFactory`:** Übung + gespeicherte Anpassung (`IntervalOverrides`, geklemmt wie `SessionAdjustState.applyStored`) + `CueSettings` → `[Breath]` oder `[Breath, Silence]`; `activating` aus der Übung, `finishGong` = Ton-Modus nicht aus. **Stille nach dem Atmen mit eigener Begleitung** (RN-45a, gegen AB-11): Gong am Anfang und am Ende, keine Sätze, kein Intervall-Gong, nie „Zum Einschlafen“; Dauer aus „Anpassen“ (0 = aus), sonst bei eingeschaltetem „Danach in die Stille“ die Minuten der Stille-Wahl, bei ∞ 5 min (KL-3, Vorschlag; adr-nachtrag Regel 12 sagt noch „erbt“). Nie nach Übungen mit `silenceAfterAllowed = false`. „Lieber nur Stille“: `stillness(config)` → `[Silence]` aus der gespeicherten Stille-Wahl mit `planMeditationSpeech` (Bogen bzw. Body-Scan, „Zum Einschlafen“, Intervall-Gong); bei ∞ reicht der Sprachplan 12 h weit.
 - **Adapter** (`playback/engine/adapter`): `ElapsedRealtimeClock`; `RoomLogbookPort` (dieselbe Tabelle wie 2.11, Antwort über `setFeeling`); `ServiceForegroundPort` am eigenen Halter `PlaybackServiceLinks.link("engine")`, mit `open`/`close` des Audio-Adapters (B13); `EngineAudioAdapter` führt `audioIntent` aus: Wechselton und Gong (`ToneCuePlayer`), Dauerton (`ContinuousTonePlayer`, Thread endet mit dem Intent `OFF` bzw. `close`), Vibration als Impuls oder Welle (`HapticPlayer`), eine Stimme für Phasenwörter und Sätze der Stille (`PhaseVoice`, B6; neu `sayText`), Audio-Fokus (`HOLD` beim Atmen, `PER_SOUND` je Gong oder Satz in der Stille, `UNTIL_TAIL` bis `close` nach dem Ausklang, B5) und Kopfhörer-Wächter. **Tonverlust:** `SoundLossNotice` (Anruf erkannt am Audio-Modus des Geräts, ohne Berechtigung; andere App; Kopfhörer ab), einmal zweimal kurz vibrieren (`HapticPlayer.soundLossNotice`, folgt dem Schalter „Vibration“ wie AUDIO-05); `reclaimSound()` fragt den Fokus neu an bzw. spielt nach abgezogenen Kopfhörern am Handy weiter. `EngineRuntime` bündelt Kern und Adapter, Dispatcher `Main.immediate`.
 - **Service:** `PlaybackDependencies.sessionEngine` (seit P5-3 nicht nullbar) ist seit P5-6 die einzige Quelle des Service. Benachrichtigung nach RN-39 ohne Übungsnamen („Atemübung läuft/pausiert/wartet“, „Stille läuft/pausiert“, Restzeit in ganzen Minuten; mit offenen Phasen die Runde), im offenen Halten „Weiter“ (KL-14, auch die Kopfhörertaste), beim Tonverlust der Wortlaut aus RN-43 und ein Tipp holt den Ton zurück; sonst öffnet ein Tipp die App mit `PlaybackService.ACTION_OPEN_SESSION` (Vollbild ab P3). Wakelock im Countdown und im Lauf, nicht in der Pause. Bis P5-3 war der Wert nullbar und ohne Kern blieb alles wie in 2.11; das gibt es nicht mehr.
-- **Nicht gebaut:** `CheckpointPort` (E-9), Körperzone, Vorher-Wort; die Pause nach 5 min offenem Halten (KL-14, Vorschlag); der End-Gong als drei Vibrationen bei dauerhaftem Tonverlust (RN-43, Vorschlag). Keine neue Berechtigung, keine neue Verbindung, kein neuer gespeicherter Wert.
+- **Nicht gebaut:** Körperzone, Vorher-Wort (`CheckpointPort` kam 2026-12-03, Abschnitt „Rückweg und Wiederaufnahme“); die Pause nach 5 min offenem Halten (KL-14, Vorschlag); der End-Gong als drei Vibrationen bei dauerhaftem Tonverlust (RN-43, Vorschlag). Keine neue Berechtigung, keine neue Verbindung, kein neuer gespeicherter Wert.
 
 ### Kern der Stille (Scheibe 2, Paket P1, 2026-12-02)
 
@@ -176,3 +176,40 @@ Nur noch der Kern führt Sitzungen. Gelöscht sind `BreathSessionController` und
 - **Stimmen:** Wählen schreibt nur `med_neural_voice` (`SettingsRepository.setNeuralVoiceId`); der Kern folgt über `activeVoice`. Löschen (und Abbrechen eines Downloads) fragt die Wahl der Engine (`EngineRuntime.isActiveVoice`), gibt das Modell im Kern frei und löscht danach die Dateien auf dem Thread der Engine (`EngineRuntime.deleteVoice` → `PhaseVoice.deleteVoice` → `PiperSpeechGuide.releaseVoiceThen`), dann setzt es eine gewählte Stimme zurück. Die einzige geladene neuronale Stimme der App ist die des Kerns; bis 2.11 gab der Meditations-Ablauf beim Löschen nur sein eigenes Modell frei. Eine Wahl, die nicht mehr im Katalog steht, räumt `AppContainer` beim Start weg (`dropUnknownNeuralVoice`, wie bisher der Meditations-Ablauf).
 - **Speicherdruck:** `AtemkraftApplication.onTrimMemory` gibt nur noch das Stimmenmodell des Kerns frei, und nur, wenn der Kern schon angelegt ist (`AppContainer.trimMemory`).
 - **Tests:** `PlaybackFlowTest` ist gelöscht; Fall für Fall: Phasenfolge, Pause, Logbuch ab einer Minute mit vollständigen Runden, Fehlstart und Befinden → `SessionEngineTest` (`pause_…`, `ersetzen_…`, `befinden_…`, `atmenDannStille_…`); „Danach in die Stille“ mit gewählter Dauer, einem Gong, einem Eintrag und durchgehendem Halter → `SessionEngineTest` (`atmenDannStille_…`, `inDieStille_…`) und `SessionPlanFactoryTest` (`stilleNachDemAtmen_…`); Fehler im Ablauf → `fehler_ab60s_…`. Neu übernommen: Wim Hof mit offenem Halten und abgezogenem Kopfhörer und die offene Stille (∞) mit Intervall-Gong an der aktiven Zeit und Ende unter bzw. ab einer Minute (`SessionEngineTest`), der Bogen der Sprache Ankommen/Mitte/Ausklang (`MeditationSpeechPlanTest`, vorher `MeditationBodyScanPlanTest`; die Ruhe nach dem Weiter prüft `stille_intervallGong…`); „Letzte 7 Tage“ rollend deckt `LogHistoryModelTest` (heute Dienstag, ab Montag gezählt wäre die Gruppe leer). Nicht übertragen: die Übergabe zwischen zwei Abläufen samt `consumeHandover` (gibt es im Kern nicht mehr) und das Laden des Sprachmodells erst mit dem Start (liegt im Adapter: `AudioIntent.voiceLoaded`, Tabelle `audioIntent_alsTabelle`). Ob es am Gerät klingt (Fokus, Anruf, Kopfhörer, Sperrbildschirm, neuronale Stimme im Release), bleibt R-AUDIO in der Abnahme.
+
+### Rückweg und Wiederaufnahme (UX-Paket 2, 2026-12-03)
+
+Entscheidungen des Eigentümers vom 2026-12-02 („In die Stille“ aus Versehen, E-9). Ein Mechanismus im Kern für beide: Der Lauf
+kann an einer Stelle wieder aufgesetzt werden – im Speicher für den Rückweg, aus der Datei nach einem Prozesstod.
+
+- **Rückweg:** `toSilence(fallback, undoWindowMs)` und `again(undoWindowMs)` („Von vorne“ aus einem laufenden Lauf) bieten
+  den Wechsel so lange zum Zurücknehmen an (`UndoOffer(kind, windowMs)` in `Active.undo` bzw. `Preparing.undo`; Frist
+  `UNDO_WINDOW_MS` 10 s, mit Bedienhilfe die empfohlene Zeit des Systems, höchstens `UNDO_WINDOW_MAX_MS` 60 s, monotone Uhr
+  ab dem Wechsel, auch in der Pause). `undo()` setzt nach „In die Stille“ das Atmen an derselben Stelle fort (Phase, Restzeit,
+  Pause wie vorher; die Sekunden der Stille zählen nicht, Plan ohne die Stille) und nach „Von vorne“ den alten Lauf – ohne Gong,
+  ohne Wechselton (`PhaseStarted.fresh = false`). Den Abschluss-Gong, der beim Wechsel schon klang, nimmt es nicht zurück.
+- **Logbuch beim Rückweg:** Der Eintrag des Atmens (Regel 3, ab einer Minute) bzw. was der alte Lauf schriebe, wird erst nach
+  der Frist geschrieben – oder sofort, wenn vorher etwas anderes geschieht (Stopp, Verwerfen, Ersetzen, Ende eines Segments,
+  ein neuer Wechsel). So hat jeder Lauf genau einen Eintrag, auch nach einem Rückweg. Was zurückgehalten wird, steht im
+  Zwischenstand (`ResumePoint.breathEntry`, `carried`); ein Prozesstod in der Frist verliert nichts.
+- **Zwischenstand:** `Checkpoint(savedAtEpochMs, drafts, resume)`. `drafts` ist, was die Logbuch-Regel jetzt schriebe
+  (`LogDraft.Append` bzw. `AddSilence`); `resume` ist der `ResumePoint` (ganzer Plan, Segment, Phase, aktive Zeit in Phase,
+  Segment und Lauf, nicht Geloggtes, Stille, gesagte Sätze, Start, Id des Atem-Eintrags). Geschrieben beim Betreten jedes
+  Segments (nach dem Countdown), beim Beginn einer Phase höchstens alle 10 s, bei Pause, Weiter, „Danach in die Stille“,
+  „In die Stille“, Rückweg und alle 30 s aktiver Zeit; gelöscht beim Ende, Verwerfen und Ersetzen.
+- **Wiederaufnahme (E-9):** `recover()` einmal je Prozess, ausgelöst vom `AblaufViewModel` beim Entstehen, in der Reihe der
+  Zwischenstände. Ist ein `resume` da, passt er zu seinem Plan (`ResumePoint.valid`), ist er höchstens `RESUME_MAX_AGE_MS`
+  (12 h) alt und lief in diesem Prozess noch nichts, setzt `resumeAt` den Lauf pausiert an die Stelle (`Active.interrupted`;
+  Zurückgehaltenes wird jetzt geschrieben) → `Recovery.OFFERED`. Der Dienst beginnt erst mit `resume()` („Weiter“, App im
+  Vordergrund; kein Start aus dem Hintergrund). Sonst – älter, anderes Format, unpassend, schon etwas gestartet – werden die
+  `drafts` nachgetragen und der Zwischenstand gelöscht → `Recovery.LOGGED`. Die 12 h zählen ab dem letzten Laufen; ein
+  pausiert angebotener Lauf verlängert sie nicht.
+- **Datei:** `FileCheckpointPort` in `playback/engine/adapter` bildet den Stand auf `CheckpointFileData` in `:core:data` ab
+  (`SessionCheckpointFile.kt`, `kotlinx.serialization` wie die Sicherung, Enums als Namen, Format 1) und schreibt
+  `no_backup/session_resume.json` atomar (Datei daneben, dann umbenannt). Eine Datei in einem anderen Format liefert nur die
+  `drafts`. Nicht in der Sicherung und nicht im Backup (SECURITY Daten-Inventar, PRIVACY).
+- **Tests:** `SessionEngineTest.rueckweg_…` (In die Stille → zurück an dieselbe Stelle ohne Gong und ohne Wechselton, Frist
+  verstrichen → Eintrag kommt, „Von vorne“ → zurück pausiert; genau ein Eintrag je Lauf); `ZwischenstandTest` über die echte
+  Datei (pausiert an derselben Stelle, „Weiter“ startet erst dann den Dienst, Stille hängt sich an den Eintrag; 13 h alt →
+  nachgetragen, nichts angeboten; offene Phasen überstehen die Datei); `RaumNavigationTest` (Zeile „Zurück zum Atmen“,
+  Prozesstod öffnet das Vollbild pausiert).

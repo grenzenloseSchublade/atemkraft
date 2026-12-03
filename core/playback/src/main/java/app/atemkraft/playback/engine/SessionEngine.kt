@@ -102,6 +102,14 @@ class SessionEngine(
     private var releaseJob: Job? = null
     private var holding = false
 
+    /** Der Wechsel, der sich noch zurücknehmen lässt ([undo]); [undoJob] macht ihn nach der Frist endgültig. */
+    private var undo: Undo? = null
+    private var undoJob: Job? = null
+
+    /** In diesem Prozess lief schon ein Lauf: Ein Zwischenstand wird dann nicht mehr angeboten, nur nachgetragen ([recover]). */
+    private var used = false
+    private var recoverAsked = false
+
     /**
      * Der zuletzt gestartete Plan, wie er lief (mit „Danach in die Stille“ bzw. „In die Stille“); bleibt
      * nach dem Ende stehen, damit eine neu erzeugte Oberfläche Name und Übung des Endes kennt
@@ -111,11 +119,33 @@ class SessionEngine(
         private set
 
     /** Regel 1: ein Ablauf zur Zeit. Ein laufender Plan endet nach der Logbuch-Regel ohne Ende-Screen. */
-    fun start(plan: SessionPlan) {
+    fun start(plan: SessionPlan) = replaceWith(plan, undoWindowMs = 0L)
+
+    /**
+     * „Nochmal“ am Ende bzw. „Von vorne“ in der Pause: der ganze zuletzt gestartete Plan von vorn, samt Stille danach. Mit
+     * [undoWindowMs] (nur „Von vorne“ aus einem laufenden Lauf, Entscheidung 2026-12-02) lässt es sich so lange zurücknehmen
+     * ([undo]); der alte Lauf kommt erst nach der Frist ins Logbuch, ein Rückweg schreibt so nie doppelt.
+     */
+    fun again(undoWindowMs: Long = 0L) {
+        lastPlan?.let { replaceWith(it, undoWindowMs) }
+    }
+
+    private fun replaceWith(plan: SessionPlan, undoWindowMs: Long) {
         confined()
-        run?.let { old ->
-            if (_state.value is EngineState.Active) closeEarly(old)
-            clearCheckpoint(old.lastLog)
+        used = true
+        commitUndo()
+        val old = run
+        val active = _state.value is EngineState.Active
+        var restart: Undo.Restart? = null
+        if (old != null) {
+            if (active && undoWindowMs > 0L) {
+                // Der alte Lauf bleibt, wie er ist (zurückholbar); was er ins Logbuch brächte, schreibt erst das Ende der Frist.
+                old.bank(clock.nowMs())
+                restart = Undo.Restart(old, draftsOf(old), muteReason, UndoOffer(UndoKind.RESTART, windowOf(undoWindowMs)))
+            } else {
+                if (active) closeEarly(old)
+                clearCheckpoint(old.lastLog)
+            }
         }
         runner?.cancel()
         releaseJob?.cancel()
@@ -126,13 +156,11 @@ class SessionEngine(
         val r = Run(plan, epochMs())
         run = r
         lastPlan = plan
-        _state.value = EngineState.Preparing(if (plan.countdown) SessionTiming.COUNTDOWN_SECONDS else 0, plan)
+        restart?.let(::offerUndo)
+        _state.value = EngineState.Preparing(if (plan.countdown) SessionTiming.COUNTDOWN_SECONDS else 0, plan, undoOffer())
         runner = launchRunner(r)
-    }
-
-    /** „Nochmal“: der ganze zuletzt gestartete Plan von vorn, samt Stille danach. */
-    fun again() {
-        lastPlan?.let(::start)
+        // Der Zwischenstand trägt jetzt, was der alte Lauf noch schreiben müsste (Prozesstod in der Frist verliert nichts).
+        if (restart != null) saveCheckpoint(r)
     }
 
     /** Regel 7: nicht in [EngineState.Preparing] und nicht im offenen Halten; Restzeit exakt aus der Uhr. */
@@ -154,11 +182,15 @@ class SessionEngine(
         val r = run ?: return
         val s = _state.value as? EngineState.Active ?: return
         if (!s.paused) return
+        // Nach einem Prozesstod (E-9) beginnt erst hier der Dienst: Die Person hat „Weiter“ getippt, die App ist offen.
+        hold()
+        r.interrupted = false
         r.paused = false
         r.runningSince = clock.nowMs()
         // Nach dem Weiter nie sofort eine Ansage (wie bisher in der Meditation).
         if (s.current is Segment.Silence) r.speechNotBefore = s.elapsedMs + RESUME_QUIET_MS
         publish(r)
+        saveCheckpoint(r)
         runner = launchRunner(r)
     }
 
@@ -176,6 +208,7 @@ class SessionEngine(
     fun stop() {
         confined()
         val r = run ?: return
+        commitUndo()
         if (_state.value !is EngineState.Active) {
             toIdle()
             return
@@ -195,6 +228,7 @@ class SessionEngine(
     fun discard() {
         confined()
         val r = run ?: return
+        commitUndo()
         if (_state.value is EngineState.Active) {
             runner?.cancel()
             r.bank(clock.nowMs())
@@ -219,6 +253,7 @@ class SessionEngine(
             is EngineState.Preparing -> s.copy(plan = r.plan)
             else -> activeState(r)
         }
+        saveCheckpoint(r)
     }
 
     /**
@@ -236,27 +271,36 @@ class SessionEngine(
     }
 
     /**
-     * „In die Stille“ (Geste nach unten bzw. Kachel, adr-nachtrag §6 Regel 12): Das laufende
-     * Atem-Segment endet wie ein Stopp der Person (Logbuch-Regel 3: ab einer Minute aktiver Zeit mit
-     * den vollständigen Runden), dann beginnt die angehängte Stille – ohne Plan-Stille [fallback]
-     * (die eigene Begleitung der Stille nach dem Atmen aus der Plan-Fabrik, RN-45a). Gong nach
-     * Regel 6: Wie beim Stopp klingt der Abschluss-Gong; klingt er hörbar, ist er der Beginn der
-     * Stille. Auch aus der Pause und dem offenen Halten; nicht im Countdown und nicht in der Stille.
-     * „Nochmal“ nimmt den Plan mit dieser Stille.
+     * „In die Stille“ (Kachel und TalkBack-Aktion, adr-nachtrag §6 Regel 12; der Wisch nach unten verkleinert seit der
+     * UX-Prüfung 2026-12-02): Das laufende Atem-Segment endet wie ein Stopp der Person (Logbuch-Regel 3: ab einer Minute aktiver
+     * Zeit mit den vollständigen Runden), dann beginnt die angehängte Stille – ohne Plan-Stille [fallback] (die eigene Begleitung
+     * der Stille nach dem Atmen aus der Plan-Fabrik, RN-45a). Gong nach Regel 6: Wie beim Stopp klingt der Abschluss-Gong; klingt
+     * er hörbar, ist er der Beginn der Stille. Auch aus der Pause und dem offenen Halten; nicht im Countdown und nicht in der
+     * Stille. „Nochmal“ nimmt den Plan mit dieser Stille.
+     *
+     * Mit [undoWindowMs] lässt sich der Wechsel so lange zurücknehmen ([undo]: zurück zum Atmen an derselben Stelle); der
+     * Eintrag des Atmens wird dann erst nach der Frist geschrieben.
      */
-    fun toSilence(fallback: Segment.Silence?) {
+    fun toSilence(fallback: Segment.Silence?, undoWindowMs: Long = 0L) {
         confined()
         val r = run ?: return
         val s = _state.value as? EngineState.Active ?: return
         val seg = s.current as? Segment.Breath ?: return
         val tail = r.plan.segments.getOrNull(r.segment + 1) as? Segment.Silence ?: fallback ?: return
+        commitUndo()
         runner?.cancel()
         r.bank(clock.nowMs())
+        val mark = BreathMark(r.plan, r.segment, r.paused, r.bankedMs, r.segmentStartActive, r.unloggedMs, r.breathEndedAt, r.breathTailMs, r.endingSent)
         val ms = r.activeNow(clock.nowMs()) - r.segmentStartActive
-        val before = r.lastLog
-        closeEarly(r)
-        // Nicht ins Logbuch, also auch nicht in die Bilanz (wie Stille unter einer Minute).
-        if (r.lastLog === before) r.unloggedMs += ms
+        val entry = breathEntryOf(r, seg, ms)
+        when {
+            // Nicht ins Logbuch, also auch nicht in die Bilanz (wie Stille unter einer Minute).
+            entry == null -> r.unloggedMs += ms
+
+            undoWindowMs > 0L -> r.pendingBreath = entry
+
+            else -> r.lastLog = write { log.append(entry) }
+        }
         emit(EngineEvent.StopSpeech)
         endGongOf(seg)?.let { gong ->
             emit(EngineEvent.Gong(gong))
@@ -271,12 +315,62 @@ class SessionEngine(
         r.waiting = false
         r.signal = null
         r.runningSince = clock.nowMs()
+        if (undoWindowMs > 0L) offerUndo(Undo.ToSilence(mark, UndoOffer(UndoKind.TO_SILENCE, windowOf(undoWindowMs))))
         emit(EngineEvent.SegmentChanged(r.segment))
         // Gleich hinein, damit Zustand und Restzeit der Stille sofort stimmen (der Runner setzt fort).
         enter(r, tail)
         publish(r)
         saveCheckpoint(r)
         runner = launchRunner(r)
+    }
+
+    /**
+     * Rückweg (Entscheidung 2026-12-02): nimmt den letzten Wechsel zurück, solange seine Frist läuft. Nach „In die Stille“ geht
+     * das Atmen an derselben Stelle weiter (Phase, Restzeit, Pause wie vorher; die Zeit in der Stille zählt nicht), nach „Von
+     * vorne“ der alte Lauf an seiner Stelle. Ohne Gong; kein Eintrag entsteht, der Lauf schreibt wie sonst an seinem Ende.
+     */
+    fun undo() {
+        confined()
+        val u = undo ?: return
+        undo = null
+        undoJob?.cancel()
+        undoJob = null
+        runner?.cancel()
+        emit(EngineEvent.StopSpeech)
+        val r = when (u) {
+            is Undo.ToSilence -> {
+                val r = run ?: return
+                val m = u.mark
+                r.pendingBreath = null
+                r.plan = m.plan
+                r.segment = m.segment
+                r.entered = true
+                r.bankedMs = m.bankedMs
+                r.segmentStartActive = m.segmentStartActive
+                r.unloggedMs = m.unloggedMs
+                r.breathEndedAt = m.breathEndedAt
+                r.breathTailMs = m.breathTailMs
+                r.endingSent = m.endingSent
+                r.phaseFresh = false // kein Wechselton: dieselbe Phase geht weiter
+                r.waiting = false
+                r.signal = null
+                r.paused = m.paused
+                r
+            }
+
+            is Undo.Restart -> {
+                run = u.old
+                muteReason = u.muteReason
+                _muted.value = u.muteReason != null
+                _voiceMuted.value = u.muteReason == SoundLoss.UNPLUGGED
+                u.old
+            }
+        }
+        lastPlan = r.plan
+        r.runningSince = if (r.paused) null else clock.nowMs()
+        publish(r)
+        saveCheckpoint(r)
+        if (!r.paused) runner = launchRunner(r)
     }
 
     fun toggleMute() {
@@ -317,16 +411,125 @@ class SessionEngine(
 
     fun answerFeeling(feeling: Feeling) = answerFeeling(FeelingAnswer(feeling))
 
-    /** B2: beim App-Start nachtragen, was ein Prozesstod hinterließ; true, wenn etwas nachgetragen wurde. */
-    suspend fun recoverCheckpoint(): Boolean {
-        val port = checkpoint ?: return false
-        val saved = port.load() ?: return false
-        when (saved) {
-            is Checkpoint.Append -> log.append(saved.entry)
-            is Checkpoint.AddSilence -> log.addSilence(saved.logId, saved.silenceMs)
+    /**
+     * Beim Öffnen (B2, Entscheidung E-9), einmal je Prozess: Hinterließ ein Prozesstod einen Zwischenstand, wird der Lauf
+     * pausiert an derselben Stelle wieder angeboten ([Recovery.OFFERED], [EngineState.Active.interrupted]) – der Dienst beginnt
+     * erst mit „Weiter“ ([resume]). Älter als [maxAgeMs], in einem anderen Format, unpassend zum Plan oder läuft inzwischen schon
+     * etwas: nach der Logbuch-Regel nachtragen und verwerfen ([Recovery.LOGGED]). Läuft in der Reihe der Zwischenstände, also nie
+     * zwischen zwei Schreibvorgängen eines neuen Laufs.
+     */
+    fun recover(maxAgeMs: Long = RESUME_MAX_AGE_MS): Deferred<Recovery> {
+        val port = checkpoint ?: return CompletableDeferred(Recovery.NONE)
+        val result = CompletableDeferred<Recovery>()
+        writes.launch {
+            confined()
+            if (recoverAsked) {
+                result.complete(Recovery.NONE)
+                return@launch
+            }
+            recoverAsked = true
+            checkpointOp {
+                try {
+                    result.complete(recoverFrom(port, maxAgeMs))
+                } finally {
+                    result.complete(Recovery.NONE)
+                }
+            }
         }
+        return result
+    }
+
+    private suspend fun recoverFrom(port: CheckpointPort, maxAgeMs: Long): Recovery {
+        val saved = port.load() ?: return Recovery.NONE
+        val point = saved.resume
+        val fresh = epochMs() - saved.savedAtEpochMs <= maxAgeMs
+        if (point != null && point.valid && fresh && !used && run == null) {
+            restore(point, paused = true, savedAt = saved.savedAtEpochMs)
+            return Recovery.OFFERED
+        }
+        applyDrafts(saved.drafts)
         port.save(null)
-        return true
+        return Recovery.LOGGED
+    }
+
+    /**
+     * Setzt einen Lauf an [point] (E-9, nach einem Prozesstod): pausiert ([paused], dann ohne Dienst bis [resume]) oder sofort
+     * laufend. Was der Punkt noch zu schreiben hat ([ResumePoint.breathEntry], [ResumePoint.carried]), schreibt er jetzt.
+     * Ersetzt einen laufenden Lauf nach Regel 1.
+     */
+    fun resumeAt(point: ResumePoint, paused: Boolean) {
+        restore(point, paused, savedAt = null)
+    }
+
+    private fun restore(point: ResumePoint, paused: Boolean, savedAt: Long?) {
+        confined()
+        require(point.valid) { "Zwischenstand passt nicht zu seinem Plan" }
+        used = true
+        commitUndo()
+        run?.let { old ->
+            if (_state.value is EngineState.Active) closeEarly(old)
+        }
+        runner?.cancel()
+        releaseJob?.cancel()
+        emit(EngineEvent.StopSpeech)
+        _muted.value = false
+        _voiceMuted.value = false
+        muteReason = null
+        val r = Run(point.plan, point.startedAtEpochMs)
+        r.started = true
+        r.entered = true
+        r.segment = point.segment
+        r.bankedMs = point.activeMs
+        r.segmentStartActive = point.activeMs - point.segmentElapsedMs
+        r.unloggedMs = point.unloggedMs
+        r.silenceMs = point.silenceMs
+        r.lastCheckpointAt = point.activeMs
+        when (val seg = point.plan.segments[point.segment]) {
+            is Segment.Breath -> {
+                r.phaseIndex = point.phaseIndex
+                r.phaseStartActive = point.activeMs - point.phaseElapsedMs
+                r.phaseFresh = false
+                r.progress = SessionProgress(seg.timeline)
+            }
+
+            is Segment.Silence -> {
+                r.speechIndex = point.speechIndex
+                r.speechNotBefore = point.segmentElapsedMs + RESUME_QUIET_MS
+                r.nextGongAtMs = seg.gongEveryMs?.takeIf { it > 0L }?.let { every -> (point.segmentElapsedMs / every + 1) * every } ?: Long.MAX_VALUE
+            }
+        }
+        val carried = point.carried.takeIf { it.isNotEmpty() }?.let { drafts ->
+            write {
+                applyDrafts(drafts)
+                null
+            }
+        }
+        r.lastLog = when {
+            point.breathEntry != null -> write { log.append(point.breathEntry) }
+            point.logId != null -> CompletableDeferred(point.logId)
+            else -> null
+        }
+        run = r
+        lastPlan = point.plan
+        r.paused = paused
+        r.interrupted = paused
+        if (!paused) {
+            hold()
+            r.runningSince = clock.nowMs()
+        }
+        publish(r)
+        // Geschriebenes nicht noch einmal anbieten; die Zeit des Zwischenstands bleibt die des letzten Laufens (12-h-Grenze).
+        saveCheckpoint(r, after = carried, at = savedAt)
+        if (!paused) runner = launchRunner(r)
+    }
+
+    private suspend fun applyDrafts(drafts: List<LogDraft>) {
+        drafts.forEach { draft ->
+            when (draft) {
+                is LogDraft.Append -> log.append(draft.entry)
+                is LogDraft.AddSilence -> log.addSilence(draft.logId, draft.silenceMs)
+            }
+        }
     }
 
     // ---- Lauf ----
@@ -340,6 +543,7 @@ class SessionEngine(
             // Regel 4 (B1): wie ein Stopp der Person – gleiche Logbuch-Regel, dann Idle; der Fehler geht an UncaughtErrors.
             if (runner === coroutineContext[Job]) runner = null
             if (run === r) {
+                commitUndo() // ein zurückgehaltener Eintrag zuerst, damit die Stille sich daran hängt
                 r.bank(clock.nowMs())
                 if (_state.value is EngineState.Active) closeEarly(r)
                 toIdle()
@@ -353,7 +557,7 @@ class SessionEngine(
             r.started = true
             if (r.plan.countdown) {
                 for (n in SessionTiming.COUNTDOWN_SECONDS downTo 1) {
-                    _state.value = EngineState.Preparing(n, r.plan)
+                    _state.value = EngineState.Preparing(n, r.plan, undoOffer())
                     delay(SessionTiming.COUNTDOWN_STEP_MS)
                 }
             }
@@ -361,7 +565,10 @@ class SessionEngine(
         }
         while (r.segment < r.plan.segments.size) {
             val seg = r.plan.segments[r.segment]
-            if (!r.entered) enter(r, seg)
+            if (!r.entered) {
+                enter(r, seg)
+                saveCheckpoint(r)
+            }
             when (seg) {
                 is Segment.Breath -> runBreath(r, seg)
                 is Segment.Silence -> runSilence(r, seg)
@@ -369,10 +576,7 @@ class SessionEngine(
             complete(r, seg)
             r.segment++
             r.entered = false
-            if (r.segment < r.plan.segments.size) {
-                emit(EngineEvent.SegmentChanged(r.segment))
-                saveCheckpoint(r)
-            }
+            if (r.segment < r.plan.segments.size) emit(EngineEvent.SegmentChanged(r.segment))
         }
         r.bank(clock.nowMs())
         finish(r, EndReason.NATURAL, r.lastEndGong, r.lastTailMs)
@@ -413,6 +617,7 @@ class SessionEngine(
                     val done = (r.activeNow(clock.nowMs()) - r.phaseStartActive).coerceIn(0L, d.millis)
                     emit(EngineEvent.PhaseStarted(PhaseAudio(phase.type, d.millis - done, false, phase.circle, done), r.phaseFresh, breath))
                     r.phaseFresh = false
+                    maybeCheckpoint(r, phaseStart = true)
                     val end = r.phaseStartActive + d.millis
                     while (true) {
                         val left = end - r.activeNow(clock.nowMs())
@@ -433,6 +638,7 @@ class SessionEngine(
                 PhaseDuration.OpenEnded, PhaseDuration.UntilUrge -> {
                     emit(EngineEvent.PhaseStarted(PhaseAudio(phase.type, 0L, true, phase.circle), r.phaseFresh, breath))
                     r.phaseFresh = false
+                    maybeCheckpoint(r, phaseStart = true)
                     waitForPerson(r)
                     r.phaseStartActive = r.activeNow(clock.nowMs())
                 }
@@ -492,6 +698,7 @@ class SessionEngine(
 
     /** Natürliches Ende eines Segments: Gong und Eintrag (Regel 2 und 3). */
     private fun complete(r: Run, seg: Segment) {
+        commitUndo()
         val ms = r.activeNow(clock.nowMs()) - r.segmentStartActive
         when (seg) {
             is Segment.Breath -> {
@@ -527,20 +734,21 @@ class SessionEngine(
         if (seg == null || !r.entered) return r.lastLog
         val ms = r.activeNow(clock.nowMs()) - r.segmentStartActive
         r.lastLog = when (seg) {
-            is Segment.Breath -> if (seg.timeline.isEmpty() || ms < SessionTiming.MIN_LOG_MS) {
-                r.lastLog
-            } else {
-                appendBreath(r, seg, ms, seg.timeline.getOrNull(r.phaseIndex)?.roundIndex ?: seg.rounds)
-            }
-
+            is Segment.Breath -> breathEntryOf(r, seg, ms)?.let { entry -> write { log.append(entry) } } ?: r.lastLog
             is Segment.Silence -> closeSilence(r, ms, natural = false)
         }
         return r.lastLog
     }
 
-    private fun appendBreath(r: Run, seg: Segment.Breath, ms: Long, rounds: Int): Deferred<Long?> = write {
-        log.append(SessionLogEntry(exerciseId = seg.exerciseId, exerciseName = seg.name, family = seg.family, startedAtEpochMs = r.startedAtEpochMs, durationMs = ms, roundsCompleted = rounds))
+    /** Eintrag des vorzeitig beendeten Atem-Segments nach Regel 3 (ab einer Minute, vollständige Runden); null = keiner. */
+    private fun breathEntryOf(r: Run, seg: Segment.Breath, ms: Long): SessionLogEntry? {
+        if (seg.timeline.isEmpty() || ms < SessionTiming.MIN_LOG_MS) return null
+        return breathEntry(r, seg, ms, seg.timeline.getOrNull(r.phaseIndex)?.roundIndex ?: seg.rounds)
     }
+
+    private fun breathEntry(r: Run, seg: Segment.Breath, ms: Long, rounds: Int) = SessionLogEntry(exerciseId = seg.exerciseId, exerciseName = seg.name, family = seg.family, startedAtEpochMs = r.startedAtEpochMs, durationMs = ms, roundsCompleted = rounds)
+
+    private fun appendBreath(r: Run, seg: Segment.Breath, ms: Long, rounds: Int): Deferred<Long?> = write { log.append(breathEntry(r, seg, ms, rounds)) }
 
     /**
      * Stille zu Ende: nach einer Atemübung an deren Eintrag (Regel 2, unter einer Minute unverändert und
@@ -603,6 +811,7 @@ class SessionEngine(
      * [EngineState.Finished]. Der Halter fällt erst nach dem Ausklang des End-Gongs (B12).
      */
     private fun finish(r: Run, reason: EndReason, endGong: GongKind?, tailMs: Long) {
+        commitUndo()
         val entry = r.lastLog
         val atMs = clock.nowMs()
         _state.value = EngineState.Finishing(reason, endGong, tailMs)
@@ -645,6 +854,7 @@ class SessionEngine(
     }
 
     private fun toIdle() {
+        commitUndo()
         val entry = run?.lastLog
         runner?.cancel()
         runner = null
@@ -713,6 +923,8 @@ class SessionEngine(
                     progress = if (phase == null) 1f else r.progress.at(r.phaseIndex, if (fixed != null) inPhase else 0L),
                     muted = _muted.value,
                     soundLoss = soundLoss(),
+                    undo = undoOffer(),
+                    interrupted = r.interrupted,
                 )
             }
 
@@ -733,6 +945,8 @@ class SessionEngine(
                     muted = _muted.value,
                     soundLoss = soundLoss(),
                     spoken = r.speechIndex,
+                    undo = undoOffer(),
+                    interrupted = r.interrupted,
                 )
             }
         }
@@ -756,7 +970,77 @@ class SessionEngine(
         return result
     }
 
-    // ---- Zwischenstand (B2) ----
+    // ---- Rückweg ----
+
+    /** Der zurücknehmbare Wechsel: „In die Stille“ mit der Stelle im Atmen davor, „Von vorne“ mit dem alten Lauf. */
+    private sealed interface Undo {
+        val offer: UndoOffer
+
+        class ToSilence(val mark: BreathMark, override val offer: UndoOffer) : Undo
+
+        /** [drafts]: was der alte Lauf nach der Logbuch-Regel schriebe, gerechnet beim Wechsel. */
+        class Restart(val old: Run, val drafts: suspend () -> List<LogDraft>, val muteReason: SoundLoss?, override val offer: UndoOffer) : Undo
+    }
+
+    /** Die Stelle im Atmen vor „In die Stille“; der Rest des Laufs (Phase, Anker der Phase) bleibt beim Wechsel unberührt. */
+    private class BreathMark(
+        val plan: SessionPlan,
+        val segment: Int,
+        val paused: Boolean,
+        val bankedMs: Long,
+        val segmentStartActive: Long,
+        val unloggedMs: Long,
+        val breathEndedAt: Long?,
+        val breathTailMs: Long,
+        val endingSent: Boolean,
+    )
+
+    private fun undoOffer(): UndoOffer? = undo?.offer
+
+    private fun windowOf(ms: Long): Long = ms.coerceIn(0L, UNDO_WINDOW_MAX_MS)
+
+    private fun offerUndo(u: Undo) {
+        undo = u
+        undoJob?.cancel()
+        undoJob = scope.launch {
+            delay(u.offer.windowMs)
+            undoJob = null
+            commitUndo()
+        }
+    }
+
+    /**
+     * Die Frist ist um (oder etwas anderes geschieht: Ende, Stopp, neuer Wechsel): Was der Wechsel ins Logbuch brachte, wird
+     * jetzt geschrieben – der Eintrag des Atmens vor „In die Stille“ bzw. der des alten Laufs vor „Von vorne“.
+     */
+    private fun commitUndo() {
+        val u = undo ?: return
+        undo = null
+        undoJob?.cancel()
+        undoJob = null
+        val written: Deferred<Long?>? = when (u) {
+            is Undo.ToSilence -> run?.let { r ->
+                r.pendingBreath?.let { entry ->
+                    r.pendingBreath = null
+                    write { log.append(entry) }.also { r.lastLog = it }
+                }
+            }
+
+            is Undo.Restart -> write {
+                applyDrafts(u.drafts())
+                null
+            }
+        }
+        val r = run ?: return
+        when (val s = _state.value) {
+            is EngineState.Active -> publish(r)
+            is EngineState.Preparing -> _state.value = s.copy(undo = null)
+            else -> return
+        }
+        saveCheckpoint(r, after = written)
+    }
+
+    // ---- Zwischenstand (B2, E-9) ----
 
     /** Hängt [op] hinten an die Reihe der Zwischenstände (nach allem, was vorher bestellt wurde). */
     private fun checkpointOp(op: suspend (CheckpointPort) -> Unit) {
@@ -768,46 +1052,89 @@ class SessionEngine(
         }
     }
 
-    private fun maybeCheckpoint(r: Run) {
+    /** Alle [CHECKPOINT_EVERY_MS] aktiver Zeit, beim Beginn einer Phase höchstens alle [CHECKPOINT_PHASE_GAP_MS] (kurze Phasen). */
+    private fun maybeCheckpoint(r: Run, phaseStart: Boolean = false) {
         if (checkpoint == null) return
-        val now = r.activeNow(clock.nowMs())
-        if (now < r.nextCheckpointAt) return
-        r.nextCheckpointAt = now + CHECKPOINT_EVERY_MS
+        val gap = if (phaseStart) CHECKPOINT_PHASE_GAP_MS else CHECKPOINT_EVERY_MS
+        if (r.activeNow(clock.nowMs()) - r.lastCheckpointAt < gap) return
         saveCheckpoint(r)
     }
 
-    /** Was [closeEarly] jetzt schriebe, ohne es zu schreiben. */
-    private fun saveCheckpoint(r: Run) {
-        if (checkpoint == null) return
-        val seg = r.plan.segments.getOrNull(r.segment) ?: return
-        val ms = r.activeNow(clock.nowMs()) - r.segmentStartActive
-        val breath = r.lastLog
-        val rounds = (seg as? Segment.Breath)?.let { it.timeline.getOrNull(r.phaseIndex)?.roundIndex ?: it.rounds } ?: 0
-        val meditation = meditationEntry(r, ms)
+    /**
+     * Schreibt den Zwischenstand von [r]: wo der Lauf steht ([ResumePoint], erst nach dem Countdown) und was die Logbuch-Regel
+     * jetzt schriebe ([LogDraft]), samt dem, was ein Rückweg noch zurückhält. [after]: erst danach (ein Eintrag wird gerade
+     * geschrieben); [at]: Zeit des Stands (Wanduhr), sonst jetzt.
+     */
+    private fun saveCheckpoint(r: Run, after: Deferred<*>? = null, at: Long? = null) {
+        if (checkpoint == null || run !== r) return
+        val savedAt = at ?: epochMs()
+        r.lastCheckpointAt = r.activeNow(clock.nowMs())
+        val current = draftsOf(r)
+        val restart = (undo as? Undo.Restart)?.drafts
+        val point = pointOf(r)
+        val breathLog = r.lastLog
         checkpointOp { port ->
-            val draft: Checkpoint? = when (seg) {
-                is Segment.Breath -> if (seg.timeline.isNotEmpty() && ms >= SessionTiming.MIN_LOG_MS) {
-                    Checkpoint.Append(
-                        SessionLogEntry(exerciseId = seg.exerciseId, exerciseName = seg.name, family = seg.family, startedAtEpochMs = r.startedAtEpochMs, durationMs = ms, roundsCompleted = rounds),
-                    )
-                } else {
-                    null
-                }
+            after?.await()
+            val carried = restart?.invoke().orEmpty()
+            val drafts = carried + current()
+            val resume = point?.copy(logId = breathLog?.await(), carried = carried)
+            port.save(if (drafts.isEmpty() && resume == null) null else Checkpoint(savedAt, drafts, resume))
+        }
+    }
+
+    /** Die Stelle des Laufs für den Zwischenstand; null im Countdown (noch nichts begonnen). */
+    private fun pointOf(r: Run): ResumePoint? {
+        if (!r.entered) return null
+        val seg = r.plan.segments.getOrNull(r.segment) ?: return null
+        val active = r.activeNow(clock.nowMs())
+        val inSegment = active - r.segmentStartActive
+        val breath = seg as? Segment.Breath
+        return ResumePoint(
+            plan = r.plan,
+            segment = r.segment,
+            phaseIndex = breath?.let { r.phaseIndex.coerceIn(0, (it.timeline.size - 1).coerceAtLeast(0)) } ?: 0,
+            phaseElapsedMs = if (breath != null) (active - r.phaseStartActive).coerceIn(0L, inSegment) else 0L,
+            segmentElapsedMs = inSegment,
+            activeMs = active,
+            unloggedMs = r.unloggedMs,
+            silenceMs = r.silenceMs,
+            speechIndex = r.speechIndex,
+            startedAtEpochMs = r.startedAtEpochMs,
+            breathEntry = r.pendingBreath,
+        )
+    }
+
+    /**
+     * Was [closeEarly] jetzt schriebe, ohne es zu schreiben – gerechnet jetzt, aufgelöst später (die Id des Atem-Eintrags kann
+     * noch ausstehen). Ein zurückgehaltener Eintrag des Atmens ([Run.pendingBreath]) steht darin, mit der Stille, wenn sie zählt.
+     */
+    private fun draftsOf(r: Run): suspend () -> List<LogDraft> {
+        val pending = r.pendingBreath
+        val seg = r.plan.segments.getOrNull(r.segment)
+        if (seg == null || !r.entered) return { listOfNotNull(pending?.let(LogDraft::Append)) }
+        val ms = r.activeNow(clock.nowMs()) - r.segmentStartActive
+        val counts = ms >= SessionTiming.MIN_LOG_MS
+        val breath = r.lastLog
+        val breathDraft = (seg as? Segment.Breath)?.let { breathEntryOf(r, it, ms) }
+        val meditation = meditationEntry(r, ms)
+        return {
+            when (seg) {
+                is Segment.Breath -> listOfNotNull(breathDraft?.let(LogDraft::Append))
 
                 is Segment.Silence -> when {
-                    ms < SessionTiming.MIN_LOG_MS -> null
-                    breath == null -> Checkpoint.Append(meditation)
-                    else -> breath.await()?.let { Checkpoint.AddSilence(it, ms) } ?: Checkpoint.Append(meditation)
+                    pending != null -> listOf(LogDraft.Append(if (counts) pending.copy(durationMs = pending.durationMs + ms, silenceMs = ms) else pending))
+                    !counts -> emptyList()
+                    breath == null -> listOf(LogDraft.Append(meditation))
+                    else -> listOf(breath.await()?.let { LogDraft.AddSilence(it, ms) } ?: LogDraft.Append(meditation))
                 }
             }
-            port.save(draft)
         }
     }
 
     /**
      * Löscht den Zwischenstand erst, wenn [entry] geschrieben ist (oder scheiterte): Ein Prozesstod
      * dazwischen verliert so nichts. Offen bleibt das kurze Fenster zwischen Schreiben und Löschen; dort
-     * entstünde der Eintrag beim Nachtragen doppelt (E-9).
+     * entstünde der Eintrag beim Nachtragen doppelt bzw. käme der beendete Lauf noch einmal (E-9).
      */
     private fun clearCheckpoint(entry: Deferred<Long?>?) = checkpointOp { port ->
         entry?.await()
@@ -853,7 +1180,15 @@ class SessionEngine(
         var lastEndGong: GongKind? = null
         var lastTailMs = 0L
         var pendingAnswer: FeelingAnswer? = null
-        var nextCheckpointAt = SessionTiming.MIN_LOG_MS
+
+        /** Aktive Zeit des letzten Zwischenstands. */
+        var lastCheckpointAt = 0L
+
+        /** Eintrag des Atmens vor „In die Stille“, zurückgehalten bis zum Ende der Frist des Rückwegs. */
+        var pendingBreath: SessionLogEntry? = null
+
+        /** Nach einem Prozesstod pausiert angeboten (E-9), bis „Weiter“. */
+        var interrupted = false
 
         fun activeNow(nowMs: Long): Long = bankedMs + (runningSince?.let { nowMs - it } ?: 0L)
 
@@ -881,5 +1216,8 @@ class SessionEngine(
 
         /** Abstand der Zwischenstände in aktiver Zeit (nur mit [CheckpointPort]). */
         const val CHECKPOINT_EVERY_MS = 30_000L
+
+        /** Beim Beginn einer Phase höchstens so oft ein Zwischenstand (Feueratmung wechselt jede halbe Sekunde). */
+        const val CHECKPOINT_PHASE_GAP_MS = 10_000L
     }
 }

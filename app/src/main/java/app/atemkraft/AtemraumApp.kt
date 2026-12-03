@@ -205,6 +205,13 @@ internal fun AtemraumApp(
             else -> Unit
         }
     }
+    // Nach einem Prozesstod bietet der Kern den Lauf pausiert wieder an (E-9): einmal das Vollbild öffnen, mit „Weiter“ und
+    // „Beenden“; wer verkleinert, findet ihn in der Leiste (auch nach dem Drehen nicht erneut aufgedrängt).
+    var interruptedShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(flow.interrupted) {
+        if (flow.interrupted && !interruptedShown) expanded = true
+        interruptedShown = flow.interrupted
+    }
     val consumeOpenSession by rememberUpdatedState(onConsumeOpenSession)
     LaunchedEffect(openSession, askStop) {
         if (openSession || askStop) {
@@ -287,6 +294,7 @@ internal fun AtemraumApp(
             onContinueStop = ablaufViewModel::continueAfterStop,
             onAgain = ablaufViewModel::again,
             onRestart = ablaufViewModel::restart,
+            onUndo = ablaufViewModel::undo,
             onMute = ablaufViewModel::toggleMute,
             onSilenceAfter = ablaufViewModel::setSilenceAfter,
             onToSilence = ablaufViewModel::toSilence,

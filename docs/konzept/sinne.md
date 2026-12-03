@@ -22,7 +22,7 @@ Zeichen in der Spalte **Abgleich**: = wie heute · **Δ** Abweichung zum Ist (Vo
 | Vibration als Impuls | Rückfall ohne Stärkeregelung, und Wahl für alle, die Impulse lieber mögen | Impuls je Wechsel, immer wenn „Vibration“ an (`HapticPlayer.play`) | = |
 | Ton | Wechselton oder Dauerton, wie heute | „Ton aus / Töne / Dauerton“, Zäsur, Lautstärke (`ToneCuePlayer`, `ContinuousTonePlayer`) | = |
 | Stimme | sagt die Phase an; zusätzlich Antwort auf „Wo bin ich?“ | „Phasen ansagen“, aus ab Werk (`PhaseVoice`, `PhaseWord`) | = / **neu** (Antwort) |
-| Gesten | tippen = Pause/Weiter, lang drücken = „Wo bin ich?“, nach unten wischen = „In die Stille“ – je mit Knopf | Kreis-Tipp = Pause/Weiter, Tipp daneben = Ruhe-Ansicht; keine weiteren Gesten | **neu** (2 Gesten) |
+| Gesten | tippen = Pause/Weiter, lang drücken = „Wo bin ich?“, nach unten wischen = verkleinern (seit 2026-12-02; vorher „In die Stille“) – je mit Knopf | Kreis-Tipp = Pause/Weiter, Tipp daneben = Ruhe-Ansicht; keine weiteren Gesten | **neu** (2 Gesten) |
 | Bewegung | Atemfigur nach Wahl (Glut-Welle als Standard, Lichtkiesel, Kurve mit Stift), nur wo geatmet wird; „Bewegung reduzieren“ | ein Kreis (`BreathingCircle`), Animator-Skala 0 lässt ihn stehen (MOTION-02) | **Δ** Figur (Standard Glut-Welle: der Kreis von heute, ganz nah), **neu** App-Schalter |
 | Bildschirm | „Beim Atmen dunkel“: nach 5 s schwarz | Ruhe-Ansicht blendet Bedienung nach 5 s aus, Kreis bleibt (`CalmHost`, `AUTO_CALM_DELAY_MS`) | **neu** |
 | Audio-Fokus, Kopfhörer | wie heute | `AudioFocusController`, `UnplugWatcher`, MediaSession | = |
@@ -88,7 +88,7 @@ und eine TalkBack-Aktion (STYLEGUIDE §1 Nr. 6; DECISIONS 2026-11-30: Gesten nie
 |---|---|---|---|---|---|
 | Tippen (irgendwo) | ~~Pause / Weiter~~ **seit 2026-12-02 gemischt (§11):** auf freie Fläche Knöpfe zeigen/verbergen, auf die Form Pause / Weiter; bei „Beim Atmen dunkel“ irgendwo Pause / Weiter (der erste Tipp weckt); im offenen Halten „weiter atmen“ | „Pause“ / „Weiter“ (48 dp, Hauptknopf) | Knopf „Pause“; Zustand über Live-Region („Pausiert, ein“) | Tipp nur auf den Kreis; Tipp daneben = Ruhe-Ansicht (`CalmHost`) | wie 2.11, dazu „dunkel“ |
 | Lang drücken (≥ 500 ms) | „Wo bin ich?“: Bildschirm hellt 3 s auf (Phase, Runde, Restzeit), Stimme sagt es, wenn „Stimme“ an; Tick zur Bestätigung | „Wo bin ich?“ | eigene Aktion „Wo bin ich?“ (`CustomAccessibilityAction`), Antwort einmal als Ansage | – | **neu** |
-| Nach unten wischen (≥ 96 dp, Start nicht im oberen Rand 48 dp) | „In die Stille“: Übung endet, Stille beginnt ohne Countdown (wie „Danach in die Stille“) | „In die Stille“ | eigene Aktion „In die Stille“ | Schalter „Danach in die Stille“ im Kopf; kein Wischen | **neu**, Konflikt (Frage 2) |
+| Nach unten wischen (≥ 96 dp, Start nicht im oberen Rand 48 dp) | verkleinern wie Zurück (Entscheidung 2026-12-02; bis dahin „In die Stille“) | Pfeil im Kopf | – (Zurück) | – | **geändert** (Frage 2 beantwortet) |
 | Schalter „Gesten beim Atmen“ aus | nur Knöpfe; Tippen auf die Form bleibt Pause | – | – | – | **neu** |
 
 Regeln: Mit TalkBack oder Switch Access sind die Gesten aus, die Knöpfe bleiben (heute: `rememberAccessibilityActive`
@@ -163,7 +163,7 @@ Bildschirm schwarz (`#050406`, OLED-Pixel aus); Welle, Ton und Stimme führen. E
 ## 10. Offene Fragen an den Eigentümer
 
 1. Welle als Standard (SI-A1) oder weiter erst als Option?
-2. Nach unten wischen heißt in Android oft „schließen/minimieren“ – soll es „In die Stille“ bleiben (RN-4) oder minimieren (heute Zurück/Pfeil)?
+2. ~~Nach unten wischen heißt in Android oft „schließen/minimieren“ – soll es „In die Stille“ bleiben (RN-4) oder minimieren (heute Zurück/Pfeil)?~~ Beantwortet 2026-12-02 (UX-Prüfung, [DECISIONS](../DECISIONS.md)): Der Wisch verkleinert; „In die Stille“ bleibt Kachel und eigene Aktion und lässt sich 10 s lang zurücknehmen („Zurück zum Atmen“). Gebaut 2026-12-03.
 3. ~~Tippen auf die ganze Fläche pausiert: zu leicht versehentlich im Bett? Alternative: Pause nur über Knopf und Form.~~ Beantwortet 2026-12-02 (§11): Pause über Knopf und Form; nur „Beim Atmen dunkel“ pausiert ein Tipp irgendwo.
 4. „Wo bin ich?“ ohne Stimme und bei dunklem Bildschirm: nur aufhellen, oder zusätzlich fühlbare Impulse?
 5. Sekunden ganz weg beim Atmen oder als Schalter (heute `SessionDisplay.showSeconds`)?

@@ -3,7 +3,8 @@
      Google-Backup ab; die Regeln hier schließen es ab Android 12 zusätzlich für jede Domäne aus.
      Erlaubt bleibt nur die lokale Gerät-zu-Gerät-Übertragung beim Handywechsel (Kabel bzw.
      WLAN-Direkt, z. B. Smart Switch) – ohne die nachladbaren TTS-Stimmmodelle (files/tts,
-     Größe; teilübertragene Modelle würden zudem fälschlich als „heruntergeladen" erkannt).
+     Größe; teilübertragene Modelle würden zudem fälschlich als „heruntergeladen" erkannt) und ohne
+     den Zwischenstand einer laufenden Sitzung (no_backup, E-9).
      Achtung: Laut Android-Doku (application-element, allowBackup) schaltet allowBackup="false"
      auch ab Android 12 die Gerät-zu-Gerät-Übertragung ab, nur bei manchen Herstellern nicht –
      der device-transfer-Block greift also nur auf solchen Geräten. -->
@@ -21,5 +22,8 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="tts" />
+        <!-- Zwischenstand einer laufenden Sitzung (E-9): gehört zu diesem Gerät und dieser Sitzung. Android sichert
+             no_backup ohnehin nie; die Zeile macht es auch für die Übertragung ausdrücklich. -->
+        <exclude domain="root" path="no_backup" />
     </device-transfer>
 </data-extraction-rules>
