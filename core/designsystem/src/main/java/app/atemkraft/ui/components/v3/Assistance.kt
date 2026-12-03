@@ -66,8 +66,10 @@ fun rememberAssistiveTool(): Boolean {
 /**
  * Läuft ein Werkzeug der Bedienhilfe? Wahr, wenn ein Screenreader den Bildschirm abtastet oder ein aktiver Dienst sich als
  * Werkzeug der Bedienhilfe ausweist (`isAccessibilityTool`, ab Android 12) bzw. gesprochen oder in Braille rückmeldet oder die
- * Schaltersteuerung ist (vor Android 12 und für Dienste, die das Merkmal nicht setzen). Dieselbe Frage für Oberfläche
- * ([rememberAssistiveTool]) und Ton des Kerns: Beide müssen „dunkel“ gleich sehen.
+ * Schaltersteuerung ist (vor Android 12 und für Dienste, die das Merkmal nicht setzen). Nicht: die Bedienungshilfen-Menüs von
+ * Android und Samsung (schwebender Knopf; sie setzen `isAccessibilityTool`, lesen und bedienen aber nicht) und Dienste, die
+ * jede Rückmeldung zugleich angeben (`FEEDBACK_ALL_MASK`, etwa Auto-Klicker und Automatisierung). Dieselbe Frage für Oberfläche
+ * ([rememberAssistiveTool]) und Ton des Kerns: Beide müssen „dunkel“ gleich sehen. Am Gerät zu bestätigen (Abnahme §11).
  */
 fun AccessibilityManager.assistiveToolRunning(): Boolean {
     if (!isEnabled) return false
@@ -77,13 +79,24 @@ fun AccessibilityManager.assistiveToolRunning(): Boolean {
 
 /** Werkzeug der Bedienhilfe (siehe [assistiveToolRunning]). */
 private fun AccessibilityServiceInfo.isAssistiveTool(): Boolean {
+    val id = id.orEmpty()
+    if (MENUS.any { id.contains(it, ignoreCase = true) }) return false
     val declared = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isAccessibilityTool
-    val readsOut = feedbackType and (AccessibilityServiceInfo.FEEDBACK_SPOKEN or AccessibilityServiceInfo.FEEDBACK_BRAILLE) != 0
-    return declared || readsOut || id.orEmpty().contains(SWITCH_ACCESS, ignoreCase = true)
+    val readsOut = feedbackType != AccessibilityServiceInfo.FEEDBACK_ALL_MASK &&
+        feedbackType and (AccessibilityServiceInfo.FEEDBACK_SPOKEN or AccessibilityServiceInfo.FEEDBACK_BRAILLE) != 0
+    return declared || readsOut || id.contains(SWITCH_ACCESS, ignoreCase = true)
 }
 
 /** Kennung der Schaltersteuerung von Google; sie meldet weder gesprochen noch in Braille zurück. */
 private const val SWITCH_ACCESS = "switchaccess"
+
+/**
+ * Bedienungshilfen-Menüs (Android „Accessibility Menu“, Samsung „Assistent-Menü“): ein schwebender Knopf für Lautstärke, Sperre
+ * und Ähnliches – sie lesen nichts vor und bedienen die App nicht, die Ruhe-Ansicht stört sie nicht (UX-Prüfung, Befund 4).
+ */
+private const val ACCESSIBILITY_MENU = "accessibilitymenu"
+private const val ASSISTANT_MENU = "assistantmenu"
+private val MENUS = listOf(ACCESSIBILITY_MENU, ASSISTANT_MENU)
 
 /**
  * Meldet jede Änderung, die [assistiveToolRunning] umstoßen kann: Bedienhilfe an/aus, Tippen zum Erkunden und ab Android 13

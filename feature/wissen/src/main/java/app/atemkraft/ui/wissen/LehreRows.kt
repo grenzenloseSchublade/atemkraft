@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,18 +137,17 @@ private const val HALF_TURN = 180f
 
 /**
  * Knopf zu einer Übung oder einem Abschnitt (RN-38 `.yl-ueben`): Wort [label] `labelLarge` und ›, mindestens 48 × 48 dp,
- * Name [spoken] („Ujjayi üben“, „Zum Abschnitt Vier Phasen“). Mit [outlined] ein Rand in `Edge` (mehrere Knöpfe einer
- * Technik, Viloma I und II). Keine Fläche, keine Glut.
+ * Name [spoken] („Ujjayi üben“, „Zum Abschnitt Vier Phasen“). Kein Rand, keine Fläche, keine Glut: Ein Verweis ist nie eine
+ * Pille (E-11), auch nicht bei mehreren Knöpfen einer Technik (Viloma I und II).
  */
 @Composable
-internal fun GoButton(label: AnnotatedString, spoken: String, onClick: () -> Unit, modifier: Modifier = Modifier, outlined: Boolean = false) {
+internal fun GoButton(label: AnnotatedString, spoken: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = MaterialTheme.shapes.extraLarge
     Row(
         modifier = modifier
             .heightIn(min = AtemDimens.MinTouchTarget)
             .widthIn(min = AtemDimens.MinTouchTarget)
             .clip(shape)
-            .border(AtemDimens.BorderControl, if (outlined) AtemColors.Edge else Color.Transparent, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
             .padding(start = AtemDimens.ChoiceCompactPaddingH, end = AtemDimens.GapTiny),

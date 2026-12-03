@@ -7,6 +7,7 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,7 +17,7 @@ import androidx.compose.animation.fadeOut
  * hier, Dauer **und** Kurve (UX-Prüfung 2026-12-02, Befund 3: zwischen weichen Atemzügen wirkten harte Schnitte wie
  * Stolperer). Was kommt, setzt sich mit [EaseEnter]; was geht, löst sich mit [EaseExit] und geht schneller, als es kam.
  * „Bewegung reduzieren“ (Systemeinstellung, `rememberReduceMotion`) hält jede Figur an; Übergänge blenden dann nur kurz
- * über ([Reduced]) statt zu gleiten.
+ * über ([Reduced]) statt zu gleiten. Licht ist keine Bewegung: Helligkeit und dunkler Schleier behalten ihre Dauer ([light]).
  */
 object AtemMotion {
     /** Schicht und Seitenwechsel: Hineingleiten (und die Seite darunter, die mitzieht). */
@@ -96,6 +97,13 @@ object AtemMotion {
 
     /** Hinaus: [durationMs] mit [EaseExit]; bei „Bewegung reduzieren“ ([reduced]) nur [Reduced] lang, ohne Kurve. */
     fun <T> exit(reduced: Boolean, durationMs: Int): FiniteAnimationSpec<T> = if (reduced) tween(Reduced) else tween(durationMs, easing = EaseExit)
+
+    /**
+     * Licht statt Bewegung (Schleier und Fensterhelligkeit bei „Beim Atmen dunkel“, [DarkFadeIn], [DarkFadeOut]): immer die volle
+     * [durationMs] – „Bewegung reduzieren“ ([reduced]) nimmt nur die Kurve ([easing], dann gleichmäßig). Ein kurzes Aufblenden wäre
+     * im dunklen Zimmer genau das Blitzen, das die Dauer verhindert, und träfe gerade die, die Bewegung reduzieren.
+     */
+    fun <T> light(reduced: Boolean, durationMs: Int, easing: Easing): FiniteAnimationSpec<T> = tween(durationMs, easing = if (reduced) LinearEasing else easing)
 
     /**
      * Ein Zustand blendet in den nächsten (`AnimatedContent`): das Neue in [StageFade] mit [EaseEnter], das Alte schneller in

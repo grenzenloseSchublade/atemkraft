@@ -54,8 +54,9 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
- * Was die Begriffe auslösen; die Wege gehören der Schale. [onExercise] öffnet die Tafel einer Übung („<Übung> üben ›“, sie
- * tritt an die Stelle der Begriffe), [onBody] den Körper in einer Schicht („Im Körper zeigen ›“), [onLore] die Yoga-Lehre.
+ * Was die Begriffe auslösen; die Wege gehören der Schale. [onExercise] öffnet die Kurz-Tafel einer Übung als Blatt über den
+ * Begriffen („<Übung> üben ›“, N2; erst „Ganze Tafel ›“ tritt an ihre Stelle), [onBody] den Körper in einer Schicht („Im Körper
+ * zeigen ›“), [onLore] die Yoga-Lehre.
  */
 @Immutable
 class BegriffeActions(

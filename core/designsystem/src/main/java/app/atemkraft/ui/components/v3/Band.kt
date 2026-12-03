@@ -1,6 +1,7 @@
 package app.atemkraft.ui.components.v3
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,12 +17,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -70,8 +74,10 @@ fun Band(
             .topLine()
             .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.BandPaddingV),
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-        content = content,
-    )
+    ) {
+        // Das Band reicht schon über den Rand des Blatts hinaus; was darin steht, nicht noch einmal (wie PlateActionGroup).
+        CompositionLocalProvider(LocalBandBleed provides 0.dp) { content() }
+    }
 }
 
 /**
@@ -262,16 +268,12 @@ fun Modifier.topLine(): Modifier = drawBehind {
 }
 
 /**
- * Die gewählte Zeile einer Liste (Ablauf im Editor `.ed-ph`, Startpunkt `.sp-zeile`): gewählt Fläche [selectedColor]
- * mit Glut-Kante links ([AtemDimens.BorderSelected]), sonst [color] – ohne Häkchen und ohne Gewichtswechsel (§4.5,
- * TYPO-01). Den Zustand für TalkBack setzt die Zeile selbst (`selectable`).
+ * Die gewählte Zeile einer Liste (Ablauf im Editor `.ed-ph`, Startpunkt `.sp-zeile`): gewählt Fläche [selectedColor] mit
+ * Glut-Rand ringsum ([AtemDimens.BorderControl] in der Form [shape]) – dasselbe Bild für „gewählt“ wie Pille, Segment und
+ * Sinn-Schalter (E-11, eine Gestalt, eine Stärke) –, sonst [color]; ohne Häkchen und ohne Gewichtswechsel (§4.5, TYPO-01).
+ * Den Zustand für TalkBack setzt die Zeile selbst (`selectable`).
  */
-fun Modifier.selectedRowMark(selected: Boolean, color: Color, selectedColor: Color = AtemColors.Surface2): Modifier = background(if (selected) selectedColor else color).drawBehind {
-    if (selected) {
-        val w = AtemDimens.BorderSelected.toPx()
-        drawLine(AtemColors.Ember, Offset(w / 2, 0f), Offset(w / 2, size.height), w)
-    }
-}
+fun Modifier.selectedRowMark(selected: Boolean, color: Color, selectedColor: Color = AtemColors.Surface2, shape: Shape = RectangleShape): Modifier = background(if (selected) selectedColor else color, shape).then(if (selected) Modifier.border(AtemDimens.BorderControl, AtemColors.Ember, shape) else Modifier)
 
 /** Höhe einer Textzeile in [style] bei der aktuellen Schriftgröße (nichtlinear wie das Layout). */
 @Composable

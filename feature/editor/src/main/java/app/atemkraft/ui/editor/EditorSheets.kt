@@ -80,7 +80,7 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * Herkunft ([fresh]), darunter „Derzeit: …“ – die Vorlage, der die Folge gerade entspricht ([current]; „angepasst ·
  * passt zu keinem Startpunkt“, im neuen Muster „noch nichts gewählt“) –, dann die sechs Startpunkte aus
  * [FreePatternTemplates] als Zeilen: graue Rhythmuskurve (keine Atemfigur, KOMP-04), Name („Resonanz“ statt „4·6“),
- * Takt in Worten und Sekunden je Atemzug. Die Zeile von [current] ist markiert (Fläche und Glut-Kante, ohne Häkchen,
+ * Takt in Worten und Sekunden je Atemzug. Die Zeile von [current] ist markiert (Fläche und Glut-Rand, ohne Häkchen,
  * A11Y-03). Ein Tipp schließt das Blatt und wählt dann ([onPick]; im neuen Muster wählt er sofort, der Editor tritt an
  * die Stelle des Blatts); Schließen ([onDismiss]) ändert nichts – im neuen Muster führt es zurück, ohne etwas anzulegen.
  */

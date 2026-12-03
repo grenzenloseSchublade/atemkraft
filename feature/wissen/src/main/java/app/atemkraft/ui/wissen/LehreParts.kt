@@ -185,7 +185,6 @@ internal fun TechniquesPart(page: LehrePage) {
                                     exercise.name,
                                 ),
                                 onClick = { page.actions.onExercise(exercise.id, exercise.name) },
-                                outlined = word != null,
                             )
                         }
                     }

@@ -67,6 +67,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -251,7 +252,9 @@ fun AblaufOverlay(
         }
     }
     when (state.stage) {
-        Stage.COUNTDOWN -> BackHandler(onBack = actions.onStop)
+        // Nach „Von vorne“ heißt Zurück, solange die Frist läuft: zurück zur vorigen Stelle (wie die Zeile darüber) – sonst
+        // beendete der Griff zur gewohnten Geste genau den Lauf, den der Rückweg noch hätte retten können.
+        Stage.COUNTDOWN -> BackHandler(onBack = if (state.undo?.kind == UndoKind.RESTART) actions.onUndo else actions.onStop)
 
         Stage.ENDED -> BackHandler(onBack = if (state.afterglow) actions.onSkipAfterglow else actions.onStop)
 
@@ -413,8 +416,10 @@ private fun ColumnScope.RunningContent(
     val veiled = hiddenWish && hideable
     val dark = veiled && darkMode
     // Jede Frage weckt einmal – nicht noch einmal, wenn die Activity neu entsteht (die Zahl der beantworteten Fragen bleibt).
+    // Nach einem Prozesstod (E-9) zählt das neue ViewModel wieder ab 0: Dann gilt die gemerkte Zahl nicht mehr.
     var whereSeen by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(state.whereSeq) {
+        if (state.whereSeq < whereSeen) whereSeen = state.whereSeq
         if (state.whereSeq > whereSeen) {
             whereSeen = state.whereSeq
             if (!(dark && state.guidance.voice)) wakeUp()
@@ -446,6 +451,11 @@ private fun ColumnScope.RunningContent(
             requestFocusSafely(pauseFocus)
         }
     }
+    // A11Y-07: Verschwindet die Zeile des Rückwegs (getippt oder die Frist ist um) oder „Wo bin ich?“ (getippt oder die Zeit ist
+    // um), stünde der Fokus einer Bedienhilfe im Leeren; er geht an „Pause“ bzw. „Weiter“. Ohne Bedienhilfe nicht (dort zeigte
+    // der Fokus nur eine Fläche auf dem Knopf).
+    FocusWhenGone(state.undo != null, assistive, pauseFocus)
+    FocusWhenGone(state.where != null, assistive, pauseFocus)
     val reportDark by rememberUpdatedState(onDark)
     SideEffect { reportDark(dark) }
     DisposableEffect(Unit) { onDispose { reportDark(false) } }
@@ -513,8 +523,10 @@ private fun ColumnScope.RunningContent(
         androidx.compose.animation.AnimatedVisibility(
             visibleState = veilShown,
             modifier = Modifier.matchParentSize(),
-            enter = fadeIn(if (darkMode) AtemMotion.enter(reduced, AtemMotion.DarkFadeIn) else AtemMotion.enter(reduced, AtemMotion.CalmFade)),
-            exit = if (veilDark) fadeOut(AtemMotion.exit(reduced, AtemMotion.DarkFadeOut)) else AtemMotion.stageOut(reduced),
+            // Dunkel ist Licht, keine Bewegung: Bei „Bewegung reduzieren“ behält der Schleier seine Dauer (nur ohne Kurve), sonst
+            // blitzte das Wecken im dunklen Zimmer auf (AtemMotion.light).
+            enter = fadeIn(if (darkMode) AtemMotion.light(reduced, AtemMotion.DarkFadeIn, AtemMotion.EaseEnter) else AtemMotion.enter(reduced, AtemMotion.CalmFade)),
+            exit = if (veilDark) fadeOut(AtemMotion.light(reduced, AtemMotion.DarkFadeOut, AtemMotion.EaseExit)) else AtemMotion.stageOut(reduced),
         ) {
             Veil(state, if (veiled) dark else veilDark, anchor, onWake = wakeUp, onWhere = actions.onWhere)
         }
@@ -553,9 +565,13 @@ private fun ColumnScope.RunningContent(
 @Composable
 private fun StopLink(state: AblaufUiState, actions: AblaufActions, silenceHere: Boolean, asleep: Boolean, onWake: () -> Unit) {
     val (label, spoken) = when (state.stage) {
-        Stage.COUNTDOWN -> R.string.ablauf_cancel to R.string.ablauf_cancel_spoken
+        // Nach „Von vorne“ beendet „Abbrechen“ auch den Lauf davor; der kommt wie sonst ins Logbuch („kein Eintrag“ stimmte nicht).
+        Stage.COUNTDOWN -> R.string.ablauf_cancel to if (state.undo?.kind == UndoKind.RESTART) R.string.ablauf_cancel_restart_spoken else R.string.ablauf_cancel_spoken
+
         Stage.BREATH -> R.string.ablauf_stop to R.string.ablauf_stop_spoken
+
         Stage.SILENCE -> if (silenceHere) R.string.ablauf_stop to R.string.ablauf_stop_silence_spoken else return
+
         else -> return
     }
     val onClick = when {
@@ -565,6 +581,24 @@ private fun StopLink(state: AblaufUiState, actions: AblaufActions, silenceHere: 
     }
     val name = stringResource(spoken)
     TextLink(stringResource(label), onClick = onClick, modifier = Modifier.testTag(FLOW_STOP_TAG).semantics { contentDescription = name })
+}
+
+/**
+ * Geht eine Zeile weg ([shown] wird falsch), während eine Bedienhilfe läuft ([active]), setzt es den Fokus ein Bild später auf
+ * [target] (A11Y-07) – dann steht das Ziel des neuen Zustands schon.
+ */
+@Composable
+private fun FocusWhenGone(shown: Boolean, active: Boolean, target: FocusRequester) {
+    val assisted by rememberUpdatedState(active)
+    var was by remember { mutableStateOf(shown) }
+    LaunchedEffect(shown) {
+        val gone = was && !shown
+        was = shown
+        if (gone && assisted) {
+            withFrameNanos { }
+            requestFocusSafely(target)
+        }
+    }
 }
 
 /** Fokus setzen, wenn das Ziel schon steht (sonst wirft `requestFocus`); ohne Ziel bleibt er, wo er ist. */

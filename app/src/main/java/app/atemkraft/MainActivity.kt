@@ -40,7 +40,8 @@ class MainActivity : ComponentActivity() {
             openSession.value = intent?.action == PlaybackService.ACTION_OPEN_SESSION
             askStop.value = intent?.action == PlaybackService.ACTION_ASK_STOP
         }
-        if (savedInstanceState == null) holdStartWindow()
+        // Auch beim Wiederherstellen: Nach einem Prozesstod (E-9) beginnt der Raum ebenso leer, und der Lauf kommt dazu.
+        holdStartWindow()
         setContent {
             // Oberfläche „Atemraum“ (seit dem Umschalten, Phase 5): Raum statt Tabs. Shortcuts nach
             // navigation §6; „Zuletzt“ und die Erinnerung landen im Raum (E-4 offen).
@@ -59,8 +60,9 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Kaltstart ohne Sprung (UX-Prüfung 2026-12-02, Befund 9; S-66): Das Startfenster (Nacht, wie der Raum) bleibt stehen, bis der
-     * Raum zum ersten Mal vollständig ist – sonst käme zuerst ein Raum ohne Vorschlag, und ein paar Bilder später spränge der Inhalt
-     * herein. Ohne Bibliothek: Android zeichnet nicht, solange der Listener nein sagt (der Weg der Plattform-Doku zum Startbildschirm);
+     * Raum zum ersten Mal vollständig ist und ein nach einem Prozesstod wieder angebotener Lauf im Vollbild steht – sonst käme zuerst
+     * ein Raum ohne Vorschlag, und ein paar Bilder später spränge der Inhalt herein. Bei jedem Entstehen der Activity, auch
+     * wiederhergestellt (nach dem Drehen ist alles schon da, und es geht sofort). Ohne Bibliothek: Android zeichnet nicht, solange der Listener nein sagt (der Weg der Plattform-Doku zum Startbildschirm);
      * nach [START_HOLD_MAX_MS] zeichnet es in jedem Fall, damit ein langsamer Speicher nie einen Hänger macht.
      */
     private fun holdStartWindow() {

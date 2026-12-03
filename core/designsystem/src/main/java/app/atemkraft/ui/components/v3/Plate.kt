@@ -117,7 +117,8 @@ fun PlateSection(
             }
             trailing?.invoke()
         }
-        content()
+        // Der Abschnitt reicht schon über den Rand des Blatts hinaus; was darin steht, nicht noch einmal (wie PlateActionGroup).
+        CompositionLocalProvider(LocalBandBleed provides 0.dp) { content() }
     }
 }
 

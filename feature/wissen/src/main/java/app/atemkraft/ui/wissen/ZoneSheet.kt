@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -39,12 +43,14 @@ import app.atemkraft.ui.wissen.figure.diaphragmPairWidth
  * Zonen-Blatt „Was hier passiert“ (RN-9; navigation §2: ein Blatt, keine dritte Seite): Titel die Zone, bei Brust &
  * Zwerchfell das Paar ein/aus, dann Mechanik (was mechanisch passiert, ohne Wirkung), Studienlage je Satz mit Stufe und
  * Kurzquelle (Wirkung nur hier), in der Zone Bauch die Vorsicht, die Lehre der Zone mit Raute und Textstelle (nie
- * Studienfarbe) und „Setzt hier an“ – eine Übung schließt erst das Blatt, dann öffnet die Schale ihre Tafel.
+ * Studienfarbe) und „Setzt hier an“ – eine Übung schließt erst das Blatt ([onAway]: es bleibt offen gemerkt), dann öffnet die
+ * Schale ihre Kurz-Tafel; nach ihr steht das Blatt wieder da (N2, Zurück bleibt an der Lesestelle).
  */
 @Composable
-internal fun ZoneSheet(zone: KoerperZone, onDismiss: () -> Unit, onExercise: (String, String) -> Unit) {
+internal fun ZoneSheet(zone: KoerperZone, onDismiss: () -> Unit, onExercise: (String, String) -> Unit, onAway: () -> Unit) {
     val atlas = zone.zone
-    AtemSheet(title = atlas.title, onDismiss = onDismiss) {
+    var toPeek by remember { mutableStateOf(false) }
+    AtemSheet(title = atlas.title, onDismiss = { if (toPeek) onAway() else onDismiss() }) {
         val sheet = this
         Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
             if (atlas.region == BodyRegion.CHEST_DIAPHRAGM) DiaphragmStates()
@@ -64,7 +70,13 @@ internal fun ZoneSheet(zone: KoerperZone, onDismiss: () -> Unit, onExercise: (St
                 Text(atlas.loreSource, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = Modifier.fillMaxWidth())
             }
             SectionLabel(stringResource(R.string.koerper_starts), modifier = Modifier.padding(top = AtemDimens.GapSmall))
-            ZoneExercises(zone.exercises, onExercise = { id, name -> sheet.closeThen { onExercise(id, name) } })
+            ZoneExercises(
+                zone.exercises,
+                onExercise = { id, name ->
+                    toPeek = true
+                    sheet.closeThen { onExercise(id, name) }
+                },
+            )
         }
     }
 }

@@ -27,6 +27,7 @@ import app.atemkraft.playback.engine.GongKind
 import app.atemkraft.playback.engine.Next
 import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.Position
+import app.atemkraft.playback.engine.Recovery
 import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.Segment
 import app.atemkraft.playback.engine.SessionEngine
@@ -346,6 +347,13 @@ class AblaufViewModel(
     /** Die eine Live-Region; null bis zur ersten Ansage. */
     val announcement: StateFlow<Announcement?> = _announcement.asStateFlow()
 
+    /**
+     * Antwort des Kerns auf die Frage nach einem Zwischenstand (E-9): null, solange er noch liest. Die Schale hält das Startfenster
+     * so lange – sonst stünde zuerst der Raum da und ein paar Bilder später spränge der pausierte Lauf darüber.
+     */
+    private val _recovery = MutableStateFlow<Recovery?>(null)
+    val recovery: StateFlow<Recovery?> = _recovery.asStateFlow()
+
     /** Schon einmal nach der Benachrichtigung gefragt (wie 2.11, einmal nach der ersten Sitzung)? Bis geladen: ja. */
     val notificationAsked: StateFlow<Boolean> = settings.notificationAsked.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
@@ -420,7 +428,8 @@ class AblaufViewModel(
     init {
         // Ab jetzt meldet der Kern nur, was die Oberfläche braucht (bis 3.0 je Bild); das Vollbild fordert Sekunden an.
         engine.setTickNeed(false)
-        engine.recover()
+        val recovered = engine.recover()
+        viewModelScope.launch { _recovery.value = recovered.await() }
         viewModelScope.launch { state.collect(::announce) }
         // „Stimme“ angetippt, als die Sprachausgabe noch nicht angebunden war oder keine Stimme da war (G6): Spricht danach eine – die
         // Anbindung kam nach, oder auf „Stimmen“ wurde eine geladen –, gilt der Wunsch, ohne zweiten Tipp.

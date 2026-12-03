@@ -341,6 +341,10 @@ class SessionEngine(
         lastPlan = r.plan
         r.segment++
         r.entered = false
+        // Aus der Pause eines nach dem Prozesstod wieder angebotenen Laufs (E-9) läuft jetzt etwas: Der Dienst beginnt hier wie
+        // bei „Weiter“, sonst liefe die Stille ohne Benachrichtigung und fiele mit gesperrtem Bildschirm wieder.
+        hold()
+        r.interrupted = false
         r.paused = false
         r.waiting = false
         r.signal = null
@@ -557,7 +561,9 @@ class SessionEngine(
         drafts.forEach { draft ->
             when (draft) {
                 is LogDraft.Append -> log.append(draft.entry)
-                is LogDraft.AddSilence -> log.addSilence(draft.logId, draft.silenceMs)
+
+                // Fehlt der Eintrag inzwischen (gelöscht, durch einen Import ersetzt), bekommt die Stille ihren eigenen (wie closeSilence).
+                is LogDraft.AddSilence -> if (!log.addSilence(draft.logId, draft.silenceMs)) draft.fallback?.let { log.append(it) }
             }
         }
     }
@@ -1212,7 +1218,7 @@ class SessionEngine(
                     pending != null -> listOf(LogDraft.Append(if (counts) pending.copy(durationMs = pending.durationMs + ms, silenceMs = ms) else pending))
                     !counts -> emptyList()
                     breath == null -> listOf(LogDraft.Append(meditation))
-                    else -> listOf(breath.await()?.let { LogDraft.AddSilence(it, ms) } ?: LogDraft.Append(meditation))
+                    else -> listOf(breath.await()?.let { LogDraft.AddSilence(it, ms, meditation) } ?: LogDraft.Append(meditation))
                 }
             }
         }

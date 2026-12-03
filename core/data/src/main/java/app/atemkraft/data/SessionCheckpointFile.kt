@@ -29,7 +29,10 @@ data class CheckpointFileData(
     val resume: ResumeData? = null,
 )
 
-/** Eine Zeile der Logbuch-Regel: [entry] neu anlegen oder [silenceMs] an den Eintrag [addSilenceTo] hängen. */
+/**
+ * Eine Zeile der Logbuch-Regel: [entry] neu anlegen oder [silenceMs] an den Eintrag [addSilenceTo] hängen; steht beides da, ist
+ * [entry] der Ersatz, falls es den Eintrag nicht mehr gibt (die Stille als eigener Eintrag).
+ */
 @Serializable
 data class LogDraftData(
     val entry: SessionLogEntry? = null,

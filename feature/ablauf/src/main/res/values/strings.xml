@@ -18,6 +18,7 @@
     <string name="ablauf_countdown_begin">sofort beginnen</string>
     <string name="ablauf_cancel">Abbrechen</string>
     <string name="ablauf_cancel_spoken">Abbrechen, zurück, woher du kamst; kein Eintrag</string>
+    <string name="ablauf_cancel_restart_spoken">Abbrechen, die Übung endet; was du davor geatmet hast, kommt wie sonst ins Logbuch</string>
     <!-- Atmen (RN-4): Phasenwort, Hinweis, „danach Stille“. -->
     <string name="ablauf_in">ein</string>
     <string name="ablauf_out">aus</string>

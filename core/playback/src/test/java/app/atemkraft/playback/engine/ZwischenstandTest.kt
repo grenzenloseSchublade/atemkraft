@@ -24,7 +24,8 @@ import kotlin.random.Random
 /**
  * Zwischenstand gegen den Prozesstod (E-9) über die echte Datei: Der Kern schreibt beim Laufen, eine neue Kern-Instanz liest
  * die Datei und bietet den Lauf pausiert an derselben Stelle an; ein Zwischenstand von vor mehr als 12 h wird nur nach der
- * Logbuch-Regel nachgetragen. Jeder „tote“ Kern hat seinen eigenen Scheduler, der nach dem Tod nicht mehr weiterläuft.
+ * Logbuch-Regel nachgetragen; „In die Stille“ aus der Pause eines wieder angebotenen Laufs startet den Dienst wie „Weiter“.
+ * Jeder „tote“ Kern hat seinen eigenen Scheduler, der nach dem Tod nicht mehr weiterläuft.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ZwischenstandTest {
@@ -92,6 +93,26 @@ class ZwischenstandTest {
         assertEquals(2, log.entries.size)
         assertTrue(log.entries.last().durationMs in 60_000L..75_000L)
         assertFalse(file.exists())
+
+        // Wieder angeboten, dann „In die Stille“ statt „Weiter“: Auch dann beginnt der Dienst (sonst fiele die Stille mit gesperrtem
+        // Bildschirm wieder), und der Satz zur Unterbrechung gilt nicht mehr.
+        val dead3 = TestCoroutineScheduler()
+        engine(file, dead3).start(SessionPlanFactory.breath(resonance, null, CueSettings(), false, MeditationConfig(), countdown = false))
+        dead3.advanceTimeBy(30_000)
+        dead3.runCurrent()
+        val after = TestCoroutineScheduler()
+        val foreground3 = FakeForeground()
+        val fourth = engine(file, after, foreground3)
+        val offered3 = fourth.recover()
+        after.runCurrent()
+        assertEquals(Recovery.OFFERED, offered3.getCompleted())
+        fourth.toSilence(SessionPlanFactory.silenceAfterBreath(5))
+        after.runCurrent()
+        assertEquals(listOf("hold"), foreground3.calls)
+        val silence = fourth.state.value as EngineState.Active
+        assertTrue(silence.current is Segment.Silence && !silence.paused && !silence.interrupted)
+        fourth.discard()
+        after.runCurrent()
 
         // Offene Phasen (Wim Hof) überstehen die Datei ebenso.
         val wimHof = BuiltInExercises.all.first { e -> e.segments.any { seg -> seg.phases.any { it.duration == PhaseDuration.UntilUrge } } }

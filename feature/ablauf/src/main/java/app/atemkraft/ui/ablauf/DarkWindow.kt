@@ -28,7 +28,9 @@ internal enum class Glow { FULL, WAKE, DARK }
  * Fährt die Fensterhelligkeit weich zu [glow]: hinunter in [AtemMotion.DarkFadeIn] (gemeinsam mit dem Schleier), hinauf in
  * [AtemMotion.DarkFadeOut]. Vorher sprang sie in einem Schritt von hell auf 1 % und beim Wecken zurück – im dunklen Zimmer blendete
  * das. Geschrieben wird in höchstens [BRIGHTNESS_STEPS] Stufen (jedes Schreiben der Fenster-Attribute kostet ein Layout des
- * Fensters), bei „Bewegung reduzieren“ in zwei. Am Ende steht wieder der alte Wert, also auch „automatisch“ (-1).
+ * Fensters). „Bewegung reduzieren“ ändert nur die Kurve (gleichmäßig), nie Dauer oder Stufen: Licht ist keine Bewegung, und ein
+ * schneller Sprung blendete gerade die, die die Einstellung brauchen ([AtemMotion.light]). Am Ende steht wieder der alte Wert,
+ * also auch „automatisch“ (-1).
  */
 @Composable
 internal fun DimWindow(glow: Glow, reduced: Boolean) {
@@ -49,8 +51,12 @@ internal fun DimWindow(glow: Glow, reduced: Boolean) {
             Glow.WAKE -> max(DARK_BRIGHTNESS, normal * WAKE_SHARE)
             Glow.FULL -> normal
         }
-        val spec = if (glow == Glow.DARK) AtemMotion.enter<Float>(reduced, AtemMotion.DarkFadeIn) else AtemMotion.exit(reduced, AtemMotion.DarkFadeOut)
-        val step = abs(normal - DARK_BRIGHTNESS) / (if (reduced) 2 else BRIGHTNESS_STEPS)
+        val spec = if (glow == Glow.DARK) {
+            AtemMotion.light<Float>(reduced, AtemMotion.DarkFadeIn, AtemMotion.EaseEnter)
+        } else {
+            AtemMotion.light(reduced, AtemMotion.DarkFadeOut, AtemMotion.EaseExit)
+        }
+        val step = abs(normal - DARK_BRIGHTNESS) / BRIGHTNESS_STEPS
         var written = level.value
         level.animateTo(target, spec) {
             if (abs(value - written) >= step) {

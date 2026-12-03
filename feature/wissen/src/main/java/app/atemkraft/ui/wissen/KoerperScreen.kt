@@ -19,7 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -54,15 +58,17 @@ import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.wissen.figure.ChannelFigure
 import app.atemkraft.ui.wissen.figure.ChannelSign
 import app.atemkraft.ui.wissen.figure.ChannelStroke
 import app.atemkraft.ui.wissen.figure.ZoneFigure
+import kotlinx.coroutines.delay
 
 /**
  * Was der Körper auslöst; die Wege gehören der Schale. [onRegion], [onLayer] und [onSheet] ändern den Seitenzustand
- * ([KoerperViewModel]); [onExercise] öffnet die Tafel einer Übung (sie tritt an die Stelle der Seite), [onLore] die
- * Yoga-Lehre.
+ * ([KoerperViewModel]); [onExercise] öffnet die Kurz-Tafel einer Übung als Blatt über der Seite (N2; erst „Ganze Tafel ›“
+ * setzt die Tafel an die Stelle der Seite), [onLore] die Yoga-Lehre.
  */
 @Immutable
 class KoerperActions(
@@ -78,10 +84,13 @@ class KoerperActions(
  * Körper (Seitentyp Lese-Kapitel mit Figur, RN-8, RN-8b, RN-10; Ebene 2): Kopf mit Zurück ([back]), darunter der
  * Umschalter „Anatomie | Energetik ◇“ (die Lehre mit Raute und eigener Fläche, nie Studienfarbe).
  *
- * - **Anatomie:** die Figur mit drei Zonen (Schein der gewählten in Glut) und rechts die Zonen-Knöpfe (tonal, E-11 offen;
+ * - **Anatomie:** die Figur mit drei Zonen (Schein der gewählten in Glut) und rechts die Zonen-Knöpfe (gewählt: Fläche mit
+ *   Glut-Rand, E-11 entschieden;
  *   bei großer Schrift oder zu wenig Breite unter der Figur), „Spüren“, „Setzt hier an“ (Übungen als Verweis-Zeilen, intensive
  *   mit Warnmarke) und „Was hier passiert ›“ mit dem Kurzsatz, das das Zonen-Blatt öffnet (RN-9, [ZoneSheet]). Ein
- *   Zonenwechsel sagt die Figur einmal an (Live-Region).
+ *   Zonenwechsel sagt die Figur einmal an (Live-Region). Öffnet eine Übung aus dem Zonen-Blatt die Kurz-Tafel, geht das Blatt
+ *   so lange weg und kommt danach wieder (Zurück bleibt an der Lesestelle, N2); solange etwas über der Seite liegt ([covered]:
+ *   Kurz-Tafel, Vollbild, Sicherheitsfrage), wartet es.
  * - **Energetik:** Kasten „Lehre · nicht untersucht“ mit „Ein Bild der Yoga-Lehre, kein Befund am Körper.“, die Figur der
  *   Kanäle mit *iḍā* links und *piṅgalā* rechts (bei großer Schrift untereinander), *suṣumṇā* mit Textstelle, die
  *   Abschnitte Kanäle und Verschlüsse je mit Quelle, „Üben: Nadi Shodhana ›“ und „Mehr in der Yoga-Lehre ›“.
@@ -97,13 +106,40 @@ fun KoerperScreen(
     back: WissenBack,
     miniBar: @Composable () -> Unit,
     scrollState: ScrollState = rememberScrollState(),
+    covered: Boolean = false,
 ) {
     val zone = remember(state.region) { koerperZone(state.region) }
+    // Zonen-Blatt › Übung: Das Blatt geht für die Kurz-Tafel weg („away“, bis sie liegt) und kommt nach ihr wieder – erst wenn
+    // eine Weile nichts mehr über der Seite liegt (sonst blitzte es zwischen Kurz-Tafel und Vollbild bzw. Sicherheitsfrage auf).
+    var away by remember { mutableStateOf(false) }
+    var free by remember { mutableStateOf(!covered) }
+    LaunchedEffect(covered) {
+        if (covered) {
+            away = false
+            free = false
+        } else if (!free) {
+            delay(AtemMotion.NavPop.toLong())
+            free = true
+        }
+    }
+    val pageActions = remember(actions) {
+        KoerperActions(
+            onBack = actions.onBack,
+            onRegion = actions.onRegion,
+            onLayer = actions.onLayer,
+            onSheet = { open ->
+                away = false
+                actions.onSheet(open)
+            },
+            onExercise = actions.onExercise,
+            onLore = actions.onLore,
+        )
+    }
     val sideScroll = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxSize().background(AtemColors.Night)) {
         val landscape = maxWidth > maxHeight && maxHeight < AtemDimens.CompactHeightMax
         val header: @Composable () -> Unit = {
-            PageHeader(title = stringResource(R.string.koerper_title), onBack = actions.onBack, backDescription = backDescription(back))
+            PageHeader(title = stringResource(R.string.koerper_title), onBack = pageActions.onBack, backDescription = backDescription(back))
         }
         Column(Modifier.fillMaxSize()) {
             if (landscape) {
@@ -111,12 +147,12 @@ fun KoerperScreen(
                     Column(Modifier.weight(SIDE_WEIGHT).fillMaxHeight()) {
                         header()
                         Column(Modifier.weight(1f).verticalScroll(sideScroll)) {
-                            LayerChoice(state.layer, actions.onLayer)
-                            FigurePart(state, actions)
+                            LayerChoice(state.layer, pageActions.onLayer)
+                            FigurePart(state, pageActions)
                         }
                     }
                     Column(Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight().verticalScroll(scrollState)) {
-                        TextPart(state, zone, actions)
+                        TextPart(state, zone, pageActions)
                     }
                 }
             } else {
@@ -126,17 +162,17 @@ fun KoerperScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()) {
-                        LayerChoice(state.layer, actions.onLayer)
-                        FigurePart(state, actions)
-                        TextPart(state, zone, actions)
+                        LayerChoice(state.layer, pageActions.onLayer)
+                        FigurePart(state, pageActions)
+                        TextPart(state, zone, pageActions)
                     }
                 }
             }
             miniBar()
         }
     }
-    if (state.sheetOpen && state.layer == BodyLayer.ANATOMY) {
-        ZoneSheet(zone, onDismiss = { actions.onSheet(false) }, onExercise = actions.onExercise)
+    if (state.sheetOpen && state.layer == BodyLayer.ANATOMY && !away && free) {
+        ZoneSheet(zone, onDismiss = { actions.onSheet(false) }, onExercise = actions.onExercise, onAway = { away = true })
     }
 }
 

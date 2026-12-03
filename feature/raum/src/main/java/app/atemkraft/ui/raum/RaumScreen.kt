@@ -189,7 +189,7 @@ fun RaumScreen(
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
                     ) {
                         Greeting(state, status)
-                        if (liveForm == null) state.suggestion?.let { FormText(it, state.reason, firstTime = state.last == null) }
+                        if (liveForm == null) state.suggestion?.let { FormText(it, state.reason, firstTime = !state.practiced) }
                         RaumRest(state, actions, dismissWelcome, notify)
                     }
                 }
@@ -325,8 +325,8 @@ private fun Greeting(state: RaumUiState, status: String?) {
 private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> PhaseAnchor)?, liveRhythm: BreathRhythm?, withText: Boolean, covered: Boolean) {
     val formModifier = Modifier.widthIn(max = AtemDimens.FormStageMaxWidth)
     val option = state.suggestion
-    // Den Grund sagt die Form nur, solange er dasteht (bis zum ersten „Zuletzt“, Raum Variante b).
-    val reason = state.reason.takeIf { state.last == null }.orEmpty()
+    // Den Grund sagt die Form nur, solange er dasteht (bis zum ersten Eintrag im Logbuch, Raum Variante b).
+    val reason = state.reason.takeIf { !state.practiced }.orEmpty()
     val spoken = option?.let { if (reason.isBlank()) beginSpoken(it) else stringResource(R.string.raum_sentence, beginSpoken(it), reason) }
     val frame = when {
         liveForm != null -> Modifier
@@ -352,13 +352,14 @@ private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> 
                 BreathForm(state.formStyle, BreathFormState(fraction = 1f), formModifier)
             }
         }
-        if (withText && liveForm == null && option != null) FormText(option, state.reason, firstTime = state.last == null)
+        if (withText && liveForm == null && option != null) FormText(option, state.reason, firstTime = !state.practiced)
     }
 }
 
 /**
  * Die Übung mit Dauer unter der Form; „Tippen, um zu beginnen“ und der Grund des Vorschlags nur beim ersten Mal ([firstTime]:
- * solange es kein „Zuletzt“ gibt, abgeleitet ohne eigenes Feld – nach „Logbuch leeren“ stehen sie wieder da). Raum Variante b
+ * solange das Logbuch leer ist – auch Stille und Muster des Tages zählen –, abgeleitet ohne eigenes Feld; nach „Logbuch leeren“
+ * stehen sie wieder da). Raum Variante b
  * (Entscheidung 2026-12-02, UX-Prüfung Befund 14): Wer einmal geatmet hat, weiß, dass die Form ein Knopf ist.
  */
 @Composable

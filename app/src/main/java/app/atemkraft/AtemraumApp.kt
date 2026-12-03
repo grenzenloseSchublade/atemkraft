@@ -67,6 +67,7 @@ import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Situation
+import app.atemkraft.playback.engine.Recovery
 import app.atemkraft.ui.ablauf.AblaufActions
 import app.atemkraft.ui.ablauf.AblaufOverlay
 import app.atemkraft.ui.ablauf.AblaufViewModel
@@ -189,9 +190,7 @@ internal fun AtemraumApp(
     onRaumReady: () -> Unit = {},
 ) {
     val raum by raumViewModel.state.collectAsStateWithLifecycle()
-    // Kaltstart ohne Sprung (Befund 9, S-66): Das Startfenster bleibt, bis der Raum vollständig ist (Gruß, Vorschlag, „Zuletzt“).
     val raumReady by rememberUpdatedState(onRaumReady)
-    LaunchedEffect(raum.welcomeKnown) { if (raum.welcomeKnown) raumReady() }
     val flow by ablaufViewModel.state.collectAsStateWithLifecycle()
     val announcement by ablaufViewModel.announcement.collectAsStateWithLifecycle()
     val notificationAsked by ablaufViewModel.notificationAsked.collectAsStateWithLifecycle()
@@ -229,6 +228,11 @@ internal fun AtemraumApp(
         if (flow.interrupted && !interruptedShown) expanded = true
         interruptedShown = flow.interrupted
     }
+    // Kaltstart ohne Sprung (Befund 9, S-66): Das Startfenster bleibt, bis der Raum vollständig ist (Gruß, Vorschlag, „Zuletzt“)
+    // und der Kern weiß, ob er nach einem Prozesstod einen Lauf wieder anbietet – dann, bis dessen Vollbild offen ist (E-9).
+    val recovery by ablaufViewModel.recovery.collectAsStateWithLifecycle()
+    val startSettled = recovery != null && (recovery != Recovery.OFFERED || expanded || interruptedShown)
+    LaunchedEffect(raum.welcomeKnown, startSettled) { if (raum.welcomeKnown && startSettled) raumReady() }
     val consumeOpenSession by rememberUpdatedState(onConsumeOpenSession)
     LaunchedEffect(openSession, askStop) {
         if (openSession || askStop) {
@@ -606,6 +610,8 @@ internal fun AtemraumApp(
                         actions = remember(koerper, entry) { koerperActions(koerper, navController, entry, onPeek = peekExercise) },
                         back = wissenBackOf(route.back),
                         miniBar = miniBar,
+                        // Das Zonen-Blatt wartet, solange etwas über der Seite liegt, und kommt danach wieder (N2, Lesestelle).
+                        covered = overlayOpen || peek?.over == entry.id || raum.safety != null || raum.conflict != null,
                     )
                 }
                 composable<TafelRoute> { entry ->

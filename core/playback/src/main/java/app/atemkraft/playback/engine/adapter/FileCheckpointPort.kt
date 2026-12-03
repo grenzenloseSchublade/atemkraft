@@ -64,10 +64,15 @@ private fun Checkpoint.toData() = CheckpointFileData(
 
 private fun LogDraft.toData(): LogDraftData = when (this) {
     is LogDraft.Append -> LogDraftData(entry = entry)
-    is LogDraft.AddSilence -> LogDraftData(addSilenceTo = logId, silenceMs = silenceMs)
+
+    // Der Ersatz-Eintrag steht im vorhandenen Feld `entry` (kein neues Feld); mit `addSilenceTo` daneben ist er nur der Ersatz.
+    is LogDraft.AddSilence -> LogDraftData(entry = fallback, addSilenceTo = logId, silenceMs = silenceMs)
 }
 
-private fun LogDraftData.toDraft(): LogDraft? = entry?.let { LogDraft.Append(it) } ?: addSilenceTo?.takeIf { silenceMs > 0L }?.let { LogDraft.AddSilence(it, silenceMs) }
+private fun LogDraftData.toDraft(): LogDraft? = when (val to = addSilenceTo) {
+    null -> entry?.let { LogDraft.Append(it) }
+    else -> LogDraft.AddSilence(to, silenceMs, entry).takeIf { silenceMs > 0L }
+}
 
 private fun ResumePoint.toData() = ResumeData(
     plan = PlanData(plan.segments.map { it.toData() }, plan.countdown, plan.origin.name),

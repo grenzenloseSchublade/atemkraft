@@ -12,8 +12,8 @@ Der Raum ist das erste Bild der App und soll das ruhigste sein: ein Tipp atmet (
 rund 13 Textzeilen und 9 Tippziele; bei 384 dp stieß die zweite Pillenreihe an die Lasche.
 
 - **Variante b (gebaut):** aufräumen ohne neuen Entwurf. „Zuletzt“ und „Tut mir gut“ sind leise Textzeilen statt
-  umrandeter Kacheln, „Tippen, um zu beginnen“ und der Grund des Vorschlags stehen nur, solange es noch kein „Zuletzt“
-  gibt, und über der Lasche bleibt immer Luft (Gate `LASCHE-FREI`).
+  umrandeter Kacheln, „Tippen, um zu beginnen“ und der Grund des Vorschlags stehen nur, solange das Logbuch noch leer
+  ist, und über der Lasche bleibt immer Luft (Gate `LASCHE-FREI`).
 - **Variante a (dieser Entwurf):** drei Stufen statt einer Fläche. Oben die Form und ein Satz, darunter eine Zeile
   „Wie ist dir gerade? ›“, alles Wiederkehrende („Zuletzt“, „Tut mir gut“, „Lieber nur Stille“) in der Lasche.
 

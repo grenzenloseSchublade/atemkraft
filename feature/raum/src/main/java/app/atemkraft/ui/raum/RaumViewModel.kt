@@ -114,7 +114,9 @@ data class SafetyAsk(val name: String, val cautions: List<String>)
  * Erinnerung) geöffnet wurde, bis zum nächsten Beginnen; „Zuletzt“ zeigt dann, was davor geübt wurde. [markedOpen]: das Blatt
  * „Tut mir gut“ ist offen. Wort und Blatt bleiben gewählt, während eine Tafel daraus darüber liegt (der Rückweg zeigt sie wieder,
  * UX-Prüfung 2026-12-02, Befund 9); erst Beginnen oder Schließen nimmt sie weg. [liveUnder]: wohin die Lasche führt, solange
- * etwas läuft (null bei einem Probelauf aus dem Editor: dann gibt es keine Tafel und keine Lasche).
+ * etwas läuft (null bei einem Probelauf aus dem Editor: dann gibt es keine Tafel und keine Lasche). [practiced]: Das Logbuch hat
+ * einen Eintrag, gleich welcher Art (Übung, Stille, Muster des Tages) – dann fallen „Tippen, um zu beginnen“ und der Grund weg
+ * (Raum Variante b), abgeleitet ohne eigenes Feld.
  */
 @Immutable
 data class RaumUiState(
@@ -134,6 +136,7 @@ data class RaumUiState(
     val lastGone: String? = null,
     val markedOpen: Boolean = false,
     val liveUnder: LiveUnder? = null,
+    val practiced: Boolean = false,
 )
 
 /**
@@ -229,6 +232,9 @@ class RaumViewModel(
     /** Minuten, mit denen die laufende Übung jetzt ins Logbuch käme (für die Nachfrage, die offen stehen kann). */
     private val liveMinutes: Flow<Long> = engine.state.map { s -> ((s as? EngineState.Active)?.activeMs ?: 0L) / MINUTE_MS }.distinctUntilChanged()
 
+    /** Schon einmal geübt (irgendein Eintrag im Logbuch, auch nur Stille oder das Muster des Tages): Raum Variante b. */
+    private val practiced: Flow<Boolean> = logbook.entries.map { it.isNotEmpty() }.distinctUntilChanged()
+
     private val last: Flow<StartOption?> = lastExercise
         .flatMapLatest { exercise -> if (exercise == null) flowOf(null) else options(listOf(exercise)).map { it.firstOrNull() } }
 
@@ -255,7 +261,7 @@ class RaumViewModel(
      * (v3-einstellungen: beim ersten Bild springt nichts); so lange hält die App das Startfenster (UX-Prüfung 2026-12-02, Befund 9).
      */
     val state: StateFlow<RaumUiState> = combine(
-        combine(daypart, suggestion, last, marked) { part, offer, recent, list -> Front(part, offer, recent, list) },
+        combine(daypart, suggestion, last, marked, practiced) { part, offer, recent, list, any -> Front(part, offer, recent, list, any) },
         combine(mood, moodOptions, markedOpen) { m, list, open -> Layers(m, list, open) },
         live,
         combine(pending, conflict, liveMinutes, combine(featured, lastAsForm) { id, lastForm -> id != null || lastForm != null }) { ask, clash, minutes, outside ->
@@ -282,6 +288,7 @@ class RaumViewModel(
             welcomeKnown = welcome != null,
             // Nur mit „Zuletzt“: Der Satz sagt, dass dort jetzt die Übung davor steht (sonst fehlt die Zeile).
             lastGone = gone?.takeIf { front.last != null },
+            practiced = front.practiced,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, RaumUiState(daypart = daypart.value, welcomeKnown = false))
 
@@ -504,7 +511,7 @@ class RaumViewModel(
         )
     }
 
-    private data class Front(val daypart: Daypart, val suggestion: StartOption?, val last: StartOption?, val marked: List<StartOption>)
+    private data class Front(val daypart: Daypart, val suggestion: StartOption?, val last: StartOption?, val marked: List<StartOption>, val practiced: Boolean)
 
     /** Was die Form zeigt: Tageszeit, von außen gewählte Übung, Erststart (null = noch nicht gelesen), „Zuletzt“ als Form. */
     private data class Suggest(val daypart: Daypart, val featured: String?, val welcome: Boolean?, val lastForm: Exercise?)

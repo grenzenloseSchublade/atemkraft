@@ -177,9 +177,10 @@ private fun StartBand(option: StartOption, onStart: () -> Unit, onUnder: () -> U
         )
         val under = if (option.exercise == null) stringResource(R.string.raum_stillness_title) else stringResource(R.string.raum_under)
         val underSpoken = if (option.exercise == null) under else stringResource(R.string.raum_under_spoken, name)
+        // Im Blatt läuft das Band randlos, sein Text steht am Innenrand des Blatts; der Weg darunter steht an derselben Kante.
         Row(
             Modifier
-                .padding(start = AtemDimens.BandPaddingH, bottom = AtemDimens.GapSmall)
+                .padding(bottom = AtemDimens.GapSmall)
                 .heightIn(min = AtemDimens.MinTouchTarget)
                 .clickable(onClick = onUnder, role = Role.Button)
                 .semantics { contentDescription = underSpoken },

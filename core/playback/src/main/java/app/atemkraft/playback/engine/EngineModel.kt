@@ -221,11 +221,14 @@ enum class UndoKind { TO_SILENCE, RESTART }
 /** Ein Wechsel lässt sich noch [windowMs] lang (ab dem Wechsel, Uhr des Kerns) zurücknehmen. */
 data class UndoOffer(val kind: UndoKind, val windowMs: Long)
 
-/** Eine Zeile, die die Logbuch-Regel schreiben würde (Zwischenstand, Rückweg): ein neuer Eintrag oder Stille an einen alten. */
+/**
+ * Eine Zeile, die die Logbuch-Regel schreiben würde (Zwischenstand, Rückweg): ein neuer Eintrag oder Stille an einen alten. Fehlt
+ * der alte inzwischen (gelöscht, durch einen Import ersetzt), schreibt [AddSilence.fallback] die Stille als eigenen Eintrag.
+ */
 sealed interface LogDraft {
     data class Append(val entry: SessionLogEntry) : LogDraft
 
-    data class AddSilence(val logId: Long, val silenceMs: Long) : LogDraft
+    data class AddSilence(val logId: Long, val silenceMs: Long, val fallback: SessionLogEntry? = null) : LogDraft
 }
 
 /**

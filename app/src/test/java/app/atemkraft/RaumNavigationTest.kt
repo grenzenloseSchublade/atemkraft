@@ -1639,7 +1639,8 @@ class RaumNavigationTest {
 
     /**
      * Wissen (Scheibe 6, RN-7 bis RN-9): Mehr › Wissen (Ebene 1), Zurück öffnet Mehr wieder (NF6); Körper (Ebene 2), Zone
-     * Bauch, Zonen-Blatt mit Vorsicht, eine Übung daraus öffnet die Kurz-Tafel über dem Körper (N2), „Ganze Tafel ›“ setzt die
+     * Bauch, Zonen-Blatt mit Vorsicht, eine Übung daraus öffnet die Kurz-Tafel über dem Körper (N2; schließt sie, ist das
+     * Zonen-Blatt wieder da), „Ganze Tafel ›“ setzt die
      * Tafel an seine Stelle (Tiefe ≤ 2, „Zurück zu Wissen“); „Alle Übungen ›“ öffnet die Liste an Stelle von Wissen, Zurück
      * führt zu offenem Mehr.
      */
@@ -1664,9 +1665,20 @@ class RaumNavigationTest {
         node(hasContentDescription(text(WissenR.string.koerper_figure, "Bauch"))).assertExists()
         node(hasText(text(WissenR.string.koerper_detail)) and hasClickAction()).performScrollTo().performClick()
         idle()
-        node(hasText(Atlas.zone(BodyRegion.BELLY).caution.orEmpty(), substring = true)).assertExists()
-        // Die Pille im Blatt (dieselbe steht auf der Seite darunter).
-        rule.onAllNodes(hasContentDescription(text(WissenR.string.koerper_exercise_open, "Zwerchfellatmung")) and hasClickAction()).onLast().performScrollTo().performClick()
+        val caution = hasText(Atlas.zone(BodyRegion.BELLY).caution.orEmpty(), substring = true)
+        node(caution).assertExists()
+        // Die Zeile im Blatt (dieselbe steht auf der Seite darunter): Die Kurz-Tafel tritt an die Stelle des Zonen-Blatts; schließt
+        // sie, steht das Zonen-Blatt wieder da (N2, Zurück bleibt an der Lesestelle).
+        val fromSheet = hasContentDescription(text(WissenR.string.koerper_exercise_open, "Zwerchfellatmung")) and hasClickAction()
+        rule.onAllNodes(fromSheet).onLast().performScrollTo().performClick()
+        idle()
+        val full = hasText(text(TafelR.string.tafel_peek_full)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(full).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(caution).assertCountEquals(0)
+        closeSheet()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(caution).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(2, depth())
+        rule.onAllNodes(fromSheet).onLast().performScrollTo().performClick()
         idle()
         openFullPlate("Zwerchfellatmung")
         assertEquals(2, depth())

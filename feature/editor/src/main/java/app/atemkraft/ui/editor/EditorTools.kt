@@ -286,7 +286,7 @@ internal fun IntenseSection(ready: EditorUiState.Ready) {
 /**
  * Ablauf (Tafel RN-27 `.ed-ablauf`): Aufklapper „Ablauf · 3 von 12 Phasen · je 1 bis 30 s“ (ab Werk offen, übersteht
  * Drehen), darin je Phase eine Zeile (Nummer, Name, Sekunden) – ein Tipp wählt sie, synchron mit Kurve und Werkzeug; die
- * gewählte mit Fläche und Glut-Kante, ohne Häkchen (A11Y-03). Darunter, was mit neuen Phasen geschieht bzw. dass ein
+ * gewählte mit Fläche und Glut-Rand, ohne Häkchen (A11Y-03). Darunter, was mit neuen Phasen geschieht bzw. dass ein
  * bestehendes Muster selbst speichert.
  */
 @Composable
@@ -315,7 +315,7 @@ internal fun SequenceSection(edit: PatternEdit, onSelect: (Int) -> Unit) {
     }
 }
 
-/** Eine Zeile des Ablaufs (`.ed-ph`): mindestens 48 dp, gewählt mit Fläche und Glut-Kante links ([selectedRowMark]). */
+/** Eine Zeile des Ablaufs (`.ed-ph`): mindestens 48 dp, gewählt mit Fläche und Glut-Rand ([selectedRowMark], E-11). */
 @Composable
 private fun SequenceRow(index: Int, name: String, seconds: Int, selected: Boolean, onClick: () -> Unit) {
     val spoken = stringResource(R.string.editor_sequence_row, index + 1, name, pluralStringResource(R.plurals.editor_seconds_spoken, seconds, seconds))
@@ -324,7 +324,7 @@ private fun SequenceRow(index: Int, name: String, seconds: Int, selected: Boolea
             .fillMaxWidth()
             .heightIn(min = AtemDimens.MinTouchTarget)
             .clip(MaterialTheme.shapes.medium)
-            .selectedRowMark(selected, color = AtemColors.Night)
+            .selectedRowMark(selected, color = AtemColors.Night, shape = MaterialTheme.shapes.medium)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall),
@@ -332,7 +332,7 @@ private fun SequenceRow(index: Int, name: String, seconds: Int, selected: Boolea
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
     ) {
         Text("${index + 1}", style = MaterialTheme.typography.labelLarge, color = AtemColors.Text3, modifier = Modifier.widthIn(min = AtemDimens.IconDefault))
-        // Gleiche Rolle in beiden Zuständen: Die Auswahl zeigen Fläche und Kante, nie ein anderes Gewicht (TYPO-01).
+        // Gleiche Rolle in beiden Zuständen: Die Auswahl zeigen Fläche und Rand, nie ein anderes Gewicht (TYPO-01).
         Text(name, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.editor_seconds, seconds), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
     }

@@ -120,6 +120,7 @@ internal object V3Raum {
     /** Mit „Zuletzt“ (längster Name) und drei gemerkten (RN-44). */
     val withQuick = evening.copy(
         last = option("nadi-shodhana"),
+        practiced = true,
         marked = listOf(option("nadi-shodhana"), option("box-4-4-4-4"), stillnessOption),
     )
 
