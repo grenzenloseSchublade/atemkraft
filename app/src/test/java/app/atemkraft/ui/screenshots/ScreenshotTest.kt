@@ -880,7 +880,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
      * Muster-Editor (Scheibe 5, RN-27) als hohes Bild: neues Muster 4 · 12 · 8 (intensiv, Hinweis, Ablauf offen),
      * Abendwelle beim Bearbeiten (gespeichert, „Danach Stille“ 5 min), zwölf Phasen an der Grenze (RN-51 #grenze:
      * Hinzufügen gesperrt, der Satz darunter, Kurve eng), nach dem Startpunkt 4-7-8 mit „Rückgängig“ (RN-51 #rueckgaengig)
-     * und mit laufender Vorschau (Punkt auf der Kurve, Phase in der Infozeile); in Gerätehöhe mit der Mini-Leiste (die
+     * und mit laufender Vorschau (Punkt auf der Kurve, Phase in der Infozeile); Abendwelle geändert mit ↺ im Kopf und nach
+     * dem Zurücksetzen mit „Rückgängig“ (F16); in Gerätehöhe mit der Mini-Leiste (die
      * Startleiste bleibt ganz); Abendwelle bei „Bewegung reduzieren“ (Name ohne Laufschrift). Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]).
      */
     @Test
@@ -892,6 +893,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_editor_bearbeiten$x", widthDp = width) { V3EditorScene(V3Editor.editing, plate = true) }
             snap("v3_editor_grenze$x", widthDp = width) { V3EditorScene(V3Editor.full) }
             snap("v3_editor_rueckgaengig$x", widthDp = width) { V3EditorScene(V3Editor.undo) }
+            snap("v3_editor_geaendert$x", widthDp = width) { V3EditorScene(V3Editor.changed, plate = true) }
+            snap("v3_editor_zurueckgesetzt$x", widthDp = width) { V3EditorScene(V3Editor.reverted, plate = true) }
             snap("v3_editor_vorschau$x", widthDp = width) { V3EditorScene(V3Editor.fresh, initial = EditorInitial(previewAt = PREVIEW_AT_S)) }
             snap("v3_editor_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3EditorScene(V3Editor.fresh, minimized = true) }
             // „Bewegung reduzieren“: Der Name im Kopf bricht zwischen Wörtern um statt als Laufschrift (LAYOUT-03).
@@ -916,7 +919,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     /**
      * Blätter und Dialoge über dem Editor (eigenes Fenster in Gerätegröße): „Muster speichern?“ (RN-51 #speichern), das
      * Blatt „Startpunkt“ aus dem Editor (RN-28, „angepasst“) und für ein neues Muster über dem leeren Editor (RN-52) sowie
-     * „Name des Musters“ (RN-51 #name). Bei Schrift 2,0 auch 412 dp breit.
+     * „Name des Musters“ (RN-51 #name) und „Wie beim Öffnen?“ (F16). Bei Schrift 2,0 auch 412 dp breit.
      */
     @Test
     fun v3EditorSpeichern() = editorSpeichern("")
@@ -935,6 +938,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_startpunkt$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(V3Editor.fresh, initial = EditorInitial(startSheet = true)) }
         snap("v3_startpunkt_neu$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(EditorUiState.Choosing) }
         snap("v3_editor_name$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(V3Editor.fresh, initial = EditorInitial(renameText = "Abends lang halten")) }
+        snap("v3_editor_wie_beim_oeffnen$x", heightDp = h, widthDp = w, screen = true) { V3EditorScene(V3Editor.changed, plate = true, initial = EditorInitial(revertAsk = true)) }
     }
 
     /**

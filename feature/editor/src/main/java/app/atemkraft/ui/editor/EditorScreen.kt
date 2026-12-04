@@ -65,7 +65,8 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * im Dialog (die Schale ersetzt den Editor durch die Muster-Tafel). [onFlush] schreibt Ausstehendes, wenn die App in den
  * Hintergrund geht. [onStart] beginnt genau, was dasteht; [onLore] öffnet die Yoga-Lehre bei einer Karte. [onPickStart]
  * wählt den Startpunkt eines neuen Musters (RN-52), [onTemplate] ersetzt den Ablauf durch einen Startpunkt (RN-28),
- * [onUndoTemplate] holt den Ablauf davor zurück, [onRename] übernimmt einen Namen (leer = nach der Form).
+ * [onUndo] holt den Stand vor dem Startpunkt bzw. vor dem Zurücksetzen zurück, [onRename] übernimmt einen Namen (leer =
+ * nach der Form). [onRevert] setzt nach der Nachfrage auf den Stand beim Öffnen zurück (F16).
  */
 @Immutable
 class EditorActions(
@@ -85,8 +86,9 @@ class EditorActions(
     val onLore: (String) -> Unit,
     val onPickStart: (FreeTemplate) -> Unit,
     val onTemplate: (FreeTemplate) -> Unit,
-    val onUndoTemplate: () -> Unit,
+    val onUndo: () -> Unit,
     val onRename: (String) -> Unit,
+    val onRevert: () -> Unit,
 )
 
 /**
@@ -104,12 +106,13 @@ class EditorPreviewInputs(
 
 /**
  * Womit der Editor beim Öffnen steht (Seitenzustand, für die Szenen): die Nachfrage „Muster speichern?“ offen
- * ([leaveAsk]), das Blatt „Startpunkt“ ([startSheet]), „Name des Musters“ mit diesem Text ([renameText]) oder die
- * Vorschau an dieser Stelle des Atemzugs festgehalten ([previewAt], Sekunden).
+ * ([leaveAsk]), das Blatt „Startpunkt“ ([startSheet]), „Name des Musters“ mit diesem Text ([renameText]), die Nachfrage
+ * „Wie beim Öffnen?“ ([revertAsk]) oder die Vorschau an dieser Stelle des Atemzugs festgehalten ([previewAt], Sekunden).
  */
 @Immutable
 data class EditorInitial(
     val leaveAsk: Boolean = false,
+    val revertAsk: Boolean = false,
     val startSheet: Boolean = false,
     val renameText: String? = null,
     val previewAt: Float? = null,
@@ -129,7 +132,9 @@ data class EditorInitial(
  *
  * Im Kopf (RN-27): Tipp auf den Namen benennt um (RN-51 #name), ▦ öffnet das Blatt „Startpunkt“ (RN-28); nach einem
  * Startpunkt steht unter der Infozeile „Startpunkt „X“ übernommen. Rückgängig“, bei 12 Phasen unter dem Werkzeug die
- * Grenze als Satz. Ein neues Muster aus Meins beginnt mit dem Blatt „Startpunkt“ über einem leeren Editor
+ * Grenze als Satz. Weicht der Stand von dem beim Öffnen ab, steht im Kopf ↺ (F16, wie 2.11 nur, wenn es etwas bewirkt):
+ * nach der Nachfrage „Wie beim Öffnen?“ ([RevertDialog]) kommen Ablauf, Dauer und Name zurück, darunter „Alles wie beim
+ * Öffnen. Rückgängig“. Ein neues Muster aus Meins beginnt mit dem Blatt „Startpunkt“ über einem leeren Editor
  * ([EditorUiState.Choosing], RN-52): Schließen führt zurück ([EditorActions.onBack]), nichts wird angelegt.
  *
  * Vorschau (Kurvenkarte unten): ▶ lässt einen Punkt in Echtzeit über die Kurve laufen, mit dem Ton der Übung
@@ -162,6 +167,7 @@ fun EditorScreen(
     var leaveAsk by rememberSaveable { mutableStateOf(initial.leaveAsk) }
     var startOpen by rememberSaveable { mutableStateOf(initial.startSheet) }
     var renameOpen by rememberSaveable { mutableStateOf(initial.renameText != null) }
+    var revertAsk by rememberSaveable { mutableStateOf(initial.revertAsk) }
     val unsaved = ready?.edit?.unsavedChanges == true
     // Zurück fragt nur bei einem geänderten Entwurf; sonst bleibt Predictive Back ungestört (MUSTER-14).
     BackHandler(enabled = unsaved) { leaveAsk = true }
@@ -202,6 +208,10 @@ fun EditorScreen(
                         onSave = {
                             actions.onSave()
                             focus.request()
+                        },
+                        onRevert = {
+                            preview.pause()
+                            revertAsk = true
                         },
                         focus = focus,
                     ) {
@@ -266,6 +276,18 @@ fun EditorScreen(
             initialText = initial.renameText,
         )
     }
+    if (ready != null && revertAsk) {
+        RevertDialog(
+            saved = ready.edit.savedId != null,
+            onRevert = {
+                revertAsk = false
+                actions.onRevert()
+                // ↺ ist mit dem Zurücksetzen weg: Der Fokus geht an ▦ (A11Y-07).
+                focus.request()
+            },
+            onKeep = { revertAsk = false },
+        )
+    }
     if (ready != null && leaveAsk) {
         LeaveDialog(
             name = ready.edit.savedName,
@@ -293,7 +315,7 @@ private class CurveInputs(val preview: EditorPreview, val sound: EditorSound, va
 @Composable
 private fun ColumnScope.CurvePart(ready: EditorUiState.Ready, actions: EditorActions, curve: CurveInputs) {
     InfoLine(ready, curve.preview)
-    UndoLine(ready.edit, actions.onUndoTemplate, curve.focus)
+    UndoLine(ready.edit, actions.onUndo, curve.focus)
     Column(Modifier.fillMaxWidth().background(AtemColors.Surface1).padding(top = AtemDimens.GapSmall)) {
         EditorCurve(
             pattern = ready.edit.pattern,
@@ -320,11 +342,12 @@ private fun ColumnScope.ToolPart(ready: EditorUiState.Ready, actions: EditorActi
 
 /**
  * Kopf rechts: „gespeichert“, sobald der Stand geschrieben ist (beim ersten Schreiben der Sitzung einmal angesagt,
- * danach still – sonst spräche TalkBack nach jedem Zug), ▦ „Startpunkt wählen“ ([onStart], RN-28; Fokus-Ziel [focus],
- * wenn Diskette oder „Rückgängig“ verschwinden) und im Entwurf die Diskette „In „Meins“ speichern“.
+ * danach still – sonst spräche TalkBack nach jedem Zug), ↺ „Auf den Stand beim Öffnen zurücksetzen“ ([onRevert], nur
+ * wenn der Stand abweicht, F16), ▦ „Startpunkt wählen“ ([onStart], RN-28; Fokus-Ziel [focus], wenn Diskette, ↺ oder
+ * „Rückgängig“ verschwinden) und im Entwurf die Diskette „In „Meins“ speichern“.
  */
 @Composable
-private fun RowScope.HeaderStatus(ready: EditorUiState.Ready, onSave: () -> Unit, focus: FocusMove, onStart: () -> Unit) {
+private fun RowScope.HeaderStatus(ready: EditorUiState.Ready, onSave: () -> Unit, onRevert: () -> Unit, focus: FocusMove, onStart: () -> Unit) {
     val edit = ready.edit
     if (edit.saved) {
         Text(
@@ -336,6 +359,7 @@ private fun RowScope.HeaderStatus(ready: EditorUiState.Ready, onSave: () -> Unit
                 .semantics { if (edit.announceSaved) liveRegion = LiveRegionMode.Polite },
         )
     }
+    if (edit.revertable) AtemIconButton(icon = AtemIcons.Reset, contentDescription = stringResource(R.string.editor_revert_button), onClick = onRevert)
     AtemIconButton(icon = AtemIcons.Grid, contentDescription = stringResource(R.string.editor_start_button), onClick = onStart, modifier = Modifier.focusMoveTarget(focus))
     if (ready.draft) AtemIconButton(icon = AtemIcons.Save, contentDescription = stringResource(R.string.editor_save), onClick = onSave, tint = AtemColors.Text)
 }
@@ -358,8 +382,9 @@ private fun EditorActions.withStart(start: () -> Unit) = EditorActions(
     onLore = onLore,
     onPickStart = onPickStart,
     onTemplate = onTemplate,
-    onUndoTemplate = onUndoTemplate,
+    onUndo = onUndo,
     onRename = onRename,
+    onRevert = onRevert,
 )
 
 /**
@@ -419,6 +444,44 @@ fun LeaveDialog(name: String, onSave: () -> Unit, onContinue: () -> Unit, onDisc
                     onClick = onDiscard,
                     spoken = stringResource(R.string.editor_leave_discard_spoken, name),
                     full = true,
+                )
+            }
+        },
+        containerColor = AtemColors.Surface2,
+        titleContentColor = AtemColors.Text,
+        textContentColor = AtemColors.Text,
+    )
+}
+
+/**
+ * „Wie beim Öffnen?“ (F16, alertdialog wie „Muster speichern?“): was zurückkommt und was bleibt ([saved]: ein bestehendes
+ * Muster wird so auch gespeichert, die vorherige Fassung bleibt), dann „Weiter bearbeiten“ (auch Wegtippen und Zurück)
+ * und zuletzt „Zurücksetzen“ in Warnfarbe mit ↺, nicht an der Stelle eines „Abbrechen“ (KL-9, AB-08).
+ */
+@Composable
+internal fun RevertDialog(saved: Boolean, onRevert: () -> Unit, onKeep: () -> Unit) {
+    val title = stringResource(R.string.editor_revert_title)
+    AlertDialog(
+        onDismissRequest = onKeep,
+        modifier = Modifier.semantics { paneTitle = title },
+        title = { Text(title, textAlign = TextAlign.Center) },
+        text = {
+            Text(
+                stringResource(if (saved) R.string.editor_revert_text_saved else R.string.editor_revert_text),
+                style = MaterialTheme.typography.bodyLarge,
+                color = AtemColors.Text2,
+            )
+        },
+        confirmButton = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+                SecondaryButton(stringResource(R.string.editor_revert_keep), onClick = onKeep, full = true)
+                // Abweichung MUSTER-01: Nachfrage, weil das Zurücksetzen alle Arbeit seit dem Öffnen nimmt und ein Muster überschreibt; „Rückgängig“ folgt trotzdem
+                CautionButton(
+                    stringResource(R.string.editor_revert_confirm),
+                    onClick = onRevert,
+                    spoken = stringResource(R.string.editor_revert_confirm_spoken),
+                    full = true,
+                    icon = AtemIcons.Reset,
                 )
             }
         },

@@ -33,9 +33,13 @@ import kotlin.random.Random
  *   ([resetTo]: die selbst geformte Kurve, die die Vorlage ersetzt hat), sonst auf den Stand beim
  *   Öffnen ([initial]). Ein Tipp auf eine Vorlage verliert so keine Arbeit, ohne nachzufragen
  *   (Eigentümer 2026-10-31); ein zweites Zurücksetzen führt zum Öffnungsstand.
- * - Nur in v3 (RN-28, RN-51 #rueckgaengig, SB-13): [undoTemplate] holt genau den Stand vor der letzten
+ * - Nur in v3 (RN-28, RN-51 #rueckgaengig, SB-13): [undo] holt genau den Stand vor der letzten
  *   Vorlage zurück (Folge, Auswahl, Ziel von [reset]), solange danach nichts an der Folge geändert ist
- *   ([undoable]).
+ *   ([undoable], [undoKind] [UndoKind.TEMPLATE]).
+ * - „Auf den Stand beim Öffnen“ (F16, 2026-12-04): [revert] stellt Folge, Dauer und Name wie beim Öffnen
+ *   ([opened]) und die letzte Phase gewählt; [revertable], solange der Stand davon abweicht. [undo] holt danach den
+ *   ganzen Stand davor zurück ([UndoKind.REVERT]), bis sich Folge, Dauer oder Name wieder ändern. „Danach Stille“
+ *   gehört nicht zum Muster und bleibt (wie das Zurücksetzen von 2.11).
  * - Der Name folgt dem Vorschlagsnamen der aktuellen Zahlen ([suggest]: in 2.11 „Eigenes Muster
  *   4·1·6“, in v3 nach der Form), bis die Person selbst tippt ([rename], höchstens [NAME_MAX] Zeichen).
  *   Leer gespeichert heißt Vorschlagsname ([savedName]).
@@ -45,8 +49,11 @@ import kotlin.random.Random
  *   **Bestehendes Muster** ([savedId] gesetzt, auch nach dem ersten Speichern eines Entwurfs): jede
  *   Änderung wird gespeichert ([needsWrite]; das Schreiben entprellt der Aufrufer). [saved] heißt:
  *   der Entwurf entspricht dem zuletzt geschriebenen Stand ([snapshot]).
- * - Vorherige Fassung: Beim ersten Schreiben einer Sitzung, die ein schon vorhandenes Muster ändert
- *   ([existedBefore]), gibt [previousToKeep] den Stand beim Öffnen ([opened]) mit.
+ * - Vorherige Fassung: Schreibt eine Sitzung, die ein schon vorhandenes Muster ändert ([existedBefore]), zum
+ *   ersten Mal einen anderen Stand als den beim Öffnen, legt [previousChange] den Stand beim Öffnen ([opened]) als
+ *   vorherige Fassung ab. Schreibt sie danach wieder genau den Stand beim Öffnen ([revert] oder von Hand), holt sie
+ *   die vorherige Fassung von vor dem Öffnen zurück ([before], nur wenn sie bekannt ist): Das Muster steht dann ganz
+ *   wie vor der Sitzung, die vorherige Fassung bleibt.
  */
 class PatternEdit private constructor(
     /** Vorschlagsname zu einer Folge; der Name folgt ihm, bis die Person selbst tippt. */
@@ -74,12 +81,21 @@ class PatternEdit private constructor(
     val snapshot: PatternVersion?,
     /**
      * Gab es den Eintrag schon vor dem Öffnen (Bearbeiten)? Dann legt das erste Schreiben der Sitzung
-     * den Stand beim Öffnen als vorherige Fassung ab ([previousToKeep]).
+     * den Stand beim Öffnen als vorherige Fassung ab ([previousChange]).
      */
     val existedBefore: Boolean,
     opened: PatternVersion?,
     /** Wie oft in dieser Sitzung geschrieben wurde (Anlegen und Auto-Speichern). */
     val writes: Int,
+    /** Hat diese Sitzung den Stand beim Öffnen als vorherige Fassung abgelegt ([previousChange])? */
+    val previousSet: Boolean,
+    /**
+     * Die vorherige Fassung, die das Muster vor dem Öffnen hatte (null = keine); zählt nur mit [beforeKnown]. Sie kommt
+     * zurück, wenn die Sitzung wieder den Stand beim Öffnen schreibt.
+     */
+    val before: PatternVersion?,
+    /** Ist [before] bekannt (Bearbeiten nach dem Laden)? Sonst bleibt die abgelegte Fassung, wie sie ist. */
+    val beforeKnown: Boolean,
     /** Ein Entwurf wird gerade angelegt (Diskette getippt, Schreiben steht aus); überlebt Drehen. */
     val savePending: Boolean,
     /**
@@ -90,8 +106,19 @@ class PatternEdit private constructor(
     val sessionKey: Long,
     private val undo: UndoPoint?,
 ) {
-    /** Was [undoTemplate] zurückholt: der Stand direkt vor der letzten Vorlage. */
-    private class UndoPoint(val pattern: FreePattern, val resetTo: FreePattern, val selected: Int)
+    /**
+     * Was [undo] zurückholt: der Stand direkt vor der letzten Vorlage (Folge, Ziel von [reset], Auswahl) bzw. vor dem
+     * Zurücksetzen auf den Stand beim Öffnen (dazu Dauer und Name).
+     */
+    private class UndoPoint(
+        val kind: UndoKind,
+        val pattern: FreePattern,
+        val resetTo: FreePattern,
+        val selected: Int,
+        val minutes: Int,
+        val typedName: String,
+        val nameEdited: Boolean,
+    )
 
     /** Die gewählte Phase (Index in [pattern]); es ist immer eine gewählt. */
     val selected: Int = selected.takeIf { it in pattern.phases.indices } ?: pattern.phases.lastIndex
@@ -111,8 +138,14 @@ class PatternEdit private constructor(
     /** Ist noch Platz für eine weitere Phase (höchstens 12)? */
     val canAdd: Boolean get() = pattern.canAdd
 
-    /** Lässt sich die letzte Vorlage zurücknehmen ([undoTemplate])? */
+    /** Lässt sich die letzte Vorlage oder das Zurücksetzen zurücknehmen ([undo])? */
     val undoable: Boolean get() = undo != null
+
+    /** Was [undo] zurücknimmt; null = nichts. */
+    val undoKind: UndoKind? get() = undo?.kind
+
+    /** Weicht der Stand (Folge, Dauer, Name) von dem beim Öffnen ab? Dann führt [revert] dorthin zurück. */
+    val revertable: Boolean get() = draft() != opened
 
     /** Vorschlagsname der aktuellen Folge. */
     val suggestedName: String get() = suggest(pattern)
@@ -156,10 +189,24 @@ class PatternEdit private constructor(
     val announceSaved: Boolean get() = writes == 1 && saved
 
     /**
-     * Was das nächste Schreiben als vorherige Fassung mitgibt: beim ersten Schreiben einer Sitzung,
-     * die ein schon vorhandenes Muster ändert, den Stand beim Öffnen; sonst nichts (eine Stufe).
+     * Was ein Schreiben von [written] an der vorherigen Fassung ändert: Weicht es zum ersten Mal vom Stand beim Öffnen ab,
+     * wird dieser die vorherige Fassung (eine Stufe); schreibt es wieder genau den Stand beim Öffnen, kommt die Fassung
+     * von vor dem Öffnen zurück ([before]); sonst bleibt sie. Nur bei einem Muster, das es vor dem Öffnen gab.
      */
-    fun previousToKeep(): PatternVersion? = opened.takeIf { existedBefore && writes == 0 }
+    fun previousChange(written: PatternVersion = draft()): PreviousChange = when {
+        !existedBefore -> PreviousChange.Keep
+        written != opened -> if (previousSet) PreviousChange.Keep else PreviousChange.Set(opened)
+        !previousSet || !beforeKnown -> PreviousChange.Keep
+        else -> before?.let { PreviousChange.Set(it) } ?: PreviousChange.Clear
+    }
+
+    /** Liegt nach dem Schreiben von [written] der Stand beim Öffnen als vorherige Fassung ([previousChange])? */
+    private fun previousSetAfter(written: PatternVersion): Boolean = when {
+        !existedBefore -> false
+        written != opened -> true
+        beforeKnown -> false
+        else -> previousSet
+    }
 
     private val exercise: Exercise by lazy {
         GeneratedExercises.exerciseFrom(
@@ -193,8 +240,8 @@ class PatternEdit private constructor(
     /** Phase [index] auf [seconds] setzen, geklemmt auf 1–30 s. */
     fun setSeconds(index: Int, seconds: Int): PatternEdit = changed(pattern.withSeconds(index, seconds), selected)
 
-    /** Dauer in Minuten, geklemmt auf 1–30. */
-    fun withMinutes(value: Int): PatternEdit = if (value.coerceIn(AdjustLimits.MINUTES) == minutes) this else copy(minutes = value)
+    /** Dauer in Minuten, geklemmt auf 1–30; beendet das Zurücknehmen von [revert]. */
+    fun withMinutes(value: Int): PatternEdit = if (value.coerceIn(AdjustLimits.MINUTES) == minutes) this else copy(minutes = value, undo = templateUndo())
 
     /**
      * Neue Phase vom Typ [type] hinter der gewählten, Ein und Aus mit 4 s, Halten mit 2 s; die neue ist
@@ -219,18 +266,50 @@ class PatternEdit private constructor(
      * Folge auf die Vorlage [template] setzen, ihre letzte Phase wählen; Minuten und Name bleiben.
      * Ersetzt sie eine selbst geformte Kurve (keine Vorlage, nicht der Öffnungsstand), merkt sich
      * [resetTo] diese Kurve; wer nur Vorlagen durchprobiert, behält das bisherige Ziel. Der Stand davor
-     * bleibt für [undoTemplate].
+     * bleibt für [undo].
      */
     fun applyTemplate(template: FreeTemplate): PatternEdit {
         val nextResetTo = if (pattern != initial && this.template == null) pattern else resetTo
-        val point = if (template.pattern != pattern) UndoPoint(pattern, resetTo, selected) else undo
+        val point = if (template.pattern != pattern) point(UndoKind.TEMPLATE) else undo
         return copy(pattern = template.pattern, resetTo = nextResetTo, selected = template.pattern.phases.lastIndex, undo = point)
     }
 
-    /** Die letzte Vorlage zurücknehmen ([undoable]): Folge, Auswahl und Ziel von [reset] wie davor. */
-    fun undoTemplate(): PatternEdit {
+    /**
+     * Die letzte Vorlage bzw. das Zurücksetzen zurücknehmen ([undoable]): Folge, Auswahl und Ziel von [reset] wie davor,
+     * nach dem Zurücksetzen auch Dauer und Name.
+     */
+    fun undo(): PatternEdit {
         val point = undo ?: return this
-        return copy(pattern = point.pattern, resetTo = point.resetTo, selected = point.selected, undo = null)
+        val whole = point.kind == UndoKind.REVERT
+        // Nach einer Vorlage bleiben Dauer und Name, wie sie seitdem eingestellt sind: Die Vorlage hat nur die Folge ersetzt.
+        return copy(
+            pattern = point.pattern,
+            resetTo = point.resetTo,
+            selected = point.selected,
+            minutes = if (whole) point.minutes else minutes,
+            typedName = if (whole) point.typedName else typedName,
+            nameEdited = if (whole) point.nameEdited else nameEdited,
+            undo = null,
+        )
+    }
+
+    /**
+     * Auf den Stand beim Öffnen (F16): Folge, Dauer und Name wie in [opened], die letzte Phase gewählt; [undo] holt den
+     * Stand davor zurück. Folgte der Name beim Öffnen der Form bzw. dem gespeicherten Namen, folgt er wieder; sonst
+     * steht der Name von damals als getippter Name. Ohne Abweichung ([revertable]) geschieht nichts.
+     */
+    fun revert(): PatternEdit {
+        if (!revertable) return this
+        val back = copy(
+            pattern = initial,
+            resetTo = initial,
+            selected = initial.phases.lastIndex,
+            minutes = opened.minutes,
+            typedName = "",
+            nameEdited = false,
+            undo = point(UndoKind.REVERT),
+        )
+        return if (back.savedName == opened.name) back else back.copy(typedName = opened.name, nameEdited = true)
     }
 
     /**
@@ -242,8 +321,11 @@ class PatternEdit private constructor(
         return copy(pattern = next, resetTo = initial, selected = next.phases.lastIndex, undo = null)
     }
 
-    /** Name aus dem Textfeld, auf [NAME_MAX] Zeichen gekürzt; ab jetzt folgt er nicht mehr den Zahlen. */
-    fun rename(text: String): PatternEdit = copy(typedName = text.take(NAME_MAX), nameEdited = true)
+    /**
+     * Name aus dem Textfeld, auf [NAME_MAX] Zeichen gekürzt; ab jetzt folgt er nicht mehr den Zahlen. Beendet das
+     * Zurücknehmen von [revert].
+     */
+    fun rename(text: String): PatternEdit = copy(typedName = text.take(NAME_MAX), nameEdited = true, undo = templateUndo())
 
     /** Diskette getippt: Der Entwurf wird angelegt; bis dahin fragt „Zurück“ nicht nach. */
     fun markSaving(): PatternEdit = copy(savePending = true)
@@ -259,9 +341,21 @@ class PatternEdit private constructor(
      * ein bestehendes Muster. Hat sich der Entwurf während des Schreibens geändert, steht das nächste
      * Schreiben schon aus ([needsWrite]).
      */
-    fun markSaved(id: Long, written: PatternVersion = draft()): PatternEdit = copy(savedId = id, snapshot = written, writes = writes + 1, savePending = false)
+    fun markSaved(id: Long, written: PatternVersion = draft()): PatternEdit = copy(
+        savedId = id,
+        snapshot = written,
+        writes = writes + 1,
+        savePending = false,
+        previousSet = previousSetAfter(written),
+    )
 
-    /** Eine Änderung der Folge: Sie beendet das Zurücknehmen der Vorlage. */
+    /** Der jetzige Stand als Punkt für [undo]. */
+    private fun point(kind: UndoKind) = UndoPoint(kind, pattern, resetTo, selected, minutes, typedName, nameEdited)
+
+    /** Was nach einer Änderung von Dauer oder Name zurücknehmbar bleibt: nur eine Vorlage (sie betrifft nur die Folge). */
+    private fun templateUndo(): UndoPoint? = undo?.takeIf { it.kind == UndoKind.TEMPLATE }
+
+    /** Eine Änderung der Folge: Sie beendet das Zurücknehmen (Vorlage wie Zurücksetzen). */
     private fun changed(next: FreePattern, selected: Int): PatternEdit = if (next == pattern) {
         select(selected)
     } else {
@@ -279,6 +373,7 @@ class PatternEdit private constructor(
         snapshot: PatternVersion? = this.snapshot,
         writes: Int = this.writes,
         savePending: Boolean = this.savePending,
+        previousSet: Boolean = this.previousSet,
         undo: UndoPoint? = this.undo,
     ) = PatternEdit(
         suggest = suggest,
@@ -296,6 +391,9 @@ class PatternEdit private constructor(
         existedBefore = existedBefore,
         opened = opened,
         writes = writes,
+        previousSet = previousSet,
+        before = before,
+        beforeKnown = beforeKnown,
         savePending = savePending,
         sessionKey = sessionKey,
         undo = undo,
@@ -304,7 +402,8 @@ class PatternEdit private constructor(
     /**
      * Der ganze Stand als Liste von Bundle-Typen ohne null (2.11 `PatternEditorState.saver`, Drehen und
      * Prozesstod): Folgen in Textform ([FreePattern.toCompact]), keine Id als −1 (Room vergibt Ids ab 1).
-     * Das Format bleibt das von 2.11; nur ein zurücknehmbarer Startpunkt (v3) hängt drei Felder an.
+     * Die ersten 21 Felder sind die von 2.11; v3 hängt die vorherige Fassung (5 Felder) und, wenn sich etwas
+     * zurücknehmen lässt, den Punkt für [undo] (7 Felder) an.
      */
     fun toSaveList(): List<Any> {
         val snap = snapshot
@@ -330,10 +429,19 @@ class PatternEdit private constructor(
             add(writes)
             add(savePending)
             add(sessionKey)
+            add(previousSet)
+            add(beforeKnown)
+            add(before?.pattern?.toCompact() ?: "")
+            add(before?.minutes ?: 0)
+            add(before?.name ?: "")
             undo?.let { point ->
                 add(point.pattern.toCompact())
                 add(point.resetTo.toCompact())
                 add(point.selected)
+                add(point.minutes)
+                add(point.typedName)
+                add(point.nameEdited)
+                add(point.kind.name)
             }
         }
     }
@@ -380,6 +488,9 @@ class PatternEdit private constructor(
             existedBefore = false,
             opened = null,
             writes = 0,
+            previousSet = false,
+            before = null,
+            beforeKnown = false,
             savePending = false,
             sessionKey = Random.nextLong(),
             undo = null,
@@ -399,6 +510,9 @@ class PatternEdit private constructor(
          * endet („Eigenes Muster 4·1·6“, „Tagesmuster 4·2·6“): Er bleibt, bis sich die Folge ändert, und
          * heißt dann wie der neue Vorschlag, statt alte Zahlen im Namen zu behalten. Ein frei gewählter Name
          * bleibt stehen.
+         *
+         * [before] ist die vorherige Fassung, die das Muster beim Öffnen hat ([SavedPattern.previous]), mit
+         * [beforeKnown]: Schreibt die Sitzung am Ende wieder den Stand beim Öffnen, kommt sie zurück ([previousChange]).
          */
         fun forEdit(
             suggest: (FreePattern) -> String,
@@ -406,6 +520,8 @@ class PatternEdit private constructor(
             pattern: FreePattern,
             minutes: Int?,
             name: String,
+            before: PatternVersion? = null,
+            beforeKnown: Boolean = false,
         ): PatternEdit {
             val storedMinutes = (minutes ?: DEFAULT_MINUTES).coerceIn(AdjustLimits.MINUTES)
             val trimmed = name.trim()
@@ -426,6 +542,9 @@ class PatternEdit private constructor(
                 existedBefore = true,
                 opened = null,
                 writes = 0,
+                previousSet = false,
+                before = before,
+                beforeKnown = beforeKnown,
                 savePending = false,
                 sessionKey = Random.nextLong(),
                 undo = null,
@@ -444,32 +563,54 @@ class PatternEdit private constructor(
             } else {
                 null
             }
-            val undo = if (list.size > UNDO_SELECTED) {
-                UndoPoint(decode(list[UNDO_PATTERN]), decode(list[UNDO_RESET_TO]), list[UNDO_SELECTED] as Int)
+            val pattern = decode(list[PATTERN])
+            val minutes = list[MINUTES] as Int
+            val typedName = list[TYPED_NAME] as String
+            val nameEdited = list[NAME_EDITED] as Boolean
+            val existedBefore = list[EXISTED_BEFORE] as Boolean
+            val writes = list.getOrNull(WRITES) as? Int ?: 0
+            // Ein Stand ohne die Felder der vorherigen Fassung (bis 2026-12-04) trug direkt dahinter höchstens den Startpunkt.
+            val withPrevious = list.size > BEFORE_NAME && list[PREVIOUS_SET] is Boolean
+            val undoAt = if (withPrevious) BEFORE_NAME + 1 else PREVIOUS_SET
+            val undo = if (list.size > undoAt + UNDO_SELECTED) {
+                UndoPoint(
+                    kind = UndoKind.entries.firstOrNull { it.name == list.getOrNull(undoAt + UNDO_KIND) } ?: UndoKind.TEMPLATE,
+                    pattern = decode(list[undoAt + UNDO_PATTERN]),
+                    resetTo = decode(list[undoAt + UNDO_RESET_TO]),
+                    selected = list[undoAt + UNDO_SELECTED] as Int,
+                    minutes = list.getOrNull(undoAt + UNDO_MINUTES) as? Int ?: minutes,
+                    typedName = list.getOrNull(undoAt + UNDO_TYPED_NAME) as? String ?: typedName,
+                    nameEdited = list.getOrNull(undoAt + UNDO_NAME_EDITED) as? Boolean ?: nameEdited,
+                )
             } else {
                 null
             }
+            val beforePattern = if (withPrevious) FreePattern.parse(list[BEFORE_PATTERN] as String) else null
             return PatternEdit(
                 suggest = suggest,
-                pattern = decode(list[PATTERN]),
+                pattern = pattern,
                 initial = decode(list[INITIAL]),
                 // Ein vor diesem Feld gesicherter Stand kennt es nicht: dann der Öffnungsstand.
                 resetTo = decode(list.getOrNull(RESET_TO) ?: list[INITIAL]),
                 selected = list[SELECTED] as Int,
-                minutes = list[MINUTES] as Int,
-                typedName = list[TYPED_NAME] as String,
-                nameEdited = list[NAME_EDITED] as Boolean,
+                minutes = minutes,
+                typedName = typedName,
+                nameEdited = nameEdited,
                 keptName = list[KEPT_NAME] as String,
                 keptFor = decode(list[KEPT_FOR]),
                 savedId = savedId,
                 snapshot = snapshot,
-                existedBefore = list[EXISTED_BEFORE] as Boolean,
+                existedBefore = existedBefore,
                 opened = if (list.size > OPENED_NAME) {
                     PatternVersion(decode(list[OPENED_PATTERN]), list[OPENED_MINUTES] as Int, list[OPENED_NAME] as String)
                 } else {
                     null
                 },
-                writes = list.getOrNull(WRITES) as? Int ?: 0,
+                writes = writes,
+                // Ältere Stände: Wer schon geschrieben hat, hat (wie bis dahin) den Stand beim Öffnen abgelegt.
+                previousSet = if (withPrevious) list[PREVIOUS_SET] as Boolean else existedBefore && writes > 0,
+                before = beforePattern?.let { PatternVersion(it, list[BEFORE_MINUTES] as Int, list[BEFORE_NAME] as String) },
+                beforeKnown = withPrevious && list[BEFORE_KNOWN] as Boolean,
                 savePending = list.getOrNull(SAVE_PENDING) as? Boolean ?: false,
                 sessionKey = list.getOrNull(SESSION_KEY) as? Long ?: Random.nextLong(),
                 undo = undo,
@@ -498,12 +639,41 @@ class PatternEdit private constructor(
         private const val WRITES = 18
         private const val SAVE_PENDING = 19
         private const val SESSION_KEY = 20
-        private const val UNDO_PATTERN = 21
-        private const val UNDO_RESET_TO = 22
-        private const val UNDO_SELECTED = 23
+        private const val PREVIOUS_SET = 21
+        private const val BEFORE_KNOWN = 22
+        private const val BEFORE_PATTERN = 23
+        private const val BEFORE_MINUTES = 24
+        private const val BEFORE_NAME = 25
+
+        // Stellen im Punkt für undo, gezählt ab seinem Beginn.
+        private const val UNDO_PATTERN = 0
+        private const val UNDO_RESET_TO = 1
+        private const val UNDO_SELECTED = 2
+        private const val UNDO_MINUTES = 3
+        private const val UNDO_TYPED_NAME = 4
+        private const val UNDO_NAME_EDITED = 5
+        private const val UNDO_KIND = 6
 
         private fun decode(value: Any?): FreePattern = FreePattern.parse(value as String) ?: FreePattern.DEFAULT
     }
+}
+
+/** Was [PatternEdit.undo] zurücknimmt: eine Vorlage (Startpunkt, RN-51 #rueckgaengig) oder das Zurücksetzen (F16). */
+enum class UndoKind { TEMPLATE, REVERT }
+
+/**
+ * Was ein Schreiben an der vorherigen Fassung eines Musters ändert ([PatternEdit.previousChange],
+ * [SavedPatternsRepository.update]): nichts, eine Fassung ablegen, oder keine mehr haben.
+ */
+sealed interface PreviousChange {
+    /** Die abgelegte Fassung bleibt, wie sie ist. */
+    data object Keep : PreviousChange
+
+    /** [version] wird die vorherige Fassung. */
+    data class Set(val version: PatternVersion) : PreviousChange
+
+    /** Das Muster hat danach keine vorherige Fassung (es hatte vor dem Öffnen keine). */
+    data object Clear : PreviousChange
 }
 
 /**

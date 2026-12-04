@@ -1541,6 +1541,56 @@ class RaumNavigationTest {
     }
 
     /**
+     * Zurücksetzen auf den Stand beim Öffnen (F16): Abendwelle (4·6, 10 min, Vorfassung 4·8) im Editor geändert – sie
+     * schreibt sich selbst und legt den Stand beim Öffnen als Vorfassung ab. ↺ fragt erst („Weiter bearbeiten“ ändert
+     * nichts), „Zurücksetzen“ stellt Ablauf, Dauer und Name wie beim Öffnen; gespeichert steht das Muster danach wieder ganz
+     * wie vorher, auch seine Vorfassung 4·8. „Rückgängig“ holt die Änderungen zurück.
+     */
+    @Test
+    fun `Editor - Zuruecksetzen stellt den Stand beim Oeffnen her, die Vorfassung bleibt`() {
+        val older = FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 8)))
+        val made = runBlocking { patterns.saveCustom(older, 10, "Abendwelle") }
+        val opened = runBlocking {
+            patterns.update(made.id, FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 6))), 10, "Abendwelle", previous = made.version)!!
+        }
+        show()
+        openAll()
+        openRow("Abendwelle")
+        node(hasContentDescription(text(TafelR.string.tafel_edit, "Abendwelle")) and hasClickAction()).performClick()
+        idle()
+        val revert = hasContentDescription(text(EditorR.string.editor_revert_button)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasContentDescription(text(EditorR.string.editor_minute_less)) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        // Unverändert gibt es nichts zurückzusetzen.
+        node(revert).assertDoesNotExist()
+        stepSeconds(more = true)
+        node(hasContentDescription(text(EditorR.string.editor_minute_less)) and hasClickAction()).performClick()
+        idle()
+        settle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.single().let { it.minutes == 9 && it.previous == opened.version } }
+        // ↺ fragt erst; „Weiter bearbeiten“ ändert nichts.
+        node(revert).performClick()
+        idle()
+        node(hasText(text(EditorR.string.editor_revert_title))).assertExists()
+        node(hasText(text(EditorR.string.editor_revert_keep)) and hasClickAction()).performClick()
+        idle()
+        assertEquals(9, runBlocking { patterns.patterns.first() }.single().minutes)
+        node(revert).performClick()
+        idle()
+        node(hasContentDescription(text(EditorR.string.editor_revert_confirm_spoken)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(EditorR.string.editor_reverted_line))).assertExists()
+        node(revert).assertDoesNotExist()
+        settle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.single().let { it.version == opened.version && it.previous == made.version } }
+        // „Rückgängig“: die Änderungen sind wieder da, und der Stand beim Öffnen ist wieder die Vorfassung.
+        node(hasContentDescription(text(EditorR.string.editor_reverted_undo_spoken)) and hasClickAction()).performClick()
+        idle()
+        node(hasText(text(EditorR.string.editor_reverted_undone))).assertExists()
+        settle()
+        rule.waitUntil(WAIT_MS) { runBlocking { patterns.patterns.first() }.single().let { it.minutes == 9 && it.previous == opened.version } }
+    }
+
+    /**
      * Startpunkt, Rückgängig, Umbenennen, Grenze und kein stiller Verlust (RN-52, RN-28, RN-51, F-01): „+ Neues Muster“
      * zeigt das Blatt „Startpunkt“ über einem leeren Editor – Schließen führt nach Meins und legt nichts an. Resonanz
      * gewählt, dann über ▦ „Box“: Die Zeile bietet „Rückgängig“, der Name folgt der Form; „Rückgängig“ holt 4·6 zurück.

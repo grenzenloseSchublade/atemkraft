@@ -196,8 +196,24 @@ fun <T> LinkRows(
 }
 
 /**
+ * Eigene Zeile in der Art eines Bands, die über die ganze Breite zeichnet (Linie, Fläche „gewählt“): Im Blatt läuft sie
+ * randlos wie [BandRow], auf Seiten unverändert. Ihr Inhalt setzt den Innenrand selbst ([AtemDimens.BandPaddingH]), dann
+ * steht ihr Text an derselben Kante wie Titel und Bänder des Blatts – etwa die Zeilen des Startpunkts im Editor (RN-28),
+ * die vorher 12 dp weiter innen standen als der Rest des Blatts (Scheibe 5).
+ */
+@Composable
+fun BandBleed(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(Modifier.bandBleed(LocalBandBleed.current).then(modifier).fillMaxWidth()) {
+        CompositionLocalProvider(LocalBandBleed provides 0.dp) { content() }
+    }
+}
+
+/**
  * Wie weit Bänder seitlich über den Innenrand ihres Behälters hinausreichen: [AtemSheet] setzt ihn auf seinen Innenrand
- * ([AtemDimens.BandPaddingH]), auf Seiten ist er 0. So laufen [Band], [BandRow], [PlateSection], [GroupHeader],
+ * ([AtemDimens.BandPaddingH]), auf Seiten ist er 0. So laufen [Band], [BandRow], [BandBleed], [PlateSection], [GroupHeader],
  * [ExerciseRow], die Zeilen von Meins und Logbuch, [PlateAction], [PlateActionGroup] und [InlineConfirm] im Blatt randlos wie
  * auf Seiten, und ihr Text steht an derselben Kante wie Titel und freie Elemente des Blatts – vorher rückten Blätter Bänder
  * doppelt ein (36 statt 20 dp, UX-Prüfung 2026-12-02).

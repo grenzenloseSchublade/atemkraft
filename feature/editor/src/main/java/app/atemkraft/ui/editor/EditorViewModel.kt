@@ -9,6 +9,7 @@ import app.atemkraft.data.IntervalOverrides
 import app.atemkraft.data.PatternEdit
 import app.atemkraft.data.PatternNames
 import app.atemkraft.data.PatternVersion
+import app.atemkraft.data.PreviousChange
 import app.atemkraft.data.SafetySettings
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
@@ -133,7 +134,8 @@ class EditorSession internal constructor(initial: PatternEdit, draftSilence: Int
  * **bestehendes Muster** schreibt jede Änderung selbst ([SavedPatternsRepository.update]): entprellt
  * [AtemMotion.AutoSaveSettle] nach der letzten Änderung, sofort beim Verlassen ([flush]: Zurück, Hintergrund, Ende des
  * ViewModels) und vor dem Beginnen ([start]); das erste Schreiben legt den Stand beim Öffnen als vorherige Fassung ab und
- * räumt Dauer und Phasen der Tafel-Anpassung weg (das Repository), „Danach Stille“ bleibt. Geschrieben wird im [appScope]
+ * räumt Dauer und Phasen der Tafel-Anpassung weg (das Repository), „Danach Stille“ bleibt; schreibt sie wieder den Stand
+ * beim Öffnen ([revert]), kommt die vorherige Fassung von vor dem Öffnen zurück. Geschrieben wird im [appScope]
  * (Zurück direkt nach einer Änderung verliert nichts), nacheinander, immer der Stand, wenn das Schreiben dran ist.
  * Scheitert das Anlegen, ist es wieder ein Entwurf (der Fehler geht weiter an den App-Scope, wie 2.11); ein
  * gescheitertes Aktualisieren holt das nächste Schreiben nach; fehlt das Muster beim Aktualisieren, ist es Missing.
@@ -177,7 +179,9 @@ class EditorViewModel(
                 if (found == null) {
                     mode.value = Mode.MISSING
                 } else {
-                    sessionState.value = EditorSession(PatternEdit.forEdit(PatternNames::formName, found.id, found.pattern, found.minutes, found.exercise.name))
+                    sessionState.value = EditorSession(
+                        PatternEdit.forEdit(PatternNames::formName, found.id, found.pattern, found.minutes, found.exercise.name, before = found.previous, beforeKnown = true),
+                    )
                 }
             }
 
@@ -283,11 +287,18 @@ class EditorViewModel(
         mode.value = Mode.EDIT
     }
 
-    /** Startpunkt im Editor (RN-28): ersetzt den Ablauf; [undoTemplate] holt ihn zurück, bis sich die Folge ändert. */
+    /** Startpunkt im Editor (RN-28): ersetzt den Ablauf; [undo] holt ihn zurück, bis sich die Folge ändert. */
     fun applyTemplate(template: FreeTemplate) = change { it.applyTemplate(template) }
 
-    /** „Rückgängig“ nach einem Startpunkt (RN-51 #rueckgaengig): der Ablauf davor. */
-    fun undoTemplate() = change { it.undoTemplate() }
+    /**
+     * „Auf den Stand beim Öffnen“ (F16, nach der Nachfrage): Folge, Dauer und Name wie beim Öffnen; „Danach Stille“ bleibt.
+     * Ein bestehendes Muster schreibt das wie jede Änderung selbst – und holt dabei die vorherige Fassung von vor dem
+     * Öffnen zurück ([PatternEdit.previousChange]); [undo] nimmt es zurück.
+     */
+    fun revert() = change { it.revert() }
+
+    /** „Rückgängig“ nach einem Startpunkt (RN-51 #rueckgaengig) bzw. nach dem Zurücksetzen: der Stand davor. */
+    fun undo() = change { it.undo() }
 
     /** Umbenennen (RN-51 #name): höchstens 80 Zeichen; leer heißt der Name nach der Form. */
     fun rename(text: String) = change { it.rename(PatternEdit.nameInput(text)) }
@@ -368,9 +379,22 @@ class EditorViewModel(
         val stored = try {
             when {
                 id == null && !create -> return
+
                 id == null -> patterns.saveCustom(draft.pattern, draft.minutes, draft.name)
+
                 draft == edit.snapshot -> return
-                else -> patterns.update(id, draft.pattern, draft.minutes, draft.name, previous = edit.previousToKeep())
+
+                else -> {
+                    val previous = edit.previousChange(draft)
+                    patterns.update(
+                        id,
+                        draft.pattern,
+                        draft.minutes,
+                        draft.name,
+                        previous = (previous as? PreviousChange.Set)?.version,
+                        clearPrevious = previous == PreviousChange.Clear,
+                    )
+                }
             }
         } catch (e: CancellationException) {
             throw e

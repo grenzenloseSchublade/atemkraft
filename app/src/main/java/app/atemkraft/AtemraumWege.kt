@@ -373,8 +373,9 @@ internal fun editorActions(
         onLore = { id -> if (entry.resumed()) onLore(entry, id) },
         onPickStart = vm::pickStart,
         onTemplate = vm::applyTemplate,
-        onUndoTemplate = vm::undoTemplate,
+        onUndo = vm::undo,
         onRename = vm::rename,
+        onRevert = vm::revert,
     )
 }
 

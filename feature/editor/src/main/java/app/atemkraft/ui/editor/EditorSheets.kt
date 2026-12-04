@@ -55,6 +55,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import app.atemkraft.data.PatternEdit
+import app.atemkraft.data.PatternVersion
+import app.atemkraft.data.UndoKind
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.FreePattern
 import app.atemkraft.domain.FreePatternTemplates
@@ -64,6 +66,7 @@ import app.atemkraft.feature.editor.R
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BAND_HEADER_TAG
 import app.atemkraft.ui.components.v3.BAND_TITLE_TAG
+import app.atemkraft.ui.components.v3.BandBleed
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.NoPersonalizedLearning
@@ -142,6 +145,22 @@ private fun StartRow(template: FreeTemplate, selected: Boolean, onClick: () -> U
     val total = template.pattern.totalSeconds
     val spoken = stringResource(R.string.editor_start_row_spoken, name, templateDescriptionSpoken(template), pluralStringResource(R.plurals.editor_seconds_spoken, total, total))
     val showCurve = LocalDensity.current.fontScale < CURVE_MAX_FONT_SCALE
+    // Randlos wie die Bänder des Blatts: Linie und Fläche über die ganze Breite, der Text an der Kante von Titel und Satz.
+    BandBleed { StartRowContent(template, name, description, total, spoken, showCurve, selected, onClick) }
+}
+
+/** Inhalt einer [StartRow] über die ganze Breite des Blatts ([BandBleed]). */
+@Composable
+private fun StartRowContent(
+    template: FreeTemplate,
+    name: String,
+    description: String,
+    total: Int,
+    spoken: String,
+    showCurve: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -150,7 +169,7 @@ private fun StartRow(template: FreeTemplate, selected: Boolean, onClick: () -> U
             .selectedRowMark(selected, color = AtemColors.Surface1)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall),
+            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
     ) {
@@ -200,28 +219,37 @@ private fun templateDescriptionSpoken(template: FreeTemplate): String = when (Fr
 }
 
 /**
- * „Startpunkt „4-7-8“ übernommen. Rückgängig“ (RN-51 #rueckgaengig, `.ed-zurueck`): steht unter der Infozeile, solange
- * die letzte Vorlage sich zurücknehmen lässt ([PatternEdit.undoable]: bis die Folge sich ändert). Der Satz ist eine
- * höfliche Live-Region (einmal angesagt, wenn er erscheint); „Rückgängig“ holt den Ablauf davor ([onUndo]). Danach steht
- * an derselben Stelle „Voriger Ablauf zurück.“ (Live-Region, bis die Folge sich ändert), und der Fokus geht an [focus]
- * (▦ im Kopf) – der Knopf ist mit dem Tipp weg (A11Y-04, A11Y-07).
+ * „Startpunkt „4-7-8“ übernommen. Rückgängig“ (RN-51 #rueckgaengig, `.ed-zurueck`) bzw. nach dem Zurücksetzen (F16) „Alles
+ * wie beim Öffnen. Rückgängig“: steht unter der Infozeile, solange sich das zurücknehmen lässt ([PatternEdit.undoable]:
+ * die Vorlage, bis die Folge sich ändert; das Zurücksetzen, bis sich Folge, Dauer oder Name ändern). Der Satz ist eine
+ * höfliche Live-Region (einmal angesagt, wenn er erscheint); „Rückgängig“ holt den Stand davor ([onUndo]). Danach steht an
+ * derselben Stelle „Voriger Ablauf zurück.“ bzw. „Deine Änderungen sind zurück.“ (Live-Region, bis sich der Stand
+ * ändert), und der Fokus geht an [focus] (▦ im Kopf) – der Knopf ist mit dem Tipp weg (A11Y-04, A11Y-07).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun UndoLine(edit: PatternEdit, onUndo: () -> Unit, focus: FocusMove) {
-    // Nach „Rückgängig“: der zurückgeholte Ablauf, solange er dasteht.
-    var undoing by remember { mutableStateOf(false) }
-    var restored by remember { mutableStateOf<FreePattern?>(null) }
+    // Nach „Rückgängig“: was zurückgeholt ist, solange es dasteht (nach einer Vorlage die Folge, nach dem Zurücksetzen der
+    // ganze Stand).
+    var undoing by remember { mutableStateOf<UndoKind?>(null) }
+    var restored by remember { mutableStateOf<Pair<UndoKind, PatternVersion>?>(null) }
     LaunchedEffect(edit) {
-        if (undoing) {
-            undoing = false
-            restored = edit.pattern
+        undoing?.let { kind ->
+            undoing = null
+            restored = kind to edit.draft()
         }
     }
-    if (!edit.undoable) {
-        if (restored != null && restored == edit.pattern) {
+    val kind = edit.undoKind
+    if (kind == null) {
+        val back = restored
+        val stands = when (back?.first) {
+            UndoKind.TEMPLATE -> back.second.pattern == edit.pattern
+            UndoKind.REVERT -> back.second == edit.draft()
+            null -> false
+        }
+        if (back != null && stands) {
             Text(
-                stringResource(R.string.editor_undone),
+                stringResource(if (back.first == UndoKind.REVERT) R.string.editor_reverted_undone else R.string.editor_undone),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text,
                 modifier = Modifier
@@ -234,15 +262,18 @@ internal fun UndoLine(edit: PatternEdit, onUndo: () -> Unit, focus: FocusMove) {
         }
         return
     }
-    val name = edit.template?.let { templateName(it) } ?: return
-    val spoken = stringResource(R.string.editor_undo_spoken)
+    val line = when (kind) {
+        UndoKind.TEMPLATE -> stringResource(R.string.editor_undo_line, edit.template?.let { templateName(it) } ?: return)
+        UndoKind.REVERT -> stringResource(R.string.editor_reverted_line)
+    }
+    val spoken = stringResource(if (kind == UndoKind.REVERT) R.string.editor_reverted_undo_spoken else R.string.editor_undo_spoken)
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH),
         horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.editor_undo_line, name),
+            line,
             style = MaterialTheme.typography.bodyMedium,
             color = AtemColors.Text,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -250,7 +281,7 @@ internal fun UndoLine(edit: PatternEdit, onUndo: () -> Unit, focus: FocusMove) {
         TextLink(
             stringResource(R.string.editor_undo),
             onClick = {
-                undoing = true
+                undoing = kind
                 onUndo()
                 focus.request()
             },

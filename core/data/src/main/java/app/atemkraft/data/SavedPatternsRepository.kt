@@ -165,12 +165,15 @@ class SavedPatternsRepository(
      * ([clearPatternOverrides]). `null`, wenn es das Muster nicht mehr gibt.
      *
      * [previous] legt im selben Schreibvorgang die vorherige Fassung ab (der Editor gibt beim ersten
-     * Auto-Speichern einer Sitzung den Stand beim Öffnen mit, danach `null`: die abgelegte bleibt).
+     * Auto-Speichern einer Sitzung den Stand beim Öffnen mit, danach `null`: die abgelegte bleibt). [clearPrevious]
+     * nimmt sie weg (der Editor schreibt wieder den Stand beim Öffnen eines Musters, das vorher keine hatte,
+     * [PatternEdit.previousChange]).
      */
-    suspend fun update(id: Long, pattern: FreePattern, minutes: Int, name: String, previous: PatternVersion? = null): SavedPattern? {
+    suspend fun update(id: Long, pattern: FreePattern, minutes: Int, name: String, previous: PatternVersion? = null, clearPrevious: Boolean = false): SavedPattern? {
         requireValid(pattern, minutes)
         return writeLock.withLock {
             previous?.let { dao.setPrevious(id, it.pattern.toCompact(), it.minutes, nameFor(it.pattern, it.name)) }
+            if (previous == null && clearPrevious) dao.setPrevious(id, null, null, null)
             writeCustom(id, pattern.columnSpec(), pattern.toCompact(), minutes, nameFor(pattern, name))
         }?.also { clearPatternOverrides(ExerciseIds.saved(id)) }?.toSaved()
     }

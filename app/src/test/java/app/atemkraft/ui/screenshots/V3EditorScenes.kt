@@ -20,8 +20,8 @@ import app.atemkraft.ui.theme.v3.AtemraumTheme
 /**
  * Szenen der Scheibe 5, Pakete P3 und P4 (Muster-Editor RN-27, Startpunkt RN-28/RN-52, Dialoge RN-51) für die Gates des
  * [ScreenshotHarness], mit den Prototyp-Daten der Tafeln: ein neues Muster 4 · 12 · 8 („Langes Halten“, intensiv, Halten
- * voll gewählt), Abendwelle 4 · 8 beim Bearbeiten (gespeichert, 10 min, Ausatmen gewählt), nach dem Startpunkt 4-7-8 mit
- * „Rückgängig“ und zwölf Phasen an der Grenze. Kein Referenzbild.
+ * voll gewählt), Abendwelle 4 · 8 beim Bearbeiten (gespeichert, 10 min, Ausatmen gewählt; geändert mit ↺ und nach dem
+ * Zurücksetzen, F16), nach dem Startpunkt 4-7-8 mit „Rückgängig“ und zwölf Phasen an der Grenze. Kein Referenzbild.
  */
 internal object V3Editor {
     private val hold = FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.HOLD, 12), FreePhase(FreePhaseType.OUT, 8)))
@@ -51,6 +51,20 @@ internal object V3Editor {
         askFirst = false,
     )
 
+    /**
+     * F16: Abendwelle geändert und schon selbst gespeichert – der vollste Kopf eines bestehenden Musters („gespeichert“,
+     * ↺, ▦).
+     */
+    val changed = EditorUiState.Ready(
+        PatternEdit.forEdit(PatternNames::formName, id = 7L, pattern = wave, minutes = 10, name = "Abendwelle").setSeconds(1, 9).withMinutes(12).let { it.markSaved(7L, it.draft()) },
+        silenceDefault = 0,
+        silenceChoice = 5,
+        askFirst = false,
+    )
+
+    /** F16: nach „Zurücksetzen“ steht alles wie beim Öffnen, darunter „Alles wie beim Öffnen. Rückgängig“. */
+    val reverted = EditorUiState.Ready(changed.edit.revert(), silenceDefault = 0, silenceChoice = 5, askFirst = false)
+
     /** Zwölf Phasen (RN-51 #grenze): „+ Ein“ usw. gesperrt, die Grenze als Satz, die Kurve am engsten. */
     val full = EditorUiState.Ready(PatternEdit.new(PatternNames::formName, crowded).select(5), silenceDefault = 10, silenceChoice = null, askFirst = false)
 
@@ -71,8 +85,9 @@ internal object V3Editor {
         onLore = {},
         onPickStart = {},
         onTemplate = {},
-        onUndoTemplate = {},
+        onUndo = {},
         onRename = {},
+        onRevert = {},
     )
 }
 
