@@ -246,11 +246,15 @@ GEFÜHLT werden. Das hatten wir vorher mit dem Kreis (Version 2.x) besser im Gri
   - Ein langsames Schimmern (etwa 8 s) läuft durch; es ist nicht mit dem Atem zu verwechseln und lenkt nicht ab.
   - Pause: Die Scheibe steht, wo sie war. In der Stille ruht sie im Kern in der Farbe der Stille.
   - Lichtkiesel und Kurve mit Stift: kein Lichtpunkt beim Halten, keine gestrichelten Plateaus, keine Grundlinie; der Stift
-    der Kurve bleibt. In der Stille behalten beide ihre Liegelinie (sie zeigt keinen Anteil).
+    der Kurve bleibt. In der Stille behalten beide ihre Liegelinie (sie zeigt keinen Anteil). Beide blenden unten nicht mehr
+    in den Grund aus (Prüfung 2026-12-04): Die flache, ausgeatmete Form des Kiesels und der untere Bogen der Kurve samt
+    Schein des Stifts sind ganz zu sehen.
   - Raum, Mini-Leiste, Ende und Vorschau zeigen dieselbe Scheibe wie das Vollbild.
 - **Fragen:**
   - Spürst du ohne Worte und Zahlen, wann du unten angekommen bist? ☐ ja ☐ nein, weil …
   - Leer wirkt die Scheibe eher bräunlich-dumpf. Helligkeit und Wärme im dunklen Zimmer? ☐ passt ☐ zu dunkel ☐ zu hell
+  - Voll ist sie die größte helle Fläche; ihre Mitte ist heller Glutton, nicht weiß (Prüfung 2026-12-04). Blendet sie im
+    dunklen Zimmer bei voller Lunge? ☐ nein ☐ ja
   - Soll die Bühne höher werden, damit die volle Scheibe mehr Raum füllt (heute 390 : 220)? ☐ nein ☐ ja
 - **Aufnahme:** `A12-glut.mp4`, `A12-kiesel-kurve.mp4`, `A12-orte.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
@@ -263,16 +267,18 @@ GEFÜHLT werden. Das hatten wir vorher mit dem Kreis (Version 2.x) besser im Gri
   Box-Atmung kurz.
 - **Soll:**
   - **Seufzer („noch ein“):** Nach dem ersten Einatmen (bis 0,65) kommt ein kurzer zweiter Schwall nach oben, schneller als
-    das erste Einatmen, und die Scheibe hellt auf. Sein Gipfel liegt bei einem Drittel des Nachatmens (etwa 14 dp mehr
-    Durchmesser, als die Bewegung allein brächte), dann klingt er aus und sie ist voll. Danach sinkt sie langsam in den Kern.
+    das erste Einatmen, und die Scheibe hellt auf. Sein Gipfel liegt bei einem Drittel des Nachatmens (etwa 11 dp mehr
+    Durchmesser, als die Bewegung allein brächte); sie schießt voraus, schlägt aber nicht oben an und steht nicht still,
+    sondern gleitet bis zum Ende des Nachatmens nach und ist dann voll. Danach sinkt sie langsam in den Kern.
   - **Viloma:** Zwischen den Stufen steht die Scheibe kurz still und schimmert; jede Stufe ist ein eigener Schritt, ohne Marke.
-  - **Halten** (Box, 4-7-8): Die Scheibe steht und glimmt in einem ruhigen Auf und Ab von 4 s; nach 1 s ist klar, dass
-    gehalten wird und nichts hängt.
+  - **Halten** (Box, 4-7-8): Die Scheibe steht und glimmt in einem ruhigen Auf und Ab von 4 s, die ganze Scheibe wird etwas
+    dunkler und wieder hell; nach 1 s ist klar, dass gehalten wird und nichts hängt – auch voll (nach dem Einatmen), nicht
+    nur leer. Am Anfang und am Ende des Haltens springt die Helligkeit nicht.
   - **Wim Hof, offenes Halten:** Sie glimmt weiter, auch nach einer Minute.
   - **Animationen entfernt:** kein Schimmern, kein Schwall; je Phase ein stehendes Bild (wohin die Phase führt), der Wechsel
     blendet über. Die Größe sagt die Phase.
 - **Fragen:** Fühlst du beim Seufzer die Zwischenstufe? ☐ ja ☐ zu schwach (V11) ☐ zu stark · Viloma: Stufen spürbar?
-  ☐ ja ☐ nein · Halten: lebendig oder unruhig? ☐ passt ☐ zu unruhig (V10)
+  ☐ ja ☐ nein · Halten: lebendig oder unruhig? ☐ passt ☐ zu unruhig (V10) · Halten voll lebendig? ☐ ja ☐ wirkt starr
 - **Aufnahme:** `A13-ps.mp4`, `A13-cs.mp4`, `A13-viloma.mp4`, `A13-halten.mp4`, `A13-reduziert.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
@@ -328,7 +334,7 @@ Wahl fest wird.
 | V8 | Gestalt der Glut-Welle | ☐ Scheibe ☐ Bogen (bisher) | Scheibe | A12. Der Bogen zeigt nur noch Form und Bewegung von bisher, ohne gestrichelte Linie und Lichtpunkt (die gibt es nirgends mehr). |
 | V9 | Kern (leer, Anteil von voll) | ☐ klein (0,3) ☐ mittel (0,42, wie 2.x) ☐ groß (0,55) | mittel | A12: Ist das Ende unten spürbar? Klein gibt mehr Hub, der Kern wird aber winzig; groß ist ruhiger, mit weniger Hub. |
 | V10 | Schimmern (etwa 8 s) | ☐ an ☐ aus | an | Lebendig oder unruhig? Bei „Animationen entfernen“ immer aus. |
-| V11 | Seufzer: Nachschub | ☐ aus ☐ leicht ☐ deutlich | deutlich | A13. „deutlich“ legt auf dem Gipfel 0,12 Füllstand drauf (etwa 14 dp Durchmesser). |
+| V11 | Seufzer: Nachschub | ☐ aus ☐ leicht ☐ deutlich | deutlich | A13. „deutlich“ nimmt auf dem Gipfel 60 % des Rests bis voll vorweg (etwa 9 dp Durchmesser), „leicht“ 30 %; nie über voll (Prüfung 2026-12-04). |
 | V12 | Phasenwort | ☐ hell ☐ gedämpft | hell | Im dunklen Zimmer nach einigen Minuten (Abnahme 3.0 §6.5, S-73): blendet das helle Wort? |
 
 **Ohne Prüfstand, aber vor dem Festlegen zu entscheiden** (offen aus den Paketen 1–4, je ☐ ja ☐ nein; mit Empfehlung als

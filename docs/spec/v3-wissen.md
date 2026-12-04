@@ -119,7 +119,11 @@ Editor); das Muster des Tages fehlt dort, sein „Selbst anpassen“ öffnete ei
 Lese-Pfad (navigation N2, 2026-12-04): Lese-Seiten (Wissen, Körper, Yoga-Lehre mit Inhalt und Kapitel, Begriffe) legen sich
 obenauf, Zurück führt Schritt für Schritt dorthin, woher man kam, an die Lesestelle (`openReading`). Jede Lese-Seite liegt
 höchstens einmal im Stapel: Ein Verweis auf eine schon offene führt zu ihr zurück (was darüber liegt, geht, ihre Lesestelle
-bleibt); liegt sie dort mit anderem Ziel (andere Zone, Schicht, anderer Begriff), tritt die neue an ihre Stelle. Von der
+bleibt); der Körper zeigt dann die gefragte Schicht, Zone und ggf. das Zonen-Blatt (`KoerperWish`, `KoerperViewModel.show`), ein
+anderer Begriff tritt an die Stelle der Begriffe. Ausnahme (Prüfung 2026-12-04): Die Yoga-Lehre räumt kein Verweis ab – liegt
+die gefundene Seite unter ihr, kommt sie ein zweites Mal obenauf (`loreAbove`, Reihenfolge über `stampStackOrder`); ebenso die
+Tafel aus „Ganze Tafel ›“, wenn die Tafel derselben Übung unter der Lehre liegt. Das Zonen-Blatt erscheint erst, wenn der
+Körper oben liegt (Lebenszyklus RESUMED, dann `AtemMotion.NavPop`), nicht schon in der Vorschau der Zurück-Geste. Von der
 Yoga-Lehre liegen höchstens ihr Inhalt und ein Kapitel im Stapel. Räumt ein solcher Weg einen Editor ab, wartet sein ungespeicherter Entwurf auf die Nachfrage „Muster speichern?“ (F-01). Blätter
 zählen nicht. Zurück nennt immer die Seite, zu der es führt.
 
@@ -168,7 +172,10 @@ Lese-Seite höchstens einmal) und „Yoga-Lehre - Sprung aus der Tafel, Kapitel,
 Tafel Nadi Shodhana › „Mehr in der Yoga-Lehre ›“: Kapitel „Die Muster“ über dem Inhalt, Karte offen; Übung daraus › „Ganze
 Tafel ›“ obenauf, Zurück Schritt für Schritt bis „Alle Übungen“; aus Wissen *apāna* wählen, „Nächstes Kapitel“, die Wahl bleibt;
 „Muster des Tages“ als Blatt über dem Kapitel, „Unter der Form ›“ obenauf, Zurück ins Kapitel; Begriffe › „Mehr in der
-Yoga-Lehre ›“ zurück zum offenen Inhalt). Szenen `v3_wissen_weiterlesen`, `v3_lehre` (Inhalt mit „Weiterlesen“),
+Yoga-Lehre ›“ zurück zum offenen Inhalt) und „Yoga-Lehre - ein Verweis auf eine Seite unter ihr räumt sie nicht ab“ (Tafel
+Nadi Shodhana › Lehre › Kurz-Tafel derselben Übung › „Ganze Tafel ›“ obenauf; Wissen › Körper in Energetik › Lehre ›
+Techniken › „Kanäle und Verschlüsse am Körper“ obenauf, „Mehr in der Yoga-Lehre ›“ von dort zurück ins Kapitel; Zurück
+Kapitel › Inhalt › Körper › Wissen; Prüfung 2026-12-04). Szenen `v3_wissen_weiterlesen`, `v3_lehre` (Inhalt mit „Weiterlesen“),
 `v3_lehre_oben` (Gerätehöhe, Mini-Leiste), je Kapitel `v3_lehre_<kapitel>` ganz offen, `v3_lehre_vayus` (*apāna*),
 `v3_lehre_fokus` (Sprung zur Karte *laṅghana*), `v3_lehre_muster_ende` (ganz offen, die letzte Karte im Bild), je bei Schrift
 2,0 auch 412 dp, `v3_lehre_vayus_412` bei Schrift 1,0 (Knöpfe neben der Figur), `v3_lehre_quer`, `v3_lehre_kapitel_quer`,
