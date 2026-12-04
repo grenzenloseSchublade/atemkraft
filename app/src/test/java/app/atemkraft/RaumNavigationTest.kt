@@ -119,7 +119,7 @@ import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.BreathFormStyle
-import app.atemkraft.ui.components.v3.BreathHub
+import app.atemkraft.ui.components.v3.EmberShape
 import app.atemkraft.ui.components.v3.HoldShape
 import app.atemkraft.ui.components.v3.LocalFormProbe
 import app.atemkraft.ui.components.v3.SessionLook
@@ -2141,19 +2141,19 @@ class RaumNavigationTest {
         try {
             node(hasContentDescription(text(R.string.bench_open)) and hasClickAction()).performClick()
             idle()
-            node(hasText(text(R.string.bench_hold_glow)) and hasClickAction()).performClick()
-            node(hasText(text(R.string.bench_hub_large)) and hasClickAction()).performClick()
+            node(hasText(text(R.string.bench_hold_color)) and hasClickAction()).performClick()
+            node(hasText(text(R.string.bench_ember_arc)) and hasClickAction()).performClick()
             idle()
-            assertEquals(SessionLook(hub = BreathHub.LARGE, hold = HoldShape.GLOW), benchLook)
+            assertEquals(SessionLook(hold = HoldShape.COLOR, ember = EmberShape.ARC), benchLook)
             assertEquals(before, runBlocking { settings.sessionDisplay.first() to settings.cueSettings.first() })
-            node(hasText(text(R.string.bench_hold_dot)) and hasClickAction()).performClick()
-            node(hasText(text(R.string.bench_hub_medium)) and hasClickAction()).performClick()
+            node(hasText(text(R.string.bench_hold_glow)) and hasClickAction()).performClick()
+            node(hasText(text(R.string.bench_ember_disc)) and hasClickAction()).performClick()
             idle()
             assertEquals(SessionLook(), benchLook)
             closeSheet()
             stopBreathing()
         } finally {
-            // Der Prüfstand gilt für den ganzen Prozess: Scheitert eine Prüfung oben, liefen sonst alle folgenden Tests mit Hub groß.
+            // Der Prüfstand gilt für den ganzen Prozess: Scheitert eine Prüfung oben, liefen sonst alle folgenden Tests mit dem Bogen.
             resetBench()
         }
     }

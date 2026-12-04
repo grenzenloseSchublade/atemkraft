@@ -103,8 +103,20 @@ object AtemAlpha {
     /** Glut-Welle: Schein außen am Rand. */
     val FormHalo = 0.18f
 
-    /** Gestrichelte Linie „ganz voll“: deckend genug, dass man sieht, woran gehalten wird (G8; bis 2.12 0,35). */
-    val FormFullLine = 0.55f
+    /** Glut-Scheibe: Schein um die Scheibe bei voller Lunge; bei leerer ein Drittel davon (er wächst mit dem Atem). */
+    val DiscHalo = 0.3f
+
+    /** Glut-Scheibe: Licht bei leerer Lunge (der Kern glimmt); voll leuchtet sie ganz. */
+    val DiscEmpty = 0.55f
+
+    /** Glut-Scheibe: Deckung am Rand (radialer Verlauf von der Mitte, wie der Kreis von 2.x). */
+    val DiscEdge = 0.5f
+
+    /** Glut-Scheibe: der glimmende Kern in der Mitte, immer gleich groß – dort kommt das Ausatmen zur Ruhe. */
+    val DiscCore = 0.4f
+
+    /** Glut-Scheibe: so hell legt sich das Licht des Nachatmens, der Ankündigung und des Haltens über die Scheibe. */
+    val DiscBloom = 0.45f
 
     /** Nachatmen (G8): so hell leuchtet der Rand am Anfang des zweiten Hubs auf und klingt dann ab. */
     val FormAccent = 0.8f

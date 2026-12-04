@@ -27,6 +27,7 @@ import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BreathHub
 import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.EmberShape
 import app.atemkraft.ui.components.v3.HoldShape
 import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.SessionLook
@@ -39,7 +40,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Prüfstand der Atem-Sitzung (Paket 3, R1 „Ein Atemzug, ein Bild“; nur Debug-Build): Der Eigentümer wählt am Gerät, wie die
- * Atemfigur atmet – Hub, Gestalt des Haltens, Zwischenstand des Seufzers, Vorankündigung, Phasenwort gedämpft – und wie „Beim Atmen
+ * Atemfigur atmet – Glut-Scheibe oder Bogen (bisher), Kern, Schimmern, Schwall des Seufzers, Hub, Gestalt des Haltens,
+ * Zwischenstand des Seufzers, Vorankündigung, Phasenwort gedämpft – und wie „Beim Atmen
  * dunkel“ Halten und Wechsel spüren lässt (Paket 4, R2), während eine echte Übung läuft. Dazu zählt er verspätete Bilder
  * ([LateFrames], UX-Prüfung 2026-12-02 Befund 10: die Schwelle von R-PERF ohne Profiler am Gerät ablesen).
  * Die Wahl liegt nur im Speicher dieses Prozesses (nie gespeichert, nicht in der Sicherung); nach der Wahl werden die
@@ -129,6 +131,41 @@ private fun SessionBenchEntry(modifier: Modifier = Modifier) {
 @Composable
 private fun SessionBenchSheet(look: SessionLook, onLook: (SessionLook) -> Unit, dark: DarkGuide, onDark: (DarkGuide) -> Unit, onDismiss: () -> Unit) {
     AtemSheet(title = stringResource(R.string.bench_title), onDismiss = onDismiss, subtitle = stringResource(R.string.bench_subtitle)) {
+        // Atemfigur fühlbar (Eigentümer 2026-12-03): die Glut-Scheibe ist Vorgabe, der Bogen von bisher bleibt zum Vergleich.
+        BenchChoice(stringResource(R.string.bench_ember), EmberShape.entries, look.ember, { onLook(look.copy(ember = it)) }) {
+            stringResource(if (it == EmberShape.ARC) R.string.bench_ember_arc else R.string.bench_ember_disc)
+        }
+        BenchChoice(stringResource(R.string.bench_hold), HoldShape.entries, look.hold, { onLook(look.copy(hold = it)) }) {
+            stringResource(
+                when (it) {
+                    HoldShape.GLOW -> R.string.bench_hold_glow
+                    HoldShape.COLOR -> R.string.bench_hold_color
+                },
+            )
+        }
+        val cores = listOf(CORE_SMALL, SessionLook.CORE, CORE_LARGE)
+        BenchChoice(stringResource(R.string.bench_core), cores, look.core, { onLook(look.copy(core = it)) }) {
+            stringResource(
+                when (it) {
+                    CORE_SMALL -> R.string.bench_hub_small
+                    CORE_LARGE -> R.string.bench_hub_large
+                    else -> R.string.bench_hub_medium
+                },
+            )
+        }
+        BenchChoice(stringResource(R.string.bench_shimmer), listOf(true, false), look.shimmer, { onLook(look.copy(shimmer = it)) }) {
+            stringResource(if (it) R.string.bench_on else R.string.bench_off)
+        }
+        val surges = listOf(0f, SURGE_LIGHT, SessionLook.SURGE)
+        BenchChoice(stringResource(R.string.bench_surge), surges, look.sighSurge, { onLook(look.copy(sighSurge = it)) }) {
+            stringResource(
+                when (it) {
+                    0f -> R.string.bench_off
+                    SURGE_LIGHT -> R.string.bench_surge_light
+                    else -> R.string.bench_surge_full
+                },
+            )
+        }
         val hub = stringResource(R.string.bench_hub)
         BenchChoice(hub, BreathHub.entries, look.hub, { onLook(look.copy(hub = it)) }) {
             stringResource(
@@ -136,15 +173,6 @@ private fun SessionBenchSheet(look: SessionLook, onLook: (SessionLook) -> Unit, 
                     BreathHub.SMALL -> R.string.bench_hub_small
                     BreathHub.MEDIUM -> R.string.bench_hub_medium
                     BreathHub.LARGE -> R.string.bench_hub_large
-                },
-            )
-        }
-        BenchChoice(stringResource(R.string.bench_hold), HoldShape.entries, look.hold, { onLook(look.copy(hold = it)) }) {
-            stringResource(
-                when (it) {
-                    HoldShape.LIGHT_DOT -> R.string.bench_hold_dot
-                    HoldShape.GLOW -> R.string.bench_hold_glow
-                    HoldShape.COLOR -> R.string.bench_hold_color
                 },
             )
         }
@@ -203,3 +231,10 @@ private fun <T> BenchChoice(title: String, options: List<T>, selected: T, onSele
 }
 
 private const val PERCENT = 100f
+
+/** Kern der Glut-Scheibe im Prüfstand: klein und groß um die Vorgabe ([SessionLook.CORE], 2.x). */
+private const val CORE_SMALL = 0.3f
+private const val CORE_LARGE = 0.55f
+
+/** Schwall des Seufzers im Prüfstand: leicht (halb so deutlich wie die Vorgabe). */
+private const val SURGE_LIGHT = 0.5f

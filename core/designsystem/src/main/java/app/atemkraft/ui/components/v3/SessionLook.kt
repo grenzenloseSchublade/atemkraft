@@ -5,17 +5,26 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import app.atemkraft.domain.CircleFractions
 
 /**
- * Hub der Atemfigur (R1 „Ein Atemzug, ein Bild“): wie weit sich die Glut-Welle zwischen leer und voll hebt bzw. wie stark
- * der Lichtkiesel seine Gestalt ändert. [SMALL] ist der Hub bis 2.12 (Bogen 0,78 → 1, rund 42 % der Bühne).
+ * Hub der Atemfigur (R1 „Ein Atemzug, ein Bild“): wie weit sich der Bogen ([EmberShape.ARC]) zwischen leer und voll hebt bzw.
+ * wie stark der Lichtkiesel seine Gestalt ändert. [SMALL] ist der Hub bis 2.12 (Bogen 0,78 → 1, rund 42 % der Bühne). Die
+ * Glut-Scheibe ([EmberShape.DISC]) wächst immer vom Kern ([SessionLook.core]) bis fast an den Rand der Bühne.
  */
 enum class BreathHub { SMALL, MEDIUM, LARGE }
 
 /**
- * Gestalt des Haltens (G8): Ein Stillstand allein ist von „App hängt“ nicht zu unterscheiden. [LIGHT_DOT]: ein Lichtpunkt
- * wandert über die Dauer des Haltens die Linie entlang (Kurve mit Stift: der Punkt läuft waagrecht); [GLOW]: die Figur glimmt
- * langsam; [COLOR]: der Rand nimmt die Farbe des Haltens an ([app.atemkraft.ui.theme.v3.AtemColors.FigureHold]).
+ * Gestalt des Haltens (G8): Ein Stillstand allein ist von „App hängt“ nicht zu unterscheiden. [GLOW]: die Figur schimmert
+ * langsam auf und ab; [COLOR]: sie nimmt die Farbe des Haltens an ([app.atemkraft.ui.theme.v3.AtemColors.FigureHold]).
+ * Der Lichtpunkt, der über die Dauer des Haltens wanderte, ist weg (Eigentümer 2026-12-03: keine Marke zeigt Anteile, das
+ * Halten wird gefühlt).
  */
-enum class HoldShape { LIGHT_DOT, GLOW, COLOR }
+enum class HoldShape { GLOW, COLOR }
+
+/**
+ * Gestalt der Glut-Welle (Eigentümer 2026-12-03, „Atemfigur fühlbar“): [DISC] eine ganze Glut-Scheibe, die wie der Kreis von 2.x
+ * aus dem Kern wächst und in ihn zurücksinkt (Vorgabe); [ARC] der obere Bogen einer großen Scheibe wie bis 2026-12-03, nur zum
+ * Vergleich im Prüfstand („Bogen (bisher)“), ohne gestrichelte Linie.
+ */
+enum class EmberShape { DISC, ARC }
 
 /**
  * Wie die Atemfigur einer Übung aussieht (R1, Paket 3): [hub], Gestalt des Haltens [hold], Zwischenstand des Seufzers
@@ -24,16 +33,24 @@ enum class HoldShape { LIGHT_DOT, GLOW, COLOR }
  * das Phasenwort gedämpft (`Text2` statt `Text`) – es ist mit etwa 17 : 1 heller als die Figur; im dunklen Zimmer zu prüfen
  * (UX-Prüfung 2026-12-02 §4 „Dunkeladaptation“), ab Werk aus.
  *
+ * Glut-Scheibe (2026-12-03): [ember] Scheibe oder Bogen, [core] Größe des Kerns – so groß ist die Scheibe bei leerer Lunge, als
+ * Anteil von voll (2.x: 0,42) –, [shimmer] das langsame Schimmern (etwa 8 s, bei „Bewegung reduzieren“ immer aus), [sighSurge]
+ * wie deutlich der Nachschub des Seufzers nach oben schwallt (0 = nur die Kurve der Phase).
+ *
  * Der Standard ist die gewählte Vorgabe; nur der Prüfstand des Debug-Builds stellt andere Werte über [LocalSessionLook] ein, im
  * Speicher, nie gespeichert. Nach der Wahl am Gerät werden die übrigen Werte gelöscht (Entscheidung 2026-12-02, Paket 5).
  */
 @Immutable
 data class SessionLook(
     val hub: BreathHub = BreathHub.MEDIUM,
-    val hold: HoldShape = HoldShape.LIGHT_DOT,
+    val hold: HoldShape = HoldShape.GLOW,
     val sighPartial: Float = CircleFractions.PARTIAL_FULL,
     val announce: Boolean = true,
     val dimWord: Boolean = false,
+    val ember: EmberShape = EmberShape.DISC,
+    val core: Float = CORE,
+    val shimmer: Boolean = true,
+    val sighSurge: Float = SURGE,
 ) {
     /** Füllstand im Bild: der Zwischenstand des Seufzers nach [sighPartial], alles andere unverändert. */
     fun shown(level: Float): Float = if (level == CircleFractions.PARTIAL_FULL) sighPartial else level
@@ -41,6 +58,12 @@ data class SessionLook(
     companion object {
         /** Zwischenstand des Seufzers bis 2.12 (zum Vergleich im Prüfstand). */
         const val SIGH_BEFORE = 0.8f
+
+        /** Kern der Glut-Scheibe: leer ist sie so groß wie voll mal diesem Wert – das Verhältnis des Kreises von 2.x. */
+        const val CORE = 0.42f
+
+        /** Nachschub des Seufzers: voller Schwall (Vorgabe). */
+        const val SURGE = 1f
     }
 }
 

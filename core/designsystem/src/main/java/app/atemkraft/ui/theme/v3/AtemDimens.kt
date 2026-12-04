@@ -109,19 +109,16 @@ object AtemDimens {
     /** Atemfigur klein (5 : 4), etwa in der Einstellung „Atemfigur“: Breite; die Höhe folgt dem Verhältnis. */
     val FormSmallWidth = 80.dp
 
-    /** Rand der Glut-Welle auf der Bühne. */
+    /** Rand des Bogens (Glut-Welle „Bogen (bisher)“, nur Prüfstand) auf der Bühne. */
     val FormRimStage = 2.5.dp
 
-    /** Rand der Glut-Welle klein und im Ausschnitt. */
+    /** Rand des Bogens klein und im Ausschnitt. */
     val FormRimSmall = 2.dp
 
-    /** Gestrichelte Linie „ganz voll“: Strich. */
-    val FormFullLineStroke = 1.5.dp
-
-    /** Gestrichelte Linie „ganz voll“: Strich- und Lückenlänge. */
+    /** Gestrichelte Hilfslinien der Mechanik- und Editor-Kurve (nie in der Atemfigur): Strichlänge. */
     val FormDashOn = 4.dp
 
-    /** Gestrichelte Linie „ganz voll“: Lücke. */
+    /** Gestrichelte Hilfslinien der Mechanik- und Editor-Kurve: Lücke. */
     val FormDashOff = 5.dp
 
     /** Ablauf-Knopf (Kachel Pause · Wo bin ich? · In die Stille): Mindesthöhe. */
