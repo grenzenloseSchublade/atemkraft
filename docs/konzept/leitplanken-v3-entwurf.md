@@ -33,7 +33,7 @@ Die Prüfspalten sind seit P5-4/P5-5 nachgezogen („entfallen mit den Seiten vo
 |---|---|---|
 | LAYOUT-08 | Meditations-Tab ohne Scrollen, `DurationPickerMin` | auf „Stille einrichten“ (RN-23) umschreiben; geprüft schon im `RaumMatrixTest` (`v3_stille_einrichten_geraet`) |
 | MUSTER-09 | Suche im Tab „Atmen“, Chips | auf `SearchPill` in „Alle Übungen“ (`v3-uebungen.md`) |
-| MUSTER-10 | Muster-Editor von 2.11 (`KOMPAKT_FEHLT`) | auf den Editor v3 (`v3-editor.md`); F16 „Zurücksetzen“ offen |
+| MUSTER-10 | Muster-Editor von 2.11 (`KOMPAKT_FEHLT`) | auf den Editor v3 (`v3-editor.md`); F16 „Zurücksetzen“ gebaut 2026-12-04 (Nachfrage als `// Abweichung MUSTER-01`) |
 | MUSTER-12 | Filterreihe `TonalChip` | auf die Anlässe/Filter in „Alle Übungen“ |
 | MUSTER-13 | Willkommenskarte im Atmen-Tab | auf das Band „Neu hier?“ im Raum (RN-5) |
 | §4.3 `ERSTER_KOPF` | Tab-Startseiten | entfällt (keine Tabs) |

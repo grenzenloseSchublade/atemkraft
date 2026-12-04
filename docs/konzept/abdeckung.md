@@ -6,8 +6,8 @@ Stand: 2026-12-01 · Status: **Entwurf** (entscheidet der Eigentümer, GESTALTUN
 `meditation`, `settings`, `own`, `log`, `learn`, `glossary`, `about`, `atemlehre/YogaLehreScreen`) sind gelöscht. Jede Zeile
 dieser Tabelle behält ihren Ort im Atemraum oder ihre Frage; nichts ist ohne Zeile weggefallen. Zwei Zeilen betreffen
 gelöschten Code unmittelbar: Nr. 5 (Seite „Programme & Gewohnheiten“, mit `ui/learn` gelöscht, Inhalt über Nr. 132 in
-„Alle Übungen“, F11 bleibt offen) und Nr. 47a („Zurücksetzen“ im Editor, mit dem Editor von 2.11 gelöscht, F16 bleibt
-offen). Atemlehre und Pranayama (Nr. 6) bleiben als Code geparkt, bis der Eigentümer über sie entscheidet (Q1, F11).
+„Alle Übungen“, F11 bleibt offen) und Nr. 47a („Zurücksetzen“ im Editor, mit dem Editor von 2.11 gelöscht; seit 2026-12-04 wieder gebaut, F16
+nach Empfehlung). Atemlehre und Pranayama (Nr. 6) bleiben als Code geparkt, bis der Eigentümer über sie entscheidet (Q1, F11).
 
 **Nachtrag 2026-12-02 (gebaut in 3.0, nach den Prüfbefunden zu P5-8):** Die Spalten „Ort in v3“ und „Bemerkung“ zeigen die
 Tafeln und Vorschläge, nicht in jeder Zeile den Build. Wo beides auseinandergeht, gilt für 3.0:
@@ -99,7 +99,7 @@ in den Daten.
 | 45 | Editor | Warnkarte „intensiv“ (Halten > 10 s voll/> 8 s leer, > 20/min) | RN-27, Regeln RN-17 | übernommen | |
 | 46 | Editor | „Aus der Yoga-Lehre“, „<Muster> in der Yoga-Lehre ›“ | RN-27 → RN-38 | übernommen | |
 | 47 | Editor | Startleiste mit Dauer | RN-27 | übernommen | |
-| 47a | Editor | „Zurücksetzen“ auf den Stand beim Öffnen (2.11 in der Startleiste) | – | offen (F16) | Lücke: RN-27 und RN-51 zeichnen es nicht; v3 hat nur „Rückgängig“ für den letzten Startpunkt, die Vorfassung auf der Muster-Tafel und „Verwerfen“ |
+| 47a | Editor | „Zurücksetzen“ auf den Stand beim Öffnen (2.11 in der Startleiste) | – | gebaut 2026-12-04 (F16) | ↺ im Kopf des Editors mit Nachfrage „Wie beim Öffnen?“ und „Rückgängig“; Ablauf, Dauer und Name, die Vorfassung von vor dem Öffnen bleibt; Vorgabe nach Empfehlung ([v3-editor.md](../spec/v3-editor.md#zurücksetzen-f16-2026-12-04)) |
 | 48 | Editor | Vorschau mit Ton (abspielen, anhalten, Ton) | RN-27 in der gewählten Atemfigur | neu gezeigt | Atemfigur statt Kreis (Standard Glut-Welle = der Kreis ganz nah, nur sein oberer Bogen) |
 | 49 | Editor | Startpunkte 4·6, Box, 4-7-8, Seufzer, Viloma I, Wechsel | RN-28 Startpunkt | übernommen | |
 | 50 | Editor | Umbenennen (≤ 80 Zeichen, „Fertig“) | RN-27 | übernommen | |
@@ -323,4 +323,4 @@ Die Lücken in RN-1 … RN-12 aus der ersten Fassung sind gefüllt bis auf diese
 | F13 | **Teilweise entschieden 2026-12-01:** eigene Warnfarbe #FF6B8B statt Glut-Orange. **Leitplanken für v3:** STYLEGUIDE §1 Nr. 1 (eine Neon-Fläche, Pink), Nr. 2 (Familienfarbe) und Nr. 5 (Material-Schrift) widersprechen Glut und Atkinson Hyperlegible – als eigener Schritt anpassen? | N13 |
 | F14 | **Begriff:** „Meditation“ (Shortcut, Benachrichtigung „Meditation läuft“) oder durchgehend „Stille“? | 194, 179 |
 | F15 | **Abschluss:** Entfallen „✓ Geschafft“ und der Nachklang (18 s) im Atemraum, oder wird der Nachklang der Übergang Atmen → Stille in RN-5? | 96, 113, 163 |
-| F16 | **Zurücksetzen im Editor:** 2.11 setzt einen geänderten Stand in der Startleiste auf den Stand beim Öffnen zurück. Im Editor v3 fehlt das (Scheibe 5); wieder anbieten, etwa leise unter der Infozeile, oder reichen Rückgängig, Vorfassung und Verwerfen? | 47a |
+| F16 | **Zurücksetzen im Editor:** 2.11 setzt einen geänderten Stand in der Startleiste auf den Stand beim Öffnen zurück. Im Editor v3 fehlt das (Scheibe 5); wieder anbieten, etwa leise unter der Infozeile, oder reichen Rückgängig, Vorfassung und Verwerfen? **Gebaut 2026-12-04 nach Empfehlung:** ↺ im Kopf, Nachfrage und Rückgängig (DECISIONS); Bestätigung durch den Eigentümer offen. | 47a |

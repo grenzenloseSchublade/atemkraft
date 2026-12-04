@@ -74,7 +74,7 @@ Kein neuer Schlüssel, keine Schema-Änderung (SECURITY.md und PRIVACY.md unver�
 - **Kopf des Eintrags:** Die Schicht heißt „Eintrag“, der Name steht darunter als Überschrift in passender Rolle – so bricht „Resonanz-Atmung, dann Stille“ bei Schrift 2,0 neben ✕ nicht im Wort.
 - **Serie:** nur mit gespeichertem „Serie zeigen“ (2.11-Schalter), ab zwei Tagen, ohne Gold; in v3 gibt es keinen Schalter, solange E-3 offen ist.
 - **◉ am Tagesmuster:** Entfernen zweistufig am selben Knopf nach DECISIONS 2026-12-01 (F-03); die Notiz zu RN-26 will Entfernen nur auf der Muster-Tafel (Eigentümer fragen).
-- **„Übung öffnen ›“ im Blatt „Eintrag“** ist wie in jedem Blatt v3 eine `BandRow` mit eigenem Innenrand und steht dadurch 4 dp weiter innen als der übrige Inhalt (RN-30: alles an einer Kante). Betrifft alle Blätter mit Band-Zeilen (auch „Klang & Stimme“); gelöst wird es in `AtemSheet`/`BandRow` für alle zugleich, nicht hier.
+- **„Übung öffnen ›“ im Blatt „Eintrag“** stand wie jede `BandRow` im Blatt weiter innen als der übrige Inhalt (RN-30: alles an einer Kante). Gelöst in `AtemSheet`/`BandRow` für alle zugleich (UX-Prüfung 2026-12-02, `LocalBandBleed`: Bänder laufen im Blatt randlos, ihr Text steht an der Kante des Titels); eigene Zeilen in Band-Art nutzen dafür `BandBleed` (Startpunkt im Editor, 2026-12-04).
 - **Knöpfe im Blatt „Muster des Tages“** stehen nebeneinander, solange beide ganz in eine Zeile passen, sonst untereinander (RN-26 zeichnet zwei gleich breite Hälften; bei großer Schrift bräche das Wort im Knopf auf zwei Zeilen).
 - **„Logbuch leeren“** steht vorerst nur im Fuß des Logbuchs (Inhalt von RN-57); in den Einstellungen kommt es mit Scheibe 6.
 
