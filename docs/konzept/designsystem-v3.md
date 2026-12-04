@@ -88,8 +88,7 @@ Nie kleiner als 15 sp.
 | `labelMedium` | 15 / 20 | Bold | `.rn-studie`, `.rn-lehre`, `.atm-k` | Marken Studienlage und Lehre, Vorsicht-Zeile, Beschriftung der Ablauf-Knöpfe |
 | `labelSmall` | 15 / 20 | Bold, Laufweite 0,06 em, Versalien | `.rn-label` | Abschnittslabel („LETZTE SIEBEN TAGE“) |
 
-- Sanskrit kursiv (Italic) mit Diakritika (TEXT-10, `sanskritText`). Abdeckung der IAST-Zeichen (ā ī ū ṛ ṃ ḥ ṅ ñ ṭ ḍ ṇ
-  ś ṣ) ist **ungeprüft**; fehlt eine Glyphe, setzt Android sie aus der Systemschrift – im Wort sichtbar (Offen F3).
+- Sanskrit kursiv (Italic) mit Diakritika (TEXT-10, `sanskritText`). Abdeckung der IAST-Zeichen **geprüft 2026-12-04** ([Recherche](../recherche/2026-12-04-iast-glyphen.md)): ā ī ū ñ ś hat Atkinson in allen vier Schnitten, ṛ ṝ ḷ ṃ ḥ ṅ ṭ ḍ ṇ ṣ und den kombinierenden Punkt darunter nicht; Android setzt diese Zeichen einzeln aus der Systemschrift (etwa 6 % höhere x-Höhe, kein Tofu). Für 3.0 so gelassen (Vorgabe nach Empfehlung), Ansicht am Gerät Abnahme 11.24 (F3).
 - Auswahl wechselt das Gewicht nicht (TYPO-01, die Breite springt); die Tafeln setzen gewählte Wahlen fett – Vorschlag:
   Wahl immer Bold (`labelLarge`), Auswahl nur über Fläche.
 - Überschriften `LineBreak.Heading`, keine Silbentrennung (TYPO-03 bleibt).
@@ -256,7 +255,7 @@ Gleichzeitig ändern: CLAUDE.md (gleiche Nummern, Kurzform), DECISIONS.md (Eintr
 |---|---|---|
 | F1 | `RN-stil.css` und die RN-Tafeln liegen nur im Scratchpad; GEST-04/-13 verlangen das Repo als Quelle. | nach `docs/konzept/canvas/` übernehmen |
 | F2 | Vorsicht #FF9F80 liegt zu nah an Glut (ΔE 16,3). | **entschieden 2026-12-01:** eigene Warnfarbe #FF6B8B (ΔE 50,4), immer mit Zeichen und Wort |
-| F3 | Atkinson Hyperlegible (2019) oder „Atkinson Hyperlegible Next“ (mehr Gewichte und Sprachen)? IAST-Abdeckung beider ungeprüft. | die Fassung nehmen, die alle IAST-Zeichen hat; vorher mit dem Glyphen-Test prüfen |
+| F3 | Atkinson Hyperlegible (2019) oder „Atkinson Hyperlegible Next“ (mehr Gewichte und Sprachen)? **Geprüft 2026-12-04:** die gebündelte Fassung hat ā ī ū ñ ś, aber keine Zeichen mit Punkt darunter (ṛ ṃ ḥ ṅ ṭ ḍ ṇ ṣ); sie kommen einzeln aus der Systemschrift ([Recherche](../recherche/2026-12-04-iast-glyphen.md)). „Next“ ungeprüft. | für 3.0 so lassen (Vorgabe nach Empfehlung, kein neues Asset); „Next“ nur nehmen, wenn sie alle IAST-Zeichen hat – vorher mit dem `cmap`-Leser der Recherche prüfen |
 | F4 | Gewählte Wahl fett (Tafeln) bricht TYPO-01. | Wahl immer Bold, Auswahl nur über Fläche |
 | F5 | Schicht: Griff als Knopf „Schließen“ (Tafeln) – sichtbares ✕ zusätzlich behalten (Entscheidung 2026-11-26)? | ✕ behalten, Griff zusätzlich als Knopf |
 | F6 | vāyu-Bild hat fünf Farben (Cyan, Koralle, Gelb, Lila, Grün) – Energetik soll nur Lehre-Farbe tragen. | Abstufungen von `Lore` + Namen an jeder Fläche |
