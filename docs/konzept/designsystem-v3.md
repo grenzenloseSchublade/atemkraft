@@ -76,8 +76,9 @@ Nie kleiner als 15 sp.
 
 | M3-Rolle | sp / Zeile | Gewicht | Tafel | Wofür |
 |---|---|---|---|---|
-| `displayMedium` | 52 / 56 | Bold | `.atm-phase .w` | Phasenwort beim Atmen (ein, halten, aus), Countdown |
-| `displaySmall` | 40 / 48 | Bold | – (prüfen an RN-18, RN-25) | Zeit in der Stille |
+| `displayLarge` (= `displayMedium`) | 52 / 56 | Bold | `.atm-phase .w` | Phasenwort beim Atmen (ein, halten, aus) |
+| `displaySmall` | 40 / 48 | Bold | – (prüfen an RN-18, RN-25) | Phasenwort quer, „Pausiert“, das Wort beim Nachspüren |
+| `AtemNumbers.Large` (Zahlen-Stil, keine M3-Rolle) | 52 / 56 | Regular, gleich breite Ziffern | `.cd-zahl`, `.ns-wert` | Countdown, Zeit in der Stille, Minuten der Dauerwahl |
 | `headlineMedium` | 30 / 36 | Bold | `.rn-h1` | Gruß im Raum, Name auf der Tafel, Titel im Ablauf-Ende |
 | `titleLarge` | 20 / 28 | Bold | `.rn-h2`, `.rn-kopf h1` | Titel der Kopfzeile, Abschnittskopf, Titel einer Schicht |
 | `titleMedium` | 17 / 24 | Bold | `.es-frage`, `b` | Bandtitel, Frage in den Einstellungen, Zeilentitel |
@@ -92,6 +93,14 @@ Nie kleiner als 15 sp.
 - Auswahl wechselt das Gewicht nicht (TYPO-01, die Breite springt); die Tafeln setzen gewählte Wahlen fett – Vorschlag:
   Wahl immer Bold (`labelLarge`), Auswahl nur über Fläche.
 - Überschriften `LineBreak.Heading`, keine Silbentrennung (TYPO-03 bleibt).
+- **Zahlen (TYPO-04, 2026-12-04):** Atkinson Hyperlegible setzt Ziffern proportional (Regular 402–648 von 1000 Einheiten, die 1
+  am schmalsten); eine laufende Zahl springt so in der Breite. Die Schrift hat das OpenType-Merkmal „tnum“ (jede Ziffer
+  Regular 639, Bold 632, Italic 639, Bold Italic 640, nicht unterschnitten; `TabularFiguresTest` liest es aus den Dateien).
+  Große Zahlen nehmen `AtemNumbers.Large` (Regular, „tnum“), jede andere Zahl, die sich vor den Augen ändert oder in einer
+  Spalte steht, ihre Rolle mit `.tabularFigures()`: Sekunden und Restzeit beim Atmen und in der Stille, Zeit in der Pause,
+  Mini-Leiste, Lineal, Stepper, Sekunden der Kurve mit Stift im Editor, Uhrzeit der Erinnerung, Dauern in Logbuch und
+  Übungszeilen, Summen im Logbuch. Feste Zahlen im Fließtext bleiben proportional. Die Benachrichtigung setzt das System
+  in seiner Schrift (ganze Minuten, „12 min verbleibend“, keine laufende Uhr).
 
 ### 2.1 Schrift als gebündeltes Asset (Lieferkette nach SECURITY.md)
 
