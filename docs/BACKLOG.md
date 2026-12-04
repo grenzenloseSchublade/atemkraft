@@ -4,13 +4,93 @@ Offene Arbeit zu den Regeln aus [STYLEGUIDE.md](STYLEGUIDE.md), [SECURITY.md](SE
 
 Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefunde werden nicht öffentlich geführt ([SECURITY.md](SECURITY.md#melden)). Reihenfolge = Priorität. Aufwand **S** < 1 h · **M** ≤ 1 Tag · **L** > 1 Tag. IDs werden nie neu vergeben; die nächste freie ist S-79 bzw. A-28.
 
+### Fragen an den Eigentümer
+
+Alle offenen Fragen an einer Stelle (gesammelt 2026-12-04 aus der [Abnahme der Atem-Sitzung](recherche/2026-12-sitzung-abnahme.md), der [Abnahme 3.0](recherche/2026-12-02-abnahme-v3.md) §9 und §11, den Spezifikationen `spec/v3-*.md`, [ist-ziel.md](konzept/ist-ziel.md) und [abdeckung.md](konzept/abdeckung.md)). Gebaut ist überall die Empfehlung (konservativ, „Vorgabe nach Empfehlung“ in [DECISIONS.md](DECISIONS.md)); ohne Antwort bleibt es so. Die Quellen behalten ihre Nummern (F1–F10, Q1–Q6, E-n, F-n der Abdeckung), EF-n ist nur die Sammelnummer; die nächste freie ist EF-62. Beantwortetes wandert mit Datum nach DECISIONS und fällt hier heraus. Reihenfolge = Priorität innerhalb der Gruppe. Nicht mehr offen und deshalb nicht aufgeführt: Sitzung F10 (seit UX-Paket 3, 2026-12-03, zählen nur Werkzeuge der Bedienhilfe), Q6 (keine Frage, sondern Abnahme 3.0 §1 und §2), E-5/F4/F15 (entschieden 2026-12-02), „Ganze Tafel ›“ aus einer Lese-Seite (Vorgabe 2026-12-04, S-70), Scrollstelle des Zonen-Blatts und „BandRow 4 dp eingerückt“ (gebaut 2026-12-04).
+
+#### Atem-Sitzung (vor der Wahl im Prüfstand)
+
+| ID | Frage (Quelle) | Empfehlung, gebaut ist | Wo |
+|---|---|---|---|
+| EF-1 | Varianten des Prüfstands wählen (Sitzung V1–V12): Gestalt der Glut-Welle, Kern, Schimmern, Nachschub des Seufzers, Hub, Halten, Seufzer 0,65/0,8, Ankündigen, Führung dunkel, Phasenwort. | Die Vorgaben: Scheibe, Kern mittel (0,42), Schimmern an, Nachschub deutlich, Hub mittel, Halten Glimmen, 0,65, Ankündigen an, dunkel Impuls/Impuls/vor dem Halten, Phasenwort hell. Danach Prüfstand und übrige Varianten löschen (Sitzung §3). | Sitzung §2 |
+| EF-2 | Fühlbare Figur am S24 (A12, A13): Spürst du das Ende unten und die Zwischenstufen? Passen Helligkeit und Wärme der leeren Scheibe im Dunkeln (wirkt bräunlich-dumpf)? Soll die Bühne höher werden? | Bühne 390 : 220 lassen; Töne nur nach Befund nachstellen (`AtemAlpha.DiscEmpty`, `DiscCore`, `DiscHalo`). | Sitzung A12, A13 |
+| EF-3 | Zahlen (A14): Welche Stelle war „das Widget“? Wirkt Regular bei 52 sp im Dunkeln kräftig genug? Stundenkacheln im Blatt „Uhrzeit wählen“ auch gleich breit? Mini-Leiste „noch N min“ und Benachrichtigung „N min verbleibend“ gleich formulieren? | Regular lassen (fett mit „tnum“ wäre eine Zeile in `Type.kt`); Kacheln und Wortlaut unverändert bis nach dem Release. | Sitzung A14 |
+| EF-4 | F1: Darf eine 2.11-Installation ohne jede gespeicherte Einstellung als neu gelten (Anzeigen aus)? | Ja, wie gebaut: Es trifft nur, wer nie etwas gestellt hat, und dem fehlt nichts. | Sitzung F1 |
+| EF-5 | F2: Soll das Wählen einer Stimme auf „Stimmen“ sie gleich einschalten? | Nein, wie gebaut: Wählen ist nicht Einschalten; in der Übung schaltet der Wort-Schalter „Stimme“. | Sitzung F2 |
+| EF-6 | F3: Soll der erste Wort-Schalter nur die Welle schalten statt die ganze Vibration? | Nein, wie gebaut: ganze Vibration, Wort „Vibration“, solange die Welle aus ist (ein Schalter, ein Sinn). | Sitzung F3 |
+| EF-7 | F4: Soll „Ton“ in der Stille nur den Gong stumm machen (die Sätze sprechen weiter)? | Nein, wie gebaut: Gong und Sätze – in der Stille ist „Ton“ alles, was klingt. | Sitzung F4 |
+| EF-8 | F5: Auch sehr kurze Phasen (unter 2 s) im Dunkeln vorankündigen? | Nein, wie gebaut: Zwei Impulse in einer Sekunde verwischen. | Sitzung F5 |
+| EF-9 | F6: Soll „Von vorne“ in der Pause erst fragen? | Nein, wie gebaut: Ein Tipp genügt, der Rückweg „Zurück zur vorigen Stelle“ (10 s) ist das Netz. | Sitzung F6 |
+| EF-10 | F7: Pause per Tipp auf die Figur – ganze Bühne, nur die gezeichnete Figur oder gar nicht? | Ganze Bühne wie gebaut, bis A4 am Gerät einen Fehlgriff zeigt; dann „nur die Figur“. | Sitzung F7, A4 |
+| EF-11 | F8: Im Countdown bricht ✕ der Mini-Leiste bzw. „Beenden“ der Benachrichtigung ohne Frage ab. So lassen? | Ja: Noch ist nichts begonnen, kein Eintrag. | Sitzung F8 |
+| EF-12 | F9: Soll ein sichtbarer Satz sagen, dass ein Tipp auf die Figur pausiert? | Nein, wie gebaut: nur der Hinweis zum Ein- und Ausblenden; die Geste steht im Namen für TalkBack. | Sitzung F9 |
+| EF-13 | Zwischenstand älter als 12 h (E-9): nachtragen statt „verwerfen“, wie DECISIONS 2026-12-02 es sagt? | Nachtragen wie gebaut (ab 1 min mit dem alten Beginn ins Logbuch, nicht mehr anbieten): So geht keine geübte Zeit verloren. | DECISIONS 2026-12-03 |
+| EF-14 | Im Countdown nach „Von vorne“ heißt der Knopf weiter „Abbrechen“, beendet aber die Übung samt Eintrag des Begonnenen (gesprochen sagt er das). Wort lassen oder „Beenden“? | „Abbrechen“ lassen: ein Wort für den Countdown; daneben steht 10 s „Zurück zur vorigen Stelle“. | v3-ablauf, Rückweg |
+| EF-15 | Stille ∞ offen: Sie endet nur über „Beenden“ und „Wirklich beenden?“, ab 1 min mit End-Gong und „Zu Ende · N min Stille“. End-Gong und Nachfrage so lassen? Obergrenze oder leiser Hinweis nach langer Zeit? | Gong und Nachfrage wie gebaut; keine Obergrenze. Ein Hinweis nach langer Zeit erst mit S-77 („pausierte Sitzung nach langer Zeit schließen“). | v3-stille, S-77 |
+| EF-16 | Führungszeile der Stille: bei „Zum Einschlafen“ mit Gong „Gong am Anfang“ statt „Gong Start & Ende“. So recht? | Ja, wie gebaut: Am Ende klingt dort kein Gong. | v3-stille |
+| EF-17 | Neue Texte aus Scheibe 1, die auf keiner Tafel stehen: „Die Übung wartet auf dich.“, „noch gut N min“, „Die Form ruht mit deiner Stille.“, „Die Form ruht, solange Bewegung reduziert ist.“ | So lassen; beim Lesen am Gerät mit S-71 (Tonfall) prüfen. | strings `ablauf`, `raum` |
+| EF-18 | Ab Schrift 1,5 fällt Zusätzliches weg (Zeichen vorn in Zeilen, Sekunden und „Als Nächstes“ beim Atmen, Wort-Schalter im offenen Halten). So recht? | Ja, eine Schwelle für alle Zeilen (`LEADING_MAX_FONT_SCALE`); die Inhalte sagt „Wo bin ich?“. | DECISIONS 2026-12-04 (T) |
+| EF-19 | Shortcut „Resonanz-Atmung“ legt sie ohne Grund der Tageszeit in den Raum (bis zum nächsten Beginnen). So recht? | Ja, wie gebaut: Der Grund passt nur zum Vorschlag nach Tageszeit. | v3-raum |
+| EF-20 | E-4 Rest: Shortcut „Zuletzt“ und Erinnerung in den Raum mit „Zuletzt“ (ein Tipp) oder gleich in den Countdown (RN-39)? | Raum wie gebaut: Nichts beginnt, ohne dass du tippst. | ist-ziel E-4 |
+| EF-21 | R-3: Uhrzeit der Erinnerung mit freien Minuten statt im Raster von 15 min? | Raster lassen (2.11 liest denselben Schlüssel); freie Minuten nach dem Release. | v3-einstellungen |
+| EF-22 | „Führen mit · Ton“: die Art „Dauerton“ dauerhaft merken (neuer gespeicherter Schlüssel)? | Nein: kein neues Feld; heute gilt sie, solange die Seite offen ist. | v3-einstellungen |
+| EF-23 | Hintergrundfehler in „Über“: bis zum Ende des Prozesses stehen lassen oder verschwinden, sobald die nächste Änderung gelingt (RN-42)? | Stehen lassen wie gebaut: ehrlich, und `UncaughtErrors` kennt den Vorgang nicht. | v3-einstellungen |
+| EF-24 | A-25: Atmen quer mit der Tafel darunter? Scrollen stößt sich mit „nach unten = verkleinern“, Ruhe und dunkel. | Nicht bauen für 3.0; quer bleibt ohne Tafel. | A-25 |
+| EF-25 | S-69: Sinne-Schalter merken sich Verschiedenes – alle „bleibt“ oder alle „nur diese Übung“? | Siehe S-69; gebaut ist die Mischung mit verblassendem Satz. | S-69 |
+| EF-26 | S-73: Phasenwort gedämpft gegen hell im dunklen Zimmer; „Wie ist dir gerade?“ mit einem fünften, neutralen Wort? | Hell und vier Wörter lassen, bis der Blick im Dunkeln (V12) etwas anderes sagt. | S-73 |
+
+#### Lesen, Wege und Muster
+
+| ID | Frage (Quelle) | Empfehlung, gebaut ist | Wo |
+|---|---|---|---|
+| EF-27 | Lese-Pfad statt „Tiefe ≤ 2“ (N2 neu gefasst): Lese-Seiten legen sich obenauf, jede höchstens einmal im Stapel; aus einer Lese-Seite können zwei Tafeln im Stapel liegen. Bestätigen? | Ja, wie gebaut 2026-12-04: Zurück führt Schritt für Schritt, die Lesestelle bleibt. | navigation N2, Abnahme 11.22, 11.27 |
+| EF-28 | Yoga-Lehre: neun Kapitel ohne Gruppen – oder gruppiert (Grundlagen / Üben / Herkunft)? „‹ Voriges Kapitel“ dazu? | Neun Kapitel, kein „Voriges“: Zurück und der Inhalt reichen. Gruppen erst, wenn man sich am Gerät nicht zurechtfindet. | v3-wissen |
+| EF-29 | Sprung aus der Tafel in die Lehre legt Inhalt und Kapitel auf den Stapel: Zurück braucht zwei Schritte bis zur Tafel. Stört das? Sonst Kapitel direkt über der Tafel. | So lassen: Der Inhalt zeigt, wo man ist. | Abnahme 11.27 |
+| EF-30 | Lehre aus dem Editor als Blatt über dem Entwurf, dort ohne „Muster des Tages“ (sonst öffnete „Selbst anpassen“ einen zweiten Editor). So recht? | Ja, wie gebaut. | v3-wissen, v3-editor |
+| EF-31 | S-70 Rest: „Mehr“ als echtes Ziel im Stapel – nur mit Blatt-Ziel aus einer neuen Bibliothek. | Nicht bauen (keine neue Bibliothek); „Mehr“ öffnet wieder, wenn der Raum oben liegt. | S-70 |
+| EF-32 | F16 bestätigen: ↺ im Kopf vor ▦ (oder leise unter der Infozeile), Nachfrage „Wie beim Öffnen?“ trotz MUSTER-01, Dauer kommt mit zurück, „Danach Stille“ bleibt. | Wie gebaut 2026-12-04; MUSTER-01 bekommt dann die Ausnahme „Zurücksetzen auf den Öffnungsstand fragt“. | v3-editor, Abnahme 11.23, 11.28 |
+| EF-33 | Editor: Diskette → im Editor bleiben (DECISIONS) oder zur Muster-Tafel (RN-27)? Startpunkt „Resonanz“ statt „4·6“? | Im Editor bleiben, „Resonanz“: wie gebaut. | v3-editor |
+| EF-34 | S-64: „Später“ in der Nachfrage „Muster speichern?“ nach Shortcut oder Erinnerung? | Nicht vor 3.0; erst entscheiden, dann bauen (S-64). | S-64 |
+| EF-35 | Muster-Tafel (RN-31): Satz „Gut untersucht ist langsames Atmen um 5–6 Atemzüge pro Minute, etwa die Resonanz-Atmung.“ als neuer Inhalt mit Quelle? | Nicht ergänzen: „Siehe auch“ führt langsame Muster schon zur Resonanz-Atmung mit ihrer Studienlage. | v3-tafel |
+| EF-36 | Muster-Tafel: Label „Fassungen“ sichtbar (RN-31 nennt es nur für Vorleser); „Zuletzt geübt“ als eigener Abschnitt statt in der Meta. | Beides wie gebaut: Überschriften gliedern, und jede Tafel zeigt „Zuletzt geübt“ gleich. | v3-tafel |
+| EF-37 | „Siehe auch“ der Tafeln inhaltlich durchsehen (`TafelLinks.seeAlsoFor`): stimmen die Verwandtschaften? | Am Gerät je Übung einmal lesen; gebaut nach inhalte-atlas. | v3-tafel |
+| EF-38 | Kurve in Listen für Übungen aus mehreren Teilen (Wim Hof: Zacken und Halten, Feueratmung: Stöße) als allgemeine Regel (`Exercise.listRhythm`)? | Ja, wie gebaut: eine ganze Runde, ein wiederholter Teil viermal gestaucht. | v3-uebungen |
+| EF-39 | Filter „Bis 3 min“ zählt die gespeicherte Anpassung (2.11: Standarddauer). Bestätigen? | Ja: Es zählt, was du wirklich üben würdest. | v3-uebungen |
+| EF-40 | ◉ am Muster des Tages: Entfernen zweistufig am Knopf (F-03) oder nur auf der Muster-Tafel (RN-26)? | Am Knopf wie gebaut. | v3-meins |
+| EF-41 | „Stille einrichten“ als Seite mit Blatt (Tafel RN-23) statt Blatt (navigation §2). Bestätigen? | Seite wie gebaut (Tafel vor Konzepttext). | v3-stille |
+| EF-42 | F3: Sanskrit mit Punkt darunter (*prāṇa*, *iḍā*, *suṣumṇā*) kommt aus der Systemschrift. Fällt es beim Lesen auf? | Für 3.0 so lassen (kein neues Asset); sonst „Atkinson Hyperlegible Next“ nach Glyphen-Prüfung. | Abnahme 11.24 |
+| EF-43 | Editor bei Schrift 1,3 auf schmalem Gerät: Name als Laufschrift in eigener Zeile unter dem Kopf – oder ↺ lieber unter die Infozeile? | Eigene Zeile wie gebaut. | v3-editor, Abnahme 11.24 |
+| EF-44 | Gleichnamige Feature-Bausteine (`Hint`, `LoreSectionView` in Editor und Tafel) vereinheitlichen? Dafür wäre zu entscheiden, welches Verhalten gilt. | Nicht vor 3.0. | DECISIONS 2026-12-04 (T) |
+| EF-45 | Wissen, Inhalt: „gilt als kühlend/wärmend“ (IA-A2), Sitali ohne Zone (IA-A6), Legende der Kanäle nach der Figur statt nach RN-10. | Wie gebaut. | v3-wissen |
+
+#### Release und Konzept
+
+| ID | Frage (Quelle) | Empfehlung, gebaut ist | Wo |
+|---|---|---|---|
+| EF-46 | Q2: Store-Texte und -Bilder für 3.0. | Entwurf [store-3.0-entwurf.md](konzept/store-3.0-entwurf.md) annehmen (Titel bleibt, Kurzbeschreibung A), dann `fastlane/` und Store-Bilder neu (S-67). | Abnahme 3.0 §9 |
+| EF-47 | Q5: Leitplanken für 3.0 (E-2 Rest, F13, F6): Glut statt Neon, Atkinson statt Material-Schrift, Familie und Charakter nur als Wort. | Entwurf [leitplanken-v3-entwurf.md](konzept/leitplanken-v3-entwurf.md) als eigener Schritt vor dem Release übernehmen; bis dahin `// Abweichung PRIN-01`. | Abnahme 3.0 §9 |
+| EF-48 | Q1: Atemlehre und Pranayama von 2.11 (geparkt in `ui/atemlehre`, in keinem Build erreichbar) löschen oder als eigene Kapitel umbauen (F11)? | Löschen nach Zusage: Die Inhalte stehen als Kapitel in der Yoga-Lehre und bleiben in `:core:content`. | Abnahme 3.0 §9 |
+| EF-49 | Q3: Darf Robolectric das SDK für API 26 aus Maven Central laden, auch im CI? | Nein (außerhalb der Gradle-Prüfsummen); einmal Smoke-Test im Emulator mit Android 8 (Abnahme 3.0 §7, S-56). | Abnahme 3.0 §9 |
+| EF-50 | Q4: Name des Debug-Builds „Atemkraft 3 (Vorschau)“. | Lassen bis nach dem Release. | Abnahme 3.0 §9 |
+| EF-51 | E-1: Vision und Erfolgsmaße bestätigen (K1 = 1 Tipp, Erststart ≤ 2; „Unter der Form“ und Meins werden gefunden). | Ja; gemessen im Klicktest des Eigentümers (Abnahme 3.0 §8, 11.16). | ist-ziel E-1 |
+| EF-52 | E-3: Serie „N Tage in Folge“ in v3 streichen (Schalter ab Werk aus)? | Streichen nach dem Release; bis dahin aus und abschaltbar (Leitplanke 8). | ist-ziel E-3 |
+| EF-53 | E-6 Rest: „Von vorne“ in der Pause behalten (F7)? | Behalten wie gebaut, als leiser Link mit Rückweg. | ist-ziel E-6 |
+| EF-54 | E-8 Rest: durchgehend „Stille“ statt „Meditation“, auch in Store und Feature-Grafik (IDs bleiben)? | Ja; der Store-Entwurf sagt schon „Stille“. | ist-ziel E-8 |
+| EF-55 | E-7: ◉ und „In Meins“ am Ende auch für Muster des Tages und Entwurf? | Nicht vor 3.0; am Ende gibt es beim Muster des Tages nur „Nochmal“. | ist-ziel E-7 |
+| EF-56 | E-9 Rest: neue gespeicherte Felder für Befinden vorher, Körperzone, Gesten und „Bewegung reduzieren“ in der App? | Nicht vor 3.0 (je Feld SECURITY.md und PRIVACY.md im selben Commit). | ist-ziel E-9 |
+| EF-57 | S-71 und S-72: Wörter mit Entscheidungsbezug, Tonfall; Pillen immer fett. | Siehe S-71, S-72; nichts geändert. | S-71, S-72 |
+| EF-58 | S-75: „Alle Übungen“ auf 360 × 640 zeigt nur zwei Übungen im ersten Bild. Sätze erst ab der zweiten Zeile oder kürzer? | Siehe S-75; so lassen bis zum Gerätetest. | S-75 |
+| EF-59 | DataStore-Singleton im `UpgradeFromV211Test` per Reflexion vergessen – so lassen oder eigene Robolectric-Sandbox? A-27 (Upgrade-Fixture mit Schema 6) bauen? | Reflexion lassen (scheitert laut); A-27 bauen, klein. | Abnahme 3.0 §9, A-27 |
+| EF-60 | AUDIO-04 nennt den Ablauf-Kern statt der alten Klassen – als Verweis-Korrektur recht? Die fünf `phase_*`-Strings nur als Quelle für `PhaseNames` behalten? | Beides ja, wie gebaut. | Abnahme 3.0 §9 |
+| EF-61 | S-68: Domain-Code ohne Nutzer seit 3.0 entfernen? | Ja, nach Zusage, je Kandidat mit dem Compiler bestätigt. | S-68 |
+
 ### Qualität (Maßnahmen aus den Qualitätsberichten [2026-10-30](recherche/2026-10-30-iso25010.md) und [3.0, 2026-12-02](recherche/2026-12-02-iso25010-v3.md), [ISO-Zuordnung](PROCESS.md#iso25010); Abnahme 3.0: [Checkliste](recherche/2026-12-02-abnahme-v3.md))
 
 | ID | Regel | Befund und Maßnahme | Aufwand |
 |---|---|---|---|
 | S-43 | SEC-REPO-02 | **Nur der Eigentümer:** Rulesets anlegen – `main` ohne Force-Push und Löschen, Tags `refs/tags/v*` ohne Update und Löschen; danach `scripts/check-github.sh` grün (heute 4× „fehlt“). | S |
 | S-44 | A11Y-01 … -07, FARBE-05 | **Nur der Eigentümer (Gerät):** R-A11Y am A54 (TalkBack, Switch Access, D-Pad, Accessibility Scanner, Kontrast) mit Protokoll `docs/recherche/<datum>-a11y.md` (Screen × Prüfpunkt × ok/Befund); die Release-Checkliste verweist darauf. | M |
-| S-67 | SEC-PRIV-05, R-STORE | Öffentliche Texte vor dem Release 3.0 auf die Wege des Atemraums: PRIVACY (Einstellungen → Daten, Tab Meins, Detailseite, Stift im Logbuch), README (Bild und Text der Tabs), Store-Texte und -Bilder nach Q2. | S |
+| S-67 | SEC-PRIV-05, R-STORE | Öffentliche Texte vor dem Release 3.0 auf die Wege des Atemraums: PRIVACY (Einstellungen → Daten, Tab Meins, Detailseite, Stift im Logbuch), README (Bild und Text der Tabs), Store-Texte und -Bilder nach Q2; Entwurf: [store-3.0-entwurf.md](konzept/store-3.0-entwurf.md) (2026-12-04, EF-46). | S |
 | S-49 | PERF-01 | Rest der Referenzmessung (R-PERF): `meminfo` ohne installierte Stimme (Anteil des Sprachmodells), `gfxinfo` in der laufenden Sitzung, Editor über Blatt „Muster des Tages“ und über „Meins“ → „+“ nach `closeThen`, Vorladen und Baseline-Profil (2026-10-30) nachmessen ([spec/muster-editor.md](spec/muster-editor.md), „Öffnen ohne Ruckeln“). | S |
 | S-51 | MUSTER-06, TEXT-08 | Abschnitt „Gesundheitliche Sicherheit“: Gefahr (Ohnmacht, Wasser, Hypokapnie, Pressen, Schwangerschaft) → Maßnahme → Prüfung; Herleitung der Intensitäts-Schwellen (Halten voll > 10 s, leer > 8 s, > 20 Atemzüge/min) in DECISIONS. | M |
 | S-52 | SEC-BUILD-04 | SSH-Signatur mindestens für Release-Tags; `git tag -v` in `verify-release-body`. | S |
@@ -42,7 +122,7 @@ Kleinere Punkte ohne ID (Gong-Import auf wählbare Werte, `withinCreationRules` 
 |---|---|---|
 | A-10 | vorgezogen (Qualitätsbericht): Compose-Semantiktests – `enableAccessibilityChecks()` im `ScreenshotHarness`, Live-Regionen je Szene zählen (A11Y-04), Glyphen als eigene Fokus-Stopps melden (A11Y-06) | M |
 | A-22 | monatlicher OSV-Abgleich der nativen Komponenten (sherpa-onnx, onnxruntime, espeak-ng) aus einer kleinen SBOM-Liste (SEC-SUP-03) | M |
-| A-25 | Vorschau v3 quer (RN-40, Scheibe 7 P4): Atmen quer mit der Tafel darunter ist nicht gebaut („Stille einrichten“ mit Form links, Wahl rechts steht seit den Prüfbefunden). Eigentümer-Frage vor dem Bau: Scrollen nach unten zur Tafel stößt sich mit der Geste „nach unten = In die Stille“ und mit Ruhe-Ansicht und „Beim Atmen dunkel“. SEITE-03 hält bei Schrift 2,0 überall (≥ 220 dp). Ein wegklappender Kopf wie 2.11 wäre erst bei einem Verstoß nötig. | M |
+| A-25 | Vorschau v3 quer (RN-40, Scheibe 7 P4): Atmen quer mit der Tafel darunter ist nicht gebaut („Stille einrichten“ mit Form links, Wahl rechts steht seit den Prüfbefunden). Eigentümer-Frage vor dem Bau: Scrollen nach unten zur Tafel stößt sich mit der Geste „nach unten = In die Stille“ und mit Ruhe-Ansicht und „Beim Atmen dunkel“. SEITE-03 hält bei Schrift 2,0 überall (≥ 220 dp). Ein wegklappender Kopf wie 2.11 wäre erst bei einem Verstoß nötig. Frage: EF-24. | M |
 | A-26 | Prüfung `SICHT` (SEITE-03) misst die Quer-Szenen in voller Fensterhöhe ohne Status- und Navigationsleiste; wie in `landscape` von 2.11 die Höhe des Geräts abzüglich der Leisten nehmen (Gerät quer etwa 312 dp statt 360 dp). | S |
 | A-27 | nur nach Zusage: Upgrade-Fixture mit Room-Schema 6 (öffentlicher Stand 14b340d) durch `AppContainer` wie `UpgradeFromV211Test`; heute deckt den Weg nur `DatabaseMigrationTest` (MigrationTestHelper) | S |
 | A-14 | Check `icon-size` (ICON-01, LAYOUT-04): `Icon(` ohne Größen-Token außerhalb von `AppIconButton`; regulär nicht ohne Fehlalarm, erst mit Parser | S |
