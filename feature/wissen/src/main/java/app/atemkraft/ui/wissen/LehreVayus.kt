@@ -1,16 +1,13 @@
 package app.atemkraft.ui.wissen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,18 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import app.atemkraft.data.Atemlehre
@@ -39,9 +31,11 @@ import app.atemkraft.domain.LoreVayu
 import app.atemkraft.domain.Vayu
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.wissen.R
+import app.atemkraft.ui.components.v3.LEADING_MAX_FONT_SCALE
+import app.atemkraft.ui.components.v3.LoreChoice
 import app.atemkraft.ui.components.v3.LoreSection
+import app.atemkraft.ui.components.v3.SanskritDotText
 import app.atemkraft.ui.components.v3.italicSanskrit
-import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.wissen.figure.VayuFigure
@@ -125,13 +119,13 @@ private fun VayuPicker(selected: Vayu, onSelect: (Vayu) -> Unit) {
     BoxWithConstraints(Inset) {
         val full = maxWidth
         val room = full - choiceWidth * 2 - AtemDimens.GapSmall * 2
-        val side = density.fontScale < LEADING_FONT_SCALE && room >= AtemDimens.VayuFigureWidth * MIN_FIGURE_SHARE
+        val side = density.fontScale < LEADING_MAX_FONT_SCALE && room >= AtemDimens.VayuFigureWidth * MIN_FIGURE_SHARE
         if (side) {
             val figure = minOf(AtemDimens.VayuFigureWidth, room)
             SideLayout(figure, choiceWidth) {
                 VayuFigure(selected, description, figure)
                 (LEFT + RIGHT).forEach { v ->
-                    VayuChoice(names.getValue(v), directions.getValue(v), v == selected, { onSelect(v) }, alignEnd = v in LEFT)
+                    LoreChoice(names.getValue(v).name, directions.getValue(v), v == selected, { onSelect(v) }, alignEnd = v in LEFT)
                 }
             }
         } else {
@@ -144,7 +138,7 @@ private fun VayuPicker(selected: Vayu, onSelect: (Vayu) -> Unit) {
                 ) {
                     // In der Reihenfolge neben der Figur (RN-38: links von oben, dann rechts), nicht in der der Inhalte.
                     (LEFT + RIGHT).forEach { v ->
-                        VayuChoice(names.getValue(v), directions.getValue(v), v == selected, { onSelect(v) }, alignEnd = false)
+                        LoreChoice(names.getValue(v).name, directions.getValue(v), v == selected, { onSelect(v) }, alignEnd = false)
                     }
                 }
             }
@@ -186,31 +180,5 @@ private fun SideLayout(figure: Dp, choice: Dp, content: @Composable () -> Unit) 
             LEFT.forEachIndexed { i, v -> choices[order.indexOf(v)].place(0, leftTops[i]) }
             RIGHT.forEachIndexed { i, v -> choices[order.indexOf(v)].place(width - choiceW, rightTops[i]) }
         }
-    }
-}
-
-/**
- * Ein Wahlknopf (RN-38 `.yl-v`): Name kursiv in `Lore`, darunter die Richtung; ungewählt mit Rand `Edge` wie jede Wahl-Pille
- * (die Grenze des Knopfs bleibt sichtbar), gewählt mit Fläche und Rand der Lehre (nicht nur Farbe), Gewicht gleich. Rolle
- * Optionsfeld mit Zustand, mindestens 48 dp hoch. [alignEnd] links der Figur: bündig zu ihr.
- */
-@Composable
-private fun VayuChoice(vayu: LoreVayu, direction: String, selected: Boolean, onSelect: () -> Unit, alignEnd: Boolean, modifier: Modifier = Modifier) {
-    val shape = MaterialTheme.shapes.small
-    val align = if (alignEnd) TextAlign.End else TextAlign.Start
-    Column(
-        modifier
-            .heightIn(min = AtemDimens.MinTouchTarget)
-            .clip(shape)
-            .background(if (selected) AtemColors.Lore.copy(alpha = AtemAlpha.LoreLayer) else Color.Transparent)
-            .border(AtemDimens.BorderControl, if (selected) AtemColors.Lore.copy(alpha = AtemAlpha.LoreEdge) else AtemColors.Edge, shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .semantics(mergeDescendants = true) { contentDescription = "${vayu.name.withoutMarks()}, $direction" }
-            .padding(horizontal = AtemDimens.GapSmall, vertical = AtemDimens.GapTiny),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
-    ) {
-        Text(italicSanskrit(vayu.name), style = MaterialTheme.typography.labelLarge, color = AtemColors.Lore, textAlign = align)
-        Text(direction, style = MaterialTheme.typography.bodyMedium, color = if (selected) AtemColors.Text else AtemColors.Text2, textAlign = align)
     }
 }

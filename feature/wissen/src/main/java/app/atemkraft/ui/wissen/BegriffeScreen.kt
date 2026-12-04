@@ -43,6 +43,7 @@ import app.atemkraft.domain.BodyLayer
 import app.atemkraft.feature.wissen.R
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionMark
+import app.atemkraft.ui.components.v3.ExpandRow
 import app.atemkraft.ui.components.v3.LinkRows
 import app.atemkraft.ui.components.v3.LoreDiamond
 import app.atemkraft.ui.components.v3.LoreMark
@@ -52,6 +53,7 @@ import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.core.designsystem.R as DesignR
 
 /**
  * Was die Begriffe auslösen; die Wege gehören der Schale. [onExercise] öffnet die Kurz-Tafel einer Übung als Blatt über den
@@ -244,7 +246,7 @@ private fun TermRow(term: GlossaryTerm, group: BegriffeGroup, jumps: LehreJumps,
                             onClick = { actions.onExercise(exercise.id, exercise.name) },
                             modifier = Modifier.semantics { contentDescription = name },
                         )
-                        if (exercise.intense) CautionMark(stringResource(R.string.lehre_intense))
+                        if (exercise.intense) CautionMark(stringResource(DesignR.string.v3_intense))
                     }
                 }
             }

@@ -60,6 +60,12 @@ object TestMatrix {
      */
     val RAUM_TAB_CONFIGS: List<Pair<Device, Float>> = listOf(A54 to 1.0f, A54 to 1.5f, A54 to MAX_FONT_SCALE)
 
+    /**
+     * Mittlere Schrift auf der schmalsten Breite: knapp unter der Schwelle, ab der vor Zeilen nichts mehr steht (1,3), und
+     * genau an ihr (1,5); die Breiten-Matrix prüft nur 1,0 und 2,0 ([app.atemkraft.ui.screenshots.MidFontScaleTest], 2026-12-04).
+     */
+    val MID_FONT_CONFIGS: List<Pair<Device, Float>> = listOf(COMPACT to 1.3f, COMPACT to 1.5f)
+
     /** Alle Fälle des RaumMatrixTest: die Referenz-Geräte, die Gerätehöhen und der Raum bei 384 dp, jeder Fall einmal. */
     val RAUM_MATRIX: List<Pair<Device, Float>> = (RAUM_CONFIGS + DEVICE_CONFIGS + RAUM_TAB_CONFIGS).distinct()
 

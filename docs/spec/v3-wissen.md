@@ -15,7 +15,7 @@ RN-48 (Link nach Wissen), RN-40 (quer); [inhalte-atlas](../konzept/inhalte-atlas
 | Inhalte (rein) | `:core:content` `Atlas.kt` | drei Zonen (Titel, Kurzsatz, Spüren, Mechanik, Studienlage mit Stufe und Quelle, Übungen, Lehre mit Textstelle, Vorsicht nur im Bauch), Energetik (Hinweis, Kanäle, Abschnitte), Zeilen mit Sanskrit für die Seiten (`termsMeta`, `loreMoreMeta`, F3) |
 | Seitenmodell (rein) | `:feature:wissen` `WissenContent.kt` | `WissenBack` (wie Zurück heißt), `koerperZone` (Zone mit aufgelösten Übungen, Pillen-Wort ohne Klammer), `koerperInitial` (Route → Zustand, unbekannt = Vorgabe) |
 | ViewModel | `KoerperViewModel` | Zone, Schicht, Zonen-Blatt im `SavedStateHandle` (flüchtig, adr §4); `detail` öffnet das Blatt einmal |
-| Seiten | `WissenScreen`, `KoerperScreen`, `ZoneSheet`, `LehreScreen` (Inhalt) und `LehreKapitelScreen` (ein Kapitel; Abschnitte in `LehreParts.kt`, `LehreVayus.kt`, Zeilen in `LehreRows.kt`), `LorePatternSheet` (Muster-Karte als Blatt über dem Editor, `LehreSheet.kt`), `BegriffeScreen` | Seitentyp Lese-Kapitel bzw. Blatt |
+| Seiten | `WissenScreen`, `KoerperScreen`, `ZoneSheet`, `LehreScreen` (Inhalt) und `LehreKapitelScreen` (ein Kapitel; Abschnitte in `LehreParts.kt`, `LehreVayus.kt`, Kasten „Studien“ in `LehreRows.kt`; die Zeilen und Knöpfe `ExpandRow`, `GoButton`, `SanskritDotText` und die Wahl `LoreChoice` liegen seit A-24 im Katalog v3, `LoreRows.kt`), `LorePatternSheet` (Muster-Karte als Blatt über dem Editor, `LehreSheet.kt`), `BegriffeScreen` | Seitentyp Lese-Kapitel bzw. Blatt |
 | Lesestellen | `LehreReading` (`LehreReading.kt`, `rememberLehreReading` in der Schale) | zuletzt geöffnetes Kapitel („Weiterlesen“), Scrollstand je Kapitel, offene Zeilen, Wahl der *vāyus*; nur im Zustand der Activity (übersteht Drehen und Neuerstellen, nicht das Beenden), kein gespeichertes Feld |
 | Seitenmodell Begriffe (rein) | `BegriffeContent.kt` | `BegriffeGroup` (zwei Gruppen aus `Glossary`, Zahlen der Sprungzeile), `begriffFocusOf` (ganzer Name → Begriff, unbekannt = keiner), `begriffWegeOf` (Übung und Schicht aus `TermLinks`) |
 | Seitenmodell Lehre (rein) | `LehreContent.kt`, `YogaLehre.chapterLines` | Kapitel (`lehreChapterOf`: Sprung → Kapitel, `lehreChapter`: unbekannt = das erste, `nextChapter`), je Kapitel ein Satz; Sprung (`lehreFocusOf`: Abschnitt, Muster-Karte, unbekannt = Inhalt), Techniken zum Üben/Verstehen, Meta der Muster ohne „z. B.“, Verweise „Üben mit“ (Übung oder Muster des Tages), Wege des Zeitstrahls (Abschnitt, Üben, Lesen) |
@@ -189,7 +189,7 @@ Gerätegröße, auch 412 dp: `wideSheetWissen`), `v3_wissen_quer`, `v3_koerper_q
 
 ## Abweichungen und offene Fragen
 
-- **F3 offen:** Atkinson Hyperlegible hat keine IAST-Zeichen mit Unterpunkt (ṛ ṝ ḷ ṃ ḥ ṅ ṭ ḍ ṇ ṣ, alle vier Schnitte); *iḍā*,
+- **F3 (geprüft 2026-12-04, [Recherche](../recherche/2026-12-04-iast-glyphen.md), für 3.0 so gelassen):** Atkinson Hyperlegible hat keine IAST-Zeichen mit Unterpunkt (ṛ ṝ ḷ ṃ ḥ ṅ ṭ ḍ ṇ ṣ, alle vier Schnitte); *iḍā*,
   *piṅgalā*, *suṣumṇā*, *nāḍīs*, *prāṇa*, *bṛṃhaṇa*, *laṅghana*, *viṣama vṛtti* zeigen dort mitten im Wort die Systemschrift
   (Yoga-Lehre, Energetik, Begriffe). Sanskrit steht deshalb nur in `:core:content`, nie in `strings.xml`.
 - **Legende der Kanäle:** RN-10 zeichnet in der Figur *iḍā* durchgezogen (endet links) und *piṅgalā* gestrichelt, die

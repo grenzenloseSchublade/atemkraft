@@ -213,6 +213,8 @@
     <string name="v3_adjusted_spoken">%1$s, angepasst</string>
     <string name="v3_expanded">aufgeklappt</string>
     <string name="v3_collapsed">zugeklappt</string>
+    <!-- Warnmarke einer Zeile der Lese-Seiten (ExpandRow) -->
+    <string name="v3_intense">intensiv</string>
     <!-- Meins und Logbuch (RN-6, RN-29): Wochenpunkte, Bilanz, Logbuch-Zeile. Zahlen in Worten für TalkBack. -->
     <string-array name="v3_weekdays_short">
         <item>Mo</item>

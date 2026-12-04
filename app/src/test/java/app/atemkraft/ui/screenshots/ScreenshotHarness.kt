@@ -93,7 +93,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         private const val TALL_DP = 4000
 
         /** Bottom Sheets (Vorlagen, Klang & Stimme, Muster des Tages, Anpassen, v3 Schicht): eigenes Fenster, also Fenster in Gerätegröße wie die Dialoge ([setUp]). */
-        private val SHEET_TESTS = listOf("v3Schicht", "v3RaumWie", "v3Mehr", "v3TutMirGut", "v3Konflikt", "v3TonUndWelle", "v3EinstellungenLeeren", "v3Uhrzeit", "v3KlangStimme", "v3TafelBlaetter", "v3Anpassen", "v3Eintrag", "v3MusterDesTages", "v3EditorSpeichern", "v3WissenBlaetter", "v3SicherungVorschau", "v3FrageBeenden", "v3AbWerkFrage", "v3FilterBlatt")
+        private val SHEET_TESTS = listOf("v3Schicht", "v3RaumWie", "v3Mehr", "v3TutMirGut", "v3Konflikt", "v3TonUndWelle", "v3EinstellungenLeeren", "v3Uhrzeit", "v3KlangStimme", "v3TafelBlaetter", "v3Anpassen", "v3Eintrag", "v3MusterDesTages", "v3EditorSpeichern", "v3WissenBlaetter", "v3SicherungVorschau", "v3FrageBeenden", "v3AbWerkFrage", "v3FilterBlatt", "mittelBlaetter")
 
         /** Blätter im breitesten Fenster der Matrix (412 dp, Gerätehöhe): Tests, deren Name so beginnt (v3 Anpassen bei Schrift 2,0). */
         private const val WIDE_SHEET_TEST = "wideSheet"

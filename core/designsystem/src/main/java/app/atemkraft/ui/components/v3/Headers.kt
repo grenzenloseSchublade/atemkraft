@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,8 +36,10 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -64,7 +67,9 @@ const val MARQUEE_TITLE_TAG = "laufschrift-titel"
  * ein kleiner Stift ✎ in [AtemColors.Text2], der stehen bleibt, während der Name die Restbreite bekommt; mindestens
  * 48 dp hoch, Rolle Schaltfläche, Name [titleClickDescription] („Name: Langes Halten, umbenennen“), weiter Überschrift.
  * Ab Schrift 1,5 steht dieser Name in einer eigenen Zeile unter dem Kopf und bricht zwischen Wörtern um: Neben Zurück,
- * „gespeichert“, ▦ und Diskette blieben ihm sonst nur ein paar Buchstaben (LAYOUT-03).
+ * „gespeichert“, ↺, ▦ und Diskette blieben ihm sonst nur ein paar Buchstaben (LAYOUT-03). Darunter gemessen: Bleiben ihm
+ * neben Zurück und den Aktionen nicht wenigstens die ersten [MIN_TITLE_CHARS] Zeichen (360 dp bei Schrift 1,3 mit
+ * „gespeichert“ ↺ ▦), läuft er als Laufschrift in einer eigenen Zeile über die volle Breite (Paket T, 2026-12-04).
  */
 @Composable
 fun PageHeader(
@@ -83,6 +88,10 @@ fun PageHeader(
     // Ab Schrift 1,5 bekäme ein umbenennbarer Name neben Zurück und den Aktionen nur ein paar Buchstaben (LAYOUT-03): Er
     // steht dann in einer eigenen Zeile unter dem Kopf und bricht zwischen Wörtern um.
     val titleBelow = showTitle && onTitleClick != null && LocalDensity.current.fontScale >= LEADING_MAX_FONT_SCALE
+    if (showTitle && onTitleClick != null && !titleBelow) {
+        MeasuredTitleHeader(title, titleClickDescription, reduceMotion, onTitleClick, onBack, backDescription, action, modifier.semantics { this.paneTitle = pane })
+        return
+    }
     Column(modifier = modifier.fillMaxWidth().semantics { this.paneTitle = pane }) {
         Row(
             modifier = Modifier
@@ -99,8 +108,6 @@ fun PageHeader(
                 .semantics { heading() }
             if (!showTitle || titleBelow) {
                 Spacer(Modifier.weight(1f))
-            } else if (onTitleClick != null) {
-                TitleButton(title, titleClickDescription, reduceMotion, onTitleClick, Modifier.weight(1f))
             } else if (reduceMotion) {
                 Text(italicSanskrit(title), style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = titleModifier)
             } else {
@@ -127,6 +134,68 @@ fun PageHeader(
         }
     }
 }
+
+/**
+ * Kopf mit umbenennbarem Namen unter Schrift 1,5 ([PageHeader] mit `onTitleClick`): Zurück, Name, Aktionen in einer Zeile wie
+ * sonst, der Name in der Restbreite. Reicht die Restbreite nicht für die ersten [MIN_TITLE_CHARS] Zeichen samt Stift, steht der
+ * Name als Laufschrift in einer eigenen Zeile darunter (bei „Bewegung reduzieren“ bricht er dort um), über dieselbe Breite wie
+ * ab Schrift 1,5. Ein Layout ohne zweite Komposition: Zurück und Aktionen werden zuerst gemessen.
+ */
+@Composable
+private fun MeasuredTitleHeader(
+    title: String,
+    description: String?,
+    reduceMotion: Boolean,
+    onTitleClick: () -> Unit,
+    onBack: () -> Unit,
+    backDescription: String,
+    action: (@Composable RowScope.() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val style = MaterialTheme.typography.titleLarge
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // Was der Name mindestens braucht: die ersten Zeichen, der Stift mit Abstand und der Innenrand des Knopfs.
+    val minRoom = remember(title, style, density, measurer) {
+        val text = measurer.measure(title.take(MIN_TITLE_CHARS), style, softWrap = false, maxLines = 1).size.width
+        with(density) { text + (AtemDimens.IconMark + AtemDimens.GapTiny + AtemDimens.GapSmall * 2).roundToPx() }
+    }
+    Layout(
+        modifier = modifier.fillMaxWidth(),
+        content = {
+            AtemIconButton(icon = AtemIcons.Back, contentDescription = backDescription, onClick = onBack)
+            TitleButton(title, description, reduceMotion, onTitleClick)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) { action?.invoke(this) }
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val pad = AtemDimens.GapTiny.roundToPx()
+        val loose = Constraints()
+        val back = measurables[0].measure(loose)
+        val actions = measurables[2].measure(loose)
+        val gaps = if (actions.width > 0) 2 * pad else pad
+        val room = (width - 2 * pad - back.width - actions.width - gaps).coerceAtLeast(0)
+        val inRow = room >= minRoom
+        val rowMin = AtemDimens.HeaderHeight.roundToPx()
+        val belowInset = (AtemDimens.BandPaddingH - AtemDimens.GapSmall).roundToPx()
+        val titleWidth = if (inRow) room else (width - 2 * belowInset).coerceAtLeast(0)
+        val name = measurables[1].measure(Constraints(minWidth = titleWidth, maxWidth = titleWidth))
+        val rowHeight = maxOf(rowMin, back.height, actions.height, if (inRow) name.height else 0)
+        val height = rowHeight + if (inRow) 0 else name.height
+        layout(width, height) {
+            back.placeRelative(pad, (rowHeight - back.height) / 2)
+            actions.placeRelative(width - pad - actions.width, (rowHeight - actions.height) / 2)
+            if (inRow) {
+                name.placeRelative(pad + back.width + pad, (rowHeight - name.height) / 2)
+            } else {
+                name.placeRelative(belowInset, rowHeight)
+            }
+        }
+    }
+}
+
+/** So viele Zeichen des umbenennbaren Namens müssen neben Zurück und den Aktionen stehen, sonst steht er darunter. */
+private const val MIN_TITLE_CHARS = 8
 
 /**
  * Der Name als Knopf zum Umbenennen ([PageHeader] mit `onTitleClick`): mindestens 48 dp hoch, Rolle Schaltfläche, Name

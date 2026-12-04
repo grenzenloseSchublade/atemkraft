@@ -15,8 +15,10 @@ import androidx.compose.ui.platform.LocalDensity
 import app.atemkraft.data.Atemlehre
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.ui.components.v3.AtemSheet
+import app.atemkraft.ui.components.v3.LEADING_MAX_FONT_SCALE
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.RhythmLine
+import app.atemkraft.ui.components.v3.SanskritDotText
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
@@ -49,7 +51,7 @@ fun LorePatternSheet(
         val sheet = this
         Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
             Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.CenterVertically) {
-                if (LocalDensity.current.fontScale < LEADING_FONT_SCALE) RhythmLine(rhythm)
+                if (LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE) RhythmLine(rhythm)
                 SanskritDotText(patternMeta(pattern), MaterialTheme.typography.bodyMedium, AtemColors.Text2, Modifier.weight(1f))
             }
             LoreMark(heading = true)

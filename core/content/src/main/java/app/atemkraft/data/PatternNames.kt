@@ -37,7 +37,7 @@ object PatternNames {
      * 5. sonst **Gleichmaß** (Box, 4 · 4): Ein- und Ausatmen gleich lang.
      * Ein- und Ausatmen zählen je Atemzug (Summe geteilt durch [FreePattern.breathCount]). Die Regeln 3–5 sind
      * dieselbe Grenze wie die Einordnung in die Lehre ([app.atemkraft.domain.PatternLore.atemlehreRefs]:
-     * *laṅghana*, *bṛṁhaṇa*, *samāna*), damit Name und Lehre auf einer Karte einander nie widersprechen.
+     * *laṅghana*, *bṛṃhaṇa*, *samāna*), damit Name und Lehre auf einer Karte einander nie widersprechen.
      */
     fun formOf(pattern: FreePattern): PatternForm {
         val breaths = pattern.breathCount().coerceAtLeast(1).toDouble()

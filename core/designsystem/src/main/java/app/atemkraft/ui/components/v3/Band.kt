@@ -236,8 +236,11 @@ internal fun Modifier.bandBleed(bleed: Dp): Modifier = if (bleed <= 0.dp) {
     }
 }
 
-/** Ab dieser Schriftgröße steht vor einer [BandRow] nichts mehr: Der Platz gehört dem Namen. */
-internal const val LEADING_MAX_FONT_SCALE = 1.5f
+/**
+ * Ab dieser Schriftgröße steht vor einer Zeile nichts mehr ([BandRow], [ExerciseRow], [ExpandRow], Zeilen der Lese-Seiten):
+ * Der Platz gehört dem Namen.
+ */
+const val LEADING_MAX_FONT_SCALE = 1.5f
 
 /** Titelzeile mit Aktionen, gemeinsam für [BandHeader] und den Kopf der [AtemSheet]. */
 @Composable

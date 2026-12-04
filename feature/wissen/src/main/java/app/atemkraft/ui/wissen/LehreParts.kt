@@ -45,6 +45,9 @@ import app.atemkraft.ui.components.v3.BulletList
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvidenceMark
+import app.atemkraft.ui.components.v3.ExpandRow
+import app.atemkraft.ui.components.v3.GoButton
+import app.atemkraft.ui.components.v3.LEADING_MAX_FONT_SCALE
 import app.atemkraft.ui.components.v3.LinkRows
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.RhythmLine
@@ -53,6 +56,7 @@ import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.wissen.figure.PhaseCurve
+import app.atemkraft.core.designsystem.R as DesignR
 
 // Abschnitte der Yoga-Lehre v3 (RN-38), je einer ein Kapitel (2026-12-04); Inhalt und Kapitelseite stehen in LehreScreen.kt,
 // die vāyus in LehreVayus.kt. Jeder Text kommt aus den Inhalten (eine Stelle je Text, TEXT-07).
@@ -63,7 +67,7 @@ internal fun PhasesPart() {
     LehrePart(YogaLehre.PHASES) {
         PartNote(YogaLehre.phasesTeaser)
         PhaseCurve(Inset)
-        val single = LocalDensity.current.fontScale >= LEADING_FONT_SCALE
+        val single = LocalDensity.current.fontScale >= LEADING_MAX_FONT_SCALE
         val rows = if (single) Atemlehre.phases.map { listOf(it) } else Atemlehre.phases.chunked(2)
         val numbered = Atemlehre.phases.withIndex().associate { (i, phase) -> phase to i + 1 }
         Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
@@ -120,7 +124,7 @@ internal fun RulesPart() {
 private fun RuleRow(patternId: String?, text: AnnotatedString) {
     val rhythm = remember(patternId) { patternId?.let(Atemlehre::pattern)?.breathRhythm() }
     Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
-        if (rhythm != null && LocalDensity.current.fontScale < LEADING_FONT_SCALE) RhythmLine(rhythm)
+        if (rhythm != null && LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE) RhythmLine(rhythm)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, modifier = Modifier.weight(1f))
     }
 }
@@ -168,7 +172,7 @@ internal fun TechniquesPart(page: LehrePage) {
     LehrePart(YogaLehre.TECHNIQUES) {
         PartNote(stringResource(R.string.lehre_techniques_note))
         val resources = LocalResources.current
-        val stacked = LocalDensity.current.fontScale >= LEADING_FONT_SCALE
+        val stacked = LocalDensity.current.fontScale >= LEADING_MAX_FONT_SCALE
         Column {
             practiceTechniques().forEach { row ->
                 val buttons: @Composable () -> Unit = {
@@ -191,7 +195,7 @@ internal fun TechniquesPart(page: LehrePage) {
                     meta = row.meta,
                     expanded = page.isOpen(LehreReading.KIND_TECHNIQUE, row.technique.id),
                     onExpandedChange = { page.setOpen(LehreReading.KIND_TECHNIQUE, row.technique.id, it) },
-                    spoken = spokenOf(row.title, row.meta, if (row.intense) stringResource(R.string.lehre_intense) else null),
+                    spoken = spokenOf(row.title, row.meta, if (row.intense) stringResource(DesignR.string.v3_intense) else null),
                     intense = row.intense,
                     trailing = if (stacked) null else buttons,
                     // Bei großer Schrift direkt unter dem Namen, vor dem aufgeklappten Text (nah an der Technik, auch für TalkBack).
@@ -259,7 +263,7 @@ internal fun PatternsPart(page: LehrePage) {
                     meta = meta,
                     expanded = page.isOpen(LehreReading.KIND_PATTERN, pattern.id),
                     onExpandedChange = { page.setOpen(LehreReading.KIND_PATTERN, pattern.id, it) },
-                    spoken = spokenOf(pattern.title, meta, if (pattern.caution) stringResource(R.string.lehre_intense) else null),
+                    spoken = spokenOf(pattern.title, meta, if (pattern.caution) stringResource(DesignR.string.v3_intense) else null),
                     modifier = Modifier.jumpPlace(page.jumps, pattern.id),
                     headModifier = Modifier.jumpFocus(page.jumps, pattern.id),
                     intense = pattern.caution,
@@ -421,7 +425,7 @@ private fun HistoryItem(point: HistoryPoint, page: LehrePage) {
             }
             Text(italicSanskrit(point.title), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
             val link = remember(point.era) { historyLink(point) }
-            val stacked = LocalDensity.current.fontScale >= LEADING_FONT_SCALE
+            val stacked = LocalDensity.current.fontScale >= LEADING_MAX_FONT_SCALE
             if (stacked || link == null) {
                 Source(point.source)
                 link?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { HistoryButton(it, page) } }

@@ -144,7 +144,6 @@ import app.atemkraft.ui.tafel.tafelName
 import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.uebungen.UebungenViewModel
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -219,7 +218,10 @@ class RaumNavigationTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val scheduler = TestCoroutineScheduler()
-    private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Speicher auf IO, aber für `waitForIdle` sichtbar (A-23): Jeder Schritt wartet, bis Lesen und Schreiben fertig sind. */
+    private val io = CountingIo()
+    private val storeScope = CoroutineScope(SupervisorJob() + io)
     private val log = FakeLogbook()
     private val notes = RunNotes()
     private lateinit var engine: SessionEngine
@@ -236,6 +238,7 @@ class RaumNavigationTest {
 
     @Before
     fun setUp() {
+        rule.registerIdlingResource(io)
         settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "settings.preferences_pb") })
         // Zuletzt geübt: Box-Atmung (Prototyp-Daten der Tafeln).
         logDao = FakeLogbookDao().apply {
