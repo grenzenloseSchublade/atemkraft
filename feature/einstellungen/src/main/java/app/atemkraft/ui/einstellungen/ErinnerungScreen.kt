@@ -47,6 +47,7 @@ import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.ToggleChipRow
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.tabularFigures
 import java.time.DayOfWeek
 
 /**
@@ -218,7 +219,7 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
             val picked = timeSpokenOf(hour, minute)
             Text(
                 stringResource(R.string.uhrzeit_now, stringResource(R.string.erinnerung_time_value, hour, minute)),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall.tabularFigures(),
                 color = AtemColors.Text,
                 modifier = Modifier.semantics { contentDescription = picked },
             )

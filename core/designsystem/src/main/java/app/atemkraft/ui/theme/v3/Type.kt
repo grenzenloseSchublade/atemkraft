@@ -39,6 +39,31 @@ private fun style(size: Int, line: Int, weight: FontWeight) = TextStyle(
 private fun TextStyle.asHeading() = copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.None)
 
 /**
+ * OpenType-Merkmal „tnum“ (gleich breite Ziffern). Atkinson Hyperlegible setzt Ziffern sonst proportional (Regular 402–648
+ * von 1000 Einheiten, die 1 am schmalsten): Eine laufende Zahl („3:19“ → „3:18“) springt dann in der Breite und mit ihr
+ * die zentrierte Zeile. Mit „tnum“ ist jede Ziffer gleich breit (Regular 639, Bold 632) und nicht unterschnitten;
+ * `TabularFiguresTest` prüft das an den gebündelten Dateien.
+ */
+private const val TABULAR_FIGURES = "tnum"
+
+/**
+ * Zahlen-Stil (TYPO-04, designsystem-v3 §2): dieselbe Rolle mit gleich breiten Ziffern. Für jede Zahl, die sich vor den
+ * Augen ändert (Restzeit, Sekunden, Wert eines Steppers oder Lineals) und für Dauern in Spalten; Buchstaben ändern
+ * sich nicht. Große Zahlen nehmen [AtemNumbers.Large].
+ */
+fun TextStyle.tabularFigures(): TextStyle = copy(fontFeatureSettings = TABULAR_FIGURES)
+
+/**
+ * Große Zahlen (TYPO-04, designsystem-v3 §2): eigene Stile neben den M3-Rollen, mit gleich breiten Ziffern und in
+ * Regular – fett gesetzt wirkte eine 52-sp-Zahl wie ein Ausruf neben dem ruhigen Bild. Das Phasenwort bleibt fett
+ * (`displayLarge`).
+ */
+object AtemNumbers {
+    /** Countdown, Zeit in der Stille, Minuten der Dauerwahl: 52/56 wie das Phasenwort, Regular, gleich breite Ziffern. */
+    val Large: TextStyle = style(52, 56, FontWeight.Normal).tabularFigures()
+}
+
+/**
  * Typo-Skala aus den Tafeln (designsystem-v3 §2), gelegt auf die M3-Rollen, damit M3-Bauteile sie
  * ohne Zutun lesen. Kein eigener Skalierfaktor: Die Systemschriftgröße wirkt (ab Android 14
  * nichtlinear). Nie kleiner als 15 sp – auch die Rollen, die die Tafeln nicht nennen, stehen auf
@@ -46,10 +71,10 @@ private fun TextStyle.asHeading() = copy(lineBreak = LineBreak.Heading, hyphens 
  * Gewicht (TYPO-01): Wahl und Knöpfe sind immer fett.
  */
 val AtemTypography = Typography(
-    // Phasenwort beim Atmen (ein, halten, aus) und Countdown; die größte Rolle.
+    // Phasenwort beim Atmen (ein, halten, aus); die größte Rolle. Zahlen in dieser Größe: AtemNumbers.Large.
     displayLarge = style(52, 56, FontWeight.Bold).asHeading(),
     displayMedium = style(52, 56, FontWeight.Bold).asHeading(),
-    // Zeit in der Stille; Phasenwort quer bei großer Schrift.
+    // Phasenwort quer und „Pausiert“, das Wort beim Nachspüren.
     displaySmall = style(40, 48, FontWeight.Bold).asHeading(),
     headlineLarge = style(30, 36, FontWeight.Bold).asHeading(),
     // Gruß im Raum, Name auf der Tafel, Titel im Ablauf-Ende.

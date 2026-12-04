@@ -41,6 +41,7 @@ import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.tabularFigures
 import java.time.LocalDate
 
 /**
@@ -214,7 +215,7 @@ fun LogRow(
                     Text(title, style = titleStyle, color = AtemColors.Text, modifier = Modifier.weight(1f).testTag(BAND_TITLE_TAG))
                     if (!large) {
                         Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) {
-                            Text(duration, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+                            Text(duration, style = MaterialTheme.typography.bodyMedium.tabularFigures(), color = AtemColors.Text2)
                         }
                     }
                 }

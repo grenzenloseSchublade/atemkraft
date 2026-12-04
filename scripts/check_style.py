@@ -766,6 +766,16 @@ CHECKS: list[Check] = [
     Check("theme-tokens", "FARBE-06", [], custom=theme_tokens, scope="`ui/theme/v3/` (Theme, Color, AtemDimens, AtemMotion)"),
     Check("type-literal", "TYPO-01", src("*.kt"), [r"\b\d+(\.\d+)?f?\.sp\b|FontWeight\.|(fontSize|letterSpacing|lineHeight)\s*="],
           exclude=src("ui/theme/*"), skip_imports=True),
+    # Zahlen-Stil (TYPO-04): Eine Zahl, die als Text steht – `x.toString()`, `formatClock(…)` oder eine Funktion, die auf
+    # Clock/Time endet (`silenceClock`, `pausedTime`) –, nimmt `AtemNumbers.*` oder eine Rolle mit `.tabularFigures()`, sonst
+    # springt sie in der Breite (Atkinson Hyperlegible setzt Ziffern proportional). Erkannt wird nur das erste Argument von
+    # `Text(`/`DotText(` mit `style = MaterialTheme.typography.<Rolle>` ohne `.tabularFigures()`; ein Stil über eine Variable
+    # rutscht durch.
+    Check("number-style", "TYPO-04", src("ui/*.kt"),
+          [r"(?<![\w.])(?:Dot)?Text\(\s*(?:text\s*=\s*)?(?:[^,()]|\((?:[^()]|\([^()]*\))*\))*?"
+           r"(?:\.toString\(\)|\b(?:formatClock|\w*Clock|\w*Time)\((?:[^()]|\([^()]*\))*\))"
+           r"(?:[^()]|\((?:[^()]|\([^()]*\))*\))*?\bstyle\s*=\s*MaterialTheme\.typography\.\w+\b(?!\s*\.tabularFigures\(\))"],
+          multiline=True),
     Check("layout-literal", "LAYOUT-01", src("*.kt"), [r"\b([1-9]\d*|\d*\.\d+)f?\.dp\b", r"(RoundedCorner|CutCorner)Shape\(", r"\bDp\.Hairline\b"],
           exclude=src("ui/theme/*")),
     Check("weight-nofill", "LAYOUT-03", src("ui/*.kt"), [r"weight\([^)]*fill\s*=\s*false"]),

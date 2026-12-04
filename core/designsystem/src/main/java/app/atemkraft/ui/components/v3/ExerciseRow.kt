@@ -34,6 +34,7 @@ import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.tabularFigures
 
 /**
  * Übungszeile in Listen (Tafel `.au-ueb`, RN-13, RN-14, RN-46): Alle Übungen, Suche, Anlässe,
@@ -122,7 +123,7 @@ fun ExerciseRow(
                         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (duration != null) Text(duration, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+                        if (duration != null) Text(duration, style = MaterialTheme.typography.bodyMedium.tabularFigures(), color = AtemColors.Text2)
                         if (evidence != null) EvidenceMark(evidence)
                         if (ownPattern) Text(own, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
                     }

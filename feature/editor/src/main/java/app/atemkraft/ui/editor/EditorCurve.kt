@@ -56,6 +56,7 @@ import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.tabularFigures
 import kotlin.math.roundToInt
 
 /**
@@ -187,8 +188,9 @@ internal fun EditorCurve(
 internal fun rememberEditorCurveMetrics(): CurveMetrics {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = MEASURE_CACHE)
-    val labelStyle = MaterialTheme.typography.labelMedium.copy(color = AtemColors.Text2)
-    val smallStyle = MaterialTheme.typography.labelSmall.copy(color = AtemColors.Text3)
+    // Sekunden über der Kurve und an der Zeitleiste ändern sich beim Ziehen: gleich breite Ziffern (TYPO-04).
+    val labelStyle = MaterialTheme.typography.labelMedium.tabularFigures().copy(color = AtemColors.Text2)
+    val smallStyle = MaterialTheme.typography.labelSmall.tabularFigures().copy(color = AtemColors.Text3)
     val suffix = stringResource(R.string.editor_seconds, 0).removePrefix("0")
     val full = stringResource(R.string.editor_curve_full)
     val empty = stringResource(R.string.editor_curve_empty)

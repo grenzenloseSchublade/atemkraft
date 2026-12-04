@@ -1,0 +1,13 @@
+Text(
+    state.countdown.toString(),
+    style = AtemNumbers.Large,
+    color = AtemColors.Text,
+)
+Text(pausedTime(state), style = MaterialTheme.typography.bodyLarge.tabularFigures(), color = AtemColors.Text2)
+DotText(
+    silenceClock(state),
+    style = MaterialTheme.typography.bodyMedium.tabularFigures(),
+)
+Text(stringResource(R.string.ablauf_get_ready), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
+Text(name, style = MaterialTheme.typography.titleMedium)
+Text(phaseWord(state.phase), style = MaterialTheme.typography.displayLarge)

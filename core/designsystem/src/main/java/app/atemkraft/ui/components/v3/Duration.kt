@@ -57,6 +57,8 @@ import app.atemkraft.domain.MEDITATION_MAX_MINUTES
 import app.atemkraft.domain.MEDITATION_MIN_MINUTES
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemNumbers
+import app.atemkraft.ui.theme.v3.tabularFigures
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -71,7 +73,7 @@ private const val RULER_STEP = 5
 /**
  * Dauer der Stille (Tafel RN-23 `.ns-wert` und `.ns-lreihe`): − und + gehen minutenweise (Namen mit
  * dem Ziel, „Eine Minute weniger, auf 19 Minuten“; an den Grenzen gesperrt), dazwischen die große
- * Zahl `displayLarge` mit „Minuten“ (nach − oder + eine höfliche Live-Region; Lineal und Umschalter
+ * Zahl [AtemNumbers.Large] (Regular, gleich breite Ziffern, TYPO-04) mit „Minuten“ (nach − oder + eine höfliche Live-Region; Lineal und Umschalter
  * sagen sich selbst an); darunter das [MinuteRuler] und der Umschalter „∞ offen“. Offen ([open]) zeigt
  * die Mitte „∞“ und „offen, zählt hoch“, ± und Lineal sind leise, ± sagen warum. Passt der Umschalter nicht neben ein Lineal von [AtemDimens.RulerMinWidth] (große
  * Schrift), steht er darunter. [onSnap] meldet jede Raste des Lineals (Haptik, `major` an einer
@@ -126,7 +128,7 @@ fun DurationChooser(
             ) {
                 Text(
                     if (open) stringResource(R.string.v3_open_sign) else value.toString(),
-                    style = MaterialTheme.typography.displayLarge,
+                    style = AtemNumbers.Large,
                     color = AtemColors.Text,
                     textAlign = TextAlign.Center,
                 )
@@ -197,7 +199,7 @@ private fun RulerRow(ruler: @Composable () -> Unit, toggle: @Composable () -> Un
 /**
  * Dauer-Lineal 1–60 min (Tafel RN-23 `.ns-lineal`): Spur [AtemColors.Line], der Anteil bis zum Wert
  * und der Griff in Glut, Striche je 5 min, beschriftet bei 1, 15, 30, 45, 60 ([AtemColors.Text3],
- * `bodyMedium`). Ziehen und Tippen rasten je 5 min (1 → 5 → 10 …); jede Raste meldet [onSnap]
+ * `bodyMedium` mit gleich breiten Ziffern). Ziehen und Tippen rasten je 5 min (1 → 5 → 10 …); jede Raste meldet [onSnap]
  * (`major` an einer beschrifteten Marke). Waagrechtes Ziehen nimmt das Lineal selbst, senkrecht
  * scrollt die Seite. Die Zeile ist 48 dp hoch, die Beschriftung darunter wächst mit der Schrift.
  *
@@ -216,7 +218,7 @@ fun MinuteRuler(
     onSnap: (major: Boolean) -> Unit = {},
 ) {
     val density = LocalDensity.current
-    val style = MaterialTheme.typography.bodyMedium
+    val style = MaterialTheme.typography.bodyMedium.tabularFigures()
     val measurer = rememberTextMeasurer()
     val labels = remember(measurer, style, density) { RULER_LABELS.map { it to measurer.measure(it.toString(), style) } }
     val labelHeight = labels.maxOf { it.second.size.height }
@@ -292,8 +294,8 @@ fun MinuteRuler(
 }
 
 /**
- * Kleiner Stepper (Tafel RN-24 `.kv-step`): − · Wert · +, je 48 dp mit Rand, der Wert `labelLarge`
- * mindestens [AtemDimens.StepperValueWidth] breit als höfliche Live-Region. [lessLabel]/[moreLabel]
+ * Kleiner Stepper (Tafel RN-24 `.kv-step`): − · Wert · +, je 48 dp mit Rand, der Wert `labelLarge` mit gleich
+ * breiten Ziffern (TYPO-04: Er springt beim Tippen nicht in der Breite) mindestens [AtemDimens.StepperValueWidth] breit als höfliche Live-Region. [lessLabel]/[moreLabel]
  * nennen das Ziel („Eine Minute mehr, auf 4 Minuten“); null bei [onLess]/[onMore] sperrt den Knopf
  * (an der Grenze, Name dann etwa „Weniger, schon aus“). [valueSpoken] ist der Wert zum Sprechen mit
  * ausgeschriebener Einheit („3 Minuten“, A11Y-06). Mit [announce] = false spricht der Wert nicht von selbst
@@ -314,7 +316,7 @@ fun Stepper(
         StepButton(AtemIcons.Minus, lessLabel, onLess)
         Text(
             value,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.tabularFigures(),
             color = AtemColors.Text,
             textAlign = TextAlign.Center,
             modifier = Modifier

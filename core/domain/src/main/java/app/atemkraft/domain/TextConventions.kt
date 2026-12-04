@@ -38,7 +38,8 @@ fun String.asDotSuffix(): String = "· $this"
 
 /**
  * Uhrzeit-Form m:ss einer Dauer („0:05“, „12:30“, „60:00“), abgerundet auf volle Sekunden;
- * negative Werte gelten als 0:00. Geteilt von Meditations-Overlay, Mini-Leiste und Benachrichtigung.
+ * negative Werte gelten als 0:00. Für die Zeit in der Stille, die Zeit in der Pause und „nächster Gong in 2:48“; die UI
+ * setzt sie mit gleich breiten Ziffern (TYPO-04). Mini-Leiste und Benachrichtigung zeigen ganze Minuten, keine Uhr.
  */
 fun formatClock(ms: Long): String {
     val (minutes, seconds) = minutesSecondsOf(ms)

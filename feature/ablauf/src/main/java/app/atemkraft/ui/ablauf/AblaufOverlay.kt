@@ -152,7 +152,9 @@ import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemMotion
+import app.atemkraft.ui.theme.v3.AtemNumbers
 import app.atemkraft.ui.theme.v3.AtemShapes
+import app.atemkraft.ui.theme.v3.tabularFigures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -1221,7 +1223,7 @@ private fun CountdownMiddle(state: AblaufUiState, actions: AblaufActions) {
         val begin = stringResource(R.string.ablauf_countdown_begin)
         Text(
             state.countdown.toString(),
-            style = MaterialTheme.typography.displayLarge,
+            style = AtemNumbers.Large,
             color = AtemColors.Text,
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -1290,7 +1292,7 @@ private fun FlowInfoLine(state: AblaufUiState) {
     val spoken = listOfNotNull(next, silence).joinToString(", ")
     DotText(
         shown.joinToString(DOT_SEPARATOR),
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodyMedium.tabularFigures(),
         color = AtemColors.Text3,
         textAlign = TextAlign.Center,
         modifier = Modifier
@@ -1319,7 +1321,7 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
             val paused = stringResource(R.string.ablauf_paused)
             Text(paused, style = MaterialTheme.typography.displaySmall, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG).semantics { contentDescription = paused })
             val timeSpoken = pausedTimeSpoken(state)
-            Text(pausedTime(state), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = timeSpoken })
+            Text(pausedTime(state), style = MaterialTheme.typography.bodyLarge.tabularFigures(), color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = timeSpoken })
             nextWord(state.next)?.let { word ->
                 val next = stringResource(R.string.ablauf_next, word)
                 Text(next, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = next })
@@ -1384,7 +1386,7 @@ private fun SilenceMiddle(state: AblaufUiState, actions: AblaufActions) {
             if (state.showTime) {
                 DotText(
                     pausedSilenceLine(state),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.tabularFigures(),
                     color = AtemColors.Text3,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { contentDescription = spoken },
@@ -1402,7 +1404,7 @@ private fun SilenceMiddle(state: AblaufUiState, actions: AblaufActions) {
         if (state.showTime) {
             Text(
                 silenceClock(state),
-                style = MaterialTheme.typography.displayMedium,
+                style = AtemNumbers.Large,
                 color = AtemColors.Text,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag(FLOW_KEY_TAG).semantics { contentDescription = spoken },
@@ -1410,7 +1412,7 @@ private fun SilenceMiddle(state: AblaufUiState, actions: AblaufActions) {
             if (scan && large) BodyScanLine(state, top = false)
             DotText(
                 silenceLine(state),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.tabularFigures(),
                 color = AtemColors.Text3,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: steht ausgeschrieben im Namen der Zeit

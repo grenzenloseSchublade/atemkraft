@@ -43,6 +43,7 @@ import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.tabularFigures
 import java.time.ZoneId
 import app.atemkraft.core.designsystem.R as DesignR
 
@@ -239,7 +240,7 @@ private fun Lines(section: LogSection, zone: ZoneId, onOpen: (Long) -> Unit) {
 /** Die Summe rechts im Kopf einer Gruppe („17 min“, „5 Sitzungen · 38 min“); gesprochen ausgeschrieben ([spoken]). */
 @Composable
 private fun Totals(text: String, spoken: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = Modifier.semantics { contentDescription = spoken })
+    Text(text, style = MaterialTheme.typography.bodyMedium.tabularFigures(), color = AtemColors.Text3, modifier = Modifier.semantics { contentDescription = spoken })
 }
 
 /**

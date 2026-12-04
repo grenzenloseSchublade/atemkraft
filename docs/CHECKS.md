@@ -28,6 +28,7 @@ Erzeugt aus `scripts/check-style.sh --list` (`check-table` meldet Abweichungen; 
 | `alpha-literal` | FARBE-02 | src/ui/*.kt, src/MainActivity.kt ohne src/ui/theme/* | MUSS |
 | `theme-tokens` | FARBE-06 | `ui/theme/v3/` (Theme, Color, AtemDimens, AtemMotion) | MUSS |
 | `type-literal` | TYPO-01 | src/*.kt ohne src/ui/theme/* | MUSS |
+| `number-style` | TYPO-04 | src/ui/*.kt | MUSS |
 | `layout-literal` | LAYOUT-01 | src/*.kt ohne src/ui/theme/* | MUSS |
 | `weight-nofill` | LAYOUT-03 | src/ui/*.kt | MUSS |
 | `m3-size-const` | LAYOUT-04 | src/*.kt ohne src/ui/theme/* | MUSS |

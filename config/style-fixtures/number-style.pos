@@ -1,0 +1,11 @@
+Text(
+    state.countdown.toString(),
+    style = MaterialTheme.typography.displayLarge,
+    color = AtemColors.Text,
+)
+Text(pausedTime(state), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
+DotText(
+    formatClock(state.elapsedMs),
+    style = MaterialTheme.typography.bodyMedium,
+)
+Text(if (open) stringResource(R.string.v3_open_sign) else value.toString(), style = MaterialTheme.typography.displayLarge)

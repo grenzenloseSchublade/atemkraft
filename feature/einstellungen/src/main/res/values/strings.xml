@@ -237,7 +237,7 @@
     <string name="uhrzeit_title">Uhrzeit wählen</string>
     <string name="uhrzeit_hour">Stunde</string>
     <string name="uhrzeit_minute">Minute</string>
-    <string name="uhrzeit_now">%1$s Uhr</string>
+    <string name="uhrzeit_now">%1$s\u00A0Uhr</string>
     <string name="uhrzeit_hint">In Viertelstunden. Android stellt die Erinnerung etwa zu dieser Zeit zu.</string>
     <string name="uhrzeit_ok">OK</string>
     <string name="uhrzeit_hour_spoken">%1$d Uhr</string>

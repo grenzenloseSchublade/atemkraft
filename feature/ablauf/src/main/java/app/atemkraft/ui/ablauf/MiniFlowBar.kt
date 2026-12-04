@@ -40,6 +40,7 @@ import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.FlowTileShape
+import app.atemkraft.ui.theme.v3.tabularFigures
 
 /**
  * Mini-Leiste der laufenden Übung (RN-22): unten über dem Raum und jeder Seite, nie über einem
@@ -106,7 +107,7 @@ fun MiniFlowBar(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(if (ended) stringResource(R.string.ablauf_mini_end) else name, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
-                    Text(meta, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+                    Text(meta, style = MaterialTheme.typography.bodyMedium.tabularFigures(), color = AtemColors.Text2)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
