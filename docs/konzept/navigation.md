@@ -13,7 +13,7 @@ erreichbar, „Beim Atmen dunkel“ ab Werk aus, Tonverlust spürbar) und dem Ab
 | # | Regel | Quelle |
 |---|---|---|
 | N1 | **Ein Raum, ein Stapel.** Der Raum (RN-1) ist Start und Ziel jedes Wegs; es gibt keine Tabs und keine Leiste. | D30 |
-| N2 | **Tiefe ≤ 2.** Über dem Raum liegen höchstens zwei Seiten. Schichten, Blätter, Dialoge und Vollbilder zählen nicht, öffnen aber keine weitere Seite. **Querverweise als Blatt (entschieden 2026-12-02):** Übung, Begriff und „Siehe auch“ aus Lese-Seiten (Yoga-Lehre, Wissen, Körper, Begriffe) und aus der Tafel öffnen ein Blatt (Kurz-Tafel mit Kurve, Studienlage, „Beginnen“ und „Ganze Tafel ›“; Begriff-Blatt); Zurück bleibt an der Lesestelle samt Scrollstand. **Gebaut 2026-12-03 (UX-Paket 5):** Übung aus Yoga-Lehre, Körper (auch aus dem Zonen-Blatt), Begriffen und „Siehe auch“ der Tafel → Kurz-Tafel (`PlatePeekSheet`, ein Blatt der Schale über ihrer Seite); erst „Ganze Tafel ›“ setzt die Tafel an die Stelle der Seite (Lesestelle dann weg, Frage an den Eigentümer). Einzelne Begriffe öffnet heute nur die Tafel, dort schon als Blatt. | V Regel 1, Auftrag, [DECISIONS](../DECISIONS.md) 2026-12-02 |
+| N2 | **Tiefe ≤ 2.** Über dem Raum liegen höchstens zwei Seiten. Schichten, Blätter, Dialoge und Vollbilder zählen nicht, öffnen aber keine weitere Seite. **Querverweise als Blatt (entschieden 2026-12-02):** Übung, Begriff und „Siehe auch“ aus Lese-Seiten (Yoga-Lehre, Wissen, Körper, Begriffe) und aus der Tafel öffnen ein Blatt (Kurz-Tafel mit Kurve, Studienlage, „Beginnen“ und „Ganze Tafel ›“; Begriff-Blatt); Zurück bleibt an der Lesestelle samt Scrollstand. **Gebaut 2026-12-03 (UX-Paket 5):** Übung aus Yoga-Lehre, Körper (auch aus dem Zonen-Blatt), Begriffen und „Siehe auch“ der Tafel → Kurz-Tafel (`PlatePeekSheet`, ein Blatt der Schale über ihrer Seite). Einzelne Begriffe öffnet heute nur die Tafel, dort schon als Blatt. **Lese-Pfad (2026-12-04, Vorgabe nach Empfehlung; Eigentümer 2026-12-03: „Zurück beendet direkt, und man findet die Stelle nie wieder“):** Tiefe ≤ 2 gilt für die Bereiche (Meins, Einstellungen, „Alle Übungen“). Lese-Seiten (Wissen, Körper, Yoga-Lehre mit Inhalt und Kapitel, Begriffe), die Tafel aus „Ganze Tafel ›“ und ein Editor aus der Lehre legen sich obenauf – N4 geht vor: Zurück führt Schritt für Schritt dorthin, woher man kam, an die Lesestelle. Jede Lese-Seite liegt höchstens einmal im Stapel (ein Verweis auf eine offene führt zu ihr zurück, eine andere Fassung ersetzt sie samt allem darüber); von der Lehre höchstens Inhalt und ein Kapitel; so bleibt der Weg begrenzt. Räumt ein solcher Weg einen Editor mit ungespeichertem Entwurf ab, wartet der Entwurf auf die Nachfrage „Muster speichern?“ (F-01); die Lehre aus dem Editor kommt als Blatt. | V Regel 1, Auftrag, [DECISIONS](../DECISIONS.md) 2026-12-02, 2026-12-04 |
 | N3 | **Während des Atmens keine Tiefe.** Vollbilder der Sitzung führen nur zu Pause, Stille, Ende oder hinaus; nie zu einer Seite. | V Regel 4 |
 | N4 | **Zurück führt dorthin, woher man kam**, mit Vorschau (Predictive Back); abgefangen wird nur, wo sonst etwas verloren ginge. | GESTALTUNG §6, I-315 |
 | N5 | **Jede Geste hat einen Knopf**: „Unter der Form“ ziehen oder tippen, „Wo bin ich?“ lang drücken oder tippen, verkleinern nach unten wischen oder den Pfeil oben tippen; „In die Stille“ ist nur Kachel und TalkBack-Aktion, ohne Geste. **Entschieden 2026-12-02:** Der Wisch nach unten verkleinert die Sitzung (wie überall in Android) statt in die Stille zu gehen; „In die Stille“ bleibt Kachel und TalkBack-Aktion, in den ersten 8–10 s der Stille führt eine leise Zeile „Zurück zum Atmen“ an dieselbe Stelle zurück, „Von vorne“ bekommt einen gleichwertigen Rückweg. **Gebaut 2026-12-03 (UX-Paket 2):** Wisch nach unten verkleinert beim Atmen und in der Stille; 10 s lang „Zurück zum Atmen“ bzw. „Zurück zur vorigen Stelle“ (mit Bedienhilfe die empfohlene Zeit des Systems), der Eintrag kommt erst nach der Frist. | D30, RN-Notizen, [DECISIONS](../DECISIONS.md) 2026-12-02 |
@@ -58,7 +58,8 @@ beim Rückweg wieder da (erst, wenn der Raum wieder oben liegt; Beginnen oder Sc
 | Körper (Anatomie, Energetik als Umschalter) | RN-8, RN-9, RN-10 | Seite | 2 | Tafel (Ebene 1), Wissen | Reading |
 | Logbuch | RN-29 | Seite | 2 | Meins | Collection |
 | Muster-Tafel | RN-31 | Seite | 2 | Meins | Detail |
-| Yoga-Lehre, Begriffe | RN-38, RN-56 (RN-37 Brett) | Seite | 2 | Wissen, Über, Yoga-Lehre | Reading |
+| Yoga-Lehre (Inhalt), Begriffe | RN-38, RN-56 (RN-37 Brett) | Seite | Lese-Pfad (N2) | Wissen, Über, Tafel, Körper, „Alle Übungen“, Yoga-Lehre | Reading |
+| Kapitel der Yoga-Lehre | RN-38 (je ein Abschnitt) | Seite | über ihrem Inhalt | Inhalt, „Weiterlesen“ in Wissen, „Mehr in der Yoga-Lehre ›“ der Tafel (mit Karte) | Reading |
 | Stimmen, Erinnerung, Sicherung, Über | RN-33, RN-34, RN-55 (Zustände RN-35), RN-36 | Seite | 2 | Einstellungen; Sicherung auch aus Meins und Logbuch, Über auch aus Mehr | Settings, Reading |
 | Stille einrichten, Anpassen, Klang & Stimme, Ton und Welle, Eintrag, Muster des Tages, Startpunkt | RN-23, RN-16, RN-24, RN-50, RN-30, RN-26, RN-28 / RN-52 | Blatt | – | Raum „Lieber nur Stille“; Tafel und Ende; RN-23; Einstellungen und RN-24; Meins, Logbuch; Alle Übungen, Meins, Yoga-Lehre; Meins „Neues Muster“ (RN-52), Editor (RN-28) | Dialog (Schicht, wie [designsystem-v3.md](designsystem-v3.md)) |
 | Sicherheit | RN-17 | Dialog | – | Beginnen einer intensiven Übung | Dialog |
@@ -66,7 +67,8 @@ beim Rückweg wieder da (erst, wenn der Raum wieder oben liegt; Beginnen oder Sc
 | Sitzung | RN-18, RN-4, RN-45c, RN-19, RN-20, RN-43, RN-45a, RN-25, RN-5, RN-5b, RN-45b, RN-21 | Vollbild | – | Beginnen, „Zuletzt“, Shortcut „Zuletzt“; Benachrichtigung | Flow |
 | Mini-Leiste | RN-22 | Rand | – | Zurück in der Sitzung | – |
 
-Längster Weg: Raum → Mehr → Wissen (1) → Körper (2) → Zonen-Schicht wechseln; nie eine dritte Seite.
+Längster Weg in einem Bereich: Raum → Mehr → Meins (1) → Logbuch (2). Auf dem Lese-Pfad liegt jede Lese-Seite höchstens
+einmal im Stapel, etwa Raum → Wissen → Yoga-Lehre → Kapitel → Körper (Energetik) → Tafel; Zurück geht denselben Weg zurück.
 
 ## 4. Zurück und Predictive Back je Ort
 
@@ -81,6 +83,7 @@ wird nicht mehr gerufen. Zurück wird darum nur über `OnBackPressedDispatcher` 
 | Mehr, Blätter | Ort darunter | M3-Blatt folgt dem Finger und schrumpft | nein (M3 `ModalBottomSheet`) |
 | Seite Ebene 1 | Raum mit offenem Mehr, wenn sie aus Mehr kam, sonst Raum | Seite gleitet zur Seite, Raum erscheint; die Tafel aus „Unter der Form“ (Lasche, Blätter des Raums) und Stille einrichten aus „Lieber nur Stille“ kamen von unten und gehen nach unten weg, der Raum bleibt stehen (§2, G9, Entscheidung 2026-12-02); bei „Bewegung reduzieren“ blenden die Seiten nur über | nein (NavHost) |
 | Seite Ebene 2 | Seite Ebene 1, woher sie kam | wie oben | nein |
+| Lese-Seite, Kapitel, Tafel auf dem Lese-Pfad | die Seite darunter, an ihrer Lesestelle (Scrollstand, offene Zeilen, Zonen-Blatt); ein Kapitel immer zum Inhalt der Yoga-Lehre | wie oben | nein; ein offener Aufklapper schließt nicht per Zurück (Zurück = Ebene) |
 | Dialog | Abbrechen | keine (Dialog) | nein |
 | Editor, unverändert oder Bearbeiten (Auto-Speichern) | Muster-Tafel bzw. Meins | wie Seite | nein |
 | Editor, neues Muster mit Änderungen | Dialog „Muster speichern?“ | keine; bewusst, sonst ginge der Entwurf verloren | ja, `BackHandler` nur dann (I-315) |
@@ -175,7 +178,8 @@ Quellen aus dem Wissensstand bis Mitte 2026, nicht live nachgeprüft.
 
 ## 10. Prüfung (Vorschlag für E7)
 
-Ein Test `RaumNavigationTest` ersetzt `TabNavigationTest`: Tiefe nie über 2; Zurück je Ort wie §4; Zurück in der Sitzung
+Ein Test `RaumNavigationTest` ersetzt `TabNavigationTest`: Tiefe ≤ 2 in den Bereichen, auf dem Lese-Pfad jede Lese-Seite
+höchstens einmal und Zurück an die Lesestelle (Scrollstand, offene Zeile, „Weiterlesen“); Zurück je Ort wie §4; Zurück in der Sitzung
 minimiert; Shortcuts und Erinnerung landen wie §6; Zustand übersteht Neuerstellen. Gate ANATOMIE für Mini-Leiste und
 Blätter; DeviceFit quer und Schrift 2,0 (RN-40, RN-41); „Beenden“ in jedem Sitzungszustand erreichbar (RN-45).
 Der Altbau hat seit 2.12 einen Fall in `TabNavigationTest`: Ein erneuter Tab-Tipp über einem ungespeicherten Entwurf fragt
@@ -201,7 +205,7 @@ Gilt nach der Entscheidung des Eigentümers und erst ab der Umschaltung auf v3; 
 
 | # | Frage | Empfehlung |
 |---|---|---|
-| NF1 | Verweis aus Ebene 2 auf eine Übung: Kurz-Tafel als Blatt (Zurück stimmt, zweite Darstellung) oder Seite ersetzen (eine Darstellung, Zurück springt auf Ebene 1)? | **entschieden 2026-12-02: Blatt** – auch für Begriffe und „Siehe auch“ aus der Tafel; die Lesestelle bleibt (N2, [DECISIONS](../DECISIONS.md)). **Gebaut 2026-12-03.** Die Kurz-Tafel liest aus denselben Quellen und Bausteinen wie die Tafel (keine eigenen Texte). Offen: „Ganze Tafel ›“ ersetzt die Lese-Seite wie bisher (Lesestelle dann weg) – oder Tafel obenauf (Tiefe 3)? |
+| NF1 | Verweis aus Ebene 2 auf eine Übung: Kurz-Tafel als Blatt (Zurück stimmt, zweite Darstellung) oder Seite ersetzen (eine Darstellung, Zurück springt auf Ebene 1)? | **entschieden 2026-12-02: Blatt** – auch für Begriffe und „Siehe auch“ aus der Tafel; die Lesestelle bleibt (N2, [DECISIONS](../DECISIONS.md)). **Gebaut 2026-12-03.** Die Kurz-Tafel liest aus denselben Quellen und Bausteinen wie die Tafel (keine eigenen Texte). „Ganze Tafel ›“: **Vorgabe nach Empfehlung 2026-12-04** – Tafel obenauf, Zurück an die Lesestelle (Lese-Pfad, N2; S-70). |
 | NF2 | Zurück in der Sitzung: minimieren wie heute oder Frage „Beenden?“ | minimieren; Beenden nur über den Knopf |
 | NF3 | Endet eine minimierte Sitzung, öffnet sich Nachspüren dann von selbst? | nein; Mini-Leiste bietet es an |
 | NF4 | Shortcut „Meditation“ in „Stille“ umbenennen (ID bleibt)? | **entschieden 2026-12-02: ja** (übrige Befunde nach Empfehlung), Begriff wie im Raum; **gebaut 2026-12-03** (UX-Paket 5). |
