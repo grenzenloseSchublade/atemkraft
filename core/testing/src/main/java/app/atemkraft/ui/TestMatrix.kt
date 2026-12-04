@@ -65,4 +65,7 @@ object TestMatrix {
 
     /** Fenster des A54 für Interaktionstests, in xxhdpi wie das Gerät. */
     const val A54_QUALIFIERS = "w384dp-h832dp-xxhdpi"
+
+    /** Kleines Telefon (360 × 640) für Interaktionstests, in denen erst ein kleines Fenster scrollt (Zonen-Blatt). */
+    const val SMALL_QUALIFIERS = "w360dp-h640dp-xxhdpi"
 }

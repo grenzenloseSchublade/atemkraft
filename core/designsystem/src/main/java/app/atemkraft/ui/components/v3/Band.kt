@@ -103,7 +103,8 @@ fun BandHeader(
  * ganz bleibt – wie die Kurve der Übungszeile in 2.11), am Ende der Chevron in [AtemColors.Text3]
  * auf der Mitte der ersten Titelzeile – oder ein anderes Zeichen ([trailing], etwa ▶ „beginnt“ in RN-2).
  * Die Meta bricht nur an ihren Punkten um ([DotText]). Unter der Meta optional [extra] (Dauer und Studienlage). Ein Fokus-Stopp mit Rolle Button; Titel und
- * Meta bilden den Namen, [onClickLabel] sagt, wohin es geht.
+ * Meta bilden den Namen, [onClickLabel] sagt, wohin es geht. Sanskrit im Titel steht kursiv ([italicSanskrit]; Kapitel der
+ * Yoga-Lehre).
  */
 @Composable
 fun BandRow(
@@ -138,7 +139,7 @@ fun BandRow(
                 Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { leading() }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
-                Text(title, style = titleStyle, color = AtemColors.Text, modifier = Modifier.testTag(BAND_TITLE_TAG))
+                Text(italicSanskrit(title), style = titleStyle, color = AtemColors.Text, modifier = Modifier.testTag(BAND_TITLE_TAG))
                 if (meta != null) DotText(meta, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
                 extra?.invoke()
             }

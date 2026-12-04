@@ -1,20 +1,25 @@
 package app.atemkraft.ui.wissen
 
+import androidx.compose.runtime.saveable.SaverScope
 import app.atemkraft.data.Atemlehre
 import app.atemkraft.data.LearnContent
 import app.atemkraft.data.Pranayama
 import app.atemkraft.data.YogaLehre
 import app.atemkraft.domain.ExerciseIds
+import app.atemkraft.domain.LoreIds
 import app.atemkraft.domain.Vayu
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * Das reine Modell der Yoga-Lehre (RN-38): Abschnitte in der Reihenfolge der Tafel, Sprünge (Abschnitt, Muster-Karte,
  * unbekannt = von oben, CODE-05), Techniken zum Üben und zum Verstehen (der Satz „Sieben zum Üben, drei zum Verstehen“ bleibt
- * wahr), Muster ohne „z. B.“, Wege des Zeitstrahls und die Verweise „Üben mit“ ohne stillen Verlust.
+ * wahr), Muster ohne „z. B.“, Wege des Zeitstrahls und die Verweise „Üben mit“ ohne stillen Verlust; die Kapitel (Sprung,
+ * Reihenfolge, je ein Satz) und ihre Lesestellen, die Drehen und Neuerstellen überstehen.
  */
 class LehreContentTest {
 
@@ -68,5 +73,37 @@ class LehreContentTest {
         assertTrue(links[3] is HistoryLink.Read)
         assertTrue(links[4] is HistoryLink.Practice)
         LearnContent.history.filter { it.research }.forEach { assertNotNull(it.title, historyEvidence(it)) }
+    }
+
+    @Test
+    fun `Kapitel - Sprung, Reihenfolge, ein Satz je Kapitel, Lesestellen ueberstehen das Neuerstellen`() {
+        assertEquals(YogaLehre.PATTERNS, lehreChapterOf(LoreIds.LANGHANA))
+        assertEquals(YogaLehre.VAYUS, lehreChapterOf(YogaLehre.VAYUS))
+        assertNull(lehreChapterOf("gibt-es-nicht"))
+        assertEquals(YogaLehre.PHASES, lehreChapter("gibt-es-nicht"))
+        assertEquals(YogaLehre.anchors.drop(1) + listOf(null), YogaLehre.anchors.map(::nextChapter))
+        assertEquals(YogaLehre.anchors, YogaLehre.chapterLines.keys.toList())
+        // Lesestellen: letztes Kapitel, Scrollstand, offene Zeilen und vāyu kommen aus dem Zustand der Activity zurück.
+        val key = LehreReading.rowKey(LehreReading.KIND_PATTERN, LoreIds.LANGHANA)
+        val reading = LehreReading().apply {
+            opened(YogaLehre.PATTERNS)
+            keepScroll(YogaLehre.PATTERNS, SCROLL_PX)
+            setOpen(key, true)
+            vayu = Vayu.APANA.name
+        }
+        val saved = with(LehreReading.Saver) { SaverScope { true }.save(reading) }
+        val restored = LehreReading.Saver.restore(checkNotNull(saved))!!
+        assertEquals(YogaLehre.PATTERNS, restored.last)
+        assertEquals(SCROLL_PX, restored.scrollOf(YogaLehre.PATTERNS))
+        assertEquals(0, restored.scrollOf(YogaLehre.VAYUS))
+        assertTrue(restored.isOpen(key))
+        assertEquals(Vayu.APANA.name, restored.vayu)
+        restored.setOpen(key, false)
+        assertFalse(restored.isOpen(key))
+        assertNull(LehreReading().last)
+    }
+
+    private companion object {
+        const val SCROLL_PX = 1234
     }
 }

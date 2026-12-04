@@ -29,16 +29,23 @@ object RaumRoute
 data class UebungenRoute(val fromMore: Boolean = false, val anlass: String? = null, val order: String? = null)
 
 /**
- * Yoga-Lehre (RN-38, Ebene 2 aus Wissen, Körper, Tafel, „Alle Übungen“ oder dem Editor, [openReading]). [focus]: ein
- * Abschnitt (`YogaLehre.anchors`) oder eine Muster-Karte (aus der Lehre einer Tafel oder des Editors), einmal dorthin
- * gescrollt, die Karte aufgeklappt oben; unbekannt oder null: die Seite von oben (CODE-05). [back] Name eines `WissenBack`:
- * die Seite darunter.
+ * Yoga-Lehre, ihr Inhalt (RN-38; aus Wissen, Körper, Tafel, „Alle Übungen“ und Begriffen, [openLore]): je Kapitel ein Band.
+ * [back] Name eines `WissenBack`: die Seite darunter. Es liegt höchstens ein Inhalt im Stapel (ein Verweis führt zu ihm zurück).
  */
 @Serializable
-data class LehreRoute(val focus: String? = null, val back: String = WissenBack.WISSEN.name)
+data class LehreRoute(val back: String = WissenBack.WISSEN.name)
 
 /**
- * Begriffe (RN-56, Ebene 2 aus Wissen, der Yoga-Lehre oder „Alle Begriffe ›“ im Begriff-Blatt einer Tafel, [openReading]).
+ * Ein Kapitel der Yoga-Lehre (2026-12-04, Eigentümer 2026-12-03: die lange Seite in Kapitel geteilt), immer über ihrem Inhalt
+ * ([LehreRoute]), Zurück heißt „Zurück zur Yoga-Lehre“. [chapter]: Kennung aus `YogaLehre.anchors` (unbekannt: das erste,
+ * CODE-05). [focus]: eine Muster-Karte (aus der Tafel), einmal aufgeklappt und nach oben geholt; sonst steht das Kapitel an
+ * seiner Lesestelle (`LehreReading`). Es liegt höchstens ein Kapitel im Stapel: „Nächstes Kapitel ›“ tritt an seine Stelle.
+ */
+@Serializable
+data class LehreKapitelRoute(val chapter: String, val focus: String? = null)
+
+/**
+ * Begriffe (RN-56, aus Wissen, der Yoga-Lehre, „Über“ oder „Alle Begriffe ›“ im Begriff-Blatt einer Tafel, [openReading]).
  * [focus]: der ganze Name eines Begriffs (`GlossaryTerm.name`), einmal aufgeklappt und nach oben geholt; unbekannt oder null:
  * die Seite von oben, keiner offen (CODE-05). [back] Name eines `WissenBack`: die Seite darunter.
  */
@@ -53,7 +60,7 @@ data class BegriffeRoute(val focus: String? = null, val back: String = WissenBac
 data class WissenRoute(val back: String = WissenBack.MORE.name)
 
 /**
- * Körper (RN-8, RN-10, Ebene 2 aus Wissen oder „Am Körper“ der Tafel): [region] Name einer `BodyRegion` (null oder
+ * Körper (RN-8, RN-10, aus Wissen, „Am Körper“ der Tafel, der Yoga-Lehre oder den Begriffen, [openReading]): [region] Name einer `BodyRegion` (null oder
  * unbekannt: Brust & Zwerchfell), [layer] Name einer `BodyLayer` (unbekannt: Anatomie), [detail] öffnet das Zonen-Blatt
  * (RN-9) einmal („Der Körper beim Atmen“). [back] Name eines `WissenBack`: die Seite darunter ([openReading]).
  */
@@ -69,7 +76,8 @@ data class KoerperRoute(
  * Tafel einer Übung (RN-3, Ebene 1 aus dem Raum, Ebene 2 aus „Alle Übungen“): [exerciseId] eingebaut oder eigenes
  * Muster („muster-7“), [back] Name eines `TafelBack` (wie Zurück heißt; unbekannt = Raum, CODE-05), [title] der Name
  * für Kopf und `paneTitle`, solange die Übung lädt (SA-28). [adjust] öffnet das Blatt „Anpassen“ einmal (vom Ende
- * einer Übung, RN-21 #ende, KL-7). Es liegt höchstens eine Tafel im Stapel ([openTafel]). [fromBelow]: aus „Unter der
+ * einer Übung, RN-21 #ende, KL-7). Eine Tafel ersetzt die oberste Tafel ([openTafel], keine Tafel-Ketten); nur „Ganze Tafel ›“
+ * aus einer Lese-Seite legt sich über deren Lesestelle ([openPlateOver]). [fromBelow]: aus „Unter der
  * Form“ (Lasche, Blätter des Raums) – die Tafel wächst von unten herein und geht nach unten weg (G9, navigation.md §2).
  */
 @Serializable

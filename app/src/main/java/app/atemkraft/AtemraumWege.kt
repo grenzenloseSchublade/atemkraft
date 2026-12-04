@@ -35,6 +35,7 @@ import app.atemkraft.ui.tafel.tafelBackOf
 import app.atemkraft.ui.uebungen.UebungenActions
 import app.atemkraft.ui.uebungen.UebungenOrder
 import app.atemkraft.ui.uebungen.UebungenViewModel
+import app.atemkraft.ui.wissen.lehreChapterOf
 
 // Wege der Schale „Atemraum“: was jede Seite auslöst, an ihr ViewModel und den NavHost gebunden (aus [AtemraumApp]
 // ausgelagert, verhaltensgleich). Wege nur aus dem aktiven Ziel ([resumed]): Ein zweiter Tipp in der Animation öffnet
@@ -69,6 +70,7 @@ internal fun uebungenActions(
     raum: RaumViewModel,
     nav: NavHostController,
     entry: NavBackStackEntry,
+    drafts: EditorDrafts,
     onDaily: () -> Unit,
 ): UebungenActions {
     fun go(route: Any) {
@@ -82,7 +84,7 @@ internal fun uebungenActions(
         onOpen = { id, name -> if (entry.resumed()) nav.openTafel(id, TafelBack.LIST.name, name) },
         onStart = raum::startExercise,
         onDaily = { if (entry.resumed()) onDaily() },
-        onYoga = { if (entry.resumed()) nav.openReading { LehreRoute(back = it.name) } },
+        onYoga = { if (entry.resumed()) nav.openLore(drafts) },
         onMine = { go(MeinsRoute(back = MeinsBack.LIST.name)) },
         onAnlass = vm::setAnlass,
         onQuery = vm::setQuery,
@@ -105,6 +107,7 @@ internal fun tafelActions(
     raum: RaumViewModel,
     nav: NavHostController,
     entry: NavBackStackEntry,
+    drafts: EditorDrafts,
     onPeek: (NavBackStackEntry, String, String?) -> Unit,
 ): TafelActions {
     val back = tafelBackOf(entry.toRoute<TafelRoute>().back)
@@ -119,9 +122,9 @@ internal fun tafelActions(
             if (ready != null && entry.resumed()) raum.startExercise(ready.exercise, vm.startOverrides())
         },
         onMarked = vm::setMarked,
-        // Lese-Seiten: Läge sie auf Ebene 3, tritt sie an die Stelle der Tafel (Tiefe ≤ 2, openReading).
-        onLore = { id -> if (entry.resumed()) nav.openReading { LehreRoute(focus = id, back = it.name) } },
-        onGlossary = { term -> if (entry.resumed()) nav.openReading { BegriffeRoute(focus = term, back = it.name) } },
+        // Lese-Seiten legen sich obenauf (Lese-Pfad, openReading); die Lehre öffnet das Kapitel der Karte über ihrem Inhalt.
+        onLore = { id -> if (entry.resumed()) nav.openLore(drafts, lehreChapterOf(id), focus = id) },
+        onGlossary = { term -> if (entry.resumed()) nav.openReading(drafts) { BegriffeRoute(focus = term, back = it.name) } },
         // „Siehe auch“: die Kurz-Tafel über dieser Tafel (Querverweis als Blatt, N2); erst „Ganze Tafel ›“ ersetzt sie.
         onExercise = { id, name -> if (entry.resumed()) onPeek(entry, id, name) },
         onAnlass = { situation: Situation -> if (entry.resumed()) nav.toList(anlass = situation.name) },
@@ -149,8 +152,8 @@ internal fun tafelActions(
         // „Zuletzt geübt“ öffnet den Eintrag im Logbuch (RN-30); kam die Tafel aus dem Logbuch, ersetzt es sich selbst.
         onLast = { id -> if (entry.resumed()) nav.openLogbuch(id, if (back == TafelBack.LOG) null else LogbuchBack.PLATE.name) },
         // „Am Körper“ (RN-3) und „Wie sicher ist das Wissen? ›“ (RN-48, nach dem Schließen des Blatts): Lese-Seiten.
-        onBody = { region -> if (entry.resumed()) nav.openReading { KoerperRoute(region = region.name, back = it.name) } },
-        onKnowledge = { if (nav.currentBackStackEntry == entry) nav.openKnowledge() },
+        onBody = { region -> if (entry.resumed()) nav.openReading(drafts) { KoerperRoute(region = region.name, back = it.name) } },
+        onKnowledge = { if (nav.currentBackStackEntry == entry) nav.openKnowledge(drafts) },
     )
 }
 
@@ -273,6 +276,7 @@ internal fun dailyActions(
     start: (Exercise) -> Unit,
     nav: NavHostController,
     from: DailyFrom,
+    drafts: EditorDrafts,
     onDismiss: () -> Unit,
 ): DailyActions = DailyActions(
     onDismiss = onDismiss,
@@ -282,7 +286,7 @@ internal fun dailyActions(
     onTry = { start(vm.state.value.daily.exercise) },
     onUnder = {
         when (from) {
-            DailyFrom.LORE -> nav.openFromLore(ExerciseIds.DAILY, vm.state.value.title)
+            DailyFrom.LORE -> nav.openFromLore(drafts, ExerciseIds.DAILY, vm.state.value.title)
             DailyFrom.LIST -> nav.openTafel(ExerciseIds.DAILY, TafelBack.LIST.name, vm.state.value.title)
             DailyFrom.MINE -> nav.openTafel(ExerciseIds.DAILY, TafelBack.MINE.name, vm.state.value.title)
         }
@@ -318,6 +322,7 @@ internal fun NavHostController.openLogbuch(entryId: Long, back: String?) {
  * Raum ([raum]: Sicherheitsfrage, Nachfrage) mit genau Folge, Dauer und Stille der Seite; Wege über den [nav] nur aus dem
  * aktiven Ziel ([entry]). Bewusstes Verlassen meldet den Entwurf bei [drafts] ab (Zurück, Verwerfen, Speichern, gelöschtes
  * Muster). „Speichern“ im Dialog legt an und ersetzt den Editor durch die Tafel des neuen Musters ([replaceEditorByTafel]).
+ * „*…* in der Yoga-Lehre ›“ öffnet die Muster-Karte als Blatt über dem Editor ([onLore], 2026-12-04): Der Editor bleibt das Ziel.
  */
 internal fun editorActions(
     vm: EditorViewModel,
@@ -325,6 +330,7 @@ internal fun editorActions(
     nav: NavHostController,
     entry: NavBackStackEntry,
     drafts: EditorDrafts,
+    onLore: (NavBackStackEntry, String) -> Unit,
 ): EditorActions {
     val route = entry.toRoute<EditorRoute>()
     return EditorActions(
@@ -363,8 +369,8 @@ internal fun editorActions(
         },
         onFlush = vm::flush,
         onStart = { if (entry.resumed()) vm.start { exercise, overrides -> raum.startExercise(exercise, overrides) } },
-        // Über dem Editor kommt die Lehre obenauf (ein Editor wird nie ersetzt, F-01).
-        onLore = { id -> if (entry.resumed()) nav.openReading { LehreRoute(focus = id, back = it.name) } },
+        // Die Karte der Lehre als Blatt über dem Editor: kein Seitenwechsel über einem Entwurf (F-01).
+        onLore = { id -> if (entry.resumed()) onLore(entry, id) },
         onPickStart = vm::pickStart,
         onTemplate = vm::applyTemplate,
         onUndoTemplate = vm::undoTemplate,
@@ -395,6 +401,7 @@ internal fun NavHostController.replaceEditorByTafel(exerciseId: String, name: St
             EditorBack.ROOM -> TafelBack.ROOM
             EditorBack.KNOWLEDGE -> TafelBack.KNOWLEDGE
             EditorBack.LOG -> TafelBack.LOG
+            EditorBack.LORE -> TafelBack.LORE
             else -> TafelBack.MINE
         }
         navigate(TafelRoute(exerciseId, tafelBack.name, name, adjust)) {

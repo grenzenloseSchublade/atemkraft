@@ -57,9 +57,13 @@ import app.atemkraft.data.YogaLehre
 import app.atemkraft.domain.Vayu
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.wissen.R
+import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.LoreDiamond
+import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.PageHeader
+import app.atemkraft.ui.components.v3.SectionLabel
+import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.components.v3.rememberFocusMove
@@ -71,13 +75,14 @@ import kotlinx.coroutines.flow.first
 import app.atemkraft.core.designsystem.R as DesignR
 
 /**
- * Was die Yoga-Lehre auslöst; die Wege gehören der Schale. [onExercise] öffnet die Tafel einer Übung (sie tritt an die Stelle
- * der Lehre), [onDaily] das Blatt „Muster des Tages“ über der Lehre, [onEnergetics] den Körper in der Energetik, [onTerms]
- * die Begriffe.
+ * Was die Yoga-Lehre auslöst; die Wege gehören der Schale. [onChapter] öffnet ein Kapitel (aus dem Inhalt obenauf; aus einem
+ * Kapitel – „Nächstes Kapitel ›“, Sprung des Zeitstrahls – an dessen Stelle), [onExercise] die Kurz-Tafel einer Übung über der
+ * Seite, [onDaily] das Blatt „Muster des Tages“, [onEnergetics] den Körper in der Energetik, [onTerms] die Begriffe.
  */
 @Immutable
 class LehreActions(
     val onBack: () -> Unit,
+    val onChapter: (chapter: String) -> Unit,
     val onExercise: (id: String, name: String) -> Unit,
     val onDaily: () -> Unit,
     val onEnergetics: () -> Unit,
@@ -85,58 +90,38 @@ class LehreActions(
 )
 
 /**
- * Yoga-Lehre (Seitentyp Lese-Kapitel, RN-38; Ebene 2 aus Wissen, Tafel, „Alle Übungen“, Körper oder dem Editor): Kopf mit
- * Zurück ([back]), Einleitung mit dem Satz zur Raute, „Inhalt“ als Sprungliste (zwei Spalten, ab Schrift 1,5 eine; ein
- * Sprung scrollt zum Abschnitt und setzt den Fokus auf seinen Kopf) und die Abschnitte in der Reihenfolge von RN-38: vier
- * Phasen, fünf *vāyus* (Figur und Einzelwahl, Vorgabe *prāṇa*, eine Live-Region), Grundregeln, Grundlagen, Techniken
- * (aufklappbar, „Üben ›“ zur Tafel; drei zum Verstehen), die Muster (Rhythmuskurve, aufklappbar mit „Üben mit“ und dem
- * Muster des Tages), weitere Einflüsse, Quellen und der Zeitstrahl „Woher das Atmen kommt“; am Ende „Begriffe ›“.
+ * Yoga-Lehre, Inhalt (Seitentyp Lese-Kapitel als Übersicht, RN-38; Eigentümer 2026-12-03: die lange Seite war
+ * unübersichtlich, Zurück verlor die Stelle): Kopf „Yoga-Lehre“ mit Zurück ([back]: die Seite darunter), die Einleitung
+ * mit dem Satz zur Raute, „Weiterlesen: <Kapitel> ›“ ([LehreReading.last], nur im laufenden Prozess), unter „Inhalt“ je
+ * Kapitel ein Band mit einem Satz ([ChapterRow]) und am Ende „Begriffe ›“. Ein Kapitel ist eine eigene Seite darüber
+ * ([LehreKapitelScreen]): Zurück führt Schritt für Schritt Kapitel › Inhalt › woher man kam.
  *
- * Lehre trägt die Raute und `Lore`, nie eine Farbe der Studienlage; was Studien sagen, steht getrennt im Kasten „Studien“.
- * Keine Atemfigur (KOMP-04): Listen zeigen die graue Rhythmuskurve, die Figuren stehen still. Alle Texte aus den Inhalten
- * (Atemlehre, Pranayama, YogaLehre, LearnContent, eine Stelle je Text); Sanskrit nur von dort (F3).
- *
- * [focus]: ein Abschnitt oder eine Muster-Karte ([lehreFocusOf]) – einmal dorthin gescrollt, die Karte aufgeklappt oben;
- * unbekannt von oben. [expanded] öffnet alle Zeilen (Szenen), [vayu] ist die erste Wahl der *vāyus* (Szenen). Eine Spalte,
- * höchstens [AtemDimens.ContentMaxWidth], mittig (auch quer); unten die Mini-Leiste ([miniBar]).
+ * Lehre trägt die Raute und `Lore`, nie eine Farbe der Studienlage. Keine Atemfigur (KOMP-04). Alle Texte aus den Inhalten
+ * (YogaLehre, Atemlehre, Pranayama, LearnContent, eine Stelle je Text); Sanskrit nur von dort (F3). Eine Spalte, höchstens
+ * [AtemDimens.ContentMaxWidth], mittig (auch quer); unten die Mini-Leiste ([miniBar]).
  */
 @Composable
 fun LehreScreen(
     actions: LehreActions,
     back: WissenBack,
+    reading: LehreReading,
     miniBar: @Composable () -> Unit,
-    focus: String? = null,
     scrollState: ScrollState = rememberScrollState(),
-    expanded: Boolean = false,
-    vayu: Vayu = DEFAULT_VAYU,
 ) {
-    val target = remember(focus) { lehreFocusOf(focus) }
-    val jumps = rememberLehreJumps(scrollState)
-    var focusDone by rememberSaveable { mutableStateOf(target.anchor == null) }
-    LaunchedEffect(focusDone) {
-        if (focusDone) return@LaunchedEffect
-        jumps.jumpWhenPlaced(target.patternId ?: target.anchor ?: return@LaunchedEffect)
-        focusDone = true
-    }
-    val page = LehrePage(actions, jumps, expanded, target.patternId.takeUnless { focusDone }, vayu)
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
         PageHeader(title = stringResource(R.string.lehre_title), onBack = actions.onBack, backDescription = backDescription(back))
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth().onPlaced { jumps.content = it }) {
+            Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()) {
                 Intro()
-                Toc(jumps)
-                PhasesPart(page)
-                VayusPart(page)
-                RulesPart(page)
-                BasicsPart(page)
-                TechniquesPart(page)
-                PatternsPart(page)
-                InfluencesPart(page)
-                SourcesPart(page)
-                HistoryPart(page)
+                reading.last?.let { last -> LehreContinueLink(last, onClick = { actions.onChapter(last) }) }
+                SectionLabel(
+                    stringResource(R.string.lehre_toc),
+                    Modifier.padding(horizontal = AtemDimens.BandPaddingH).padding(top = AtemDimens.GapSmall, bottom = AtemDimens.GapSmall),
+                )
+                YogaLehre.anchors.forEach { chapter -> ChapterRow(chapter, onClick = { actions.onChapter(chapter) }) }
                 TermsBand(actions.onTerms)
                 Spacer(Modifier.heightIn(min = AtemDimens.SectionGap))
             }
@@ -146,17 +131,145 @@ fun LehreScreen(
 }
 
 /**
- * Was die Abschnitte brauchen: Wege ([actions]), Sprünge ([jumps]), ob alle Zeilen offen stehen ([expanded]), die Muster-Karte
- * des Sprungs ([openPattern], einmal aufgeklappt) und die erste Wahl der *vāyus* ([vayu]).
+ * Ein Kapitel der Yoga-Lehre (RN-38, ein Abschnitt der früheren langen Seite; 2026-12-04): Kopf mit dem Namen des Kapitels und
+ * „Zurück zur Yoga-Lehre“ (darunter liegt immer der Inhalt), darin der Abschnitt flach – höchstens eine Ebene aufklappbarer
+ * Zeilen – und am Ende „Nächstes Kapitel“ (das letzte: „Begriffe ›“). Zurück schließt keine Zeile (Zurück = Ebene).
+ *
+ * Die Lesestelle bleibt ([reading]): Scrollstand und offene Zeilen stehen beim nächsten Öffnen wieder da, auch wenn der Eintrag
+ * im Stapel inzwischen weg war. [focus]: eine Muster-Karte im Kapitel „Die Muster“ (aus Tafel oder Editor) – einmal aufgeklappt
+ * und nach oben geholt, der Fokus auf ihrem Kopf. [expanded] öffnet alle Zeilen, [vayu] ist die erste Wahl der *vāyus*
+ * (beides Szenen).
+ */
+@Composable
+fun LehreKapitelScreen(
+    chapter: String,
+    actions: LehreActions,
+    reading: LehreReading,
+    miniBar: @Composable () -> Unit,
+    focus: String? = null,
+    expanded: Boolean = false,
+    vayu: Vayu = DEFAULT_VAYU,
+    scrollState: ScrollState = rememberScrollState(reading.scrollOf(chapter)),
+) {
+    val target = remember(focus) { lehreFocusOf(focus) }
+    val pattern = target.patternId?.takeIf { target.anchor == chapter }
+    val jumps = rememberLehreJumps(scrollState)
+    var focusDone by rememberSaveable { mutableStateOf(pattern == null) }
+    LaunchedEffect(focusDone) {
+        if (focusDone || pattern == null) return@LaunchedEffect
+        reading.setOpen(LehreReading.rowKey(LehreReading.KIND_PATTERN, pattern), true)
+        jumps.jumpWhenPlaced(pattern)
+        focusDone = true
+    }
+    LaunchedEffect(reading, chapter) { reading.opened(chapter) }
+    // Der Scrollstand geht laufend in die Lesestellen: Kommt das Kapitel wieder, steht es dort.
+    LaunchedEffect(reading, chapter, scrollState) { snapshotFlow { scrollState.value }.collect { reading.keepScroll(chapter, it) } }
+    val page = LehrePage(actions, jumps, expanded, reading, vayu)
+    Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
+        PageHeader(title = sectionTitle(chapter), onBack = actions.onBack, backDescription = stringResource(R.string.wissen_back_lore))
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth().onPlaced { jumps.content = it }) {
+                ChapterBody(chapter, page)
+                ChapterEnd(chapter, actions)
+                Spacer(Modifier.heightIn(min = AtemDimens.SectionGap))
+            }
+        }
+        miniBar()
+    }
+}
+
+/** Der Abschnitt des Kapitels [chapter] (LehreParts.kt, LehreVayus.kt). */
+@Composable
+private fun ChapterBody(chapter: String, page: LehrePage) {
+    when (chapter) {
+        YogaLehre.PHASES -> PhasesPart()
+        YogaLehre.VAYUS -> VayusPart(page)
+        YogaLehre.RULES -> RulesPart()
+        YogaLehre.BASICS -> BasicsPart(page)
+        YogaLehre.TECHNIQUES -> TechniquesPart(page)
+        YogaLehre.PATTERNS -> PatternsPart(page)
+        YogaLehre.INFLUENCES -> InfluencesPart(page)
+        YogaLehre.SOURCES -> SourcesPart()
+        else -> HistoryPart(page)
+    }
+}
+
+/** Am Ende eines Kapitels: „Nächstes Kapitel“ mit seinem Band (an Stelle dieses Kapitels); nach dem letzten „Begriffe ›“. */
+@Composable
+private fun ChapterEnd(chapter: String, actions: LehreActions) {
+    val next = nextChapter(chapter)
+    if (next == null) {
+        TermsBand(actions.onTerms)
+        return
+    }
+    Column(Modifier.fillMaxWidth()) {
+        SectionLabel(
+            stringResource(R.string.lehre_next),
+            Modifier.padding(horizontal = AtemDimens.BandPaddingH).padding(top = AtemDimens.SectionGap, bottom = AtemDimens.GapSmall),
+        )
+        ChapterRow(next, onClick = { actions.onChapter(next) })
+    }
+}
+
+/**
+ * Ein Kapitel als Band (Inhalt und „Nächstes Kapitel“): vorn die Raute bei Lehre, beim Zeitstrahl der Kreis (Lehre und
+ * Forschung), sonst Platz derselben Breite; Name `titleMedium`, darunter sein Satz aus den Inhalten (Sanskrit kursiv).
+ * TalkBack: ein Stopp, „Name, Lehre, Satz“.
+ */
+@Composable
+internal fun ChapterRow(chapter: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val title = sectionTitle(chapter)
+    val mark = TocMark.of(chapter)
+    val line = YogaLehre.chapterLines[chapter]
+    val named = when (mark) {
+        TocMark.DIAMOND -> stringResource(R.string.lehre_toc_lore, title.withoutMarks())
+        TocMark.CIRCLE -> stringResource(R.string.lehre_history_toc)
+        TocMark.NONE -> title
+    }
+    val spoken = spokenOf(named, line)
+    BandRow(
+        title = title,
+        onClick = onClick,
+        modifier = modifier.semantics { contentDescription = spoken },
+        leading = { Mark(mark) },
+        extra = if (line != null) ({ Text(italicSanskrit(line), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2) }) else null,
+    )
+}
+
+/** „Weiterlesen: <Kapitel> ›“ (leiser Weg, in Wissen und im Inhalt): öffnet das zuletzt gelesene Kapitel an seiner Stelle. */
+@Composable
+internal fun LehreContinueLink(chapter: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val text = stringResource(R.string.lehre_continue, sectionTitle(chapter))
+    TextLink(
+        text.withoutMarks(),
+        onClick = onClick,
+        annotated = italicSanskrit(text),
+        modifier = modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapTiny),
+    )
+}
+
+/**
+ * Was die Abschnitte brauchen: Wege ([actions]), die Lage der Muster-Karten für den Sprung ([jumps]), ob alle Zeilen offen
+ * stehen ([expanded], Szenen), die Lesestellen ([reading]: offene Zeilen, Wahl der *vāyus*) und die erste Wahl der *vāyus*
+ * ([vayu]).
  */
 @Immutable
 internal class LehrePage(
     val actions: LehreActions,
     val jumps: LehreJumps,
     val expanded: Boolean,
-    val openPattern: String?,
+    val reading: LehreReading,
     val vayu: Vayu,
-)
+) {
+    /** Ist die Zeile [id] der Art [kind] offen (in den Szenen alle)? */
+    fun isOpen(kind: String, id: String): Boolean = expanded || reading.isOpen(LehreReading.rowKey(kind, id))
+
+    /** Klappt die Zeile [id] der Art [kind] auf oder zu; sie bleibt so, bis man es ändert (Lesestelle). */
+    fun setOpen(kind: String, id: String, open: Boolean) = reading.setOpen(LehreReading.rowKey(kind, id), open)
+}
 
 /**
  * Sprünge in der Seite: Lage der Abschnitte und Muster-Karten im Inhalt ([place]), Sprung mit Scrollen und Fokus ([jump]).
@@ -253,7 +366,7 @@ private fun Intro() {
     }
 }
 
-/** Kopf eines Abschnitts (Sprungliste und Überschrift): Titel mit Sanskrit aus den Inhalten. */
+/** Name eines Kapitels (Inhalt, Kopf, „Weiterlesen“): Titel mit Sanskrit aus den Inhalten. */
 @Composable
 internal fun sectionTitle(anchor: String): String = when (anchor) {
     YogaLehre.PHASES -> stringResource(R.string.lehre_phases)
@@ -267,40 +380,6 @@ internal fun sectionTitle(anchor: String): String = when (anchor) {
     else -> stringResource(R.string.lehre_history)
 }
 
-/**
- * „Inhalt“ (RN-38 `.yl-toc`): je Abschnitt ein Sprung (≥ 48 dp, Linie oben), vorn die Raute bei Lehre, beim Zeitstrahl ein
- * Kreis (Lehre und Forschung). Zwei Spalten, solange jedes Wort in die halbe Breite passt und die Schrift unter 1,5 ist;
- * der Zeitstrahl immer über die volle Breite.
- */
-@Composable
-private fun Toc(jumps: LehreJumps) {
-    val items = YogaLehre.anchors.filter { it != YogaLehre.HISTORY }
-    val labels = items.associateWith { sectionTitle(it) }
-    val historyLabel = stringResource(R.string.lehre_history_toc)
-    val style = MaterialTheme.typography.bodyMedium
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val widest = remember(labels, style, measurer, density) {
-        with(density) { labels.values.maxOf { measurer.measure(italicSanskrit(it), style, softWrap = false, maxLines = 1).size.width }.toDp() }
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH).padding(bottom = AtemDimens.ListGap)) {
-        val half = (maxWidth - AtemDimens.ListGap) / 2
-        val twoColumns = density.fontScale < LEADING_FONT_SCALE && widest + AtemDimens.IconMark + AtemDimens.GapSmall <= half
-        Column(Modifier.fillMaxWidth()) {
-            val rows = if (twoColumns) items.chunked(2) else items.map { listOf(it) }
-            rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
-                    row.forEach { anchor ->
-                        TocItem(labels.getValue(anchor), TocMark.of(anchor), { jumps.jump(anchor) }, Modifier.weight(1f))
-                    }
-                    if (row.size == 1 && twoColumns) Spacer(Modifier.weight(1f))
-                }
-            }
-            TocItem(historyLabel, TocMark.CIRCLE, { jumps.jump(YogaLehre.HISTORY) }, Modifier.fillMaxWidth())
-        }
-    }
-}
-
 /** Zeichen vor einem Eintrag: Raute (Lehre), leer (gemischt, belegt) oder Kreis (Lehre und Forschung). */
 internal enum class TocMark {
     DIAMOND,
@@ -309,27 +388,11 @@ internal enum class TocMark {
     ;
 
     companion object {
-        fun of(anchor: String): TocMark = if (anchor in LORE_ANCHORS) DIAMOND else NONE
-    }
-}
-
-/** Ein Eintrag von „Inhalt“: ein Knopf, Name ist der Titel (bei Lehre „…, Lehre“). */
-@Composable
-private fun TocItem(label: String, mark: TocMark, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    // Ohne „·“ (A11Y-06): „Woher das Atmen kommt, Lehre und Forschung“.
-    val spoken = if (mark == TocMark.DIAMOND) stringResource(R.string.lehre_toc_lore, spokenOf(label)) else spokenOf(label)
-    Row(
-        modifier
-            .heightIn(min = AtemDimens.MinTouchTarget)
-            .topLine()
-            .clickable(onClick = onClick, role = Role.Button)
-            .semantics { contentDescription = spoken }
-            .padding(vertical = AtemDimens.GapTiny),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-    ) {
-        Mark(mark)
-        SanskritDotText(label, MaterialTheme.typography.bodyMedium, AtemColors.Text)
+        fun of(anchor: String): TocMark = when (anchor) {
+            in LORE_ANCHORS -> DIAMOND
+            YogaLehre.HISTORY -> CIRCLE
+            else -> NONE
+        }
     }
 }
 
@@ -348,32 +411,17 @@ internal fun Mark(mark: TocMark, modifier: Modifier = Modifier) {
 }
 
 /**
- * Ein Abschnitt (RN-38 `.yl-teil`): Linie oben, der Kopf als Überschrift `titleLarge` (Raute davor bei Lehre; TalkBack hört
- * „…, Lehre“), darunter [content]. Kein Innenrand an den Seiten: Zeilen gehen über die volle Breite, Text setzt [Inset].
+ * Der Abschnitt eines Kapitels (RN-38 `.yl-teil`): flach unter dem Kopf der Seite, bei Lehre zuerst die Marke „Lehre · nicht
+ * untersucht“ (nie Studienfarbe), darunter [content]. Kein Innenrand an den Seiten: Zeilen gehen über die volle Breite, Text
+ * setzt [Inset].
  */
 @Composable
-internal fun LehrePart(anchor: String, page: LehrePage, content: @Composable ColumnScope.() -> Unit) {
-    val title = sectionTitle(anchor)
-    val lore = anchor in LORE_ANCHORS
-    val spoken = if (lore) stringResource(R.string.lehre_toc_lore, title.withoutMarks()) else title.withoutMarks()
-    val style = MaterialTheme.typography.titleLarge
+internal fun LehrePart(anchor: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().topLine().jumpPlace(page.jumps, anchor).padding(top = AtemDimens.BandPaddingV, bottom = AtemDimens.BandPaddingV),
+        Modifier.fillMaxWidth().padding(top = AtemDimens.BandPaddingV, bottom = AtemDimens.BandPaddingV),
         verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
     ) {
-        Row(
-            Inset.semantics(mergeDescendants = true) {
-                heading()
-                contentDescription = spoken
-            }.jumpFocus(page.jumps, anchor),
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-            verticalAlignment = Alignment.Top,
-        ) {
-            if (lore) {
-                Box(Modifier.heightIn(min = lineHeightOf(style)), contentAlignment = Alignment.Center) { Mark(TocMark.DIAMOND) }
-            }
-            Text(italicSanskrit(title), style = style, color = AtemColors.Text)
-        }
+        if (anchor in LORE_ANCHORS) LoreMark(Inset)
         content()
     }
 }

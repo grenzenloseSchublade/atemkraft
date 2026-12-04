@@ -9,12 +9,12 @@ import app.atemkraft.domain.BodyRegion
 
 /**
  * Woher eine Seite des Wissens kam und wie Zurück heißt (Name in der Route; unbekannt = der Raum, CODE-05): offenes
- * „Mehr“ (NF6), der Raum, Wissen, eine Tafel, „Alle Übungen“, Meins, das Logbuch, der Muster-Editor, die Einstellungen oder
- * „Über“ („Begriffe“ aus Gesundheit und Haftung, RN-36) – die Seite, die
- * darunter liegt. Liegt schon eine zweite Seite oben, tritt die neue an ihre Stelle und Zurück nennt, was darunter liegt
- * (Tiefe ≤ 2, die Schale).
+ * „Mehr“ (NF6), der Raum, Wissen, eine Tafel, „Alle Übungen“, Meins, das Logbuch, der Muster-Editor, die Einstellungen,
+ * „Über“ („Begriffe“ aus Gesundheit und Haftung, RN-36) oder eine Lese-Seite darunter (Yoga-Lehre samt Kapitel, Körper,
+ * Begriffe) – die Seite, die darunter liegt. Lese-Seiten legen sich obenauf, damit Zurück an die Lesestelle führt
+ * (navigation N2, 2026-12-04); welche schon offen ist, dorthin führt ein Verweis zurück (die Schale).
  */
-enum class WissenBack { MORE, ROOM, WISSEN, PLATE, LIST, MINE, LOG, EDITOR, SETTINGS, ABOUT }
+enum class WissenBack { MORE, ROOM, WISSEN, PLATE, LIST, MINE, LOG, EDITOR, SETTINGS, ABOUT, LORE, BODY, TERMS }
 
 /** [WissenBack] aus seinem Namen; unbekannt oder leer: der Raum (CODE-05). */
 fun wissenBackOf(name: String?): WissenBack = WissenBack.entries.firstOrNull { it.name == name } ?: WissenBack.ROOM

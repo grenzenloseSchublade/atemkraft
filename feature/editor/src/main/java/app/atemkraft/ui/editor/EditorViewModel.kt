@@ -48,10 +48,10 @@ import kotlinx.coroutines.withContext
  * Woher der Editor kam und wie Zurück heißt (Name in `EditorRoute.back`; unbekannt = Meins, CODE-05): Meins („Neues
  * Muster“, ✎, „Selbst gestalten ›“ über Meins), „Alle Übungen“ („Selbst gestalten ›“ über der Liste), eine Tafel
  * (✎ der Muster-Tafel, „Als eigenes Muster anpassen ›“ der Tafel des Tagesmusters), der Raum („Weiter bearbeiten“ in
- * der Nachfrage zu einem verwaisten Entwurf, F-01), Wissen oder das Logbuch („Selbst gestalten ›“ über der Yoga-Lehre,
- * die der Editor ersetzt; darunter lag Wissen bzw. das Logbuch).
+ * der Nachfrage zu einem verwaisten Entwurf, F-01), Wissen, das Logbuch oder die Yoga-Lehre („Selbst anpassen“ im Blatt
+ * Muster des Tages über der Lehre: Der Editor legt sich obenauf, Zurück führt an die Lesestelle, 2026-12-04).
  */
-enum class EditorBack { MINE, LIST, PLATE, ROOM, KNOWLEDGE, LOG }
+enum class EditorBack { MINE, LIST, PLATE, ROOM, KNOWLEDGE, LOG, LORE }
 
 /** [EditorBack] aus seinem Namen; unbekannt oder leer: Meins (CODE-05). */
 fun editorBackOf(name: String?): EditorBack = EditorBack.entries.firstOrNull { it.name == name } ?: EditorBack.MINE

@@ -1,5 +1,6 @@
 package app.atemkraft.ui.components.v3
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -77,7 +78,8 @@ private const val SHEET_MAX_HEIGHT = 0.9f
  *
  * Mit [animateIn] false steht die Schicht sofort, ohne hereinzugleiten: für eine Schicht, die beim Rückweg wieder dasteht
  * („Mehr“ nach Zurück aus einer Seite, NF6) – ein Übergang je Wechsel, nicht zwei nacheinander (UX-Prüfung 2026-12-02).
- * Schließen gleitet immer.
+ * Schließen gleitet immer. [scrollState] hält die Seite, wenn die Schicht beim Rückweg an derselben Stelle wiederkommen soll
+ * (Zonen-Blatt nach der Kurz-Tafel, Lesestelle); sonst beginnt sie oben.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,6 +90,7 @@ fun AtemSheet(
     subtitle: String? = null,
     headerAction: (@Composable () -> Unit)? = null,
     animateIn: Boolean = true,
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable AtemSheetScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -158,7 +161,7 @@ fun AtemSheet(
                         isTraversalGroup = true
                         traversalIndex = -1f
                     }
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.SectionGap),
             ) {
                 val sheetScope = remember(this, closeThen) { SheetScope(this, closeThen) }

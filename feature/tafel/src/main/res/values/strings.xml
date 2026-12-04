@@ -9,6 +9,9 @@
     <string name="tafel_back_log">Zurück zum Logbuch</string>
     <string name="tafel_back_knowledge">Zurück zu Wissen</string>
     <string name="tafel_back_editor">Zurück zum Muster-Editor</string>
+    <string name="tafel_back_lore">Zurück zur Yoga-Lehre</string>
+    <string name="tafel_back_body">Zurück zum Körper</string>
+    <string name="tafel_back_terms">Zurück zu den Begriffen</string>
 
     <!-- Kopf: Familie als Wort (E-2 offen), Zeile unter dem Namen. -->
     <string name="tafel_kicker">Tafel · %1$s</string>

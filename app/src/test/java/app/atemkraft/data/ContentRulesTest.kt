@@ -378,7 +378,9 @@ class ContentRulesTest {
             "pranayama.topicsTeaser" to Pranayama.topicsTeaser,
             "pranayama.techniquesTeaser" to Pranayama.techniquesTeaser,
             "pranayama.sourcesTeaser" to Pranayama.sourcesTeaser,
-        ) + Atlas.zones.map { "atlas.${it.region}.short" to it.short }
+        ) + Atlas.zones.map { "atlas.${it.region}.short" to it.short } +
+            // Je Kapitel der Yoga-Lehre ein Satz im Inhaltsverzeichnis (2026-12-04): dieselbe Teaser-Regel.
+            YogaLehre.chapterLines.map { (chapter, line) -> "yogaLehre.chapter.$chapter" to line }
         val claim = Regex("""\b(wirkt|bewirkt|hilft gegen)\b""", RegexOption.IGNORE_CASE)
         val loreTeaser = (lore + patterns).flatMap { (key, teaser, detail) ->
             val repeats = detail.startsWith(teaser.trimEnd('.').take(40))

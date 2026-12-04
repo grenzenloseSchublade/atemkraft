@@ -14,6 +14,9 @@
     <string name="wissen_back_editor">Zurück zum Muster-Editor</string>
     <string name="wissen_back_settings">Zurück zu Einstellungen</string>
     <string name="wissen_back_about">Zurück zu Über</string>
+    <string name="wissen_back_lore">Zurück zur Yoga-Lehre</string>
+    <string name="wissen_back_body">Zurück zum Körper</string>
+    <string name="wissen_back_terms">Zurück zu den Begriffen</string>
 
     <!-- Wissen (RN-7): Wege hinein, Lehre, Studien. -->
     <string name="wissen_title">Wissen</string>
@@ -67,14 +70,19 @@
     <string name="energetik_practice">Üben: %1$s</string>
     <string name="energetik_practice_meta">%1$s · setzt an der Nase an</string>
     <string name="energetik_more">Mehr in der Yoga-Lehre</string>
-    <!-- Yoga-Lehre (RN-38): Lese-Kapitel mit Inhalt, Phasen, vāyus, Regeln, Grundlagen, Techniken, Mustern, Einflüssen,
-         Quellen und Zeitstrahl. Köpfe und Zeilen mit Sanskrit kommen aus :core:content. -->
+    <!-- Yoga-Lehre (RN-38): Inhalt mit einem Band je Kapitel – Phasen, vāyus, Regeln, Grundlagen, Techniken, Muster,
+         Einflüsse, Quellen und Zeitstrahl –, jedes Kapitel eine eigene Seite. Köpfe und Zeilen mit Sanskrit kommen aus
+         :core:content. -->
     <string name="lehre_title">Yoga-Lehre</string>
     <!-- %1$s: die Marke „Lehre · nicht untersucht“, in Lore gesetzt. -->
     <string name="lehre_mark_note">Wo die Raute steht, ist es %1$s; was Studien sagen, steht getrennt darunter.</string>
     <string name="lehre_toc">Inhalt</string>
     <string name="lehre_toc_lore">%1$s, Lehre</string>
-    <string name="lehre_jump">Zum Abschnitt %1$s</string>
+    <string name="lehre_jump">Zum Kapitel %1$s</string>
+    <!-- Am Ende eines Kapitels, über dem Band des nächsten. -->
+    <string name="lehre_next">Nächstes Kapitel</string>
+    <!-- Leiser Weg in Wissen und im Inhalt; %1$s: das zuletzt geöffnete Kapitel. -->
+    <string name="lehre_continue">Weiterlesen: %1$s ›</string>
     <string name="lehre_phases">Vier Phasen</string>
     <string name="lehre_rules">Grundregeln</string>
     <string name="lehre_basics">Grundlagen</string>

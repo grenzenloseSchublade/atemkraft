@@ -38,8 +38,8 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
 /**
- * Was Wissen auslöst; die Wege gehören der Schale. Wege hinein: [onBody] den Körper. Lehre: [onYoga] die Yoga-Lehre,
- * [onEnergetics] den Körper in der Energetik, [onTerms] die Begriffe. Studien: [onBreathingBody] den Körper bei Brust &
+ * Was Wissen auslöst; die Wege gehören der Schale. Wege hinein: [onBody] den Körper. Lehre: [onYoga] die Yoga-Lehre (ihr
+ * Inhalt), [onLoreChapter] „Weiterlesen“ (das Kapitel über dem Inhalt), [onEnergetics] den Körper in der Energetik, [onTerms] die Begriffe. Studien: [onBreathingBody] den Körper bei Brust &
  * Zwerchfell mit offenem Zonen-Blatt („Der Körper beim Atmen“). Am Ende [onAll] „Alle Übungen ›“ (tritt an die Stelle von
  * Wissen, Ebene 1).
  */
@@ -49,6 +49,7 @@ class WissenActions(
     val onBody: () -> Unit,
     val onAll: () -> Unit,
     val onYoga: () -> Unit,
+    val onLoreChapter: (chapter: String) -> Unit,
     val onEnergetics: () -> Unit,
     val onTerms: () -> Unit,
     val onBreathingBody: () -> Unit,
@@ -73,6 +74,7 @@ fun WissenScreen(
     miniBar: @Composable () -> Unit,
     scrollState: ScrollState = rememberScrollState(),
     evidenceOpenInitially: Boolean = false,
+    continueLore: String? = null,
 ) {
     var evidenceOpen by rememberSaveable { mutableStateOf(evidenceOpenInitially) }
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
@@ -87,7 +89,7 @@ fun WissenScreen(
         ) {
             Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()) {
                 Ways(actions)
-                LorePart(actions)
+                LorePart(actions, continueLore)
                 StudiesPart(actions, onEvidence = { evidenceOpen = true })
                 // Querverweis, kein Register: führt aus Wissen hinaus in die Liste aller Übungen.
                 TextLink(
@@ -116,6 +118,9 @@ internal fun backDescription(back: WissenBack): String = stringResource(
         WissenBack.EDITOR -> R.string.wissen_back_editor
         WissenBack.SETTINGS -> R.string.wissen_back_settings
         WissenBack.ABOUT -> R.string.wissen_back_about
+        WissenBack.LORE -> R.string.wissen_back_lore
+        WissenBack.BODY -> R.string.wissen_back_body
+        WissenBack.TERMS -> R.string.wissen_back_terms
     },
 )
 
@@ -128,12 +133,14 @@ private fun Ways(actions: WissenActions) {
 
 /**
  * „Was die Lehre sagt“ (RN-7 `.wis-lehre`): Überschrift mit der Marke „Lehre · nicht untersucht“ (nie Studienfarbe),
- * darunter Yoga-Lehre, Energetik und Begriffe. Die Zeile der Begriffe nennt Sanskrit aus den Inhalten (F3), kursiv.
+ * darunter Yoga-Lehre – mit [continueLore] (zuletzt gelesenes Kapitel, nur im laufenden Prozess) „Weiterlesen: <Kapitel> ›“
+ * darunter –, Energetik und Begriffe. Die Zeile der Begriffe nennt Sanskrit aus den Inhalten (F3), kursiv.
  */
 @Composable
-private fun LorePart(actions: WissenActions) {
+private fun LorePart(actions: WissenActions, continueLore: String?) {
     PlateSection(stringResource(R.string.wissen_lore), trailing = { LoreMark() }) {}
     BandRow(title = stringResource(R.string.wissen_yoga), meta = stringResource(R.string.wissen_yoga_meta), onClick = actions.onYoga)
+    continueLore?.let { chapter -> LehreContinueLink(chapter, onClick = { actions.onLoreChapter(chapter) }) }
     BandRow(title = stringResource(R.string.wissen_energetics), meta = stringResource(R.string.wissen_energetics_meta), onClick = actions.onEnergetics)
     BandRow(
         title = stringResource(R.string.wissen_terms),

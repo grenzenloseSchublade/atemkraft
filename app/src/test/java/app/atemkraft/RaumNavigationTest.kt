@@ -22,6 +22,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -49,6 +51,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -70,6 +73,7 @@ import app.atemkraft.data.PatternTransferService
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.TechniqueContent
+import app.atemkraft.data.YogaLehre
 import app.atemkraft.data.local.LogEntryEntity
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
@@ -186,7 +190,7 @@ import app.atemkraft.feature.wissen.R as WissenR
  * [AtemraumApp] mit echten ViewModels über einem Kern mit virtueller Zeit (der Countdown läuft nur,
  * wenn der Test die Uhr vorstellt). Erfolgsmaße K1 (ein Tipp auf die Form beginnt), „Zuletzt“ (ein
  * Tipp), K2 (Wort → Band: zwei Tipps); Zurück je Ort (§4: Schicht zu, Mehr wieder offen, Countdown
- * ohne Eintrag ab, Lauf minimiert, Nachspüren in den Raum); Tiefe ≤ 2; Zustand übersteht Neuerstellen;
+ * ohne Eintrag ab, Lauf minimiert, Nachspüren in den Raum); Tiefe ≤ 2 in den Bereichen; Zustand übersteht Neuerstellen;
  * und der ganze Weg Raum → Countdown → Atmen → Nachspüren → Raum schreibt den Eintrag wie 2.11. „Alle
  * Übungen“ (Scheibe 3): Wege hin und zurück, K7 (▶ beginnt im dritten Tipp ab dem Raum), Fragen über der
  * Liste, Tafel und zurück mit Filter und Stelle, „Zurück in den Raum“ am Ende; Anlass und Suche mit Fokus-Sprung.
@@ -197,11 +201,12 @@ import app.atemkraft.feature.wissen.R as WissenR
  * nach und räumt Muster, Markierung und Anpassung auf. Editor (Scheibe 5, RN-27, RN-51): Zurück fragt nur bei einem
  * geänderten Entwurf, drei Wege im Dialog; Diskette, dann Auto-Speichern ohne zweites Muster; Beginnen startet genau
  * Folge, Dauer und Stille der Seite; ✎ legt eine Vorfassung ab; intensiv fragt vorher; ein fehlendes Muster führt zurück.
- * Wissen (Scheibe 6): Mehr › Wissen › Körper › Zonen-Blatt › Tafel mit Tiefe ≤ 2, „Am Körper“ und „Wie sicher ist das
- * Wissen? ›“ aus der Tafel, A–Z an Stelle von Wissen. Einstellungen (Scheibe 7): aus Mehr und zurück, ein Schalter wirkt beim
+ * Wissen (Scheibe 6; Lese-Pfad 2026-12-04): Mehr › Wissen › Körper › Zonen-Blatt › Tafel obenauf und zurück an die Lesestelle,
+ * „Am Körper“ und „Wie sicher ist das Wissen? ›“ aus der Tafel, „Alle Übungen ›“ an Stelle von Wissen; die Yoga-Lehre in
+ * Kapiteln, Zurück Schritt für Schritt, Lesestelle und „Weiterlesen“; die Karte der Lehre als Blatt über dem Editor; jede
+ * Seite höchstens einmal im Stapel. Einstellungen (Scheibe 7): aus Mehr und zurück, ein Schalter wirkt beim
  * Atmen, „Logbuch leeren“ fragt erst nach; Stimmen aus Einstellungen und Stille (Laden = Wählen nur aus der Stille), die
- * Abend-Erinnerung in fünf Tipps; Sicherung aus Meins und dem Logbuch, Über aus Mehr und den Einstellungen (Begriffe mit
- * Tiefe ≤ 2).
+ * Abend-Erinnerung in fünf Tipps; Sicherung aus Meins und dem Logbuch, Über aus Mehr und den Einstellungen (Begriffe obenauf).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -729,25 +734,41 @@ class RaumNavigationTest {
     }
 
     /**
-     * Querverweis als Blatt (N2, Entscheidung 2026-12-02): Wissen › Yoga-Lehre, weit unten eine Übung („… üben“) öffnet die
-     * Kurz-Tafel über der Lehre – die Lehre bleibt das Ziel (Tiefe 2). Schließen: Die Lehre steht an derselben Stelle (Lesestelle
-     * und Scrollstand bleiben). „Beginnen“ im Blatt beginnt genau diese Übung; Abbrechen im Countdown führt wieder in die Lehre.
+     * Lese-Pfad (N2, 2026-12-04; Eigentümer 2026-12-03: „Zurück beendet direkt, und man findet die Stelle nie wieder“): Wissen ›
+     * Yoga-Lehre zeigt den Inhalt, ein Kapitel liegt darüber („Zurück zur Yoga-Lehre“). Im Kapitel „Die Muster“ die letzte Karte
+     * aufklappen und darin eine Übung: die Kurz-Tafel über dem Kapitel; Schließen lässt die Stelle stehen. „Ganze Tafel ›“ legt
+     * die Tafel obenauf, Zurück führt ins Kapitel an dieselbe Stelle, die Karte noch offen. Zurück geht Schritt für Schritt:
+     * Kapitel › Inhalt („Weiterlesen: Die Muster ›“) › Wissen. „Weiterlesen“ in Wissen öffnet das Kapitel wieder an der Stelle
+     * (der Eintrag war weg), „Nächstes Kapitel ›“ tritt an seine Stelle. Jede Lese-Seite liegt höchstens einmal im Stapel.
+     * „Beginnen“ im Blatt beginnt genau diese Übung; Abbrechen im Countdown führt wieder ins Kapitel.
      */
     @Test
-    fun `Kurz-Tafel - Lesestelle bleibt, Beginnen aus dem Blatt`() {
+    fun `Yoga-Lehre - Kapitel, Zurueck Schritt fuer Schritt, Lesestelle bleibt`() {
         show()
         openWissen()
         node(hasText(text(WissenR.string.wissen_yoga)) and hasClickAction()).performScrollTo().performClick()
         idle()
-        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("LehreRoute") }
-        val suffix = text(WissenR.string.lehre_practice_spoken, "")
-        val spoken = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        rule.waitUntil(WAIT_MS) { onLoreToc() }
+        assertEquals(2, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_wissen)) and hasClickAction()).assertExists()
+        val continueLink = hasText(text(WissenR.string.lehre_continue, text(WissenR.string.lehre_patterns))) and hasClickAction()
+        node(continueLink).assertDoesNotExist()
+        openChapter(text(WissenR.string.lehre_patterns))
+        assertEquals(YogaLehre.PATTERNS, chapterOnTop())
+        assertEquals(3, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_lore)) and hasClickAction()).assertExists()
+        // Die letzte Karte mit einer ruhigen Übung aufklappen (ganz unten) und die Übung darin.
+        val last = Atemlehre.patterns.last { pattern -> BuiltInExercises.all.any { it.id in pattern.exerciseIds && !it.caution } }
+        val exercise = BuiltInExercises.all.first { it.id in last.exerciseIds && !it.caution }
+        val expanded = hasStateDescription(text(DesignR.string.v3_expanded))
+        val cardName = rule.onAllNodes(hasStateDescription(text(DesignR.string.v3_collapsed)) and hasClickAction()).fetchSemanticsNodes()
             .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull() }
-            .last { it.endsWith(suffix) }
-        val name = spoken.removeSuffix(suffix)
-        val exercise = BuiltInExercises.all.first { it.name == name }
-        val id = exercise.id
-        val practice = node(hasContentDescription(spoken) and hasClickAction())
+            .first { it == last.title || it.startsWith("${last.title},") }
+        val card = hasContentDescription(cardName) and hasClickAction()
+        node(card).performScrollTo().performClick()
+        idle()
+        node(card and expanded).assertExists()
+        val practice = node(hasContentDescription(text(WissenR.string.koerper_exercise_open, exercise.name)) and hasClickAction())
         practice.performScrollTo()
         idle()
         val reading = lehreScroll()
@@ -757,27 +778,63 @@ class RaumNavigationTest {
         // Die Tafel nennt Yoga-Techniken ohne Klammer, so auch „Beginnen“ im Blatt.
         val begin = hasContentDescription("${tafelName(exercise)} beginnen", substring = true) and hasClickAction()
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(begin).fetchSemanticsNodes().isNotEmpty() }
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("LehreRoute"))
-        assertEquals(2, depth())
+        assertEquals(YogaLehre.PATTERNS, chapterOnTop())
         closeSheet()
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(begin).fetchSemanticsNodes().isEmpty() }
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("LehreRoute"))
-        assertEquals(2, depth())
+        assertEquals(3, depth())
         assertEquals(reading, lehreScroll())
-        // „Beginnen“ im Blatt: genau diese Übung; Abbrechen im Countdown führt in die Lehre zurück, an dieselbe Stelle.
+        // „Ganze Tafel ›“: die Tafel obenauf („Zurück zur Yoga-Lehre“); Zurück an dieselbe Stelle, die Karte noch offen.
+        practice.performClick()
+        idle()
+        openFullPlate(tafelName(exercise))
+        assertEquals(exercise.id, nav.currentBackStackEntry?.toRoute<TafelRoute>()?.exerciseId)
+        assertEquals(4, depth())
+        node(hasContentDescription(text(TafelR.string.tafel_back_lore)) and hasClickAction()).assertExists()
+        assertEachReadingOnce()
+        back()
+        assertEquals(YogaLehre.PATTERNS, chapterOnTop())
+        assertEquals(reading, lehreScroll())
+        node(card and expanded).assertExists()
+        // Zurück Schritt für Schritt: Kapitel › Inhalt (mit „Weiterlesen“) › Wissen.
+        back()
+        assertTrue(onLoreToc())
+        node(continueLink).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
+        assertEquals(1, depth())
+        // „Weiterlesen: Die Muster ›“ in Wissen: Inhalt und Kapitel, das Kapitel an derselben Stelle, die Karte offen.
+        node(continueLink).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { chapterOnTop() == YogaLehre.PATTERNS }
+        assertEquals(3, depth())
+        assertEquals(reading, lehreScroll())
+        node(card and expanded).assertExists()
+        // „Beginnen“ im Blatt: genau diese Übung; Abbrechen im Countdown führt ins Kapitel zurück, an dieselbe Stelle.
         practice.performClick()
         idle()
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(begin).fetchSemanticsNodes().isNotEmpty() }
         node(begin).performScrollTo().performClick()
         idle()
         rule.waitUntil(WAIT_MS) { engine.state.value is EngineState.Preparing }
-        assertStarted(id)
+        assertStarted(exercise.id)
         back()
         assertTrue(engine.state.value is EngineState.Idle)
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("LehreRoute"))
+        assertEquals(YogaLehre.PATTERNS, chapterOnTop())
         node(begin).assertDoesNotExist()
         assertEquals(reading, lehreScroll())
+        // „Nächstes Kapitel“: „Weitere Einflüsse“ tritt an die Stelle der Muster; Zurück führt zum Inhalt.
+        openChapter(text(WissenR.string.lehre_influences))
+        assertEquals(YogaLehre.INFLUENCES, chapterOnTop())
+        assertEquals(3, depth())
+        back()
+        assertTrue(onLoreToc())
+        assertEquals(2, depth())
     }
+
+    /** Wie weit das offene Blatt gescrollt ist, das [inside] zeigt (das Zonen-Blatt mit seiner Vorsicht). */
+    private fun sheetScroll(inside: SemanticsMatcher): Float = rule.onAllNodes(
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(inside),
+    ).fetchSemanticsNodes().last().config[SemanticsProperties.VerticalScrollAxisRange].value()
 
     /** Wie weit die oberste Seite gescrollt ist (bei offener Schicht zählte deren eigener Bereich mit; nur ohne messen). */
     private fun lehreScroll(): Float = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes()
@@ -1640,12 +1697,14 @@ class RaumNavigationTest {
     /**
      * Wissen (Scheibe 6, RN-7 bis RN-9): Mehr › Wissen (Ebene 1), Zurück öffnet Mehr wieder (NF6); Körper (Ebene 2), Zone
      * Bauch, Zonen-Blatt mit Vorsicht, eine Übung daraus öffnet die Kurz-Tafel über dem Körper (N2; schließt sie, ist das
-     * Zonen-Blatt wieder da), „Ganze Tafel ›“ setzt die
-     * Tafel an seine Stelle (Tiefe ≤ 2, „Zurück zu Wissen“); „Alle Übungen ›“ öffnet die Liste an Stelle von Wissen, Zurück
-     * führt zu offenem Mehr.
+     * Zonen-Blatt wieder da, an derselben Stelle), „Ganze Tafel ›“ legt die Tafel obenauf („Zurück zum Körper“, Lese-Pfad);
+     * Zurück zeigt das Zonen-Blatt wieder an derselben Stelle. „Wie sicher ist das Wissen? ›“ führt zum Wissen darunter zurück;
+     * „Alle Übungen ›“ öffnet die Liste an Stelle von Wissen, Zurück führt zu offenem Mehr.
      */
     @Test
-    fun `Wissen - Koerper, Zonen-Blatt, Tafel und Zurueck, Tiefe hoechstens zwei`() {
+    // Kleines Telefon: Erst dort scrollt das Zonen-Blatt, und seine Stelle lässt sich prüfen.
+    @Config(qualifiers = TestMatrix.SMALL_QUALIFIERS)
+    fun `Wissen - Koerper, Zonen-Blatt, Tafel und Zurueck an die Lesestelle`() {
         show()
         openWissen()
         node(hasContentDescription(text(WissenR.string.wissen_back_more)) and hasClickAction()).assertExists()
@@ -1669,8 +1728,14 @@ class RaumNavigationTest {
         node(caution).assertExists()
         // Die Zeile im Blatt (dieselbe steht auf der Seite darunter): Die Kurz-Tafel tritt an die Stelle des Zonen-Blatts; schließt
         // sie, steht das Zonen-Blatt wieder da (N2, Zurück bleibt an der Lesestelle).
-        val fromSheet = hasContentDescription(text(WissenR.string.koerper_exercise_open, "Zwerchfellatmung")) and hasClickAction()
-        rule.onAllNodes(fromSheet).onLast().performScrollTo().performClick()
+        val sheetArea = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(caution)
+        val fromSheet = hasContentDescription(text(WissenR.string.koerper_exercise_open, "Zwerchfellatmung")) and hasClickAction() and hasAnyAncestor(sheetArea)
+        // Im Blatt ganz nach unten lesen (auf dem kleinen Telefon scrollt es).
+        node(sheetArea).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, SHEET_SCROLL_PX) }
+        idle()
+        val sheetAt = sheetScroll(caution)
+        assertTrue("im Zonen-Blatt weiter unten", sheetAt > 0f)
+        node(fromSheet).performClick()
         idle()
         val full = hasText(text(TafelR.string.tafel_peek_full)) and hasClickAction()
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(full).fetchSemanticsNodes().isNotEmpty() }
@@ -1678,11 +1743,20 @@ class RaumNavigationTest {
         closeSheet()
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(caution).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(2, depth())
-        rule.onAllNodes(fromSheet).onLast().performScrollTo().performClick()
+        assertEquals(sheetAt, sheetScroll(caution))
+        // „Ganze Tafel ›“: die Tafel obenauf; Zurück zum Körper, das Zonen-Blatt steht wieder an derselben Stelle.
+        node(fromSheet).performClick()
         idle()
         openFullPlate("Zwerchfellatmung")
-        assertEquals(2, depth())
-        node(hasContentDescription(text(TafelR.string.tafel_back_knowledge)) and hasClickAction()).assertExists()
+        assertEquals(3, depth())
+        node(hasContentDescription(text(TafelR.string.tafel_back_body)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("KoerperRoute"))
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(caution).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(sheetAt, sheetScroll(caution))
+        node(fromSheet).performClick()
+        idle()
+        openFullPlate("Zwerchfellatmung")
         // Studienlage › „Wie sicher ist das Wissen? ›“: Wissen liegt schon darunter – zurück dorthin, kein zweites Wissen.
         openKnowledgeFromEvidence()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
@@ -1698,12 +1772,12 @@ class RaumNavigationTest {
     }
 
     /**
-     * Tafel und Wissen (RN-3, RN-48): „Am Körper“ öffnet den Körper bei der Zone der Übung – aus dem Raum obenauf (Zurück
-     * zur Tafel), aus „Alle Übungen“ an Stelle der Tafel (Tiefe ≤ 2). „Wie sicher ist das Wissen? ›“ im Blatt Studienlage
-     * öffnet Wissen an Stelle der Tafel; „Alle Übungen ›“ ersetzt dann die Liste darunter.
+     * Tafel und Wissen (RN-3, RN-48): „Am Körper“ öffnet den Körper bei der Zone der Übung obenauf (Lese-Pfad, Zurück zur
+     * Tafel) – aus dem Raum wie aus „Alle Übungen“. „Wie sicher ist das Wissen? ›“ im Blatt Studienlage legt Wissen über die
+     * Tafel; „Alle Übungen ›“ ersetzt dann die Liste darunter.
      */
     @Test
-    fun `Tafel - Am Koerper und Studienlage fuehren in Wissen, Tiefe hoechstens zwei`() {
+    fun `Tafel - Am Koerper und Studienlage fuehren in Wissen, Zurueck zur Tafel`() {
         show()
         node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Resonanz-Atmung")) and hasClickAction()).performClick()
         idle()
@@ -1717,22 +1791,21 @@ class RaumNavigationTest {
         back()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
         back()
-        // Aus „Alle Übungen“: Die Tafel liegt auf Ebene 2, der Körper tritt an ihre Stelle.
+        // Aus „Alle Übungen“: Die Tafel liegt auf Ebene 2, der Körper kommt obenauf, Zurück zur Tafel.
         openAll()
         openRow("Resonanz-Atmung")
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(body).fetchSemanticsNodes().isNotEmpty() }
         node(body).performScrollTo().performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("KoerperRoute"))
-        assertEquals(2, depth())
-        node(hasContentDescription(text(WissenR.string.wissen_back_list)) and hasClickAction()).assertExists()
+        assertEquals(3, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_plate)) and hasClickAction()).assertExists()
         back()
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
-        // Studienlage → „Wie sicher ist das Wissen? ›“: Wissen an Stelle der Tafel.
-        openRow("Resonanz-Atmung")
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        // Studienlage → „Wie sicher ist das Wissen? ›“: Wissen über der Tafel.
         openKnowledgeFromEvidence()
-        assertEquals(2, depth())
-        node(hasContentDescription(text(WissenR.string.wissen_back_list)) and hasClickAction()).assertExists()
+        assertEquals(3, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_plate)) and hasClickAction()).assertExists()
         // „Alle Übungen ›“ ersetzt die Liste darunter: wieder Ebene 1.
         node(hasText(text(WissenR.string.wissen_all)) and hasClickAction()).performScrollTo().performClick()
         idle()
@@ -1741,14 +1814,15 @@ class RaumNavigationTest {
     }
 
     /**
-     * Yoga-Lehre (Scheibe 6, RN-38): „Mehr in der Yoga-Lehre ›“ der Tafel (aus „Alle Übungen“, Ebene 2) öffnet die Lehre an
-     * Stelle der Tafel mit der Karte der Übung aufgeklappt; eine Übung daraus öffnet die Kurz-Tafel, „Ganze Tafel ›“ setzt sie an
-     * die Stelle der Lehre (Tiefe ≤ 2, Zurück zu Alle Übungen). Aus Wissen: *apāna* wählen sagt Ort und Lehre an (Einzelwahl), „Inhalt“ springt zu „Die Muster“ und
-     * setzt den Fokus auf den Kopf; „Muster des Tages“ öffnet das Blatt über der Lehre, Schließen führt zu ihr zurück; „Unter
-     * der Form ›“ öffnet die Tafel an Stelle der Lehre, Zurück zu Wissen.
+     * Yoga-Lehre (Scheibe 6, RN-38; Kapitel 2026-12-04): „Mehr in der Yoga-Lehre ›“ der Tafel (aus „Alle Übungen“) öffnet das
+     * Kapitel „Die Muster“ über dem Inhalt, die Karte der Übung aufgeklappt; eine Übung daraus öffnet die Kurz-Tafel, „Ganze
+     * Tafel ›“ legt sie obenauf (Zurück zur Yoga-Lehre); Zurück Schritt für Schritt bis „Alle Übungen“. Aus Wissen: Kapitel
+     * *vāyus*, *apāna* wählen sagt Ort und Lehre an (Einzelwahl); „Nächstes Kapitel ›“ tritt an seine Stelle; „Muster des
+     * Tages“ öffnet das Blatt über dem Kapitel, Schließen bleibt dort; „Unter der Form ›“ legt die Tafel obenauf, Zurück führt ins
+     * Kapitel; „Begriffe ›“ am Ende des Inhalts und „Mehr in der Yoga-Lehre ›“ dort führen zur offenen Lehre zurück.
      */
     @Test
-    fun `Yoga-Lehre - Sprung aus der Tafel, Uebung ersetzt die Lehre, vayus, Inhalt und Muster des Tages`() {
+    fun `Yoga-Lehre - Sprung aus der Tafel, Kapitel, vayus und Muster des Tages`() {
         show()
         openAll()
         openRow(BuiltInExercises.all.first { it.id == "nadi-shodhana" }.name)
@@ -1756,45 +1830,58 @@ class RaumNavigationTest {
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(more).fetchSemanticsNodes().isNotEmpty() }
         node(more).performScrollTo().performClick()
         idle()
-        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("LehreRoute") }
-        assertEquals(2, depth())
-        node(hasContentDescription(text(WissenR.string.wissen_back_list)) and hasClickAction()).assertExists()
+        rule.waitUntil(WAIT_MS) { chapterOnTop() == YogaLehre.PATTERNS }
+        assertEquals("Alle Übungen › Tafel › Inhalt › Kapitel", 4, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_lore)) and hasClickAction()).assertExists()
         val pattern = Atemlehre.pattern(TechniqueContent.loreFor("nadi-shodhana")!!.patternId)!!
         val card = hasContentDescription(pattern.title, substring = true) and hasClickAction()
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(card and hasStateDescription(text(DesignR.string.v3_expanded))).fetchSemanticsNodes().isNotEmpty() }
-        // Eine Übung der Karte: Kurz-Tafel, „Ganze Tafel ›“ an Stelle der Lehre, Zurück zu „Alle Übungen“.
+        // Eine Übung der Karte: Kurz-Tafel, „Ganze Tafel ›“ obenauf, Zurück zur Yoga-Lehre.
         val first = pattern.exerciseIds.first { it != ExerciseIds.DAILY && it != "nadi-shodhana" }
         val firstName = BuiltInExercises.all.first { it.id == first }.name
         rule.onAllNodes(hasContentDescription(text(WissenR.string.koerper_exercise_open, firstName)) and hasClickAction()).onFirst().performScrollTo().performClick()
         idle()
         openFullPlate(firstName)
         assertEquals(first, nav.currentBackStackEntry?.toRoute<TafelRoute>()?.exerciseId)
-        assertEquals(2, depth())
-        node(hasContentDescription(text(TafelR.string.tafel_back_list)) and hasClickAction()).assertExists()
+        assertEquals(5, depth())
+        node(hasContentDescription(text(TafelR.string.tafel_back_lore)) and hasClickAction()).assertExists()
+        assertEachReadingOnce()
+        back()
+        assertEquals(YogaLehre.PATTERNS, chapterOnTop())
+        back()
+        assertTrue(onLoreToc())
+        node(hasContentDescription(text(WissenR.string.wissen_back_plate)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
         back()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
         back()
 
-        // Aus Wissen (Ebene 2): vāyus, Inhalt, Muster des Tages.
+        // Aus Wissen: das Kapitel vāyus, Einzelwahl apāna.
         openWissen()
         node(hasText(text(WissenR.string.wissen_yoga)) and hasClickAction()).performScrollTo().performClick()
         idle()
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("LehreRoute"))
-        assertEquals(2, depth())
-        node(hasContentDescription(text(WissenR.string.wissen_back_wissen)) and hasClickAction()).assertExists()
+        assertTrue(onLoreToc())
+        openChapter(YogaLehre.vayusTitle.withoutMarks())
+        assertEquals(YogaLehre.VAYUS, chapterOnTop())
         val apana = Atemlehre.vayus.first { it.vayu == Vayu.APANA }
         val apanaChoice = hasContentDescription("${apana.name.withoutMarks()}, ${text(WissenR.string.lehre_vayu_down)}") and hasClickAction()
         node(apanaChoice).performScrollTo().performClick()
         idle()
         node(apanaChoice and isSelected()).assertExists()
         node(hasText(apana.place, substring = true)).assertExists()
+        // „Nächstes Kapitel“: Grundregeln an Stelle der vāyus, Zurück zum Inhalt; die Wahl apāna bleibt beim Wiederkommen.
+        openChapter(text(WissenR.string.lehre_rules))
+        assertEquals(YogaLehre.RULES, chapterOnTop())
+        assertEquals(3, depth())
+        back()
+        assertTrue(onLoreToc())
+        openChapter(YogaLehre.vayusTitle.withoutMarks())
+        node(apanaChoice and isSelected()).assertExists()
+        back()
 
-        val patterns = text(WissenR.string.lehre_toc_lore, text(WissenR.string.lehre_patterns))
-        node(hasContentDescription(patterns) and hasClickAction()).performScrollTo().performClick()
-        idle()
-        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasContentDescription(patterns) and isHeading() and isFocused()).fetchSemanticsNodes().isNotEmpty() }
-
-        // „Muster des Tages“ in „Üben mit“ der ersten Karte mit Tagesmuster: Blatt über der Lehre, Schließen bleibt dort.
+        // „Muster des Tages“ in „Üben mit“ der ersten Karte mit Tagesmuster: Blatt über dem Kapitel, Schließen bleibt dort.
+        openChapter(text(WissenR.string.lehre_patterns))
         val withDaily = Atemlehre.patterns.first { ExerciseIds.DAILY in it.exerciseIds }
         node(hasContentDescription(withDaily.title, substring = true) and hasClickAction()).performScrollTo().performClick()
         idle()
@@ -1802,28 +1889,39 @@ class RaumNavigationTest {
         idle()
         node(hasText(text(MeinsR.string.daily_intro))).assertExists()
         closeSheet()
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("LehreRoute"))
+        assertEquals(YogaLehre.PATTERNS, chapterOnTop())
         node(hasText(text(MeinsR.string.daily_intro))).assertDoesNotExist()
-        // „Unter der Form ›“: die Tafel des Tagesmusters an Stelle der Lehre, Zurück zu Wissen.
+        // „Unter der Form ›“: die Tafel des Tagesmusters obenauf, Zurück ins Kapitel.
         rule.onAllNodes(hasContentDescription(text(WissenR.string.lehre_daily_spoken)) and hasClickAction()).onFirst().performScrollTo().performClick()
         idle()
         val title = PatternNames.dailyTitle(dailyExercises.daily.value.spec)
         node(hasContentDescription(text(MeinsR.string.daily_under_spoken, title)) and hasClickAction()).performScrollTo().performClick()
         idle()
         rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
-        assertEquals(2, depth())
-        node(hasContentDescription(text(TafelR.string.tafel_back_knowledge)) and hasClickAction()).assertExists()
+        assertEquals(4, depth())
+        node(hasContentDescription(text(TafelR.string.tafel_back_lore)) and hasClickAction()).assertExists()
         back()
-        assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
+        assertEquals(YogaLehre.PATTERNS, chapterOnTop())
+        // Begriffe vom Inhalt, darin „Mehr in der Yoga-Lehre ›“: zurück zur offenen Lehre, kein zweiter Inhalt.
+        back()
+        node(hasText(text(WissenR.string.wissen_terms)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("BegriffeRoute") }
+        assertEquals(3, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_lore)) and hasClickAction()).assertExists()
+        node(hasText(text(WissenR.string.energetik_more)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertTrue(onLoreToc())
+        assertEquals(2, depth())
     }
 
     /**
      * Begriffe (Scheibe 6, RN-37, RN-56): „Alle Begriffe ›“ im Begriff-Blatt einer Tafel aus dem Raum (Ebene 1) öffnet die
      * Begriffe obenauf, der Begriff offen und mit Fokus; Zurück zur Tafel. Aus Wissen: *iḍā* · *piṅgalā* aufklappen, „Im Körper
-     * zeigen ›“ öffnet die Energetik an Stelle der Begriffe (Tiefe ≤ 2, Zurück zu Wissen).
+     * zeigen ›“ legt die Energetik obenauf (Lese-Pfad, „Zurück zu den Begriffen“); Zurück steht dort, der Begriff noch offen.
      */
     @Test
-    fun `Begriffe - aus dem Begriff-Blatt mit dem Begriff offen, Im Koerper zeigen, Tiefe hoechstens zwei`() {
+    fun `Begriffe - aus dem Begriff-Blatt mit dem Begriff offen, Im Koerper zeigen und zurueck`() {
         show()
         node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Resonanz-Atmung")) and hasClickAction()).performClick()
         idle()
@@ -1863,22 +1961,25 @@ class RaumNavigationTest {
         idle()
         rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("KoerperRoute") }
         assertEquals(BodyLayer.ENERGETICS.name, nav.currentBackStackEntry?.toRoute<KoerperRoute>()?.layer)
-        assertEquals(2, depth())
-        node(hasContentDescription(text(WissenR.string.wissen_back_wissen)) and hasClickAction()).assertExists()
+        assertEquals(3, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_terms)) and hasClickAction()).assertExists()
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("BegriffeRoute"))
+        node(nadiRow and open).assertExists()
         back()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
         assertEquals(1, depth())
     }
 
     /**
-     * Editor und Lese-Seiten (F-01, N2): Über dem Editor mit ungespeichertem Entwurf (Meins › Editor) kommt die Yoga-Lehre
-     * obenauf – die Ausnahme von Tiefe ≤ 2, die bleibt, bis der Eigentümer entscheidet (v3-wissen.md, NF-Editor); Begriffe aus
-     * ihr treten an ihre Stelle, der Editor bleibt. Eine Übung der Lehre: Kurz-Tafel, „Ganze Tafel ›“ an ihrer Stelle, Zurück
-     * heißt „Zurück zum Muster-Editor“. Studienlage › Wissen › „Alle Übungen ›“ räumt bis zum Raum ab: Der Entwurf geht nicht still verloren, die Nachfrage
-     * „Muster speichern?“ kommt, „Speichern“ legt genau ihn an.
+     * Editor und Lehre (F-01, N2, 2026-12-04): Über dem Editor mit ungespeichertem Entwurf (Meins › Editor) öffnet
+     * „*laṅghana* in der Yoga-Lehre ›“ die Muster-Karte als Blatt – der Editor bleibt das Ziel, keine Seite kommt dazu. Eine
+     * Übung der Karte: erst das Blatt zu, dann die Kurz-Tafel über dem Editor; „Ganze Tafel ›“ obenauf, Zurück heißt „Zurück zum
+     * Muster-Editor“. Studienlage › Wissen › „Alle Übungen ›“ räumt bis zum Raum ab: Der Entwurf geht nicht still verloren, die
+     * Nachfrage „Muster speichern?“ kommt, „Speichern“ legt genau ihn an.
      */
     @Test
-    fun `Editor - Lese-Seiten darueber, Tiefe der Ausnahme, Entwurf geht ueber Wissen nicht verloren`() {
+    fun `Editor - Lehre als Blatt, Tafel obenauf, Entwurf geht ueber Wissen nicht verloren`() {
         show()
         openMeins()
         openNewPattern()
@@ -1886,26 +1987,21 @@ class RaumNavigationTest {
         val loreLink = hasText(text(EditorR.string.editor_lore_link, "").trim(), substring = true) and hasClickAction()
         rule.onAllNodes(loreLink).onFirst().performScrollTo().performClick()
         idle()
-        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("LehreRoute") }
-        assertEquals("Meins › Editor › Lehre", 3, depth())
-        node(hasContentDescription(text(WissenR.string.wissen_back_editor)) and hasClickAction()).assertExists()
-        // Begriffe treten an die Stelle der Lehre; der Editor bleibt darunter.
-        node(hasText(text(WissenR.string.wissen_terms)) and hasClickAction()).performScrollTo().performClick()
-        idle()
-        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("BegriffeRoute") }
-        assertEquals(3, depth())
-        node(hasContentDescription(text(WissenR.string.wissen_back_editor)) and hasClickAction()).assertExists()
-        back()
+        val card = Atemlehre.pattern(LoreIds.LANGHANA)!!
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(card.teaching.withoutMarks())).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(nav.currentDestination?.route.orEmpty().contains("EditorRoute"))
-        // Eine Übung der Karte: Kurz-Tafel, „Ganze Tafel ›“ an Stelle der Lehre, Zurück nennt den Editor.
+        assertEquals("Meins › Editor, die Karte ist ein Blatt", 2, depth())
+        closeSheet()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(card.teaching.withoutMarks())).fetchSemanticsNodes().isEmpty() }
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("EditorRoute"))
+        // Eine Übung der Karte: Kurz-Tafel über dem Editor, „Ganze Tafel ›“ obenauf, Zurück nennt den Editor.
         rule.onAllNodes(loreLink).onFirst().performScrollTo().performClick()
         idle()
-        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("LehreRoute") }
-        val card = Atemlehre.pattern(LoreIds.LANGHANA)!!
         val first = card.exerciseIds.first { it != ExerciseIds.DAILY }
         val firstName = BuiltInExercises.all.first { it.id == first }.name
+        rule.onAllNodes(hasContentDescription(text(WissenR.string.lehre_daily_spoken)) and hasClickAction()).assertCountEquals(0)
         rule.onAllNodes(hasContentDescription(text(WissenR.string.koerper_exercise_open, firstName)) and hasClickAction())
-            .onFirst().performScrollTo().performClick()
+            .onLast().performScrollTo().performClick()
         idle()
         openFullPlate(firstName)
         assertEquals(3, depth())
@@ -2389,10 +2485,11 @@ class RaumNavigationTest {
     /**
      * Sicherung und Über (Scheibe 7 P3, RN-35, RN-55b, RN-55c, RN-36): Meins › „Als Datei sichern“ (Zurück zu Meins), Logbuch ›
      * „Vorher als Datei sichern ›“ obenauf (Zurück zum Logbuch, nichts geleert), Mehr › „Über Atemkraft“ (Ebene 1, Zurück öffnet
-     * Mehr wieder), Einstellungen › „Über Atemkraft“ › „Begriffe“ tritt an die Stelle von „Über“ (Tiefe ≤ 2, Zurück zu Einstellungen).
+     * Mehr wieder), Einstellungen › „Über Atemkraft“ › „Begriffe“ legt sich obenauf (Lese-Pfad, Zurück zu Über, dann zu
+     * Einstellungen).
      */
     @Test
-    fun `Sicherung und Ueber - Zurueck je Herkunft, Begriffe Tiefe hoechstens zwei`() {
+    fun `Sicherung und Ueber - Zurueck je Herkunft, Begriffe ueber Ueber`() {
         show()
         openMeins()
         node(hasText(text(MeinsR.string.meins_backup)) and hasClickAction()).performScrollTo().performClick()
@@ -2432,7 +2529,7 @@ class RaumNavigationTest {
         assertEquals(0, depth())
         node(hasText(text(RaumR.string.raum_more_mine)) and hasClickAction()).assertExists()
         closeSheet()
-        // Einstellungen › Über › Begriffe: Begriffe tritt an die Stelle von Über, Zurück zu Einstellungen.
+        // Einstellungen › Über › Begriffe: Begriffe obenauf, Zurück zu Über, dann zu Einstellungen.
         openEinstellungen()
         node(hasText(text(EinstellungenR.string.einst_about)) and hasClickAction()).performScrollTo().performClick()
         idle()
@@ -2441,9 +2538,11 @@ class RaumNavigationTest {
         node(hasText(text(EinstellungenR.string.ueber_terms)) and hasClickAction()).performScrollTo().performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("BegriffeRoute"))
-        assertEquals(2, depth())
-        node(hasContentDescription(text(WissenR.string.wissen_back_settings)) and hasClickAction()).performClick()
+        assertEquals(3, depth())
+        node(hasContentDescription(text(WissenR.string.wissen_back_about)) and hasClickAction()).performClick()
         idle()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("UeberRoute"))
+        back()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenRoute"))
     }
 
@@ -2742,6 +2841,28 @@ class RaumNavigationTest {
         assertEquals(exerciseId, ((state as EngineState.Preparing).plan.segments.first() as Segment.Breath).exerciseId)
     }
 
+    /** Liegt der Inhalt der Yoga-Lehre oben? */
+    private fun onLoreToc(): Boolean = nav.currentDestination?.hasRoute<LehreRoute>() == true
+
+    /** Das Kapitel der Yoga-Lehre, das oben liegt, sonst null. */
+    private fun chapterOnTop(): String? = rule.runOnIdle {
+        nav.currentBackStackEntry?.takeIf { it.destination.hasRoute<LehreKapitelRoute>() }?.toRoute<LehreKapitelRoute>()?.chapter
+    }
+
+    /** Das Band des Kapitels [title] (im Inhalt oder als „Nächstes Kapitel“) öffnet es. */
+    private fun openChapter(title: String) {
+        node(hasText(title) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.hasRoute<LehreKapitelRoute>() == true }
+    }
+
+    /** Lese-Pfad (N2): Jede Lese-Seite (Wissen, Körper, Inhalt und Kapitel der Lehre, Begriffe) liegt höchstens einmal im Stapel. */
+    private fun assertEachReadingOnce() = rule.runOnIdle {
+        val reading = listOf(WissenRoute::class, KoerperRoute::class, LehreRoute::class, LehreKapitelRoute::class, BegriffeRoute::class)
+        val pages = nav.currentBackStack.value.mapNotNull { entry -> reading.firstOrNull { entry.destination.hasRoute(it) } }
+        assertEquals("jede Lese-Seite höchstens einmal: ${nav.currentBackStack.value.map { it.destination.route }}", pages.distinct(), pages)
+    }
+
     /** Seiten über dem Raum (N2). */
     private fun depth(): Int = rule.runOnIdle { nav.currentBackStack.value.count { it.destination !is NavGraph } - 1 }
 
@@ -2787,6 +2908,9 @@ class RaumNavigationTest {
         /** Größe der Stimmen Eva und Miro im Katalog (MiB, abgerundet). */
         const val EVA_MB = 25
         const val MIRO_MB = 64
+
+        /** So weit scrollt der Test im Zonen-Blatt (mehr, als es hat: dann bis ans Ende). */
+        const val SHEET_SCROLL_PX = 10_000f
 
         /** Eine Muster-Id, die es nicht gibt. */
         const val MISSING_ID = 999L

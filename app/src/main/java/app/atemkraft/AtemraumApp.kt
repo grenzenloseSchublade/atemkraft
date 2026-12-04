@@ -125,9 +125,13 @@ import app.atemkraft.ui.uebungen.UebungenViewModel
 import app.atemkraft.ui.wissen.BegriffeScreen
 import app.atemkraft.ui.wissen.KoerperScreen
 import app.atemkraft.ui.wissen.KoerperViewModel
+import app.atemkraft.ui.wissen.LehreKapitelScreen
 import app.atemkraft.ui.wissen.LehreScreen
+import app.atemkraft.ui.wissen.LorePatternSheet
 import app.atemkraft.ui.wissen.WissenBack
 import app.atemkraft.ui.wissen.WissenScreen
+import app.atemkraft.ui.wissen.lehreChapter
+import app.atemkraft.ui.wissen.rememberLehreReading
 import app.atemkraft.ui.wissen.wissenBackOf
 import app.atemkraft.feature.raum.R as RaumR
 
@@ -208,6 +212,11 @@ internal fun AtemraumApp(
     val peekExercise: (NavBackStackEntry, String, String?) -> Unit = remember {
         { over, id, title -> peek = PlatePeek(id, title.orEmpty(), over.id) }
     }
+    // Die Muster-Karte der Lehre als Blatt über dem Editor (2026-12-04): Kennung der Karte und des Editors darunter, sonst null.
+    var loreSheet by rememberSaveable { mutableStateOf<String?>(null) }
+    var loreSheetOver by rememberSaveable { mutableStateOf<String?>(null) }
+    // Lesestellen der Yoga-Lehre (Kapitel, Scrollstand, offene Zeilen) für Wissen, Inhalt und Kapitel; nur im laufenden Prozess.
+    val lehreReading = rememberLehreReading()
 
     LifecycleResumeEffect(raumViewModel) {
         raumViewModel.refreshDaypart()
@@ -536,6 +545,7 @@ internal fun AtemraumApp(
                     EinstellungenFactories(einstellungenFactory, stimmenFactory, erinnerungFactory, sicherungFactory),
                     BuildConfig.VERSION_NAME,
                     miniBar,
+                    editorDrafts,
                     onBackToSession = { if (ablaufViewModel.sessionPresent()) expanded = true },
                 )
                 composable<StilleRoute> { entry ->
@@ -570,7 +580,7 @@ internal fun AtemraumApp(
                     val uebungenState by uebungen.state.collectAsStateWithLifecycle()
                     UebungenScreen(
                         state = uebungenState,
-                        actions = remember(uebungen, entry) { uebungenActions(uebungen, raumViewModel, navController, entry, onDaily = { dailyFrom = DailyFrom.LIST.name }) },
+                        actions = remember(uebungen, entry) { uebungenActions(uebungen, raumViewModel, navController, entry, editorDrafts, onDaily = { dailyFrom = DailyFrom.LIST.name }) },
                         fromMore = route.fromMore,
                         miniBar = miniBar,
                     )
@@ -578,8 +588,18 @@ internal fun AtemraumApp(
                 composable<LehreRoute> { entry ->
                     val route = entry.toRoute<LehreRoute>()
                     LehreScreen(
-                        actions = remember(entry) { lehreActions(navController, entry, onDaily = { dailyFrom = DailyFrom.LORE.name }, onPeek = peekExercise) },
+                        actions = remember(entry) { lehreActions(navController, entry, editorDrafts, onDaily = { dailyFrom = DailyFrom.LORE.name }, onPeek = peekExercise) },
                         back = wissenBackOf(route.back),
+                        reading = lehreReading,
+                        miniBar = miniBar,
+                    )
+                }
+                composable<LehreKapitelRoute> { entry ->
+                    val route = entry.toRoute<LehreKapitelRoute>()
+                    LehreKapitelScreen(
+                        chapter = lehreChapter(route.chapter),
+                        actions = remember(entry) { lehreActions(navController, entry, editorDrafts, onDaily = { dailyFrom = DailyFrom.LORE.name }, onPeek = peekExercise) },
+                        reading = lehreReading,
                         miniBar = miniBar,
                         focus = route.focus,
                     )
@@ -587,7 +607,7 @@ internal fun AtemraumApp(
                 composable<BegriffeRoute> { entry ->
                     val route = entry.toRoute<BegriffeRoute>()
                     BegriffeScreen(
-                        actions = remember(entry) { begriffeActions(navController, entry, onPeek = peekExercise) },
+                        actions = remember(entry) { begriffeActions(navController, entry, editorDrafts, onPeek = peekExercise) },
                         back = wissenBackOf(route.back),
                         miniBar = miniBar,
                         focus = route.focus,
@@ -599,6 +619,7 @@ internal fun AtemraumApp(
                         actions = remember(entry) { wissenActions(navController, entry, back, editorDrafts) },
                         back = back,
                         miniBar = miniBar,
+                        continueLore = lehreReading.last,
                     )
                 }
                 composable<KoerperRoute> { entry ->
@@ -607,7 +628,7 @@ internal fun AtemraumApp(
                     val koerperState by koerper.state.collectAsStateWithLifecycle()
                     KoerperScreen(
                         state = koerperState,
-                        actions = remember(koerper, entry) { koerperActions(koerper, navController, entry, onPeek = peekExercise) },
+                        actions = remember(koerper, entry) { koerperActions(koerper, navController, entry, editorDrafts, onPeek = peekExercise) },
                         back = wissenBackOf(route.back),
                         miniBar = miniBar,
                         // Das Zonen-Blatt wartet, solange etwas über der Seite liegt, und kommt danach wieder (N2, Lesestelle).
@@ -620,7 +641,7 @@ internal fun AtemraumApp(
                     val tafelState by tafel.state.collectAsStateWithLifecycle()
                     TafelScreen(
                         state = tafelState,
-                        actions = remember(tafel, entry) { tafelActions(tafel, raumViewModel, navController, entry, onPeek = peekExercise) },
+                        actions = remember(tafel, entry) { tafelActions(tafel, raumViewModel, navController, entry, editorDrafts, onPeek = peekExercise) },
                         back = tafelBackOf(route.back),
                         miniBar = miniBar,
                         // Die Tafel bleibt unter dem Vollbild komponiert (AB-26); ihre Bewegung steht solange.
@@ -674,7 +695,12 @@ internal fun AtemraumApp(
                     LaunchedEffect(session) { session?.let { editorDrafts.track(entry.id, it) } }
                     EditorScreen(
                         state = editorState,
-                        actions = remember(editor, entry) { editorActions(editor, raumViewModel, navController, entry, editorDrafts) },
+                        actions = remember(editor, entry) {
+                            editorActions(editor, raumViewModel, navController, entry, editorDrafts) { over, id ->
+                                loreSheetOver = over.id
+                                loreSheet = id
+                            }
+                        },
                         back = editorBackOf(route.back),
                         plateName = route.title,
                         miniBar = miniBar,
@@ -689,6 +715,7 @@ internal fun AtemraumApp(
                     onTry = { exercise -> raumViewModel.startExercise(exercise, null) },
                     nav = navController,
                     factory = dailyFactory,
+                    drafts = editorDrafts,
                     onClose = { dailyFrom = null },
                 )
             }
@@ -698,12 +725,26 @@ internal fun AtemraumApp(
             peek?.let { open ->
                 val over = top?.takeIf { it.id == open.over }
                 if (over != null && !overlayOpen) {
-                    PlatePeekLayer(open, over, tafelFactory, onStart = raumViewModel::startExercise, nav = navController, onClose = { peek = null })
+                    PlatePeekLayer(open, over, tafelFactory, onStart = raumViewModel::startExercise, nav = navController, drafts = editorDrafts, onClose = { peek = null })
+                }
+            }
+            // Die Karte der Lehre über dem Editor, solange er oben liegt; eine Übung daraus: erst das Blatt zu, dann die Kurz-Tafel.
+            loreSheet?.let { id ->
+                val over = top?.takeIf { it.id == loreSheetOver }
+                if (over != null && !overlayOpen) {
+                    LorePatternSheet(
+                        patternId = id,
+                        onDismiss = { loreSheet = null },
+                        onExercise = { exercise, name -> if (navController.currentBackStackEntry == over) peekExercise(over, exercise, name) },
+                    )
                 }
             }
             // Liegt der Raum oben, gibt es keine Seite mehr, über der es stünde („Zurück in den Raum“ räumt alle Seiten ab).
             LaunchedEffect(top) {
-                if (top?.destination?.hasRoute<RaumRoute>() == true) peek = null
+                if (top?.destination?.hasRoute<RaumRoute>() == true) {
+                    peek = null
+                    loreSheet = null
+                }
             }
             // Beginnen fragt hier, über jeder Seite: Sicherheitsfrage und Nachfrage (RN-17 #dialog, RN-22 #konflikt).
             RaumQuestions(raum, raumActions)
@@ -785,6 +826,7 @@ private fun DailyLayer(
     onTry: (Exercise) -> Unit,
     nav: NavHostController,
     factory: ViewModelProvider.Factory,
+    drafts: EditorDrafts,
     onClose: () -> Unit,
     daily: DailyViewModel = viewModel(factory = factory),
 ) {
@@ -797,7 +839,7 @@ private fun DailyLayer(
     val start by rememberUpdatedState(onTry)
     DailySheet(
         state = dailyState,
-        actions = remember(daily, from) { dailyActions(daily, { start(it) }, nav, from = from) { close() } },
+        actions = remember(daily, from) { dailyActions(daily, { start(it) }, nav, from = from, drafts = drafts) { close() } },
     )
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.atemkraft.data.Atemlehre
 import app.atemkraft.data.Glossary
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
@@ -23,7 +24,10 @@ import app.atemkraft.ui.wissen.KoerperActions
 import app.atemkraft.ui.wissen.KoerperScreen
 import app.atemkraft.ui.wissen.KoerperUiState
 import app.atemkraft.ui.wissen.LehreActions
+import app.atemkraft.ui.wissen.LehreKapitelScreen
+import app.atemkraft.ui.wissen.LehreReading
 import app.atemkraft.ui.wissen.LehreScreen
+import app.atemkraft.ui.wissen.LorePatternSheet
 import app.atemkraft.ui.wissen.WissenActions
 import app.atemkraft.ui.wissen.WissenBack
 import app.atemkraft.ui.wissen.WissenScreen
@@ -37,7 +41,8 @@ import app.atemkraft.ui.wissen.figure.ZoneFigure
  * Szenen der Scheibe 6 (Wissen RN-7, Körper RN-8 und RN-8b, Zonen-Blatt RN-9, Energetik RN-10, Yoga-Lehre RN-38,
  * Begriffe RN-56) für die Gates des [ScreenshotHarness]: Wissen aus „Mehr“, der Körper in jeder Zone und in der
  * Energetik, das Zonen-Blatt (Brust mit dem Paar ein/aus, Bauch mit der Vorsicht), das Blatt Studienlage aus Wissen, die
- * Yoga-Lehre (ganz offen, von oben, mit *apāna*, mit Sprung zur Muster-Karte), die Begriffe (ganz offen, von oben, mit
+ * Yoga-Lehre (Inhalt mit „Weiterlesen“, jedes Kapitel ganz offen, *apāna*, Sprung zur Muster-Karte, die Karte als Blatt über
+ * dem Editor), die Begriffe (ganz offen, von oben, mit
  * Sprung zu HRV aus dem Begriff-Blatt) und die Figuren groß zum Ansehen (`v3_koerper_figuren`). Kein Referenzbild.
  */
 internal object V3Wissen {
@@ -51,6 +56,7 @@ internal object V3Wissen {
         onBody = {},
         onAll = {},
         onYoga = {},
+        onLoreChapter = {},
         onEnergetics = {},
         onTerms = {},
         onBreathingBody = {},
@@ -58,6 +64,7 @@ internal object V3Wissen {
 
     val lehreActions = LehreActions(
         onBack = {},
+        onChapter = {},
         onExercise = { _, _ -> },
         onDaily = {},
         onEnergetics = {},
@@ -80,6 +87,9 @@ internal object V3Wissen {
     /** Sprung aus der Lehre einer Tafel (Resonanz-Atmung: „Mehr in der Yoga-Lehre ›“). */
     const val FOCUS = LoreIds.LANGHANA
 
+    /** Die letzte Muster-Karte (Sprung ans Ende des Kapitels „Die Muster“, ganz offen). */
+    val LAST_PATTERN: String get() = Atemlehre.patterns.last().id
+
     val koerperActions = KoerperActions(
         onBack = {},
         onRegion = {},
@@ -90,15 +100,19 @@ internal object V3Wissen {
     )
 }
 
-/** Wissen aus „Mehr“; mit [evidence] das Blatt Studienlage darüber (RN-7 „Wie sicher ist das Wissen?“). */
+/**
+ * Wissen aus „Mehr“; mit [evidence] das Blatt Studienlage darüber (RN-7 „Wie sicher ist das Wissen?“), mit [continueLore]
+ * „Weiterlesen: <Kapitel> ›“ unter der Yoga-Lehre.
+ */
 @Composable
-internal fun V3WissenScene(evidence: Boolean = false, minimized: Boolean = false) {
+internal fun V3WissenScene(evidence: Boolean = false, minimized: Boolean = false, continueLore: String? = null) {
     AtemraumTheme {
         WissenScreen(
             actions = V3Wissen.wissenActions,
             back = WissenBack.MORE,
             miniBar = { if (minimized) MiniFlowBar(V3Raum.breathing, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
             evidenceOpenInitially = evidence,
+            continueLore = continueLore,
         )
     }
 }
@@ -116,21 +130,50 @@ internal fun V3KoerperScene(state: KoerperUiState, minimized: Boolean = false) {
     }
 }
 
-/**
- * Die Yoga-Lehre aus Wissen: [expanded] alle Zeilen offen, [vayu] die Wahl der *vāyus*, [focus] ein Sprung beim Öffnen
- * (Abschnitt oder Muster-Karte).
- */
+/** Der Inhalt der Yoga-Lehre aus Wissen; mit [continueLore] „Weiterlesen: <Kapitel> ›“ über den Kapiteln. */
 @Composable
-internal fun V3LehreScene(expanded: Boolean = false, vayu: Vayu = Vayu.PRANA, focus: String? = null, minimized: Boolean = false) {
+internal fun V3LehreScene(continueLore: String? = null, minimized: Boolean = false) {
+    val reading = LehreReading().apply { continueLore?.let(::opened) }
     AtemraumTheme {
         LehreScreen(
             actions = V3Wissen.lehreActions,
             back = WissenBack.WISSEN,
+            reading = reading,
+            miniBar = { if (minimized) MiniFlowBar(V3Raum.breathing, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
+        )
+    }
+}
+
+/**
+ * Ein Kapitel der Yoga-Lehre ([chapter]): [expanded] alle Zeilen offen, [vayu] die Wahl der *vāyus*, [focus] der Sprung zu einer
+ * Muster-Karte beim Öffnen.
+ */
+@Composable
+internal fun V3LehreKapitelScene(
+    chapter: String,
+    expanded: Boolean = false,
+    vayu: Vayu = Vayu.PRANA,
+    focus: String? = null,
+    minimized: Boolean = false,
+) {
+    AtemraumTheme {
+        LehreKapitelScreen(
+            chapter = chapter,
+            actions = V3Wissen.lehreActions,
+            reading = LehreReading(),
             miniBar = { if (minimized) MiniFlowBar(V3Raum.breathing, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
             focus = focus,
             expanded = expanded,
             vayu = vayu,
         )
+    }
+}
+
+/** Die Muster-Karte [patternId] als Blatt über dem Muster-Editor („*…* in der Yoga-Lehre ›“, RN-27). */
+@Composable
+internal fun V3LehreBlattScene(patternId: String) {
+    AtemraumTheme {
+        LorePatternSheet(patternId = patternId, onDismiss = {}, onExercise = { _, _ -> })
     }
 }
 

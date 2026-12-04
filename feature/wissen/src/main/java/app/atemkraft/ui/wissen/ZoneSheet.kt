@@ -7,13 +7,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -38,19 +41,35 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.wissen.figure.DiaphragmPair
 import app.atemkraft.ui.wissen.figure.diaphragmPairWidth
+import kotlinx.coroutines.flow.first
 
 /**
  * Zonen-Blatt „Was hier passiert“ (RN-9; navigation §2: ein Blatt, keine dritte Seite): Titel die Zone, bei Brust &
  * Zwerchfell das Paar ein/aus, dann Mechanik (was mechanisch passiert, ohne Wirkung), Studienlage je Satz mit Stufe und
  * Kurzquelle (Wirkung nur hier), in der Zone Bauch die Vorsicht, die Lehre der Zone mit Raute und Textstelle (nie
  * Studienfarbe) und „Setzt hier an“ – eine Übung schließt erst das Blatt ([onAway]: es bleibt offen gemerkt), dann öffnet die
- * Schale ihre Kurz-Tafel; nach ihr steht das Blatt wieder da (N2, Zurück bleibt an der Lesestelle).
+ * Schale ihre Kurz-Tafel; nach ihr steht das Blatt wieder da (N2, Zurück bleibt an der Lesestelle), an derselben Stelle
+ * ([onAway] meldet sie der Körper-Seite, [initialScroll] bringt sie zurück).
  */
 @Composable
-internal fun ZoneSheet(zone: KoerperZone, onDismiss: () -> Unit, onExercise: (String, String) -> Unit, onAway: () -> Unit) {
+internal fun ZoneSheet(
+    zone: KoerperZone,
+    onDismiss: () -> Unit,
+    onExercise: (String, String) -> Unit,
+    onAway: (scrolled: Int) -> Unit,
+    initialScroll: Int = 0,
+) {
     val atlas = zone.zone
     var toPeek by remember { mutableStateOf(false) }
-    AtemSheet(title = atlas.title, onDismiss = { if (toPeek) onAway() else onDismiss() }) {
+    val scroll = rememberScrollState()
+    // Kommt das Blatt wieder, steht es an der Stelle von vorher – erst, wenn sein Inhalt so weit reicht (das Hereingleiten misst neu).
+    LaunchedEffect(scroll, initialScroll) {
+        if (initialScroll > 0) {
+            snapshotFlow { scroll.maxValue }.first { it in initialScroll until Int.MAX_VALUE }
+            scroll.scrollTo(initialScroll)
+        }
+    }
+    AtemSheet(title = atlas.title, onDismiss = { if (toPeek) onAway(scroll.value) else onDismiss() }, scrollState = scroll) {
         val sheet = this
         Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
             if (atlas.region == BodyRegion.CHEST_DIAPHRAGM) DiaphragmStates()

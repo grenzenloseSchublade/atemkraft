@@ -52,6 +52,25 @@ object YogaLehre {
      */
     val anchors = listOf(PHASES, VAYUS, RULES, BASICS, TECHNIQUES, PATTERNS, INFLUENCES, SOURCES, HISTORY)
 
+    /** Ein Satz zum Kapitel „Vier Phasen“ (im Inhalt der Yoga-Lehre, wie die Teaser der übrigen Kapitel). */
+    val phasesTeaser = "Die Lehre teilt jeden Atemzug in vier Phasen: einatmen, halten, ausatmen, halten."
+
+    /**
+     * Je Kapitel der Yoga-Lehre ein ganzer Satz für ihr Inhaltsverzeichnis (Eigentümer 2026-12-03: die Lehre in Kapitel
+     * geteilt), in der Reihenfolge von [anchors]. Eine Stelle je Text: die Teaser der Abschnitte, nur die Phasen neu.
+     */
+    val chapterLines: Map<String, String> = mapOf(
+        PHASES to phasesTeaser,
+        VAYUS to Atemlehre.vayusTeaser,
+        RULES to Atemlehre.rulesTeaser,
+        BASICS to Pranayama.topicsTeaser,
+        TECHNIQUES to Pranayama.techniquesTeaser,
+        PATTERNS to patternsTeaser,
+        INFLUENCES to Atemlehre.influencesTeaser,
+        SOURCES to sourcesTeaser,
+        HISTORY to LearnContent.historyTeaser,
+    )
+
     /**
      * Kopf des Abschnitts der *vāyus* in der Yoga-Lehre v3 (RN-38) und sein Wort im Zeitstrahl („*vāyus* ›“). Hier statt in
      * `strings.xml`: Sanskrit steht nur in den Inhalten (TEXT-14, F3). 2.11 liest beides nicht.

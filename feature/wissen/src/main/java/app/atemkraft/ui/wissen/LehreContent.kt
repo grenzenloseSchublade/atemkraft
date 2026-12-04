@@ -16,7 +16,7 @@ import app.atemkraft.domain.Vayu
 import app.atemkraft.domain.withoutMarks
 import java.text.Normalizer
 
-// Seitenmodell der Yoga-Lehre v3 (RN-38), rein: Abschnitte und ihr Sprung, Techniken zum Üben und zum Verstehen, Zeilen der
+// Seitenmodell der Yoga-Lehre v3 (RN-38), rein: Kapitel (die Abschnitte) und ihr Sprung, Techniken zum Üben und zum Verstehen, Zeilen der
 // Muster, Wege des Zeitstrahls. Inhalte nur aus :core:content (Atemlehre, Pranayama, YogaLehre, LearnContent); nichts gespeichert.
 
 /** Abschnitte mit der Raute der Lehre (RN-38 `.yl-l`); Grundlagen und Quellen mischen bzw. belegen, der Zeitstrahl trägt beides. */
@@ -36,6 +36,18 @@ fun lehreFocusOf(focus: String?): LehreFocus = when {
     Atemlehre.pattern(focus) != null -> LehreFocus(anchor = YogaLehre.PATTERNS, patternId = focus)
     else -> LehreFocus()
 }
+
+/**
+ * Das Kapitel, das ein Sprung öffnet (Eigentümer 2026-12-03: die Lehre in Kapitel geteilt): sein Abschnitt, bei einer
+ * Muster-Karte „Die Muster“; unbekannt oder leer: null (dann der Inhalt, CODE-05).
+ */
+fun lehreChapterOf(focus: String?): String? = lehreFocusOf(focus).anchor
+
+/** Ein bekanntes Kapitel ([YogaLehre.anchors]); unbekannt oder leer: das erste (CODE-05). */
+fun lehreChapter(name: String?): String = name?.takeIf { it in YogaLehre.anchors } ?: YogaLehre.anchors.first()
+
+/** Das Kapitel nach [chapter] in der Reihenfolge des Inhalts; nach dem letzten keins. */
+fun nextChapter(chapter: String): String? = YogaLehre.anchors.getOrNull(YogaLehre.anchors.indexOf(chapter) + 1)
 
 /**
  * Eine Technik als Zeile (RN-38 `.yl-tz`): [title] der Name ohne Klammer („Nadi Shodhana“), [meta] Sanskrit (kursiv,

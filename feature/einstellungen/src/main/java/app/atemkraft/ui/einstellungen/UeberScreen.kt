@@ -54,7 +54,7 @@ enum class UeberBack { SETTINGS, MORE }
 fun ueberBackOf(name: String?): UeberBack = UeberBack.entries.firstOrNull { it.name == name } ?: UeberBack.SETTINGS
 
 /**
- * Was „Über“ auslöst: [onTerms] „Begriffe“ (eine Lese-Seite, Tiefe ≤ 2), [onOpen] öffnet eine Adresse aus [AppLinks] im
+ * Was „Über“ auslöst: [onTerms] „Begriffe“ (eine Lese-Seite obenauf), [onOpen] öffnet eine Adresse aus [AppLinks] im
  * Browser und sagt, ob es ging (false: kein Browser). Die Wege gehören der Schale.
  */
 @Immutable

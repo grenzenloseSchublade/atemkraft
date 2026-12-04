@@ -78,6 +78,7 @@ internal fun NavGraphBuilder.einstellungenGraph(
     factories: EinstellungenFactories,
     version: String,
     miniBar: @Composable () -> Unit,
+    drafts: EditorDrafts,
     onBackToSession: () -> Unit = {},
 ) {
     composable<EinstellungenRoute> { entry ->
@@ -140,8 +141,8 @@ internal fun NavGraphBuilder.einstellungenGraph(
             actions = remember(entry, uriHandler) {
                 UeberActions(
                     onBack = { if (entry.resumed()) nav.popBackStack() },
-                    // Lese-Seite: aus den Einstellungen tritt sie an die Stelle von „Über“ (Tiefe ≤ 2), aus „Mehr“ obenauf.
-                    onTerms = { if (entry.resumed()) nav.openReading { BegriffeRoute(back = it.name) } },
+                    // Lese-Seite: obenauf über „Über“, Zurück führt dorthin (Lese-Pfad, navigation N2).
+                    onTerms = { if (entry.resumed()) nav.openReading(drafts) { BegriffeRoute(back = it.name) } },
                     // Ohne Browser wirft openUri; dann meldet die Seite es unter dem Link (MUSTER-04).
                     onOpen = { url -> runCatching { uriHandler.openUri(url) }.isSuccess },
                 )

@@ -185,14 +185,25 @@ internal fun SanskritDotText(text: String, style: TextStyle, color: Color, modif
     }
 }
 
-/** Kasten „Studien“ (RN-38 `.yl-stud`): Fläche `Surface1`, Label und Satz – was Studien sagen, getrennt von der Lehre. */
+/**
+ * Kasten „Studien“ (RN-38 `.yl-stud`): Fläche `Surface1`, Label und Satz – was Studien sagen, getrennt von der Lehre. Mit
+ * [boxed] false (in einem Blatt, dessen Grund schon `Surface1` ist) ohne eigene Fläche und Innenrand: Der Kasten verschwände
+ * dort ohnehin, und der Satz läuft bis zur Kante wie jeder Text im Blatt (ANATOMIE).
+ */
 @Composable
-internal fun StudiesBox(text: String, modifier: Modifier = Modifier) {
+internal fun StudiesBox(text: String, modifier: Modifier = Modifier, boxed: Boolean = true) {
     Column(
         modifier
             .fillMaxWidth()
-            .background(AtemColors.Surface1, MaterialTheme.shapes.medium)
-            .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall),
+            .then(
+                if (boxed) {
+                    Modifier
+                        .background(AtemColors.Surface1, MaterialTheme.shapes.medium)
+                        .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall)
+                } else {
+                    Modifier
+                },
+            ),
         verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
     ) {
         SectionLabel(stringResource(R.string.lehre_studies))

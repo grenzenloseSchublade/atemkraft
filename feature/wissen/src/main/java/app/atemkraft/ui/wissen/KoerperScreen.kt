@@ -21,8 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,6 +138,8 @@ fun KoerperScreen(
         )
     }
     val sideScroll = rememberScrollState()
+    // Das Zonen-Blatt geht für die Kurz-Tafel (und unter einer Tafel darüber) weg: Seine Stelle gehört der Seite, es kommt dort wieder.
+    var sheetAt by rememberSaveable(state.region) { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize().background(AtemColors.Night)) {
         val landscape = maxWidth > maxHeight && maxHeight < AtemDimens.CompactHeightMax
         val header: @Composable () -> Unit = {
@@ -172,7 +176,19 @@ fun KoerperScreen(
         }
     }
     if (state.sheetOpen && state.layer == BodyLayer.ANATOMY && !away && free) {
-        ZoneSheet(zone, onDismiss = { actions.onSheet(false) }, onExercise = actions.onExercise, onAway = { away = true })
+        ZoneSheet(
+            zone,
+            onDismiss = {
+                sheetAt = 0
+                actions.onSheet(false)
+            },
+            onExercise = actions.onExercise,
+            onAway = { at ->
+                sheetAt = at
+                away = true
+            },
+            initialScroll = sheetAt,
+        )
     }
 }
 

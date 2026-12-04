@@ -15,11 +15,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,11 +54,11 @@ import app.atemkraft.ui.wissen.figure.VayuFigure
  */
 @Composable
 internal fun VayusPart(page: LehrePage) {
-    var selected by rememberSaveable { mutableStateOf(page.vayu.name) }
-    val chosen = vayuOf(selected)
-    LehrePart(YogaLehre.VAYUS, page) {
+    // Die Wahl gehört zur Lesestelle (LehreReading): Sie steht wieder da, wenn das Kapitel wiederkommt.
+    val chosen = vayuOf(page.reading.vayu ?: page.vayu.name)
+    LehrePart(YogaLehre.VAYUS) {
         PartNote(Atemlehre.vayusTeaser + " " + Atemlehre.vayusIntro)
-        VayuPicker(chosen) { selected = it.name }
+        VayuPicker(chosen) { page.reading.vayu = it.name }
         val vayu = Atemlehre.vayus.first { it.vayu == chosen }
         Column(
             Inset

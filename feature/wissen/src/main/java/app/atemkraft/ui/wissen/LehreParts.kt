@@ -12,11 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -39,6 +35,7 @@ import app.atemkraft.data.LearnContent
 import app.atemkraft.data.Pranayama
 import app.atemkraft.data.YogaLehre
 import app.atemkraft.domain.DOT_SEPARATOR
+import app.atemkraft.domain.LorePattern
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.shortLabel
 import app.atemkraft.domain.withoutMarks
@@ -57,13 +54,14 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.wissen.figure.PhaseCurve
 
-// Abschnitte der Yoga-Lehre v3 (RN-38) in ihrer Reihenfolge; die Seite selbst steht in LehreScreen.kt, die vāyus in
-// LehreVayus.kt. Jeder Text kommt aus den Inhalten (eine Stelle je Text, TEXT-07).
+// Abschnitte der Yoga-Lehre v3 (RN-38), je einer ein Kapitel (2026-12-04); Inhalt und Kapitelseite stehen in LehreScreen.kt,
+// die vāyus in LehreVayus.kt. Jeder Text kommt aus den Inhalten (eine Stelle je Text, TEXT-07).
 
 /** Vier Phasen (RN-38 `#yl-phasen`): Kurve in `Lore` mit 1–4, darunter die Phasen mit Ziffer, Sanskrit und Bedeutung. */
 @Composable
-internal fun PhasesPart(page: LehrePage) {
-    LehrePart(YogaLehre.PHASES, page) {
+internal fun PhasesPart() {
+    LehrePart(YogaLehre.PHASES) {
+        PartNote(YogaLehre.phasesTeaser)
         PhaseCurve(Inset)
         val single = LocalDensity.current.fontScale >= LEADING_FONT_SCALE
         val rows = if (single) Atemlehre.phases.map { listOf(it) } else Atemlehre.phases.chunked(2)
@@ -95,8 +93,9 @@ internal fun PhasesPart(page: LehrePage) {
  * dann *samāna* und der Prüfstein als Abschnitt der Lehre.
  */
 @Composable
-internal fun RulesPart(page: LehrePage) {
-    LehrePart(YogaLehre.RULES, page) {
+internal fun RulesPart() {
+    LehrePart(YogaLehre.RULES) {
+        PartNote(Atemlehre.rulesTeaser)
         val bold = SpanStyle(fontWeight = MaterialTheme.typography.titleSmall.fontWeight, color = AtemColors.Text)
         Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
             Atemlehre.rules.forEachIndexed { i, (lead, rest) ->
@@ -132,17 +131,16 @@ private fun RuleRow(patternId: String?, text: AnnotatedString) {
  */
 @Composable
 internal fun BasicsPart(page: LehrePage) {
-    LehrePart(YogaLehre.BASICS, page) {
+    LehrePart(YogaLehre.BASICS) {
         PartNote(Pranayama.topicsTeaser + " " + stringResource(R.string.lehre_basics_note))
         Column {
             Pranayama.topics.forEach { topic ->
-                var open by rememberSaveable(topic.id) { mutableStateOf(page.expanded) }
                 val lore = isLoreTopic(topic.source)
                 ExpandRow(
                     title = topic.title,
                     meta = topic.teaser,
-                    expanded = open,
-                    onExpandedChange = { open = it },
+                    expanded = page.isOpen(LehreReading.KIND_TOPIC, topic.id),
+                    onExpandedChange = { page.setOpen(LehreReading.KIND_TOPIC, topic.id, it) },
                     spoken = spokenOf(topic.title, if (lore) stringResource(R.string.lehre_lore) else null, topic.teaser),
                     leading = { Mark(if (lore) TocMark.DIAMOND else TocMark.NONE) },
                 ) {
@@ -167,13 +165,12 @@ internal fun BasicsPart(page: LehrePage) {
  */
 @Composable
 internal fun TechniquesPart(page: LehrePage) {
-    LehrePart(YogaLehre.TECHNIQUES, page) {
+    LehrePart(YogaLehre.TECHNIQUES) {
         PartNote(stringResource(R.string.lehre_techniques_note))
         val resources = LocalResources.current
         val stacked = LocalDensity.current.fontScale >= LEADING_FONT_SCALE
         Column {
             practiceTechniques().forEach { row ->
-                var open by rememberSaveable(row.technique.id) { mutableStateOf(page.expanded) }
                 val buttons: @Composable () -> Unit = {
                     Row(Modifier.padding(end = AtemDimens.GapSmall), horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
                         row.practice.forEach { exercise ->
@@ -192,8 +189,8 @@ internal fun TechniquesPart(page: LehrePage) {
                 ExpandRow(
                     title = row.title,
                     meta = row.meta,
-                    expanded = open,
-                    onExpandedChange = { open = it },
+                    expanded = page.isOpen(LehreReading.KIND_TECHNIQUE, row.technique.id),
+                    onExpandedChange = { page.setOpen(LehreReading.KIND_TECHNIQUE, row.technique.id, it) },
                     spoken = spokenOf(row.title, row.meta, if (row.intense) stringResource(R.string.lehre_intense) else null),
                     intense = row.intense,
                     trailing = if (stacked) null else buttons,
@@ -213,12 +210,11 @@ internal fun TechniquesPart(page: LehrePage) {
         )
         Column {
             understandingTechniques().forEach { row ->
-                var open by rememberSaveable(row.technique.id) { mutableStateOf(page.expanded) }
                 ExpandRow(
                     title = row.title,
                     meta = row.meta,
-                    expanded = open,
-                    onExpandedChange = { open = it },
+                    expanded = page.isOpen(LehreReading.KIND_TECHNIQUE, row.technique.id),
+                    onExpandedChange = { page.setOpen(LehreReading.KIND_TECHNIQUE, row.technique.id, it) },
                     spoken = spokenOf(row.title, row.meta),
                 ) {
                     TechniqueLore(row)
@@ -248,50 +244,66 @@ private fun TechniqueLore(row: LehreTechnique) {
 
 /**
  * Die Muster (RN-38 `#yl-muster`): elf Zeilen mit grauer Rhythmuskurve (keine Atemfigur), Name, Sanskrit und Takt;
- * aufgeklappt Lehre und „Typisch“ (Linie der Lehre), Warnung, Kasten „Studien“, „Üben mit“ (Tafeln und das Blatt Muster des
- * Tages) und was in der App gilt. Ein Sprung aus Tafel oder Editor öffnet seine Karte ([LehrePage.openPattern]).
+ * aufgeklappt die Karte ([PatternCard]). Ein Sprung aus Tafel oder Editor öffnet seine Karte (`LehreKapitelScreen.focus`).
  */
 @Composable
 internal fun PatternsPart(page: LehrePage) {
-    LehrePart(YogaLehre.PATTERNS, page) {
+    LehrePart(YogaLehre.PATTERNS) {
         PartNote(YogaLehre.patternsTeaser)
         Column {
             Atemlehre.patterns.forEach { pattern ->
-                var open by rememberSaveable(pattern.id) { mutableStateOf(page.expanded || pattern.id == page.openPattern) }
                 val rhythm = remember(pattern.id) { pattern.breathRhythm() }
                 val meta = patternMeta(pattern)
                 ExpandRow(
                     title = pattern.title,
                     meta = meta,
-                    expanded = open,
-                    onExpandedChange = { open = it },
+                    expanded = page.isOpen(LehreReading.KIND_PATTERN, pattern.id),
+                    onExpandedChange = { page.setOpen(LehreReading.KIND_PATTERN, pattern.id, it) },
                     spoken = spokenOf(pattern.title, meta, if (pattern.caution) stringResource(R.string.lehre_intense) else null),
                     modifier = Modifier.jumpPlace(page.jumps, pattern.id),
                     headModifier = Modifier.jumpFocus(page.jumps, pattern.id),
                     intense = pattern.caution,
                     leading = { RhythmLine(rhythm) },
                 ) {
-                    LoreSection {
-                        Body(pattern.teaching)
-                        Body(stringResource(R.string.lehre_typical, pattern.typical), AtemColors.Text2)
-                        pattern.origin?.let { Source(it) }
-                    }
-                    pattern.warning?.let { CautionLine(it) }
-                    StudiesBox(pattern.studies)
                     val links = remember(pattern.id) { practiceLinks(pattern.exerciseIds) }
-                    if (links.isNotEmpty()) {
-                        Labeled(stringResource(R.string.lehre_practice_with)) { PracticeChips(links, page) }
-                    }
-                    pattern.appNote?.let { Body(it, AtemColors.Text2) }
+                    PatternCard(pattern, links, onLink = { page.open(it) })
                 }
             }
         }
     }
 }
 
+/**
+ * Inhalt einer Muster-Karte (aufgeklappt in „Die Muster“, als Blatt über dem Muster-Editor, [LorePatternSheet]): Lehre und
+ * „Typisch“ (Linie der Lehre), Warnung, Kasten „Studien“ (im Blatt, [inSheet], ohne eigene Fläche: Sein Grund ist dieselbe),
+ * „Üben mit“ ([links]: Kurz-Tafeln und das Blatt Muster des Tages, [onLink]) und was in der App gilt.
+ */
+@Composable
+internal fun PatternCard(pattern: LorePattern, links: List<PracticeLink>, onLink: (PracticeLink) -> Unit, inSheet: Boolean = false) {
+    LoreSection {
+        Body(pattern.teaching)
+        Body(stringResource(R.string.lehre_typical, pattern.typical), AtemColors.Text2)
+        pattern.origin?.let { Source(it) }
+    }
+    pattern.warning?.let { CautionLine(it) }
+    StudiesBox(pattern.studies, boxed = !inSheet)
+    if (links.isNotEmpty()) {
+        Labeled(stringResource(R.string.lehre_practice_with)) { PracticeChips(links, onLink) }
+    }
+    pattern.appNote?.let { Body(it, AtemColors.Text2) }
+}
+
+/** Ein Verweis aus „Üben mit“: eine Übung öffnet die Kurz-Tafel, das Muster des Tages sein Blatt. */
+private fun LehrePage.open(link: PracticeLink) {
+    when (link) {
+        is PracticeLink.Exercise -> actions.onExercise(link.exercise.id, link.exercise.name)
+        PracticeLink.Daily -> actions.onDaily()
+    }
+}
+
 /** Übungen als Verweis-Zeilen (Kurz-Tafel) und das Muster des Tages (Blatt über der Lehre); nie als Pille (E-11). */
 @Composable
-private fun PracticeChips(links: List<PracticeLink>, page: LehrePage) {
+private fun PracticeChips(links: List<PracticeLink>, onClick: (PracticeLink) -> Unit) {
     val resources = LocalResources.current
     LinkRows(
         items = links,
@@ -311,12 +323,7 @@ private fun PracticeChips(links: List<PracticeLink>, page: LehrePage) {
                 PracticeLink.Daily -> resources.getString(R.string.lehre_daily_spoken)
             }
         },
-        onClick = {
-            when (it) {
-                is PracticeLink.Exercise -> page.actions.onExercise(it.exercise.id, it.exercise.name)
-                PracticeLink.Daily -> page.actions.onDaily()
-            }
-        },
+        onClick = onClick,
     )
 }
 
@@ -326,7 +333,7 @@ private fun PracticeChips(links: List<PracticeLink>, page: LehrePage) {
  */
 @Composable
 internal fun InfluencesPart(page: LehrePage) {
-    LehrePart(YogaLehre.INFLUENCES, page) {
+    LehrePart(YogaLehre.INFLUENCES) {
         PartNote(Atemlehre.influencesTeaser)
         LoreSection(Inset) {
             Atemlehre.influences.forEach { influence ->
@@ -334,7 +341,7 @@ internal fun InfluencesPart(page: LehrePage) {
                     Text(influence.label, style = MaterialTheme.typography.titleSmall, color = AtemColors.Text)
                     Body(influence.text)
                     val links = remember(influence.label) { practiceLinks(influence.exerciseIds) }
-                    if (links.isNotEmpty()) PracticeChips(links, page)
+                    if (links.isNotEmpty()) PracticeChips(links, onClick = { page.open(it) })
                 }
             }
         }
@@ -344,8 +351,8 @@ internal fun InfluencesPart(page: LehrePage) {
 
 /** Quellen (RN-38 `#yl-quellen`): klassische Texte und die Studien beider früheren Seiten (Kurzform, Zitat, Kennung). */
 @Composable
-internal fun SourcesPart(page: LehrePage) {
-    LehrePart(YogaLehre.SOURCES, page) {
+internal fun SourcesPart() {
+    LehrePart(YogaLehre.SOURCES) {
         PartNote(YogaLehre.sourcesTeaser)
         Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
             SectionLabel(stringResource(R.string.lehre_sources_texts))
@@ -369,7 +376,7 @@ internal fun SourcesPart(page: LehrePage) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HistoryPart(page: LehrePage) {
-    LehrePart(YogaLehre.HISTORY, page) {
+    LehrePart(YogaLehre.HISTORY) {
         PartNote(LearnContent.historyTeaser)
         FlowRow(Inset, horizontalArrangement = Arrangement.spacedBy(AtemDimens.SectionGap)) {
             Legend(TocMark.DIAMOND, stringResource(R.string.lehre_lore))
@@ -428,7 +435,7 @@ private fun HistoryItem(point: HistoryPoint, page: LehrePage) {
     }
 }
 
-/** Weg eines Punkts: Abschnitt („*vāyus* ›“, „Phasen ›“), „Üben ›“ oder „Lesen ›“. */
+/** Weg eines Punkts: ein Kapitel („*vāyus* ›“, „Phasen ›“, an Stelle dieses Kapitels), „Üben ›“ oder „Lesen ›“. */
 @Composable
 private fun HistoryButton(link: HistoryLink, page: LehrePage) {
     when (link) {
@@ -439,7 +446,7 @@ private fun HistoryButton(link: HistoryLink, page: LehrePage) {
                 YogaLehre.PHASES -> stringResource(R.string.lehre_history_phases)
                 else -> title
             }
-            GoButton(label(word), stringResource(R.string.lehre_jump, title.withoutMarks()), { page.jumps.jump(link.anchor) })
+            GoButton(label(word), stringResource(R.string.lehre_jump, title.withoutMarks()), { page.actions.onChapter(link.anchor) })
         }
 
         is HistoryLink.Practice -> GoButton(
@@ -456,7 +463,7 @@ private fun HistoryButton(link: HistoryLink, page: LehrePage) {
     }
 }
 
-/** Am Ende (RN-38 `.yl-ende`): „Begriffe ›“ mit der Zeile aus den Inhalten (Sanskrit kursiv). */
+/** Am Ende des Inhalts und des letzten Kapitels (RN-38 `.yl-ende`): „Begriffe ›“ mit der Zeile aus den Inhalten (Sanskrit kursiv). */
 @Composable
 internal fun TermsBand(onTerms: () -> Unit) {
     BandRow(

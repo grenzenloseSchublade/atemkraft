@@ -393,6 +393,7 @@ private fun backDescriptionOf(back: EditorBack, plateName: String?): String = wh
     EditorBack.ROOM -> stringResource(R.string.editor_back_room)
     EditorBack.KNOWLEDGE -> stringResource(R.string.editor_back_knowledge)
     EditorBack.LOG -> stringResource(R.string.editor_back_log)
+    EditorBack.LORE -> stringResource(R.string.editor_back_lore)
 }
 
 /**

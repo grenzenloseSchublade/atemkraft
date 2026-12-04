@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.IntSize
 import app.atemkraft.R
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.YogaLehre
+import app.atemkraft.domain.LoreIds
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.Vayu
 import app.atemkraft.domain.withoutMarks
@@ -717,9 +718,10 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
     /**
      * Wissen, Körper, Yoga-Lehre und Begriffe (Scheibe 6, RN-7, RN-8, RN-8b, RN-10, RN-38, RN-56) als hohes Bild: Wissen
      * aus „Mehr“, der Körper bei Brust & Zwerchfell, Nase & Hals und Bauch (Figur mit Zonen-Knöpfen daneben oder darunter), die Energetik
-     * (Kanäle mit Beschriftung beidseits oder untereinander), in Gerätehöhe mit der Mini-Leiste; die Yoga-Lehre ganz offen,
-     * von oben in Gerätehöhe, mit *apāna* gewählt und nach dem Sprung zur Karte *laṅghana*; die Begriffe ganz offen, von oben
-     * in Gerätehöhe und nach dem Sprung zu HRV (RN-56); das Ende von Lehre und Begriffen; dazu die Figuren groß zum Ansehen.
+     * (Kanäle mit Beschriftung beidseits oder untereinander), in Gerätehöhe mit der Mini-Leiste; Wissen mit „Weiterlesen“; die
+     * Yoga-Lehre: ihr Inhalt (hoch und von oben in Gerätehöhe), jedes Kapitel ganz offen, die *vāyus* mit *apāna*, „Die Muster“
+     * nach dem Sprung zur Karte *laṅghana* und an ihrem Ende, die Karte als Blatt über dem Editor; die Begriffe ganz offen, von
+     * oben in Gerätehöhe und nach dem Sprung zu HRV (RN-56) und ihr Ende; dazu die Figuren groß zum Ansehen.
      * Bei Schrift 2,0 auch 412 dp breit (quer in [v3Quer]); bei 1,0 auch 384 und 412 dp, wo Knöpfe neben den Figuren stehen.
      */
     @Test
@@ -734,22 +736,26 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("v3_energetik$x", widthDp = width) { V3KoerperScene(V3Wissen.energetics) }
             snap("v3_wissen_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3WissenScene(minimized = true) }
             snap("v3_koerper_minimiert$x", heightDp = windowDp.second, widthDp = width) { V3KoerperScene(V3Wissen.chest, minimized = true) }
-            snap("v3_lehre$x", widthDp = width) { V3LehreScene(expanded = true) }
+            snap("v3_wissen_weiterlesen$x", heightDp = windowDp.second, widthDp = width) { V3WissenScene(continueLore = YogaLehre.VAYUS) }
+            snap("v3_lehre$x", widthDp = width) { V3LehreScene(continueLore = YogaLehre.VAYUS) }
             snap("v3_lehre_oben$x", heightDp = windowDp.second, widthDp = width) { V3LehreScene(minimized = true) }
-            snap("v3_lehre_vayus$x", widthDp = width) { V3LehreScene(vayu = Vayu.APANA) }
-            snap("v3_lehre_fokus$x", heightDp = windowDp.second, widthDp = width) { V3LehreScene(focus = V3Wissen.FOCUS) }
+            // Jedes Kapitel ganz offen (die vāyus mit apāna gewählt), die Muster nach dem Sprung zur Karte und an ihrem Ende.
+            YogaLehre.anchors.filter { it != YogaLehre.VAYUS }.forEach { chapter ->
+                snap("v3_lehre_$chapter$x", widthDp = width) { V3LehreKapitelScene(chapter, expanded = true) }
+            }
+            snap("v3_lehre_vayus$x", widthDp = width) { V3LehreKapitelScene(YogaLehre.VAYUS, vayu = Vayu.APANA) }
+            snap("v3_lehre_fokus$x", heightDp = windowDp.second, widthDp = width) { V3LehreKapitelScene(YogaLehre.PATTERNS, focus = V3Wissen.FOCUS) }
+            snap("v3_lehre_muster_ende$x", widthDp = width) { V3LehreKapitelScene(YogaLehre.PATTERNS, expanded = true, focus = V3Wissen.LAST_PATTERN) }
             snap("v3_begriffe$x", widthDp = width) { V3BegriffeScene(expanded = true) }
             snap("v3_begriffe_oben$x", heightDp = windowDp.second, widthDp = width) { V3BegriffeScene(minimized = true) }
             snap("v3_begriffe_fokus$x", heightDp = windowDp.second, widthDp = width) { V3BegriffeScene(focus = V3Wissen.TERM_FOCUS) }
-            // Das Ende der hohen Seiten (sie sind länger als das hohe Bild): Einflüsse, Quellen, Zeitstrahl und „Begriffe ›“
-            // der Lehre, die Gruppe der Lehre in den Begriffe – ganz offen, nach dem Sprung, damit die Gates auch dort greifen.
-            snap("v3_lehre_quellen$x", widthDp = width) { V3LehreScene(expanded = true, focus = YogaLehre.INFLUENCES) }
-            snap("v3_lehre_zeit$x", widthDp = width) { V3LehreScene(expanded = true, focus = YogaLehre.HISTORY) }
+            // Das Ende der hohen Seite (länger als das hohe Bild): die Gruppe der Lehre in den Begriffen – ganz offen, nach dem
+            // Sprung, damit die Gates auch dort greifen.
             snap("v3_begriffe_lehre$x", widthDp = width) { V3BegriffeScene(expanded = true, focus = V3Wissen.LORE_TERM_FOCUS) }
         }
         if (!worstCase) {
             // Die vāyus neben der Figur (links drei, rechts zwei) stehen erst ab 412 dp bei Schrift unter 1,5.
-            snap("v3_lehre_vayus_$WIDE_DP", widthDp = WIDE_DP) { V3LehreScene(vayu = Vayu.APANA) }
+            snap("v3_lehre_vayus_$WIDE_DP", widthDp = WIDE_DP) { V3LehreKapitelScene(YogaLehre.VAYUS, vayu = Vayu.APANA) }
             // Die Zonen-Knöpfe neben der Figur erst ab etwa 384 dp (A54) bei Schrift unter 1,5: dort die feste Pillenbreite
             // und die verkleinerte Figur prüfen, je Zone und in der Energetik.
             listOf(TestMatrix.A54.widthDp, WIDE_DP).forEach { width ->
@@ -764,7 +770,8 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
 
     /**
      * Blätter aus Wissen und Körper (eigenes Fenster in Gerätegröße): Zonen-Blatt „Was hier passiert“ (RN-9) bei Brust &
-     * Zwerchfell (Paar ein/aus), Nase & Hals und Bauch (Vorsicht), das Blatt Studienlage aus Wissen (ohne Übung). Bei
+     * Zwerchfell (Paar ein/aus), Nase & Hals und Bauch (Vorsicht), das Blatt Studienlage aus Wissen (ohne Übung), die Karte der
+     * Lehre als Blatt über dem Editor (Feuer: mit Warnung). Bei
      * Schrift 2,0 auch 412 dp breit ([wideSheetWissen]).
      */
     @Test
@@ -784,6 +791,7 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_zonen_blatt_nase$x", heightDp = h, widthDp = w, screen = true) { V3KoerperScene(V3Wissen.nose.copy(sheetOpen = true)) }
         snap("v3_zonen_blatt_bauch$x", heightDp = h, widthDp = w, screen = true) { V3KoerperScene(V3Wissen.belly.copy(sheetOpen = true)) }
         snap("v3_wissen_studienlage$x", heightDp = h, widthDp = w, screen = true) { V3WissenScene(evidence = true) }
+        snap("v3_lehre_blatt$x", heightDp = h, widthDp = w, screen = true) { V3LehreBlattScene(LoreIds.FEUER) }
     }
 
     /**
@@ -967,7 +975,10 @@ class ScreenshotTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         snap("v3_wissen_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_wissen_quer") }) { V3WissenScene() }
         snap("v3_koerper_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_koerper_quer") }) { V3KoerperScene(V3Wissen.chest) }
         snap("v3_energetik_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_energetik_quer") }) { V3KoerperScene(V3Wissen.energetics) }
-        snap("v3_lehre_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_lehre_quer") }) { V3LehreScene(focus = V3Wissen.FOCUS) }
+        snap("v3_lehre_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_lehre_quer") }) { V3LehreScene() }
+        snap("v3_lehre_kapitel_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_lehre_kapitel_quer") }) {
+            V3LehreKapitelScene(YogaLehre.PATTERNS, focus = V3Wissen.FOCUS)
+        }
         snap("v3_begriffe_quer", heightDp = qh, widthDp = qw, measure = { pageView("v3_begriffe_quer") }) { V3BegriffeScene(focus = V3Wissen.TERM_FOCUS) }
     }
 

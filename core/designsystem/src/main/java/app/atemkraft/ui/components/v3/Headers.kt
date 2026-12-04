@@ -38,6 +38,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import app.atemkraft.core.designsystem.R
+import app.atemkraft.domain.withoutMarks
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 
@@ -56,7 +57,8 @@ const val MARQUEE_TITLE_TAG = "laufschrift-titel"
  * (Tafel RN-3: der Name steht groß darunter); der Titel bleibt `paneTitle`. Die Zeile ist ein Bereich mit
  * `paneTitle` = Titel: TalkBack sagt den Seitenwechsel an (A11Y-07). Ein Titel, der sich auf der Seite ändert (der Name
  * im Editor folgt der Form), bekommt einen festen [paneTitle] („Muster-Editor“) – sonst sagte TalkBack bei jeder Änderung
- * eine neue Seite an.
+ * eine neue Seite an. Sanskrit im Titel (Kapitel „Fünf *vāyus*“ der Yoga-Lehre) steht kursiv ([italicSanskrit]), `paneTitle`
+ * ohne Sternchen.
  *
  * Mit [onTitleClick] ist der Titel selbst ein Knopf (Editor RN-27 `.ed-name`: Tipp benennt um): direkt hinter dem Namen
  * ein kleiner Stift ✎ in [AtemColors.Text2], der stehen bleibt, während der Name die Restbreite bekommt; mindestens
@@ -71,7 +73,7 @@ fun PageHeader(
     modifier: Modifier = Modifier,
     backDescription: String = stringResource(R.string.v3_back),
     showTitle: Boolean = true,
-    paneTitle: String = title,
+    paneTitle: String = title.withoutMarks(),
     onTitleClick: (() -> Unit)? = null,
     titleClickDescription: String? = null,
     action: (@Composable RowScope.() -> Unit)? = null,
@@ -100,10 +102,10 @@ fun PageHeader(
             } else if (onTitleClick != null) {
                 TitleButton(title, titleClickDescription, reduceMotion, onTitleClick, Modifier.weight(1f))
             } else if (reduceMotion) {
-                Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = titleModifier)
+                Text(italicSanskrit(title), style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = titleModifier)
             } else {
                 Text(
-                    text = title,
+                    text = italicSanskrit(title),
                     style = MaterialTheme.typography.titleLarge,
                     color = AtemColors.Text,
                     maxLines = 1,
