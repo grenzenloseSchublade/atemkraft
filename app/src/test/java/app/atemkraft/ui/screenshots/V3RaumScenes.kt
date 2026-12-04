@@ -476,7 +476,7 @@ internal fun V3FlowScene(state: AblaufUiState, anchor: PhaseAnchor = V3Raum.form
  * Szenen „ab Werk“ (Paket 3, Bericht zum Test am S24 §4.4): je Zustand eine, gebaut aus den echten Vorgaben – Anzeige über
  * [shownWith] wie im ViewModel ([SessionDisplay], [MeditationDisplay]), Führung aus [CueSettings] (eine Stimme spricht ab Werk
  * nicht). Vorher zeigten die Szenen eigene Werte (`showProgress` aus, die App ab Werk an): Den Ring auf der Figur sah keine.
- * Die Figur steht mitten in ihrer Phase, damit Halten (Lichtpunkt) und Nachatmen ihre Gestalt zeigen.
+ * Die Figur steht mitten in ihrer Phase, damit Halten (Glimmen) und Nachatmen ihre Gestalt zeigen.
  */
 internal object V3Werk {
     private val cue = CueSettings()
@@ -532,7 +532,7 @@ internal object V3Werk {
     /** Einatmen, gut ein Drittel vorbei. */
     val breathingAnchor = PhaseAnchor(PhaseType.INHALE, 0f, 1f, durationMs = 5_500L, elapsedMs = 2_000L)
 
-    /** Halten voll, halb vorbei: Der Lichtpunkt steht in der Mitte des Bogens. */
+    /** Halten voll, halb vorbei: Die Scheibe ist voll und steht auf dem Gipfel ihres Glimmens. */
     val holdAnchor = PhaseAnchor(PhaseType.HOLD_FULL, 1f, 1f, durationMs = 4_000L, elapsedMs = 2_000L)
 
     /** „noch ein“ kurz nach Beginn: Der Rand leuchtet auf. */

@@ -37,7 +37,7 @@ data class PhaseAnchor(
 
     /**
      * Ist die Phase zur Zeit [nowMs] ganz vorbei (oder steht sie)? Dann ändert sich das Bild bis zum nächsten Anker nicht. Eine
-     * laufende Phase ohne feste Dauer (offenes Halten) wird nie fertig: Ihr Lichtpunkt bewegt sich, bis der Tipp kommt.
+     * laufende Phase ohne feste Dauer (offenes Halten) wird nie fertig: Die Figur glimmt und schimmert weiter, bis der Tipp kommt.
      */
     fun settledAt(nowMs: Long): Boolean = !running || (durationMs > 0L && elapsedAt(nowMs) >= durationMs)
 

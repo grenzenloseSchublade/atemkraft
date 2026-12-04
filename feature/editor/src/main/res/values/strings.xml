@@ -145,6 +145,7 @@
     <string name="editor_revert_title">Wie beim Öffnen?</string>
     <string name="editor_revert_text">Ablauf, Dauer und Name kommen zurück, wie sie beim Öffnen waren. Was du seitdem geändert hast, geht weg. „Danach Stille“ bleibt.</string>
     <string name="editor_revert_text_saved">Ablauf, Dauer und Name kommen zurück, wie sie beim Öffnen waren, und so wird das Muster auch gespeichert. Die vorherige Fassung und „Danach Stille“ bleiben.</string>
+    <string name="editor_revert_text_new">Ablauf, Dauer und Name kommen zurück, wie sie beim Öffnen waren, und so wird das Muster auch gespeichert. „Danach Stille“ bleibt.</string>
     <string name="editor_revert_keep">Weiter bearbeiten</string>
     <string name="editor_revert_confirm">Zurücksetzen</string>
     <string name="editor_revert_confirm_spoken">Zurücksetzen: alles wie beim Öffnen</string>

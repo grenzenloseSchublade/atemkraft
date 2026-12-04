@@ -30,12 +30,13 @@ enum class EmberShape { DISC, ARC }
  * Wie die Atemfigur einer Übung aussieht (R1, Paket 3): [hub], Gestalt des Haltens [hold], Zwischenstand des Seufzers
  * [sighPartial] im Bild (Glut-Welle und Kiesel; die Übungsdaten und Ton und Welle bleiben bei
  * [CircleFractions.PARTIAL_FULL]) und die sichtbare Vorankündigung des Wechsels [announce] (letzte Sekunde der Phase). [dimWord]:
- * das Phasenwort gedämpft (`Text2` statt `Text`) – es ist mit etwa 17 : 1 heller als die Figur; im dunklen Zimmer zu prüfen
- * (UX-Prüfung 2026-12-02 §4 „Dunkeladaptation“), ab Werk aus.
+ * das Phasenwort gedämpft (`Text2` statt `Text`) – im dunklen Zimmer zu prüfen (UX-Prüfung 2026-12-02 §4 „Dunkeladaptation“),
+ * ab Werk aus. Die volle Glut-Scheibe ist seit 2026-12-03 die größte helle Fläche; ihre Mitte bleibt unter dem Ton des Texts
+ * (Prüfung 2026-12-04), ob sie im Dunkeln blendet, prüft die Abnahme A12.
  *
  * Glut-Scheibe (2026-12-03): [ember] Scheibe oder Bogen, [core] Größe des Kerns – so groß ist die Scheibe bei leerer Lunge, als
  * Anteil von voll (2.x: 0,42) –, [shimmer] das langsame Schimmern (etwa 8 s, bei „Bewegung reduzieren“ immer aus), [sighSurge]
- * wie deutlich der Nachschub des Seufzers nach oben schwallt (0 = nur die Kurve der Phase).
+ * wie deutlich der Nachschub des Seufzers vorausschießt (0 = nur die Kurve der Phase; nie über voll).
  *
  * Der Standard ist die gewählte Vorgabe; nur der Prüfstand des Debug-Builds stellt andere Werte über [LocalSessionLook] ein, im
  * Speicher, nie gespeichert. Nach der Wahl am Gerät werden die übrigen Werte gelöscht (Entscheidung 2026-12-02, Paket 5).

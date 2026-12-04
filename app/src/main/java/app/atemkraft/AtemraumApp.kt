@@ -37,6 +37,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,9 +54,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -133,6 +136,7 @@ import app.atemkraft.ui.wissen.WissenScreen
 import app.atemkraft.ui.wissen.lehreChapter
 import app.atemkraft.ui.wissen.rememberLehreReading
 import app.atemkraft.ui.wissen.wissenBackOf
+import kotlinx.coroutines.delay
 import app.atemkraft.feature.raum.R as RaumR
 
 /**
@@ -215,8 +219,17 @@ internal fun AtemraumApp(
     // Die Muster-Karte der Lehre als Blatt über dem Editor (2026-12-04): Kennung der Karte und des Editors darunter, sonst null.
     var loreSheet by rememberSaveable { mutableStateOf<String?>(null) }
     var loreSheetOver by rememberSaveable { mutableStateOf<String?>(null) }
+    // Wie beim Zonen-Blatt: Für die Kurz-Tafel geht die Karte weg (away) und kommt danach an derselben Scrollstelle wieder.
+    var loreSheetAway by rememberSaveable { mutableStateOf(false) }
+    var loreSheetAt by rememberSaveable { mutableIntStateOf(0) }
     // Lesestellen der Yoga-Lehre (Kapitel, Scrollstand, offene Zeilen) für Wissen, Inhalt und Kapitel; nur im laufenden Prozess.
     val lehreReading = rememberLehreReading()
+    // Reihenfolge im Stapel für den Lese-Pfad (WissenWege: loreAbove): Jeder Eintrag bekommt beim Ankommen seine Nummer.
+    DisposableEffect(navController) {
+        val stamp = NavController.OnDestinationChangedListener { controller, _, _ -> (controller as? NavHostController)?.stampStackOrder() }
+        navController.addOnDestinationChangedListener(stamp)
+        onDispose { navController.removeOnDestinationChangedListener(stamp) }
+    }
 
     LifecycleResumeEffect(raumViewModel) {
         raumViewModel.refreshDaypart()
@@ -362,13 +375,19 @@ internal fun AtemraumApp(
 
                     else -> {
                         moreOnReturn = false
-                        val back = if (current?.destination?.hasRoute<UebungenRoute>() == true) TafelBack.LIST else TafelBack.ROOM
-                        // Liegt ein Editor mit ungespeichertem Entwurf im Stapel, kommt die Tafel obenauf: `openTafel` räumte
-                        // sonst eine Tafel samt allem darüber ab, womöglich den Editor – der Entwurf ginge still verloren (F-01).
-                        if (navController.entryOf<EditorRoute>()?.let { editorDrafts.unsaved(it.id) } != null) {
-                            navController.navigate(TafelRoute(id, back.name, ended.name, adjust = true))
-                        } else {
-                            navController.openTafel(id, back.name, ended.name, adjust = true)
+                        // Zurück heißt, wohin es führt: die Seite darunter (Meins, Logbuch, Lese-Seiten …; Prüfung 2026-12-04).
+                        val back = tafelBackFor(current)
+                        when {
+                            // Über einer Lese-Seite (begonnen aus ihrer Kurz-Tafel) legt sich die Tafel obenauf, Zurück führt an die
+                            // Lesestelle – wie „Ganze Tafel ›“ (S-70); `openTafel` räumte sonst eine Tafel darunter samt Lehre ab.
+                            current?.isReading() == true -> navController.navigate(TafelRoute(id, back.name, ended.name, adjust = true))
+
+                            // Liegt ein Editor mit ungespeichertem Entwurf im Stapel, kommt die Tafel obenauf: `openTafel` räumte
+                            // sonst eine Tafel samt allem darüber ab, womöglich den Editor – der Entwurf ginge still verloren (F-01).
+                            navController.entryOf<EditorRoute>()?.let { editorDrafts.unsaved(it.id) } != null ->
+                                navController.navigate(TafelRoute(id, back.name, ended.name, adjust = true))
+
+                            else -> navController.openTafel(id, back.name, ended.name, adjust = true)
                         }
                     }
                 }
@@ -626,13 +645,26 @@ internal fun AtemraumApp(
                     val route = entry.toRoute<KoerperRoute>()
                     val koerper: KoerperViewModel = viewModel(factory = KoerperViewModel.Factory)
                     val koerperState by koerper.state.collectAsStateWithLifecycle()
+                    // Ein Verweis führte zurück zu dieser Seite: Sie zeigt, was er verspricht (WissenWege: KoerperWish).
+                    LaunchedEffect(entry, koerper) {
+                        entry.savedStateHandle.getStateFlow<String?>(KoerperWish.KEY, null).collect { wish ->
+                            if (wish != null) {
+                                KoerperWish.apply(wish, koerper)
+                                entry.savedStateHandle[KoerperWish.KEY] = null
+                            }
+                        }
+                    }
+                    // Erst oben (RESUMED) ist die Seite frei für ihr Zonen-Blatt: nicht schon in der Vorschau der Zurück-Geste über
+                    // einer Tafel und nicht während der Animation (das Blatt ist ein eigenes Fenster, es läge über allem).
+                    val lifecycle by entry.lifecycle.currentStateAsState()
                     KoerperScreen(
                         state = koerperState,
                         actions = remember(koerper, entry) { koerperActions(koerper, navController, entry, editorDrafts, onPeek = peekExercise) },
                         back = wissenBackOf(route.back),
                         miniBar = miniBar,
                         // Das Zonen-Blatt wartet, solange etwas über der Seite liegt, und kommt danach wieder (N2, Lesestelle).
-                        covered = overlayOpen || peek?.over == entry.id || raum.safety != null || raum.conflict != null,
+                        covered = overlayOpen || peek?.over == entry.id || raum.safety != null || raum.conflict != null ||
+                            !lifecycle.isAtLeast(Lifecycle.State.RESUMED),
                     )
                 }
                 composable<TafelRoute> { entry ->
@@ -699,6 +731,8 @@ internal fun AtemraumApp(
                             editorActions(editor, raumViewModel, navController, entry, editorDrafts) { over, id ->
                                 loreSheetOver = over.id
                                 loreSheet = id
+                                loreSheetAway = false
+                                loreSheetAt = 0
                             }
                         },
                         back = editorBackOf(route.back),
@@ -729,13 +763,34 @@ internal fun AtemraumApp(
                 }
             }
             // Die Karte der Lehre über dem Editor, solange er oben liegt; eine Übung daraus: erst das Blatt zu, dann die Kurz-Tafel.
+            // Wie das Zonen-Blatt (Wiederverwendung = gleiches Verhalten): Für die Kurz-Tafel geht die Karte weg und kommt nach ihr
+            // wieder, an derselben Scrollstelle – erst, wenn eine Weile nichts mehr über dem Editor liegt (kein Aufblitzen).
             loreSheet?.let { id ->
                 val over = top?.takeIf { it.id == loreSheetOver }
-                if (over != null && !overlayOpen) {
+                val covered = over == null || overlayOpen || peek != null || raum.safety != null || raum.conflict != null
+                var free by remember { mutableStateOf(!covered) }
+                LaunchedEffect(covered) {
+                    if (covered) {
+                        loreSheetAway = false
+                        free = false
+                    } else if (!free) {
+                        delay(AtemMotion.NavPop.toLong())
+                        free = true
+                    }
+                }
+                if (over != null && !covered && free && !loreSheetAway) {
                     LorePatternSheet(
                         patternId = id,
-                        onDismiss = { loreSheet = null },
+                        onDismiss = {
+                            loreSheet = null
+                            loreSheetAt = 0
+                        },
                         onExercise = { exercise, name -> if (navController.currentBackStackEntry == over) peekExercise(over, exercise, name) },
+                        onAway = { at ->
+                            loreSheetAt = at
+                            loreSheetAway = true
+                        },
+                        initialScroll = loreSheetAt,
                     )
                 }
             }

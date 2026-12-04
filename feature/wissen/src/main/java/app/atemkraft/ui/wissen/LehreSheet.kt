@@ -3,12 +3,16 @@ package app.atemkraft.ui.wissen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -21,6 +25,7 @@ import app.atemkraft.ui.components.v3.RhythmLine
 import app.atemkraft.ui.components.v3.SanskritDotText
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import kotlinx.coroutines.flow.first
 
 /**
  * Eine Muster-Karte der Yoga-Lehre als Blatt (RN-38 Karte; 2026-12-04, Vorgabe nach Empfehlung): für den Muster-Editor
@@ -28,8 +33,9 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * ihn (eine dritte Seite), jetzt bleibt er das Ziel und Zurück schließt nur das Blatt.
  *
  * Kopf der Name des Musters, darunter Rhythmuskurve, Sanskrit und Takt, die Marke der Lehre und dieselbe Karte wie im Kapitel
- * „Die Muster“ ([PatternCard]). „Üben mit“ nennt nur Übungen: Eine schließt erst das Blatt, dann öffnet die Schale ihre
- * Kurz-Tafel über dem Editor ([onExercise]). Das Muster des Tages fehlt hier – sein „Selbst anpassen“ öffnete einen zweiten
+ * „Die Muster“ ([PatternCard]). „Üben mit“ nennt nur Übungen: Eine schließt erst das Blatt ([onAway]: es bleibt offen
+ * gemerkt, mit seiner Scrollstelle), dann öffnet die Schale ihre Kurz-Tafel über dem Editor ([onExercise]); nach ihr steht das
+ * Blatt wieder da, an derselben Stelle ([initialScroll]) – wie das Zonen-Blatt des Körpers (Prüfung 2026-12-04). Das Muster des Tages fehlt hier – sein „Selbst anpassen“ öffnete einen zweiten
  * Editor über dem Entwurf. Unbekannte Kennung: Das Blatt schließt sich gleich (CODE-05).
  */
 @Composable
@@ -37,7 +43,9 @@ fun LorePatternSheet(
     patternId: String,
     onDismiss: () -> Unit,
     onExercise: (id: String, name: String) -> Unit,
+    onAway: (scrolled: Int) -> Unit,
     modifier: Modifier = Modifier,
+    initialScroll: Int = 0,
 ) {
     val pattern = remember(patternId) { Atemlehre.pattern(patternId) }
     val dismiss by rememberUpdatedState(onDismiss)
@@ -47,7 +55,21 @@ fun LorePatternSheet(
     }
     val links = remember(patternId) { practiceLinks(pattern.exerciseIds).filterIsInstance<PracticeLink.Exercise>() }
     val rhythm = remember(patternId) { pattern.breathRhythm() }
-    AtemSheet(title = pattern.title, onDismiss = onDismiss, modifier = modifier) {
+    var toPeek by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    // Kommt das Blatt wieder, steht es an der Stelle von vorher – erst, wenn sein Inhalt so weit reicht (wie das Zonen-Blatt).
+    LaunchedEffect(scroll, initialScroll) {
+        if (initialScroll > 0) {
+            snapshotFlow { scroll.maxValue }.first { it in initialScroll until Int.MAX_VALUE }
+            scroll.scrollTo(initialScroll)
+        }
+    }
+    AtemSheet(
+        title = pattern.title,
+        onDismiss = { if (toPeek) onAway(scroll.value) else onDismiss() },
+        modifier = modifier,
+        scrollState = scroll,
+    ) {
         val sheet = this
         Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
             Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.CenterVertically) {
@@ -58,7 +80,12 @@ fun LorePatternSheet(
             PatternCard(
                 pattern,
                 links,
-                onLink = { link -> if (link is PracticeLink.Exercise) sheet.closeThen { onExercise(link.exercise.id, link.exercise.name) } },
+                onLink = { link ->
+                    if (link is PracticeLink.Exercise) {
+                        toPeek = true
+                        sheet.closeThen { onExercise(link.exercise.id, link.exercise.name) }
+                    }
+                },
                 inSheet = true,
             )
         }

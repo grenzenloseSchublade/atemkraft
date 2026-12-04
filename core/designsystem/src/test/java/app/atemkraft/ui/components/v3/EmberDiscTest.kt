@@ -1,5 +1,6 @@
 package app.atemkraft.ui.components.v3
 
+import app.atemkraft.domain.BreathEase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -7,7 +8,7 @@ import org.junit.Test
 /**
  * Glut-Scheibe (Atemfigur fühlbar, Eigentümer 2026-12-03): „Unten“ ist immer derselbe Kern, die Scheibe wächst stetig bis fast an
  * den Rand des Bilds und nie darüber hinaus; in der Stille ruht sie im Kern. Der Schwall des Seufzers kommt am Anfang des
- * Nachatmens und ist am Ende verklungen – die Scheibe kommt dort an, wohin die Phase führt.
+ * Nachatmens und ist am Ende verklungen – die Scheibe schießt voraus, schlägt nie oben an und kommt dort an, wohin die Phase führt.
  */
 class EmberDiscTest {
 
@@ -34,6 +35,21 @@ class EmberDiscTest {
         assertEquals(1f, surgeAt(1f / 3f), EPS)
         assertEquals(0f, surgeAt(1f), EPS)
         assertTrue(surgeAt(0.2f) > surgeAt(0.8f))
+    }
+
+    @Test
+    fun `Seufzer - der Schwall schiesst voraus, schlaegt aber nie oben an`() {
+        // Nachatmen vom Zwischenstand bis voll entlang der Kurve der Phase: Mit Schwall immer voraus, unter voll bis zum Ende.
+        val from = SessionLook().sighPartial
+        for (i in 1 until STEPS) {
+            val p = i.toFloat() / STEPS
+            val plain = from + (1f - from) * BreathEase.TOP_UP.at(p)
+            val surged = surgedLevel(plain, surgeAt(p))
+            assertTrue("voraus bei $p", surged >= plain)
+            assertTrue("nicht angeschlagen bei $p", surged < 1f)
+        }
+        assertEquals(1f, surgedLevel(1f, surgeAt(1f)), EPS)
+        assertEquals(0.5f, surgedLevel(0.5f, 0f), EPS)
     }
 
     private companion object {

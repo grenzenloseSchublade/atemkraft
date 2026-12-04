@@ -1,5 +1,6 @@
 package app.atemkraft
 
+import android.os.SystemClock
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -15,12 +16,14 @@ import app.atemkraft.ui.wissen.LehreActions
 import app.atemkraft.ui.wissen.WissenActions
 import app.atemkraft.ui.wissen.WissenBack
 import app.atemkraft.ui.wissen.lehreChapter
+import java.util.concurrent.atomic.AtomicLong
 
 // Wege von Wissen, Körper, Yoga-Lehre und Begriffen (Scheibe 6, RN-7 bis RN-10, RN-38, RN-56), aus der Schale ausgelagert wie
 // AtemraumWege.kt. Lese-Pfad (navigation N2, 2026-12-04; Eigentümer 2026-12-03: „Zurück beendet direkt, und man findet die
 // Stelle nie wieder“): Lese-Seiten legen sich obenauf, Zurück führt Schritt für Schritt dorthin, woher man kam, an die
 // Lesestelle. Jede Lese-Seite liegt höchstens einmal im Stapel ([openReading]): Ein Verweis auf eine schon offene führt zu ihr
-// zurück. Die Yoga-Lehre ist ihr Inhalt und darüber höchstens ein Kapitel ([openLore]). Eine Übung aus einer Lese-Seite öffnet
+// zurück – außer die Yoga-Lehre liegt dazwischen: Die räumt kein Verweis ab, die Seite kommt dann ein zweites Mal obenauf
+// ([loreAbove], Prüfung 2026-12-04). Die Yoga-Lehre ist ihr Inhalt und darüber höchstens ein Kapitel ([openLore]). Eine Übung aus einer Lese-Seite öffnet
 // die Kurz-Tafel als Blatt über ihr, „Ganze Tafel ›“ legt die Tafel obenauf ([openPlateOver]). Blätter (Kurz-Tafel,
 // Zonen-Blatt, Studienlage) zählen nicht. Wege nur aus dem aktiven Ziel ([resumed]).
 
@@ -156,8 +159,10 @@ internal fun NavHostController.openEditorFromLore(route: (EditorBack, String?) -
 /**
  * Öffnet eine Lese-Seite (Wissen, Körper, Yoga-Lehre, Begriffe; [route] bekommt, wie ihr Zurück heißt). Lese-Pfad: Sie kommt
  * obenauf, Zurück nennt die Seite darunter. Liegt dieselbe Seite schon im Stapel, führt der Weg zu ihr zurück (was darüber
- * liegt, geht; ihre Lesestelle bleibt); liegt sie dort mit anderem Ziel (andere Zone, Schicht, anderer Begriff), tritt die neue
- * an ihre Stelle. So liegt jede Lese-Seite höchstens einmal im Stapel, und der Weg bleibt kurz. Geht dabei ein Editor mit
+ * liegt, geht; ihre Lesestelle bleibt); der Körper zeigt dann die gefragte Schicht und Zone ([KoerperWish]). Liegt der Begriff
+ * dort mit anderem Ziel, tritt die neue an ihre Stelle. So liegt jede Lese-Seite höchstens einmal im Stapel, und der Weg bleibt
+ * kurz – nur die Yoga-Lehre räumt kein Verweis ab: Liegt sie über der gefundenen Seite, kommt die Seite ein zweites Mal obenauf
+ * ([loreAbove]; Eigentümer 2026-12-03: „Zurück beendet direkt, und man findet die Stelle nie wieder“). Geht dabei ein Editor mit
  * ungespeichertem Entwurf mit (er lag über der Seite), wartet der Entwurf auf die Nachfrage „Muster speichern?“ ([drafts], F-01).
  */
 internal fun NavHostController.openReading(drafts: EditorDrafts, route: (WissenBack) -> Any) {
@@ -165,7 +170,13 @@ internal fun NavHostController.openReading(drafts: EditorDrafts, route: (WissenB
     val target = route(wissenBackOf(top))
     val existing = readingEntryOf(target)
     when {
-        existing == null -> navigate(target)
+        existing == null || loreAbove(existing) -> navigate(target)
+
+        target is KoerperRoute -> popKeepingDraft(drafts) {
+            popBackStack(existing.destination.id, inclusive = false)
+            // Der vorhandene Körper zeigt, was gefragt ist (Schicht, Zone, Blatt) – nicht, was er zuletzt zeigte.
+            existing.savedStateHandle[KoerperWish.KEY] = KoerperWish.of(target)
+        }
 
         sameReading(existing, target) -> popKeepingDraft(drafts) { popBackStack(existing.destination.id, inclusive = false) }
 
@@ -187,7 +198,8 @@ internal fun NavHostController.openPlateOver(drafts: EditorDrafts, over: NavBack
         openTafel(exerciseId, TafelBack.ROOM.name, title)
         return
     }
-    val same = entryOf<TafelRoute>()?.takeIf { it.toRoute<TafelRoute>().exerciseId == exerciseId }
+    // Eine Tafel unter der Yoga-Lehre bleibt, wo sie ist: Zurück führt erst an die Lesestelle (Prüfung 2026-12-04).
+    val same = entryOf<TafelRoute>()?.takeIf { it.toRoute<TafelRoute>().exerciseId == exerciseId && !loreAbove(it) }
     if (same != null) {
         popKeepingDraft(drafts) { popBackStack(same.destination.id, inclusive = false) }
     } else {
@@ -222,8 +234,22 @@ internal fun NavHostController.openKnowledge(drafts: EditorDrafts) {
     openReading(drafts) { WissenRoute(it.name) }
 }
 
+/**
+ * Liegt die Yoga-Lehre im Stapel über [entry]? Dann räumte ein Weg zurück zu [entry] sie ab – das tut kein Verweis
+ * ([openReading], [openPlateOver]). Kommt der Verweis aus der Lehre selbst, liegt sie immer darüber; sonst entscheidet die
+ * Reihenfolge, in der die Einträge auf den Stapel kamen ([stackOrder]).
+ */
+private fun NavHostController.loreAbove(entry: NavBackStackEntry): Boolean {
+    if (entry.isLore()) return false
+    val lore = entryOf<LehreRoute>() ?: return false
+    if (currentBackStackEntry?.isLore() == true) return true
+    val loreAt = lore.stackOrder() ?: return false
+    val entryAt = entry.stackOrder() ?: return false
+    return loreAt > entryAt
+}
+
 /** Ist [this] eine Seite der Yoga-Lehre (Inhalt oder Kapitel)? */
-private fun NavBackStackEntry.isLore(): Boolean = destination.hasRoute<LehreRoute>() || destination.hasRoute<LehreKapitelRoute>()
+internal fun NavBackStackEntry.isLore(): Boolean = destination.hasRoute<LehreRoute>() || destination.hasRoute<LehreKapitelRoute>()
 
 /**
  * Führt [pop] aus (ein Weg, der Seiten abräumt). Geht dabei ein Editor mit (er lag über dem Ziel), wartet sein ungespeicherter
@@ -249,10 +275,9 @@ private fun NavHostController.readingEntryOf(target: Any): NavBackStackEntry? = 
     else -> null
 }
 
-/** Zeigt [entry] dieselbe Lese-Seite wie [target] (alles gleich außer dem Namen von Zurück)? */
+/** Zeigt [entry] dieselbe Lese-Seite wie [target] (alles gleich außer dem Namen von Zurück)? Den Körper regelt [KoerperWish]. */
 private fun sameReading(entry: NavBackStackEntry, target: Any): Boolean = when (target) {
     is LehreRoute, is WissenRoute -> true
-    is KoerperRoute -> entry.toRoute<KoerperRoute>().copy(back = target.back) == target
     is BegriffeRoute -> entry.toRoute<BegriffeRoute>().copy(back = target.back) == target
     else -> false
 }
@@ -280,7 +305,7 @@ private fun wissenBackOf(entry: NavBackStackEntry): WissenBack {
  * Wie Zurück einer Tafel heißt, die über [entry] liegt (Wissen, Yoga-Lehre, Körper, Begriffe, „Alle Übungen“, Meins, Logbuch,
  * Editor; sonst der Raum).
  */
-private fun tafelBackFor(entry: NavBackStackEntry?): TafelBack {
+internal fun tafelBackFor(entry: NavBackStackEntry?): TafelBack {
     val destination = entry?.destination ?: return TafelBack.ROOM
     return when {
         destination.hasRoute<WissenRoute>() -> TafelBack.KNOWLEDGE
@@ -294,3 +319,45 @@ private fun tafelBackFor(entry: NavBackStackEntry?): TafelBack {
         else -> TafelBack.ROOM
     }
 }
+
+/** Ist [this] eine Lese-Seite (Wissen, Yoga-Lehre, Körper, Begriffe)? */
+internal fun NavBackStackEntry.isReading(): Boolean = destination.let {
+    it.hasRoute<WissenRoute>() || it.hasRoute<KoerperRoute>() || it.hasRoute<BegriffeRoute>()
+} || isLore()
+
+/**
+ * Was ein Verweis auf den schon offenen Körper zeigen soll (Prüfung 2026-12-04): Schicht, Zone und Blatt der Route. Liegt als
+ * Text im `savedStateHandle` des Eintrags ([KEY], nur im Zustand der Activity, nichts gespeichert); die Seite nimmt ihn einmal
+ * an ([KoerperViewModel.show]) und löscht ihn.
+ */
+internal object KoerperWish {
+    const val KEY = "koerper_wish"
+    private const val SEP = ";"
+
+    fun of(route: KoerperRoute): String = listOf(route.layer, route.region.orEmpty(), route.detail.toString()).joinToString(SEP)
+
+    /** Schicht, Zone (oder null) und Blatt aus [text]; Unbekanntes gilt als Vorgabe (CODE-05). */
+    fun apply(text: String, vm: KoerperViewModel) {
+        val parts = text.split(SEP)
+        val layer = BodyLayer.entries.firstOrNull { it.name == parts.getOrNull(0) } ?: BodyLayer.ANATOMY
+        val region = BodyRegion.entries.firstOrNull { it.name == parts.getOrNull(1) }
+        vm.show(layer, region, detail = parts.getOrNull(2) == true.toString())
+    }
+}
+
+/**
+ * Reihenfolge der Einträge im Stapel ([loreAbove]): Jeder Eintrag bekommt beim Ankommen eine steigende Nummer in seinen
+ * `savedStateHandle` ([stampStackOrder], aus der Schale bei jedem Zielwechsel). Sie übersteht Drehen und Prozessende wie der
+ * Stapel selbst; die Zählung beginnt je Prozess bei der Laufzeit seit dem Gerätestart, liegt also immer über allen alten Nummern.
+ * Nur Navigation, nichts gespeichert. (`NavController.currentBackStack` wäre die Liste, ist aber eingeschränkte API.)
+ */
+private const val STACK_ORDER_KEY = "stack_order"
+private val stackCounter = AtomicLong(SystemClock.elapsedRealtimeNanos())
+
+/** Gibt dem obersten Eintrag seine Nummer, falls er noch keine hat. */
+internal fun NavHostController.stampStackOrder() {
+    val top = currentBackStackEntry ?: return
+    if (top.stackOrder() == null) top.savedStateHandle[STACK_ORDER_KEY] = stackCounter.incrementAndGet()
+}
+
+private fun NavBackStackEntry.stackOrder(): Long? = savedStateHandle.get<Long>(STACK_ORDER_KEY)

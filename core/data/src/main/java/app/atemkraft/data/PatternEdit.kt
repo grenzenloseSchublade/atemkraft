@@ -52,8 +52,9 @@ import kotlin.random.Random
  * - Vorherige Fassung: Schreibt eine Sitzung, die ein schon vorhandenes Muster ändert ([existedBefore]), zum
  *   ersten Mal einen anderen Stand als den beim Öffnen, legt [previousChange] den Stand beim Öffnen ([opened]) als
  *   vorherige Fassung ab. Schreibt sie danach wieder genau den Stand beim Öffnen ([revert] oder von Hand), holt sie
- *   die vorherige Fassung von vor dem Öffnen zurück ([before], nur wenn sie bekannt ist): Das Muster steht dann ganz
- *   wie vor der Sitzung, die vorherige Fassung bleibt.
+ *   die vorherige Fassung von vor dem Öffnen zurück ([before], nur wenn sie bekannt ist): Folge, Dauer, Name und vorherige
+ *   Fassung stehen dann wie vor der Sitzung. Anpassungen der Tafel kommen nicht zurück – das erste Schreiben hat sie gelöscht
+ *   (`SavedPatternsRepository.update`, bis auf „Danach Stille“); eine angepasste Dauer war schon beim Öffnen die Dauer.
  */
 class PatternEdit private constructor(
     /** Vorschlagsname zu einer Folge; der Name folgt ihm, bis die Person selbst tippt. */

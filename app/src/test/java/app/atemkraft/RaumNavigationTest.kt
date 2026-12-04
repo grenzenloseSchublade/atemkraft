@@ -1969,6 +1969,75 @@ class RaumNavigationTest {
     }
 
     /**
+     * Lese-Pfad (Prüfung 2026-12-04): Ein Verweis aus der Yoga-Lehre auf eine Seite, die schon unter ihr liegt, räumt die Lehre
+     * nicht ab – die Seite kommt obenauf, Zurück führt Schritt für Schritt ins Kapitel und weiter. (d) Alle Übungen › Tafel
+     * Nadi Shodhana › „Mehr in der Yoga-Lehre ›“ › Kapitel › Kurz-Tafel derselben Übung › „Ganze Tafel ›“; (a) Wissen › Körper,
+     * dort Energetik › „Mehr in der Yoga-Lehre ›“ › Techniken › „Kanäle und Verschlüsse am Körper“. Ein Verweis von einer
+     * Lese-Seite unter der Lehre findet die offene Seite weiter (kein zweiter Körper).
+     */
+    @Test
+    fun `Yoga-Lehre - ein Verweis auf eine Seite unter ihr raeumt sie nicht ab`() {
+        show()
+        // (d) Die Tafel unter der Lehre bleibt liegen; die neue kommt obenauf.
+        openAll()
+        val nadi = BuiltInExercises.all.first { it.id == "nadi-shodhana" }
+        openRow(nadi.name)
+        val more = hasText(text(TafelR.string.tafel_lore_more)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(more).fetchSemanticsNodes().isNotEmpty() }
+        node(more).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { chapterOnTop() == YogaLehre.PATTERNS }
+        assertEquals("Alle Übungen › Tafel › Inhalt › Kapitel", 4, depth())
+        val self = hasContentDescription(text(WissenR.string.koerper_exercise_open, nadi.name)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(self).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(self).onFirst().performScrollTo().performClick()
+        idle()
+        openFullPlate(nadi.name)
+        assertEquals("die Tafel obenauf, die Lehre bleibt", 5, depth())
+        node(hasContentDescription(text(TafelR.string.tafel_back_lore)) and hasClickAction()).assertExists()
+        back()
+        assertEquals(YogaLehre.PATTERNS, chapterOnTop())
+        back()
+        assertTrue(onLoreToc())
+        back()
+        assertEquals(nadi.id, nav.currentBackStackEntry?.toRoute<TafelRoute>()?.exerciseId)
+        back()
+        back()
+
+        // (a) Der Körper unter der Lehre bleibt liegen; der gefragte (Energetik) kommt obenauf.
+        openWissen()
+        node(hasText(text(WissenR.string.wissen_body)) and hasClickAction()).performClick()
+        idle()
+        rule.onAllNodes(hasText(text(WissenR.string.koerper_energetics)) and hasClickAction()).onFirst().performClick()
+        idle()
+        node(hasText(text(WissenR.string.energetik_more), substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { onLoreToc() }
+        openChapter(text(WissenR.string.lehre_techniques))
+        assertEquals(YogaLehre.TECHNIQUES, chapterOnTop())
+        assertEquals("Wissen › Körper › Inhalt › Kapitel", 4, depth())
+        node(hasText(text(WissenR.string.lehre_body)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("KoerperRoute") }
+        assertEquals("der Körper obenauf, die Lehre bleibt darunter", 5, depth())
+        assertEquals(BodyLayer.ENERGETICS.name, nav.currentBackStackEntry?.toRoute<KoerperRoute>()?.layer)
+        node(hasContentDescription(text(WissenR.string.wissen_back_lore)) and hasClickAction()).assertExists()
+        // Von hier „Mehr in der Yoga-Lehre ›“: zurück zum offenen Kapitel, der obere Körper geht.
+        node(hasText(text(WissenR.string.energetik_more), substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        assertEquals(YogaLehre.TECHNIQUES, chapterOnTop())
+        assertEquals(4, depth())
+        // Zurück Schritt für Schritt: Kapitel › Inhalt › Körper › Wissen.
+        back()
+        assertTrue(onLoreToc())
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("KoerperRoute"))
+        assertEquals(2, depth())
+        back()
+        assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
+    }
+
+    /**
      * Begriffe (Scheibe 6, RN-37, RN-56): „Alle Begriffe ›“ im Begriff-Blatt einer Tafel aus dem Raum (Ebene 1) öffnet die
      * Begriffe obenauf, der Begriff offen und mit Fokus; Zurück zur Tafel. Aus Wissen: *iḍā* · *piṅgalā* aufklappen, „Im Körper
      * zeigen ›“ legt die Energetik obenauf (Lese-Pfad, „Zurück zu den Begriffen“); Zurück steht dort, der Begriff noch offen.
@@ -2053,8 +2122,17 @@ class RaumNavigationTest {
         val first = card.exerciseIds.first { it != ExerciseIds.DAILY }
         val firstName = BuiltInExercises.all.first { it.id == first }.name
         rule.onAllNodes(hasContentDescription(text(WissenR.string.lehre_daily_spoken)) and hasClickAction()).assertCountEquals(0)
-        rule.onAllNodes(hasContentDescription(text(WissenR.string.koerper_exercise_open, firstName)) and hasClickAction())
-            .onLast().performScrollTo().performClick()
+        val fromCard = hasContentDescription(text(WissenR.string.koerper_exercise_open, firstName)) and hasClickAction()
+        rule.onAllNodes(fromCard).onLast().performScrollTo().performClick()
+        idle()
+        // Wie das Zonen-Blatt (gleiches Verhalten): Schließt die Kurz-Tafel, steht die Karte wieder da.
+        val full = hasText(text(TafelR.string.tafel_peek_full)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(full).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(hasText(card.teaching.withoutMarks())).assertCountEquals(0)
+        closeSheet()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(card.teaching.withoutMarks())).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(2, depth())
+        rule.onAllNodes(fromCard).onLast().performScrollTo().performClick()
         idle()
         openFullPlate(firstName)
         assertEquals(3, depth())

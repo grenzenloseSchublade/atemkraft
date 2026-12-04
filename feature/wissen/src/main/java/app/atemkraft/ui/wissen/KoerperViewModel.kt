@@ -48,6 +48,22 @@ class KoerperViewModel(private val saved: SavedStateHandle) : ViewModel() {
         _state.update { it.copy(layer = layer) }
     }
 
+    /**
+     * Ein Verweis führt zur schon offenen Seite zurück (Lese-Pfad, Prüfung 2026-12-04): Sie zeigt dann, was er verspricht –
+     * Schicht [layer], Zone [region] (null: die gewählte bleibt), mit [detail] das Zonen-Blatt. Ändert sich Schicht oder Zone
+     * ohne Blatt, geht ein offenes Blatt zu (es gehörte zur alten Stelle); sonst bleibt die Lesestelle, wie sie war.
+     */
+    fun show(layer: BodyLayer, region: BodyRegion?, detail: Boolean) {
+        val now = _state.value
+        val moved = now.layer != layer || (region != null && region != now.region)
+        selectLayer(layer)
+        region?.let(::selectRegion)
+        when {
+            detail -> setSheet(true)
+            moved -> setSheet(false)
+        }
+    }
+
     /** Zonen-Blatt „Was hier passiert“ öffnen oder schließen. */
     fun setSheet(open: Boolean) {
         saved[SHEET_KEY] = open

@@ -926,7 +926,7 @@ class AblaufViewModel(
                     durationMs = total,
                     elapsedMs = if (total > 0L) (total - s.remainingMs).coerceIn(0L, total) else s.elapsedMs,
                     atMs = now,
-                    // Auch das offene Halten läuft (s.waiting): Seine Zeit wächst mit der Uhr, der Lichtpunkt wandert, und der Anker
+                    // Auch das offene Halten läuft (s.waiting): Seine Zeit wächst mit der Uhr, die Figur glimmt und schimmert, und der Anker
                     // bleibt über die 100-ms-Takte des Kerns derselbe.
                     running = !s.paused && (total > 0L || s.waiting),
                     cycleStartMs = if (k != null) cycle.steps.take(k).sumOf { it.millis } else 0L,

@@ -279,6 +279,8 @@ fun EditorScreen(
     if (ready != null && revertAsk) {
         RevertDialog(
             saved = ready.edit.savedId != null,
+            // Eine vorherige Fassung gibt es danach nur, wenn das Muster vor dem Öffnen eine hatte (oder sie unbekannt ist und bleibt).
+            keepsPrevious = ready.edit.existedBefore && (ready.edit.before != null || !ready.edit.beforeKnown),
             onRevert = {
                 revertAsk = false
                 actions.onRevert()
@@ -454,12 +456,13 @@ fun LeaveDialog(name: String, onSave: () -> Unit, onContinue: () -> Unit, onDisc
 }
 
 /**
- * „Wie beim Öffnen?“ (F16, alertdialog wie „Muster speichern?“): was zurückkommt und was bleibt ([saved]: ein bestehendes
- * Muster wird so auch gespeichert, die vorherige Fassung bleibt), dann „Weiter bearbeiten“ (auch Wegtippen und Zurück)
+ * „Wie beim Öffnen?“ (F16, alertdialog wie „Muster speichern?“): was zurückkommt und was bleibt ([saved]: ein gespeichertes
+ * Muster wird so auch gespeichert; [keepsPrevious]: es hat danach eine vorherige Fassung – ein erst in dieser Sitzung
+ * gespeicherter Entwurf oder ein Muster, das vor dem Öffnen keine hatte, hat keine, der Satz verspricht dann keine), dann „Weiter bearbeiten“ (auch Wegtippen und Zurück)
  * und zuletzt „Zurücksetzen“ in Warnfarbe mit ↺, nicht an der Stelle eines „Abbrechen“ (KL-9, AB-08).
  */
 @Composable
-internal fun RevertDialog(saved: Boolean, onRevert: () -> Unit, onKeep: () -> Unit) {
+internal fun RevertDialog(saved: Boolean, keepsPrevious: Boolean, onRevert: () -> Unit, onKeep: () -> Unit) {
     val title = stringResource(R.string.editor_revert_title)
     AlertDialog(
         onDismissRequest = onKeep,
@@ -467,7 +470,13 @@ internal fun RevertDialog(saved: Boolean, onRevert: () -> Unit, onKeep: () -> Un
         title = { Text(title, textAlign = TextAlign.Center) },
         text = {
             Text(
-                stringResource(if (saved) R.string.editor_revert_text_saved else R.string.editor_revert_text),
+                stringResource(
+                    when {
+                        saved && keepsPrevious -> R.string.editor_revert_text_saved
+                        saved -> R.string.editor_revert_text_new
+                        else -> R.string.editor_revert_text
+                    },
+                ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = AtemColors.Text2,
             )

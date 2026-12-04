@@ -2,6 +2,7 @@ package app.atemkraft
 
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import app.atemkraft.domain.BreathShape
@@ -156,9 +157,6 @@ internal fun tafelActions(
         onKnowledge = { if (nav.currentBackStackEntry == entry) nav.openKnowledge(drafts) },
     )
 }
-
-/** Liegt eine Tafel im Stapel? */
-internal fun NavHostController.hasTafel(): Boolean = entryOf<TafelRoute>() != null
 
 /** Der oberste Eintrag der Route [T] im Stapel, sonst null (`getBackStackEntry` wirft, wenn es keinen gibt). */
 internal inline fun <reified T : Any> NavHostController.entryOf(): NavBackStackEntry? = try {
@@ -389,12 +387,13 @@ internal fun NavHostController.openEditor(route: EditorRoute) {
 
 /**
  * Nach „Speichern“ im Dialog (RN-51): Der Editor geht, die Tafel des neuen Musters [exerciseId] kommt an seine Stelle –
- * kam er von einer Tafel (Muster des Tages), ersetzt die neue jene und übernimmt ihren Zurück-Weg (keine Tafel-Ketten);
- * sonst führt Zurück dorthin, woher der Editor kam ([back]: Meins, „Alle Übungen“ oder der Raum). Mit [adjust] öffnet die
- * Tafel das Blatt „Anpassen“ („Anpassen“ am Ende eines im Editor begonnenen Musters).
+ * kam er von einer Tafel (Muster des Tages; sie liegt direkt unter ihm), ersetzt die neue jene und übernimmt ihren Zurück-Weg
+ * (keine Tafel-Ketten); sonst führt Zurück dorthin, woher der Editor kam ([back]: Meins, „Alle Übungen“, Yoga-Lehre oder der
+ * Raum). Eine Tafel tiefer im Stapel (unter der Yoga-Lehre) bleibt liegen: Sie abzuräumen nähme die Lesestelle mit (Prüfung
+ * 2026-12-04). Mit [adjust] öffnet die Tafel das Blatt „Anpassen“ („Anpassen“ am Ende eines im Editor begonnenen Musters).
  */
 internal fun NavHostController.replaceEditorByTafel(exerciseId: String, name: String, back: EditorBack, adjust: Boolean = false) {
-    if (hasTafel()) {
+    if (previousBackStackEntry?.destination?.hasRoute<TafelRoute>() == true) {
         openTafel(exerciseId, TafelBack.MINE.name, name, adjust)
     } else {
         val tafelBack = when (back) {

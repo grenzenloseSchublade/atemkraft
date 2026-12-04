@@ -173,7 +173,7 @@ internal fun V3LehreKapitelScene(
 @Composable
 internal fun V3LehreBlattScene(patternId: String) {
     AtemraumTheme {
-        LorePatternSheet(patternId = patternId, onDismiss = {}, onExercise = { _, _ -> })
+        LorePatternSheet(patternId = patternId, onDismiss = {}, onExercise = { _, _ -> }, onAway = {})
     }
 }
 

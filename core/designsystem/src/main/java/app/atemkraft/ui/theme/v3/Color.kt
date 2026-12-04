@@ -62,12 +62,12 @@ object AtemColors {
     /** Atemfigur in der Stille (entsättigt). */
     val Still = Color(0xFFC9BFB4)
 
-    // Figur-Töne: nur im Lichtkiesel und im Lichtpunkt der Kurve, ohne Bedeutung und ohne Kontrastpflicht.
+    // Figur-Töne: nur in den Atemfiguren (Glut-Scheibe, Lichtkiesel, Stift der Kurve), ohne Bedeutung und ohne Kontrastpflicht.
 
-    /** Hellster Ton des Lichtkiesels und Lichtpunkt der Kurve mit Stift. */
+    /** Hellster Ton: Kern der Glut-Scheibe und Licht über ihr, Lichtkiesel, Stift der Kurve. */
     val FigureLight = Color(0xFFFFEEDD) // dekorativ: Atemfigur
 
-    /** Kern des Lichtkiesels, Mitte des Verlaufs. */
+    /** Kern des Lichtkiesels, Mitte des Verlaufs; Mitte der warmen, vollen Glut-Scheibe. */
     val FigureCoreMid = Color(0xFFF7BC8A) // dekorativ: Atemfigur
 
     /** Kern des Lichtkiesels, Rand des Verlaufs. */
@@ -103,7 +103,7 @@ object AtemAlpha {
     /** Glut-Welle: Schein außen am Rand. */
     val FormHalo = 0.18f
 
-    /** Glut-Scheibe: Schein um die Scheibe bei voller Lunge; bei leerer ein Drittel davon (er wächst mit dem Atem). */
+    /** Glut-Scheibe: Schein am Rand der Scheibe bei voller Lunge; bei leerer ein Drittel davon (wächst mit, bis die Bühne endet). */
     val DiscHalo = 0.3f
 
     /** Glut-Scheibe: Licht bei leerer Lunge (der Kern glimmt); voll leuchtet sie ganz. */
@@ -115,7 +115,7 @@ object AtemAlpha {
     /** Glut-Scheibe: der glimmende Kern in der Mitte, immer gleich groß – dort kommt das Ausatmen zur Ruhe. */
     val DiscCore = 0.4f
 
-    /** Glut-Scheibe: so hell legt sich das Licht des Nachatmens, der Ankündigung und des Haltens über die Scheibe. */
+    /** Glut-Scheibe: so hell legt sich das Licht des Nachatmens, der Ankündigung und des Glimmens beim Halten über die Scheibe. */
     val DiscBloom = 0.45f
 
     /** Nachatmen (G8): so hell leuchtet der Rand am Anfang des zweiten Hubs auf und klingt dann ab. */

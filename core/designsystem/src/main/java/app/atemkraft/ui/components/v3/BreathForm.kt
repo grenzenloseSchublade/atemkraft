@@ -309,18 +309,22 @@ private fun BreathFormFrame(
         BreathFormSize.EXCERPT -> modifier.size(AtemDimens.FormExcerptWidth, AtemDimens.FormExcerptHeight)
         BreathFormSize.BAND -> modifier.fillMaxWidth().height(AtemDimens.FormBandHeight)
     }
-    // Bogen, Kiesel und Kurve laufen auf der Bühne unten in den Grund aus (Tafel: Maske 60 % → transparent); mit größerem Hub später.
-    val fade = !disc && (size == BreathFormSize.STAGE || size == BreathFormSize.BAND)
+    // Nur der Bogen (bisher) läuft auf der Bühne unten in den Grund aus (Tafel: Maske 60 % → transparent): Er ist der Rand einer
+    // Scheibe, die tiefer liegt. Kiesel und Kurve bleiben ganz zu sehen – gerade unten, wo „leer“ ist (Eigentümer 2026-12-03:
+    // „wo unten das Ende ist“). Die Kurve blendet nur links und rechts aus ([edge]).
+    val wide = size == BreathFormSize.STAGE || size == BreathFormSize.BAND
+    val fade = !disc && style != BreathFormStyle.LIGHT_PEBBLE && !penShown && wide
+    val edge = penShown && wide
     val fadeStart = if (size == BreathFormSize.STAGE) hubShape(look.hub).fadeStart else FADE_START
     val probe = LocalFormProbe.current
     Spacer(
         sized
             .clipToBounds()
-            .graphicsLayer(compositingStrategy = if (fade) CompositingStrategy.Offscreen else CompositingStrategy.Auto)
+            .graphicsLayer(compositingStrategy = if (fade || edge) CompositingStrategy.Offscreen else CompositingStrategy.Auto)
             .clearAndSetSemantics {} // Abweichung A11Y-02: reine Zeichnung ohne Klick; die Phase sagt das Phasenwort
             .drawWithCache {
                 val pebble = if (style == BreathFormStyle.LIGHT_PEBBLE) PebbleCache() else null
-                val pen = if (style == BreathFormStyle.CURVE_PEN && shownRhythm != null) penCache(shownRhythm, edgeFade = fade) else null
+                val pen = if (style == BreathFormStyle.CURVE_PEN && shownRhythm != null) penCache(shownRhythm, edgeFade = edge) else null
                 val glow = if (disc) DiscBrushes() else null
                 val wave = if (pebble == null && pen == null && glow == null) waveStrokes(size) else null
                 val fadeBrush = Brush.verticalGradient(fadeStart to Color.Black, 1f to Color.Transparent)
@@ -436,6 +440,21 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
     /** Glimmen 0…1, langsam auf und ab; bei reduzierter Bewegung steht es halb. */
     val glow = if (reduceMotion) HALF else (HALF - HALF * cos(2.0 * PI * state.phaseMs / GLOW_PERIOD_MS).toFloat())
 
+    /**
+     * Tal des Glimmens beim Halten 0…1 (Gestalt „Glimmen“, Glut-Scheibe): 1, wo das Glimmen am dunkelsten ist. Am Anfang und am
+     * Ende des Haltens 0 (Sinusbogen über die Phase; offenes Halten blendet über die erste Periode ein) – nichts springt.
+     */
+    val holdDip = if (look.hold == HoldShape.GLOW && hold > 0f) {
+        val envelope = if (state.open) {
+            (state.phaseMs / GLOW_PERIOD_MS).toFloat().coerceIn(0f, 1f)
+        } else {
+            sin(PI.toFloat() * phaseProgress)
+        }
+        hold * (1f - glow) * envelope
+    } else {
+        0f
+    }
+
     /** Wie hell der Rand gerade über der Grundfarbe leuchtet: Nachatmen am Anfang, Vorankündigung am Ende, Glimmen beim Halten. */
     val accent = maxOf(
         if (state.phase == PhaseType.INHALE_TOP_UP) (1f - phaseProgress) * AtemAlpha.FormAccent else 0f,
@@ -461,7 +480,7 @@ private const val SHIMMER_LOW = 0.7f
 
 /**
  * Form des Seufzer-Schwalls über das Nachatmen 0…1: steigt schnell, Gipfel 1 bei einem Drittel, klingt bis zum Ende auf 0 ab –
- * die Scheibe ruckt kurz nach oben und kommt am Ende des Nachatmens dort an, wohin die Phase führt.
+ * die Scheibe schießt kurz voraus und gleitet am Ende des Nachatmens dorthin, wohin die Phase führt ([surgedLevel]).
  */
 internal fun surgeAt(progress: Float): Float {
     val p = progress.coerceIn(0f, 1f)
@@ -573,8 +592,27 @@ private const val DISC_HALO_EMPTY = 1f / 3f
 /** So weit verschiebt die Richtung des Atems (ein wärmer, aus kühler) die Wärme der Scheibe. */
 private const val DISC_WARMTH = 0.15f
 
-/** So viel Füllstand legt der Schwall des Seufzers auf seinem Gipfel drauf (nie über voll). */
-private const val DISC_SURGE = 0.12f
+/**
+ * So viel vom Rest bis voll nimmt der Schwall des Seufzers auf seinem Gipfel vorweg. Ein Anteil des Rests statt eines festen
+ * Zuschlags: Die Scheibe schlägt nie oben an und steht dann still (Prüfung 2026-12-04: +0,12 erreichte voll schon nach 45 % des
+ * Nachatmens), sie schießt voraus und gleitet nach.
+ */
+private const val DISC_SURGE_SHARE = 0.6f
+
+/**
+ * Füllstand der Scheibe mit dem Schwall des Seufzers: [surge] 0…1 nimmt [DISC_SURGE_SHARE] des Rests bis voll vorweg. Nie über
+ * voll; ohne Schwall der Füllstand der Phase.
+ */
+internal fun surgedLevel(fraction: Float, surge: Float): Float {
+    val f = fraction.coerceIn(0f, 1f)
+    return f + (1f - f) * DISC_SURGE_SHARE * surge.coerceIn(0f, 1f)
+}
+
+/**
+ * Halten (Gestalt „Glimmen“): So hell ist die ganze Scheibe an der dunkelsten Stelle des langsamen Auf und Ab. Nicht nur ein Licht
+ * obenauf – bei voller Lunge ist die Scheibe schon hell, ein Licht darüber sähe man kaum, und sie stünde wie „App hängt“ (G8).
+ */
+private const val DISC_HOLD_LOW = 0.8f
 
 /** Der Kern glimmt in dieser Größe, als Anteil der leeren Scheibe. */
 private const val DISC_KERNEL = 0.8f
@@ -586,8 +624,11 @@ private const val DISC_KERNEL = 0.8f
  */
 private class DiscBrushes {
     val cool = disc(AtemColors.FigureCoreEdge, AtemColors.FigureMantleMid)
+
+    // Warm beginnt im hellen Glutton, nicht im fast weißen Licht: Die volle Scheibe bleibt unter dem Text (#F2ECE4), blendet
+    // im Dunkeln nicht, und Kern, Schimmern und Glimmen des Haltens bleiben darüber sichtbar (Prüfung 2026-12-04).
     val warm = Brush.radialGradient(
-        0f to AtemColors.FigureLight,
+        0f to AtemColors.FigureCoreMid,
         DISC_WARM_MID to AtemColors.Ember,
         1f to AtemColors.Ember.copy(alpha = AtemAlpha.DiscEdge),
         center = Offset.Zero,
@@ -601,8 +642,12 @@ private class DiscBrushes {
     )
     val hold = disc(AtemColors.FigureHold, AtemColors.FigureHold)
     val still = disc(AtemColors.Still, AtemColors.Still)
+
+    // Der Schein steht bis [DISC_HALO_PLATEAU] voll und klingt erst dann aus: So liegt sein Licht am Rand der Scheibe, nicht unter
+    // ihr (bis 2026-12-04 lief er ab der Mitte aus, außerhalb der Scheibe blieben wenige Prozent).
     val halo = Brush.radialGradient(
         0f to AtemColors.Ember,
+        DISC_HALO_PLATEAU to AtemColors.Ember,
         1f to AtemColors.Ember.copy(alpha = 0f),
         center = Offset.Zero,
         radius = UNIT_RADIUS,
@@ -619,22 +664,27 @@ private class DiscBrushes {
 /** Der warme Verlauf ist bis hierhin hell und wird dann zur Glut. */
 private const val DISC_WARM_MID = 0.5f
 
+/** Bis hierhin (Anteil seines Radius) steht der Schein voll; der Rand der Scheibe liegt bei 1 / [DISC_HALO_REACH] ≈ 0,77. */
+private const val DISC_HALO_PLATEAU = 0.7f
+
 /**
  * Glut-Welle als ganze Glut-Scheibe (Eigentümer 2026-12-03, „Es soll GEFÜHLT werden“): mittig, wächst und schrumpft
- * ([emberDiscRadius]). Größe und Licht tragen den Atem – ein wird die Scheibe größer, heller und wärmer, der Schein wächst mit; aus
- * kühlt und dimmt sie und sinkt weich in den Kern, der immer gleich groß glimmt: Dort ist „unten“. Halten schimmert langsam
- * ([Pose.accent]), der Seufzer schwallt kurz nach oben ([Pose.surge]). Keine Linie, keine Marke.
+ * ([emberDiscRadius]). Größe und Licht tragen den Atem – ein wird die Scheibe größer, heller und wärmer, ihr Schein am Rand wächst
+ * mit, bis die Höhe der Bühne ihn begrenzt; aus kühlt und dimmt sie und sinkt weich in den Kern, der immer gleich groß glimmt:
+ * Dort ist „unten“. Halten glimmt langsam auf und ab, die ganze Scheibe ([Pose.glow], [DISC_HOLD_LOW]); der Seufzer schießt kurz
+ * voraus ([surgedLevel]). Keine Linie, keine Marke.
  */
 private fun DrawScope.drawEmberDisc(b: DiscBrushes, pose: Pose) {
     val maxRadius = size.minDimension / 2f
     val core = pose.look.core
-    val level = (pose.fraction + DISC_SURGE * pose.surge).coerceIn(0f, 1f)
+    val level = surgedLevel(pose.fraction, pose.surge)
     val radius = emberDiscRadius(level, maxRadius, core, pose.still)
     val kernel = emberDiscRadius(0f, maxRadius, core) * DISC_KERNEL
     val awake = 1f - pose.still
     val warmth = (level + DISC_WARMTH * pose.warmth).coerceIn(0f, 1f)
-    val light = lerp(AtemAlpha.DiscEmpty, 1f, level) * awake
-    // Schein: wächst mit dem Atem, schimmert langsam; endet am Rand des Bilds statt an einer Kante.
+    // Halten: die ganze Scheibe atmet im Licht, dunkler im Tal, hell auf dem Gipfel, wo sich das Glimmen darüberlegt.
+    val light = lerp(AtemAlpha.DiscEmpty, 1f, level) * awake * lerp(1f, DISC_HOLD_LOW, pose.holdDip)
+    // Schein: am Rand der Scheibe, wächst mit dem Atem, schimmert langsam; endet am Rand des Bilds statt an einer Kante.
     val haloAlpha = AtemAlpha.DiscHalo * lerp(DISC_HALO_EMPTY, 1f, level) * pose.shimmer * awake
     drawUnitCircle(b.halo, center, minOf(radius * DISC_HALO_REACH, maxRadius), alpha = haloAlpha)
     drawUnitCircle(b.cool, center, radius, alpha = light)
