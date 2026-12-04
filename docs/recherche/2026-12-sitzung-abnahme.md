@@ -6,6 +6,13 @@ Version unverändert 2.11.0). Grundlage: die Entscheidungen vom 2026-12-02 ([DEC
 [v3-einstellungen.md](../spec/v3-einstellungen.md). Teil der [Abnahme 3.0](2026-12-02-abnahme-v3.md); Upgrade (A11) und
 Schrift/TalkBack (A9) lassen sich dort mit Abschnitt 1 und 3 zusammen erledigen.
 
+**Ergänzt 2026-12-04** nach den Paketen der Nacht (Auftrag des Eigentümers 2026-12-03 „mache alles weitere fertig“, lokal,
+Version unverändert): Atemfigur fühlbar (die Glut-Welle ist eine ganze Scheibe, kein Lichtpunkt, keine gestrichelten Linien
+und Marken) und Zahlen ruhig (gleich breite Ziffern, große Zahlen Regular). Neu sind A12–A15 und die Varianten V8–V12; was
+die Nacht überholt hat, ist in A1–A3, V1, V2 und F10 nachgezogen. Yoga-Lehre und Zurücksetzen im Editor prüft die
+[Abnahme 3.0](2026-12-02-abnahme-v3.md) (11.22, 11.23, 11.27, 11.28). Alle offenen Fragen stehen mit Empfehlung im
+[Backlog](../BACKLOG.md#fragen-an-den-eigentümer) (EF-1 bis EF-26 für die Sitzung).
+
 **Wozu:** Bewegung, Haptik und Ton lassen sich nur am Gerät beurteilen, nicht an Tafeln und nicht an Standbildern. Diese
 Liste fasst zusammen, was du am S24 ansiehst, fühlst und hörst, bevor die Sitzung als fertig gilt. Jeder Punkt bekommt
 eine Bildschirmaufnahme, ein Ergebnis (ok / Befund in einem Satz) und das Datum. Abschnitt 2 ist die Liste der Varianten
@@ -30,9 +37,10 @@ WORTBRUCH und ABGESCHNITTEN (Szenen `v3_werk_*`, `v3_frage_beenden*`).
 | 0.5 | **Aufnahmen nicht ins Repo** (Größe; Benachrichtigungen anderer Apps können darauf sein). Sie bleiben auf dem Rechner, hier steht nur der Dateiname (`A1.mp4` …). | ☐ |
 | 0.6 | **Prüfstand:** Im Vollbild einer laufenden Übung oben im Kopf der Knopf „Prüfstand der Atemfigur öffnen“. Jede Wahl wirkt sofort, gilt bis die App beendet wird und wird nie gespeichert. Für A1–A10 die Vorgaben lassen (Abschnitt 2, Spalte „Vorgabe“); die Varianten erst in Abschnitt 2. | ☐ |
 | 0.7 | **Übungen:** Cyclic Sighing, Physiological Sigh, Box-Atmung, 4-7-8-Atmung, für A2 auch Wim Hof (alle unter „Alle Übungen“). **Figur** wechseln: Mehr › Einstellungen › Atemfigur (Glut-Welle, Lichtkiesel, Kurve mit Stift). | ☐ |
-| 0.8 | **Bedienungshilfen aus (außer für A9):** Einstellungen › Bedienungshilfen › Installierte Apps – jeder Dienst, der dort an ist (Passwortmanager, Automatisierung, Samsung-Dienste), zählt für die App als Bedienhilfe. Dann gibt es keine Ruhe, nie „dunkel“, keinen Tipp auf die Figur, und der Hinweis verblasst nicht: A4, A6 und A10 prüften etwas anderes. Notieren, welche Dienste an waren: … | ☐ |
+| 0.8 | **Bedienungshilfen aus (außer für A9):** Einstellungen › Bedienungshilfen › Installierte Apps. Läuft ein Werkzeug der Bedienhilfe (TalkBack, Braille, Schalter- oder Sprachsteuerung), gibt es keine Ruhe, nie „dunkel“, und der Hinweis verblasst nicht: A4, A6 und A10 prüften etwas anderes. Passwortmanager, Automatisierung und die Bedienungshilfen-Menüs zählen seit 2026-12-03 nicht mehr (UX-Paket 3; am Gerät prüft das Abnahme 3.0 11.20). Notieren, welche Dienste an waren: … | ☐ |
 
-Die Zahlen in „Soll“ sind nachgerechnet für die Glut-Welle auf 360 dp Breite (S24 hoch), Hub mittel, Seufzer 0,65. Hub der
+Die Zahlen in „Soll“ von A1–A3 sind nachgerechnet für den Bogen der Glut-Welle, wie er bis 2026-12-03 lief (heute
+„Bogen (bisher)“ im Prüfstand, V8), auf 360 dp Breite (S24 hoch), Hub mittel, Seufzer 0,65. Die Maße der Scheibe stehen in A12. Hub der
 Bühne: Scheitel 32 → 160 von 220 Einheiten, also etwa 118 dp zwischen leer und voll; die Kurve ist ein Kosinus, das Nachatmen
 beginnt doppelt so schnell wie im Mittel und läuft weich aus.
 
@@ -45,7 +53,8 @@ beginnt doppelt so schnell wie im Mittel und läuft weich aus.
 - **Soll:**
   - Kein Ruckeln, kein Stehenbleiben mitten in einer Phase, kein Sprung beim Wechsel. Die Umkehr oben und unten ist weich:
     Nach 1 s von 4 s Einatmen ist die Figur erst bei 15 % (nicht 25 %), am schnellsten in der Mitte.
-  - Box (4 s Einatmen): höchstens etwa 46 dp/s; 4-7-8 (8 s Ausatmen): höchstens etwa 23 dp/s.
+  - Bogen: Box (4 s Einatmen) höchstens etwa 46 dp/s, 4-7-8 (8 s Ausatmen) höchstens etwa 23 dp/s. Die Scheibe ändert ihren
+    Durchmesser um etwa 114 dp, also Box höchstens etwa 45 dp/s, 4-7-8 höchstens etwa 22 dp/s.
   - Pause hält die Figur an Ort und Stelle; Weiter läuft von dort weiter.
   - Mini-Leiste und Raum zeigen denselben Rhythmus wie das Vollbild (im Raum der Rhythmus der laufenden Übung).
   - Kurve mit Stift: Das Band zieht gleichmäßig von rechts nach links (Box etwa 13 dp/s), ohne Zahlen.
@@ -56,15 +65,15 @@ beginnt doppelt so schnell wie im Mittel und läuft weich aus.
 ### A2 Halten ist von „hängt“ zu unterscheiden
 
 - **So:** Box-Atmung (4 s Halten) und 4-7-8-Atmung (7 s Halten), je Figur ein Halten ansehen, ohne auf die Worte zu schauen.
-- **Soll:**
-  - Glut-Welle: Ein Lichtpunkt wandert in der Haltezeit über den Bogen (etwa 250 dp; Box etwa 63 dp/s, 4-7-8 etwa 36 dp/s).
-  - Lichtkiesel: Der Punkt umrundet den mittleren Kiesel. Kurve mit Stift: Das Halten ist ein gestricheltes Plateau, das
-    durch den festen Lichtpunkt zieht.
+- **Soll** (seit 2026-12-04 ohne Lichtpunkt und ohne Striche, Eigentümer 2026-12-03: „nicht gestrichelte Linien oder Marken“):
+  - Glut-Welle (Scheibe) und Lichtkiesel: Die Figur steht und glimmt in einem ruhigen Auf und Ab von 4 s; kein Punkt wandert
+    über sie oder um sie herum. Kurve mit Stift: Das Halten ist ein Plateau ohne Striche, das durch den festen Lichtpunkt
+    (den Stift) zieht.
   - In der letzten Sekunde jeder Phase hellt sich der Rand auf (Vorankündigung); nach dem Wechsel klingt das Licht in etwa
     0,25 s aus, statt in einem Bild zu erlöschen.
   - Nach höchstens 1 s ist klar: Die App lebt, es wird gehalten.
-  - **Wim Hof, Halten bis zum Atemreiz** (eine Runde, 30 Atemzüge abwarten): Der Lichtpunkt pendelt ruhig hin und her (einmal
-    hin und zurück in 12 s), auch nach einer Minute. Kurve mit Stift: In den Atemzügen zieht das Band in jeder Runde; im Halten
+  - **Wim Hof, Halten bis zum Atemreiz** (eine Runde, 30 Atemzüge abwarten): Die Figur glimmt weiter, auch nach einer Minute;
+    nichts steht starr (das Pendeln des Lichtpunkts gibt es nicht mehr). Kurve mit Stift: In den Atemzügen zieht das Band in jeder Runde; im Halten
     danach liegt ein Plateau auf Höhe der Lunge (leer bzw. voll), kein Band, das steht oder zurückspringt.
 - **Aufnahme:** `A2-box.mp4`, `A2-478.mp4`, `A2-wimhof.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
@@ -76,10 +85,11 @@ beginnt doppelt so schnell wie im Mittel und läuft weich aus.
 - **Soll:**
   - Das Nachatmen ist ein eigener, schneller Hub, kein Weiterschleichen des ersten Einatmens. Der Rand leuchtet am Anfang
     kurz auf. Ein Halten gibt es nicht (der Inhalt bleibt, Entscheidung 2026-12-02).
-  - Physiological Sigh: erstes Einatmen etwa 77 dp (höchstens etwa 60 dp/s), „noch ein“ etwa 41 dp mit etwa 83 dp/s am Anfang –
+  - Bogen (V8): Physiological Sigh: erstes Einatmen etwa 77 dp (höchstens etwa 60 dp/s), „noch ein“ etwa 41 dp mit etwa 83 dp/s am Anfang –
     also schneller als das erste Einatmen je war.
   - Cyclic Sighing: erstes Einatmen höchstens etwa 30 dp/s, „noch ein“ beginnt mit etwa 55 dp/s.
   - Kurve mit Stift: „noch ein“ ist eine Stufe im Band (etwa 36 dp hoch).
+  - Scheibe: der Schwall des Nachschubs, siehe A13.
 - **Aufnahme:** `A3-ps.mp4`, `A3-cs.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
@@ -217,6 +227,90 @@ Geht nur mit der Release-Kennung `app.atemkraft` (die Vorschau ist eine eigene A
 - **Aufnahme:** `A11-vorher.png`, `A11-nachher.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
+### A12 Die Figur wird gefühlt: wo unten das Ende ist (seit 2026-12-04)
+
+Eigentümer am S24, 2026-12-03: „man muss noch besser erkennen, wo unten das Ende ist und wann Zwischenstufen sind … Es soll
+GEFÜHLT werden. Das hatten wir vorher mit dem Kreis (Version 2.x) besser im Griff.“
+
+- **So:** Mehr › Einstellungen › Atemfigur „Glut-Welle“, Prüfstand auf den Vorgaben (Scheibe, Kern mittel, Schimmern an,
+  Nachschub deutlich). Resonanz-Atmung 1 min, dann 4-7-8-Atmung 2 Atemzüge: erst hinsehen, dann nur aus dem Augenwinkel
+  (den Blick neben das Telefon legen). Einmal Pause und Weiter, einmal „In die Stille“. Danach Lichtkiesel und Kurve mit Stift
+  je einen Atemzug. Zum Schluss Raum, Mini-Leiste, Ende und die Vorschau unter Einstellungen › Atemfigur ansehen.
+- **Soll:**
+  - Auf der Figur steht nur sie selbst: keine gestrichelte Linie, keine Marke, kein Ring, kein Punkt, keine Zahl.
+  - Leer ist immer derselbe kleine, glimmende Kern (am S24 etwa 83 dp Durchmesser). Die Scheibe sinkt weich hinein und
+    kommt dort zur Ruhe: Das Ende unten zeigt sich an der Größe und am Langsamwerden, nicht an einer Linie.
+  - Voll füllt sie die Bühne fast (etwa 197 dp, gut die Hälfte der Breite); nichts wird abgeschnitten.
+  - Einatmen: Sie wächst, wird heller und wärmer, der Schein wächst mit. Ausatmen: Sie kühlt, dimmt und sinkt. Helligkeit
+    und Farbe springen an keinem Wechsel.
+  - Ein langsames Schimmern (etwa 8 s) läuft durch; es ist nicht mit dem Atem zu verwechseln und lenkt nicht ab.
+  - Pause: Die Scheibe steht, wo sie war. In der Stille ruht sie im Kern in der Farbe der Stille.
+  - Lichtkiesel und Kurve mit Stift: kein Lichtpunkt beim Halten, keine gestrichelten Plateaus, keine Grundlinie; der Stift
+    der Kurve bleibt. In der Stille behalten beide ihre Liegelinie (sie zeigt keinen Anteil).
+  - Raum, Mini-Leiste, Ende und Vorschau zeigen dieselbe Scheibe wie das Vollbild.
+- **Fragen:**
+  - Spürst du ohne Worte und Zahlen, wann du unten angekommen bist? ☐ ja ☐ nein, weil …
+  - Leer wirkt die Scheibe eher bräunlich-dumpf. Helligkeit und Wärme im dunklen Zimmer? ☐ passt ☐ zu dunkel ☐ zu hell
+  - Soll die Bühne höher werden, damit die volle Scheibe mehr Raum füllt (heute 390 : 220)? ☐ nein ☐ ja
+- **Aufnahme:** `A12-glut.mp4`, `A12-kiesel-kurve.mp4`, `A12-orte.mp4`
+- **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
+
+### A13 Zwischenstufen und Halten fühlbar (seit 2026-12-04)
+
+- **So:** Physiological Sigh und Cyclic Sighing je 3 Atemzüge; Viloma I (Einatmen in Stufen) und Viloma II (Ausatmen in
+  Stufen) je 2 Atemzüge; Box-Atmung und 4-7-8-Atmung je ein Halten; Wim Hof bis ins Halten nach der ersten Runde, dort 1 min.
+  Zuletzt mit „Animationen entfernen“ (Einstellungen › Bedienungshilfen › Sichtbarkeitsverbesserungen) Physiological Sigh und
+  Box-Atmung kurz.
+- **Soll:**
+  - **Seufzer („noch ein“):** Nach dem ersten Einatmen (bis 0,65) kommt ein kurzer zweiter Schwall nach oben, schneller als
+    das erste Einatmen, und die Scheibe hellt auf. Sein Gipfel liegt bei einem Drittel des Nachatmens (etwa 14 dp mehr
+    Durchmesser, als die Bewegung allein brächte), dann klingt er aus und sie ist voll. Danach sinkt sie langsam in den Kern.
+  - **Viloma:** Zwischen den Stufen steht die Scheibe kurz still und schimmert; jede Stufe ist ein eigener Schritt, ohne Marke.
+  - **Halten** (Box, 4-7-8): Die Scheibe steht und glimmt in einem ruhigen Auf und Ab von 4 s; nach 1 s ist klar, dass
+    gehalten wird und nichts hängt.
+  - **Wim Hof, offenes Halten:** Sie glimmt weiter, auch nach einer Minute.
+  - **Animationen entfernt:** kein Schimmern, kein Schwall; je Phase ein stehendes Bild (wohin die Phase führt), der Wechsel
+    blendet über. Die Größe sagt die Phase.
+- **Fragen:** Fühlst du beim Seufzer die Zwischenstufe? ☐ ja ☐ zu schwach (V11) ☐ zu stark · Viloma: Stufen spürbar?
+  ☐ ja ☐ nein · Halten: lebendig oder unruhig? ☐ passt ☐ zu unruhig (V10)
+- **Aufnahme:** `A13-ps.mp4`, `A13-cs.mp4`, `A13-viloma.mp4`, `A13-halten.mp4`, `A13-reduziert.mp4`
+- **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
+
+### A14 Zahlen springen nicht (seit 2026-12-04)
+
+Eigentümer am S24, 2026-12-03: „das Widget → welcher Schriftstil wird verwendet? wie werden die Zahlen dargestellt“. Welche
+Stelle gemeint war, ist offen; umgestellt sind alle laufenden und großen Zahlen (TYPO-04, DECISIONS 2026-12-04).
+
+- **So:**
+  - Countdown einer Übung (3, 2, 1) und die Zeit in der Pause ansehen.
+  - Stille einrichten: die Dauer mit − und + von 9 auf 12 min stellen. Eine Stille mit „Zeit in der Stille“ 2 min laufen
+    lassen, dabei über einen Wechsel wie 10:00 → 9:59 bzw. 1:00 → 0:59 schauen; die Pause der Stille ansehen.
+  - Einstellungen › „Was siehst du beim Atmen?“: Sekunden und „Was als Nächstes kommt“ an, eine Übung ansehen; dann
+    verkleinern und die Mini-Leiste lesen.
+  - Editor: einen Stepper und die Sekunden über der Kurve ändern. Logbuch: die Dauern rechts in den Zeilen. Erinnerung ›
+    „Uhrzeit wählen“: „Jetzt: 08:30 Uhr“. Die Benachrichtigung einer laufenden Übung lesen.
+- **Soll:**
+  - Beim Zählen wandert keine Ziffer, kein Doppelpunkt und keine Einheit zur Seite (gleich breite Ziffern); Dauern im
+    Logbuch stehen bündig untereinander.
+  - Countdown, Zeit der Stille und die Minuten der Dauerwahl stehen groß in normalem Gewicht (Regular, 52 sp), nicht fett;
+    das Phasenwort bleibt fett.
+  - Feste Zahlen im Fließtext („Zu Ende · 6 min“, Muster des Tages) bleiben wie gesetzt; sie ändern sich nicht vor den Augen.
+  - Die Benachrichtigung bleibt in der Schrift des Systems und nennt ganze Minuten („N min verbleibend“, „seit N min“), keine
+    laufende Uhr.
+- **Fragen:**
+  - Welche Stelle war „das Widget“? ☐ Countdown ☐ Zeit der Stille ☐ Dauerwahl ☐ Benachrichtigung ☐ andere: …
+  - Wirkt Regular bei 52 sp im Dunkeln kräftig genug? ☐ ja ☐ nein, lieber fett (eine Zeile in `Type.kt`)
+  - Die Stundenkacheln im Blatt „Uhrzeit wählen“ (00–23) auch mit gleich breiten Ziffern? ☐ ja ☐ nein
+  - Mini-Leiste „noch N min“ und Benachrichtigung „N min verbleibend“ gleich formulieren? ☐ ja ☐ nein
+- **Aufnahme:** `A14-countdown.mp4`, `A14-stille.mp4`, `A14-dauer.mp4`, `A14-zahlen.png` (Logbuch, Editor, Uhrzeit)
+- **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
+
+### A15 Außerhalb der Sitzung
+
+Yoga-Lehre in Kapiteln mit Zurück Schritt für Schritt und Lesestelle (Eigentümer 2026-12-03: „Zurück … beendet direkt bei
+einem Zurück, und man findet die Stelle nie wieder“) sowie Zurücksetzen im Editor (F16) stehen in der
+[Abnahme 3.0](2026-12-02-abnahme-v3.md), Punkte 11.22, 11.23, 11.27 und 11.28.
+
 ## 2. Varianten zum Ankreuzen
 
 Im Prüfstand (nur Vorschau-App) umschalten, während eine Übung läuft. Je Frage genau ein Kreuz; „Vorgabe“ ist, was ohne
@@ -224,15 +318,21 @@ Wahl fest wird.
 
 | # | Frage | Varianten | Vorgabe | Worauf achten |
 |---|---|---|---|---|
-| V1 | Hub (wie weit sich die Glut-Welle hebt) | ☐ klein (etwa 85 dp, wie bis 2.12) ☐ mittel (etwa 118 dp) ☐ groß (etwa 150 dp) | mittel | Ist der Atem auf einen Blick lesbar? Wirkt „groß“ oben hart abgeschnitten (blendet erst ab 80 % aus)? |
-| V2 | Gestalt des Haltens | ☐ Lichtpunkt ☐ Glimmen ☐ Farbe | Lichtpunkt | A2 in allen drei Figuren. Beim Lichtkiesel: Punkt um den verformten Kiesel. Bei der Kurve färbt „Farbe“ alle Plateaus, nicht nur das laufende. |
+| V1 | Hub (wie weit sich der Bogen der Glut-Welle bzw. der Lichtkiesel hebt; für die Scheibe gilt V9) | ☐ klein (etwa 85 dp, wie bis 2.12) ☐ mittel (etwa 118 dp) ☐ groß (etwa 150 dp) | mittel | Ist der Atem auf einen Blick lesbar? Wirkt „groß“ oben hart abgeschnitten (blendet erst ab 80 % aus)? |
+| V2 | Gestalt des Haltens | ☐ Glimmen ☐ Farbe | Glimmen | A2 und A13 in allen drei Figuren. Den Lichtpunkt gibt es seit 2026-12-04 nicht mehr (Eigentümer: keine Marken). Bei der Kurve färbt „Farbe“ alle Plateaus, nicht nur das laufende. |
 | V3 | Seufzer: erstes Einatmen bis (nur das Bild; Ton und Welle bleiben bei 0,65) | ☐ 0,65 ☐ 0,8 (bisher) | 0,65 | A3. Nachgerechnet bei Hub mittel: Mit 0,8 hebt „noch ein“ nur etwa 24 dp und beginnt beim Physiological Sigh mit etwa 47 dp/s – langsamer als das erste Einatmen (bis etwa 74 dp/s). Mit 0,65 sind es 41 dp und 83 dp/s. |
 | V4 | Wechsel ankündigen (Rand hellt sich in der letzten Sekunde auf) | ☐ an ☐ aus | an | Hilft es oder zappelt es? Besonders bei Box mit vier Wechseln je Atemzug. |
 | V5 | Dunkel: Halten beginnt mit | ☐ Impuls ☐ Impuls und Ton | Impuls | A10. Der Ton kommt nur, wo sonst keiner klänge (Dauerton); bei „Töne“ klingt am Halten ohnehin ein Wechselton. |
 | V6 | Dunkel: 1 s vor dem Wechsel | ☐ aus ☐ Impuls ☐ Impuls und Ton (leise Quinte) | Impuls | A10 mit geschlossenen Augen. Ist der kurze Impuls zu leicht, wäre „Impuls und Ton“ die Alternative. |
 | V7 | Dunkel: ankündigen vor dem Ende von | ☐ Halten ☐ jeder Phase | Halten | „jeder Phase“ kündigt auch Ein- und Ausatmen an; mitten in einer Welle kommt trotzdem nie ein Impuls. |
+| V8 | Gestalt der Glut-Welle | ☐ Scheibe ☐ Bogen (bisher) | Scheibe | A12. Der Bogen zeigt nur noch Form und Bewegung von bisher, ohne gestrichelte Linie und Lichtpunkt (die gibt es nirgends mehr). |
+| V9 | Kern (leer, Anteil von voll) | ☐ klein (0,3) ☐ mittel (0,42, wie 2.x) ☐ groß (0,55) | mittel | A12: Ist das Ende unten spürbar? Klein gibt mehr Hub, der Kern wird aber winzig; groß ist ruhiger, mit weniger Hub. |
+| V10 | Schimmern (etwa 8 s) | ☐ an ☐ aus | an | Lebendig oder unruhig? Bei „Animationen entfernen“ immer aus. |
+| V11 | Seufzer: Nachschub | ☐ aus ☐ leicht ☐ deutlich | deutlich | A13. „deutlich“ legt auf dem Gipfel 0,12 Füllstand drauf (etwa 14 dp Durchmesser). |
+| V12 | Phasenwort | ☐ hell ☐ gedämpft | hell | Im dunklen Zimmer nach einigen Minuten (Abnahme 3.0 §6.5, S-73): blendet das helle Wort? |
 
-**Ohne Prüfstand, aber vor dem Festlegen zu entscheiden** (offen aus den Paketen 1–4, je ☐ ja ☐ nein):
+**Ohne Prüfstand, aber vor dem Festlegen zu entscheiden** (offen aus den Paketen 1–4, je ☐ ja ☐ nein; mit Empfehlung als
+EF-4 bis EF-12 im [Backlog](../BACKLOG.md#fragen-an-den-eigentümer)):
 
 | # | Frage | Gebaut ist |
 |---|---|---|
@@ -245,12 +345,13 @@ Wahl fest wird.
 | F7 | Pause per Tipp auf die Figur: die ganze Bühne (wie gebaut), nur die gezeichnete Figur, oder beim Hinschauen gar nicht (Pause nur über den Knopf)? | ganze Bühne |
 | F8 | Im Countdown bricht ✕ der Mini-Leiste und „Beenden“ der Benachrichtigung ohne Frage ab (5.11). So lassen? Sonst öffnen beide nur das Vollbild, dort steht „Abbrechen“. | ohne Frage |
 | F9 | Soll ein sichtbarer Satz sagen, dass ein Tipp auf die Figur pausiert (bzw. dunkel ein Tipp irgendwo)? Die Gestenzeilen sind seit Paket 3 weg; die Namen mit Geste hört nur, wer keine Bedienhilfe hat. | nein, nur der Hinweis zum Ein- und Ausblenden |
-| F10 | Soll nur TalkBack, Schalterzugriff und Voice Access als Bedienhilfe zählen statt jeder Bedienungshilfe-Dienst (0.8)? | jeder Dienst (sichere Richtung: es kostet nur die Ruhe) |
+| F10 | Soll nur TalkBack, Schalterzugriff und Voice Access als Bedienhilfe zählen statt jeder Bedienungshilfe-Dienst (0.8)? | **erledigt 2026-12-03** (UX-Paket 3, Befund 4): Es zählen nur Werkzeuge der Bedienhilfe (Screenreader, Braille, Schalter- und Sprachsteuerung); am Gerät prüft das Abnahme 3.0 11.20 |
 
 ## 3. Nach der Wahl (eigene Scheibe, erst nach deiner Rückmeldung)
 
 1. Die angekreuzten Varianten werden die Vorgabe; `SessionLook` und `DarkGuide` werden zu festen Werten, die übrigen
-   Varianten verschwinden aus dem Code: `BreathHub`, `HoldShape`, `SessionLook.SIGH_BEFORE`, `EndingCue` samt Zweigen in
+   Varianten verschwinden aus dem Code: `EmberShape` (Bogen), die Varianten von Kern, Schimmern und Nachschub in
+   `SessionLook`, `BreathHub`, `HoldShape`, `SessionLook.SIGH_BEFORE`, `EndingCue` samt Zweigen in
    `BreathForm.kt`, `AudioIntent.kt`, `EngineAudioAdapter.kt`, `EngineRuntime.kt`; `AtemColors.FigureHold` nur, wenn „Farbe“
    nicht gewählt ist.
 2. Der Prüfstand wird gelöscht: `app/src/debug/java/…/SessionBench.kt`, das leere Gegenstück in `app/src/release`, die
@@ -266,7 +367,7 @@ Wahl fest wird.
 
 | Punkt | Ergebnis | Datum |
 |---|---|---|
-| A1–A11 | | |
-| Varianten V1–V7 gewählt | | |
-| F1–F10 entschieden | | |
+| A1–A15 | | |
+| Varianten V1–V12 gewählt | | |
+| F1–F9 entschieden (F10 erledigt 2026-12-03) | | |
 | Scheibe „nach der Wahl“ gebaut (Commit) | | |

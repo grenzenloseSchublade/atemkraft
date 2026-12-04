@@ -133,8 +133,9 @@ bleibt“ im `RaumNavigationTest`.
 ## Abweichungen und Offenes
 
 - **Familie nur als Wort** (E-2/F6 offen), Charakter „ruhig“ nicht gezeigt, nur „intensiv“ als Warnmarke.
-- **NF1 gebaut (2026-12-03):** Eine Übung aus „Siehe auch“ öffnet die Kurz-Tafel; erst „Ganze Tafel ›“ ersetzt die Tafel. Offen: ob
-  „Ganze Tafel ›“ aus einer Lese-Seite deren Stelle nehmen soll (heute, Lesestelle dann weg) oder obenauf kommen (Tiefe 3).
+- **NF1 gebaut (2026-12-03):** Eine Übung aus „Siehe auch“ öffnet die Kurz-Tafel; erst „Ganze Tafel ›“ ersetzt die Tafel. Aus einer
+  Lese-Seite kommt „Ganze Tafel ›“ seit 2026-12-04 obenauf, Zurück führt an die Lesestelle (Lese-Pfad, Vorgabe nach
+  Empfehlung, S-70; Bestätigung EF-27 im Backlog).
 - **Gewohnheiten:** Der Satz oben ist für alle drei gleich (RN-47 formuliert ihn je Gewohnheit; das bräuchte neue Inhalte in `:core:content`).
 - **Studienlage-Zeile:** Die Tafeln zeigen neben der Kurzquelle die Größe der Studie („6 Studien, 525 Personen“); diese Angabe gibt es nicht als Daten. Die Tafel zeigt die Kurzformen; das ganze Zitat steht unter „Quellen“.
 - **Inhalte unverändert** (KL-12, SA-05, SA-06 offen): `effectDetail` mit Fachsprache und die SKY-Vertiefung stehen hinter „Mehr dazu“; eine Änderung in `:core:content` änderte auch 2.11.
