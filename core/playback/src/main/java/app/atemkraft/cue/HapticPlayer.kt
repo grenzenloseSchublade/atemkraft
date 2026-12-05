@@ -106,12 +106,20 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
     }
 
     /**
-     * Stufe des Nachatmens bei „Beim Atmen dunkel“ (R2, W7: „noch ein“ ist zu kurz für ein Wort): zwei Impulse, der zweite
-     * stärker – ein Schritt nach oben statt des gewöhnlichen Einatem-Impulses. Ohne Stärkeregelung zwei gleich starke.
+     * Stufe des Nachatmens bei „Beim Atmen dunkel“ (R2, W7: „noch ein“ ist zu kurz für ein Wort): ein kurzer, leiser Anstoß,
+     * dann der lange Einatem-Impuls – „noch einmal ein“. Er endet wie „ein“ und nie wie „aus“ (zwei gleich kurze, Vorschlag E2);
+     * vorher waren es zwei kurze Impulse, die sich wie ein Ausatmen anfühlten. Ohne Stärkeregelung trägt die Länge allein.
      */
     fun topUpStep(enabled: Boolean) {
         if (!enabled) return
-        vibrate(VibrationEffect.createWaveform(longArrayOf(0, 50, 50, 90), intArrayOf(0, STEP_LOW_AMPLITUDE, 0, 255), -1), touch = false)
+        vibrate(
+            VibrationEffect.createWaveform(
+                longArrayOf(0, STEP_TICK_MS, STEP_GAP_MS, INHALE_MS),
+                intArrayOf(0, STEP_LOW_AMPLITUDE, 0, FULL_AMPLITUDE),
+                -1,
+            ),
+            touch = false,
+        )
     }
 
     /**
@@ -265,8 +273,10 @@ private const val EXHALE_GAP_MS = 75L
 private const val EXHALE_AMPLITUDE = 190
 private const val HOLD_MS = 70L
 
-// Stufe des Nachatmens und Vorankündigung (R2): leiser erster Schritt, kurzer leichter Hinweis.
+// Stufe des Nachatmens und Vorankündigung (R2): kurzer leiser Anstoß vor dem langen Einatem-Impuls, kurzer leichter Hinweis.
 private const val STEP_LOW_AMPLITUDE = 120
+private const val STEP_TICK_MS = 50L
+private const val STEP_GAP_MS = 60L
 private const val NOTICE_MS = 45L
 private const val NOTICE_AMPLITUDE = 160
 
