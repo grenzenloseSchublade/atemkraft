@@ -371,6 +371,31 @@ Eigentümer am S24: „Generell kann der Übergang schöner/besser von dem Highl
 - **Aufnahme:** `A16-ps.mp4`, `A16-cs.mp4`, `A16-feuer.mp4`, `A16-talkback.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
+### A17 Start und Ziel erkennbar: der Ziel-Schein (seit 2026-12-05)
+
+Eigentümer: „Start und Ende einer jeden Visualisierung des Atems muss erkennbar sein. Wenn es keine Marker gibt, die das Ziel
+(Start, Ende) anzeigen, ist es schwer abzuschätzen.“ Entscheid: Variante „Ziel der Phase“. Gerendert und angesehen 2026-12-05
+(alle vier Figuren über Resonanz, 4-7-8, Physiological Sigh, Viloma I); am Gerät noch offen.
+
+- **So:** Resonanz 2 Atemzüge, 4-7-8 einer, Physiological Sigh 3, Viloma I 2 – mit allen vier Figuren; im dunklen Zimmer am S24,
+  einmal mit „Bewegung reduzieren“; dazu Raum, Mini-Leiste, Tafel-Vorschau und die Kacheln „Atemfigur“ in den Einstellungen.
+- **Soll:**
+  - Beim Einatmen glimmt oben, wo „voll“ ist, ein weicher Schein; beim Ausatmen unten an der Ruhelage (Glut-Welle: ein weicher
+    Bogen; Glutkugel: ein Hof in voller Größe bzw. ein Schimmer um den Kern; Kiesel: seine volle bzw. flache Gestalt; Kurve: ihr
+    Zielpunkt). Kein Strich, keine Linie, keine Strichelung, keine Skala.
+  - Die Figur wächst bzw. sinkt in ihren Schein hinein; beim Ankommen gehen beide leise zusammen auf, kein Blitz.
+  - Am Wechsel verblasst der alte Schein und der neue erscheint weich (etwa 0,5 s), zusammen mit dem Licht der Umkehr.
+  - Halten: der Schein verblasst (Ziel erreicht); offenes Halten, Feueratmung und Stille: kein Schein.
+  - Seufzer: erst das Ziel der ersten Spitze, beim Nachatmen darüber bis voll. Viloma: je Stufe die nächste Stufe.
+  - Im Dunkeln erkennbar, aber nicht blendend. „Bewegung reduzieren“: der Schein steht.
+- **Fragen:**
+  - Stärke (Prüfstand „Ziel-Schein“): ☐ leise (Vorgabe) ☐ mittel ☐ deutlich ☐ aus
+  - Zeigt der Schein das Ziel klar, ohne als Linie zu wirken? ☐ ja ☐ Befund: …
+  - Vergleich „Start und Ziel immer“ (leer und voll glimmen ständig mit): ☐ nur das Ziel ☐ beide immer
+  - Lichtkiesel: Der Unterschied voll ↔ leer ist klein, sein Schein liegt nah am Rand – reicht das? ☐ ja ☐ deutlicher
+- **Aufnahme:** `A17-welle.mp4`, `A17-kugel.mp4`, `A17-reduziert.mp4`
+- **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
+
 ## 2. Varianten zum Ankreuzen
 
 Im Prüfstand (nur Vorschau-App) umschalten, während eine Übung läuft. Je Frage genau ein Kreuz; „Vorgabe“ ist, was ohne
@@ -432,7 +457,7 @@ EF-4 bis EF-12 im [Backlog](../BACKLOG.md#fragen-an-den-eigentümer)):
 
 | Punkt | Ergebnis | Datum |
 |---|---|---|
-| A1–A15 | | |
+| A1–A17 | | |
 | Varianten V1–V12 gewählt | | |
 | F1–F9 entschieden (F10 erledigt 2026-12-03) | | |
 | Scheibe „nach der Wahl“ gebaut (Commit) | | |

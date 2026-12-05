@@ -9,6 +9,11 @@
     <string name="bench_open">Prüfstand der Atemfigur öffnen</string>
     <string name="bench_title">Prüfstand</string>
     <string name="bench_subtitle">Wie die Figur atmet – nur in dieser Vorschau</string>
+    <string name="bench_aim">Ziel-Schein</string>
+    <string name="bench_aim_quiet">leise</string>
+    <string name="bench_aim_ends">Ziel-Schein: zeigt</string>
+    <string name="bench_aim_ends_target">nur das Ziel</string>
+    <string name="bench_aim_ends_always">Start und Ziel immer</string>
     <string name="bench_ember">Glut-Welle</string>
     <string name="bench_ember_arc">tragend</string>
     <string name="bench_ember_before">Bogen 2.12</string>

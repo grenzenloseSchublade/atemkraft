@@ -19,6 +19,7 @@ import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
+import app.atemkraft.domain.aims
 import app.atemkraft.domain.announcedAgo
 import app.atemkraft.domain.stepIndexIn
 import app.atemkraft.playback.engine.EndReason
@@ -923,6 +924,9 @@ class AblaufViewModel(
                 val k = cycle?.stepIndexIn(seg.timeline, s.phaseIndex)
                 // Hat sich eine Phase davor angekündigt, und klingt ihr Licht noch nach? Dann am Anfang dieser weiter aus (kein Sprung).
                 val ago = announcedAgo(s.phaseIndex) { i -> seg.timeline.getOrNull(i)?.let { it.type to ((it.duration as? PhaseDuration.Fixed)?.millis ?: 0L) } }
+                // Zeigte die Phase davor ihr Ziel? Dann verblasst ihr Ziel-Schein am Anfang dieser weich (Eigentümer 2026-12-05).
+                val before = seg.timeline.getOrNull(s.phaseIndex - 1)
+                val aimBefore = before != null && aims(before.type, before.circle.from, before.circle.to, (before.duration as? PhaseDuration.Fixed)?.millis ?: 0L)
                 PhaseAnchor(
                     type = phase.type,
                     from = phase.circle.from,
@@ -937,6 +941,7 @@ class AblaufViewModel(
                     cycleStepMs = if (k != null) cycle.steps[k].millis else 0L,
                     cycleMs = if (k != null) cycle.cycleMillis else 0L,
                     announcedAgoMs = ago,
+                    aimBefore = aimBefore,
                 )
             }
         }

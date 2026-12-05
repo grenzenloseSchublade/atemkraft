@@ -34,6 +34,7 @@ import app.atemkraft.ui.components.v3.SessionLook
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.WaveCurve
 import app.atemkraft.ui.components.v3.WaveRest
+import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemSpace
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,8 +43,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Prüfstand der Atem-Sitzung (Paket 3, R1 „Ein Atemzug, ein Bild“; nur Debug-Build): Der Eigentümer wählt am Gerät, wie die
- * Atemfigur atmet – Glut-Welle (tragender Bogen oder Bogen 2.12, Krümmung, Ruhelage, Nachsetzen, Vorschein), Glutkugel (Kern,
- * Schimmern), Schwall des Seufzers, Hub, Gestalt des Haltens,
+ * Atemfigur atmet – Ziel-Schein (Stärke, „Start und Ziel immer“), Glut-Welle (tragender Bogen oder Bogen 2.12, Krümmung,
+ * Ruhelage, Nachsetzen, Vorschein), Glutkugel (Kern, Schimmern), Schwall des Seufzers, Hub, Gestalt des Haltens,
  * Zwischenstand des Seufzers, Vorankündigung, Phasenwort gedämpft – und wie „Beim Atmen
  * dunkel“ Halten und Wechsel spüren lässt (Paket 4, R2), während eine echte Übung läuft. Dazu zählt er verspätete Bilder
  * ([LateFrames], UX-Prüfung 2026-12-02 Befund 10: die Schwelle von R-PERF ohne Profiler am Gerät ablesen).
@@ -134,6 +135,20 @@ private fun SessionBenchEntry(modifier: Modifier = Modifier) {
 @Composable
 private fun SessionBenchSheet(look: SessionLook, onLook: (SessionLook) -> Unit, dark: DarkGuide, onDark: (DarkGuide) -> Unit, onDismiss: () -> Unit) {
     AtemSheet(title = stringResource(R.string.bench_title), onDismiss = onDismiss, subtitle = stringResource(R.string.bench_subtitle)) {
+        // Ziel-Schein (Eigentümer 2026-12-05): wie deutlich das Ziel der Phase glimmt; zum Vergleich leer und voll ständig dazu.
+        BenchChoice(stringResource(R.string.bench_aim), SessionLook.AIM_STRENGTHS, look.aim, { onLook(look.copy(aim = it)) }) {
+            stringResource(
+                when (it) {
+                    0f -> R.string.bench_off
+                    AtemAlpha.AimQuiet -> R.string.bench_aim_quiet
+                    AtemAlpha.AimMedium -> R.string.bench_hub_medium
+                    else -> R.string.bench_surge_full
+                },
+            )
+        }
+        BenchChoice(stringResource(R.string.bench_aim_ends), listOf(false, true), look.aimEnds, { onLook(look.copy(aimEnds = it)) }) {
+            stringResource(if (it) R.string.bench_aim_ends_always else R.string.bench_aim_ends_target)
+        }
         // Glut-Welle, die trägt (Eigentümer 2026-12-05): der tragende Bogen ist Vorgabe, der Bogen 2.12 bleibt zum Vergleich.
         BenchChoice(stringResource(R.string.bench_ember), EmberShape.entries, look.ember, { onLook(look.copy(ember = it)) }) {
             stringResource(if (it == EmberShape.ARC_BEFORE) R.string.bench_ember_before else R.string.bench_ember_arc)

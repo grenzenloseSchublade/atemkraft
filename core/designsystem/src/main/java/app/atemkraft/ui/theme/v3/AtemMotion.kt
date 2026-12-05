@@ -50,6 +50,12 @@ object AtemMotion {
     /** Atemfigur: vom Atmen in die Stille und zurück (legt sich hin, richtet sich auf). */
     val FormSettle = 1_200
 
+    /**
+     * Ziel-Schein der Atemfigur (Eigentümer 2026-12-05): So lange blendet beim Phasenwechsel der Schein des alten Ziels aus und der
+     * des neuen ein (stetig je Bild aus dem Anker, wie das Licht der Umkehr); bei kurzen Phasen höchstens ihre erste Hälfte.
+     */
+    val AimFade = 550
+
     /** Ablauf: so lange ohne Berührung, bis Ruhe-Ansicht oder „Beim Atmen dunkel“ kommen (RN-19, sinne §7). */
     val FlowIdle = 5_000
 

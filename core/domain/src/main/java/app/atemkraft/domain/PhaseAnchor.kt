@@ -16,7 +16,8 @@ import kotlin.math.cos
  * Kurve mit Stift: Der Abschnitt der Phase im Atemzug beginnt bei [cycleStartMs], ist [cycleStepMs] lang, der Atemzug
  * [cycleMs] (0 = die Phase liegt außerhalb des Rhythmus, etwa das Halten bei Wim Hof). [still]: die Stille (die Figur
  * liegt). [announcedAgoMs]: Vor so vielen ms endete die letzte Phase, die sich angekündigt hat ([announcedAgo]); ihr Licht klingt
- * am Anfang dieser Phase aus ([endingAt]). null: keine, deren Licht noch nachklingt.
+ * am Anfang dieser Phase aus ([endingAt]). null: keine, deren Licht noch nachklingt. [aimBefore]: Die Phase davor zeigte ihr Ziel
+ * ([aims]) – ihr Ziel-Schein verblasst am Anfang dieser Phase, statt abzureißen.
  */
 data class PhaseAnchor(
     val type: PhaseType? = null,
@@ -31,6 +32,7 @@ data class PhaseAnchor(
     val cycleMs: Long = 0L,
     val still: Boolean = false,
     val announcedAgoMs: Long? = null,
+    val aimBefore: Boolean = false,
 ) {
     /** Vorbei in der Phase zur Zeit [nowMs] der Uhr des Kerns, höchstens die ganze Phase. */
     fun elapsedAt(nowMs: Long): Long {
@@ -152,6 +154,15 @@ fun endingAt(anchor: PhaseAnchor, nowMs: Long): Float {
     val rising = if (left >= window) 0f else smooth(1f - left.toFloat() / window)
     return maxOf(fading, rising)
 }
+
+/**
+ * Zeigt die Phase ihr Ziel (Ziel-Schein, Eigentümer 2026-12-05: „Start und Ende einer jeden Visualisierung des Atems muss erkennbar
+ * sein“)? Wenn sie den Füllstand von [from] nach [to] bewegt und eine feste Dauer ab [BRIEF_PHASE_MS] hat – Halten hat sein Ziel
+ * erreicht, offenes Halten keines. Teilphasen nicht (Feueratmung: der Schein spränge zweimal je Sekunde), das Nachatmen des
+ * Seufzers doch: Sein Ziel liegt über der ersten Spitze, bis voll.
+ */
+fun aims(type: PhaseType?, from: Float, to: Float, durationMs: Long): Boolean = from != to && durationMs > 0L &&
+    (durationMs >= BRIEF_PHASE_MS || type == PhaseType.INHALE_TOP_UP)
 
 /** Weicher Verlauf 0…1 (Kosinus): langsam am Anfang und am Ende, ohne Knick – wie [BreathEase.IN_OUT]. */
 private fun smooth(x: Float): Float = ((1.0 - cos(PI * x.coerceIn(0f, 1f))) / 2.0).toFloat()

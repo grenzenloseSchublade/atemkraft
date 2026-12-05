@@ -147,6 +147,21 @@ object AtemAlpha {
     /** Glut-Welle in der Stille: Füllung halb. */
     val FormStillFill = 0.5f
 
+    /**
+     * Ziel-Schein (Eigentümer 2026-12-05): so hell glimmt der weiche Schein dort, wo die laufende Phase endet, auf seinem Gipfel –
+     * leise (Vorgabe), mittel, deutlich; der Prüfstand wählt. Beim Ankommen geht er um [AimArrive] auf. Nie ein Strich.
+     */
+    val AimQuiet = 0.14f
+
+    /** Ziel-Schein mittel (Prüfstand). */
+    val AimMedium = 0.2f
+
+    /** Ziel-Schein deutlich (Prüfstand). */
+    val AimClear = 0.28f
+
+    /** Ziel-Schein: so viel heller geht er auf, wenn die Figur in ihn hineinwächst (Anteil seiner Stärke, kein Blitz). */
+    val AimArrive = 0.5f
+
     /** Lichtkiesel: Schein innen. */
     val PebbleHaloInner = 0.34f
 

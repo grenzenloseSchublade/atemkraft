@@ -1,6 +1,9 @@
 package app.atemkraft.ui.components.v3
 
 import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.aims
+import app.atemkraft.ui.theme.v3.AtemAlpha
+import app.atemkraft.ui.theme.v3.AtemMotion
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,13 +13,13 @@ import kotlin.math.sqrt
 
 /**
  * Die Glut-Welle trägt (Recherche 2026-12-05, Eigentümer am S24): reine Geometrie des tragenden Bogens ([emberArc]) für jede
- * Wahl des Prüfstands (Krümmung × Ruhelage × Hub) auf der Bühne und klein, dazu wann der Bogen nachsetzt ([settles]). Der Fall steht in der
- * Fehlermeldung.
+ * Wahl des Prüfstands (Krümmung × Ruhelage × Hub) auf der Bühne und klein, dazu wann der Bogen nachsetzt ([settles]) und wann und wie
+ * stetig der Ziel-Schein steht ([aims], [aimFadeIn], [aimGlow]). Der Fall steht in der Fehlermeldung.
  */
 class EmberArcTest {
 
     @Test
-    fun `Ruhelage über dem Ausblenden, Hub mindestens 40 Prozent, jede Viloma-Stufe mindestens 15 Prozent, Landung flach`() {
+    fun `Ruhelage über dem Ausblenden, Hub mindestens 40 Prozent, jede Viloma-Stufe mindestens 15 Prozent, Landung flach, Ziel-Schein stetig`() {
         // Tiefster Stand beim Landen: Weg des Ausatmens (Kosinus-Kurve von 1 nach 0) minus Nachsetzen, über die ganze Phase.
         val landing = (0..1_000).minOf { i ->
             val p = i / 1_000f
@@ -29,6 +32,19 @@ class EmberArcTest {
         assertFalse("Feueratmung (Ausatmen 0,5 s) setzt nicht nach", settles(PhaseType.EXHALE, 0f, 500L))
         assertFalse("Viloma-Stufe (Ausatmen auf 1/3) setzt nicht nach", settles(PhaseType.EXHALE, 1f / 3f, 4_000L))
         assertFalse("Einatmen setzt nicht nach", settles(PhaseType.INHALE, 0f, 4_000L))
+        // Ziel-Schein (Eigentümer 2026-12-05): nur wo die Phase den Füllstand bewegt; Teilphasen nicht, das Nachatmen doch.
+        assertTrue("Einatmen 4 s zeigt sein Ziel", aims(PhaseType.INHALE, 0f, 1f, 4_000L))
+        assertTrue("Nachatmen des Seufzers (1 s) zeigt sein Ziel über der ersten Spitze", aims(PhaseType.INHALE_TOP_UP, 0.65f, 1f, 1_000L))
+        assertFalse("Halten hat sein Ziel erreicht", aims(PhaseType.HOLD_FULL, 1f, 1f, 7_000L))
+        assertFalse("Offenes Halten hat kein Ziel", aims(PhaseType.HOLD_EMPTY, 0f, 0f, 0L))
+        assertFalse("Feueratmung (0,5 s) ohne Ziel-Schein (unter 3 Hz)", aims(PhaseType.EXHALE, 1f, 0f, 500L))
+        // Wechsel stetig: Am Ende der Phase steht ihr Schein ganz und aufgegangen, am Anfang der nächsten verblasst er von dort; der neue
+        // beginnt bei 0. Bei kurzen Phasen ist das Einblenden nach der Hälfte fertig.
+        val end = aimFadeIn(4_000L, 4_000L) * aimGlow(1f, 1f)
+        val start = (1f - aimFadeIn(0L, 6_000L)) * aimGlow(1f, 1f)
+        assertTrue("Schein am Wechsel stetig: $end / $start", kotlin.math.abs(end - start) < 1e-4f && aimFadeIn(0L, 6_000L) == 0f)
+        assertTrue("Einblenden in AimFade", aimFadeIn(AtemMotion.AimFade.toLong(), 6_000L) == 1f && aimFadeIn(500L, 1_000L) == 1f)
+        assertTrue("Geht beim Ankommen auf, fern nicht", aimGlow(1f, 1f) == 1f + AtemAlpha.AimArrive && aimGlow(0f, 1f) == 1f)
         val looks = WaveCurve.entries.flatMap { curve -> WaveRest.entries.flatMap { rest -> BreathHub.entries.map { SessionLook(curve = curve, rest = rest, hub = it) } } }
         for (look in looks) {
             for ((w, h) in listOf(390f to 220f, 200f to 160f)) {

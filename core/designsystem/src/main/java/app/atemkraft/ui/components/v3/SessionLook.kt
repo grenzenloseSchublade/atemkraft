@@ -3,6 +3,7 @@ package app.atemkraft.ui.components.v3
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.atemkraft.domain.CircleFractions
+import app.atemkraft.ui.theme.v3.AtemAlpha
 
 /**
  * Hub der Atemfigur (R1 „Ein Atemzug, ein Bild“): wie weit sich die Glut-Welle zwischen leer und voll hebt bzw. wie stark der
@@ -52,6 +53,8 @@ enum class WaveRest { HIGH, MEDIUM, LOW }
  * Recherche Regel 9). Glutkugel (2026-12-03): [core] Größe des Kerns – so groß ist die Kugel bei leerer Lunge, als Anteil von
  * voll (2.x: 0,42) –, [shimmer] das langsame Schimmern (etwa 8 s, bei „Bewegung reduzieren“ immer aus). [sighSurge]: wie
  * deutlich der Nachschub des Seufzers vorausschießt (Glut-Welle und Glutkugel; 0 = nur die Kurve der Phase; nie über voll).
+ * Ziel-Schein (Eigentümer 2026-12-05): [aim] seine Stärke (Alpha auf dem Gipfel, 0 = aus; Vorgabe [AtemAlpha.AimQuiet]),
+ * [aimEnds] zum Vergleich „Start und Ziel immer“ – leer und voll glimmen ständig halb so stark mit (ab Werk aus).
  *
  * Der Standard ist die gewählte Vorgabe; nur der Prüfstand des Debug-Builds stellt andere Werte über [LocalSessionLook] ein, im
  * Speicher, nie gespeichert. Nach der Wahl am Gerät werden die übrigen Werte gelöscht (Entscheidung 2026-12-02, Paket 5).
@@ -71,6 +74,8 @@ data class SessionLook(
     val core: Float = CORE,
     val shimmer: Boolean = true,
     val sighSurge: Float = SURGE,
+    val aim: Float = AtemAlpha.AimQuiet,
+    val aimEnds: Boolean = false,
 ) {
     /** Füllstand im Bild: der Zwischenstand des Seufzers nach [sighPartial], alles andere unverändert. */
     fun shown(level: Float): Float = if (level == CircleFractions.PARTIAL_FULL) sighPartial else level
@@ -84,6 +89,9 @@ data class SessionLook(
 
         /** Nachschub des Seufzers: voller Schwall (Vorgabe). */
         const val SURGE = 1f
+
+        /** Stärken des Ziel-Scheins im Prüfstand: aus, leise (Vorgabe), mittel, deutlich. */
+        val AIM_STRENGTHS = listOf(0f, AtemAlpha.AimQuiet, AtemAlpha.AimMedium, AtemAlpha.AimClear)
     }
 }
 
