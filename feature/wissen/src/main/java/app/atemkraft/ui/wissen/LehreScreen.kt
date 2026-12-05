@@ -52,10 +52,10 @@ import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.wissen.R
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.FocusMove
+import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.LoreDiamond
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.PageHeader
-import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.italicSanskrit
@@ -63,6 +63,7 @@ import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import kotlinx.coroutines.flow.first
 import app.atemkraft.core.designsystem.R as DesignR
 
@@ -109,13 +110,13 @@ fun LehreScreen(
             Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()) {
                 Intro()
                 reading.last?.let { last -> LehreContinueLink(last, onClick = { actions.onChapter(last) }) }
-                SectionLabel(
+                GroupLabel(
                     stringResource(R.string.lehre_toc),
-                    Modifier.padding(horizontal = AtemDimens.BandPaddingH).padding(top = AtemDimens.GapSmall, bottom = AtemDimens.GapSmall),
+                    Modifier.padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Inner, bottom = AtemSpace.Inner),
                 )
                 YogaLehre.anchors.forEach { chapter -> ChapterRow(chapter, onClick = { actions.onChapter(chapter) }) }
                 TermsBand(actions.onTerms)
-                Spacer(Modifier.heightIn(min = AtemDimens.SectionGap))
+                Spacer(Modifier.heightIn(min = AtemSpace.Group))
             }
         }
         miniBar()
@@ -166,7 +167,7 @@ fun LehreKapitelScreen(
             Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth().onPlaced { jumps.content = it }) {
                 ChapterBody(chapter, page)
                 ChapterEnd(chapter, actions)
-                Spacer(Modifier.heightIn(min = AtemDimens.SectionGap))
+                Spacer(Modifier.heightIn(min = AtemSpace.Group))
             }
         }
         miniBar()
@@ -198,9 +199,9 @@ private fun ChapterEnd(chapter: String, actions: LehreActions) {
         return
     }
     Column(Modifier.fillMaxWidth()) {
-        SectionLabel(
+        GroupLabel(
             stringResource(R.string.lehre_next),
-            Modifier.padding(horizontal = AtemDimens.BandPaddingH).padding(top = AtemDimens.SectionGap, bottom = AtemDimens.GapSmall),
+            Modifier.padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Group, bottom = AtemSpace.Inner),
         )
         ChapterRow(next, onClick = { actions.onChapter(next) })
     }
@@ -239,7 +240,7 @@ internal fun LehreContinueLink(chapter: String, onClick: () -> Unit, modifier: M
         text.withoutMarks(),
         onClick = onClick,
         annotated = italicSanskrit(text),
-        modifier = modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapTiny),
+        modifier = modifier.padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Tight),
     )
 }
 
@@ -350,8 +351,8 @@ private fun Intro() {
         }
     }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         Text(italicSanskrit(YogaLehre.intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         Text(annotated, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
@@ -410,8 +411,8 @@ internal fun Mark(mark: TocMark, modifier: Modifier = Modifier) {
 @Composable
 internal fun LehrePart(anchor: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(top = AtemDimens.BandPaddingV, bottom = AtemDimens.BandPaddingV),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        Modifier.fillMaxWidth().padding(top = AtemSpace.Row, bottom = AtemSpace.Row),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
     ) {
         if (anchor in LORE_ANCHORS) LoreMark(Inset)
         content()
@@ -419,7 +420,7 @@ internal fun LehrePart(anchor: String, content: @Composable ColumnScope.() -> Un
 }
 
 /** Innenrand der Seite für Text in einem Abschnitt (RN-38: 20 dp). */
-internal val Inset: Modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH)
+internal val Inset: Modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge)
 
 /** Leiser Satz unter dem Kopf (RN-38 `.rn-klein`), Sanskrit kursiv. */
 @Composable

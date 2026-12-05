@@ -39,6 +39,7 @@ import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.EvidenceMark
+import app.atemkraft.ui.components.v3.OnSurface
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.RhythmLine
 import app.atemkraft.ui.components.v3.SecondaryButton
@@ -47,6 +48,7 @@ import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.evidenceWord
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * „Wie ist dir gerade?“ entfaltet (RN-2): Schicht über dem Raum mit dem gewählten Wort im Titel, dem
@@ -64,7 +66,7 @@ internal fun MoodSheet(state: RaumUiState, actions: RaumActions, onAway: () -> U
         val sheet = this
         Text(content.sentence, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         val list = stringResource(R.string.raum_suggestions)
-        Column(Modifier.padding(top = AtemDimens.ListGap).semantics { contentDescription = list }) {
+        Column(Modifier.padding(top = AtemSpace.Row).semantics { contentDescription = list }) {
             state.moodOptions.forEach { option ->
                 StartBand(
                     option = option,
@@ -86,7 +88,7 @@ internal fun MoodSheet(state: RaumUiState, actions: RaumActions, onAway: () -> U
 @Composable
 private fun SheetFoot(onStillness: () -> Unit, onAll: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(top = AtemDimens.GapSmall),
+        Modifier.fillMaxWidth().padding(top = AtemSpace.Inner),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -108,7 +110,7 @@ internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onAway
         val sheet = this
         Text(stringResource(R.string.raum_marked_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         val list = stringResource(R.string.raum_marked_list)
-        Column(Modifier.padding(top = AtemDimens.ListGap).semantics { contentDescription = list }) {
+        Column(Modifier.padding(top = AtemSpace.Row).semantics { contentDescription = list }) {
             marked.forEach { option ->
                 StartBand(
                     option = option,
@@ -128,7 +130,7 @@ internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onAway
             stringResource(R.string.raum_marked_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = AtemColors.Text2,
-            modifier = Modifier.padding(top = AtemDimens.GapSmall),
+            modifier = Modifier.padding(top = AtemSpace.Inner),
         )
         TextLink(stringResource(R.string.raum_marked_all), onClick = { sheet.closeThen { actions.onOpen(PlaceholderTarget.MINE, null) } })
     }
@@ -166,8 +168,8 @@ private fun StartBand(option: StartOption, onStart: () -> Unit, onUnder: () -> U
             },
             extra = {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
-                    verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+                    horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
+                    verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(durationLabel(option), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
@@ -180,12 +182,12 @@ private fun StartBand(option: StartOption, onStart: () -> Unit, onUnder: () -> U
         // Im Blatt läuft das Band randlos, sein Text steht am Innenrand des Blatts; der Weg darunter steht an derselben Kante.
         Row(
             Modifier
-                .padding(bottom = AtemDimens.GapSmall)
+                .padding(bottom = AtemSpace.Inner)
                 .heightIn(min = AtemDimens.MinTouchTarget)
                 .clickable(onClick = onUnder, role = Role.Button)
                 .semantics { contentDescription = underSpoken },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         ) {
             if (option.exercise != null) {
                 Icon(AtemIcons.Up, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
@@ -207,14 +209,14 @@ internal fun SafetyQuestion(ask: SafetyAsk, onConfirm: () -> Unit, onDismiss: ()
         icon = { Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution) }, // dekorativ: der Titel sagt es
         title = { Text(stringResource(R.string.raum_safety_title), textAlign = TextAlign.Center) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                 Text(ask.name, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
                 ask.cautions.forEach { CautionLine(it) }
             }
         },
-        confirmButton = { PrimaryButton(stringResource(R.string.raum_safety_confirm), onClick = onConfirm) },
-        dismissButton = { SecondaryButton(stringResource(R.string.raum_safety_dismiss), onClick = onDismiss) },
-        containerColor = AtemColors.Surface2,
+        confirmButton = { OnSurface { PrimaryButton(stringResource(R.string.raum_safety_confirm), onClick = onConfirm) } },
+        dismissButton = { OnSurface { SecondaryButton(stringResource(R.string.raum_safety_dismiss), onClick = onDismiss) } },
+        containerColor = AtemColors.Surface1,
         iconContentColor = AtemColors.Caution,
         titleContentColor = AtemColors.Text,
         textContentColor = AtemColors.Text,
@@ -250,13 +252,15 @@ internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
             )
         },
         confirmButton = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-                PrimaryButton(stringResource(R.string.raum_conflict_start, next), onClick = actions.onConfirmConflict, full = true)
-                SecondaryButton(goOn, onClick = actions.onContinueRunning, full = true)
-                TextLink(stringResource(R.string.raum_conflict_cancel), onClick = actions.onDismissConflict, modifier = Modifier.fillMaxWidth())
+            OnSurface {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+                    PrimaryButton(stringResource(R.string.raum_conflict_start, next), onClick = actions.onConfirmConflict, full = true)
+                    SecondaryButton(goOn, onClick = actions.onContinueRunning, full = true)
+                    TextLink(stringResource(R.string.raum_conflict_cancel), onClick = actions.onDismissConflict, modifier = Modifier.fillMaxWidth())
+                }
             }
         },
-        containerColor = AtemColors.Surface2,
+        containerColor = AtemColors.Surface1,
         titleContentColor = AtemColors.Text,
         textContentColor = AtemColors.Text,
     )
@@ -276,9 +280,9 @@ fun MehrSheet(onDismiss: () -> Unit, onOpen: (PlaceholderTarget) -> Unit, modifi
         MoreRow(R.string.raum_more_settings, R.string.raum_more_settings_meta) { closeThen { onOpen(PlaceholderTarget.SETTINGS) } }
         MoreRow(R.string.raum_more_about, null) { closeThen { onOpen(PlaceholderTarget.ABOUT) } }
         Row(
-            Modifier.fillMaxWidth().padding(top = AtemDimens.ListGap).semantics(mergeDescendants = true) {},
+            Modifier.fillMaxWidth().padding(top = AtemSpace.Row).semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner, Alignment.CenterHorizontally),
         ) {
             Icon(AtemIcons.Device, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: der Satz trägt es
             Text(stringResource(R.string.raum_more_device), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)

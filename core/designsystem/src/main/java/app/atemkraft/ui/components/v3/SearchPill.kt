@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -52,9 +53,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
- * Suchpille (Tafel `.au-suche`, mit Eingabe `.su-feld`; RN-13, RN-14): Fläche [AtemColors.Surface2],
+ * Suchpille (Tafel `.au-suche`, mit Eingabe `.su-feld`; RN-13, RN-14): leise Fläche ([quietFill]),
  * rund, mindestens [AtemDimens.SearchPillHeight] hoch; vorn die Lupe (22 dp, [AtemColors.Text2],
  * dekorativ), dann das Feld in `bodyLarge`, am Ende ✕ „Eingabe löschen“ als [AtemIconButton] – nur mit
  * Text; ohne hält ein Platzhalter seine Breite, damit nichts springt. Mit Fokus oder Eingabe zeigt ein
@@ -89,7 +91,7 @@ fun SearchPill(
     val fieldFocus = focusRequester ?: remember { FocusRequester() }
     val focused by source.collectIsFocusedAsState()
     val empty = state.text.isEmpty()
-    val ring = if (focused || !empty) AtemColors.Text3 else AtemColors.Surface2
+    val ring = if (focused || !empty) AtemColors.Text3 else Color.Transparent
     val textStyle = MaterialTheme.typography.bodyLarge
     NoPersonalizedLearning {
         Row(
@@ -97,12 +99,12 @@ fun SearchPill(
                 .fillMaxWidth()
                 .heightIn(min = AtemDimens.SearchPillHeight)
                 .clip(CircleShape)
-                .background(AtemColors.Surface2)
+                .background(quietFill)
                 .border(AtemDimens.BorderControl, ring, CircleShape)
                 // Lupe mit dem Innenrand der Wahl vom runden Ende ab; ✕ bringt seinen Rand in der 48-dp-Fläche mit.
-                .padding(start = AtemDimens.ChoicePaddingH, end = AtemDimens.GapTiny),
+                .padding(start = AtemSpace.Row, end = AtemSpace.Tight),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
         ) {
             Icon(AtemIcons.Search, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.SearchIcon)) // dekorativ: der Platzhalter ist der Name
             BasicTextField(

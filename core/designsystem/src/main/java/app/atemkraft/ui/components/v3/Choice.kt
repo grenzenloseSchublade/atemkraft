@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -40,22 +41,22 @@ import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Wort-Wahl (Tafel `.rn-wahlen`/`.rn-wahl`): „Wie ist dir gerade?“, Befinden nach dem Atmen,
- * Körperzone – eine Antwort aus [options]. Jedes Wort ist eine Pille, mindestens 48 dp hoch, Rand
- * [AtemColors.Edge] 1,5 dp, `labelLarge` (immer fett: Auswahl wechselt nie das Gewicht, TYPO-01).
- * Gewählt ([selected]) wie überall (E-11, Entscheidung 2026-12-02): Fläche [AtemColors.Surface2], Rand in Glut,
- * Wort hell – nie Glut gefüllt (die Glut-Fläche gehört der Hauptaktion), **kein Häkchen**. Die Reihe bricht zwischen ganzen Wörtern um (kein seitliches Scrollen); mit [centered]
+ * Körperzone – eine Antwort aus [options]. Jedes Wort ist eine Pille ([ChoicePill]), mindestens 48 dp hoch, leise Fläche
+ * ohne Rand, `labelMedium` (immer Regular: Auswahl wechselt nie das Gewicht, TYPO-01). Gewählt ([selected]) wie überall
+ * (E-11; Entscheid 2026-12-05): Glut-Rand – nie Glut gefüllt (die Glut-Fläche gehört der Hauptaktion), **kein Häkchen**. Die Reihe bricht zwischen ganzen Wörtern um (kein seitliches Scrollen); mit [centered]
  * steht sie mittig (Raum). TalkBack: Gruppe [groupName], jedes Wort ein Optionsfeld mit Zustand;
- * ohne [groupName] (null), wenn eine Überschrift direkt darüber die Reihe schon nennt ([SectionLabel]) –
+ * ohne [groupName] (null), wenn eine Überschrift direkt darüber die Reihe schon nennt ([GroupLabel]) –
  * sonst stünde ein zweiter, leerer Stopp mit demselben Wort da. [label] liefert das Wort zu einer Option.
  *
- * Was gerade nicht geht ([enabled] false, RN-24 „Klang & Stimme“), bleibt sichtbar: Rand
- * [AtemColors.Surface2], Wort [AtemColors.Text3], nicht wählbar, für TalkBack „deaktiviert“; als
+ * Was gerade nicht geht ([enabled] false, RN-24 „Klang & Stimme“), bleibt sichtbar: ohne Fläche,
+ * Wort [AtemColors.Text3], nicht wählbar, für TalkBack „deaktiviert“; als
  * gewählt zeigt es sich nie. Den Grund sagt der Aufrufer als Satz darunter.
  *
- * [compact] wählt die kleine Wahl der Tafel (`.au-filter`: `labelMedium`, Innenrand 12). [spoken] nennt eine Option für TalkBack
+ * [compact] wählt die kleine Wahl der Tafel (`.au-filter`: `bodyMedium`). [spoken] nennt eine Option für TalkBack
  * ausgeschrieben, wo sichtbar Ziffern stehen („8 Uhr“ statt „08“, RN-54; A11Y-06).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -76,8 +77,8 @@ fun <T> ChoiceRow(
         modifier = modifier
             .selectableGroup()
             .then(if (groupName != null) Modifier.semantics { contentDescription = groupName } else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, if (centered) Alignment.CenterHorizontally else Alignment.Start),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner, if (centered) Alignment.CenterHorizontally else Alignment.Start),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         options.forEach { option ->
             val active = enabled(option)
@@ -105,7 +106,7 @@ fun <T> ChoiceRow(
  * Name der Aktion ([clickLabel], etwa „Anlass aufheben“; TalkBack „Doppeltippen, um …“). [isOn] sagt,
  * ob ein Chip gewählt ist, [onToggle] bekommt den neuen Wert. [spoken] nennt einen Chip für TalkBack mit ganzem Wort, wo
  * sichtbar ein Kürzel steht („Montag“ statt „Mo“, RN-34). Mit [enabled] false bleibt die Reihe sichtbar, aber gesperrt wie in
- * [ChoiceRow] (Rand [AtemColors.Surface2], Wort [AtemColors.Text3], nie gewählt gezeichnet, „deaktiviert“); den Grund sagt der
+ * [ChoiceRow] (ohne Fläche, Wort [AtemColors.Text3], nie gewählt gezeichnet, „deaktiviert“); den Grund sagt der
  * Aufrufer als Satz.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -127,8 +128,8 @@ fun <T> ToggleChipRow(
     val notChosen = stringResource(R.string.v3_not_chosen)
     FlowRow(
         modifier = modifier.then(if (groupName != null) Modifier.semantics { contentDescription = groupName } else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         options.forEach { option ->
             // Gesperrt nie gewählt – gezeichnet und gesprochen gleich (wie ChoiceRow).
@@ -153,9 +154,8 @@ fun <T> ToggleChipRow(
 }
 
 /**
- * Eine Einzelwahl als Pille in einer Liste (Tafel RN-33 `.st-wahl`/`.st-gewaehlt`): ungewählt das Wort „Wählen“ mit Rand
- * [AtemColors.Edge], gewählt „gewählt“ wie jede Wahl (Fläche, Rand in Glut, E-11) – kein Häkchen. Mindestens 48 dp hoch,
- * `labelLarge`. Für TalkBack ein Optionsfeld mit dem Namen [name] (etwa „Thorsten“) und Zustand; die Gruppe
+ * Eine Einzelwahl als Pille in einer Liste (Tafel RN-33 `.st-wahl`/`.st-gewaehlt`): ungewählt das Wort „Wählen“ auf leiser
+ * Fläche, gewählt „gewählt“ wie jede Wahl (Glut-Rand, E-11) – kein Häkchen. Mindestens 48 dp hoch, `labelMedium`. Für TalkBack ein Optionsfeld mit dem Namen [name] (etwa „Thorsten“) und Zustand; die Gruppe
  * (`selectableGroup`) setzt der Aufrufer um die ganze Liste, weil jede Zeile noch mehr enthält (Hörprobe, Laden, Löschen).
  */
 @Composable
@@ -177,10 +177,11 @@ fun RadioPill(
 
 /**
  * Eine Wahl als Pille (Tafel `.rn-wahl`), gemeinsam für [ChoiceRow], [ToggleChipRow], [RadioPill] und den Umschalter
- * „∞ offen“ ([DurationChooser]): mindestens 48 dp hoch, Rand 1,5 dp, `labelLarge` (mit [compact]
- * `labelMedium` und Innenrand 12, Tafel `.au-filter`). Gewählt hat **eine** Gestalt (E-11, Entscheidung 2026-12-02), wie
- * [SegmentedChoice] und der Sinne-Schalter: Fläche [AtemColors.Surface2], Rand in Glut, Wort [AtemColors.Text] – nie Glut
- * gefüllt, die Glut-Fläche gehört der Hauptaktion ([EmberFill]). Gesperrt leise. [interactionModifier] macht sie wählbar
+ * „∞ offen“ ([DurationChooser]): mindestens 48 dp hoch, leise Fläche ([quietFill]) ohne Rand, Wort `labelMedium` (mit
+ * [compact] `bodyMedium`, Tafel `.au-filter`), immer Regular. Gewählt hat **eine** Gestalt (E-11; Entscheid des Eigentümers
+ * 2026-12-05: Auswahl = Glut-Rand, Text Regular, Rahmen nur für Auswahl und Eingabefelder), wie [SegmentedChoice] und
+ * [selectedRowMark]: Glut-Rand [AtemDimens.BorderChosen], Wort [AtemColors.Text] – nie Glut gefüllt, die Glut-Fläche gehört
+ * der Hauptaktion ([EmberFill]). Gesperrt ohne Fläche, Wort leise. [interactionModifier] macht sie wählbar
  * (selectable, toggleable); [annotated] ersetzt [text], wo ein Wort kursiv steht (Sanskrit). Eine Pille ist immer eine
  * Wahl oder ein Filter, nie ein Verweis (Verweise sind Zeilen oder [TextLink]).
  */
@@ -195,33 +196,29 @@ internal fun ChoicePill(
     annotated: AnnotatedString? = null,
 ) {
     val chosen = selected && enabled
-    val edge = when {
-        !enabled -> AtemColors.Surface2
-        chosen -> AtemColors.Ember
-        else -> AtemColors.Edge
-    }
     val color = if (enabled) AtemColors.Text else AtemColors.Text3
     Box(
         modifier = modifier
             .heightIn(min = AtemDimens.MinTouchTarget)
+            .widthIn(min = AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .background(if (chosen) AtemColors.Surface2 else Color.Transparent)
-            .border(AtemDimens.BorderControl, edge, CircleShape)
+            .background(if (enabled) quietFill else Color.Transparent)
+            .then(if (chosen) Modifier.border(AtemDimens.BorderChosen, AtemColors.Ember, CircleShape) else Modifier)
             .then(interactionModifier)
-            .padding(horizontal = if (compact) AtemDimens.ChoiceCompactPaddingH else AtemDimens.ChoicePaddingH),
+            .padding(horizontal = AtemSpace.Row),
         contentAlignment = Alignment.Center,
     ) {
-        val style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+        val style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.labelMedium
         Text(annotated ?: AnnotatedString(text), style = style, color = color, textAlign = TextAlign.Center)
     }
 }
 
 /**
- * Umschalter aus zwei Teilen (Tafel `.kor-schicht`, RN-8/RN-10: „Anatomie | Energetik ◇“): eine Pille mit Rand
- * [AtemColors.Edge] 1,5 dp, die Teile gleich breit und mindestens 48 dp hoch, `labelLarge` (immer fett, Auswahl wechselt
- * nie das Gewicht, TYPO-01). Gewählt: Fläche [AtemColors.Surface2], Rand in Glut ([AtemColors.Ember], 1,5 dp, wie
- * [ChoicePill], E-11) und Wort [AtemColors.Text], sonst nur das Wort in [AtemColors.Text2] – Fläche und Wortfarbe allein
- * hätten weniger als 3:1 zum anderen Teil, der Rand trägt den Zustand (FARBE-05). Ein Teil der Lehre ([lore]) trägt hinter
+ * Umschalter aus zwei Teilen (Tafel `.kor-schicht`, RN-8/RN-10: „Anatomie | Energetik ◇“): eine leise Pille ([quietFill])
+ * ohne Rand, die Teile gleich breit und mindestens 48 dp hoch, `labelMedium` (immer Regular, Auswahl wechselt nie das
+ * Gewicht, TYPO-01). Gewählt: Glut-Rand ([AtemColors.Ember], [AtemDimens.BorderChosen], wie [ChoicePill], E-11) und Wort
+ * [AtemColors.Text], sonst das Wort in [AtemColors.Text2] – Wortfarbe allein hätte weniger als 3:1 zum anderen Teil, der
+ * Rand trägt den Zustand (FARBE-05). Ein Teil der Lehre ([lore]) trägt hinter
  * dem Wort die offene Raute und, gewählt, die Lehre-Fläche ([AtemColors.Lore] mit [AtemAlpha.LoreLayer]) mit Rand und Wort
  * in Lore – nie eine Farbe der Studienlage. Passt ein Wort
  * nicht in seine Hälfte (große Schrift), stehen die Teile untereinander ([EvenRow]); kein Wort bricht.
@@ -241,8 +238,8 @@ fun <T> SegmentedChoice(
 ) {
     EvenRow(
         modifier = modifier
-            .border(AtemDimens.BorderControl, AtemColors.Edge, MaterialTheme.shapes.extraLarge)
-            .padding(AtemDimens.BorderControl)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(quietFill)
             .selectableGroup()
             .then(if (groupName != null) Modifier.semantics { contentDescription = groupName } else Modifier),
         gap = 0.dp,
@@ -255,7 +252,7 @@ fun <T> SegmentedChoice(
             val container = when {
                 !on -> Color.Transparent
                 isLore -> AtemColors.Lore.copy(alpha = AtemAlpha.LoreLayer)
-                else -> AtemColors.Surface2
+                else -> Color.Transparent
             }
             val color = when {
                 !on -> AtemColors.Text2
@@ -272,14 +269,14 @@ fun <T> SegmentedChoice(
                     .heightIn(min = AtemDimens.MinTouchTarget)
                     .clip(CircleShape)
                     .background(container)
-                    .border(AtemDimens.BorderControl, edge, CircleShape)
+                    .border(AtemDimens.BorderChosen, edge, CircleShape)
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(option) })
                     .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
-                    .padding(horizontal = AtemDimens.ChoiceCompactPaddingH),
-                horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
+                    .padding(horizontal = AtemSpace.Row),
+                horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(word, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center)
+                Text(word, style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.Center)
                 if (isLore) LoreDiamond(Modifier.size(AtemDimens.EvidenceDot * DIAMOND_BOX))
             }
         }
@@ -305,12 +302,12 @@ fun GuidanceStatusRow(parts: List<GuidancePart>, modifier: Modifier = Modifier) 
         modifier = modifier
             .heightIn(min = AtemDimens.MinTouchTarget)
             .semantics(mergeDescendants = true) { contentDescription = spoken },
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.SectionGap, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.Center,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         parts.forEach { part ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                 Icon(part.icon, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: das Wort daneben
                 Text(part.label, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
             }
@@ -333,11 +330,12 @@ data class SenseSwitch(
 )
 
 /**
- * Wort-Schalter „Welle · Ton · Stimme“ beim Atmen (G6, Entscheidung 2026-12-02; Tafel `.atm-fuehrung` als Schalter statt
- * Anzeige): je Schalter eine Pille mit Zeichen 18 dp und Wort `labelLarge`, mindestens 48 dp hoch. An wie jede gewählte
- * Wahl (E-11): Fläche [AtemColors.Surface2], Rand in Glut 1,5 dp, Wort [AtemColors.Text]; aus: Rand [AtemColors.Edge] 1,5 dp
- * (≥ 3:1, WCAG 1.4.11), Wort [AtemColors.Text2] und das durchgestrichene Zeichen – „aus“ sieht nicht aus wie „gesperrt“
- * (`Surface2`/`Text3`, UX-Prüfung 2026-12-02 Befund 13). Kein Häkchen, keine Glut-Fläche. Bricht nur zwischen ganzen Schaltern um.
+ * Wort-Schalter „Welle · Ton · Stimme“ beim Atmen (G6, Entscheidung 2026-12-02; leise seit dem Entscheid des Eigentümers
+ * 2026-12-05: „Schalter in der Sitzung bleibt, nur leiser“): eine leise Textzeile – je Schalter Zeichen 18 dp und Wort
+ * `bodyMedium`, ohne Pille, Fläche und Rand, mit unsichtbar 48 dp hoher Tippfläche. An: Wort [AtemColors.Text2] und das
+ * Zeichen; aus: Wort [AtemColors.Text3] und das durchgestrichene Zeichen (die Form trägt den Zustand, FARBE-05). Kein
+ * Häkchen, keine Glut. Wann die Zeile steht (erst nach einem Tipp), entscheidet der Ablauf. Bricht nur zwischen ganzen
+ * Schaltern um.
  * TalkBack: je Schalter ein Stopp mit Rolle Schalter und Zustand („Stimme, Schalter, aus“).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -345,25 +343,22 @@ data class SenseSwitch(
 fun SenseSwitchRow(switches: List<SenseSwitch>, modifier: Modifier = Modifier) {
     FlowRow(
         modifier = modifier.semantics { isTraversalGroup = true },
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight, Alignment.CenterHorizontally),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         switches.forEach { sense ->
-            val color = if (sense.checked) AtemColors.Text else AtemColors.Text2
+            val color = if (sense.checked) AtemColors.Text2 else AtemColors.Text3
             Row(
                 modifier = Modifier
                     .heightIn(min = AtemDimens.MinTouchTarget)
                     .clip(CircleShape)
-                    .background(if (sense.checked) AtemColors.Surface2 else Color.Transparent)
-                    .border(AtemDimens.BorderControl, if (sense.checked) AtemColors.Ember else AtemColors.Edge, CircleShape)
                     .toggleable(value = sense.checked, role = Role.Switch, onValueChange = sense.onCheckedChange)
-                    .padding(horizontal = AtemDimens.ChoiceCompactPaddingH),
-                horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny, Alignment.CenterHorizontally),
+                    .padding(horizontal = AtemSpace.Inner),
+                horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(if (sense.checked) sense.icon else sense.offIcon, contentDescription = null, tint = color, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: das Wort daneben
-                Text(sense.label, style = MaterialTheme.typography.labelLarge, color = color)
+                Text(sense.label, style = MaterialTheme.typography.bodyMedium, color = color)
             }
         }
     }

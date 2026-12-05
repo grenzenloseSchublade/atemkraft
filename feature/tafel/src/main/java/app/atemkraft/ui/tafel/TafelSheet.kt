@@ -17,7 +17,7 @@ import app.atemkraft.ui.components.v3.SheetLink
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /** Das offene Blatt [key] ([TafelSheets]) über der Tafel; unbekannt oder ohne Inhalt: keins. */
 @Composable
@@ -59,7 +59,7 @@ private fun TermSheet(term: GlossaryTerm, onDismiss: () -> Unit, onGlossary: (te
     val short = shortTermName(term.name)
     AtemSheet(title = short.withoutMarks(), onDismiss = onDismiss) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
             if (short != term.name) Text(italicSanskrit(term.name), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             PlateText(term.definition, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
             AllTerms(sheet) { onGlossary(term.name) }

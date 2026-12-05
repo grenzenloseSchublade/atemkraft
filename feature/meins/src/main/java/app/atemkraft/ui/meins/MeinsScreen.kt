@@ -49,6 +49,7 @@ import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.weekSummary
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import java.time.ZoneId
 
 /** Woher „Meins“ kam und wie Zurück heißt (Name in `MeinsRoute.back`; unbekannt = der Raum, CODE-05). */
@@ -125,7 +126,7 @@ fun MeinsScreen(
                 stringResource(R.string.meins_device),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text2,
-                modifier = Content.padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.ListGap),
+                modifier = Content.padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Row),
             )
             val view = state.view ?: return@Column
             Column(Content) {
@@ -244,7 +245,7 @@ private fun MarkedSection(view: MeinsView, open: Boolean, onShowAll: () -> Unit,
                 onShowAll()
                 focus.request()
             },
-            modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
+            modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
         )
     }
 }

@@ -48,7 +48,7 @@ import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.domain.breathRhythm as freeRhythm
 
 /**
@@ -106,8 +106,8 @@ fun DailySheet(
     AtemSheet(title = stringResource(R.string.daily_title), onDismiss = actions.onDismiss, modifier = modifier) {
         val sheet = this
         Text(stringResource(R.string.daily_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
-        Column(Modifier.fillMaxWidth().padding(top = AtemDimens.ListGap), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxWidth().padding(top = AtemSpace.Row), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), verticalAlignment = Alignment.CenterVertically) {
                 RhythmLine(pattern.freeRhythm())
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = Modifier.semantics { heading() })
@@ -155,9 +155,9 @@ fun DailySheet(
         }
         // Nebeneinander, solange beide ganz in eine Zeile passen, sonst untereinander – kein Wort im Knopf auf zwei Zeilen.
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(top = AtemDimens.ListGap),
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            modifier = Modifier.fillMaxWidth().padding(top = AtemSpace.Row),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         ) {
             val rerollSpoken = stringResource(R.string.daily_reroll_spoken)
             SecondaryButton(
@@ -201,10 +201,10 @@ fun DailySheet(
                 stringResource(R.string.daily_try_spoken, title, durationSpoken(seconds))
             },
             onClick = { sheet.closeThen(actions.onTry) },
-            modifier = Modifier.padding(top = AtemDimens.ListGap),
+            modifier = Modifier.padding(top = AtemSpace.Row),
         )
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(top = AtemDimens.GapSmall),
+            modifier = Modifier.fillMaxWidth().padding(top = AtemSpace.Inner),
             horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
@@ -224,7 +224,7 @@ fun DailySheet(
                 note.orEmpty(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (told) AtemColors.Text else AtemColors.Text2,
-                modifier = Modifier.padding(end = AtemDimens.ListGap).semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.padding(end = AtemSpace.Row).semantics { liveRegion = LiveRegionMode.Polite },
             )
             TextLink(stringResource(R.string.daily_own), onClick = { sheet.closeThen(actions.onOwn) })
         }

@@ -62,10 +62,10 @@ import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.ExerciseRow
-import app.atemkraft.ui.components.v3.GroupHeader
+import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.SearchPill
-import app.atemkraft.ui.components.v3.SectionLabel
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.ToggleChipRow
 import app.atemkraft.ui.components.v3.TutMirGutMark
@@ -78,6 +78,7 @@ import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemMotion
+import app.atemkraft.ui.theme.v3.AtemSpace
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -270,7 +271,7 @@ private fun headKey(title: GroupTitle) = "head-$title"
 private val Content = Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()
 
 /** Innen bündig mit den Zeilen (Tafel 20 dp). */
-private val Inset = Content.padding(horizontal = AtemDimens.BandPaddingH)
+private val Inset = Content.padding(horizontal = AtemSpace.TextEdge)
 
 /** Gruppen der Suche (RN-14): ihr Label und ihre Zahl. */
 private enum class SearchGroup { NAMES, YOGA, OWN, ANLASS }
@@ -610,12 +611,12 @@ private fun Scope.EntryContent(entry: Entry) {
             state = query,
             placeholder = stringResource(R.string.uebungen_search_placeholder),
             label = stringResource(R.string.uebungen_search_label),
-            modifier = Inset.padding(top = AtemDimens.GapSmall),
+            modifier = Inset.padding(top = AtemSpace.Inner),
             interactionSource = pillSource,
             inputTransformation = onInput,
         )
 
-        Entry.Anlaesse -> AnlaessePart(R.string.uebungen_anlaesse, Modifier.padding(top = AtemDimens.SectionGap))
+        Entry.Anlaesse -> AnlaessePart(R.string.uebungen_anlaesse, Modifier.padding(top = AtemSpace.Group))
 
         Entry.Filter -> FilterRow(this)
 
@@ -623,7 +624,7 @@ private fun Scope.EntryContent(entry: Entry) {
             title = stringResource(R.string.uebungen_daily),
             meta = stringResource(if (state.dailyActivating) R.string.uebungen_daily_activating else R.string.uebungen_daily_calm),
             onClick = actions.onDaily,
-            modifier = Content.padding(top = AtemDimens.GapSmall),
+            modifier = Content.padding(top = AtemSpace.Inner),
         )
 
         is Entry.Lead -> Lead(if (entry.res != 0) stringResource(entry.res) else entry.text)
@@ -632,7 +633,7 @@ private fun Scope.EntryContent(entry: Entry) {
 
         is Entry.Head -> GroupHead(entry.group)
 
-        is Entry.Warning -> CautionLine(entry.text, modifier = Inset.padding(vertical = AtemDimens.GapTiny))
+        is Entry.Warning -> CautionLine(entry.text, modifier = Inset.padding(vertical = AtemSpace.Tight))
 
         is Entry.Row -> ExerciseLine(entry.item, entry.sentence, actions)
 
@@ -640,43 +641,43 @@ private fun Scope.EntryContent(entry: Entry) {
 
         Entry.Legend -> Legend()
 
-        Entry.End -> Spacer(Modifier.height(AtemDimens.SectionGap))
+        Entry.End -> Spacer(Modifier.height(AtemSpace.Group))
 
-        is Entry.AnlassHead -> GroupHeader(
+        is Entry.AnlassHead -> SectionHeader(
             title = entry.anlass.label,
-            modifier = Content.padding(top = AtemDimens.GapSmall),
+            modifier = Content.padding(top = AtemSpace.Inner),
             titleModifier = Modifier.jumpTarget(this, ANLASS_HEAD_KEY),
             count = anlassCount(entry.anlass.exerciseCount, entry.anlass.habits.size),
             countModifier = Modifier.liveStatus(live, LiveKind.ANLASS),
         )
 
-        is Entry.Label -> SectionLabel(stringResource(entry.res), Inset.padding(top = AtemDimens.ListGap, bottom = AtemDimens.GapTiny))
+        is Entry.Label -> GroupLabel(stringResource(entry.res), Inset.padding(top = AtemSpace.Row, bottom = AtemSpace.Tight))
 
         is Entry.Habits -> Column(Content) {
-            GroupHeader(stringResource(R.string.uebungen_habits), Modifier.padding(top = AtemDimens.GapSmall))
+            SectionHeader(stringResource(R.string.uebungen_habits), Modifier.padding(top = AtemSpace.Inner))
             Lead(stringResource(R.string.uebungen_anlass_habits_sentence))
         }
 
         is Entry.MoreFamily -> StartLink(
             stringResource(R.string.uebungen_more_family, familyName(entry.family)),
             onClick = { toFamily(entry.family) },
-            modifier = Inset.padding(top = AtemDimens.GapSmall),
+            modifier = Inset.padding(top = AtemSpace.Inner),
         )
 
         Entry.AllLink -> StartLink(stringResource(R.string.uebungen_all_link), onClick = toTop, modifier = Inset)
 
-        Entry.YogaLink -> StartLink(stringResource(R.string.uebungen_yoga_link), onClick = actions.onYoga, modifier = Inset.padding(top = AtemDimens.GapSmall))
+        Entry.YogaLink -> StartLink(stringResource(R.string.uebungen_yoga_link), onClick = actions.onYoga, modifier = Inset.padding(top = AtemSpace.Inner))
 
-        is Entry.SearchHead -> SectionLabel(
+        is Entry.SearchHead -> GroupLabel(
             text = searchLabel(entry.group),
-            modifier = Inset.padding(top = AtemDimens.SectionGap, bottom = AtemDimens.GapTiny),
+            modifier = Inset.padding(top = AtemSpace.Group, bottom = AtemSpace.Tight),
             status = searchCount(entry.group, entry.count, entry.habits),
             statusModifier = if (entry.status) Modifier.liveStatus(live, LiveKind.SEARCH) else Modifier,
         )
 
-        is Entry.FamilyHead -> GroupHeader(
+        is Entry.FamilyHead -> SectionHeader(
             title = familyName(entry.hit.family),
-            modifier = Content.padding(top = AtemDimens.GapSmall),
+            modifier = Content.padding(top = AtemSpace.Inner),
             count = familyCount(entry.hit.total),
             countModifier = if (entry.status) Modifier.liveStatus(live, LiveKind.SEARCH) else Modifier,
         )
@@ -695,9 +696,9 @@ private fun Scope.EntryContent(entry: Entry) {
 
         Entry.NoHits -> NoHitsPart(live)
 
-        Entry.Maybe -> AnlaessePart(R.string.uebungen_search_maybe, Modifier.padding(top = AtemDimens.SectionGap))
+        Entry.Maybe -> AnlaessePart(R.string.uebungen_search_maybe, Modifier.padding(top = AtemSpace.Group))
 
-        Entry.ShowAll -> StartLink(stringResource(R.string.uebungen_search_show_all), onClick = toTop, modifier = Inset.padding(top = AtemDimens.GapSmall))
+        Entry.ShowAll -> StartLink(stringResource(R.string.uebungen_search_show_all), onClick = toTop, modifier = Inset.padding(top = AtemSpace.Inner))
     }
 }
 
@@ -712,8 +713,8 @@ private fun Scope.AnlaessePart(title: Int, modifier: Modifier = Modifier) {
     val choose = stringResource(R.string.uebungen_anlass_choose)
     val clear = stringResource(R.string.uebungen_anlass_clear)
     val chips = state.view.chips
-    Column(Inset.then(modifier), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-        SectionLabel(text = stringResource(title), labelModifier = if (title == R.string.uebungen_anlaesse) Modifier.jumpTarget(this@AnlaessePart, ANLAESSE_KEY) else Modifier)
+    Column(Inset.then(modifier), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+        GroupLabel(text = stringResource(title), labelModifier = if (title == R.string.uebungen_anlaesse) Modifier.jumpTarget(this@AnlaessePart, ANLAESSE_KEY) else Modifier)
         ToggleChipRow(
             options = chips,
             isOn = { it.situation == state.anlass },
@@ -746,7 +747,7 @@ private fun FilterRow(scope: Scope) {
         meta = meta,
         onClick = scope.openFilters,
         onClickLabel = stringResource(R.string.uebungen_filter_row_open),
-        modifier = Content.padding(top = AtemDimens.GapSmall).jumpTarget(scope, FILTER_KEY).semantics { contentDescription = spoken },
+        modifier = Content.padding(top = AtemSpace.Inner).jumpTarget(scope, FILTER_KEY).semantics { contentDescription = spoken },
     )
 }
 
@@ -763,8 +764,8 @@ private fun FilterSheet(scope: Scope, onDismiss: () -> Unit) {
     val labels = ExerciseFilter.entries.associateWith { filterLabel(it) }
     val afterReset = rememberFocusMove()
     AtemSheet(title = stringResource(R.string.uebungen_filter_row), onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-            SectionLabel(
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+            GroupLabel(
                 text = stringResource(R.string.uebungen_filter),
                 status = count,
                 statusModifier = Modifier.liveStatus(scope.live, LiveKind.LIST),
@@ -790,7 +791,7 @@ private fun FilterSheet(scope: Scope, onDismiss: () -> Unit) {
             if (!view.filtering) {
                 val group = stringResource(R.string.uebungen_order)
                 val orders = UebungenOrder.entries.associateWith { orderLabel(it) }
-                SectionLabel(text = group, modifier = Modifier.padding(top = AtemDimens.ListGap))
+                GroupLabel(text = group, modifier = Modifier.padding(top = AtemSpace.Row))
                 ChoiceRow(
                     options = UebungenOrder.entries,
                     selected = state.order,
@@ -829,7 +830,7 @@ private fun Lead(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = AtemColors.Text2,
-        modifier = Inset.padding(bottom = AtemDimens.GapSmall),
+        modifier = Inset.padding(bottom = AtemSpace.Inner),
     )
 }
 
@@ -837,8 +838,8 @@ private fun Lead(text: String) {
 @Composable
 private fun EmptyPart(onReset: () -> Unit) {
     Column(
-        Inset.padding(vertical = AtemDimens.GapSmall),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        Inset.padding(vertical = AtemSpace.Inner),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         Text(stringResource(R.string.uebungen_empty), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         TextLink(stringResource(R.string.uebungen_reset), onClick = onReset)
@@ -850,12 +851,12 @@ private fun Scope.GroupHead(group: UebungenGroup) {
     val titleModifier = Modifier.jumpTarget(this, headKey(group.title))
     val count = group.items.size
     when (val title = group.title) {
-        is GroupTitle.Family -> GroupHeader(familyName(title.family), Content, titleModifier = titleModifier, count = pluralStringResource(R.plurals.uebungen_count, count, count))
-        is GroupTitle.Shape -> GroupHeader(shapeName(title.shape), Content)
+        is GroupTitle.Family -> SectionHeader(familyName(title.family), Content, titleModifier = titleModifier, count = pluralStringResource(R.plurals.uebungen_count, count, count))
+        is GroupTitle.Shape -> SectionHeader(shapeName(title.shape), Content)
         is GroupTitle.Letter -> LetterHead(title.letter)
-        GroupTitle.Habits -> GroupHeader(stringResource(R.string.uebungen_habits), Content, count = pluralStringResource(R.plurals.uebungen_habits_count, count, count))
-        GroupTitle.Own -> GroupHeader(stringResource(R.string.uebungen_own), Content, count = pluralStringResource(R.plurals.uebungen_own_count, count, count))
-        GroupTitle.Hits -> Spacer(Content.height(AtemDimens.GapSmall))
+        GroupTitle.Habits -> SectionHeader(stringResource(R.string.uebungen_habits), Content, count = pluralStringResource(R.plurals.uebungen_habits_count, count, count))
+        GroupTitle.Own -> SectionHeader(stringResource(R.string.uebungen_own), Content, count = pluralStringResource(R.plurals.uebungen_own_count, count, count))
+        GroupTitle.Hits -> Spacer(Content.height(AtemSpace.Inner))
     }
 }
 
@@ -879,7 +880,7 @@ private fun LetterHead(letter: String) {
         style = MaterialTheme.typography.labelSmall,
         color = AtemColors.Text3,
         modifier = Inset
-            .padding(top = AtemDimens.ListGap)
+            .padding(top = AtemSpace.Row)
             .semantics {
                 heading()
                 contentDescription = spoken
@@ -909,7 +910,7 @@ private fun ExerciseLine(item: UebungItem, sentence: Boolean, actions: UebungenA
 /** Die übrigen Übungen einer getroffenen Familie als Namen und der Sprung zur ganzen Familie (RN-14 #s-fam). */
 @Composable
 private fun FamilyMore(hit: FamilyHit, onShow: () -> Unit) {
-    Column(Inset.padding(top = AtemDimens.GapTiny), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+    Column(Inset.padding(top = AtemSpace.Tight), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
         Text(
             stringResource(R.string.uebungen_search_more, hit.more.joinToString(", ")),
             style = MaterialTheme.typography.bodyMedium,
@@ -922,7 +923,7 @@ private fun FamilyMore(hit: FamilyHit, onShow: () -> Unit) {
 /** Hinweise unter den Treffern (Tafel `.su-hinweis`): Ziffern, eigene Muster, und dass Anlässe und Filter zurückkommen. */
 @Composable
 private fun Hints(hints: Entry.Hints) {
-    Band(Content.padding(top = AtemDimens.SectionGap)) {
+    Band(Content.padding(top = AtemSpace.Group)) {
         val style = MaterialTheme.typography.bodyMedium
         if (hints.digits) Text(stringResource(R.string.uebungen_search_digits), style = style, color = AtemColors.Text2)
         if (hints.own) Text(stringResource(R.string.uebungen_search_own_hint), style = style, color = AtemColors.Text2)
@@ -933,7 +934,7 @@ private fun Hints(hints: Entry.Hints) {
 /** Nichts gefunden (RN-14 #leer): Status als Überschrift mit der Live-Region und was die Suche kennt – keine Beschwerden. */
 @Composable
 private fun NoHitsPart(live: LiveStatus) {
-    Column(Inset.padding(top = AtemDimens.SectionGap), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Column(Inset.padding(top = AtemSpace.Group), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         Text(
             stringResource(R.string.uebungen_search_none),
             style = MaterialTheme.typography.titleLarge,
@@ -951,11 +952,11 @@ private fun NoHitsPart(live: LiveStatus) {
 @Composable
 private fun Legend() {
     val spoken = stringResource(R.string.uebungen_legend_spoken)
-    Band(Content.padding(top = AtemDimens.SectionGap)) {
+    Band(Content.padding(top = AtemSpace.Group)) {
         Row(
             Modifier.clearAndSetSemantics { contentDescription = spoken }, // Abweichung A11Y-02: der Satz nennt das stumme Zeichen ◉
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         ) {
             TutMirGutMark(inList = true)
             Text(stringResource(R.string.uebungen_legend), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)

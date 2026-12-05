@@ -41,6 +41,7 @@ import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.tabularFigures
 import java.time.LocalDate
 
@@ -74,23 +75,23 @@ fun WeekDots(
         modifier = modifier
             .fillMaxWidth()
             .clearAndSetSemantics { contentDescription = spoken }, // Abweichung A11Y-02: eine Woche ist ein Knoten mit den Zahlen in Worten statt sieben Kürzeln
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         days.forEachIndexed { i, day ->
             val isToday = day == today
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+                verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
             ) {
                 Column(
                     modifier = Modifier.height(AtemDimens.WeekMarksHeight),
-                    verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny, Alignment.Bottom),
+                    verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight, Alignment.Bottom),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val count = sessions[i].coerceAtMost(WEEK_DOTS_MAX)
                     if (count == 0) {
-                        WeekDash(Modifier.padding(bottom = AtemDimens.WeekDashLift))
+                        WeekDash(Modifier.padding(bottom = AtemDimens.WeekDashLift)) // Abweichung LAYOUT-09: Strich auf Höhe der Punktmitte
                     } else {
                         repeat(count) { WeekDot() }
                     }
@@ -124,7 +125,7 @@ fun EarlierWeekDots(
             .fillMaxWidth()
             .heightIn(min = AtemDimens.WeekRowHeight)
             .clearAndSetSemantics { contentDescription = spoken }, // Abweichung A11Y-02: eine Woche ist ein Knoten („an vier Tagen geübt“)
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -199,17 +200,17 @@ fun LogRow(
             .heightIn(min = AtemDimens.BandRowHeight)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
-            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.LogRowPaddingV),
+            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), verticalAlignment = Alignment.Top) {
             if (leading != null && !large) {
                 Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { leading() }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                 Row(
                     modifier = Modifier.fillMaxWidth().testTag(BAND_HEADER_TAG),
-                    horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+                    horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
                     verticalAlignment = Alignment.Top,
                 ) {
                     Text(title, style = titleStyle, color = AtemColors.Text, modifier = Modifier.weight(1f).testTag(BAND_TITLE_TAG))
@@ -257,17 +258,17 @@ fun PatternRow(
             .heightIn(min = AtemDimens.BandRowHeight)
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = spoken }
-            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ExerciseRowPaddingV),
+            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), verticalAlignment = Alignment.Top) {
             if (shownRhythm != null) {
                 Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { RhythmLine(shownRhythm) }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                 Row(
                     modifier = Modifier.fillMaxWidth().testTag(BAND_HEADER_TAG),
-                    horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+                    horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
                     verticalAlignment = Alignment.Top,
                 ) {
                     Text(title, style = titleStyle, color = AtemColors.Text, modifier = Modifier.weight(1f).testTag(BAND_TITLE_TAG))

@@ -33,12 +33,13 @@ import app.atemkraft.feature.wissen.R
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.EvidenceMark
+import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.LoreSection
-import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.wissen.figure.DiaphragmPair
 import app.atemkraft.ui.wissen.figure.diaphragmPairWidth
 import kotlinx.coroutines.flow.first
@@ -71,24 +72,24 @@ internal fun ZoneSheet(
     }
     AtemSheet(title = atlas.title, onDismiss = { if (toPeek) onAway(scroll.value) else onDismiss() }, scrollState = scroll) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
             if (atlas.region == BodyRegion.CHEST_DIAPHRAGM) DiaphragmStates()
-            SectionLabel(stringResource(R.string.zone_mechanics))
+            GroupLabel(stringResource(R.string.zone_mechanics))
             Text(atlas.mechanics, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.fillMaxWidth())
-            SectionLabel(stringResource(R.string.zone_studies), modifier = Modifier.padding(top = AtemDimens.GapSmall))
+            GroupLabel(stringResource(R.string.zone_studies), modifier = Modifier.padding(top = AtemSpace.Inner))
             atlas.studies.forEach { StudyLine(it) }
             atlas.caution?.let { caution ->
-                Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                     CautionLine(caution)
                     Sources(atlas.cautionRefs)
                 }
             }
-            LoreMark(Modifier.padding(top = AtemDimens.GapSmall), heading = true)
+            LoreMark(Modifier.padding(top = AtemSpace.Inner), heading = true)
             LoreSection {
                 Text(italicSanskrit(atlas.lore), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
                 Text(atlas.loreSource, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = Modifier.fillMaxWidth())
             }
-            SectionLabel(stringResource(R.string.koerper_starts), modifier = Modifier.padding(top = AtemDimens.GapSmall))
+            GroupLabel(stringResource(R.string.koerper_starts), modifier = Modifier.padding(top = AtemSpace.Inner))
             ZoneExercises(
                 zone.exercises,
                 onExercise = { id, name ->
@@ -115,7 +116,7 @@ private fun DiaphragmStates() {
     val meta = MaterialTheme.typography.bodyMedium
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val width = if (maxWidth >= diaphragmPairWidth()) AtemDimens.DiaphragmFigureWidth else (maxWidth - AtemDimens.GapSmall) / 2
+        val width = if (maxWidth >= diaphragmPairWidth()) AtemDimens.DiaphragmFigureWidth else (maxWidth - AtemSpace.Inner) / 2
         val limit = with(density) { width.roundToPx() }
         val fits = listOf(out, into).all { (w, m) ->
             measurer.measure(w, word).size.width <= limit && measurer.measure(m, meta, softWrap = false, maxLines = 1).size.width <= limit
@@ -123,11 +124,11 @@ private fun DiaphragmStates() {
         Column(
             Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         ) {
             DiaphragmPair(stringResource(R.string.zone_pair), width = width)
             if (fits) {
-                Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                     StateWord(out.first, out.second, width)
                     StateWord(into.first, into.second, width)
                 }
@@ -155,8 +156,8 @@ private fun StateWord(word: String, meta: String, width: Dp) {
 /** Ein Satz der Studienlage: Stufe als Marke (Wort und Punkte), der Satz, darunter die Kurzquellen. */
 @Composable
 private fun StudyLine(study: AtlasStudy) {
-    Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
-        EvidenceMark(study.level)
+    Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+        EvidenceMark(study.level, withWord = true)
         Text(study.text, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.fillMaxWidth())
         Sources(study.refs)
     }

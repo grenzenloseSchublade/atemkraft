@@ -11,29 +11,28 @@ Maße: Die Tafeln zeichnen 390 px breit; 1 px der Tafel = 1 dp, Schriftgrößen 
 ## 1. Farben
 
 Ein dunkles Schema, **eine** Akzentfarbe (Glut), feste Textstufen statt Alpha. Kontrast nach WCAG 2.x, gerechnet
-(sRGB-Luminanz) gegen die vier Gründe; Text < 24 sp braucht 4,5:1, Bedienelement-Ränder und Zustandsgrafik 3:1.
+(sRGB-Luminanz) gegen die drei Gründe (seit 2026-12-05 eine Fläche F1 statt zwei); Text < 24 sp braucht 4,5:1, Bedienelement-Ränder und Zustandsgrafik 3:1.
 
 ### 1.1 Tokens
 
-| Token (v3) | Hex | M3-Rolle | Bedeutung | vs Nacht | vs Schwarz | vs F1 | vs F2 |
-|---|---|---|---|---|---|---|---|
-| `Night` | #0C0A0E | background, surface | Grund jeder Seite | – | – | – | – |
-| `Black` | #050406 | surfaceContainerLowest | Grund beim Atmen und in der Stille; „Beim Atmen dunkel“ | – | – | – | – |
-| `Surface1` | #17141B | surfaceContainer | Band mit Fläche, Schicht, Mini-Leiste, Lasche „Unter der Form“ | 1,08 | – | – | – |
-| `Surface2` | #211D26 | surfaceContainerHigh | gewählte tonale Auswahl (Einstellungen, Segment), Dialog | 1,19 | – | 1,10 | – |
-| `Line` | #3A3442 | outlineVariant | Linie über jedem Band, Trenner; **dekorativ** | 1,64 | 1,70 | 1,52 | 1,38 |
-| `Edge` (`--rn-edge`) | #746B7C | outline | Rand von Bedienelementen: sekundärer Knopf, ungewählte Wahl, Segment, Schalter aus | 3,88 | 4,03 | 3,59 | 3,26 |
-| `Text` | #F2ECE4 | onBackground, onSurface | Text, alle Köpfe | 16,80 | 17,43 | 15,53 | 14,11 |
-| `Text2` | #B8AFA6 | onSurfaceVariant | leiser Text, Metazeile, Icons im Kopf | 9,12 | 9,47 | 8,44 | 7,66 |
-| `Text3` | #958C83 | – | leisester Text: Label, Statuszeile, Quelle, Griff, Chevron | 5,97 | 6,19 | 5,52 | 5,01 |
-| `Ember` (Glut) | #F5B27A | primary | **einzige Akzentfarbe:** Hauptaktion (als Fläche), Rand einer gewählten Wahl (E-11), Atemfigur, Fokusrahmen | 10,82 | 11,23 | 10,01 | 9,09 |
-| `OnEmber` | #1A0F08 | onPrimary, onError | Text und Icon auf Glut (10,34) bzw. auf Warnung (6,93; `--rn-auf-warn`) | – | – | – | – |
-| `Caution` (`--rn-warn`, entschieden 2026-12-01) | #FF6B8B | error | Warnung, Fehler (intensive Übungen, Sicherheit, Löschen, Fehlerzeile); **nie Glut**, immer Zeichen (Dreieck mit !) + Wort; ΔE76 zu Glut 50,4, zu Lehre 53,4, zu Studienlage ≥ 60 | 7,25 | 7,53 | 6,71 | 6,09 |
-| `EvidenceGood` | #8EDBAE | – | Studienlage „gut belegt“ (3 Punkte) | 12,10 | 12,56 | 11,19 | 10,17 |
-| `EvidenceTested` | #9DC7F5 | – | Studienlage „in Studien geprüft“ (2 Punkte) | 11,19 | 11,61 | 10,35 | 9,40 |
-| `EvidenceLittle` | #D8CBB4 | – | Studienlage „kaum untersucht“ (1 Punkt) | 12,32 | 12,78 | 11,39 | 10,34 |
-| `Lore` | #D9B8F2 | – | Yoga-Lehre und Energetik, **nur mit Raute ◇**, nie Studienfarbe | 11,35 | 11,78 | 10,49 | 9,53 |
-| `Still` | #C9BFB4 | – | Atemfigur in der Stille (entsättigt), Linie der flachen Figur | 10,88 | 11,30 | 10,06 | 9,14 |
+| Token (v3) | Hex | M3-Rolle | Bedeutung | vs Nacht | vs Schwarz | vs F1 |
+|---|---|---|---|---|---|---|
+| `Night` | #0C0A0E | background, surface | Grund jeder Seite | – | – | – |
+| `Black` | #050406 | surfaceContainerLowest | Grund beim Atmen und in der Stille; „Beim Atmen dunkel“ | – | – | – |
+| `Surface1` | #2A2530 | surfaceContainer | **die eine Fläche** (seit 2026-12-05, ≥ 1,3:1 gegen den Grund): Schicht, Dialog, Mini-Leiste, Lasche „Unter der Form“, Band mit Fläche, leise Fläche von Wahl und Zweitknopf (auf einer Fläche ist die leise Fläche die Nacht) | 1,32 | – | – |
+| `Line` | #3A3442 | outlineVariant | Linie über jedem Band, Trenner; **dekorativ** | 1,64 | 1,70 | 1,24 |
+| `Edge` (`--rn-edge`) | #7A7182 | outline | Rand von Eingabefeldern und Schalter aus; Knöpfe und Wahlen tragen seit 2026-12-05 keinen Rand (≥ 3:1 auch auf F1) | 4,23 | 4,40 | 3,21 |
+| `Text` | #F2ECE4 | onBackground, onSurface | Text, alle Köpfe | 16,80 | 17,43 | 12,73 |
+| `Text2` | #B8AFA6 | onSurfaceVariant | leiser Text, Metazeile, Icons im Kopf | 9,12 | 9,47 | 6,91 |
+| `Text3` | #958C83 | – | leisester Text: Label, Statuszeile, Quelle, Griff, Chevron | 5,97 | 6,19 | 4,52 |
+| `Ember` (Glut) | #F5B27A | primary | **einzige Akzentfarbe:** Hauptaktion (als Fläche), Rand einer gewählten Wahl (E-11), Atemfigur, Fokusrahmen | 10,82 | 11,23 | 8,20 |
+| `OnEmber` | #1A0F08 | onPrimary, onError | Text und Icon auf Glut (10,34) bzw. auf Warnung (6,93; `--rn-auf-warn`) | – | – | – |
+| `Caution` (`--rn-warn`, entschieden 2026-12-01) | #FF6B8B | error | Warnung, Fehler (intensive Übungen, Sicherheit, Löschen, Fehlerzeile); **nie Glut**, immer Zeichen (Dreieck mit !) + Wort; ΔE76 zu Glut 50,4, zu Lehre 53,4, zu Studienlage ≥ 60 | 7,25 | 7,53 | 5,50 |
+| `EvidenceGood` | #8EDBAE | – | Studienlage „gut belegt“ (3 Punkte) | 12,10 | 12,56 | 9,17 |
+| `EvidenceTested` | #9DC7F5 | – | Studienlage „in Studien geprüft“ (2 Punkte) | 11,19 | 11,61 | 8,48 |
+| `EvidenceLittle` | #D8CBB4 | – | Studienlage „kaum untersucht“ (1 Punkt) | 12,32 | 12,78 | 9,33 |
+| `Lore` | #D9B8F2 | – | Yoga-Lehre und Energetik, **nur mit Raute ◇**, nie Studienfarbe | 11,35 | 11,78 | 8,60 |
+| `Still` | #C9BFB4 | – | Atemfigur in der Stille (entsättigt), Linie der flachen Figur | 10,88 | 11,30 | 8,25 |
 
 Weitere gerechnete Paare: Lehre-Schicht im Körper (Lore α 0,13 über Nacht = #27212C): Lore darauf 9,02, Text 13,35 ·
 Scrim (Schwarz α 0,66 über Nacht = #070609) · Rand gewählt (`Text3`) gegen ungewählt (`Line`) 3,63 · Schalter an
@@ -49,7 +48,7 @@ Schein `Ember` 0,3 voll, ein Drittel leer (`DiscHalo`), Aufleuchten 0,45 (`DiscB
 gestrichelte Linie. Der Lichtkiesel nutzt zusätzlich #FFEEDD, #F7BC8A, #D98A5C, #C47A52, #5A3222 (Verläufe, RN-NOTIZEN). Sie tragen keine Bedeutung und brauchen keinen Kontrast.
 
 M3-Rollen ohne eigene Farbe: `secondary` und `tertiary` = `Text2` (damit kein M3-Element unbemerkt farbig wird),
-`primaryContainer` = `Surface2`, `scrim` = `Black`.
+`primaryContainer` = `Surface1`, `scrim` = `Black`.
 
 ### 1.2 Abstand der Bedeutungsfarben (ΔE76, Regel ≥ 25 auf einem Bildschirm)
 
@@ -66,11 +65,15 @@ M3-Rollen ohne eigene Farbe: `secondary` und `tertiary` = `Text2` (damit kein M3
 |---|---|---|
 | FARBE-01 | Farben nur aus `Color.kt` des Designsystems (Tabelle 1.1); kein `Color(0x…)` außerhalb `ui/theme`. | auto: `color-source` |
 | FARBE-02 | Textstufen sind feste Farben (`Text`, `Text2`, `Text3`), **kein Alpha auf Text**; Alpha nur für Scrim (0,66), Lehre-Schicht (0,13) und Figur. | auto: `alpha-literal` (Liste neu) |
-| FARBE-04 | **Eine Glut-Fläche je Bild:** nur die Hauptaktion (E-11, entschieden 2026-12-02; eine gewählte Wahl ist Fläche F2 mit Glut-Rand); die Atemfigur zählt nicht (Zustandsgrafik). Studienlage, Lehre, Vorsicht nur in ihrer Bedeutung. Familie, Atemphase und eigenes Muster tragen **keine** Farbe mehr (Wort, Form). | manuell: R-VISUAL; auto: `neon-fill` auf `Ember` |
+| FARBE-04 | **Eine Glut-Fläche je Bild:** nur die Hauptaktion (E-11, entschieden 2026-12-02; eine gewählte Wahl ist leise Fläche mit Glut-Rand); die Atemfigur zählt nicht (Zustandsgrafik). Studienlage, Lehre, Vorsicht nur in ihrer Bedeutung. Familie, Atemphase und eigenes Muster tragen **keine** Farbe mehr (Wort, Form). | manuell: R-VISUAL; auto: `neon-fill` auf `Ember` |
 | FARBE-05 | Farbe nie allein: Studienlage = Punkte + Wort, Lehre = Raute + Wort, Vorsicht = Zeichen + Satz, Auswahl = Fläche oder Rand ≥ 3:1 zur ungewählten. | manuell: R-A11Y |
 | FARBE-07 | Köpfe in `Text`, ohne Farbe und Balken. | auto: `head-color` |
 
 ## 2. Typografie
+
+**Abgelöst am 2026-12-05 (Entscheid des Eigentümers):** Die Skala dieses Abschnitts (15/17/20/24/30/40/52, fast alles fett) ist
+durch die Material-nahe Skala in [STYLEGUIDE §3.1](../STYLEGUIDE.md#typo-v3) ersetzt (45 · 36 · 24 · 20 · 16 · 15 · 14 · 13 · 12,
+fett nur Seitenkopf, Abschnittskopf, Zeilentitel, Hauptaktion; nie unter 12 sp). Der Text unten bleibt zur Herleitung.
 
 **Atkinson Hyperlegible** (Braille Institute, für Lesbarkeit bei Sehschwäche gebaut: unterscheidbare I/l/1, 0/O),
 Schnitte Regular 400, Bold 700, Italic, Bold Italic. Eigene Skala aus den Tafeln, gelegt auf die M3-Rollen, damit
@@ -166,13 +169,13 @@ Je Baustein: Tafel-Vorbild, Anatomie, Compose (vorhandene Komponente in `ui/comp
 | **Marke Studienlage** | `.rn-studie` | drei Punkte 9 dp (gefüllt 3/2/1, Rand 1,5) + Wort, `labelMedium`, Farbe der Stufe; tippbar → Schicht „Studienlage“ (dann 48 dp). | **ändern** `EvidenceChip` → `EvidenceMark`; `EvidenceLevel.label` **wiederverwenden** |
 | **Marke Lehre** | `.rn-lehre`, `.rn-lehre-teil` | offene Raute 9 dp + „Lehre · nicht untersucht“, `Lore`; Lehre-Abschnitt mit Linie links 3 dp `Lore`, Einzug 14. Energetik und jede Lehre-Aussage immer so gekennzeichnet, nie in Studienfarbe. | **neu** `LoreMark`, `LoreSection` (ersetzt den Koralle-Kopf „Aus der Yoga-Lehre“ der Detailseite) |
 | **Warn-Marke, Warnzeile** | `.rn-warn`, `.rn-warn-zeile`, `.rn-warn-teil` (alt `.rn-vorsicht` = Zeile) | Marke: Zeichen (Dreieck mit !, per CSS) + Wort („intensiv“, „nur gesund & ausgeruht“), bricht nicht um; Zeile: Zeichen + ganzer Satz in `Caution`, `labelMedium`; Teil: Abschnitt mit Linie links. Farbe nie allein, nie Glut. Bei intensiven Übungen führt die Zeile zu „Hinweise & Sicherheit“; auch Fehler und Löschen-Nachfrage. | **ändern** `CautionChip`/`WarnText` → `CautionLine` |
-| **Befinden-Wahl** | `.rn-wahlen`, `.rn-wahl` | Wort-Pille 48 dp, Rand `Edge` 1,5, `labelLarge`; gewählt = Fläche `Surface2`, Rand Glut 1,5, Wort `Text` (E-11, gebaut 2026-12-03), **kein Häkchen**; Reihe bricht zwischen ganzen Wahlen um (kein seitliches Scrollen), im Raum mittig. Dieselbe Wahl für „Wie ist dir gerade?“, Befinden nach dem Atmen (ruhiger · wie vorher · unruhiger) und Körperzone (Kopf · Brust · Bauch). Eine Antwort (`selectableGroup`, Rolle RadioButton). | **ändern** `ChoiceChip` (48 dp, Pille, Glut); Reihe als `FlowRow` statt Scroll-Reihe; `feelingText` **wiederverwenden** |
+| **Befinden-Wahl** | `.rn-wahlen`, `.rn-wahl` | Wort-Pille 48 dp, leise Fläche ohne Rand, `labelMedium` (Regular); gewählt = Glut-Rand, Wort `Text` (E-11, gebaut 2026-12-03; ohne Rand und Fett seit 2026-12-05), **kein Häkchen**; Reihe bricht zwischen ganzen Wahlen um (kein seitliches Scrollen), im Raum mittig. Dieselbe Wahl für „Wie ist dir gerade?“, Befinden nach dem Atmen (ruhiger · wie vorher · unruhiger) und Körperzone (Kopf · Brust · Bauch). Eine Antwort (`selectableGroup`, Rolle RadioButton). | **ändern** `ChoiceChip` (48 dp, Pille, Glut); Reihe als `FlowRow` statt Scroll-Reihe; `feelingText` **wiederverwenden** |
 | **Atemfigur ×4** | `RN-Atemfigur`, `.rn-fig`, `.rn-kreis`, `.rn-a-zug` | eine Komponente, vier Varianten nach Einstellung (Entscheidung 2026-12-01, Glutkugel 2026-12-05): **Glut-Welle** (Standard; seit 2026-12-05 wieder der Bogen eines großen Glutkreises wie 2.12, der trägt: feste, dunkel glühende Ruhelage über dem Ausblenden, Schultern im Bild, ein höher, breiter, heller und wärmer, Hub ≥ 40 %, Viloma-Stufe ≥ 15 %, Landung mit leichtem Nachsetzen (nur ein Ausatmen ab 2 s, das leer landet), Halten nur der Schein glimmt; zum Vergleich „Bogen 2.12“ im Prüfstand), **Glutkugel** (2026-12-03 bis 2026-12-05 die Glut-Welle „Atemfigur fühlbar“: eine ganze Glut-Scheibe mittig wie der Kreis von 2.x, keine Linien und Marken: leer = immer derselbe glimmende Kern, voll füllt die Bühne; ein: wächst, wird heller und wärmer, der Schein am Rand wächst mit, bis die Bühne endet; halten: steht und glimmt als ganze Scheibe; aus: kühlt, dimmt und sinkt weich in den Kern; Seufzer: kurzer zweiter Schub, der vorausschießt und nie oben anschlägt; die volle Mitte ist heller Glutton, nicht weiß; Stille: der Kern ruht in `Still`), **Lichtkiesel** (ein: höher und runder, halten: steht, aus: breiter und flacher, Stille: legt sich auf eine Linie), **Kurve mit Stift** (Kurve des Musters, Lichtpunkt zeichnet mit, Halten als Plateau, seit 2026-12-03 ohne Strichelung und Grundlinie; seit 2026-12-03 in der laufenden Übung ein laufendes Band, R3: der Rhythmus der angepassten Übung zieht ohne Zahlen von rechts nach links durch einen festen Lichtpunkt, Halten als Plateau, Nachatmen als Stufe; reduziert steht das Band, der Abschnitt der Phase leuchtet). Größen: Bühne 390 : 220 über die volle Breite (Raum, Atmen, Stille; als Ausschnitt 56 × 32 in der Mini-Leiste), klein 5 : 4 (Tafel- und Anpassen-Vorschau, Einstellungen); der Kreis bleibt ein Kreis, nie verzerrt (Ausschnitt statt Stauchen). Nur wo geatmet wird (KOMP-04). Rein visuell (`clearAndSetSemantics`); die Phase sagt das Phasenwort (Live-Region). Bewegung reduziert: steht, Phase als Wort. | **neu** `BreathForm(variant, phase, fraction, still)` mit denselben Eingängen wie `BreathingCircle` (`CircleFractions`, Phase); **wiederverwenden** `RhythmCurve`/`MiniCurve` für den Pfad der Kurve, `HoldDash` für Halten, `PauseFlash`; `BreathingCircle` entfällt |
 | **Körperfigur** | RN-8, RN-9, RN-10 | Oberkörper schematisch, drei Zonen (Nase & Hals · Brust & Zwerchfell · Bauch), jede Zone ein Knopf mit Namen ≥ 48 dp; Umschalter Anatomie · Energetik (Energetik mit Raute, Lehre-Schicht); Text „setzt hier an“, nie „wirkt hier“. | **ändern** `BreathFigure` (heute vier Punkte Nase, Lunge, Zwerchfell, Herz und Sicht `BODY`/`LORE` → drei Zonen, Schicht); `VayuFigure` **wiederverwenden** in der Energetik (Farben: Offen F6); Umschalter = `SegmentedChoiceRow` **ändern** |
 | **Mini-Leiste** | RN-22 (entsteht) | unten auf Raum, Liste, Tafel, Schicht-Grund; Band mit Fläche `Surface1`, kleine Figur 56 × 32 dp (Bühnen-Ausschnitt, läuft mit), Titel + Status, ˄ öffnet den Ablauf; keine Tab-Leiste darunter. | **ändern** `MiniNowPlayingBar` (sitzt nicht mehr über der `NavigationBar`) |
 | **Statuszeile (Führung)** | `.atm-fuehrung` | eine Zeile über den Ablauf-Knöpfen: „gleich dunkel · Welle · Ton · Stimme aus“, Zeichen 18 + Wort, `bodyMedium` `Text3`; eine Tippfläche ≥ 48 → Einstellungen › Führung; bei Schrift 2,0 Umbruch nur zwischen den Teilen. | **neu** `GuidanceStatusRow`; **wiederverwenden** `DotSeparatedFlow` (Umbruch zwischen ganzen Teilen), `IconSwitch` |
 | **Kopfzeile** | `.rn-kopf`, `.raum-kopf` | 56 dp; Zurück links, Titel `titleLarge` (Laufschrift statt Umbruch), rechts höchstens eine Icon-Aktion; im Raum: Marke „atemkraft“ `Text3` links, „Mehr“ (Icon + Wort) rechts. | **ändern** `PushHeader` (Titel 20 statt 24), `MarqueeText`, `BackButton` **wiederverwenden**; `ScreenHeader` entfällt mit den Tabs |
-| **Schalter, Segment, Label** | `.es-sch`, `.kor-schicht`, `.rn-label` | Schalter M3-Größe, an: Bahn `Text2`, Griff `Night`; aus: Rand `Text3`; Segment als Pille, gewählt `Surface2` + Bold-frei; Label `labelSmall` Versalien `Text3`. | **ändern** `ToggleRow`, `SegmentedChoiceRow`, `SubLabel`/`GroupLabel` (Farbe, Rolle) |
+| **Schalter, Segment, Label** | `.es-sch`, `.kor-schicht`, `.rn-label` | Schalter M3-Größe, an: Bahn `Text2`, Griff `Night`; aus: Rand `Text3`; Segment als leise Pille, gewählt Glut-Rand, immer Regular; Label `labelSmall` Versalien `Text3`. | **ändern** `ToggleRow`, `SegmentedChoiceRow`, `SubLabel`/`GroupLabel` (Farbe, Rolle) |
 | **Rhythmuskurve (Liste)** | `svg.rn-rk` | statt der Atemfigur in Listen: kleine statische Kurve eines Atemzugs aus den echten Werten, 48 × 28 dp, Strich `Text2` 1,5 dp, runde Enden, keine Füllung, kein Glut; oben = eingeatmet, unten = ausgeatmet (Box = Trapez mit Plateaus, 4-7-8 = kurz ein, lang halten, lang aus, Resonanz = gleichmäßige Welle, Kapalabhati/Wim Hof = schnelle Zacken, Viloma = Stufen). Übungen ohne Sitzung (Nasenatmung, Buteyko, SKY) ohne Kurve. Rein visuell (`clearAndSetSemantics`), der Takt steht im Text der Zeile. | **ändern** `MiniCurve` (eine Farbe `Text2` statt Phasenfarben, kein Rhythmus-Punkt) |
 | **Wochenpunkte** | `.rn-pkt`, `.rn-pkte`, `.rn-pkt-0` | Meins, Woche und vier Wochen: je Sitzung ein Punkt 8 dp `Text2` (zwei Sitzungen übereinander), Tag ohne Übung ein Strich 12 × 2 in `Line`; kein Glanz, keine Kiesel-Form, keine Wertung. Die Zahl sagt der Text der Reihe (Vorleser). | **ändern** Wochenstreifen in Meins (heute Kreise) |
 
@@ -239,7 +242,7 @@ Gleichzeitig ändern: CLAUDE.md (gleiche Nummern, Kurzform), DECISIONS.md (Eintr
 |---|---|---|
 | §1 Nr. 1 | **Nur dunkel, ruhig, minimal:** ein `darkColorScheme`, pro Screen eine gefüllte Neon-Fläche, Aktionen Icon-only mit `contentDescription`, nichts schwebt (kein FAB, Toast, Snackbar). | **Nur dunkel, ruhig, minimal – Nacht und Glut:** ein `darkColorScheme`, je Bildschirm höchstens eine Glut-Fläche, Bänder statt Karten; Kopf-Aktionen Icon-only mit Namen, Hauptaktionen mit Wort; nichts schwebt (kein FAB, Toast, Snackbar). |
 | §1 Nr. 2 | **Köpfe weiß, Farbe trägt Bedeutung:** … Farbe nur bei Gruppenlabel, Kartenrand, Familie, Studienlage, Warnung, Atemphase, eigenem Muster. | **Köpfe hell, Farbe trägt Bedeutung:** Köpfe in `Text`; Farbe nur für Glut (Hauptaktion, Wahl, Atemfigur), Studienlage (mit Punkten), Lehre (mit Raute), Vorsicht. Familie, Atemphase und eigenes Muster zeigt Wort oder Form. |
-| §1 Nr. 5 | **Material-Schrift und M3-Größen ohne eigenen Skalierfaktor.** | **Atkinson Hyperlegible, gebündelt, auf den M3-Rollen (30/20/17/15 sp, Phasenwort 52), ohne eigenen Skalierfaktor; nie unter 15 sp.** |
+| §1 Nr. 5 | **Material-Schrift und M3-Größen ohne eigenen Skalierfaktor.** | **Atkinson Hyperlegible, gebündelt, auf den M3-Rollen (30/20/17/15 sp, Phasenwort 52), ohne eigenen Skalierfaktor; nie unter 15 sp.** – **entschieden 2026-12-05 in anderer Form:** Material-nahe Skala, nie unter 12 sp (STYLEGUIDE §1 Nr. 5, §3.1) |
 | §2.1 | Tokens Neon/Indigo (`NeonMagenta` … `SessionButtonCyan`), Kontrast gegen #160F2E und Card #2E2150 | Tabelle 1.1 dieses Dokuments, Kontrast gegen Nacht, Schwarz, F1, F2; Familien-, Phasen-, Synth-, Session- und Vayu-Farben entfallen (Vayu: Offen F6) |
 | §2.2 | Alpha-Stufen `BODY` 0,8, `SECONDARY` 0,7, `TERTIARY` 0,55 für Text | feste Textfarben `Text`/`Text2`/`Text3`; Alpha nur Scrim 0,66, Lehre-Schicht 0,13, Figur |
 | §5 | `BreathingCircle` als einziger Kreis, keine Regel, wo er stehen darf | `BreathForm` (Glut-Welle Standard, Lichtkiesel, Kurve mit Stift, Glutkugel), dazu Regel KOMP-04 „Wo die Atemfigur vorkommt“, Rhythmuskurve und Wochenpunkte (Abschnitt 4) |
@@ -264,5 +267,5 @@ Gleichzeitig ändern: CLAUDE.md (gleiche Nummern, Kurzform), DECISIONS.md (Eintr
 | F6 | vāyu-Bild hat fünf Farben (Cyan, Koralle, Gelb, Lila, Grün) – Energetik soll nur Lehre-Farbe tragen. | Abstufungen von `Lore` + Namen an jeder Fläche |
 | F7 | Muster-Editor als Tafel mit Bedienfläche oder eigener Typ „Werkzeug“ (GEST-12: ein Typ braucht ≥ 2 Seiten)? | Tafel |
 | F8 | Sieben statt neun Gerüste weicht vom ADR 2026-11-27 ab. | ADR in DECISIONS nachtragen |
-| F9 | Eine Glut-Fläche: Die Tafeln zeigen Glut nur an gewählten Wahlen (RN-2) und an „Beginnen“ (RN-3); in der Stille (RN-5) ist „Zurück in den Raum“ sekundär. Gilt das als Regel (FARBE-04)? | **entschieden 2026-12-02 (E-11), gebaut 2026-12-03:** Glut gefüllt nur die Hauptaktion, eine je Bild (am Ende „Zurück in den Raum“); „gewählt“ ist überall Fläche F2 mit Glut-Rand (auch die Befinden-Wahl), Verweise nie als Pille. Tafeln und `RN-stil.css` (`.rn-wahl[aria-pressed]`, `.au-rand`) sind angeglichen; Gate `EINE-GLUT`, Stilregel `ember-fill` |
+| F9 | Eine Glut-Fläche: Die Tafeln zeigen Glut nur an gewählten Wahlen (RN-2) und an „Beginnen“ (RN-3); in der Stille (RN-5) ist „Zurück in den Raum“ sekundär. Gilt das als Regel (FARBE-04)? | **entschieden 2026-12-02 (E-11), gebaut 2026-12-03:** Glut gefüllt nur die Hauptaktion, eine je Bild (am Ende „Zurück in den Raum“); „gewählt“ ist überall leise Fläche mit Glut-Rand (bis 2026-12-05 Fläche F2) (auch die Befinden-Wahl), Verweise nie als Pille. Tafeln und `RN-stil.css` (`.rn-wahl[aria-pressed]`, `.au-rand`) sind angeglichen; Gate `EINE-GLUT`, Stilregel `ember-fill` |
 | F10 | Familie und eigenes Muster verlieren ihre Farbe. | ja (Wort reicht; eine Akzentfarbe) |

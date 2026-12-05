@@ -17,7 +17,7 @@ import androidx.compose.ui.text.withStyle
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /** Ein Weg am Ende eines Blatts („Wie sicher ist das Wissen? ›“): [text] als leiser Link, [onClick] nach dem Schließen; TalkBack hört ihn ohne „›“. */
 @Immutable
@@ -41,11 +41,11 @@ fun EvidenceLevelsSheet(
     val title = if (level != null) stringResource(R.string.v3_evidence_sheet_title, evidenceWord(level)) else stringResource(R.string.v3_evidence_sheet_title_all)
     AtemSheet(title = title, onDismiss = onDismiss, modifier = modifier) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
             Text(stringResource(R.string.v3_evidence_sheet_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
             EvidenceLevel.entries.forEach { stage ->
-                Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
-                    EvidenceMark(stage)
+                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+                    EvidenceMark(stage, withWord = true)
                     val text = stringResource(
                         when (stage) {
                             EvidenceLevel.WELL_SUPPORTED -> R.string.v3_evidence_sheet_well
@@ -69,8 +69,8 @@ fun EvidenceLevelsSheet(
                 }
             }
             if (sources.isNotEmpty()) {
-                SectionLabel(stringResource(R.string.v3_evidence_sheet_sources), modifier = Modifier.padding(top = AtemDimens.GapSmall))
-                Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                GroupLabel(stringResource(R.string.v3_evidence_sheet_sources), modifier = Modifier.padding(top = AtemSpace.Inner))
+                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                     sources.forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AtemColors.Text) }
                 }
             }

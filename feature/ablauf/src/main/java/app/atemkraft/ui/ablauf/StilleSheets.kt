@@ -25,7 +25,7 @@ import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.Stepper
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.core.designsystem.R as DesignR
 
 /**
@@ -40,13 +40,13 @@ import app.atemkraft.core.designsystem.R as DesignR
 internal fun KlangSheet(state: StilleUiState, actions: StilleActions, onDismiss: () -> Unit, onTone: () -> Unit, onVoices: () -> Unit) {
     AtemSheet(title = stringResource(R.string.stille_sound), onDismiss = onDismiss) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             GongPart(state, actions)
             GuidePart(state, actions)
             BeforePart(state, actions)
             EndPart(state, actions)
         }
-        Column(Modifier.padding(top = AtemDimens.ListGap)) {
+        Column(Modifier.padding(top = AtemSpace.Row)) {
             VoiceRow(state) { sheet.closeThen(onVoices) }
             val volume = volumeMeta(state.volume)
             val reverb = stringResource(if (state.gongLong) R.string.stille_reverb_long_meta else R.string.stille_reverb_short_meta)
@@ -62,7 +62,7 @@ internal fun KlangSheet(state: StilleUiState, actions: StilleActions, onDismiss:
             stringResource(R.string.stille_fixed_after),
             style = MaterialTheme.typography.bodyMedium,
             color = AtemColors.Text2,
-            modifier = Modifier.padding(top = AtemDimens.ListGap),
+            modifier = Modifier.padding(top = AtemSpace.Row),
         )
     }
 }
@@ -201,7 +201,7 @@ private fun VoiceRow(state: StilleUiState, onOpen: () -> Unit) {
 @Composable
 internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDismiss: () -> Unit) {
     AtemSheet(title = stringResource(R.string.stille_tone_row), onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             Hint(R.string.stille_tone_intro)
             if (state.busy) Hint(R.string.stille_busy, quiet = true)
             val volume = stringResource(R.string.stille_volume)
@@ -214,14 +214,14 @@ internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDis
             ChoiceRow(ToneVolume.entries, state.volume, actions.onVolume, label = { loud.getValue(it) }, groupName = volume)
             Hint(R.string.stille_volume_hint)
             val reverb = stringResource(R.string.stille_reverb)
-            BandHeader(reverb, Modifier.padding(top = AtemDimens.GapSmall)) {
+            BandHeader(reverb, Modifier.padding(top = AtemSpace.Inner)) {
                 ListenButton(state.busy, actions.onPreviewGong)
             }
             val reverbWords = mapOf(false to stringResource(R.string.stille_reverb_short), true to stringResource(R.string.stille_reverb_long))
             ChoiceRow(listOf(false, true), state.gongLong, actions.onGongLong, label = { reverbWords.getValue(it) }, groupName = reverb)
             Hint(R.string.stille_reverb_hint)
             val tone = stringResource(R.string.stille_tone_vibration)
-            BandHeader(tone, Modifier.padding(top = AtemDimens.GapSmall))
+            BandHeader(tone, Modifier.padding(top = AtemSpace.Inner))
             val toneWords = listOf(
                 stringResource(R.string.stille_tone_cues),
                 stringResource(R.string.stille_tone_continuous),
@@ -257,8 +257,8 @@ private fun volumeMeta(volume: ToneVolume): String = stringResource(
 @Composable
 private fun Part(first: Boolean, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        if (first) Modifier else Modifier.padding(top = AtemDimens.GapSmall),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        if (first) Modifier else Modifier.padding(top = AtemSpace.Inner),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         content = content,
     )
 }

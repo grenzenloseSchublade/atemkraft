@@ -43,6 +43,7 @@ import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.tabularFigures
 import java.time.ZoneId
 import app.atemkraft.core.designsystem.R as DesignR
@@ -140,7 +141,7 @@ fun LogbuchScreen(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Content.padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.ListGap), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+            Column(Content.padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Row), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                 Text(
                     stringResource(if (sections.isNullOrEmpty()) R.string.meins_device else R.string.logbuch_device),
                     style = MaterialTheme.typography.bodyMedium,
@@ -176,7 +177,7 @@ fun LogbuchScreen(
                             onExpandedChange = { toggle(period) },
                             meta = totalsText(period, section.totals),
                             metaSpoken = totalsSpoken(period, section.totals),
-                            modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
+                            modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
                         )
                         DisclosureBody(expanded, arrangement = Arrangement.Top) { Lines(section, zone, open) }
                     } else {
@@ -249,19 +250,19 @@ private fun Totals(text: String, spoken: String) {
  */
 @Composable
 private fun ClearFoot(count: Int, asking: Boolean, onAsk: () -> Unit, onKeep: () -> Unit, onClear: () -> Unit, onBackup: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = AtemDimens.SectionGap, bottom = AtemDimens.SectionGap)) {
+    Column(Modifier.fillMaxWidth().padding(top = AtemSpace.Group, bottom = AtemSpace.Group)) {
         Disclosure(
             title = stringResource(R.string.logbuch_clear),
             expanded = asking,
             onExpandedChange = { onAsk() },
-            modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
+            modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
         )
         if (!asking) {
             Text(
                 stringResource(R.string.logbuch_clear_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text3,
-                modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
+                modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
             )
             return@Column
         }
@@ -284,7 +285,7 @@ private fun ClearFoot(count: Int, asking: Boolean, onAsk: () -> Unit, onKeep: ()
  */
 @Composable
 private fun EmptyLog(onRoom: () -> Unit, focus: FocusMove) {
-    Column(Content.padding(horizontal = AtemDimens.BandPaddingH), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Column(Content.padding(horizontal = AtemSpace.TextEdge), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         Text(
             stringResource(R.string.logbuch_empty_title),
             style = MaterialTheme.typography.titleLarge,

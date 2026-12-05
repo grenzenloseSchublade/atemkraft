@@ -27,6 +27,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.TestMatrix.Device
 import app.atemkraft.ui.ablauf.FLOW_DETAIL_TAG
 import app.atemkraft.ui.ablauf.FLOW_FIGURE_TAG
@@ -83,8 +84,11 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         /** Mindestgröße einer Tippfläche (dp), hier für „Beenden“ ([stopFindings]). */
         private const val MIN_TOUCH_DP = 48
 
-        /** So viel Luft (dp, `AtemDimens.GapSmall`) braucht der Inhalt des Raums über der Lasche ([tabFindings]). */
+        /** So viel Luft (dp, `AtemSpace.Inner`) braucht der Inhalt des Raums über der Lasche ([tabFindings]). */
         private const val TAB_CLEARANCE_DP = 8
+
+        /** `ERSTES-BILD`: feste Leisten (Kopf, Leiste unten) nehmen zusammen höchstens diesen Anteil der Gerätehöhe. */
+        private const val MAX_BARS_SHARE = 0.25f
 
         /** Höhe für Listen-Screens bei fontScale 1,0; wächst mit der Schrift. */
         private const val TALL_DP = 4000
@@ -175,6 +179,8 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         measure: () -> List<String> = { emptyList() },
         export: ((ImageBitmap) -> Unit)? = null,
         running: Boolean = false,
+        sizes: Int = DesignFindings.MAX_SIZES,
+        kern: SemanticsMatcher? = null,
         content: @Composable () -> Unit,
     ) {
         currentWidthDp = widthDp
@@ -200,15 +206,134 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         val checked = fontScale <= NO_SCROLL_MAX_FONT_SCALE
         val scrolls = if (noScroll && checked) scrollFindings(name) else emptyList()
         val measured = measure()
+        val design = if (designMeasured) designFindings(name, sizes) + (kern?.let { firstImageFindings(name, it, heightDp) }.orEmpty()) else emptyList()
+        val (pendingNow, newDesign) = (design + scrolls).partition { finding -> pending(name, finding) }
+        evaluated += name
+        pendingFound += pendingNow.map { finding -> gateOf(finding) to pendingKey(name, finding) }
         // Ohne Aufnahme (normaler Testlauf) legt Roborazzi den Ordner nicht an.
         File(dir).mkdirs()
-        File("$dir/$name.tsv").writeText((findings + controls + anatomy + covers + scrolls + measured).joinToString("") { "$it\n" })
+        val info = if (designMeasured) designMeasure(name) else emptyList()
+        File("$dir/$name.tsv").writeText((findings + controls + anatomy + covers + scrolls + measured + design + info).joinToString("") { "$it\n" })
         wordBreaks += findings
         controlProblems += controls
         anatomyProblems += anatomy
         coverProblems += covers
-        scrollProblems += scrolls
+        scrollProblems += scrolls.filter { it in newDesign }
+        designProblems += newDesign.filter { it !in scrolls }
         current = null
+    }
+
+    /**
+     * Gates der Ruhe ([DesignFindings], Entscheid des Eigentümers 2026-12-05) messen das Maß des Eigentümers: 360 × 640 bei
+     * Schrift 1,0 (Größen und Fett hängen nicht an der Systemschrift, der Abstand fast nicht).
+     */
+    private val designMeasured get() = device == TestMatrix.COMPACT && fontScale == 1.0f
+
+    /**
+     * Szenen, deren Seite ein Gate der Ruhe oder `SCROLLT` noch nicht erfüllt, bis das Seiten-Paket sie umbaut (Gate → Szenen).
+     * Gates der Ruhe nennen die Szene, `SCROLLT` die Szene samt Lauf (`raum@kompakt360_fs130`). Wie eine Baseline darf die Liste
+     * nur schrumpfen: Ein Eintrag, dessen Szene in diesem Lauf gemessen wurde und nichts mehr meldet, lässt den Test scheitern
+     * („streichen“).
+     */
+    protected open val pendingDesign: Map<String, Set<String>> = emptyMap()
+
+    /** Lauf als Teil eines Eintrags in [pendingDesign]: Gerät und Schrift. */
+    private val fallKey get() = "${device.name}_fs${(fontScale * 100).toInt()}"
+
+    private fun gateOf(finding: String) = finding.split('\t').getOrElse(2) { "" }
+
+    private fun pendingKey(screen: String, finding: String) = if (gateOf(finding) == "SCROLLT") "$screen@$fallKey" else screen
+
+    private fun pending(screen: String, finding: String) = pendingKey(screen, finding) in pendingDesign[gateOf(finding)].orEmpty()
+
+    private val evaluated = mutableSetOf<String>()
+    private val pendingFound = mutableSetOf<Pair<String, String>>()
+    private val designProblems = mutableListOf<String>()
+
+    /**
+     * Gates der Ruhe: `GROESSEN`, `FETT`, `GRUPPENABSTAND`, `ERSTES-BILD` ([DesignFindings]); dazu, dass [pendingDesign] nur
+     * schrumpft.
+     */
+    @After
+    fun calm() {
+        val stale = pendingDesign.flatMap { (gate, entries) ->
+            entries.filter { entry ->
+                val scene = entry.substringBefore('@')
+                val measuredHere = if ('@' in entry) entry.substringAfter('@') == fallKey else designMeasured
+                measuredHere && scene in evaluated && (gate to entry) !in pendingFound
+            }.map { "$gate\t$it" }
+        }
+        val all = designProblems + stale.map { "OFFEN veraltet (aus der Liste streichen): $it" }
+        if (all.isNotEmpty()) {
+            fail("Bild zu laut, Gruppen nicht abgegrenzt oder Inhalt nicht im ersten Bild (GROESSEN, FETT, GRUPPENABSTAND, ERSTES-BILD; STYLEGUIDE §3.1, §4.1, LAYOUT-08):\n" + all.joinToString("\n"))
+        }
+    }
+
+    /** Je Fenster `GROESSEN`, `FETT` und `GRUPPENABSTAND` im ersten Bild (Gerätehöhe). */
+    private fun designFindings(screen: String, sizes: Int): List<String> {
+        val height = device.heightDp * compose.density.density
+        return windows().flatMap { window ->
+            val first = DesignFindings.firstImage(window.first(), height)
+            DesignFindings.typeFindings(window, first, screen, sizes) + DesignFindings.gapFindings(window, first, compose.density.density, screen)
+        }.map { "${device.name}\tfs${(fontScale * 100).toInt()}\t$it" }
+    }
+
+    /** Messwerte des ersten Bildes je Fenster für die `.tsv` (Größen, Fett-Anteil). */
+    private fun designMeasure(screen: String): List<String> {
+        val height = device.heightDp * compose.density.density
+        return windows().map { window -> DesignFindings.typeMeasure(window, DesignFindings.firstImage(window.first(), height), screen) }
+    }
+
+    /** Alle Knoten je Fenster, die Wurzel des Fensters zuerst. */
+    private fun windows(): List<List<SemanticsNode>> {
+        val nodes = compose.onAllNodes(SemanticsMatcher("alle") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+        return nodes.groupBy { node -> generateSequence(node) { it.parent }.last().id }.values.map { window ->
+            val root = generateSequence(window.first()) { it.parent }.last()
+            listOf(root) + window.filter { it.id != root.id }
+        }
+    }
+
+    /**
+     * `ERSTES-BILD` (Entscheid des Eigentümers 2026-12-05, LAYOUT-08): Der Kern der Seite ([kern], etwa die erste Übung oder die
+     * Hauptaktion) steht ganz im ersten Bild – nicht weggescrollt, nicht unter dem Rand. Ist das Bild so hoch wie das Gerät
+     * ([heightDp]), nehmen feste Leisten zusammen höchstens [MAX_BARS_SHARE] der Höhe: Der größte scrollende Bereich ist
+     * mindestens so hoch wie der Rest.
+     */
+    protected fun firstImageFindings(screen: String, kern: SemanticsMatcher, heightDp: Int): List<String> {
+        val prefix = "${device.name}\tfs${(fontScale * 100).toInt()}\tERSTES-BILD\t$screen"
+        val density = compose.density.density
+        val bottom = device.heightDp * density
+        val tolerance = density
+        val nodes = compose.onAllNodes(kern, useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced }
+        val kernProblems = if (nodes.isEmpty()) {
+            listOf("$prefix\tKern „${kern.description}“ fehlt im Bild")
+        } else {
+            val node = nodes.minBy { it.positionInRoot.y }
+            val whole = with(DesignFindings) { node.wholeBounds() }
+            val shown = node.boundsInRoot
+            listOfNotNull(
+                "$prefix\tKern „${kern.description}“ endet bei ${(whole.bottom / density).toInt()} dp, das erste Bild bei ${device.heightDp} dp"
+                    .takeIf { whole.bottom > bottom + tolerance },
+                "$prefix\tKern „${kern.description}“ nur zum Teil zu sehen (scrollt weg)"
+                    .takeIf { whole.bottom <= bottom + tolerance && shown.height < whole.height - tolerance },
+            )
+        }
+        val bars = if (heightDp == device.heightDp) {
+            visibleScrollDp()?.let { scroll ->
+                val fixed = device.heightDp - scroll
+                "$prefix\tfeste Leisten $fixed dp von ${device.heightDp} dp (höchstens ${(MAX_BARS_SHARE * 100).toInt()} %)".takeIf { fixed > device.heightDp * MAX_BARS_SHARE }
+            }
+        } else {
+            null
+        }
+        return kernProblems + listOfNotNull(bars)
+    }
+
+    /** Höhe des größten senkrecht scrollenden Bereichs in dp, null ohne einen. */
+    private fun visibleScrollDp(): Int? {
+        val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes()
+        if (nodes.isEmpty()) return null
+        return (nodes.maxOf { it.boundsInRoot.height } / compose.density.density).toInt()
     }
 
     private val wordBreaks = mutableListOf<String>()
@@ -283,9 +408,21 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         current = content
         compose.waitForIdle()
         val found = textBreaks(screen) + controlFindings(screen) + stopFindings(screen) + figureFindings(screen) + anatomyFindings(screen) +
-            coverFindings(screen) + emberFindings(screen) + tabFindings(screen) + scrollFindings(screen) + measure(screen)
+            coverFindings(screen) + emberFindings(screen) + tabFindings(screen) + scrollFindings(screen) + designFindings(screen, DesignFindings.MAX_SIZES) +
+            measure(screen)
         current = null
         return found
+    }
+
+    /** [content] in Gerätegröße einsetzen und das Bild des Knotens [tag] zurückgeben (`FIGUR-GANZ`, ohne Gates). */
+    protected fun probeImage(tag: String, content: @Composable () -> Unit): ImageBitmap {
+        currentWidthDp = device.widthDp
+        currentHeightDp = device.heightDp
+        current = content
+        compose.waitForIdle()
+        val image = compose.onNodeWithTag(tag, useUnmergedTree = true).captureToImage()
+        current = null
+        return image
     }
 
     /**
@@ -293,7 +430,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
      * scheitern. Danach sind sie leer, damit eine absichtlich fehlerhafte Szene den Test nicht selbst scheitern lässt.
      */
     protected fun takeFindings(): List<String> {
-        val lists = listOf(wordBreaks, controlProblems, anatomyProblems, coverProblems, scrollProblems)
+        val lists = listOf(wordBreaks, controlProblems, anatomyProblems, coverProblems, scrollProblems, designProblems)
         return lists.flatMap { it.toList() }.also { lists.forEach { it.clear() } }
     }
 

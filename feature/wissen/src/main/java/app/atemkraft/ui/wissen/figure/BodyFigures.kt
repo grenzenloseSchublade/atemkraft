@@ -37,6 +37,7 @@ import app.atemkraft.domain.Vayu
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 // Figuren des Atem-Atlas (RN-8, RN-9, RN-10): eine Silhouette aus den Tafeln (viewBox 38 8 124 196, Pfade wörtlich), je
 // Figur eine Überlagerung. Keine Atemfigur (KOMP-04): Sie stehen still, nur Fläche und Umriss, keine Binnenlinien der
@@ -81,7 +82,7 @@ fun DiaphragmPair(description: String, modifier: Modifier = Modifier, width: Dp 
             role = Role.Image
             contentDescription = description
         },
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         listOf(false, true).forEach { inhaled ->
             // Ausschnitt wie die Tafel (`overflow:hidden`): Rumpf und Arme laufen unten aus dem Bild.
@@ -93,7 +94,7 @@ fun DiaphragmPair(description: String, modifier: Modifier = Modifier, width: Dp 
 }
 
 /** Breite, die [DiaphragmPair] mit [width] je Zeichnung braucht. */
-fun diaphragmPairWidth(width: Dp = AtemDimens.DiaphragmFigureWidth): Dp = width * 2 + AtemDimens.GapSmall
+fun diaphragmPairWidth(width: Dp = AtemDimens.DiaphragmFigureWidth): Dp = width * 2 + AtemSpace.Inner
 
 /**
  * Kanäle der Lehre (RN-10): Silhouette leise, *suṣumṇā* als gerade Linie in der Mitte mit Punkt am Kopf, *iḍā* (endet
@@ -169,7 +170,7 @@ fun VayuFigure(selected: Vayu, description: String, width: Dp, modifier: Modifie
  */
 @Composable
 fun ChannelStroke(dashed: Boolean, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(AtemDimens.IconDefault, AtemDimens.GapSmall)) {
+    Canvas(modifier.size(AtemDimens.IconDefault, AtemSpace.Inner)) {
         val u = size.width / STROKE_SAMPLE_W
         drawLine(
             AtemColors.Lore,

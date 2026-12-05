@@ -47,6 +47,7 @@ import app.atemkraft.ui.components.v3.dotLines
 import app.atemkraft.ui.components.v3.stillnessSummary
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Was „Stille einrichten“ auslöst. [onBegin] beginnt mit der Wahl (zweiter Tipp nach „Lieber nur
@@ -120,7 +121,7 @@ fun StilleScreen(
                 // Quer (RN-40): die Form links, ruhend wie im Stille-Zustand; rechts die Wahl mit fester Startleiste.
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Box(
-                        Modifier.weight(QUER_FORM_SHARE).fillMaxHeight().padding(horizontal = AtemDimens.GapSmall),
+                        Modifier.weight(QUER_FORM_SHARE).fillMaxHeight().padding(horizontal = AtemSpace.Inner),
                         contentAlignment = Alignment.Center,
                     ) {
                         BreathForm(state.form, BreathFormState(fraction = 0f, still = true), modifier = Modifier.widthIn(max = AtemDimens.FormStageMaxWidth))
@@ -200,7 +201,7 @@ private fun SetupContent(
                     style = MaterialTheme.typography.bodyLarge,
                     color = AtemColors.Text2,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding + AtemDimens.GapSmall),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
                 )
                 Box(Modifier.fillMaxWidth()) {
                     if (withForm) BreathForm(state.form, BreathFormState(fraction = 0f, still = true), size = BreathFormSize.BAND, modifier = Modifier.fillMaxSize())
@@ -212,14 +213,14 @@ private fun SetupContent(
                     onOpen = actions.onOpen,
                     name = stringResource(R.string.stille_duration),
                     onSnap = actions.onSnap,
-                    modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
+                    modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
                 )
                 Text(
                     stringResource(R.string.stille_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AtemColors.Text3,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding + AtemDimens.GapSmall),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
                 )
                 Box(Modifier.fillMaxWidth()) { sentence() }
             },
@@ -227,8 +228,8 @@ private fun SetupContent(
         ) { measurables, constraints ->
             val width = constraints.maxWidth
             val loose = Constraints(maxWidth = width)
-            val gap = AtemDimens.ListGap.roundToPx()
-            val top = AtemDimens.GapSmall.roundToPx()
+            val gap = AtemSpace.Row.roundToPx()
+            val top = AtemSpace.Inner.roundToPx()
             val intro = measurables[0].measure(loose)
             val duration = measurables[2].measure(loose)
             val hint = measurables[3].measure(loose)
@@ -298,16 +299,16 @@ private fun StartBar(state: StilleUiState, onBegin: () -> Unit, sentence: Boolea
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = AtemDimens.ScreenPadding)
-            .padding(top = AtemDimens.SectionGap, bottom = AtemDimens.ListGap),
+            .padding(horizontal = AtemSpace.TextEdge)
+            .padding(top = AtemSpace.Group, bottom = AtemSpace.Row),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // Passt „Stille beginnen · 20 min“ nicht in eine Zeile (große Schrift), stehen die Teile ohne Punkt
             // untereinander – keine Zeile endet mit „·“ (LAYOUT-03). Platz: Breite ohne Polster und ▶.
             val space = with(LocalDensity.current) {
-                (maxWidth - AtemDimens.ButtonPaddingH * 2 - AtemDimens.IconInButton - AtemDimens.GapSmall).roundToPx()
+                (maxWidth - AtemSpace.TextEdge * 2 - AtemDimens.IconInButton - AtemSpace.Inner).roundToPx()
             }
             // Bis die gespeicherte Wahl gelesen ist, beginnt nichts (sonst überschriebe der Standard sie): gesperrt.
             PrimaryButton(
@@ -331,7 +332,7 @@ private fun LogbookSentence() {
         style = MaterialTheme.typography.bodyMedium,
         color = AtemColors.Text3,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
     )
 }
 

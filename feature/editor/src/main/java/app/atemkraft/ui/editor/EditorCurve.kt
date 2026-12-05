@@ -56,6 +56,7 @@ import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.tabularFigures
 import kotlin.math.roundToInt
 
@@ -182,7 +183,7 @@ internal fun EditorCurve(
 /**
  * Maße der Atemkurve v3 aus den Tokens: Sekunden in `labelMedium`, Zahlen und „voll“/„leer“ in `labelSmall`, Abstand
  * „voll“–„leer“ [AtemDimens.CurveSpan], Griffe [AtemDimens.CurveHandle] und – als gewählter Griff gerechnet – sein
- * Schein [AtemDimens.CurveHalo], damit keine Beschriftung in ihn ragt; Innenrand [AtemDimens.BandPaddingH] wie jedes Band.
+ * Schein [AtemDimens.CurveHalo], damit keine Beschriftung in ihn ragt; Innenrand [AtemSpace.TextEdge] wie jedes Band.
  */
 @Composable
 internal fun rememberEditorCurveMetrics(): CurveMetrics {
@@ -205,10 +206,10 @@ internal fun rememberEditorCurveMetrics(): CurveMetrics {
                 emptyLabel = empty,
                 labelHeight = measurer.measure("30$suffix", labelStyle).size.height.toFloat(),
                 smallHeight = measurer.measure("30$suffix", smallStyle).size.height.toFloat(),
-                gapTiny = AtemDimens.GapTiny.toPx(),
-                gapSmall = AtemDimens.GapSmall.toPx(),
+                gapTiny = AtemSpace.Tight.toPx(),
+                gapSmall = AtemSpace.Inner.toPx(),
                 hairline = AtemDimens.BorderControl.toPx(),
-                inset = AtemDimens.BandPaddingH.toPx(),
+                inset = AtemSpace.TextEdge.toPx(),
                 span = AtemDimens.CurveSpan.toPx(),
                 spanMin = AtemDimens.CurveSpanMin.toPx(),
                 handle = AtemDimens.CurveHandle.toPx(),

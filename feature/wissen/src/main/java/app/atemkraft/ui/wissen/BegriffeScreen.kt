@@ -53,6 +53,7 @@ import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.core.designsystem.R as DesignR
 
 /**
@@ -115,7 +116,7 @@ fun BegriffeScreen(
                     onClick = actions.onLore,
                     leading = { LoreDiamond(Modifier.size(AtemDimens.IconMark)) },
                 )
-                Spacer(Modifier.heightIn(min = AtemDimens.SectionGap))
+                Spacer(Modifier.heightIn(min = AtemSpace.Group))
             }
         }
         miniBar()
@@ -129,8 +130,8 @@ private fun Intro(jumps: LehreJumps) {
     val spokenNames = BegriffeGroup.entries.associateWith { stringResource(jumpSpokenRes(it), counts.getValue(it)) }
     val labels = BegriffeGroup.entries.associateWith { stringResource(if (it.lore) R.string.begriffe_jump_yoga else R.string.begriffe_group_body) }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH).padding(top = AtemDimens.GapSmall, bottom = AtemDimens.ListGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Inner, bottom = AtemSpace.Row),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
     ) {
         Text(stringResource(R.string.begriffe_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
         LinkRows(
@@ -177,10 +178,10 @@ private fun Group(group: BegriffeGroup, jumps: LehreJumps, actions: BegriffeActi
                     contentDescription = spoken
                 }
                 .jumpFocus(jumps, group.anchor)
-                .padding(horizontal = AtemDimens.BandPaddingH)
-                .padding(top = AtemDimens.ListGap, bottom = AtemDimens.GapSmall),
+                .padding(horizontal = AtemSpace.TextEdge)
+                .padding(top = AtemSpace.Row, bottom = AtemSpace.Inner),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = Modifier.align(Alignment.CenterVertically))
             if (group.lore) {
@@ -225,7 +226,7 @@ private fun TermRow(term: GlossaryTerm, group: BegriffeGroup, jumps: LehreJumps,
         Text(italicSanskrit(term.definition), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
         if (group.lore) LoreMark()
         if (!wege.isEmpty) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(AtemDimens.SectionGap)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
                 wege.layer?.let { layer ->
                     val layerName = stringResource(if (layer == BodyLayer.ENERGETICS) R.string.koerper_energetics else R.string.koerper_anatomy)
                     val name = stringResource(R.string.begriffe_body_spoken, layerName)

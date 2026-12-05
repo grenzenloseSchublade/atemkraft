@@ -58,7 +58,7 @@ import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EarlierWeekDots
 import app.atemkraft.ui.components.v3.EvidenceMark
 import app.atemkraft.ui.components.v3.ExerciseRow
-import app.atemkraft.ui.components.v3.GroupHeader
+import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.GuidancePart
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
 import app.atemkraft.ui.components.v3.InlineConfirm
@@ -74,7 +74,7 @@ import app.atemkraft.ui.components.v3.RaumHeader
 import app.atemkraft.ui.components.v3.RhythmLine
 import app.atemkraft.ui.components.v3.SearchPill
 import app.atemkraft.ui.components.v3.SecondaryButton
-import app.atemkraft.ui.components.v3.SectionLabel
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.SegmentedChoice
 import app.atemkraft.ui.components.v3.StillnessLine
 import app.atemkraft.ui.components.v3.TextLink
@@ -88,7 +88,7 @@ import app.atemkraft.ui.components.v3.feelingWord
 import app.atemkraft.ui.components.v3.practicedWhen
 import app.atemkraft.ui.components.v3.weekSummary
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 import java.time.LocalDate
 import java.time.ZoneId
@@ -141,7 +141,7 @@ internal fun V3BausteineScene() {
                 label = { it },
                 groupName = "Wie ist dir gerade?",
                 centered = true,
-                modifier = Modifier.fillMaxWidth().padding(AtemDimens.ScreenPadding),
+                modifier = Modifier.fillMaxWidth().padding(AtemSpace.TextEdge),
             )
             // Schicht der Körperfigur (RN-8 `.kor-schicht`): einmal Anatomie gewählt, einmal Energetik (Lehre-Fläche).
             listOf("Anatomie", "Energetik").forEach { chosen ->
@@ -151,7 +151,7 @@ internal fun V3BausteineScene() {
                     onSelect = {},
                     label = { it },
                     lore = { it == "Energetik" },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
                 )
             }
             Band {
@@ -188,8 +188,8 @@ internal fun V3BausteineScene() {
             V3ListBausteine()
             V3PracticeBausteine()
             Column(
-                Modifier.fillMaxWidth().padding(AtemDimens.ScreenPadding),
-                verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+                Modifier.fillMaxWidth().padding(AtemSpace.TextEdge),
+                verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 PrimaryButton("Beginnen · 10 min", onClick = {}, full = true)
@@ -221,12 +221,12 @@ private fun V3ListBausteine() {
     val buteyko = checkNotNull(byId["buteyko"])
     Column(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(AtemDimens.ScreenPadding),
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+            Modifier.fillMaxWidth().padding(AtemSpace.TextEdge),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
         ) {
             SearchPill(rememberTextFieldState(), placeholder = "Name, Anlass oder Wort")
             SearchPill(rememberTextFieldState("478"), placeholder = "Name, Anlass oder Wort")
-            SectionLabel("Anlässe")
+            GroupLabel("Anlässe")
             ToggleChipRow(
                 options = listOf("Stress", "Kurzatmig", "Schlafen", "Fokus", "Wach", "Erschöpft", "Ankommen"),
                 isOn = { it == "Kurzatmig" },
@@ -234,7 +234,7 @@ private fun V3ListBausteine() {
                 label = { it },
                 groupName = "Anlässe",
             )
-            SectionLabel("Filter", status = "17 Übungen")
+            GroupLabel("Filter", status = "17 Übungen")
             ToggleChipRow(
                 options = listOf("Bis 3 min", "Ohne Halten", "Aus dem Yoga"),
                 isOn = { it == "Ohne Halten" },
@@ -243,7 +243,7 @@ private fun V3ListBausteine() {
                 groupName = "Filter",
                 compact = true,
             )
-            SectionLabel("Ordnen nach")
+            GroupLabel("Ordnen nach")
             ChoiceRow(
                 options = listOf("Familie", "Atemform", "A–Z"),
                 selected = "Familie",
@@ -254,7 +254,7 @@ private fun V3ListBausteine() {
             )
             CautionMark("intensiv")
         }
-        GroupHeader("Aktivieren", count = "2 Übungen")
+        SectionHeader("Aktivieren", count = "2 Übungen")
         ExerciseRow(
             title = wimHof.name,
             onOpen = {},
@@ -266,7 +266,7 @@ private fun V3ListBausteine() {
             rhythm = wimHof.breathRhythm(),
             onStart = {},
         )
-        GroupHeader("Ausgleichen", count = "4 Übungen")
+        SectionHeader("Ausgleichen", count = "4 Übungen")
         ExerciseRow(
             title = nadi.name,
             onOpen = {},
@@ -286,7 +286,7 @@ private fun V3ListBausteine() {
             rhythm = viloma.breathRhythm(),
             onStart = {},
         )
-        GroupHeader("Eigene Muster", count = "2 Muster")
+        SectionHeader("Eigene Muster", count = "2 Muster")
         ExerciseRow(
             title = "Abendwelle",
             onOpen = {},
@@ -297,7 +297,7 @@ private fun V3ListBausteine() {
             rhythm = bhramari.breathRhythm(),
             onStart = {},
         )
-        GroupHeader("Gewohnheiten", count = "3 zum Lesen")
+        SectionHeader("Gewohnheiten", count = "3 zum Lesen")
         ExerciseRow(title = buteyko.name, onOpen = {}, sentence = buteyko.shortDescription, evidence = buteyko.evidence)
     }
 }
@@ -328,17 +328,17 @@ private fun V3PracticeBausteine() {
     val fire = checkNotNull(byId["feueratmung"])
     Column(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.BandPaddingV),
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Row),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         ) {
-            SectionLabel("Letzte sieben Tage")
+            GroupLabel("Letzte sieben Tage")
             WeekDots(sessions = week.map { it.sessions }, firstDay = week.first().date, today = today)
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, modifier = Modifier.semantics { contentDescription = summarySpoken })
             fourWeeks(entries, today, zone).forEach { earlier ->
                 EarlierWeekDots(start = earlier.start, practiced = earlier.days.map { it.practiced })
             }
         }
-        GroupHeader("Heute", count = "17 min")
+        SectionHeader("Heute", count = "17 min")
         LogRow(
             title = "Resonanz-Atmung → Stille",
             duration = "15 min",
@@ -348,7 +348,7 @@ private fun V3PracticeBausteine() {
             onClick = {},
             leading = { RhythmLine(checkNotNull(resonance.listRhythm())) },
         )
-        GroupHeader("Letzte 7 Tage", count = "5 Sitzungen · 38 min")
+        SectionHeader("Letzte 7 Tage", count = "5 Sitzungen · 38 min")
         LogRow(
             title = fire.name,
             duration = "3 min",
@@ -438,7 +438,7 @@ internal fun V3TafelBausteineScene() {
             PlateSection("Mechanik") { MechanicsCurve(mechanics("feueratmung")) }
             PlateSection("Mechanik") { MechanicsCurve(mechanics("viloma-ein"), running = false) }
             PlateSection("Hinweise & Sicherheit") { BulletList(nadi.cautions) }
-            PlateSection("Studienlage", trailing = { EvidenceMark(EvidenceLevel.STUDIED) }) {
+            PlateSection("Studienlage", trailing = { EvidenceMark(EvidenceLevel.STUDIED, withWord = true) }) {
                 Text(box.effect, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
                 DotText(box.references.joinToString(DOT_SEPARATOR) { it.shortLabel() }, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
                 Disclosure("Mehr dazu", expanded = true, onExpandedChange = {})
@@ -454,7 +454,7 @@ internal fun V3TafelBausteineScene() {
                 val (shown, _) = practicedWhen(now - SIX_DAYS, now, SCENE_ZONE)
                 DotText("Zuletzt geübt: $shown${DOT_SEPARATOR}danach ${feelingWord(Feeling.CALMER)}", style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge)) {
                 AdjustStepRow("Dauer", "10\u00A0min", "10 Minuten", "Dauer verringern", "Dauer erhöhen", onLess = {}, onMore = {})
                 AdjustStepRow("Runden", "8", "8 Runden", "Runden verringern", "Runden erhöhen", onLess = {}, onMore = {}, hint = "eine Runde: 16\u00A0s")
                 AdjustStepRow("Danach Stille", "Aus", "aus", "Weniger, schon aus", "Danach Stille erhöhen", onLess = null, onMore = {}, hint = "1–60 min oder Aus")
@@ -517,7 +517,7 @@ internal fun V3SchichtScene() {
 @Composable
 private fun FormRow(content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = AtemDimens.GapSmall),
+        Modifier.fillMaxWidth().padding(vertical = AtemSpace.Inner),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) { content() }

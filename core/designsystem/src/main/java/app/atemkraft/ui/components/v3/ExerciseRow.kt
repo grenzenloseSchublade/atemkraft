@@ -34,19 +34,21 @@ import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.tabularFigures
 
 /**
  * Übungszeile in Listen (Tafel `.au-ueb`, RN-13, RN-14, RN-46): Alle Übungen, Suche, Anlässe,
- * Gewohnheiten, eigene Muster. Keine Atemfigur (KOMP-04 v3): vorn die graue [RhythmLine] aus
+ * Gewohnheiten, eigene Muster – die [ListRow] einer Übung. Keine Atemfigur (KOMP-04 v3): vorn die graue [RhythmLine] aus
  * [rhythm] – die echten, angepassten Werte; ab Schrift 1,5 entfällt sie wie vor der [BandRow], damit
  * der Name ganz bleibt; Gewohnheiten ohne Sitzung haben keine. Daneben die Titelzeile: Name
- * `titleMedium`, bei [marked] direkt dahinter die Listenmarke ◉ ([TutMirGutMark] `inList`), am Ende ▶
+ * `titleSmall`, bei [marked] direkt dahinter die Listenmarke ◉ ([TutMirGutMark] `inList`), am Ende ▶
  * als [AtemIconButton] – die Aktion der Titelzeile (Glyph bündig an der Inhaltskante, mittig auf der
  * ersten Titelzeile; Tags für das Gate `ANATOMIE`). Ohne [onStart] (Gewohnheit) steht dort der Chevron
- * als Zeichen. Darunter, bis zur Inhaltskante (unter ▶ durch): Meta ([duration], [EvidenceMark],
- * „eigenes Muster“), bei [intense] die [CautionMark] „nur gesund & ausgeruht“ und der Satz
- * [sentence] in [AtemColors.Text3]. Keine Linie zwischen den Zeilen einer Gruppe ([GroupHeader]).
+ * als Zeichen. Darunter, bis zur Inhaltskante (unter ▶ durch), **eine** Meta-Zeile: [duration], die Punkte der
+ * Studienlage ([EvidenceMark] ohne Wort) und „eigenes Muster“; bei [intense] die [CautionMark] „nur gesund & ausgeruht“
+ * und der Satz [sentence] in [AtemColors.Text3] – beides nur, bis die Seiten die Warnung einmal je Gruppe und den Satz
+ * nur auf der Tafel zeigen (Entscheid des Eigentümers 2026-12-05). Keine Linie zwischen den Zeilen einer Gruppe ([SectionHeader]).
  *
  * Zwei Ziele, zwei Fokus-Stopps: Die ganze Zeile (mindestens 64 dp, `Role.Button`) öffnet die Tafel
  * ([onOpen]) und heißt „Name[, eigenes Muster], Dauer, Studienlage[, nur gesund und
@@ -82,58 +84,38 @@ fun ExerciseRow(
         stringResource(R.string.v3_tut_mir_gut).takeIf { marked },
     ).joinToString(", ")
     val spoken = if (sentence != null) "$label. ${spokenSentence(sentence)}" else label
-    val titleStyle = MaterialTheme.typography.titleMedium
-    val titleLine = rememberLineHeight(titleStyle)
-    val shownRhythm = rhythm?.takeIf { LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE }
-    Box(
-        modifier = Modifier
-            .bandBleed(LocalBandBleed.current)
-            .then(modifier)
-            .fillMaxWidth()
-            .heightIn(min = AtemDimens.BandRowHeight)
-            .clickable(role = Role.Button, onClick = onOpen)
-            .semantics { contentDescription = spoken }
-            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ExerciseRowPaddingV),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
-            if (shownRhythm != null) {
-                Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { RhythmLine(shownRhythm) }
+    val shownRhythm = rhythm
+    ListRow(
+        title = title,
+        onClick = onOpen,
+        modifier = modifier,
+        spoken = spoken,
+        leading = shownRhythm?.let { line -> { RhythmLine(line) } },
+        titleContent = { titleModifier -> RowTitle(title, marked, titleModifier) },
+        action = onStart?.let { start ->
+            { AtemIconButton(AtemIcons.Play, contentDescription = stringResource(R.string.v3_row_start, title), onClick = start, tint = AtemColors.Text) }
+        },
+        metaContent = if (duration != null || evidence != null || ownPattern) {
+            {
+                if (duration != null) Text(duration, style = MaterialTheme.typography.bodyMedium.tabularFigures(), color = AtemColors.Text2)
+                if (evidence != null) EvidenceMark(evidence)
+                if (ownPattern) Text(own, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().testTag(BAND_HEADER_TAG),
-                    horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    RowTitle(title, marked, Modifier.weight(1f).testTag(BAND_TITLE_TAG))
-                    if (onStart != null) {
-                        Row(Modifier.aroundFirstLine(titleLine).testTag(BAND_ACTIONS_TAG), verticalAlignment = Alignment.CenterVertically) {
-                            AtemIconButton(AtemIcons.Play, contentDescription = stringResource(R.string.v3_row_start, title), onClick = onStart, tint = AtemColors.Text)
-                        }
-                    } else {
-                        Box(Modifier.size(AtemDimens.IconDefault, titleLine).testTag(BAND_INDICATOR_TAG), contentAlignment = Alignment.Center) {
-                            Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3) // dekorativ: den Namen trägt die Zeile
-                        }
-                    }
+        } else {
+            null
+        },
+        below = if (intense || sentence != null) {
+            {
+                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+                    if (intense) CautionMark(stringResource(R.string.v3_caution_healthy))
+                    // Sätze eigener Muster nennen den Takt mit Punkten („Einatmen 4 s · Ausatmen 8 s. …“): Sie brechen nur dort um.
+                    if (sentence != null) DotText(sentence, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
                 }
-                if (duration != null || evidence != null || ownPattern) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
-                        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (duration != null) Text(duration, style = MaterialTheme.typography.bodyMedium.tabularFigures(), color = AtemColors.Text2)
-                        if (evidence != null) EvidenceMark(evidence)
-                        if (ownPattern) Text(own, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-                    }
-                }
-                if (intense) CautionMark(stringResource(R.string.v3_caution_healthy))
-                // Sätze eigener Muster nennen den Takt mit Punkten („Einatmen 4 s · Ausatmen 8 s. …“): Sie brechen nur dort um.
-                if (sentence != null) DotText(sentence, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
             }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 /**
@@ -142,13 +124,13 @@ fun ExerciseRow(
  */
 @Composable
 private fun RowTitle(title: String, marked: Boolean, modifier: Modifier = Modifier) {
-    val style = MaterialTheme.typography.titleMedium
+    val style = MaterialTheme.typography.titleSmall
     if (!marked) {
         Text(title, style = style, color = AtemColors.Text, modifier = modifier)
         return
     }
     val density = LocalDensity.current
-    val markWidth = with(density) { (AtemDimens.MarkInList + AtemDimens.GapSmall).toSp() }
+    val markWidth = with(density) { (AtemDimens.MarkInList + AtemSpace.Inner).toSp() }
     val markHeight = with(density) { AtemDimens.MarkInList.toSp() }
     val text = buildAnnotatedString {
         append(title)

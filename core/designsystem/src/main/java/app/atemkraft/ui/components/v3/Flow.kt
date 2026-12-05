@@ -38,11 +38,13 @@ import androidx.compose.ui.unit.Dp
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.FlowTileShape
 
 /**
  * Ablauf-Knopf (Tafel `.atm-k`, designsystem-v3 §5 „drei Ablauf-Knöpfe 72“): Kachel mindestens
- * [AtemDimens.FlowTileHeight] hoch, Rand [AtemColors.Edge], Symbol und Wort `labelMedium` mittig;
+ * [AtemDimens.FlowTileHeight] hoch, leise Fläche ohne Rand ([quietFill], Entscheid 2026-12-05), Symbol und Wort
+ * `labelMedium` (Regular) mittig;
  * mit [primary] Glut gefüllt (Weiter in der Pause – die eine Glut-Fläche, Merker [EmberFill]). Darunter leise die Geste
  * ([gesture], „tippen“, „lang drücken“), für TalkBack ausgeblendet: Den Namen [spoken] trägt die
  * Kachel („Pause. Geste: irgendwo tippen“). Jede Geste hat so ihren Knopf (N5). Das Wort bricht nur
@@ -58,8 +60,8 @@ fun FlowTile(
     gesture: String? = null,
     primary: Boolean = false,
 ) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
-        val container = if (primary) AtemColors.Ember else Color.Transparent
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+        val container = if (primary) AtemColors.Ember else quietFill
         val content = if (primary) AtemColors.OnEmber else AtemColors.Text
         Column(
             modifier = Modifier
@@ -67,13 +69,12 @@ fun FlowTile(
                 .heightIn(min = AtemDimens.FlowTileHeight)
                 .clip(FlowTileShape)
                 .background(container)
-                .border(AtemDimens.BorderControl, if (primary) AtemColors.Ember else AtemColors.Edge, FlowTileShape)
                 .then(if (primary) Modifier.emberFill() else Modifier)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = spoken }
-                .padding(horizontal = AtemDimens.GapTiny, vertical = AtemDimens.GapSmall),
+                .padding(horizontal = AtemSpace.Tight, vertical = AtemSpace.Inner),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight, Alignment.CenterVertically),
         ) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
             Text(label, style = MaterialTheme.typography.labelMedium, color = content, textAlign = TextAlign.Center)
@@ -81,7 +82,7 @@ fun FlowTile(
         if (gesture != null) {
             Text(
                 gesture,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = AtemColors.Text3,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: die Geste steht schon im Namen der Kachel
@@ -100,7 +101,7 @@ fun FlowTile(
 fun EvenRow(
     modifier: Modifier = Modifier,
     slots: Int = 0,
-    gap: Dp = AtemDimens.GapSmall,
+    gap: Dp = AtemSpace.Inner,
     content: @Composable () -> Unit,
 ) {
     Layout(content, modifier) { measurables, constraints ->
@@ -131,9 +132,10 @@ fun EvenRow(
 }
 
 /**
- * Schalter in einer Zeile (Tafel `.es-sch` in RN-45c, Einstellungen): [title] `titleMedium` und
- * darunter [meta], am Ende das Wort „an“/„aus“ (Gewicht bleibt, TYPO-01) und die Bahn mit Knopf. Die ganze Zeile ist der
- * Schalter (Rolle Schalter, Name = Titel, Zustand „an“/„aus“), mindestens 48 dp hoch. An: Bahn
+ * Schalter in einer Zeile (Tafel `.es-sch` in RN-45c, Einstellungen): [title] `bodyLarge` (Regular – fett ist der
+ * Abschnittskopf darüber) und darunter [meta] (nur, wenn sie einen Zustand nennt), am Ende die Bahn mit Knopf; **kein Wort
+ * „an“/„aus“ daneben** (Entscheid des Eigentümers 2026-12-05: Die Bahn zeigt den Zustand, TalkBack sagt ihn). Die ganze
+ * Zeile ist der Schalter (Rolle Schalter, Name = Titel, Zustand „an“/„aus“), mindestens 48 dp hoch. An: Bahn
  * [AtemColors.Text2] gefüllt, Knopf rechts – keine Glut, die gehört der Hauptaktion.
  */
 @Composable
@@ -152,24 +154,13 @@ fun SwitchRow(
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .semantics(mergeDescendants = true) { stateDescription = state },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
             if (meta != null) Text(meta, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         }
-        Row(
-            modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: Wort und Bahn zeigen den Zustand, den die Zeile ansagt
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-        ) {
-            Text(
-                state,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (checked) AtemColors.Text else AtemColors.Text2,
-            )
-            SwitchTrack(checked)
-        }
+        Box(Modifier.clearAndSetSemantics {}) { SwitchTrack(checked) } // Abweichung A11Y-02: Die Bahn zeigt den Zustand, den die Zeile ansagt
     }
 }
 
@@ -182,7 +173,7 @@ private fun SwitchTrack(checked: Boolean) {
             .clip(CircleShape)
             .background(if (checked) track else Color.Transparent)
             .border(AtemDimens.BorderControl, track, CircleShape)
-            .padding(horizontal = AtemDimens.SwitchThumbInset),
+            .padding(horizontal = AtemDimens.SwitchThumbInset), // Abweichung LAYOUT-09: Lage des Knopfs in der Bahn
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         Box(

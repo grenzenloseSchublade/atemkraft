@@ -49,6 +49,7 @@ import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.CautionButton
 import app.atemkraft.ui.components.v3.FocusMove
+import app.atemkraft.ui.components.v3.OnSurface
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.SecondaryButton
@@ -57,6 +58,7 @@ import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Was der Editor auslöst; Wege, Speichern und Beginnen gehören ViewModel und Schale. [onBack] verlässt ihn bewusst (ohne
@@ -318,7 +320,7 @@ private class CurveInputs(val preview: EditorPreview, val sound: EditorSound, va
 private fun ColumnScope.CurvePart(ready: EditorUiState.Ready, actions: EditorActions, curve: CurveInputs) {
     InfoLine(ready, curve.preview)
     UndoLine(ready.edit, actions.onUndo, curve.focus)
-    Column(Modifier.fillMaxWidth().background(AtemColors.Surface1).padding(top = AtemDimens.GapSmall)) {
+    Column(Modifier.fillMaxWidth().background(AtemColors.Surface1).padding(top = AtemSpace.Inner)) {
         EditorCurve(
             pattern = ready.edit.pattern,
             selected = ready.edit.selected,
@@ -357,7 +359,7 @@ private fun RowScope.HeaderStatus(ready: EditorUiState.Ready, onSave: () -> Unit
             style = MaterialTheme.typography.bodyMedium,
             color = AtemColors.Text2,
             modifier = Modifier
-                .padding(end = AtemDimens.GapSmall)
+                .padding(end = AtemSpace.Inner)
                 .semantics { if (edit.announceSaved) liveRegion = LiveRegionMode.Polite },
         )
     }
@@ -438,18 +440,20 @@ fun LeaveDialog(name: String, onSave: () -> Unit, onContinue: () -> Unit, onDisc
         title = { Text(title, textAlign = TextAlign.Center) },
         text = { Text(stringResource(R.string.editor_leave_text, name), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2) },
         confirmButton = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-                PrimaryButton(stringResource(R.string.editor_leave_save), onClick = onSave, full = true)
-                SecondaryButton(stringResource(R.string.editor_leave_continue), onClick = onContinue, full = true)
-                CautionButton(
-                    stringResource(R.string.editor_leave_discard),
-                    onClick = onDiscard,
-                    spoken = stringResource(R.string.editor_leave_discard_spoken, name),
-                    full = true,
-                )
+            OnSurface {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+                    PrimaryButton(stringResource(R.string.editor_leave_save), onClick = onSave, full = true)
+                    SecondaryButton(stringResource(R.string.editor_leave_continue), onClick = onContinue, full = true)
+                    CautionButton(
+                        stringResource(R.string.editor_leave_discard),
+                        onClick = onDiscard,
+                        spoken = stringResource(R.string.editor_leave_discard_spoken, name),
+                        full = true,
+                    )
+                }
             }
         },
-        containerColor = AtemColors.Surface2,
+        containerColor = AtemColors.Surface1,
         titleContentColor = AtemColors.Text,
         textContentColor = AtemColors.Text,
     )
@@ -482,19 +486,21 @@ internal fun RevertDialog(saved: Boolean, keepsPrevious: Boolean, onRevert: () -
             )
         },
         confirmButton = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-                SecondaryButton(stringResource(R.string.editor_revert_keep), onClick = onKeep, full = true)
-                // Abweichung MUSTER-01: Nachfrage, weil das Zurücksetzen alle Arbeit seit dem Öffnen nimmt und ein Muster überschreibt; „Rückgängig“ folgt trotzdem
-                CautionButton(
-                    stringResource(R.string.editor_revert_confirm),
-                    onClick = onRevert,
-                    spoken = stringResource(R.string.editor_revert_confirm_spoken),
-                    full = true,
-                    icon = AtemIcons.Reset,
-                )
+            OnSurface {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+                    SecondaryButton(stringResource(R.string.editor_revert_keep), onClick = onKeep, full = true)
+                    // Abweichung MUSTER-01: Nachfrage, weil das Zurücksetzen alle Arbeit seit dem Öffnen nimmt und ein Muster überschreibt; „Rückgängig“ folgt trotzdem
+                    CautionButton(
+                        stringResource(R.string.editor_revert_confirm),
+                        onClick = onRevert,
+                        spoken = stringResource(R.string.editor_revert_confirm_spoken),
+                        full = true,
+                        icon = AtemIcons.Reset,
+                    )
+                }
             }
         },
-        containerColor = AtemColors.Surface2,
+        containerColor = AtemColors.Surface1,
         titleContentColor = AtemColors.Text,
         textContentColor = AtemColors.Text,
     )

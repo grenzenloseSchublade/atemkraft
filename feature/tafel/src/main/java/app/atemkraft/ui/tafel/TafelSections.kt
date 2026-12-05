@@ -74,6 +74,7 @@ import app.atemkraft.ui.components.v3.practicedWhen
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.core.designsystem.R as DesignR
 
 /**
@@ -261,7 +262,7 @@ internal fun StudiesSection(section: TafelSection.Studies, onEvidence: () -> Uni
     var more by rememberSaveable { mutableStateOf(false) }
     PlateSection(
         label = stringResource(R.string.tafel_studies),
-        trailing = section.level?.let { level -> { EvidenceMark(level) } },
+        trailing = section.level?.let { level -> { EvidenceMark(level, withWord = true) } },
     ) {
         if (section.noStudies) PlateText(stringResource(R.string.tafel_studies_pattern), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         section.teaser?.let { PlateText(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text) }
@@ -386,9 +387,9 @@ internal fun TermsSection(section: TafelSection.Terms, onTerm: (String) -> Unit)
 @Composable
 internal fun SourcesSection(section: TafelSection.Sources) {
     PlateSection(stringResource(R.string.tafel_sources)) {
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
             section.references.forEach { ref ->
-                Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                     Text(ref.shortLabel(), style = MaterialTheme.typography.labelLarge, color = AtemColors.Text)
                     Text(glued(ref.citation), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
                     ref.identifier?.let { DotText(breakableIdentifier(it), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3) }

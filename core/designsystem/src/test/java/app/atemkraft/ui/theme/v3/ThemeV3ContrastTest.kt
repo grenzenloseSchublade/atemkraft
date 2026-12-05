@@ -12,10 +12,11 @@ import kotlin.math.pow
 
 /**
  * FARBE-03 für das Designsystem v3: Die Tabelle 1.1 in `docs/konzept/designsystem-v3.md` (Hex und
- * Kontrast gegen Nacht, Schwarz, F1, F2) wird aus den Tokens in [AtemColors] nachgerechnet (WCAG 2.x,
+ * Kontrast gegen Nacht, Schwarz und die eine Fläche F1) wird aus den Tokens in [AtemColors] nachgerechnet (WCAG 2.x,
  * 8 bit je Kanal). Gemeldet wird jede Abweichung des Hex-Werts, jeder Kontrast mehr als 0,05 neben
  * der Tabelle und jeder Wert unter seiner Schwelle: Text und Zeichen 4,5, Rand von Bedienelementen 3;
- * Flächen und Linie ohne Schwelle (dekorativ). Dazu Text auf Glut und auf Warnung.
+ * Linie ohne Schwelle (dekorativ). Dazu Text auf Glut und auf Warnung und die eine Fläche mit mindestens 1,3:1 gegen die
+ * Nacht (FARBE-08, Entscheid des Eigentümers 2026-12-05: Eine Fläche, die sich nicht abhebt, entfällt).
  */
 class ThemeV3ContrastTest {
 
@@ -23,7 +24,6 @@ class ThemeV3ContrastTest {
 
     private val tokens = mapOf(
         "Surface1" to (AtemColors.Surface1 to Kind.SURFACE),
-        "Surface2" to (AtemColors.Surface2 to Kind.SURFACE),
         "Line" to (AtemColors.Line to Kind.SURFACE),
         "Edge" to (AtemColors.Edge to Kind.CONTROL),
         "Text" to (AtemColors.Text to Kind.TEXT),
@@ -38,8 +38,8 @@ class ThemeV3ContrastTest {
         "Still" to (AtemColors.Still to Kind.TEXT),
     )
 
-    /** Gründe in der Reihenfolge der Spalten „vs Nacht“, „vs Schwarz“, „vs F1“, „vs F2“. */
-    private val grounds = listOf(AtemColors.Night, AtemColors.Black, AtemColors.Surface1, AtemColors.Surface2)
+    /** Gründe in der Reihenfolge der Spalten „vs Nacht“, „vs Schwarz“, „vs F1“ (seit 2026-12-05 eine Fläche). */
+    private val grounds = listOf(AtemColors.Night, AtemColors.Black, AtemColors.Surface1)
 
     @Test
     fun tableMatchesTokens() {
@@ -80,18 +80,19 @@ class ThemeV3ContrastTest {
         // Text auf Glut und Warnung (Hauptaktion, Hinweis vor intensiven Übungen).
         assertTrue(contrast(AtemColors.OnEmber, AtemColors.Ember) >= TEXT)
         assertTrue(contrast(AtemColors.OnEmber, AtemColors.Caution) >= TEXT)
+        assertTrue("Surface1 gegen Night unter $SURFACE (FARBE-08)", contrast(AtemColors.Surface1, AtemColors.Night) >= SURFACE)
     }
 
     private data class Row(val hex: String, val values: List<Double?>)
 
-    /** Zeilen „| `Token` … | #RRGGBB | Rolle | Bedeutung | vs Nacht | vs Schwarz | vs F1 | vs F2 |“. */
+    /** Zeilen „| `Token` … | #RRGGBB | Rolle | Bedeutung | vs Nacht | vs Schwarz | vs F1 |“. */
     private fun tableRows(): Map<String, Row> {
         val doc = listOf(File("../../docs/konzept/designsystem-v3.md"), File("docs/konzept/designsystem-v3.md")).first { it.isFile }
         val section = doc.readText().substringAfter("### 1.1 Tokens").substringBefore("### 1.2")
         return section.lines().filter { it.startsWith("| `") }.associate { line ->
             val cells = line.trim('|').split("|").map { it.trim() }
             val name = cells[0].substringAfter('`').substringBefore('`')
-            val values = cells.takeLast(4).map { it.replace(',', '.').toDoubleOrNull() }
+            val values = cells.takeLast(grounds.size).map { it.replace(',', '.').toDoubleOrNull() }
             name to Row(cells[1], values)
         }
     }
@@ -118,6 +119,7 @@ class ThemeV3ContrastTest {
     private companion object {
         const val TEXT = 4.5
         const val GRAPHIC = 3.0
+        const val SURFACE = 1.3
         const val TOLERANCE = 0.05
     }
 }

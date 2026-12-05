@@ -228,6 +228,10 @@ tasks.withType<Test>().configureEach {
     if (recordScreenshots) {
         outputs.upToDateWhen { false }
         outputs.cacheIf { false }
+    } else {
+        // Vorher/Nachher-Bilder des Design-Audits (kein Gate, Entscheid 2026-12-05): nur beim Aufnehmen, nie in check.sh.
+        //   scripts/build.sh :app:recordRoborazziDebug --tests '*DesignAuditTest'
+        filter.excludeTestsMatching("*.DesignAuditTest")
     }
 }
 

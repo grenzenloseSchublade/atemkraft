@@ -36,6 +36,7 @@ import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Was Wissen auslöst; die Wege gehören der Schale. Wege hinein: [onBody] den Körper. Lehre: [onYoga] die Yoga-Lehre (ihr
@@ -95,7 +96,7 @@ fun WissenScreen(
                 TextLink(
                     stringResource(R.string.wissen_all),
                     onClick = actions.onAll,
-                    modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
+                    modifier = Modifier.padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Row),
                 )
             }
         }
@@ -159,10 +160,10 @@ private fun LorePart(actions: WissenActions, continueLore: String?) {
 private fun StudiesPart(actions: WissenActions, onEvidence: () -> Unit) {
     PlateSection(stringResource(R.string.wissen_studies)) {
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         ) {
-            EvidenceLevel.entries.forEach { EvidenceMark(it) }
+            EvidenceLevel.entries.forEach { EvidenceMark(it, withWord = true) }
         }
     }
     BandRow(title = stringResource(R.string.wissen_evidence), meta = stringResource(R.string.wissen_evidence_meta), onClick = onEvidence)

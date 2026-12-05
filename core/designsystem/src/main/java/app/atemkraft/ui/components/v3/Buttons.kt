@@ -1,7 +1,5 @@
 package app.atemkraft.ui.components.v3
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +17,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,6 +35,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Primärer Knopf (Tafel `.rn-btn-p`): Glut gefüllt, Text [AtemColors.OnEmber] `labelLarge`, Pille,
@@ -45,7 +43,7 @@ import app.atemkraft.ui.theme.v3.AtemDimens
  * je Bild** (E-11, Gate `EINE-GLUT` über den Merker [EmberFill]); eine gewählte Wahl ist nie Glut gefüllt. [icon] steht vor dem Wort.
  * Der Text bricht nur zwischen Wörtern um, nie im Wort; Beschriftungen mit „·“ teilt der Aufrufer an den
  * Punkten, wenn sie nicht in eine Zeile passen ([dotLines]). Mit [enabled] false gesperrt: Fläche
- * [AtemColors.Surface2], Text [AtemColors.Text3], für TalkBack „deaktiviert“ (etwa, solange die
+ * [AtemColors.Surface1], Text [AtemColors.Text3], für TalkBack „deaktiviert“ (etwa, solange die
  * gespeicherte Wahl noch nicht gelesen ist).
  */
 @Composable
@@ -65,18 +63,19 @@ fun PrimaryButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = AtemColors.Ember,
             contentColor = AtemColors.OnEmber,
-            disabledContainerColor = AtemColors.Surface2,
+            disabledContainerColor = AtemColors.Surface1,
             disabledContentColor = AtemColors.Text3,
         ),
-        contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
-    ) { ButtonContent(text, icon) }
+        contentPadding = PaddingValues(horizontal = AtemSpace.TextEdge),
+    ) { ButtonContent(text, icon, bold = true) }
 }
 
 /**
- * Sekundärer Knopf (Tafel `.rn-btn-s`): Rand [AtemColors.Edge] 1,5 dp (≥ 3:1), Text [AtemColors.Text],
- * sonst wie [PrimaryButton]. Für gleichrangige Aktionen neben oder unter dem primären Knopf. Mit [enabled] false
- * gesperrt (Tafel `[aria-disabled]`): Rand [AtemColors.Surface2], Wort [AtemColors.Text3], für TalkBack „deaktiviert“;
- * den Grund nennt der Aufrufer im Namen ([modifier], etwa „+ Ein, gesperrt: höchstens 12 Phasen“, KL-5).
+ * Leiser Zweitknopf (Tafel `.rn-btn-s`; Entscheid des Eigentümers 2026-12-05: „Zweitknöpfe = leise Fläche ohne Rand“): leise
+ * Fläche ([quietFill], auf einer Fläche die Nacht) ohne Rand, Wort `labelMedium` (Regular – fett ist nur die Hauptaktion) in
+ * [AtemColors.Text], sonst wie [PrimaryButton]. Für gleichrangige Aktionen neben oder unter dem primären Knopf. Mit [enabled]
+ * false gesperrt (Tafel `[aria-disabled]`): ohne Fläche, Wort [AtemColors.Text3], für TalkBack „deaktiviert“; den Grund nennt
+ * der Aufrufer im Namen ([modifier], etwa „+ Ein, gesperrt: höchstens 12 Phasen“, KL-5).
  */
 @Composable
 fun SecondaryButton(
@@ -87,21 +86,26 @@ fun SecondaryButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
-    OutlinedButton(
+    Button(
         onClick = onClick,
         modifier = modifier.buttonSize(full),
         enabled = enabled,
         shape = CircleShape,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = AtemColors.Text, disabledContentColor = AtemColors.Text3),
-        border = BorderStroke(AtemDimens.BorderControl, if (enabled) AtemColors.Edge else AtemColors.Surface2),
-        contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = quietFill,
+            contentColor = AtemColors.Text,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = AtemColors.Text3,
+        ),
+        contentPadding = PaddingValues(horizontal = AtemSpace.TextEdge),
     ) { ButtonContent(text, icon) }
 }
 
 /**
- * Knopf für eine endgültige Aktion (Tafel `.dl-weg`, `.mt-frage` „Löschen“): Rand 1,5 dp und Wort in [AtemColors.Caution]
- * mit [icon] davor (ab Werk der Eimer) – Farbe nie allein, nie Glut (die gehört dem Beginnen). [spoken] nennt, was
- * endgültig geschieht („Abendwelle endgültig löschen“, „Verwerfen: Muster … nicht speichern“). Sonst wie [SecondaryButton].
+ * Knopf für eine endgültige Aktion (Tafel `.dl-weg`, `.mt-frage` „Löschen“): leise Fläche ohne Rand wie [SecondaryButton],
+ * Wort und [icon] davor (ab Werk der Eimer) in [AtemColors.Caution] – Farbe nie allein (Zeichen und Wort), nie Glut (die
+ * gehört dem Beginnen). [spoken] nennt, was endgültig geschieht („Abendwelle endgültig löschen“, „Verwerfen: Muster … nicht
+ * speichern“).
  */
 @Composable
 fun CautionButton(
@@ -112,13 +116,12 @@ fun CautionButton(
     full: Boolean = false,
     icon: ImageVector = AtemIcons.Delete,
 ) {
-    OutlinedButton(
+    Button(
         onClick = onClick,
         modifier = modifier.buttonSize(full).semantics { contentDescription = spoken },
         shape = CircleShape,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = AtemColors.Caution),
-        border = BorderStroke(AtemDimens.BorderControl, AtemColors.Caution),
-        contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
+        colors = ButtonDefaults.buttonColors(containerColor = quietFill, contentColor = AtemColors.Caution),
+        contentPadding = PaddingValues(horizontal = AtemSpace.TextEdge),
     ) { ButtonContent(text, icon) }
 }
 
@@ -152,8 +155,8 @@ fun TextLink(
 /**
  * Icon-Knopf (Tafel `.rn-ib`): 48 dp, Symbol 24 dp in [tint] ([AtemColors.Text2]), kein sichtbarer
  * Kreis. Immer mit Namen ([contentDescription] am Symbol, ICON-02). Mit [enabled] false gesperrt:
- * Symbol [AtemColors.Text3], für TalkBack „deaktiviert“; der Name sagt dann warum (KL-5). Mit [bordered] ein Kreis
- * mit Rand wie die Knöpfe des [Stepper] (Tafel `.ed-muell`: der Eimer neben dem Stepper im Editor).
+ * Symbol [AtemColors.Text3], für TalkBack „deaktiviert“; der Name sagt dann warum (KL-5). Nie mit Ring (Entscheid des
+ * Eigentümers 2026-12-05: Plus/Minus und Icon-Knöpfe ohne Rand, wie die Knöpfe des [Stepper]).
  */
 @Composable
 fun AtemIconButton(
@@ -163,13 +166,11 @@ fun AtemIconButton(
     modifier: Modifier = Modifier,
     tint: Color = AtemColors.Text2,
     enabled: Boolean = true,
-    bordered: Boolean = false,
 ) {
     Box(
         modifier = modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .then(if (bordered) Modifier.border(AtemDimens.BorderControl, if (enabled) AtemColors.Edge else AtemColors.Surface2, CircleShape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -242,10 +243,10 @@ fun AtemIconToggle(
 
 /** Zustand des Speicherzeichens ([SaveMarkButton]). */
 enum class SaveMark {
-    /** Noch nicht in „Meins“: ein Knopf mit Rand. */
+    /** Noch nicht in „Meins“: ein leiser Knopf. */
     UNSAVED,
 
-    /** In „Meins“: Anzeige auf [AtemColors.Surface2], Diskette in Glut. */
+    /** In „Meins“: dieselbe leise Anzeige, Diskette in Glut. */
     SAVED,
 
     /** Nach dem ersten Tipp auf die Anzeige: „Entfernen?“ in Warnfarbe mit Eimer; der zweite Tipp entfernt. */
@@ -253,10 +254,9 @@ enum class SaveMark {
 }
 
 /**
- * Speicherzeichen „In ‚Meins‘“ (RN-26 `.mt-tun`, später die Diskette des Editors, RN-27): ungespeichert ein Knopf mit
- * Rand [AtemColors.Edge] und Diskette; gespeichert eine Anzeige auf [AtemColors.Surface2] mit der Diskette in Glut
- * (keine Glut-Fläche, die gehört dem Beginnen); bewaffnet ([SaveMark.ARMED]) „Entfernen?“ mit Rand und Wort in
- * [AtemColors.Caution] und dem Eimer – erst der zweite Tipp entfernt (F-03, MUSTER-05). [text] ist das Wort des
+ * Speicherzeichen „In ‚Meins‘“ (RN-26 `.mt-tun`, später die Diskette des Editors, RN-27): ein leiser Knopf ohne Rand wie
+ * [SecondaryButton] mit der Diskette; gespeichert dieselbe Fläche mit der Diskette in Glut (keine Glut-Fläche, die gehört dem
+ * Beginnen); bewaffnet ([SaveMark.ARMED]) „Entfernen?“ mit Wort in [AtemColors.Caution] und dem Eimer – erst der zweite Tipp entfernt (F-03, MUSTER-05). [text] ist das Wort des
  * Zustands, [spoken] sein Name (er sagt, was ein Tipp tut). Mindestens 48 dp hoch, eine Pille wie die übrigen Knöpfe.
  */
 @Composable
@@ -268,21 +268,12 @@ fun SaveMarkButton(
     modifier: Modifier = Modifier,
 ) {
     val content = if (mark == SaveMark.ARMED) AtemColors.Caution else AtemColors.Text
-    val rim = when (mark) {
-        SaveMark.UNSAVED -> AtemColors.Edge
-        SaveMark.SAVED -> AtemColors.Surface2
-        SaveMark.ARMED -> AtemColors.Caution
-    }
-    OutlinedButton(
+    Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = AtemDimens.ButtonHeight).semantics { contentDescription = spoken },
         shape = CircleShape,
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (mark == SaveMark.SAVED) AtemColors.Surface2 else Color.Transparent,
-            contentColor = content,
-        ),
-        border = BorderStroke(AtemDimens.BorderControl, rim),
-        contentPadding = PaddingValues(horizontal = AtemDimens.ButtonPaddingH),
+        colors = ButtonDefaults.buttonColors(containerColor = quietFill, contentColor = content),
+        contentPadding = PaddingValues(horizontal = AtemSpace.TextEdge),
     ) { ButtonContent(text, if (mark == SaveMark.ARMED) AtemIcons.Delete else AtemIcons.Save, iconTint = if (mark == SaveMark.SAVED) AtemColors.Ember else null) }
 }
 
@@ -292,14 +283,17 @@ private fun Modifier.buttonSize(full: Boolean): Modifier = if (full) {
     heightIn(min = AtemDimens.ButtonHeight)
 }
 
-/** Symbol und Wort eines Knopfs; [iconTint] färbt nur das Symbol (Diskette in Glut, [SaveMarkButton]), sonst die Farbe des Knopfs. */
+/**
+ * Symbol und Wort eines Knopfs; [iconTint] färbt nur das Symbol (Diskette in Glut, [SaveMarkButton]), sonst die Farbe des
+ * Knopfs. Fett ([bold], `labelLarge`) nur die Hauptaktion, sonst `labelMedium` Regular (Entscheid 2026-12-05).
+ */
 @Composable
-private fun ButtonContent(text: String, icon: ImageVector?, iconTint: Color? = null) {
+private fun ButtonContent(text: String, icon: ImageVector?, iconTint: Color? = null, bold: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         if (icon != null) {
             Icon(icon, contentDescription = null, tint = iconTint ?: LocalContentColor.current, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
-            Spacer(Modifier.width(AtemDimens.GapSmall))
+            Spacer(Modifier.width(AtemSpace.Inner))
         }
-        Text(text = text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(text = text, style = if (bold) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
     }
 }

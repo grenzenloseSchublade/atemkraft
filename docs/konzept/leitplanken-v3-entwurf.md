@@ -20,10 +20,14 @@ Nur die Nummern, die sich ändern; die übrigen (3, 4, 6–12) bleiben im Wortla
 | 1 | Nur dunkel, ruhig, minimal: ein `darkColorScheme`, pro Screen eine gefüllte Neon-Fläche, Aktionen Icon-only mit `contentDescription`, nichts schwebt. | **Nur dunkel, ruhig, minimal – Nacht und Glut:** ein `darkColorScheme`, je Bildschirm höchstens eine Glut-Fläche (Hauptaktion *oder* gewählte Wahl), Bänder statt Karten; Kopf-Aktionen Icon-only mit Namen, Hauptaktionen mit Wort; nichts schwebt. | designsystem-v3 §7, F9 |
 | 2 | Köpfe weiß; Farbe nur bei Gruppenlabel, Kartenrand, Familie, Studienlage, Warnung, Atemphase, eigenem Muster. | **Köpfe hell, Farbe trägt Bedeutung:** Köpfe in `Text`; Farbe nur für Glut (Hauptaktion, Wahl, Atemfigur), Studienlage (mit Punkten), Lehre (mit Raute), Vorsicht #FF6B8B (immer mit Zeichen und Wort). Familie, Atemphase und eigenes Muster zeigt Wort oder Form. | designsystem-v3 §7, F2 (entschieden 2026-12-01), F10 |
 | 4 | … Komponenten statt Nachbau (`ui/components/`) … | **… Bausteine statt Nachbau (`ui/components/v3`, STYLEGUIDE §5.3) …**; Pfade `ui/theme/v3` statt `ui/theme`. | P5-5 |
-| 5 | Material-Schrift und M3-Größen ohne eigenen Skalierfaktor. | **Atkinson Hyperlegible, gebündelt, auf den M3-Rollen, ohne eigenen Skalierfaktor; nie unter 15 sp.** | designsystem-v3 §2, F3 |
+| 5 | Material-Schrift und M3-Größen ohne eigenen Skalierfaktor. | **Material-nahe Schrift ohne eigenen Skalierfaktor:** Atkinson Hyperlegible auf den M3-Rollen in M3-nahen Größen (45 · 24 · 20 · 16 · 15 · 14 · 13 · 12), nie unter 12 sp; höchstens vier Größen je Bild; fett nur Seitenkopf, Abschnittskopf, Zeilentitel, Hauptaktion; Rahmen nur für die gewählte Wahl und Eingabefelder. **Entschieden 2026-12-05** (ersetzt den Vorschlag „nie unter 15 sp“). | DECISIONS 2026-12-05, STYLEGUIDE §1, §3.1 |
 
 Gleichzeitig zu ändern (PROZ-02): CLAUDE.md (gleiche Nummern, Kurzform), STYLEGUIDE §1, DECISIONS (Eintrag mit Datum),
-die Marker `// Abweichung PRIN-01/PRIN-02/TYPO-01` im Code von v3 fallen weg.
+die Marker `// Abweichung PRIN-01/PRIN-02/TYPO-01` im Code von v3 fallen weg. **Stand 2026-12-05:** Nr. 5 ist entschieden und in
+STYLEGUIDE §1, §3.1 und DECISIONS eingetragen, der Marker `// Abweichung TYPO-01` in `Type.kt` ist entfallen; die Kurzform in
+CLAUDE.md zieht der Eigentümer nach (sie sagt sinngleich „Material-Schrift und M3-Größen ohne eigenen Skalierfaktor“). Dazu
+entschieden: eine Fläche mit ≥ 1,3:1 (FARBE-08), Abstände in fünf Stufen (LAYOUT-09), erstes Bild ohne Scrollen (LAYOUT-08
+verallgemeinert), Mini-Figuren ganz (LAYOUT-10), ruhige Schrift (TYPO-05).
 
 ## 2. Regeln, die nur noch 2.11 beschreiben
 
@@ -31,7 +35,7 @@ Die Prüfspalten sind seit P5-4/P5-5 nachgezogen („entfallen mit den Seiten vo
 
 | Regel | beschreibt | Vorschlag |
 |---|---|---|
-| LAYOUT-08 | Meditations-Tab ohne Scrollen, `DurationPickerMin` | auf „Stille einrichten“ (RN-23) umschreiben; geprüft schon im `RaumMatrixTest` (`v3_stille_einrichten_geraet`) |
+| LAYOUT-08 | Meditations-Tab ohne Scrollen, `DurationPickerMin` | **erledigt 2026-12-05:** verallgemeinert auf „Erstes Bild ohne Scrollen, bewusst platziert“ (Raum, Ablauf, Stille, kleine Blätter; erstes Bild jeder Seite), Gates `SCROLLT`, `ERSTES-BILD` |
 | MUSTER-09 | Suche im Tab „Atmen“, Chips | auf `SearchPill` in „Alle Übungen“ (`v3-uebungen.md`) |
 | MUSTER-10 | Muster-Editor von 2.11 (`KOMPAKT_FEHLT`) | auf den Editor v3 (`v3-editor.md`); F16 „Zurücksetzen“ gebaut 2026-12-04 (Nachfrage als `// Abweichung MUSTER-01`) |
 | MUSTER-12 | Filterreihe `TonalChip` | auf die Anlässe/Filter in „Alle Übungen“ |

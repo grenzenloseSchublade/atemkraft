@@ -52,6 +52,7 @@ import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.SheetShape
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -65,7 +66,7 @@ private const val SHEET_MAX_HEIGHT = 0.9f
  * hohen Zeile – **als Knopf „Schließen“** – und zusätzlich ✕ rechts im Titel (F5: Der Griff allein
  * wird nicht als Schließen erkannt). Titel `titleLarge` als Überschrift, der Inhalt scrollt, höchstens
  * 90 % der Fensterhöhe, auf breiten Fenstern höchstens die Lesebreite. Keine Schicht auf einer Schicht. Titel und freie
- * Elemente stehen am Innenrand [AtemDimens.BandPaddingH] (wie Kopf und Bandtext auf Seiten), Bänder laufen randlos
+ * Elemente stehen am Innenrand [AtemSpace.TextEdge] (wie Kopf und Bandtext auf Seiten), Bänder laufen randlos
  * ([LocalBandBleed]): Ein Band sieht im Blatt aus wie auf einer Seite, nicht wie ein eingerückter Unterpunkt.
  *
  * Optional unter dem Titel [subtitle] (`bodyMedium` [AtemColors.Text2], RN-16 „Resonanz-Atmung · nur für diese
@@ -156,22 +157,22 @@ fun AtemSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = AtemDimens.MinTouchTarget)
+                    .padding(top = AtemDimens.MinTouchTarget) // Abweichung LAYOUT-09: unter der Tippfläche des Griffs
                     .semantics {
                         isTraversalGroup = true
                         traversalIndex = -1f
                     }
                     .verticalScroll(scrollState)
-                    .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.SectionGap),
+                    .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Group),
             ) {
                 val sheetScope = remember(this, closeThen) { SheetScope(this, closeThen) }
                 TitleRow(title = title, style = MaterialTheme.typography.titleLarge, subtitle = subtitle) {
                     headerAction?.invoke()
                     AtemIconButton(icon = AtemIcons.Close, contentDescription = closeLabel, onClick = { closeThen {} })
                 }
-                Spacer(Modifier.height(AtemDimens.ListGap))
+                Spacer(Modifier.height(AtemSpace.Row))
                 // Titel und freie Elemente stehen am Innenrand (20 dp wie auf Seiten), Bänder laufen randlos darüber hinaus.
-                CompositionLocalProvider(LocalBandBleed provides AtemDimens.BandPaddingH) { sheetScope.content() }
+                CompositionLocalProvider(LocalBandBleed provides AtemSpace.TextEdge, LocalOnSurface provides true) { sheetScope.content() }
             }
             Grip(label = closeLabel, onClick = { closeThen {} }, modifier = Modifier.align(Alignment.TopCenter))
         }

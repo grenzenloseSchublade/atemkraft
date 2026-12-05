@@ -53,6 +53,7 @@ import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /** Woher „Sicherung“ kam und wie Zurück heißt (RN-55, RN-55b, RN-55c): Einstellungen, Meins oder Logbuch. */
 enum class SicherungBack { SETTINGS, MINE, LOG }
@@ -147,8 +148,8 @@ fun SicherungScreen(
 @Composable
 private fun Intro() {
     Row(
-        Modifier.padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.ListGap),
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        Modifier.padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Row),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
     ) {
         LeadingIcon(AtemIcons.Device, MaterialTheme.typography.bodyMedium, AtemColors.Text3) // dekorativ: der Satz sagt es
         Text(stringResource(R.string.sicherung_intro), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
@@ -210,10 +211,10 @@ private fun DoneLine(title: String, fileName: String?, lines: List<String>, titl
             contentDescription = spoken
             liveRegion = LiveRegionMode.Polite
         },
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         val titleStyle = MaterialTheme.typography.titleSmall
-        Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             LeadingIcon(AtemIcons.Done, titleStyle, AtemColors.Text) // dekorativ: das Wort sagt es
             DotText(title, style = titleStyle, color = AtemColors.Text)
         }
@@ -243,7 +244,7 @@ private fun ErrorLine(text: String) {
 @Composable
 private fun FileName(name: String) {
     val style = MaterialTheme.typography.bodyMedium
-    Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         LeadingIcon(AtemIcons.File, style, AtemColors.Text3) // dekorativ: der Name sagt es
         Text(breakAfterHyphens(name), style = style, color = AtemColors.Text2)
     }
@@ -276,7 +277,7 @@ private fun PreviewSheet(preview: SicherungPreview, withSettings: Boolean, actio
     var applying by remember { mutableStateOf(false) }
     AtemSheet(title = stringResource(R.string.sicherung_preview_title), onDismiss = { if (!applying) actions.onCancel() }) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             preview.fileName?.let { FileName(it) }
             Column {
                 CountRow(stringResource(R.string.sicherung_preview_patterns), preview.patterns.toString())
@@ -284,7 +285,7 @@ private fun PreviewSheet(preview: SicherungPreview, withSettings: Boolean, actio
                 CountRow(stringResource(R.string.sicherung_preview_marked), preview.marked.toString())
             }
             Hint(stringResource(R.string.sicherung_preview_merge))
-            BandHeader(stringResource(R.string.sicherung_preview_settings), modifier = Modifier.padding(top = AtemDimens.GapSmall))
+            BandHeader(stringResource(R.string.sicherung_preview_settings), modifier = Modifier.padding(top = AtemSpace.Inner))
             if (preview.hasSettings) {
                 SwitchRow(
                     title = stringResource(R.string.sicherung_replace),
@@ -295,7 +296,7 @@ private fun PreviewSheet(preview: SicherungPreview, withSettings: Boolean, actio
             } else {
                 Hint(stringResource(R.string.sicherung_preview_without))
             }
-            EvenRow(slots = 2, modifier = Modifier.padding(top = AtemDimens.GapSmall)) {
+            EvenRow(slots = 2, modifier = Modifier.padding(top = AtemSpace.Inner)) {
                 SecondaryButton(stringResource(R.string.einst_cancel), onClick = { sheet.closeThen {} })
                 PrimaryButton(
                     stringResource(R.string.sicherung_apply),
@@ -320,14 +321,14 @@ private fun CountRow(label: String, value: String) {
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = AtemDimens.GapTiny)
+            .padding(vertical = AtemSpace.Tight)
             .semantics(mergeDescendants = true) { contentDescription = spoken },
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
         // Der Abstand hängt an der Zahl: Bricht das Wort um, reicht es bis zur Kante (ANATOMIE).
-        Text(value, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, modifier = Modifier.padding(start = AtemDimens.ListGap))
+        Text(value, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, modifier = Modifier.padding(start = AtemSpace.Row))
     }
 }
 

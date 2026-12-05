@@ -40,7 +40,7 @@ import app.atemkraft.ui.components.v3.mechanicsSteps
 import app.atemkraft.ui.components.v3.rememberBreathLoop
 import app.atemkraft.ui.components.v3.roundHint
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.core.designsystem.R as DesignR
 
 /**
@@ -96,7 +96,7 @@ internal fun AdjustSheet(
         },
     ) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             if (resetNote == ResetNote.SHEET) {
                 resetText(ready)?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -142,7 +142,7 @@ internal fun AdjustSheet(
                 text = startShown,
                 spoken = startSpoken,
                 onClick = { sheet.closeThen(adjust.onStart) },
-                modifier = Modifier.padding(top = AtemDimens.ListGap),
+                modifier = Modifier.padding(top = AtemSpace.Row),
             )
             Text(footnote(ready, pattern), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
         }
@@ -214,7 +214,7 @@ private fun PhasesLine(mechanics: Mechanics, ready: TafelUiState.Ready, perMinut
     }
     val rhythm = ready.view.rhythm
     val withForm = rhythm != null && LocalDensity.current.fontScale < FORM_MAX_FONT_SCALE
-    Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner), verticalAlignment = Alignment.CenterVertically) {
         DotText(
             shown,
             style = MaterialTheme.typography.bodyMedium,

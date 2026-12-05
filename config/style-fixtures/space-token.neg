@@ -1,0 +1,6 @@
+Modifier.padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner)
+Arrangement.spacedBy(AtemSpace.Group)
+Spacer(Modifier.height(AtemSpace.Zone))
+val width = AtemDimens.MinTouchTarget + AtemSpace.Inner
+Spacer(Modifier.width(AtemDimens.MinTouchTarget))
+Modifier.padding(start = AtemDimens.MinTouchTarget) // Abweichung LAYOUT-09: Einzug

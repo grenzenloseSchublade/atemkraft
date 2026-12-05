@@ -70,6 +70,7 @@ import app.atemkraft.ui.components.v3.BandBleed
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.NoPersonalizedLearning
+import app.atemkraft.ui.components.v3.OnSurface
 import app.atemkraft.ui.components.v3.RhythmLine
 import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.TextLink
@@ -77,6 +78,7 @@ import app.atemkraft.ui.components.v3.selectedRowMark
 import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Blatt „Startpunkt“ (Tafeln RN-28 aus dem Editor über ▦, RN-52 für ein neues Muster aus Meins): oben ein Satz je
@@ -95,7 +97,7 @@ internal fun StartSheet(fresh: Boolean, current: FreeTemplate?, onPick: (FreeTem
             stringResource(if (fresh) R.string.editor_start_intro_new else R.string.editor_start_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = AtemColors.Text2,
-            modifier = Modifier.fillMaxWidth().padding(bottom = AtemDimens.ListGap),
+            modifier = Modifier.fillMaxWidth().padding(bottom = AtemSpace.Row),
         )
         val word = when {
             fresh -> stringResource(R.string.editor_start_now_none)
@@ -107,7 +109,7 @@ internal fun StartSheet(fresh: Boolean, current: FreeTemplate?, onPick: (FreeTem
             nowLine(stringResource(R.string.editor_start_now, word), word, tail),
             style = MaterialTheme.typography.bodyMedium,
             color = AtemColors.Text2,
-            modifier = Modifier.fillMaxWidth().topLine().padding(vertical = AtemDimens.ListGap),
+            modifier = Modifier.fillMaxWidth().topLine().padding(vertical = AtemSpace.Row),
         )
         Column(Modifier.fillMaxWidth().selectableGroup()) {
             FreePatternTemplates.all.forEach { template ->
@@ -169,15 +171,15 @@ private fun StartRowContent(
             .selectedRowMark(selected, color = AtemColors.Surface1)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall),
+            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
     ) {
         if (showCurve) RhythmLine(template.pattern.breathRhythm())
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
             Row(
                 modifier = Modifier.fillMaxWidth().testTag(BAND_HEADER_TAG),
-                horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+                horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(name, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, modifier = Modifier.weight(1f).testTag(BAND_TITLE_TAG))
@@ -254,7 +256,7 @@ internal fun UndoLine(edit: PatternEdit, onUndo: () -> Unit, focus: FocusMove) {
                 color = AtemColors.Text,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = AtemDimens.BandPaddingH)
+                    .padding(horizontal = AtemSpace.TextEdge)
                     .heightIn(min = AtemDimens.MinTouchTarget)
                     .wrapContentHeight(Alignment.CenterVertically)
                     .semantics { liveRegion = LiveRegionMode.Polite },
@@ -268,8 +270,8 @@ internal fun UndoLine(edit: PatternEdit, onUndo: () -> Unit, focus: FocusMove) {
     }
     val spoken = stringResource(if (kind == UndoKind.REVERT) R.string.editor_reverted_undo_spoken else R.string.editor_undo_spoken)
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH),
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -301,7 +303,7 @@ internal fun LimitLine(edit: PatternEdit) {
         stringResource(R.string.editor_limit, FreePattern.MAX_PHASES, FreePattern.MAX_PHASES),
         style = MaterialTheme.typography.bodyMedium,
         color = AtemColors.Text2,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
     )
 }
 
@@ -327,7 +329,7 @@ internal fun RenameDialog(edit: PatternEdit, onDone: (String) -> Unit, onDismiss
         modifier = Modifier.semantics { paneTitle = title },
         title = { Text(title, textAlign = TextAlign.Center) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                 NoPersonalizedLearning {
                     BasicTextField(
                         state = field,
@@ -354,8 +356,8 @@ internal fun RenameDialog(edit: PatternEdit, onDone: (String) -> Unit, onDismiss
                                     .clip(MaterialTheme.shapes.small)
                                     .background(AtemColors.Surface1)
                                     .border(AtemDimens.BorderControl, if (focused) AtemColors.Text3 else AtemColors.Edge, MaterialTheme.shapes.small)
-                                    .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall),
-                                verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+                                    .padding(horizontal = AtemSpace.Row, vertical = AtemSpace.Inner),
+                                verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
                             ) {
                                 // Das Etikett steht im Feld: TalkBack liest es mit dem Inhalt als einen Knoten (wie 2.11) – kein
                                 // contentDescription am Feld, der den getippten Text verdecken würde.
@@ -379,9 +381,9 @@ internal fun RenameDialog(edit: PatternEdit, onDone: (String) -> Unit, onDismiss
                 Text(stringResource(R.string.editor_rename_hint, edit.suggestedName), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             }
         },
-        confirmButton = { SecondaryButton(stringResource(R.string.editor_rename_done), onClick = done) },
+        confirmButton = { OnSurface { SecondaryButton(stringResource(R.string.editor_rename_done), onClick = done) } },
         dismissButton = { TextLink(stringResource(R.string.editor_rename_cancel), onClick = onDismiss) },
-        containerColor = AtemColors.Surface2,
+        containerColor = AtemColors.Surface1,
         titleContentColor = AtemColors.Text,
         textContentColor = AtemColors.Text,
     )

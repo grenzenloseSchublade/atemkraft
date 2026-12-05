@@ -21,7 +21,7 @@ import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /** Testkennung von „Weiter atmen“ in der Frage „Wirklich beenden?“ (Fokus und Vorgabe). */
 const val FLOW_ASK_CONTINUE_TAG = "ablauf-frage-weiter"
@@ -49,7 +49,7 @@ internal fun StopQuestion(state: AblaufUiState, onContinue: () -> Unit, onDismis
                 // Ziel noch nicht im Fenster der Schicht: Der Fokus bleibt beim Titel.
             }
         }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 stringResource(
                     when {

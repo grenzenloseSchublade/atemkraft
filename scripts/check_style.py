@@ -778,6 +778,15 @@ CHECKS: list[Check] = [
           multiline=True),
     Check("layout-literal", "LAYOUT-01", src("*.kt"), [r"\b([1-9]\d*|\d*\.\d+)f?\.dp\b", r"(RoundedCorner|CutCorner)Shape\(", r"\bDp\.Hairline\b"],
           exclude=src("ui/theme/*")),
+    # Nur Abstands-Tokens (LAYOUT-09, Entscheid des Eigentümers 2026-12-05): Ein Abstand – `padding(…)`, `spacedBy(…)`,
+    # `PaddingValues(…)`, `Spacer(Modifier.height(…))` – kommt aus `AtemSpace` (4/8/16/32/48, Textrand 20), nie aus einem
+    # Größentoken (`AtemDimens.*`) und nie als Summe, Differenz, Vielfaches oder Hälfte eines Abstands-Tokens am Aufrufort.
+    # Rechnungen für Maße (Breite einer Spalte, Platz neben der Figur) außerhalb dieser Aufrufe bleiben erlaubt; Geometrie in
+    # Bausteinen (Knopf in der Schalterbahn) trägt `// Abweichung LAYOUT-09:`.
+    Check("space-token", "LAYOUT-09", src("ui/*.kt"),
+          [r"(?:\bpadding|\bspacedBy|\bPaddingValues)\((?:[^()]|\([^()]*\))*?(?:\bAtemDimens\.|\bAtemSpace\.\w+\s*[-+*/]|[-+*/]\s*AtemSpace\.)",
+           r"\bSpacer\(\s*(?:modifier\s*=\s*)?Modifier\.height\((?:[^()]|\([^()]*\))*?(?:\bAtemDimens\.|\bAtemSpace\.\w+\s*[-+*/]|[-+*/]\s*AtemSpace\.)"],
+          exclude=src("ui/theme/*")),
     Check("weight-nofill", "LAYOUT-03", src("ui/*.kt"), [r"weight\([^)]*fill\s*=\s*false"]),
     Check("m3-size-const", "LAYOUT-04", src("*.kt"),
           [r"\b(ButtonDefaults\.(MinHeight|MinWidth|IconSize)|FilterChipDefaults\.Height|SwitchDefaults\.IconSize|SegmentedButtonDefaults\.IconSize)\b"],

@@ -35,6 +35,7 @@ import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Zeichen „Tut mir gut“ ◉ (Tafel `.rn-tmg`): Ring und Punkt als Linien-Icon, kein Glanz, kein
@@ -58,7 +59,7 @@ fun TutMirGutMark(
 
 /**
  * Warnzeile (Tafel `.rn-warn-zeile`): Zeichen (Dreieck mit !) und ein ganzer Satz in
- * [AtemColors.Caution], `labelMedium`; Farbe nie allein, nie Glut. Der Satz bricht zwischen Wörtern
+ * [AtemColors.Caution], `bodyMedium`; Farbe nie allein, nie Glut. Der Satz bricht zwischen Wörtern
  * um, das Zeichen steht auf der ersten Zeile. Mit [onClick] führt die Zeile weiter (zu „Hinweise &
  * Sicherheit“) und ist mindestens 48 dp hoch.
  */
@@ -68,7 +69,7 @@ fun CautionLine(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    val style = MaterialTheme.typography.labelMedium
+    val style = MaterialTheme.typography.bodyMedium
     val line = rememberLineHeight(style)
     val action = if (onClick != null) {
         Modifier
@@ -78,7 +79,7 @@ fun CautionLine(
         Modifier.semantics(mergeDescendants = true) {}
     }
     Box(modifier = modifier.then(action), contentAlignment = Alignment.CenterStart) {
-        Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall), verticalAlignment = Alignment.Top) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner), verticalAlignment = Alignment.Top) {
             Box(Modifier.size(AtemDimens.IconInButton, line), contentAlignment = Alignment.Center) {
                 Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution) // dekorativ: der Satz trägt die Warnung
             }
@@ -89,16 +90,16 @@ fun CautionLine(
 
 /**
  * Warnmarke (Tafel `.rn-warn`): Zeichen (Dreieck mit !) und ein kurzes Wort in [AtemColors.Caution],
- * `labelMedium`, etwa „nur gesund & ausgeruht“ an einer intensiven Übung in Listen (RN-13). Farbe nie
+ * `bodyMedium`, etwa „nur gesund & ausgeruht“ an einer intensiven Übung in Listen (RN-13). Farbe nie
  * allein, nie Glut. Die Marke steht in einer Zeile; nur wenn sie bei großer Schrift nicht passt,
  * bricht sie zwischen Wörtern um (nie gekürzt), das Zeichen bleibt auf der ersten Zeile. Rein
  * zeichnend: In einer Zeile trägt deren Name die Warnung („…, nur gesund und ausgeruht“).
  */
 @Composable
 fun CautionMark(text: String, modifier: Modifier = Modifier) {
-    val style = MaterialTheme.typography.labelMedium
+    val style = MaterialTheme.typography.bodyMedium
     val line = rememberLineHeight(style)
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny), verticalAlignment = Alignment.Top) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight), verticalAlignment = Alignment.Top) {
         Box(Modifier.size(AtemDimens.IconMark, line), contentAlignment = Alignment.Center) {
             Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: das Wort trägt die Warnung
         }
@@ -107,18 +108,19 @@ fun CautionMark(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Studienlage (Tafel `.rn-studie`): drei Punkte und das Wort, „gut belegt“ (drei voll, Grün), „in
- * Studien geprüft“ (zwei, Blau) oder „kaum untersucht“ (einer, Sand), `labelMedium`. Farbe nie allein:
- * das Wort trägt die Stufe, die Punkte sind Zeichnung.
+ * Studienlage (Tafel `.rn-studie`): drei Punkte – „gut belegt“ (drei voll, Grün), „in Studien geprüft“ (zwei, Blau),
+ * „kaum untersucht“ (einer, Sand). In Listen nur die Punkte (Entscheid des Eigentümers 2026-12-05: Studienlage als Punkte,
+ * das Wort erst auf der Tafel): Die Zahl der vollen Punkte trägt die Stufe (Farbe nie allein, FARBE-05), den Namen sagt die
+ * Zeile. Mit [withWord] steht das Wort `bodyMedium` daneben (Tafel, Blätter, Legende).
  */
 @Composable
-fun EvidenceMark(level: EvidenceLevel, modifier: Modifier = Modifier) {
+fun EvidenceMark(level: EvidenceLevel, modifier: Modifier = Modifier, withWord: Boolean = false) {
     val (color, filled) = when (level) {
         EvidenceLevel.WELL_SUPPORTED -> AtemColors.EvidenceGood to EVIDENCE_DOTS
         EvidenceLevel.STUDIED -> AtemColors.EvidenceTested to EVIDENCE_DOTS - 1
         EvidenceLevel.LITTLE_STUDIED -> AtemColors.EvidenceLittle to 1
     }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         Canvas(Modifier.size(AtemDimens.EvidenceDotsWidth, AtemDimens.EvidenceDot)) {
             val dot = AtemDimens.EvidenceDot.toPx()
             val gap = (size.width - EVIDENCE_DOTS * dot) / (EVIDENCE_DOTS - 1)
@@ -129,7 +131,7 @@ fun EvidenceMark(level: EvidenceLevel, modifier: Modifier = Modifier) {
                 drawCircle(color, radius = (dot - stroke) / 2, center = center, style = Stroke(stroke))
             }
         }
-        Text(evidenceWord(level), style = MaterialTheme.typography.labelMedium, color = color)
+        if (withWord) Text(evidenceWord(level), style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }
 
@@ -137,7 +139,7 @@ private const val EVIDENCE_DOTS = 3
 
 /**
  * Marke der Lehre (Tafel `.rn-lehre`): offene Raute (9 dp, Rand 1,5) und „Lehre · nicht untersucht“ in
- * [AtemColors.Lore], `labelMedium`. Nie in einer Farbe der Studienlage (Energetik und jede Lehre-Aussage tragen
+ * [AtemColors.Lore], `bodyMedium`. Nie in einer Farbe der Studienlage (Energetik und jede Lehre-Aussage tragen
  * sie). Mit [heading] ist sie die Überschrift des Abschnitts „Lehre“ (RN-3, RN-31). Bricht nur bei großer
  * Schrift zwischen Wörtern, die Raute bleibt auf der ersten Zeile.
  */
@@ -147,11 +149,11 @@ fun LoreMark(
     text: String = stringResource(R.string.v3_lore_mark),
     heading: Boolean = false,
 ) {
-    val style = MaterialTheme.typography.labelMedium
+    val style = MaterialTheme.typography.bodyMedium
     val line = rememberLineHeight(style)
     Row(
         modifier.semantics(mergeDescendants = true) { if (heading) heading() },
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         verticalAlignment = Alignment.Top,
     ) {
         LoreDiamond(Modifier.size(AtemDimens.EvidenceDot * DIAMOND_BOX, line))
@@ -178,7 +180,7 @@ fun LoreDiamond(modifier: Modifier = Modifier) {
 
 /**
  * Abschnitt der Lehre (Tafel `.rn-lehre-teil`): Linie links ([AtemDimens.BorderLore], [AtemColors.Lore]),
- * Einzug [AtemDimens.RuleInset], Inhalt untereinander. So bleibt Lehre auch im Fließtext getrennt von dem, was
+ * Einzug [AtemSpace.Row], Inhalt untereinander. So bleibt Lehre auch im Fließtext getrennt von dem, was
  * Studien sagen.
  */
 @Composable
@@ -199,7 +201,7 @@ fun CautionSection(title: String, lines: List<String>, modifier: Modifier = Modi
     }
 }
 
-/** Spalte mit einer Linie links in [color] (Lehre, Warnung), Einzug [AtemDimens.RuleInset]. */
+/** Spalte mit einer Linie links in [color] (Lehre, Warnung), Einzug [AtemSpace.Row]. */
 @Composable
 private fun RuledColumn(color: Color, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -209,8 +211,8 @@ private fun RuledColumn(color: Color, modifier: Modifier = Modifier, content: @C
                 val w = AtemDimens.BorderLore.toPx()
                 drawLine(color, Offset(w / 2, 0f), Offset(w / 2, size.height), w)
             }
-            .padding(start = AtemDimens.RuleInset + AtemDimens.BorderLore, top = AtemDimens.GapTiny / 2, bottom = AtemDimens.GapTiny / 2),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            .padding(start = AtemSpace.Row, top = AtemSpace.Tight, bottom = AtemSpace.Tight),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         content = content,
     )
 }

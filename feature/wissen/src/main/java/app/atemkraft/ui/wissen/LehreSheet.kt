@@ -24,7 +24,7 @@ import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.RhythmLine
 import app.atemkraft.ui.components.v3.SanskritDotText
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import kotlinx.coroutines.flow.first
 
 /**
@@ -71,8 +71,8 @@ fun LorePatternSheet(
         scrollState = scroll,
     ) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.CenterVertically) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), verticalAlignment = Alignment.CenterVertically) {
                 if (LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE) RhythmLine(rhythm)
                 SanskritDotText(patternMeta(pattern), MaterialTheme.typography.bodyMedium, AtemColors.Text2, Modifier.weight(1f))
             }

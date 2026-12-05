@@ -46,6 +46,7 @@ import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /** Woher „Über“ kam und wie Zurück heißt: aus den Einstellungen oder aus „Mehr“ (dann öffnet Zurück Mehr wieder, NF6). */
 enum class UeberBack { SETTINGS, MORE }
@@ -101,7 +102,7 @@ fun UeberScreen(
                     // Laiensprache statt Klassenname (MUSTER-04): „Speicher voll“ erkennbar, sonst „ein Vorgang“.
                     CautionLine(
                         stringResource(if (it.contains(FULL_STORAGE)) R.string.ueber_last_error_full else R.string.ueber_last_error),
-                        modifier = Modifier.padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.ListGap),
+                        modifier = Modifier.padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Row),
                     )
                 }
                 Brand(version)
@@ -143,8 +144,8 @@ fun UeberScreen(
 @Composable
 private fun Brand(version: String) {
     Column(
-        Modifier.padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.SectionGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        Modifier.padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Group),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         Text(
             stringResource(R.string.ueber_name),
@@ -159,7 +160,7 @@ private fun Brand(version: String) {
             pluralStringResource(R.plurals.ueber_body, count, count),
             style = MaterialTheme.typography.bodyLarge,
             color = AtemColors.Text,
-            modifier = Modifier.padding(top = AtemDimens.GapSmall),
+            modifier = Modifier.padding(top = AtemSpace.Inner),
         )
     }
 }
@@ -185,7 +186,7 @@ private fun NoBrowser() {
     CautionLine(
         stringResource(R.string.ueber_no_browser),
         modifier = Modifier
-            .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.ListGap)
+            .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Row)
             .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
@@ -197,7 +198,7 @@ private fun NoBrowser() {
  */
 @Composable
 private fun Licenses(failed: Boolean, onOpen: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         Label(stringResource(R.string.ueber_licenses_app))
         ThirdParty.components.forEach { LicenseEntry(it.name, it.license, it.holder) }
         Hint(stringResource(R.string.ueber_licenses_gpl))
@@ -212,7 +213,7 @@ private fun Licenses(failed: Boolean, onOpen: () -> Unit) {
                 .fillMaxWidth()
                 .heightIn(min = AtemDimens.MinTouchTarget)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.ueber_open_link), onClick = onOpen),
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.ueber_licenses_link), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.weight(1f))
@@ -231,7 +232,7 @@ private fun Label(text: String) {
         text,
         style = MaterialTheme.typography.titleSmall,
         color = AtemColors.Text,
-        modifier = Modifier.padding(top = AtemDimens.GapSmall).semantics { heading() },
+        modifier = Modifier.padding(top = AtemSpace.Inner).semantics { heading() },
     )
 }
 

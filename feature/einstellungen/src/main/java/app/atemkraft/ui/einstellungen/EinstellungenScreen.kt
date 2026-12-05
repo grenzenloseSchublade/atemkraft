@@ -44,6 +44,7 @@ import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Was die Einstellungen auslösen. Die Schalter schreiben über das ViewModel; [onVoices] öffnet „Stimmen“, [onReminder]
@@ -195,7 +196,7 @@ private fun ResetNotice(onOk: () -> Unit) {
 private fun ClearLogSheet(count: Int, onDismiss: () -> Unit, onBackup: () -> Unit, onClear: () -> Unit) {
     AtemSheet(title = stringResource(R.string.einst_clear_title), onDismiss = onDismiss) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             Text(pluralStringResource(R.plurals.einst_clear_text, count, count), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             CautionLine(stringResource(R.string.einst_clear_undo))
             TextLink(stringResource(R.string.einst_clear_backup), onClick = { sheet.closeThen(onBackup) })
@@ -238,7 +239,7 @@ internal fun soundModeName(mode: SoundMode): String = stringResource(
 fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDismiss: () -> Unit) {
     var howOpen by rememberSaveable { mutableStateOf(false) }
     AtemSheet(title = stringResource(R.string.einst_tone_row), onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             Text(stringResource(R.string.einst_tone_intro), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             if (state.busy) Text(stringResource(R.string.einst_busy), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
             val tone = stringResource(R.string.einst_tone)

@@ -61,6 +61,7 @@ import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemMotion
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.wissen.figure.ChannelFigure
 import app.atemkraft.ui.wissen.figure.ChannelSign
 import app.atemkraft.ui.wissen.figure.ChannelStroke
@@ -213,7 +214,7 @@ private fun LayerChoice(layer: BodyLayer, onLayer: (BodyLayer) -> Unit) {
         label = { if (it == BodyLayer.ANATOMY) anatomy else energetics },
         groupName = stringResource(R.string.koerper_layer_group),
         lore = { it == BodyLayer.ENERGETICS },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
     )
 }
 
@@ -251,12 +252,12 @@ private fun ZonePicker(region: BodyRegion, onRegion: (BodyRegion) -> Unit) {
     val pill = widestPill(Atlas.zones.map { it.title }, MaterialTheme.typography.labelLarge)
     val group = stringResource(R.string.koerper_zone_group)
     val fontScale = LocalDensity.current.fontScale
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner)) {
         val full = maxWidth
-        val room = full - pill - AtemDimens.ListGap
+        val room = full - pill - AtemSpace.Row
         val side = fontScale < STACK_FONT_SCALE && room >= AtemDimens.BodyFigureWidth * MIN_FIGURE_SHARE
         if (side) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
                 ZoneFigure(region, description, minOf(AtemDimens.BodyFigureWidth, room), live)
                 ChoiceRow(
                     options = BodyRegion.entries,
@@ -271,7 +272,7 @@ private fun ZonePicker(region: BodyRegion, onRegion: (BodyRegion) -> Unit) {
             Column(
                 Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+                verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
             ) {
                 ZoneFigure(region, description, minOf(AtemDimens.BodyFigureWidth, full), live)
                 ChoiceRow(
@@ -295,7 +296,7 @@ private fun widestPill(labels: List<String>, style: TextStyle): Dp {
     val density = LocalDensity.current
     return remember(labels, style, density, measurer) {
         val text = labels.maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
-        with(density) { text.toDp() } + AtemDimens.ChoicePaddingH * 2 + AtemDimens.BorderControl * 2 + AtemDimens.GapTiny
+        with(density) { text.toDp() } + AtemSpace.Row * 2 + AtemDimens.BorderControl * 2 + AtemSpace.Tight
     }
 }
 
@@ -327,7 +328,7 @@ private fun AnatomyText(zone: KoerperZone, actions: KoerperActions) {
 @Composable
 internal fun ZoneExercises(exercises: List<ZoneExercise>, onExercise: (String, String) -> Unit, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         LinkRows(
             items = exercises,
             label = { AnnotatedString(it.label) },
@@ -344,10 +345,10 @@ private fun LoreNote() {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall)
+            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner)
             .border(AtemDimens.BorderControl, AtemColors.Lore.copy(alpha = AtemAlpha.LoreEdge), MaterialTheme.shapes.large)
-            .padding(AtemDimens.ListGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            .padding(AtemSpace.Row),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         LoreMark()
         Text(Atlas.loreNote, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
@@ -371,15 +372,15 @@ private fun Channels() {
     val widestWord = remember(nameStyle, textStyle, density, measurer) {
         val names = listOf(ida, pingala).maxOf { measurer.measure(italicSanskrit(it.name), nameStyle).size.width }
         val words = listOf(ida, pingala).flatMap { "${it.place} ${it.text}".split(' ') }.maxOf { measurer.measure(it, textStyle).size.width }
-        with(density) { maxOf(names.toDp() + AtemDimens.IconMark + AtemDimens.GapTiny, words.toDp()) }
+        with(density) { maxOf(names.toDp() + AtemDimens.IconMark + AtemSpace.Tight, words.toDp()) }
     }
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner)) {
         val full = maxWidth
-        val sideWidth = (full - AtemDimens.ChannelFigureWidth - AtemDimens.GapSmall * 2) / 2
+        val sideWidth = (full - AtemDimens.ChannelFigureWidth - AtemSpace.Inner * 2) / 2
         val side = density.fontScale < STACK_FONT_SCALE && widestWord <= sideWidth
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             if (side) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                     ChannelLabel(ida, moon = true, end = true, modifier = Modifier.weight(1f))
                     ChannelFigure(description)
                     ChannelLabel(pingala, moon = false, end = false, modifier = Modifier.weight(1f))
@@ -409,8 +410,8 @@ private fun Channels() {
 private fun ChannelLabel(channel: AtlasChannel, moon: Boolean, end: Boolean, modifier: Modifier = Modifier) {
     val align = if (end) Alignment.End else Alignment.Start
     val textAlign = if (end) TextAlign.End else TextAlign.Start
-    Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = align, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+    Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = align, verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
             if (!end) ChannelSign(moon)
             Text(italicSanskrit(channel.name), style = MaterialTheme.typography.labelLarge, color = AtemColors.Lore)
             if (end) ChannelSign(moon)
@@ -447,7 +448,7 @@ private fun EnergeticsText(actions: KoerperActions) {
 /** Ein Abschnitt der Lehre: Kopf weiß (Überschrift, FARBE-07; Lore trägt die Linie links), Text, Textstelle in `Text3`. */
 @Composable
 private fun LorePart(title: String, text: String, source: String) {
-    LoreSection(Modifier.padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall)) {
+    LoreSection(Modifier.padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner)) {
         Text(italicSanskrit(title), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, modifier = Modifier.semantics { heading() })
         Text(italicSanskrit(text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
         DotText(source, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)

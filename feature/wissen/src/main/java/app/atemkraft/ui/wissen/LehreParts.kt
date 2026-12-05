@@ -47,14 +47,15 @@ import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvidenceMark
 import app.atemkraft.ui.components.v3.ExpandRow
 import app.atemkraft.ui.components.v3.GoButton
+import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.LEADING_MAX_FONT_SCALE
 import app.atemkraft.ui.components.v3.LinkRows
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.RhythmLine
-import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.wissen.figure.PhaseCurve
 import app.atemkraft.core.designsystem.R as DesignR
 
@@ -70,12 +71,12 @@ internal fun PhasesPart() {
         val single = LocalDensity.current.fontScale >= LEADING_MAX_FONT_SCALE
         val rows = if (single) Atemlehre.phases.map { listOf(it) } else Atemlehre.phases.chunked(2)
         val numbered = Atemlehre.phases.withIndex().associate { (i, phase) -> phase to i + 1 }
-        Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+        Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
             rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
                     row.forEach { phase ->
                         LoreSection(Modifier.weight(1f)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                                 Text(
                                     stringResource(R.string.lehre_phase_item, numbered.getValue(phase), phase.name),
                                     style = MaterialTheme.typography.titleSmall,
@@ -101,7 +102,7 @@ internal fun RulesPart() {
     LehrePart(YogaLehre.RULES) {
         PartNote(Atemlehre.rulesTeaser)
         val bold = SpanStyle(fontWeight = MaterialTheme.typography.titleSmall.fontWeight, color = AtemColors.Text)
-        Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+        Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
             Atemlehre.rules.forEachIndexed { i, (lead, rest) ->
                 RuleRow(
                     RULE_PATTERNS.getOrNull(i),
@@ -123,7 +124,7 @@ internal fun RulesPart() {
 @Composable
 private fun RuleRow(patternId: String?, text: AnnotatedString) {
     val rhythm = remember(patternId) { patternId?.let(Atemlehre::pattern)?.breathRhythm() }
-    Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
+    Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), verticalAlignment = Alignment.Top) {
         if (rhythm != null && LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE) RhythmLine(rhythm)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, modifier = Modifier.weight(1f))
     }
@@ -176,7 +177,7 @@ internal fun TechniquesPart(page: LehrePage) {
         Column {
             practiceTechniques().forEach { row ->
                 val buttons: @Composable () -> Unit = {
-                    Row(Modifier.padding(end = AtemDimens.GapSmall), horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                    Row(Modifier.padding(end = AtemSpace.Inner), horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                         row.practice.forEach { exercise ->
                             val word = practiceWord(row, exercise)
                             GoButton(
@@ -210,7 +211,7 @@ internal fun TechniquesPart(page: LehrePage) {
             stringResource(R.string.lehre_understand),
             style = MaterialTheme.typography.titleMedium,
             color = AtemColors.Text,
-            modifier = Inset.padding(top = AtemDimens.GapSmall).semantics { heading() },
+            modifier = Inset.padding(top = AtemSpace.Inner).semantics { heading() },
         )
         Column {
             understandingTechniques().forEach { row ->
@@ -341,7 +342,7 @@ internal fun InfluencesPart(page: LehrePage) {
         PartNote(Atemlehre.influencesTeaser)
         LoreSection(Inset) {
             Atemlehre.influences.forEach { influence ->
-                Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                     Text(influence.label, style = MaterialTheme.typography.titleSmall, color = AtemColors.Text)
                     Body(influence.text)
                     val links = remember(influence.label) { practiceLinks(influence.exerciseIds) }
@@ -358,12 +359,12 @@ internal fun InfluencesPart(page: LehrePage) {
 internal fun SourcesPart() {
     LehrePart(YogaLehre.SOURCES) {
         PartNote(YogaLehre.sourcesTeaser)
-        Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
-            SectionLabel(stringResource(R.string.lehre_sources_texts))
+        Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
+            GroupLabel(stringResource(R.string.lehre_sources_texts))
             BulletList(YogaLehre.textSources)
-            SectionLabel(stringResource(R.string.lehre_sources_studies))
+            GroupLabel(stringResource(R.string.lehre_sources_studies))
             YogaLehre.studyRefs.forEach { ref ->
-                Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                     Text(ref.shortLabel(), style = MaterialTheme.typography.labelLarge, color = AtemColors.Text)
                     Text(gluedDots(ref.citation), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
                     ref.identifier?.let { DotText(breakable(it), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3) }
@@ -382,7 +383,7 @@ internal fun SourcesPart() {
 internal fun HistoryPart(page: LehrePage) {
     LehrePart(YogaLehre.HISTORY) {
         PartNote(LearnContent.historyTeaser)
-        FlowRow(Inset, horizontalArrangement = Arrangement.spacedBy(AtemDimens.SectionGap)) {
+        FlowRow(Inset, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
             Legend(TocMark.DIAMOND, stringResource(R.string.lehre_lore))
             Legend(TocMark.CIRCLE, stringResource(R.string.lehre_research))
         }
@@ -393,7 +394,7 @@ internal fun HistoryPart(page: LehrePage) {
                 val w = AtemDimens.BorderControl.toPx()
                 drawLine(lineColor, Offset(x, AtemDimens.IconMark.toPx()), Offset(x, size.height - AtemDimens.IconMark.toPx()), w)
             },
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
         ) {
             LearnContent.history.forEach { HistoryItem(it, page) }
         }
@@ -402,7 +403,7 @@ internal fun HistoryPart(page: LehrePage) {
 
 @Composable
 private fun Legend(mark: TocMark, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         Mark(mark)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
     }
@@ -414,14 +415,14 @@ private fun Legend(mark: TocMark, text: String) {
 private fun HistoryItem(point: HistoryPoint, page: LehrePage) {
     val eraStyle = MaterialTheme.typography.bodyMedium
     val era = stringResource(if (point.research) R.string.lehre_era_research else R.string.lehre_era_lore, point.eraSpoken ?: point.era)
-    Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
+    Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), verticalAlignment = Alignment.Top) {
         Box(Modifier.heightIn(min = lineHeightOf(eraStyle)), contentAlignment = Alignment.Center) {
             Mark(if (point.research) TocMark.CIRCLE else TocMark.DIAMOND)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), itemVerticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(point.era, style = eraStyle, color = AtemColors.Text3, modifier = Modifier.semantics { contentDescription = era })
-                historyEvidence(point)?.let { EvidenceMark(it) }
+                historyEvidence(point)?.let { EvidenceMark(it, withWord = true) }
             }
             Text(italicSanskrit(point.title), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
             val link = remember(point.era) { historyLink(point) }
@@ -430,7 +431,7 @@ private fun HistoryItem(point: HistoryPoint, page: LehrePage) {
                 Source(point.source)
                 link?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { HistoryButton(it, page) } }
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                     Source(point.source, Modifier.weight(1f))
                     HistoryButton(link, page)
                 }
@@ -492,8 +493,8 @@ internal fun Source(text: String, modifier: Modifier = Modifier) {
 /** Kleines Label in Versalien über einem Inhalt. */
 @Composable
 private fun Labeled(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
-        SectionLabel(label)
+    Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+        GroupLabel(label)
         content()
     }
 }

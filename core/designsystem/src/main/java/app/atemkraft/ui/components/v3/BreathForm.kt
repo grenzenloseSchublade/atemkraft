@@ -333,8 +333,13 @@ private fun BreathFormFrame(
     // rechts aus ([edge]).
     // Klein blendet der tragende Bogen ebenso aus: Sein Kreis trifft dort den unteren Rand im Bild, Rand und Glut enden sonst hart.
     val wide = size == BreathFormSize.STAGE || size == BreathFormSize.BAND
-    val fade = wave && (wide || (size == BreathFormSize.SMALL && !before))
-    val edge = penShown && wide
+    // Klein und im Ausschnitt (Einstellungen, Tafel, Mini-Leiste) nie hart abgeschnitten (Entscheid des Eigentümers 2026-12-05,
+    // Gate `FIGUR-GANZ`): Der Bogen läuft unten und zu beiden Seiten in den Grund aus, die Kurve zu beiden Seiten – wie auf der
+    // Bühne, nur auch dort, wo der Kasten den Kreis sonst schnitte.
+    val mini = size == BreathFormSize.SMALL || size == BreathFormSize.EXCERPT
+    val fade = wave && (wide || (mini && !before))
+    val sides = wave && mini
+    val edge = penShown
     val fadeStart = when {
         before -> if (size == BreathFormSize.STAGE) hubShape(look.hub).fadeStart else FADE_START
         size == BreathFormSize.BAND -> bandFadeStart(look)
@@ -344,7 +349,7 @@ private fun BreathFormFrame(
     Spacer(
         sized
             .clipToBounds()
-            .graphicsLayer(compositingStrategy = if (fade || edge) CompositingStrategy.Offscreen else CompositingStrategy.Auto)
+            .graphicsLayer(compositingStrategy = if (fade || edge || sides) CompositingStrategy.Offscreen else CompositingStrategy.Auto)
             .clearAndSetSemantics {} // Abweichung A11Y-02: reine Zeichnung ohne Klick; die Phase sagt das Phasenwort
             .drawWithCache {
                 val pebble = if (style == BreathFormStyle.LIGHT_PEBBLE) PebbleCache() else null
@@ -355,6 +360,7 @@ private fun BreathFormFrame(
                 val arc = if (wave && !before) (if (size == BreathFormSize.SMALL) SMALL else STAGE).let { emberArc(it.w, it.h, look) } else null
                 val halo = Lagging()
                 val fadeBrush = Brush.verticalGradient(fadeStart to Color.Black, 1f to Color.Transparent)
+                val sideBrush = Brush.horizontalGradient(0f to Color.Transparent, MINI_SIDE_FADE to Color.Black, 1f - MINI_SIDE_FADE to Color.Black, 1f to Color.Transparent)
                 onDrawBehind {
                     val now = state()
                     probe?.invoke(now)
@@ -367,10 +373,14 @@ private fun BreathFormFrame(
                         strokes != null && arc != null -> drawEmberArc(arc, pose, size, strokes, halo.follow(pose, now.clockMs))
                     }
                     if (fade) drawRect(brush = fadeBrush, blendMode = BlendMode.DstIn)
+                    if (sides) drawRect(brush = sideBrush, blendMode = BlendMode.DstIn)
                 }
             },
     )
 }
+
+/** Klein und im Ausschnitt: so weit (Anteil der Breite) läuft der Bogen links und rechts in den Grund aus. */
+private const val MINI_SIDE_FADE = 0.22f
 
 /** Seitenverhältnis der Bühne (Breite : Höhe, Tafel 390 × 220): Wer ihr weniger Höhe gibt, gibt ihr so viel weniger Breite. */
 const val BREATH_STAGE_RATIO = 390f / 220f

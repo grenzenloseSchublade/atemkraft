@@ -16,10 +16,10 @@ import androidx.compose.ui.unit.Dp
 import app.atemkraft.domain.splitAtDots
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.wissen.R
-import app.atemkraft.ui.components.v3.SectionLabel
+import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 // Bausteine der Yoga-Lehre, die nur hier gebraucht werden; die Zeilen und Knöpfe (`ExpandRow`, `GoButton`,
 // `SanskritDotText`, `LoreChoice`) stehen seit A-24 im Katalog v3 (`LoreRows.kt`).
@@ -38,14 +38,14 @@ internal fun StudiesBox(text: String, modifier: Modifier = Modifier, boxed: Bool
                 if (boxed) {
                     Modifier
                         .background(AtemColors.Surface1, MaterialTheme.shapes.medium)
-                        .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall)
+                        .padding(horizontal = AtemSpace.Row, vertical = AtemSpace.Inner)
                 } else {
                     Modifier
                 },
             ),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
-        SectionLabel(stringResource(R.string.lehre_studies))
+        GroupLabel(stringResource(R.string.lehre_studies))
         Text(italicSanskrit(text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
     }
 }

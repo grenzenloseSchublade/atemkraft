@@ -38,6 +38,7 @@ import app.atemkraft.ui.components.v3.SanskritDotText
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.wissen.figure.VayuFigure
 
 /**
@@ -58,7 +59,7 @@ internal fun VayusPart(page: LehrePage) {
             Inset
                 .background(AtemColors.Surface1, MaterialTheme.shapes.medium)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-                .padding(AtemDimens.ListGap),
+                .padding(AtemSpace.Row),
         ) {
             LoreSection {
                 SanskritDotText(vayu.name + DOT_SEPARATOR + vayu.place, MaterialTheme.typography.titleSmall, AtemColors.Text)
@@ -114,11 +115,11 @@ private fun VayuPicker(selected: Vayu, onSelect: (Vayu) -> Unit) {
                 measurer.measure(directions.getValue(v), dirStyle, softWrap = false, maxLines = 1).size.width,
             )
         }
-        with(density) { widest.toDp() } + AtemDimens.GapSmall * 2 + AtemDimens.BorderControl * 2 + AtemDimens.GapTiny
+        with(density) { widest.toDp() } + AtemSpace.Inner * 2 + AtemDimens.BorderControl * 2 + AtemSpace.Tight
     }
     BoxWithConstraints(Inset) {
         val full = maxWidth
-        val room = full - choiceWidth * 2 - AtemDimens.GapSmall * 2
+        val room = full - choiceWidth * 2 - AtemSpace.Inner * 2
         val side = density.fontScale < LEADING_MAX_FONT_SCALE && room >= AtemDimens.VayuFigureWidth * MIN_FIGURE_SHARE
         if (side) {
             val figure = minOf(AtemDimens.VayuFigureWidth, room)
@@ -129,12 +130,12 @@ private fun VayuPicker(selected: Vayu, onSelect: (Vayu) -> Unit) {
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
                 VayuFigure(selected, description, minOf(AtemDimens.VayuFigureWidth, full))
                 FlowRow(
                     Modifier.fillMaxWidth().selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+                    horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
                 ) {
                     // In der Reihenfolge neben der Figur (RN-38: links von oben, dann rechts), nicht in der der Inhalte.
                     (LEFT + RIGHT).forEach { v ->
@@ -155,7 +156,7 @@ private fun SideLayout(figure: Dp, choice: Dp, content: @Composable () -> Unit) 
     Layout(content = content, modifier = Modifier.fillMaxWidth().selectableGroup()) { measurables, constraints ->
         val figW = figure.roundToPx()
         val choiceW = choice.roundToPx()
-        val gap = AtemDimens.GapSmall.roundToPx()
+        val gap = AtemSpace.Inner.roundToPx()
         val figurePlaceable = measurables.first().measure(Constraints.fixed(figW, (figW * BOX_H / BOX_W).toInt()))
         val choices = measurables.drop(1).map { it.measure(Constraints(minWidth = choiceW, maxWidth = choiceW)) }
         val scale = figurePlaceable.height / BOX_H

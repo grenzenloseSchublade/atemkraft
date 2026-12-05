@@ -47,6 +47,7 @@ import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.ToggleChipRow
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.tabularFigures
 import java.time.DayOfWeek
 
@@ -159,7 +160,7 @@ fun ErinnerungScreen(
  */
 @Composable
 private fun Blocked(systemMissing: Boolean, onSystemSettings: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         Text(
             stringResource(R.string.erinnerung_blocked),
             style = MaterialTheme.typography.bodyMedium,
@@ -186,17 +187,17 @@ private fun Preview(time: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(AtemColors.Surface2, MaterialTheme.shapes.medium)
-            .padding(AtemDimens.ListGap)
+            .background(AtemColors.Surface1, MaterialTheme.shapes.medium)
+            .padding(AtemSpace.Row)
             .semantics(mergeDescendants = true) { contentDescription = spoken },
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
         verticalAlignment = Alignment.Top,
     ) {
         // Zeichen der App im runden Feld (RN-34 `.er-app`).
-        Box(Modifier.size(AtemDimens.AppMarkField).background(AtemColors.Surface1, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(AtemDimens.AppMarkField).background(AtemColors.Night, CircleShape), contentAlignment = Alignment.Center) {
             Icon(AtemIcons.AppMark, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: die Vorschau hat einen Namen
         }
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
             Text(stringResource(R.string.erinnerung_preview_app, time), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             Text(stringResource(R.string.erinnerung_preview_title), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
         }
@@ -215,7 +216,7 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
     var minute by rememberSaveable { mutableIntStateOf(minuteOfDay % MINUTES_PER_HOUR / STEP * STEP) }
     AtemSheet(title = stringResource(R.string.uhrzeit_title), onDismiss = onDismiss) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             val picked = timeSpokenOf(hour, minute)
             Text(
                 stringResource(R.string.uhrzeit_now, stringResource(R.string.erinnerung_time_value, hour, minute)),
@@ -246,7 +247,7 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
                 spoken = { minuteSpoken(it) },
             )
             Hint(R.string.uhrzeit_hint)
-            EvenRow(slots = 2, modifier = Modifier.padding(top = AtemDimens.GapSmall)) {
+            EvenRow(slots = 2, modifier = Modifier.padding(top = AtemSpace.Inner)) {
                 SecondaryButton(stringResource(R.string.einst_cancel), onClick = { sheet.closeThen {} })
                 PrimaryButton(stringResource(R.string.uhrzeit_ok), onClick = { sheet.closeThen { onOk(hour * MINUTES_PER_HOUR + minute) } })
             }

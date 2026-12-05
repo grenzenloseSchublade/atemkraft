@@ -39,6 +39,7 @@ import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.FlowTileShape
 import app.atemkraft.ui.theme.v3.tabularFigures
 
@@ -99,7 +100,7 @@ fun MiniFlowBar(
                     .clickable(onClick = onOpen, role = Role.Button)
                     .semantics { contentDescription = openSpoken },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+                horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
             ) {
                 if (withForm) {
                     val shown = if (ended) PhaseAnchor.standing(0f) else anchor()
@@ -148,12 +149,11 @@ fun MiniFlowBar(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = AtemDimens.ContentMaxWidth)
-            .padding(start = AtemDimens.ListGap, end = AtemDimens.ListGap, bottom = AtemDimens.GapSmall)
+            .padding(start = AtemSpace.Row, end = AtemSpace.Row, bottom = AtemSpace.Inner)
             .heightIn(min = AtemDimens.MiniBarHeight)
-            .background(AtemColors.Surface2, FlowTileShape)
-            .border(AtemDimens.BorderThin, AtemColors.Line, FlowTileShape)
+            .background(AtemColors.Surface1, FlowTileShape)
             .semantics { isTraversalGroup = true }
-            .padding(start = AtemDimens.GapSmall, end = AtemDimens.GapTiny),
+            .padding(start = AtemSpace.Inner, end = AtemSpace.Tight),
     ) { measurables, constraints ->
         val (open, buttons) = measurables
         val width = constraints.maxWidth

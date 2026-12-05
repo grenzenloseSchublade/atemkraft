@@ -12,8 +12,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.atemkraft.core.designsystem.R
 
-// Abweichung TYPO-01: Atkinson Hyperlegible mit eigener Skala statt Material-Schrift (designsystem-v3 §2; Leitplanken v3 offen, E-2).
-
 /**
  * Atkinson Hyperlegible (Braille Institute, OFL 1.1), unverändert gebündelt in vier Schnitten
  * (`res/font/`, Herkunft und SHA-256 in SECURITY.md „Lieferkette“). Kein Laden zur Laufzeit, keine
@@ -54,46 +52,55 @@ private const val TABULAR_FIGURES = "tnum"
 fun TextStyle.tabularFigures(): TextStyle = copy(fontFeatureSettings = TABULAR_FIGURES)
 
 /**
- * Große Zahlen (TYPO-04, designsystem-v3 §2): eigene Stile neben den M3-Rollen, mit gleich breiten Ziffern und in
- * Regular – fett gesetzt wirkte eine 52-sp-Zahl wie ein Ausruf neben dem ruhigen Bild. Das Phasenwort bleibt fett
- * (`displayLarge`).
+ * Große Zahlen (TYPO-04, Entscheid des Eigentümers 2026-12-05): eigene Stile neben den M3-Rollen, mit gleich breiten Ziffern
+ * und in Regular – fett gesetzt wirkte eine große Zahl wie ein Ausruf neben dem ruhigen Bild. Das Phasenwort darf fett
+ * bleiben (`displayLarge`).
  */
 object AtemNumbers {
-    /** Countdown, Zeit in der Stille, Minuten der Dauerwahl: 52/56 wie das Phasenwort, Regular, gleich breite Ziffern. */
-    val Large: TextStyle = style(52, 56, FontWeight.Normal).tabularFigures()
+    /** Countdown, Zeit in der Stille, Minuten der Dauerwahl: 45/52 wie das Phasenwort, Regular, gleich breite Ziffern. */
+    val Large: TextStyle = style(45, 52, FontWeight.Normal).tabularFigures()
 }
 
 /**
- * Typo-Skala aus den Tafeln (designsystem-v3 §2), gelegt auf die M3-Rollen, damit M3-Bauteile sie
- * ohne Zutun lesen. Kein eigener Skalierfaktor: Die Systemschriftgröße wirkt (ab Android 14
- * nichtlinear). Nie kleiner als 15 sp – auch die Rollen, die die Tafeln nicht nennen, stehen auf
- * der nächsten Stufe, damit kein M3-Bauteil unbemerkt kleiner schreibt. Auswahl wechselt nie das
- * Gewicht (TYPO-01): Wahl und Knöpfe sind immer fett.
+ * Schrift „Material-nah“ (Entscheid des Eigentümers 2026-12-05, DECISIONS; STYLEGUIDE §3.1): Atkinson Hyperlegible auf den
+ * M3-Rollen in Größen nahe M3, ohne eigenen Skalierfaktor – die Systemschriftgröße wirkt (ab Android 14 nichtlinear), bis 2,0
+ * ohne Wortbruch. Vorher stand alles zwischen 15 und 17 sp und unterschied sich nur über Fettdruck; jetzt trägt die Größe die
+ * Ordnung, und es gibt eine echte Stufe unter dem Fließtext. **Nie kleiner als 12 sp**: Auch die Rollen, die die Tabelle nicht
+ * nennt, stehen auf einer Stufe der Skala, damit kein M3-Bauteil unbemerkt kleiner schreibt.
+ *
+ * Skala (sp/Zeile): 45/52 Phasenwort · 36/44 Phasenwort quer · 24/32 Gruß, Name der Tafel · 20/28 Seitenkopf · 16/24
+ * Abschnittskopf, Zeilentitel, Fließtext · 15/20 Knopf, Wahl · 14/20 Meta, Frage · 13/18 klein · 12/16 Gruppenlabel.
+ * Höchstens vier Größen je Bild (Raum und Atmen drei; Gate `GROESSEN`).
+ *
+ * **Fett nur für Seitenkopf, Abschnittskopf, Zeilentitel, Hauptaktion** (und das Phasenwort, Gate `FETT`); ab 24 sp Regular,
+ * dort trägt die Größe. Auswahl wechselt nie das Gewicht (TYPO-01): Eine Wahl ist immer Regular, gewählt zeigt der Glut-Rand.
  */
 val AtemTypography = Typography(
-    // Phasenwort beim Atmen (ein, halten, aus); die größte Rolle. Zahlen in dieser Größe: AtemNumbers.Large.
-    displayLarge = style(52, 56, FontWeight.Bold).asHeading(),
-    displayMedium = style(52, 56, FontWeight.Bold).asHeading(),
+    // Phasenwort beim Atmen (ein, halten, aus); die größte Rolle, darf fett bleiben. Zahlen in dieser Größe: AtemNumbers.Large.
+    displayLarge = style(45, 52, FontWeight.Bold).asHeading(),
+    displayMedium = style(45, 52, FontWeight.Bold).asHeading(),
     // Phasenwort quer und „Pausiert“, das Wort beim Nachspüren.
-    displaySmall = style(40, 48, FontWeight.Bold).asHeading(),
-    headlineLarge = style(30, 36, FontWeight.Bold).asHeading(),
-    // Gruß im Raum, Name auf der Tafel, Titel im Ablauf-Ende.
-    headlineMedium = style(30, 36, FontWeight.Bold).asHeading(),
-    headlineSmall = style(24, 32, FontWeight.Bold).asHeading(),
-    // Titel der Kopfzeile, Abschnittskopf, Titel einer Schicht.
+    displaySmall = style(36, 44, FontWeight.Bold).asHeading(),
+    // Gruß im Raum, Name auf der Tafel, Titel im Ablauf-Ende, große Uhrzeit: Regular, die Größe trägt.
+    headlineLarge = style(24, 32, FontWeight.Normal).asHeading(),
+    headlineMedium = style(24, 32, FontWeight.Normal).asHeading(),
+    headlineSmall = style(24, 32, FontWeight.Normal).asHeading(),
+    // Seitenkopf: Titel der Kopfzeile und einer Schicht.
     titleLarge = style(20, 28, FontWeight.Bold).asHeading(),
-    // Bandtitel, Frage in den Einstellungen, Zeilentitel.
-    titleMedium = style(17, 24, FontWeight.Bold).asHeading(),
-    titleSmall = style(15, 20, FontWeight.Bold).asHeading(),
-    // Fließtext, Satz unter der Form.
-    bodyLarge = style(17, 24, FontWeight.Normal),
-    // Metazeile, Teaser, Quelle, Hinweis unter einer Zeile.
-    bodyMedium = style(15, 20, FontWeight.Normal),
-    bodySmall = style(15, 20, FontWeight.Normal),
-    // Knöpfe, Befinden-Wahl.
-    labelLarge = style(17, 24, FontWeight.Bold),
-    // Marken Studienlage und Lehre, Warnzeile, Beschriftung der Ablauf-Knöpfe.
-    labelMedium = style(15, 20, FontWeight.Bold),
-    // Abschnittslabel in Versalien (der Aufrufer setzt den Text in Großbuchstaben).
-    labelSmall = style(15, 20, FontWeight.Bold).copy(letterSpacing = 0.06.em),
+    // Abschnittskopf (eine Art für alle Seiten: `SectionHeader`, `BandHeader`).
+    titleMedium = style(16, 24, FontWeight.Bold).asHeading(),
+    // Zeilentitel einer Liste (`ListRow`) und Zwischenkopf in Lese-Seiten.
+    titleSmall = style(16, 24, FontWeight.Bold).asHeading(),
+    // Fließtext, Satz unter der Form, Titel einer Schalter- oder Verweiszeile.
+    bodyLarge = style(16, 24, FontWeight.Normal),
+    // Meta, Frage, Teaser, Marken (Studienlage, Lehre, Warnzeile), Hinweis unter einer Zeile.
+    bodyMedium = style(14, 20, FontWeight.Normal),
+    // Klein: Quelle, Fuß, Geste unter einem Ablauf-Knopf.
+    bodySmall = style(13, 18, FontWeight.Normal),
+    // Knopf der Hauptaktion (Glut).
+    labelLarge = style(15, 20, FontWeight.Bold),
+    // Wahl, Segment, Zweitknopf, Ablauf-Knopf: Regular, gewählt zeigt der Glut-Rand.
+    labelMedium = style(15, 20, FontWeight.Normal),
+    // Gruppenlabel in Versalien (der Aufrufer setzt den Text in Großbuchstaben), leise in `Text3`.
+    labelSmall = style(12, 16, FontWeight.Bold).copy(letterSpacing = 0.06.em),
 )

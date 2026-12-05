@@ -58,6 +58,7 @@ import app.atemkraft.domain.MEDITATION_MIN_MINUTES
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemNumbers
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.tabularFigures
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -102,16 +103,16 @@ fun DurationChooser(
         fromStep = false
         onMinutes(it)
     }
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemDimens.SectionGap)) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
         // Die Mitte bekommt höchstens, was neben + noch bleibt (die Reihe misst − zuerst): Die Knöpfe
         // behalten ihre 48 dp, die Mitte bricht um.
         val center = Modifier.widthIn(min = AtemDimens.DurationValueWidth).layout { measurable, constraints ->
-            val side = (AtemDimens.MinTouchTarget + AtemDimens.SectionGap).roundToPx()
+            val side = (AtemDimens.MinTouchTarget + AtemSpace.Row).roundToPx()
             val max = (constraints.maxWidth - side).coerceAtLeast(0)
             val placeable = measurable.measure(constraints.copy(minWidth = minOf(constraints.minWidth, max), maxWidth = max))
             layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.SectionGap, Alignment.CenterHorizontally)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row, Alignment.CenterHorizontally)) {
             val less = value - 1
             StepButton(
                 icon = AtemIcons.Minus,
@@ -178,7 +179,7 @@ fun DurationChooser(
 private fun RulerRow(ruler: @Composable () -> Unit, toggle: @Composable () -> Unit) {
     Layout(contents = listOf(ruler, toggle), modifier = Modifier.fillMaxWidth()) { (rulerPart, togglePart), constraints ->
         val width = constraints.maxWidth
-        val gap = AtemDimens.SectionGap.roundToPx()
+        val gap = AtemSpace.Group.roundToPx()
         val t = togglePart.first().measure(Constraints(maxWidth = width))
         if (width - t.width - gap >= AtemDimens.RulerMinWidth.roundToPx()) {
             val r = rulerPart.first().measure(Constraints.fixedWidth(width - t.width - gap))
@@ -223,7 +224,7 @@ fun MinuteRuler(
     val labels = remember(measurer, style, density) { RULER_LABELS.map { it to measurer.measure(it.toString(), style) } }
     val labelHeight = labels.maxOf { it.second.size.height }
     val inset = maxOf(with(density) { AtemDimens.RulerInset.toPx() }, labels.maxOf { it.second.size.width } / 2f)
-    val height = with(density) { AtemDimens.MinTouchTarget + AtemDimens.GapTiny + labelHeight.toDp() }
+    val height = with(density) { AtemDimens.MinTouchTarget + AtemSpace.Tight + labelHeight.toDp() }
     val currentOnMinutes by rememberUpdatedState(onMinutes)
     val currentOnSnap by rememberUpdatedState(onSnap)
     // Zuletzt gemeldeter Wert: Während eines Zugs kommt der neue Wert erst mit der nächsten Komposition zurück.
@@ -287,14 +288,14 @@ fun MinuteRuler(
             val half = (if (m in RULER_LABELS) AtemDimens.RulerTickMajor else AtemDimens.RulerTickMinor).toPx() / 2
             drawLine(AtemColors.Text3, Offset(xOf(m), y - half), Offset(xOf(m), y + half), AtemDimens.RulerTickStroke.toPx())
         }
-        val top = AtemDimens.MinTouchTarget.toPx() + AtemDimens.GapTiny.toPx()
+        val top = AtemDimens.MinTouchTarget.toPx() + AtemSpace.Tight.toPx()
         labels.forEach { (m, layout) -> drawText(layout, color = AtemColors.Text3, topLeft = Offset(xOf(m) - layout.size.width / 2f, top)) }
         drawCircle(accent, AtemDimens.RulerThumbRadius.toPx(), Offset(at, y))
     }
 }
 
 /**
- * Kleiner Stepper (Tafel RN-24 `.kv-step`): − · Wert · +, je 48 dp mit Rand, der Wert `labelLarge` mit gleich
+ * Kleiner Stepper (Tafel RN-24 `.kv-step`): − · Wert · +, je 48 dp ohne Ring (Entscheid 2026-12-05), der Wert `bodyLarge` mit gleich
  * breiten Ziffern (TYPO-04: Er springt beim Tippen nicht in der Breite) mindestens [AtemDimens.StepperValueWidth] breit als höfliche Live-Region. [lessLabel]/[moreLabel]
  * nennen das Ziel („Eine Minute mehr, auf 4 Minuten“); null bei [onLess]/[onMore] sperrt den Knopf
  * (an der Grenze, Name dann etwa „Weniger, schon aus“). [valueSpoken] ist der Wert zum Sprechen mit
@@ -312,11 +313,11 @@ fun Stepper(
     valueSpoken: String = value,
     announce: Boolean = true,
 ) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         StepButton(AtemIcons.Minus, lessLabel, onLess)
         Text(
             value,
-            style = MaterialTheme.typography.labelLarge.tabularFigures(),
+            style = MaterialTheme.typography.bodyLarge.tabularFigures(),
             color = AtemColors.Text,
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -330,7 +331,10 @@ fun Stepper(
     }
 }
 
-/** − oder + (Tafel `.ns-pm`): 48 dp, Rand [AtemColors.Edge] (bedienbar, ≥ 3:1; die Tafel zeichnet `--rn-linie`); gesperrt ([onClick] null) Rand Surface2, Symbol Text3, deaktiviert. */
+/**
+ * − oder + (Tafel `.ns-pm`): 48 dp, nur das Zeichen in [AtemColors.Text] – ohne Ring (Entscheid des Eigentümers 2026-12-05:
+ * „Plus/Minus ohne Ring“; das Zeichen hat ≥ 3:1); gesperrt ([onClick] null) Symbol [AtemColors.Text3], deaktiviert.
+ */
 @Composable
 private fun StepButton(icon: ImageVector, contentDescription: String, onClick: (() -> Unit)?) {
     val enabled = onClick != null
@@ -338,7 +342,6 @@ private fun StepButton(icon: ImageVector, contentDescription: String, onClick: (
         modifier = Modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .border(AtemDimens.BorderControl, if (enabled) AtemColors.Edge else AtemColors.Surface2, CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = { onClick?.invoke() }),
         contentAlignment = Alignment.Center,
     ) {

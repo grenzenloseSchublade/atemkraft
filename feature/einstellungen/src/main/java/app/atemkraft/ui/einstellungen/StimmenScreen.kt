@@ -63,6 +63,7 @@ import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Woher „Stimmen“ kam: aus den Einstellungen, aus „Klang & Stimme“ der Stille (RN-33b, „Laden = Wählen“) oder aus der
@@ -137,14 +138,14 @@ fun StimmenScreen(
 @Composable
 private fun Intro() {
     Column(
-        Modifier.padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.ListGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        Modifier.padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Row),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         Text(stringResource(R.string.stimmen_intro), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         val nc = VoiceCatalog.all.filter { it.nonCommercialOnly }.map { it.displayName }
         val net = stringResource(R.string.stimmen_net)
         val text = if (nc.isEmpty()) net else net + " " + stringResource(R.string.stimmen_net_nc, joinNames(nc, stringResource(R.string.stimmen_and)))
-        Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
             Icon(AtemIcons.Download, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: der Satz sagt es
             Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         }
@@ -230,7 +231,6 @@ private fun VoiceItem(spec: VoiceSpec, state: VoiceDownloadState, chosen: Boolea
                         actions.onDownload(spec.id)
                     },
                     tint = AtemColors.Text,
-                    bordered = true,
                 )
             }
         },
@@ -284,9 +284,9 @@ private fun VoiceFrame(
         Modifier
             .fillMaxWidth()
             .topLine()
-            .padding(start = AtemDimens.GapSmall, end = AtemDimens.ListGap, top = AtemDimens.GapTiny, bottom = AtemDimens.ListGap),
+            .padding(start = AtemSpace.Inner, end = AtemSpace.Row, top = AtemSpace.Tight, bottom = AtemSpace.Row),
     ) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
             lead()
             // Passen Name und Aktionen nicht nebeneinander (große Schrift), rücken die Aktionen unter den Name – kein Wort bricht.
             FlowRow(
@@ -300,13 +300,14 @@ private fun VoiceFrame(
                 Row(
                     modifier = trailingFocus?.let { Modifier.focusMoveTarget(it) } ?: Modifier,
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+                    horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
                 ) { trailing() }
             }
         }
         Column(
-            Modifier.padding(start = AtemDimens.MinTouchTarget + AtemDimens.GapTiny),
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            // Einzug bündig zum Wort neben dem 48-dp-Knopf der Zeile, kein Abstand zwischen Gruppen.
+            Modifier.padding(start = AtemDimens.MinTouchTarget + AtemSpace.Tight), // Abweichung LAYOUT-09: Einzug
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         ) { content() }
     }
 }
@@ -336,8 +337,8 @@ private fun VoiceMeta(spec: VoiceSpec, state: VoiceDownloadState) {
             contentDescription = spoken
             liveRegion = LiveRegionMode.Polite
         },
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         if (spec.nonCommercialOnly) NonCommercialMark(nc)
@@ -354,7 +355,7 @@ private fun NonCommercialMark(text: String) {
         color = AtemColors.Text2,
         modifier = Modifier
             .border(AtemDimens.BorderControl, AtemColors.Edge, CircleShape)
-            .padding(horizontal = AtemDimens.GapSmall, vertical = AtemDimens.GapTiny),
+            .padding(horizontal = AtemSpace.Inner, vertical = AtemSpace.Tight),
     )
 }
 
@@ -376,13 +377,13 @@ private fun Progress(spec: VoiceSpec, state: VoiceDownloadState.Downloading) {
             val spoken = stringResource(R.string.stimmen_loading_spoken, percent, loaded, spec.approxMb)
             Column(
                 Modifier.semantics(mergeDescendants = true) { stateDescription = spoken },
-                verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+                verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
             ) {
                 LinearProgressIndicator(
                     progress = { state.fraction.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(),
                     color = AtemColors.Text2,
-                    trackColor = AtemColors.Surface2,
+                    trackColor = AtemColors.Surface1,
                     drawStopIndicator = {},
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

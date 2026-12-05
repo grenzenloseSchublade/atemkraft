@@ -3,30 +3,42 @@ package app.atemkraft.ui.theme.v3
 import androidx.compose.ui.unit.dp
 
 /**
- * Abstände und Größen des Designsystems „Atemraum“ (designsystem-v3 §3), Raster 4 dp. Die Tafeln
- * zeichnen 390 px breit; 1 px der Tafel = 1 dp. Ein Größentoken je Leiste (LAYOUT-04).
+ * Abstände des Designsystems „Atemraum“ (Entscheid des Eigentümers 2026-12-05, STYLEGUIDE §4.1): nur fünf Stufen und der
+ * Textrand – keine Zwischenwerte, keine Summen oder Hälften am Aufrufort (Check `space-token`, LAYOUT-09). Eine Regel:
+ * **Zwischen Gruppen mindestens doppelt so viel Abstand wie innerhalb** (Gate `GRUPPENABSTAND`). Gruppen trennt Abstand und
+ * ein Kopf ([app.atemkraft.ui.components.v3.SectionHeader]); Linien nur zwischen Zeilen einer Liste, Flächen nur mit ≥ 1,3:1
+ * gegen den Grund, nie Fläche in Fläche.
+ *
+ * Abbildung der alten Tokens (bis 2026-12-05): `GapTiny` 4 → [Tight], `GapSmall` 8 → [Inner], `ListGap` 12 → [Row],
+ * `SectionGap` 16 → [Group], `ScreenPadding` 16 und `BandPaddingH` 20 → [TextEdge], `BandPaddingV` 16 → [Row],
+ * Innenrand der Wahl 18/12 → [Row], Innenrand eines Knopfs 20 → [TextEdge], Zeilen der Listen 12/6 → [Inner], Einzug nach der
+ * Linie von Lehre und Warnung 14 → [Row].
+ */
+object AtemSpace {
+    /** 4: Titel → Meta, Zeichen ↔ Wort. */
+    val Tight = 4.dp
+
+    /** 8: innerhalb einer Gruppe (Wahl ↔ Wahl, Kopf → Inhalt, Zeilen einer Liste oben und unten). */
+    val Inner = 8.dp
+
+    /** 16: Zeile ↔ Zeile außerhalb einer Liste, Innenrand von Fläche, Band und Wahl. */
+    val Row = 16.dp
+
+    /** 32: Gruppe ↔ Gruppe, über jedem Abschnittskopf ([app.atemkraft.ui.components.v3.SectionHeader]). */
+    val Group = 32.dp
+
+    /** 48: Zonen im Raum und auf ruhigen Bildern (Gruß · Figur · Aktionen). */
+    val Zone = 48.dp
+
+    /** 20: Textrand links und rechts, überall gleich (Seite, Band, Schicht, Knopf). */
+    val TextEdge = 20.dp
+}
+
+/**
+ * Größen des Designsystems „Atemraum“ (designsystem-v3 §3), Raster 4 dp. Die Tafeln
+ * zeichnen 390 px breit; 1 px der Tafel = 1 dp. Ein Größentoken je Leiste (LAYOUT-04). Abstände stehen in [AtemSpace].
  */
 object AtemDimens {
-    /** Rand freier Elemente: Knopfleisten, Wahlen, Schicht. */
-    val ScreenPadding = 16.dp
-
-    /** Innenrand eines Bands, waagrecht. */
-    val BandPaddingH = 20.dp
-
-    /** Innenrand eines Bands, senkrecht. */
-    val BandPaddingV = 16.dp
-
-    /** Wahl ↔ Wahl, Titel → Meta, Icon ↔ Wort. */
-    val GapSmall = 8.dp
-
-    /** Kleinster Abstand: Zeichen ↔ Wort in einer Marke. */
-    val GapTiny = 4.dp
-
-    /** Element ↔ Element in einer Spalte außerhalb von Bändern. */
-    val ListGap = 12.dp
-
-    /** Block ↔ Block verschiedenen Typs. */
-    val SectionGap = 16.dp
 
     /** Jede Tippfläche: Icon-Knopf, Wahl, Text-Link, Griff (A11Y-05). */
     val MinTouchTarget = 48.dp
@@ -42,15 +54,6 @@ object AtemDimens {
 
     /** Knopf über die volle Breite. */
     val ButtonFullHeight = 56.dp
-
-    /** Innenrand eines Knopfs, waagrecht. */
-    val ButtonPaddingH = 20.dp
-
-    /** Innenrand einer Wahl, waagrecht. */
-    val ChoicePaddingH = 18.dp
-
-    /** Innenrand einer kleinen Wahl (Filter, „Ordnen nach“; Tafel `.au-filter .rn-wahl`), waagrecht. */
-    val ChoiceCompactPaddingH = 12.dp
 
     /** Icon in einem 48-dp-Knopf. */
     val IconDefault = 24.dp
@@ -163,9 +166,6 @@ object AtemDimens {
     /** Lupe in der Suchpille. */
     val SearchIcon = 22.dp
 
-    /** Übungszeile in einer Liste (Tafel `.au-ueb`): Innenrand senkrecht; die 48-dp-Fläche von ▶ passt hinein. */
-    val ExerciseRowPaddingV = 12.dp
-
     /** Studienlage: ein Punkt (Tafel `.rn-punkte i`, 9 px). */
     val EvidenceDot = 9.dp
 
@@ -236,9 +236,6 @@ object AtemDimens {
     /** Mechanik: offenes Halten gepunktet – Lücke. */
     val MechanicsDashOff = 6.dp
 
-    /** Einzug nach der Linie links am Lehre- und Warn-Abschnitt (`.rn-lehre-teil`, `.rn-warn-teil`). */
-    val RuleInset = 14.dp
-
     /** Punkt einer Aufzählung (`.tv-liste`). */
     val BulletSize = 6.dp
 
@@ -260,7 +257,7 @@ object AtemDimens {
     /** Tag ohne Übung: Strich über der Grundlinie, auf Höhe der Punktmitte (Tafel `margin-bottom:3px`). */
     val WeekDashLift = 3.dp
 
-    /** Platz für die Punkte eines Tages (Tafel `.mn-marken`): drei übereinander mit [GapTiny]. */
+    /** Platz für die Punkte eines Tages (Tafel `.mn-marken`): drei übereinander mit [AtemSpace.Tight]. */
     val WeekMarksHeight = 34.dp
 
     /** „Vier Wochen“ (Tafel `.mn-wz`): Spalte „vom 18. Nov.“, mindestens. */
@@ -268,9 +265,6 @@ object AtemDimens {
 
     /** „Vier Wochen“: Zeile, mindestens. */
     val WeekRowHeight = 28.dp
-
-    /** Logbuch-Zeile (Tafel `.lb-e`): Innenrand senkrecht; die Zeile ist mindestens [BandRowHeight] hoch. */
-    val LogRowPaddingV = 6.dp
 
     /** Atemkurve des Editors (Tafel RN-27 `.ed-kv`): Abstand der Linien „voll“ und „leer“, die Höhe der Kurve. */
     val CurveSpan = 80.dp

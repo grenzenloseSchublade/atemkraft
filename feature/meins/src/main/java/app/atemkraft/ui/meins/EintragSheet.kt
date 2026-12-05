@@ -26,8 +26,8 @@ import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionButton
 import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.InlineConfirm
-import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
@@ -35,7 +35,7 @@ import app.atemkraft.ui.components.v3.feelingWord
 import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import java.time.ZoneId
 import app.atemkraft.core.designsystem.R as DesignR
 
@@ -77,7 +77,7 @@ internal fun EintragSheet(
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = whenSpoken },
         )
         val spokenTitle = lineTitleSpoken(line)
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = AtemDimens.ListGap)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = AtemSpace.Row)) {
             Text(
                 title,
                 style = fittingTitle(title, constraints.maxWidth),
@@ -88,7 +88,7 @@ internal fun EintragSheet(
                 },
             )
         }
-        SectionLabel(stringResource(if (feeling != null) R.string.entry_feeling_after else R.string.entry_feeling_set))
+        GroupLabel(stringResource(if (feeling != null) R.string.entry_feeling_after else R.string.entry_feeling_set))
         // A11Y-07: „Befinden entfernen“ verschwindet mit dem Tipp; der Fokus geht an die Wort-Reihe (dort hört man „nicht
         // ausgewählt“).
         val cleared = rememberFocusMove()
@@ -98,14 +98,14 @@ internal fun EintragSheet(
             onSelect = { choice -> if (choice != feeling) onSetFeeling(choice) },
             label = { words.getValue(it) },
             groupName = null,
-            modifier = Modifier.padding(top = AtemDimens.GapSmall).focusMoveTarget(cleared),
+            modifier = Modifier.padding(top = AtemSpace.Inner).focusMoveTarget(cleared),
         )
         if (feeling == null) {
             Text(
                 stringResource(R.string.entry_feeling_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text2,
-                modifier = Modifier.fillMaxWidth().padding(top = AtemDimens.GapSmall),
+                modifier = Modifier.fillMaxWidth().padding(top = AtemSpace.Inner),
             )
         } else {
             TextLink(
@@ -121,13 +121,13 @@ internal fun EintragSheet(
                 title = stringResource(R.string.entry_open),
                 meta = stringResource(R.string.entry_open_meta, line.entry.exerciseName),
                 onClick = { sheet.closeThen(onOpen) },
-                modifier = Modifier.padding(top = AtemDimens.ListGap),
+                modifier = Modifier.padding(top = AtemSpace.Row),
             )
 
             LogOpen.STILLNESS -> BandRow(
                 title = stringResource(R.string.entry_stillness),
                 onClick = { sheet.closeThen(onOpen) },
-                modifier = Modifier.padding(top = AtemDimens.ListGap),
+                modifier = Modifier.padding(top = AtemSpace.Row),
             )
 
             null -> Unit
@@ -137,7 +137,7 @@ internal fun EintragSheet(
         CautionButton(
             text = stringResource(R.string.entry_delete),
             onClick = { deleteAsk = !deleteAsk },
-            modifier = Modifier.padding(top = AtemDimens.ListGap).semantics { stateDescription = askState },
+            modifier = Modifier.padding(top = AtemSpace.Row).semantics { stateDescription = askState },
         )
         if (deleteAsk) {
             InlineConfirm(

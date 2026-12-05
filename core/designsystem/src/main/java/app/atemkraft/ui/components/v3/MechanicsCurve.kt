@@ -45,6 +45,7 @@ import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.RepeatKind
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import kotlin.math.sqrt
 
 /**
@@ -95,7 +96,7 @@ fun MechanicsCurve(
             }
         }
     }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val width = constraints.maxWidth.toFloat()
             val density = LocalDensity.current
@@ -105,16 +106,16 @@ fun MechanicsCurve(
                         pieces = pieces,
                         ticks = ticks,
                         width = width,
-                        inset = AtemDimens.GapSmall.toPx(),
-                        gap = AtemDimens.GapSmall.toPx(),
+                        inset = AtemSpace.Inner.toPx(),
+                        gap = AtemSpace.Inner.toPx(),
                         measurer = measurer,
                         wordStyle = wordStyle,
                         smallStyle = smallStyle,
                         vertical = Vertical(
-                            curveGap = AtemDimens.GapSmall.toPx(),
+                            curveGap = AtemSpace.Inner.toPx(),
                             span = AtemDimens.MechanicsSpan.toPx(),
                             axisGap = AtemDimens.MechanicsAxisGap.toPx(),
-                            labelGap = AtemDimens.GapTiny.toPx(),
+                            labelGap = AtemSpace.Tight.toPx(),
                         ),
                     )
                 }

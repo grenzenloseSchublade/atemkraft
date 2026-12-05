@@ -17,17 +17,19 @@ object AtemColors {
     /** Grund beim Atmen und in der Stille, „Beim Atmen dunkel“ (`surfaceContainerLowest`, `scrim`). */
     val Black = Color(0xFF050406)
 
-    /** Band mit Fläche, Schicht, Mini-Leiste, Lasche „Unter der Form“ (`surfaceContainer`). */
-    val Surface1 = Color(0xFF17141B)
-
-    /** Gewählte tonale Auswahl, Dialog (`surfaceContainerHigh`). */
-    val Surface2 = Color(0xFF211D26)
+    /**
+     * Die eine Fläche (Entscheid des Eigentümers 2026-12-05: Flächen nur mit ≥ 1,3:1 gegen den Grund, sonst entfallen sie;
+     * vorher 1,08:1 und unsichtbar): Schicht, Dialog, Mini-Leiste, Lasche „Unter der Form“, Band mit Fläche und die leise
+     * Fläche von Wahl und Zweitknopf (`surfaceContainer`). Nie Fläche in Fläche: Auf ihr ist die leise Fläche die Nacht
+     * (`quietFill`). Bis 2026-12-05 gab es zwei Stufen (#17141B, #211D26).
+     */
+    val Surface1 = Color(0xFF2A2530)
 
     /** Linie über jedem Band, Trenner; dekorativ (`outlineVariant`). */
     val Line = Color(0xFF3A3442)
 
-    /** Rand von Bedienelementen: sekundärer Knopf, ungewählte Wahl (`outline`, ≥ 3:1). */
-    val Edge = Color(0xFF746B7C)
+    /** Rand von Eingabefeldern und Schalter aus (`outline`, ≥ 3:1 auch auf [Surface1]); Knöpfe und Wahlen haben keinen Rand mehr. */
+    val Edge = Color(0xFF7A7182)
 
     /** Text, alle Köpfe (`onBackground`, `onSurface`). */
     val Text = Color(0xFFF2ECE4)

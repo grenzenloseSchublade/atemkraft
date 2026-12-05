@@ -61,6 +61,7 @@ import app.atemkraft.ui.components.v3.rememberBreathLoop
 import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Was die Tafel auslöst; die Wege gehören der Schale. [onStart] beginnt mit der Anpassung der Tafel (über den Raum:
@@ -380,19 +381,19 @@ private fun StartBar(ready: TafelUiState.Ready, adjust: AdjustCallbacks, resetNo
 private fun Head(head: TafelHead, ready: TafelUiState.Ready, covered: Boolean) {
     val kicker = kickerText(head)
     Column(
-        Modifier.fillMaxWidth().padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.SectionGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        Modifier.fillMaxWidth().padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Group),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         DotText(
             kicker.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             color = AtemColors.Text3,
-            // Gelesen wie geschrieben, nicht in Versalien (ein Knoten mit dem Wort, wie `SectionLabel`).
+            // Gelesen wie geschrieben, nicht in Versalien (ein Knoten mit dem Wort, wie `GroupLabel`).
             modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = kicker },
         )
         val rhythm = ready.view.rhythm
         val withForm = rhythm != null && LocalDensity.current.fontScale < FORM_MAX_FONT_SCALE
-        Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner), verticalAlignment = Alignment.CenterVertically) {
             BoxWithConstraints(Modifier.weight(1f)) {
                 val style = nameStyle(head.name, constraints.maxWidth)
                 Text(head.name, style = style, color = AtemColors.Text, modifier = Modifier.semantics { heading() })
@@ -407,8 +408,8 @@ private fun Head(head: TafelHead, ready: TafelUiState.Ready, covered: Boolean) {
             }
         }
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             head.meta?.let { MetaLine(it, head.adjusted) }
@@ -454,7 +455,7 @@ private fun DeleteQuestion(name: String, onKeep: () -> Unit, onDelete: () -> Uni
         confirmSpoken = stringResource(R.string.tafel_delete_confirm_spoken, name),
         onKeep = onKeep,
         onConfirm = onDelete,
-        modifier = Modifier.padding(bottom = AtemDimens.ListGap),
+        modifier = Modifier.padding(bottom = AtemSpace.Row),
     )
 }
 
@@ -512,6 +513,6 @@ private fun HabitLine(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = AtemColors.Text2,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Row),
     )
 }

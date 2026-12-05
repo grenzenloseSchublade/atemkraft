@@ -1,5 +1,7 @@
 package app.atemkraft.ui.screenshots
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.SemanticsMatcher
@@ -41,6 +45,7 @@ import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.YogaLehre
 import app.atemkraft.domain.LoreIds
 import app.atemkraft.domain.Vayu
+import app.atemkraft.domain.breathRhythm
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.TestMatrix.Device
 import app.atemkraft.ui.ablauf.FLOW_FIGURE_TAG
@@ -48,8 +53,16 @@ import app.atemkraft.ui.ablauf.FLOW_KEY_TAG
 import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
 import app.atemkraft.ui.ablauf.StilleSheet
 import app.atemkraft.ui.components.v3.ADJUST_ROW_TAG
+import app.atemkraft.ui.components.v3.BAND_TITLE_TAG
+import app.atemkraft.ui.components.v3.BreathForm
+import app.atemkraft.ui.components.v3.BreathFormSize
+import app.atemkraft.ui.components.v3.BreathFormState
+import app.atemkraft.ui.components.v3.BreathFormStyle
+import app.atemkraft.ui.components.v3.EmberFill
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.SecondaryButton
+import app.atemkraft.ui.components.v3.SectionHeader
+import app.atemkraft.ui.components.v3.SectionTitle
 import app.atemkraft.ui.editor.EditorInitial
 import app.atemkraft.ui.editor.EditorUiState
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
@@ -61,6 +74,8 @@ import app.atemkraft.ui.meins.LogbuchInitial
 import app.atemkraft.ui.raum.SafetyAsk
 import app.atemkraft.ui.tafel.ResetNote
 import app.atemkraft.ui.tafel.TafelSheets
+import app.atemkraft.ui.theme.v3.AtemColors
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -111,7 +126,9 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
     /**
      * Eine Szene des Katalogs: [name] (Bild und Befunde), [fenster], in Gerätehöhe ([geraetHoch]) oder als hohes Bild, bei den
      * Schriften [schriften], [breit] bei 2,0 auch 412 dp breit, [breite] eine feste Breite statt der des Geräts, [running] mit
-     * `BEENDEN`/`FIGUR-FREI`, [noScroll] scrollt bis 1,3 nicht (LAYOUT-08), [prepare] vor der Aufnahme.
+     * `BEENDEN`/`FIGUR-FREI`, [noScroll] scrollt bis 1,3 nicht (LAYOUT-08), [prepare] vor der Aufnahme. [sizes]: so viele
+     * Schriftgrößen darf das erste Bild tragen (`GROESSEN`; Raum und Atmen 3, die Bausteine zeigen alle); [kern] liegt bei 360 × 640
+     * und Schrift 1,0 ganz im ersten Bild (`ERSTES-BILD`; für hohe Szenen eine eigene Aufnahme in Gerätehöhe).
      */
     class Szene(
         val name: String,
@@ -122,6 +139,8 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
         val breite: Int? = null,
         val running: Boolean = false,
         val noScroll: Boolean = false,
+        val sizes: Int = DesignFindings.MAX_SIZES,
+        val kern: SemanticsMatcher? = null,
         val prepare: () -> Unit = {},
         val content: @Composable () -> Unit,
     )
@@ -138,6 +157,134 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
 
         /** Nur bei Schrift 1,0. */
         val NORMAL = setOf(1.0f)
+
+        /** `ERSTES-BILD` in „Alle Übungen“: die erste Übung der Liste. */
+        private val FIRST_EXERCISE = hasText("Resonanz-Atmung")
+
+        /** `ERSTES-BILD` auf der Tafel: die Hauptaktion „Beginnen“ (die eine Glut-Fläche). */
+        private val MAIN_ACTION = SemanticsMatcher.keyIsDefined(EmberFill)
+
+        /** `ERSTES-BILD` sonst: der Anfang des Inhalts – ein Abschnittskopf oder die erste Zeile einer Liste. */
+        private val CONTENT_START = SemanticsMatcher("Anfang des Inhalts") { node ->
+            SectionTitle in node.config || node.config.getOrNull(SemanticsProperties.TestTag) == BAND_TITLE_TAG
+        }
+
+        /**
+         * Seiten, die ein Gate der Ruhe noch nicht erfüllen (Gate → Szenen; `SCROLLT` mit Lauf), bis die Seiten-Pakete sie umbauen
+         * (Fundament 2026-12-05: Schrift, Abstände, Flächen, Bausteine; die Seiten folgen). Nur streichen – ein Eintrag, der nichts
+         * mehr findet, lässt den Test scheitern.
+         */
+        private val OFFEN: Map<String, Set<String>> = mapOf(
+            "GROESSEN" to setOf(
+                "v3_anpassen_dauer",
+                "v3_anpassen_muster",
+                "v3_anpassen_nadi",
+                "v3_anpassen_runden",
+                "v3_anpassen_wimhof",
+                "v3_atmen_zahlen",
+                "v3_begriff",
+                "v3_dunkel",
+                "v3_einstellungen",
+                "v3_einstellungen_erstes_bild",
+                "v3_einstellungen_leeren",
+                "v3_einstellungen_ohne_sprache",
+                "v3_eintrag",
+                "v3_eintrag_aktiv",
+                "v3_eintrag_loeschen",
+                "v3_eintrag_ohne",
+                "v3_erststart",
+                "v3_halten_offen",
+                "v3_klang_stimme",
+                "v3_klang_stimme_ohne",
+                "v3_kurz_tafel",
+                "v3_kurz_tafel_nadi",
+                "v3_lehre_quellen",
+                "v3_lehre_vayus",
+                "v3_raum",
+                "v3_raum_erlaubnis",
+                "v3_raum_minimiert",
+                "v3_raum_muster_fehlt",
+                "v3_raum_zu_ende",
+                "v3_raum_zuletzt",
+                "v3_sicherheit_tafel",
+                "v3_stille_einrichten",
+                "v3_stille_einrichten_offen",
+                "v3_stille_ton_und_welle",
+                "v3_studienlage",
+                "v3_tafel_angepasst",
+                "v3_tafel_minimiert",
+                "v3_tafel_muster_loeschen",
+                "v3_tafel_muster_loeschen_geraet",
+                "v3_tafel_nadi_erstes_bild",
+                "v3_tafel_zurueckgesetzt",
+                "v3_ton_und_welle",
+                "v3_uhrzeit",
+                "v3_werk_atmen",
+                "v3_werk_halten",
+                "v3_werk_ruhe",
+                "v3_zonen_blatt",
+            ),
+            "FETT" to setOf(
+                "v3_alle_uebungen_az",
+                "v3_meins",
+                "v3_meins_erstes_bild",
+                "v3_muster_des_tages",
+                "v3_muster_des_tages_entfernen",
+                "v3_muster_des_tages_neu",
+            ),
+            "GRUPPENABSTAND" to setOf(
+                "v3_eintrag",
+                "v3_eintrag_aktiv",
+                "v3_eintrag_loeschen",
+                "v3_eintrag_ohne",
+                "v3_erinnerung_an",
+                "v3_erinnerung_an_erstes_bild",
+                "v3_erinnerung_aus",
+                "v3_klang_stimme",
+                "v3_klang_stimme_ohne",
+                "v3_logbuch",
+                "v3_logbuch_erstes_bild",
+                "v3_logbuch_leeren",
+                "v3_meins",
+                "v3_meins_erstes_bild",
+                "v3_meins_leer",
+                "v3_muster_des_tages",
+                "v3_muster_des_tages_entfernen",
+                "v3_muster_des_tages_neu",
+                "v3_stille_ton_und_welle",
+                "v3_ton_und_welle",
+                "v3_uhrzeit",
+                "v3_wissen",
+                "v3_wissen_erstes_bild",
+                "v3_wissen_minimiert",
+                "v3_wissen_studienlage",
+            ),
+            "ERSTES-BILD" to setOf(
+                "v3_tafel_nadi_erstes_bild",
+            ),
+            "SCROLLT" to setOf(
+                "v3_raum@kompakt360_fs100",
+                "v3_raum_zuletzt@kompakt360_fs100",
+                "v3_raum_minimiert@kompakt360_fs100",
+                "v3_raum_muster_fehlt@kompakt360_fs100",
+                "v3_erststart@kompakt360_fs100",
+                "v3_raum_erlaubnis@kompakt360_fs100",
+                "v3_raum_zu_ende@kompakt360_fs100",
+                "v3_stille_einrichten_offen@kompakt360_fs100",
+                "v3_raum_minimiert_stille@kompakt360_fs100",
+                "v3_raum_wie@kompakt360_fs100",
+                "v3_mehr@kompakt360_fs100",
+                "v3_tut_mir_gut@kompakt360_fs100",
+                "v3_konflikt@kompakt360_fs100",
+                "v3_pause_unterbrochen@kompakt360_fs130",
+            ),
+        )
+
+        /** Ein Satz über 60 Zeichen für die Gegenprobe `FETT`. */
+        private const val LONG_TEXT = "Langsam und gleichmäßig atmen, etwa sechs Atemzüge pro Minute, ohne Halten."
+
+        /** Knoten der kleinen Figur in [figurGanz]. */
+        private const val FIGURE_PROBE_TAG = "figur-probe"
 
         /** Breiteste Breite der Matrix (dp): große Telefone in Standard-Anzeigegröße. */
         const val WIDE_DP = 412
@@ -211,6 +358,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 sheet || szene.geraetHoch -> h
                 else -> tallDp
             }
+            val deviceHigh = height == h
             snap(
                 szene.name + suffix,
                 heightDp = height,
@@ -218,10 +366,60 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 noScroll = szene.noScroll,
                 screen = sheet,
                 running = szene.running,
+                sizes = szene.sizes,
+                kern = szene.kern.takeIf { deviceHigh },
                 prepare = szene.prepare,
                 content = szene.content,
             )
+            // ERSTES-BILD einer hohen Seite: dieselbe Szene in Gerätehöhe – erst dort stehen feste Leisten unten im Bild.
+            val kern = szene.kern
+            if (kern != null && !deviceHigh && suffix.isEmpty() && fontScale == 1.0f) {
+                snap("${szene.name}_erstes_bild", heightDp = h, widthDp = width, sizes = szene.sizes, kern = kern, prepare = szene.prepare, content = szene.content)
+            }
         }
+    }
+
+    /**
+     * Szenen, deren Seite ein Gate der Ruhe noch nicht erfüllt (Gate → Szenen): Das Fundament (2026-12-05) hat Schrift, Abstände,
+     * Flächen und Bausteine umgestellt, die Seiten baut das nächste Paket. Darf nur schrumpfen ([ScreenshotHarness.pendingDesign]).
+     */
+    override val pendingDesign: Map<String, Set<String>> = OFFEN
+
+    /**
+     * `FIGUR-GANZ` (Entscheid des Eigentümers 2026-12-05: „Mini-Figuren nie abgeschnitten“): jede Atemfigur in den kleinen
+     * Größen (klein 5 : 4 in Einstellungen und Tafel, Ausschnitt in der Mini-Leiste) leer, voll und in der Stille auf dem Grund
+     * – kein sichtbares Pixel am Rand ihres Kastens. Unten darf die Glut-Welle in den Grund auslaufen. Dazu die Gegenprobe.
+     */
+    @Test
+    fun figurGanz() {
+        assumeTrue(fall.fenster == Fenster.HOCH && fontScale == 1.0f)
+        val rhythm = BuiltInExercises.all.first { it.id == "resonanz" }.breathRhythm()
+        val states = mapOf("leer" to BreathFormState(fraction = 0f), "voll" to BreathFormState(fraction = 1f), "still" to BreathFormState(fraction = 0f, still = true))
+        val problems = BreathFormStyle.entries.flatMap { style ->
+            listOf(BreathFormSize.SMALL, BreathFormSize.EXCERPT).flatMap { size ->
+                states.mapNotNull { (state, form) ->
+                    val edges = figureEdges(fadesDown = style == BreathFormStyle.EMBER_WAVE) {
+                        BreathForm(style, form, size = size, rhythm = rhythm)
+                    }
+                    "FIGUR-GANZ\t${style.name.lowercase()}_${size.name.lowercase()}_$state\tRand $edges".takeIf { edges.isNotEmpty() }
+                }
+            }
+        }
+        val wrong = figureEdges(fadesDown = false) { Canvas(Modifier.size(80.dp, 64.dp)) { drawCircle(AtemColors.Ember, radius = size.width) } }
+        val right = figureEdges(fadesDown = false) { Canvas(Modifier.size(80.dp, 64.dp)) { drawCircle(AtemColors.Ember, radius = size.height / 4) } }
+        val probe = listOfNotNull(
+            "FIGUR-GANZ (gegenprobe): die beschnittene Figur wird nicht gemeldet".takeIf { wrong.isEmpty() },
+            "FIGUR-GANZ (gegenprobe): die ganze Figur wird gemeldet: $right".takeIf { right.isNotEmpty() },
+        )
+        if (problems.isNotEmpty() || probe.isNotEmpty()) fail("Kleine Atemfigur abgeschnitten (FIGUR-GANZ, Entscheid 2026-12-05):\n" + (problems + probe).joinToString("\n"))
+    }
+
+    /** Ränder, an denen die Figur in [content] (Knoten [FIGURE_PROBE_TAG]) auf der Nacht abgeschnitten ist ([DesignFindings.figureEdges]). */
+    private fun figureEdges(fadesDown: Boolean, content: @Composable () -> Unit): List<String> {
+        val image = probeImage(FIGURE_PROBE_TAG) {
+            Box(Modifier.background(AtemColors.Night).padding(16.dp)) { Box(Modifier.testTag(FIGURE_PROBE_TAG)) { content() } }
+        }
+        return DesignFindings.figureEdges(image, AtemColors.Night, fadesDown)
     }
 
     /**
@@ -305,10 +503,13 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 PrimaryButton("Beginnen", onClick = {})
                 PrimaryButton("Weiter", onClick = {})
                 Column(Modifier.height(100.dp).verticalScroll(rememberScrollState())) { Spacer(Modifier.height(400.dp)) }
+                Text("Ein", style = MaterialTheme.typography.displayLarge)
+                Text("Guten Abend", style = MaterialTheme.typography.headlineMedium)
+                Text("klein", style = MaterialTheme.typography.labelSmall)
             }
         }
         val wired = takeFindings()
-        val missing = listOf("WORTBRUCH", "TIPPFLAECHE", "BEENDEN", "ANATOMIE", "EINE-GLUT", "SCROLLT").filter { gate -> wired.none { "\t$gate\t" in it } }
+        val missing = listOf("WORTBRUCH", "TIPPFLAECHE", "BEENDEN", "ANATOMIE", "EINE-GLUT", "SCROLLT", "GROESSEN").filter { gate -> wired.none { "\t$gate\t" in it } }
         val unwired = missing.map { "$it: über snap() nicht gesammelt (gefunden: $wired)" }
         if (problems.isNotEmpty() || unwired.isNotEmpty()) fail("Gate ohne Gegenprobe (G4):\n" + (problems + unwired).joinToString("\n"))
     }
@@ -457,6 +658,82 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             { Probe(stop = true) { Text("ein", Modifier.testTag(FLOW_KEY_TAG)) } },
         ),
         Gegenprobe(
+            "GROESSEN",
+            {
+                Probe {
+                    Column {
+                        Text("Ein", style = MaterialTheme.typography.displayLarge)
+                        Text("Guten Abend", style = MaterialTheme.typography.headlineMedium)
+                        Text("Seite", style = MaterialTheme.typography.titleLarge)
+                        Text("Satz", style = MaterialTheme.typography.bodyLarge)
+                        Text("klein", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            {
+                Probe {
+                    Column {
+                        Text("Seite", style = MaterialTheme.typography.titleLarge)
+                        Text("Satz", style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            },
+        ),
+        Gegenprobe(
+            "FETT",
+            { Probe { Text(LONG_TEXT, style = MaterialTheme.typography.titleMedium) } },
+            {
+                Probe {
+                    Column {
+                        Text("Kopf", style = MaterialTheme.typography.titleMedium)
+                        Text(LONG_TEXT, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            },
+        ),
+        Gegenprobe(
+            "GRUPPENABSTAND",
+            {
+                Probe {
+                    Column {
+                        Text("Vorher")
+                        SectionHeader("Kopf", first = true)
+                        Spacer(Modifier.height(AtemSpace.Group))
+                        Text("Danach")
+                    }
+                }
+            },
+            {
+                Probe {
+                    Column {
+                        Text("Vorher")
+                        SectionHeader("Kopf")
+                        Text("Danach")
+                    }
+                }
+            },
+        ),
+        Gegenprobe(
+            "ERSTES-BILD",
+            {
+                Probe {
+                    Column(Modifier.fillMaxWidth().height(640.dp).verticalScroll(rememberScrollState())) {
+                        Spacer(Modifier.height(700.dp))
+                        Text("Kern")
+                    }
+                }
+            },
+            {
+                Probe {
+                    Column(Modifier.fillMaxWidth().height(640.dp).verticalScroll(rememberScrollState())) {
+                        Text("Kern")
+                        Spacer(Modifier.height(700.dp))
+                    }
+                }
+            },
+            measure = { screen -> firstImageFindings(screen, hasText("Kern"), device.heightDp) },
+        ),
+        Gegenprobe(
             "SICHT",
             { Probe { Column(Modifier.fillMaxWidth().height(40.dp).verticalScroll(rememberScrollState())) { Spacer(Modifier.height(400.dp)) } } },
             { Probe { Column(Modifier.fillMaxWidth().height(200.dp).verticalScroll(rememberScrollState())) { Spacer(Modifier.height(400.dp)) } } },
@@ -530,58 +807,58 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_bausteine_tafel", breit = true) { V3TafelBausteineScene() },
             Szene("v3_bausteine_startleiste") { V3StartBarStatusScene() },
             // Raum (RN-1, RN-22, RN-32, RN-41) in Gerätehöhe; Schichten darüber in eigenem Fenster.
-            Szene("v3_raum", geraetHoch = true) { V3RaumScene(V3Raum.evening) },
-            Szene("v3_raum_zuletzt", geraetHoch = true, breit = true) { V3RaumScene(V3Raum.withQuick) },
-            Szene("v3_raum_minimiert", geraetHoch = true) { V3RaumScene(V3Raum.withQuick, minimized = true) },
-            Szene("v3_raum_muster_fehlt", geraetHoch = true) { V3RaumScene(V3Raum.patternGone) },
-            Szene("v3_erststart", geraetHoch = true, breit = true) { V3RaumScene(V3Raum.firstStart) },
-            Szene("v3_raum_erlaubnis", geraetHoch = true, breit = true) { V3RaumScene(V3Raum.withQuick, notificationOffer = true) },
-            Szene("v3_raum_zu_ende", geraetHoch = true) { V3RaumEndedScene() },
-            Szene("v3_schicht", geraet) { V3SchichtScene() },
-            Szene("v3_raum_wie", geraet) { V3RaumScene(V3Raum.tense) },
-            Szene("v3_mehr", geraet) { V3MehrScene() },
-            Szene("v3_tut_mir_gut", geraet) { V3RaumScene(V3Raum.withQuick.copy(markedOpen = true)) },
-            Szene("v3_konflikt", geraet) { V3RaumScene(V3Raum.conflict, minimized = true) },
+            Szene("v3_raum", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true) { V3RaumScene(V3Raum.evening) },
+            Szene("v3_raum_zuletzt", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true) { V3RaumScene(V3Raum.withQuick) },
+            Szene("v3_raum_minimiert", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true) { V3RaumScene(V3Raum.withQuick, minimized = true) },
+            Szene("v3_raum_muster_fehlt", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true) { V3RaumScene(V3Raum.patternGone) },
+            Szene("v3_erststart", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true) { V3RaumScene(V3Raum.firstStart) },
+            Szene("v3_raum_erlaubnis", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true) { V3RaumScene(V3Raum.withQuick, notificationOffer = true) },
+            Szene("v3_raum_zu_ende", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true) { V3RaumEndedScene() },
+            Szene("v3_schicht", geraet, noScroll = true) { V3SchichtScene() },
+            Szene("v3_raum_wie", geraet, noScroll = true) { V3RaumScene(V3Raum.tense) },
+            Szene("v3_mehr", geraet, noScroll = true) { V3MehrScene() },
+            Szene("v3_tut_mir_gut", geraet, noScroll = true) { V3RaumScene(V3Raum.withQuick.copy(markedOpen = true)) },
+            Szene("v3_konflikt", geraet, noScroll = true) { V3RaumScene(V3Raum.conflict, minimized = true) },
             Szene("v3_sicherheit", geraet, schriften = GROSS) { V3RaumScene(V3Raum.safety) },
             // Ablauf (RN-45, RN-5, RN-21): je Zustand mit eigenem Text; „Beenden“ und die Mitte stehen in jedem laufenden.
-            Szene("v3_countdown", geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.countdown) },
-            Szene("v3_atmen_zahlen", geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.breathingNumbers) },
-            Szene("v3_wo_bin_ich", geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.where) },
-            Szene("v3_pause_unterbrochen", geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.pausedInterrupted) },
-            Szene("v3_halten_offen", geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.waiting) },
-            Szene("v3_ton_fehlt_anruf", geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.soundLostCall) },
-            Szene("v3_dunkel", geraetHoch = true, breit = true, running = true, prepare = {
+            Szene("v3_countdown", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.countdown) },
+            Szene("v3_atmen_zahlen", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.breathingNumbers) },
+            Szene("v3_wo_bin_ich", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.where) },
+            Szene("v3_pause_unterbrochen", noScroll = true, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.pausedInterrupted) },
+            Szene("v3_halten_offen", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.waiting) },
+            Szene("v3_ton_fehlt_anruf", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.soundLostCall) },
+            Szene("v3_dunkel", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true, running = true, prepare = {
                 idleFlow("Bildschirm dunkel. Welle und Ton führen weiter, die Stimme in den ersten Atemzügen.")
             }) { V3FlowScene(V3Raum.dark) },
-            Szene("v3_nachspueren_frueh", geraetHoch = true, breit = true) { V3FlowScene(V3Raum.endEarly) },
-            Szene("v3_nachspueren_anpassen", geraetHoch = true, breit = true) { V3FlowScene(V3Raum.endAdjust) },
+            Szene("v3_nachspueren_frueh", noScroll = true, geraetHoch = true, breit = true) { V3FlowScene(V3Raum.endEarly) },
+            Szene("v3_nachspueren_anpassen", noScroll = true, geraetHoch = true, breit = true) { V3FlowScene(V3Raum.endAdjust) },
             // Ab Werk (Paket 3, echte Vorgaben): Atmen, Ruhe und Halten mit `FIGUR-FREI`, die Nachfrage „Wirklich beenden?“.
-            Szene("v3_werk_atmen", geraetHoch = true, running = true) { V3FlowScene(V3Werk.breathing, V3Werk.breathingAnchor) },
-            Szene("v3_werk_ruhe", geraetHoch = true, running = true, prepare = calm) { V3FlowScene(V3Werk.calm, V3Werk.breathingAnchor) },
-            Szene("v3_werk_halten", geraetHoch = true, running = true) { V3FlowScene(V3Werk.hold, V3Werk.holdAnchor) },
-            Szene("v3_werk_frage", geraet, running = true) { V3FlowScene(V3Werk.askStop, V3Werk.breathingAnchor.copy(running = false)) },
-            Szene("v3_frage_beenden", geraet, breit = true, running = true) { V3FlowScene(V3Raum.askStop) },
-            Szene("v3_frage_beenden_stille", geraet, breit = true, running = true) { V3FlowScene(V3Raum.askStopSilence) },
+            Szene("v3_werk_atmen", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, running = true) { V3FlowScene(V3Werk.breathing, V3Werk.breathingAnchor) },
+            Szene("v3_werk_ruhe", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, running = true, prepare = calm) { V3FlowScene(V3Werk.calm, V3Werk.breathingAnchor) },
+            Szene("v3_werk_halten", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, running = true) { V3FlowScene(V3Werk.hold, V3Werk.holdAnchor) },
+            Szene("v3_werk_frage", geraet, noScroll = true, running = true) { V3FlowScene(V3Werk.askStop, V3Werk.breathingAnchor.copy(running = false)) },
+            Szene("v3_frage_beenden", geraet, noScroll = true, breit = true, running = true) { V3FlowScene(V3Raum.askStop) },
+            Szene("v3_frage_beenden_stille", geraet, noScroll = true, breit = true, running = true) { V3FlowScene(V3Raum.askStopSilence) },
             Szene("v3_frage_beenden_quer", Fenster.QUER_BLATT, running = true) { V3FlowScene(V3Raum.askStop) },
             Szene("v3_frage_beenden_stille_quer", Fenster.QUER_BLATT, running = true) { V3FlowScene(V3Raum.askStopSilence) },
             // Stille (RN-23 bis RN-25): einrichten ohne Scrollen bis 1,3, „Klang & Stimme“, laufend und beendet.
             Szene("v3_stille_einrichten", geraetHoch = true, breit = true, noScroll = true) { V3StilleScene(V3Stille.chosen) },
             Szene("v3_stille_einrichten_hoch", schriften = MITTEL - STANDARD) { V3StilleScene(V3Stille.chosen) },
-            Szene("v3_stille_einrichten_offen", geraetHoch = true, breit = true) { V3StilleScene(V3Stille.open, running = true) },
+            Szene("v3_stille_einrichten_offen", noScroll = true, geraetHoch = true, breit = true) { V3StilleScene(V3Stille.open, running = true) },
             Szene("v3_klang_stimme", geraet) { V3StilleScene(V3Stille.chosen, StilleSheet.SOUND) },
             Szene("v3_klang_stimme_ohne", geraet) { V3StilleScene(V3Stille.without, StilleSheet.SOUND) },
             Szene("v3_stille_ton_und_welle", geraet) { V3StilleScene(V3Stille.chosen, StilleSheet.TONE) },
-            Szene("v3_stille_laeuft", geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Stille.running) },
-            Szene("v3_stille_pause", geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Stille.paused) },
-            Szene("v3_stille_offen", geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Stille.runningOpen) },
-            Szene("v3_stille_ohne_zeit", geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Stille.withoutTime) },
-            Szene("v3_vorher_atmen", geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Stille.breathBefore) },
-            Szene("v3_stille_beendet", geraetHoch = true, breit = true) { V3FlowScene(V3Stille.ended) },
-            Szene("v3_stille_zu_ende", geraetHoch = true, breit = true) { V3FlowScene(V3Stille.finished) },
-            Szene("v3_vorher_atmen_ende", geraetHoch = true, breit = true) { V3FlowScene(V3Stille.breathBeforeEnded) },
-            Szene("v3_raum_minimiert_stille", geraetHoch = true, breit = true) { V3RaumStilleScene() },
+            Szene("v3_stille_laeuft", noScroll = true, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Stille.running) },
+            Szene("v3_stille_pause", noScroll = true, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Stille.paused) },
+            Szene("v3_stille_offen", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Stille.runningOpen) },
+            Szene("v3_stille_ohne_zeit", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Stille.withoutTime) },
+            Szene("v3_vorher_atmen", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Stille.breathBefore) },
+            Szene("v3_stille_beendet", noScroll = true, geraetHoch = true, breit = true) { V3FlowScene(V3Stille.ended) },
+            Szene("v3_stille_zu_ende", noScroll = true, geraetHoch = true, breit = true) { V3FlowScene(V3Stille.finished) },
+            Szene("v3_vorher_atmen_ende", noScroll = true, geraetHoch = true, breit = true) { V3FlowScene(V3Stille.breathBeforeEnded) },
+            Szene("v3_raum_minimiert_stille", noScroll = true, geraetHoch = true, breit = true) { V3RaumStilleScene() },
             // Einstellungen, Stimmen, Erinnerung, Sicherung, Über (RN-11, RN-33 bis RN-36, RN-42, RN-50, RN-54 bis RN-57).
-            Szene("v3_einstellungen", breit = true) { V3SettingsScene() },
+            Szene("v3_einstellungen", kern = CONTENT_START, breit = true) { V3SettingsScene() },
             Szene("v3_einstellungen_zurueckgesetzt", breit = true) { V3SettingsScene(V3Raum.settingsReset) },
             Szene("v3_einstellungen_ohne_sprache", breit = true) { V3SettingsScene(V3Raum.settingsNoSpeech) },
             Szene("v3_ton_und_welle", geraet) { V3SettingsScene(initial = EinstellungenInitial(toneOpen = true)) },
@@ -589,18 +866,18 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_stimmen", breit = true) { V3StimmenScene(V3Stimmen.tafel) },
             Szene("v3_stimmen_fehler", breit = true) { V3StimmenScene(V3Stimmen.fehler) },
             Szene("v3_erinnerung_aus", breit = true) { V3ErinnerungScene(V3Stimmen.aus) },
-            Szene("v3_erinnerung_an", breit = true) { V3ErinnerungScene(V3Stimmen.an) },
+            Szene("v3_erinnerung_an", kern = CONTENT_START, breit = true) { V3ErinnerungScene(V3Stimmen.an) },
             Szene("v3_erinnerung_gesperrt", breit = true) { V3ErinnerungScene(V3Stimmen.an, ErinnerungSystem(allowed = false, systemMissing = true)) },
             Szene("v3_uhrzeit", geraet, schriften = MITTEL) { V3ErinnerungScene(V3Stimmen.an, timeOpen = true) },
-            Szene("v3_sicherung", breit = true) { V3SicherungScene() },
+            Szene("v3_sicherung", kern = CONTENT_START, breit = true) { V3SicherungScene() },
             Szene("v3_sicherung_fehler", breit = true) { V3SicherungScene(V3Sicherung.fehler, transferOpen = true) },
             Szene("v3_sicherung_meins", breit = true) { V3SicherungScene(back = SicherungBack.MINE, running = true) },
             Szene("v3_sicherung_vorschau", geraet, breit = true) { V3SicherungScene(V3Sicherung.vorschau) },
-            Szene("v3_ueber", breit = true) { V3UeberScene() },
+            Szene("v3_ueber", kern = CONTENT_START, breit = true) { V3UeberScene() },
             Szene("v3_ueber_lizenzen", breit = true) { V3UeberScene(licenses = true) },
             Szene("v3_ueber_fehler", breit = true) { V3UeberScene(back = UeberBack.MORE, lastError = V3Sicherung.LAST_ERROR, failedLink = V3_FAILED_SOURCE) },
             // Alle Übungen, Anlässe und Suche (RN-13, RN-14, RN-46), das Blatt „Filtern und ordnen“, die Sicherheitsfrage über der Liste.
-            Szene("v3_alle_uebungen", breit = true) { V3UebungenScene(V3Uebungen.all) },
+            Szene("v3_alle_uebungen", kern = FIRST_EXERCISE, breit = true) { V3UebungenScene(V3Uebungen.all) },
             Szene("v3_alle_uebungen_filter", breit = true) { V3UebungenScene(V3Uebungen.allFilters) },
             Szene("v3_filter_leer", breit = true) { V3UebungenScene(V3Uebungen.empty) },
             Szene("v3_alle_uebungen_atemform", breit = true) { V3UebungenScene(V3Uebungen.shape) },
@@ -618,7 +895,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_filter_blatt_filter", geraet, prepare = ::openFilterSheet) { V3UebungenScene(V3Uebungen.short) },
             Szene("v3_sicherheit_liste", geraet) { V3UebungenScene(V3Uebungen.all, safety = true) },
             // Tafel (RN-3, RN-15 bis RN-17, RN-31, RN-47 bis RN-49) und die Blätter darüber; jede Übung in [jedeUebung].
-            Szene("v3_tafel_nadi", breit = true) { V3TafelScene(V3Tafel.nadi) },
+            Szene("v3_tafel_nadi", kern = MAIN_ACTION, breit = true) { V3TafelScene(V3Tafel.nadi) },
             Szene("v3_tafel_gewohnheit", breit = true) { V3TafelScene(V3Tafel.buteyko) },
             Szene("v3_tafel_minimiert", geraetHoch = true, breit = true) { V3TafelScene(V3Tafel.nadi, minimized = true) },
             Szene("v3_tafel_angepasst", breit = true) { V3TafelScene(V3Tafel.resonanzAdjusted) },
@@ -637,23 +914,23 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_kurz_tafel", geraet, breit = true) { V3TafelScene(V3Tafel.box, peek = V3Tafel.wimHof) },
             Szene("v3_kurz_tafel_nadi", geraet) { V3TafelScene(V3Tafel.box, peek = V3Tafel.nadi) },
             // Wissen, Körper, Energetik, Yoga-Lehre und Begriffe (RN-7 bis RN-10, RN-38, RN-56): die Seiten mit allen Texten.
-            Szene("v3_wissen", breit = true) { V3WissenScene() },
+            Szene("v3_wissen", kern = CONTENT_START, breit = true) { V3WissenScene() },
             Szene("v3_wissen_minimiert", geraetHoch = true, breit = true) { V3WissenScene(minimized = true) },
-            Szene("v3_koerper", breit = true) { V3KoerperScene(V3Wissen.chest) },
+            Szene("v3_koerper", kern = CONTENT_START, breit = true) { V3KoerperScene(V3Wissen.chest) },
             Szene("v3_koerper_nase", breit = true) { V3KoerperScene(V3Wissen.nose) },
             Szene("v3_koerper_bauch", breit = true) { V3KoerperScene(V3Wissen.belly) },
             Szene("v3_energetik", breit = true) { V3KoerperScene(V3Wissen.energetics) },
             // Die Zonen-Knöpfe neben der Figur erst ab etwa 384 dp (A54) bei Schrift unter 1,5: feste Pillenbreite, kleinere Figur.
             Szene("v3_koerper_${TestMatrix.A54.widthDp}", schriften = NORMAL, breite = TestMatrix.A54.widthDp) { V3KoerperScene(V3Wissen.chest) },
             Szene("v3_energetik_$WIDE_DP", schriften = NORMAL, breite = WIDE_DP) { V3KoerperScene(V3Wissen.energetics) },
-            Szene("v3_lehre", schriften = MITTEL, breit = true) { V3LehreScene(continueLore = YogaLehre.VAYUS) },
+            Szene("v3_lehre", kern = CONTENT_START, schriften = MITTEL, breit = true) { V3LehreScene(continueLore = YogaLehre.VAYUS) },
         ) + YogaLehre.anchors.filter { it != YogaLehre.VAYUS }.map { chapter ->
             Szene("v3_lehre_$chapter", schriften = MITTEL, breit = true) { V3LehreKapitelScene(chapter, expanded = true) }
         } + listOf(
             Szene("v3_lehre_vayus", schriften = MITTEL, breit = true) { V3LehreKapitelScene(YogaLehre.VAYUS, vayu = Vayu.APANA) },
             // Die vāyus neben der Figur (links drei, rechts zwei) erst ab 412 dp bei Schrift unter 1,5.
             Szene("v3_lehre_vayus_$WIDE_DP", schriften = NORMAL, breite = WIDE_DP) { V3LehreKapitelScene(YogaLehre.VAYUS, vayu = Vayu.APANA) },
-            Szene("v3_begriffe", schriften = MITTEL, breit = true) { V3BegriffeScene(expanded = true) },
+            Szene("v3_begriffe", kern = hasText("Studienlage"), schriften = MITTEL, breit = true) { V3BegriffeScene(expanded = true) },
             // Das Ende der hohen Seite (länger als das hohe Bild): die Gruppe der Lehre in den Begriffe, nach dem Sprung.
             Szene("v3_begriffe_lehre", breit = true) { V3BegriffeScene(expanded = true, focus = V3Wissen.LORE_TERM_FOCUS) },
             Szene("v3_zonen_blatt", geraet, breit = true) { V3KoerperScene(V3Wissen.chest.copy(sheetOpen = true)) },
@@ -662,9 +939,9 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_wissen_studienlage", geraet, breit = true) { V3WissenScene(evidence = true) },
             Szene("v3_lehre_blatt", geraet, schriften = MITTEL, breit = true) { V3LehreBlattScene(LoreIds.FEUER) },
             // Meins und Logbuch (RN-6, RN-26, RN-29, RN-30, RN-42, RN-57) und die Blätter darüber.
-            Szene("v3_meins", schriften = MITTEL, breit = true) { V3MeinsScene(V3Meins.full) },
+            Szene("v3_meins", kern = CONTENT_START, schriften = MITTEL, breit = true) { V3MeinsScene(V3Meins.full) },
             Szene("v3_meins_leer", breit = true) { V3MeinsScene(V3Meins.empty) },
-            Szene("v3_logbuch", schriften = MITTEL, breit = true) { V3LogbuchScene(V3Meins.logbuch) },
+            Szene("v3_logbuch", kern = CONTENT_START, schriften = MITTEL, breit = true) { V3LogbuchScene(V3Meins.logbuch) },
             Szene("v3_logbuch_leeren", breit = true) { V3LogbuchScene(V3Meins.logbuch, LogbuchInitial(clearAsk = true)) },
             Szene("v3_eintrag", geraet, breit = true) { V3LogbuchScene(V3Meins.logbuch, LogbuchInitial(entryId = V3Meins.evening.id)) },
             Szene("v3_eintrag_ohne", geraet, breit = true) { V3LogbuchScene(V3Meins.logbuch, LogbuchInitial(entryId = V3Meins.yesterday.id)) },
@@ -676,7 +953,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             },
             Szene("v3_muster_des_tages_neu", geraet, breit = true) { V3MeinsScene(V3Meins.full, daily = V3Meins.daily, dailyStatus = DailyStatus.REROLLED) },
             // Editor (RN-27, RN-28, RN-51, RN-52, F16) und die Blätter darüber.
-            Szene("v3_editor_neu", breit = true) { V3EditorScene(V3Editor.fresh) },
+            Szene("v3_editor_neu", kern = MAIN_ACTION, breit = true) { V3EditorScene(V3Editor.fresh) },
             Szene("v3_editor_bearbeiten", breit = true) { V3EditorScene(V3Editor.editing, plate = true) },
             Szene("v3_editor_grenze", breit = true) { V3EditorScene(V3Editor.full) },
             Szene("v3_editor_geaendert", schriften = MITTEL, breit = true) { V3EditorScene(V3Editor.changed, plate = true) },

@@ -30,18 +30,18 @@ import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.FocusMove
-import app.atemkraft.ui.components.v3.SectionLabel
+import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.rememberAssistiveTool
 import app.atemkraft.ui.components.v3.rememberBreathLoop
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import java.time.DayOfWeek
 
 // Abschnitte der Einstellungen (RN-11): je Band ein Substantiv als Kopf und die Frage der Person darunter (DECISIONS 2026-11-27
 // „Einstellungen nach der Frage der Person“; UX-Prüfung 2026-12-02, Befund 15: drei Ebenen in einer Schrift fanden keine
-// Gliederung). Zwischenköpfe sind `SectionLabel`. Jeder Schalter schreibt genau einen Schlüssel von 2.11 bzw. der neuen Oberfläche
+// Gliederung). Zwischenköpfe sind `GroupLabel`. Jeder Schalter schreibt genau einen Schlüssel von 2.11 bzw. der neuen Oberfläche
 // (Tabelle in docs/spec/v3-einstellungen.md). Keine Atemfigur außer der kleinen Vorschau in „Atemfigur“ (KOMP-04).
 
 /**
@@ -135,7 +135,7 @@ private fun GuideBand(state: EinstellungenUiState, actions: EinstellungenActions
         )
         if (state.dark && !state.darkWorks) Hint(R.string.einst_dark_none)
         if (state.dark && assistive) Hint(R.string.einst_dark_assist)
-        SectionLabel(stringResource(R.string.einst_lead_title), Modifier.padding(top = AtemDimens.GapSmall))
+        GroupLabel(stringResource(R.string.einst_lead_title), Modifier.padding(top = AtemSpace.Inner))
         if (state.hasVibrator) {
             SwitchRow(
                 title = stringResource(R.string.einst_lead_vibration),

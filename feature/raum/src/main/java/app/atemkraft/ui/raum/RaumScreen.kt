@@ -75,6 +75,7 @@ import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.SheetShape
 
 /** Lasche „Unter der Form“ (Gate `LASCHE-FREI`: nichts aus [RAUM_CONTENT_TAG] stößt an sie). */
@@ -177,16 +178,16 @@ fun RaumScreen(
             RaumHeader(onMore = actions.onMore)
             if (compact) {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Box(Modifier.weight(FORM_SHARE).padding(horizontal = AtemDimens.GapSmall).focusMoveTarget(afterWelcome), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(FORM_SHARE).padding(horizontal = AtemSpace.Inner).focusMoveTarget(afterWelcome), contentAlignment = Alignment.Center) {
                         RaumForm(state, actions, liveForm, liveRhythm, withText = false, covered = covered)
                     }
                     Column(
                         Modifier
                             .weight(1f - FORM_SHARE)
-                            .padding(bottom = AtemDimens.GapSmall)
+                            .padding(bottom = AtemSpace.Inner)
                             .testTag(RAUM_CONTENT_TAG)
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+                        verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
                     ) {
                         Greeting(state, status)
                         if (liveForm == null) state.suggestion?.let { FormText(it, state.reason, firstTime = !state.practiced) }
@@ -195,8 +196,8 @@ fun RaumScreen(
                 }
             } else {
                 // Luft über der Lasche, auch wenn der Inhalt bei großer Schrift weiterscrollt (LASCHE-FREI).
-                FillScroll(Modifier.weight(1f).padding(bottom = AtemDimens.GapSmall).testTag(RAUM_CONTENT_TAG)) {
-                    Column(Modifier.focusMoveTarget(afterWelcome), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+                FillScroll(Modifier.weight(1f).padding(bottom = AtemSpace.Inner).testTag(RAUM_CONTENT_TAG)) {
+                    Column(Modifier.focusMoveTarget(afterWelcome), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                         Greeting(state, status)
                         RaumForm(state, actions, liveForm, liveRhythm, withText = true, covered = covered)
                     }
@@ -276,9 +277,9 @@ private fun FillScroll(modifier: Modifier = Modifier, content: @Composable Colum
 @Composable
 private fun Greeting(state: RaumUiState, status: String?) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding + AtemDimens.GapSmall).padding(top = AtemDimens.GapSmall),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Inner),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         // Erststart (RN-32): „Schön, dass du da bist.“; nach „Verstanden“ der Gruß der Tageszeit. Keine Live-Region: Nach
         // „Verstanden“ geht der Fokus an die Form (eine Ansage je Tipp, A11Y-04), und ein Wechsel der Tageszeit beim
@@ -335,7 +336,7 @@ private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> 
             Modifier
                 .clickable(onClick = { actions.onStart(option, null) }, role = Role.Button)
                 .semantics { contentDescription = spoken }
-                .padding(bottom = AtemDimens.GapTiny)
+                .padding(bottom = AtemSpace.Tight)
 
         else -> Modifier
     }
@@ -365,9 +366,9 @@ private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> 
 @Composable
 private fun FormText(option: StartOption, reason: String, firstTime: Boolean) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         if (firstTime) Text(stringResource(R.string.raum_tap_to_begin), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, textAlign = TextAlign.Center)
         // Bricht nur an den Punkten um (LAYOUT-03): „Resonanz-Atmung“ / „10 min“ / „danach Stille“.
@@ -387,8 +388,8 @@ private class NotifyAnswers(val shown: Boolean, val onAllow: () -> Unit, val onL
 @Composable
 private fun RaumRest(state: RaumUiState, actions: RaumActions, onDismissWelcome: () -> Unit, notify: NotifyAnswers) {
     Column(
-        Modifier.fillMaxWidth().padding(vertical = AtemDimens.GapSmall),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        Modifier.fillMaxWidth().padding(vertical = AtemSpace.Inner),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         QuickRow(state, actions)
@@ -398,7 +399,7 @@ private fun RaumRest(state: RaumUiState, actions: RaumActions, onDismissWelcome:
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text3,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
             )
         }
         TextLink(stringResource(R.string.raum_only_silence), onClick = actions.onStillness)
@@ -440,7 +441,7 @@ private fun WelcomeBand(onDismiss: () -> Unit) {
             modifier = Modifier.semantics { heading() },
         )
         Text(stringResource(R.string.raum_welcome_health), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             Icon(AtemIcons.Device, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: der Satz trägt es
             // Fett wie die Rolle titleSmall (TYPO-01: kein eigenes Gewicht), wie die Regeln der Yoga-Lehre.
             val strong = SpanStyle(fontWeight = MaterialTheme.typography.titleSmall.fontWeight, color = AtemColors.Text)
@@ -473,7 +474,7 @@ private fun QuickRow(state: RaumUiState, actions: RaumActions) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = AtemDimens.ScreenPadding)
+            .padding(horizontal = AtemSpace.TextEdge)
             .semantics { contentDescription = group },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -517,8 +518,8 @@ private fun QuickLine(
             .heightIn(min = AtemDimens.MinTouchTarget)
             .clickable(onClick = onClick, role = Role.Button)
             .semantics { contentDescription = spoken }
-            .padding(vertical = AtemDimens.GapTiny),
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall, Alignment.CenterHorizontally),
+            .padding(vertical = AtemSpace.Tight),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.Center,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
@@ -533,9 +534,9 @@ private fun QuickLine(
 private fun MoodChoice(selected: MoodBefore?, onMood: (MoodBefore) -> Unit) {
     val question = stringResource(R.string.raum_how_are_you)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         Text(question, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
         ChoiceRow(
@@ -574,19 +575,19 @@ private fun UnderFormTab(spoken: String, onOpen: () -> Unit) {
             }
             .clickable(onClickLabel = actionLabel, role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = spoken }
-            .padding(vertical = AtemDimens.GapSmall),
+            .padding(vertical = AtemSpace.Inner),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight, Alignment.CenterVertically),
     ) {
         Box(Modifier.size(AtemDimens.GripWidth, AtemDimens.GripHeight).background(AtemColors.Text3, CircleShape))
         Row(
-            Modifier.padding(horizontal = AtemDimens.ScreenPadding),
+            Modifier.padding(horizontal = AtemSpace.TextEdge),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         ) {
             Icon(AtemIcons.Up, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
             Text(stringResource(R.string.raum_under_form), style = MaterialTheme.typography.labelMedium, color = AtemColors.Text2, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(AtemDimens.GapTiny))
+        Spacer(Modifier.height(AtemSpace.Tight))
     }
 }

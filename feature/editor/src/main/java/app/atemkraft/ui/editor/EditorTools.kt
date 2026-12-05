@@ -73,6 +73,7 @@ import app.atemkraft.ui.components.v3.selectedRowMark
 import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import kotlin.math.ceil
 import app.atemkraft.core.designsystem.R as DesignR
 
@@ -114,10 +115,10 @@ internal fun InfoLine(ready: EditorUiState.Ready, preview: EditorPreview? = null
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, top = AtemDimens.GapSmall, bottom = AtemDimens.ListGap)
+            .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, top = AtemSpace.Inner, bottom = AtemSpace.Row)
             .semantics(mergeDescendants = true) { contentDescription = spoken },
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         DotText(shown, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
@@ -165,10 +166,10 @@ internal fun Tools(edit: PatternEdit, actions: EditorActions) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.heightIn(min = AtemDimens.MinTouchTarget).padding(end = AtemDimens.GapSmall), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.heightIn(min = AtemDimens.MinTouchTarget).padding(end = AtemSpace.Inner), contentAlignment = Alignment.CenterStart) {
                 Text(
                     label,
                     style = MaterialTheme.typography.titleMedium,
@@ -179,7 +180,7 @@ internal fun Tools(edit: PatternEdit, actions: EditorActions) {
                     },
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                 Stepper(
                     value = stringResource(R.string.editor_seconds, seconds),
                     lessLabel = stringResource(if (seconds > FreePattern.MIN_SECONDS) R.string.editor_less else R.string.editor_less_limit),
@@ -203,7 +204,6 @@ internal fun Tools(edit: PatternEdit, actions: EditorActions) {
                         actions.onRemove(index)
                     },
                     enabled = removable,
-                    bordered = true,
                     tint = AtemColors.Text,
                 )
             }
@@ -303,7 +303,7 @@ internal fun SequenceSection(edit: PatternEdit, onSelect: (Int) -> Unit) {
             modifier = Modifier.semantics { heading() },
         )
         DisclosureBody(open) {
-            Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+            Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                 pattern.phases.forEachIndexed { i, phase -> SequenceRow(i, pattern.labelAt(i), phase.seconds, i == edit.selected) { onSelect(i) } }
             }
             Text(
@@ -327,9 +327,9 @@ private fun SequenceRow(index: Int, name: String, seconds: Int, selected: Boolea
             .selectedRowMark(selected, color = AtemColors.Night, shape = MaterialTheme.shapes.medium)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(horizontal = AtemDimens.ListGap, vertical = AtemDimens.GapSmall),
+            .padding(horizontal = AtemSpace.Row, vertical = AtemSpace.Inner),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
     ) {
         Text("${index + 1}", style = MaterialTheme.typography.labelLarge, color = AtemColors.Text3, modifier = Modifier.widthIn(min = AtemDimens.IconDefault))
         // Gleiche Rolle in beiden Zuständen: Die Auswahl zeigen Fläche und Rand, nie ein anderes Gewicht (TYPO-01).
@@ -434,10 +434,10 @@ internal fun EditorStartBar(ready: EditorUiState.Ready, actions: EditorActions) 
             .fillMaxWidth()
             .background(AtemColors.Night)
             .topLine()
-            .padding(start = AtemDimens.ScreenPadding, end = AtemDimens.ScreenPadding, top = AtemDimens.ListGap, bottom = AtemDimens.ListGap),
+            .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, top = AtemSpace.Row, bottom = AtemSpace.Row),
     ) { (stepperPart, buttonPart), constraints ->
         val width = constraints.maxWidth
-        val gap = AtemDimens.GapSmall.roundToPx()
+        val gap = AtemSpace.Inner.roundToPx()
         val stepper = stepperPart.first().measure(Constraints(maxWidth = width))
         val button = buttonPart.first()
         val beside = width - stepper.width - gap
@@ -470,7 +470,7 @@ internal fun ColumnScope.EmptyCurvePart() {
         color = AtemColors.Text2,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, top = AtemDimens.GapSmall, bottom = AtemDimens.ListGap),
+            .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, top = AtemSpace.Inner, bottom = AtemSpace.Row),
     )
     val metrics = rememberEditorCurveMetrics()
     val height = with(LocalDensity.current) { metrics.preferredHeight.toDp() }

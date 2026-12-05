@@ -28,14 +28,14 @@ import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BreathHub
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.EmberShape
+import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.HoldShape
-import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.SessionLook
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.WaveCurve
 import app.atemkraft.ui.components.v3.WaveRest
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -214,7 +214,7 @@ private fun SessionBenchSheet(look: SessionLook, onLook: (SessionLook) -> Unit, 
         BenchChoice(stringResource(R.string.bench_word), listOf(false, true), look.dimWord, { onLook(look.copy(dimWord = it)) }) {
             stringResource(if (it) R.string.bench_word_dim else R.string.bench_word_full)
         }
-        SectionLabel(stringResource(R.string.bench_frames), Modifier.fillMaxWidth().padding(top = AtemDimens.ListGap))
+        GroupLabel(stringResource(R.string.bench_frames), Modifier.fillMaxWidth().padding(top = AtemSpace.Row))
         val frames = LateFrames.frames.intValue
         val late = LateFrames.late.intValue
         val share = if (frames == 0) "0" else "%.1f".format(java.util.Locale.GERMANY, late * PERCENT / frames)
@@ -226,7 +226,7 @@ private fun SessionBenchSheet(look: SessionLook, onLook: (SessionLook) -> Unit, 
             TextLink(stringResource(R.string.bench_frames_start), onClick = { LateFrames.start(view.display?.refreshRate ?: 0f) })
         }
         TextLink(stringResource(R.string.bench_frames_reset), onClick = LateFrames::reset)
-        SectionLabel(stringResource(R.string.bench_dark), Modifier.fillMaxWidth().padding(top = AtemDimens.ListGap))
+        GroupLabel(stringResource(R.string.bench_dark), Modifier.fillMaxWidth().padding(top = AtemSpace.Row))
         BenchChoice(stringResource(R.string.bench_dark_hold), listOf(false, true), dark.holdTone, { onDark(dark.copy(holdTone = it)) }) {
             stringResource(if (it) R.string.bench_dark_pulse_tone else R.string.bench_dark_pulse)
         }
@@ -242,7 +242,7 @@ private fun SessionBenchSheet(look: SessionLook, onLook: (SessionLook) -> Unit, 
         BenchChoice(stringResource(R.string.bench_dark_ending_where), listOf(false, true), dark.endingEveryPhase, { onDark(dark.copy(endingEveryPhase = it)) }) {
             stringResource(if (it) R.string.bench_dark_ending_all else R.string.bench_dark_ending_hold)
         }
-        Spacer(Modifier.height(AtemDimens.ListGap))
+        Spacer(Modifier.height(AtemSpace.Row))
         Text(stringResource(R.string.bench_note), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
     }
 }
@@ -251,8 +251,8 @@ private fun SessionBenchSheet(look: SessionLook, onLook: (SessionLook) -> Unit, 
 @Composable
 private fun <T> BenchChoice(title: String, options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
     val words = options.associateWith { label(it) }
-    Column(Modifier.fillMaxWidth().padding(bottom = AtemDimens.ListGap), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
-        SectionLabel(title, Modifier.fillMaxWidth())
+    Column(Modifier.fillMaxWidth().padding(bottom = AtemSpace.Row), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+        GroupLabel(title, Modifier.fillMaxWidth())
         ChoiceRow(options = options, selected = selected, onSelect = onSelect, label = { words.getValue(it) }, groupName = null, modifier = Modifier.fillMaxWidth())
     }
 }

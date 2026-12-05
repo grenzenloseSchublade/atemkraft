@@ -47,6 +47,7 @@ import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemMotion
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 // Zeilen und Knöpfe der Lese-Seiten (Yoga-Lehre RN-38 `.yl-zeile`, `.yl-ueben`, `.yl-v`; Begriffe RN-56 `.bg-z`), aus
 // `:feature:wissen` in den Katalog gehoben (A-24, KOMP-01), Verhalten unverändert.
@@ -98,13 +99,13 @@ fun ExpandRow(
                         contentDescription = spoken
                         stateDescription = state
                     }
-                    .padding(start = AtemDimens.BandPaddingH, end = if (trailing == null) AtemDimens.ListGap else AtemDimens.GapTiny)
-                    .padding(vertical = AtemDimens.GapSmall),
-                horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+                    .padding(start = AtemSpace.TextEdge, end = if (trailing == null) AtemSpace.Row else AtemSpace.Tight)
+                    .padding(vertical = AtemSpace.Inner),
+                horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
                 verticalAlignment = if (nameOnly) Alignment.CenterVertically else Alignment.Top,
             ) {
                 if (showLeading) Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { leading?.invoke() }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                     SanskritDotText(title, titleStyle, AtemColors.Text)
                     if (meta != null) SanskritDotText(meta, MaterialTheme.typography.bodyMedium, AtemColors.Text2)
                     if (intense) CautionMark(stringResource(R.string.v3_intense))
@@ -118,8 +119,8 @@ fun ExpandRow(
         below?.invoke()
         DisclosureBody(
             expanded,
-            modifier = Modifier.fillMaxWidth().padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, bottom = AtemDimens.BandPaddingV),
-            arrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+            modifier = Modifier.fillMaxWidth().padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Row),
+            arrangement = Arrangement.spacedBy(AtemSpace.Row),
             content = content,
         )
     }
@@ -142,9 +143,9 @@ fun GoButton(label: AnnotatedString, spoken: String, onClick: () -> Unit, modifi
             .clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
-            .padding(start = AtemDimens.ChoiceCompactPaddingH, end = AtemDimens.GapTiny),
+            .padding(start = AtemSpace.Row, end = AtemSpace.Tight),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = AtemColors.Text)
         Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: der Name sagt, wohin
@@ -191,15 +192,15 @@ fun LoreChoice(name: String, detail: String, selected: Boolean, onSelect: () -> 
         modifier
             .heightIn(min = AtemDimens.MinTouchTarget)
             .clip(shape)
-            .background(if (selected) AtemColors.Lore.copy(alpha = AtemAlpha.LoreLayer) else Color.Transparent)
-            .border(AtemDimens.BorderControl, if (selected) AtemColors.Lore.copy(alpha = AtemAlpha.LoreEdge) else AtemColors.Edge, shape)
+            .background(if (selected) AtemColors.Lore.copy(alpha = AtemAlpha.LoreLayer) else quietFill)
+            .then(if (selected) Modifier.border(AtemDimens.BorderChosen, AtemColors.Lore.copy(alpha = AtemAlpha.LoreEdge), shape) else Modifier)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .semantics(mergeDescendants = true) { contentDescription = "${name.withoutMarks()}, $detail" }
-            .padding(horizontal = AtemDimens.GapSmall, vertical = AtemDimens.GapTiny),
+            .padding(horizontal = AtemSpace.Inner, vertical = AtemSpace.Tight),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
     ) {
-        Text(italicSanskrit(name), style = MaterialTheme.typography.labelLarge, color = AtemColors.Lore, textAlign = align)
+        Text(italicSanskrit(name), style = MaterialTheme.typography.labelMedium, color = AtemColors.Lore, textAlign = align)
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = if (selected) AtemColors.Text else AtemColors.Text2, textAlign = align)
     }
 }

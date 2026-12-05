@@ -59,10 +59,11 @@ import app.atemkraft.domain.splitAtDots
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemMotion
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /** Wie die Überschrift eines Tafel-Abschnitts aussieht. */
 enum class PlateLabel {
-    /** Abschnittslabel in Versalien (`.rn-label`): „Mechanik“, „Anleitung“, „Studienlage“, „Quellen“. */
+    /** Abschnittskopf (16 sp fett wie [SectionHeader], bis 2026-12-05 Versalien `.rn-label`): „Mechanik“, „Anleitung“, „Studienlage“, „Quellen“. */
     CAPS,
 
     /** Marke der Lehre ([LoreMark]): Raute und „Lehre · nicht untersucht“ in [AtemColors.Lore]. */
@@ -73,10 +74,11 @@ enum class PlateLabel {
 }
 
 /**
- * Abschnitt einer Tafel (`.rn-band.tv-teil`, RN-3): Linie oben über die volle Breite wie ein [Band], Innenrand
- * 20 × 12, oben die Überschrift ([label] in der Form [style]) und rechts optional [trailing] (etwa die
- * Studienlage oder „angepasst: aus 7 s“) – passt beides nicht in eine Zeile, rutscht [trailing] darunter.
- * Darunter der Inhalt mit `GapSmall`. Abschnitte stoßen ohne Abstand aneinander.
+ * Abschnitt einer Tafel (`.rn-band.tv-teil`, RN-3): eine Gruppe über die volle Breite wie ein [Band], Innenrand
+ * [AtemSpace.TextEdge] × [AtemSpace.Row] (zwei Abschnitte also [AtemSpace.Group] auseinander, ohne Linie – Entscheid des
+ * Eigentümers 2026-12-05), oben die Überschrift ([label] in der Form [style]; [PlateLabel.CAPS] ist der Abschnittskopf
+ * `titleMedium` wie [SectionHeader]) und rechts optional [trailing] (etwa die Studienlage oder „angepasst: aus 7 s“) – passt
+ * beides nicht in eine Zeile, rutscht [trailing] darunter. Darunter der Inhalt mit [AtemSpace.Inner].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -92,19 +94,23 @@ fun PlateSection(
             .bandBleed(LocalBandBleed.current)
             .then(modifier)
             .fillMaxWidth()
-            .topLine()
-            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Row),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            val headingModifier = Modifier.padding(end = AtemDimens.ListGap)
+            val headingModifier = Modifier.padding(end = AtemSpace.Row)
             when (style) {
-                PlateLabel.CAPS -> CapsLabel(label, headingModifier)
+                PlateLabel.CAPS -> Text(
+                    label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = AtemColors.Text,
+                    modifier = headingModifier.sectionTitle().semantics { heading() },
+                )
 
                 PlateLabel.LORE -> LoreMark(headingModifier, text = label, heading = true)
 
@@ -127,9 +133,9 @@ fun PlateSection(
 fun BulletList(lines: List<String>, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.bodyLarge
     val line = rememberLineHeight(style)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         lines.forEach { text ->
-            Row(horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap), verticalAlignment = Alignment.Top) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), verticalAlignment = Alignment.Top) {
                 Box(Modifier.size(AtemDimens.BulletSize, line), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(AtemDimens.BulletSize).clip(CircleShape).background(AtemColors.Text3))
                 }
@@ -166,8 +172,8 @@ fun PlateStartBar(
             .fillMaxWidth()
             .background(AtemColors.Night)
             .topLine()
-            .padding(start = AtemDimens.ScreenPadding, end = AtemDimens.ScreenPadding, top = AtemDimens.GapTiny, bottom = AtemDimens.ListGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, top = AtemSpace.Tight, bottom = AtemSpace.Row),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         if (status != null) {
             Text(
@@ -175,12 +181,12 @@ fun PlateStartBar(
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text,
                 modifier = Modifier
-                    .padding(horizontal = AtemDimens.GapTiny)
+                    .padding(horizontal = AtemSpace.Tight)
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         if (onAdjust != null && adjustValue != null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                 AdjustLink(adjustValue, adjustSpoken ?: adjustValue, onAdjust, Modifier.weight(1f))
                 if (onReset != null) {
                     AtemIconButton(
@@ -208,7 +214,7 @@ fun PlateStartButton(text: String, spoken: String, onClick: () -> Unit, modifier
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // Platz für den Text im Knopf: Breite ohne Innenrand und Symbol (ButtonContent in Buttons.kt).
         val inner = constraints.maxWidth - with(LocalDensity.current) {
-            (AtemDimens.ButtonPaddingH * 2 + AtemDimens.IconInButton + AtemDimens.GapSmall).roundToPx()
+            (AtemSpace.TextEdge * 2 + AtemDimens.IconInButton + AtemSpace.Inner).roundToPx()
         }
         PrimaryButton(
             text = dotLines(text, labelStyle, inner, measurer),
@@ -236,9 +242,9 @@ private fun AdjustLink(value: String, spoken: String, onClick: () -> Unit, modif
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
             // Oben und unten Luft: Mehrzeilig reichen die Glyphen sonst in die Rundung der Tippfläche (LAYOUT-03).
-            .padding(start = AtemDimens.GapTiny, end = AtemDimens.GapSmall, top = AtemDimens.GapTiny, bottom = AtemDimens.GapTiny),
+            .padding(start = AtemSpace.Tight, end = AtemSpace.Inner, top = AtemSpace.Tight, bottom = AtemSpace.Tight),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         val text = buildAnnotatedString {
             withStyle(SpanStyle(color = AtemColors.Text, fontWeight = MaterialTheme.typography.labelLarge.fontWeight)) { append(word) }
@@ -295,11 +301,11 @@ fun AdjustStepRow(
     announce: Boolean = true,
 ) {
     val spoken = if (modified) stringResource(R.string.v3_adjusted_spoken, valueSpoken) else valueSpoken
-    val gap = AtemDimens.ListGap
+    val gap = AtemSpace.Row
     Layout(
         contents = listOf(
             {
-                Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny / 2)) {
+                Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                     Text(label, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
                     if (hint != null) {
                         Text(
@@ -376,18 +382,18 @@ fun Disclosure(
                 if (metaSpoken != null) contentDescription = "$title, $metaSpoken"
             },
         verticalAlignment = if (meta == null) Alignment.CenterVertically else Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         if (meta == null) {
             Text(title, style = style, color = AtemColors.Text, modifier = Modifier.weight(1f))
         } else {
-            Column(Modifier.weight(1f).padding(vertical = AtemDimens.GapSmall), verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) {
+            Column(Modifier.weight(1f).padding(vertical = AtemSpace.Inner), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                 Text(title, style = style, color = AtemColors.Text)
                 DotText(meta, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             }
         }
         Box(
-            Modifier.then(if (meta == null) Modifier else Modifier.padding(top = AtemDimens.GapSmall)).size(AtemDimens.IconDefault, line),
+            Modifier.then(if (meta == null) Modifier else Modifier.padding(top = AtemSpace.Inner)).size(AtemDimens.IconDefault, line),
             contentAlignment = Alignment.Center,
         ) {
             Icon(AtemIcons.Expand, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.rotate(turn)) // dekorativ: der Zustand steht im Namen
@@ -404,7 +410,7 @@ fun Disclosure(
 fun DisclosureBody(
     expanded: Boolean,
     modifier: Modifier = Modifier,
-    arrangement: Arrangement.Vertical = Arrangement.spacedBy(AtemDimens.GapSmall),
+    arrangement: Arrangement.Vertical = Arrangement.spacedBy(AtemSpace.Inner),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduced = rememberReduceMotion()
@@ -448,9 +454,9 @@ fun PlateAction(
                 if (state != null) stateDescription = state
                 if (live) liveRegion = LiveRegionMode.Polite
             }
-            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall),
+            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
     ) {
         Icon(icon, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
         Text(text, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.weight(1f))
@@ -467,10 +473,10 @@ fun PlateAction(
  */
 @Composable
 fun PlateActionGroup(label: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier = Modifier.bandBleed(LocalBandBleed.current).then(modifier).fillMaxWidth().topLine().padding(vertical = AtemDimens.GapSmall)) {
+    Column(modifier = Modifier.bandBleed(LocalBandBleed.current).then(modifier).fillMaxWidth().topLine().padding(vertical = AtemSpace.Inner)) {
         // Die Zeilen darin reichen schon mit der Gruppe über den Rand des Blatts hinaus.
         CompositionLocalProvider(LocalBandBleed provides 0.dp) {
-            CapsLabel(label, Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall))
+            CapsLabel(label, Modifier.padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner))
             content()
         }
     }
@@ -506,8 +512,8 @@ fun InlineConfirm(
             .background(AtemColors.Surface1)
             .topLine()
             .bottomLine()
-            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Row),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         CautionLine(question, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)

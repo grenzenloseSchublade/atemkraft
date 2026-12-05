@@ -154,6 +154,7 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.AtemNumbers
 import app.atemkraft.ui.theme.v3.AtemShapes
+import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.tabularFigures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -501,7 +502,7 @@ private fun ColumnScope.RunningContent(
                     Middle(state, figureAnchor, actions, MiddleGestures(!exploring, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = true, covered = covered, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
                     Column(
                         Modifier.weight(SIDE_WEIGHT).fillMaxHeight().alpha(hidden).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+                        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
                     ) {
                         GuidanceZone(state, actions)
                         Tiles(state, actions, TileOptions(vertical = true, veiled = veiled, assistance = exploring, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
@@ -534,7 +535,7 @@ private fun ColumnScope.RunningContent(
         }
     }
     // Zone E: Beenden bzw. Abbrechen, immer an derselben Stelle – auch in Ruhe und dunkel.
-    Row(Modifier.fillMaxWidth().padding(bottom = AtemDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(bottom = AtemSpace.Inner), verticalAlignment = Alignment.CenterVertically) {
         if (landscape) Spacer(Modifier.weight(1f - SIDE_WEIGHT))
         Box(Modifier.weight(if (landscape) SIDE_WEIGHT else 1f).heightIn(min = AtemDimens.MinTouchTarget), contentAlignment = Alignment.Center) {
             // Quer steht „Beenden“ der Stille hier statt als Kachel: Die rechte Spalte scrollt bei großer Schrift.
@@ -783,7 +784,7 @@ private fun FlowProgress(state: AblaufUiState) {
         Stage.SILENCE -> state.silenceProgress.takeIf { state.showSilenceProgress }
         else -> null
     } ?: return
-    ProgressHairline(progress, Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).padding(bottom = AtemDimens.GapSmall).testTag(FLOW_PROGRESS_TAG))
+    ProgressHairline(progress, Modifier.widthIn(max = AtemDimens.FormStageMaxWidth).padding(bottom = AtemSpace.Inner).testTag(FLOW_PROGRESS_TAG))
 }
 
 /**
@@ -797,7 +798,7 @@ private fun FlowProgress(state: AblaufUiState) {
  */
 @Composable
 private fun FormAndWords(viewport: Dp, reserve: Int?, form: @Composable () -> Unit, words: @Composable () -> Unit) {
-    val gap = AtemDimens.SectionGap
+    val gap = AtemSpace.Group
     val minForm = AtemDimens.FormStageMinHeight
     Layout(content = {
         Box(contentAlignment = Alignment.Center) { form() }
@@ -836,8 +837,8 @@ private fun breathWordsReserve(landscape: Boolean, hairline: Boolean): Int {
     return remember(measurer, typography, density, landscape, word, hairline) {
         val wordHeight = measurer.measure(word, if (landscape) typography.displaySmall else typography.displayLarge).size.height
         val hintLine = measurer.measure(word, typography.bodyLarge).size.height
-        val line = if (hairline) with(density) { (AtemDimens.ProgressHairline + AtemDimens.GapSmall).roundToPx() } else 0
-        wordHeight + HINT_LINES * hintLine + line + with(density) { (AtemDimens.ListGap + AtemDimens.GapSmall).roundToPx() }
+        val line = if (hairline) with(density) { (AtemDimens.ProgressHairline + AtemSpace.Inner).roundToPx() } else 0
+        wordHeight + HINT_LINES * hintLine + line + with(density) { (AtemSpace.Row + AtemSpace.Inner).roundToPx() }
     }
 }
 
@@ -907,7 +908,7 @@ private fun Veil(state: AblaufUiState, dark: Boolean, anchor: () -> PhaseAnchor,
             style = MaterialTheme.typography.bodyMedium,
             color = AtemColors.Text3,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
+            modifier = Modifier.padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Row),
         )
     }
 }
@@ -979,7 +980,7 @@ private fun VoiceMissing(onVoices: () -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
         color = AtemColors.Text2,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = AtemDimens.GapTiny).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.padding(top = AtemSpace.Tight).semantics { liveRegion = LiveRegionMode.Polite },
     )
     TextLink(stringResource(R.string.ablauf_voice_missing_link), onClick = onVoices)
 }
@@ -1028,7 +1029,7 @@ private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
         contentKey = { it.guidanceKind(large) },
         label = "guidance",
     ) { shown ->
-        val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding)
+        val frame = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge)
         when (shown.guidanceKind(large)) {
             // Rückweg (Entscheidung 2026-12-02): nur in seiner Frist, an der Stelle der Führung; sie kehrt danach zurück.
             GuidanceKind.UNDO -> shown.undo?.let { UndoLine(it.kind, actions.onUndo, frame) }
@@ -1057,7 +1058,7 @@ private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
 
             GuidanceKind.STATUS -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 GuidanceStatusRow(guidanceParts(shown), frame)
-                QuietLine(shown.deviceQuiet, reduced, Modifier.padding(horizontal = AtemDimens.ScreenPadding))
+                QuietLine(shown.deviceQuiet, reduced, Modifier.padding(horizontal = AtemSpace.TextEdge))
             }
         }
     }
@@ -1075,7 +1076,7 @@ private fun QuietLine(quiet: Boolean, reduced: Boolean, modifier: Modifier = Mod
             style = MaterialTheme.typography.bodyMedium,
             color = AtemColors.Text2,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = AtemDimens.GapTiny).semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier.fillMaxWidth().padding(top = AtemSpace.Tight).semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }
@@ -1106,7 +1107,7 @@ private enum class SenseNote(val text: Int) {
  */
 @Composable
 private fun InfoSlot(state: AblaufUiState, note: SenseNote?, reduced: Boolean) {
-    val line = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() } + AtemDimens.GapTiny
+    val line = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() } + AtemSpace.Tight
     Crossfade(
         targetState = note,
         modifier = Modifier.fillMaxWidth().heightIn(min = line),
@@ -1120,7 +1121,7 @@ private fun InfoSlot(state: AblaufUiState, note: SenseNote?, reduced: Boolean) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text2,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = AtemDimens.GapTiny).semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.fillMaxWidth().padding(bottom = AtemSpace.Tight).semantics { liveRegion = LiveRegionMode.Polite },
             )
         } else if (state.stage == Stage.BREATH && !state.paused) {
             FlowInfoLine(state)
@@ -1159,8 +1160,8 @@ private fun SoundLossLine(loss: SoundLossNotice, onReclaim: () -> Unit, modifier
             .border(AtemDimens.BorderControl, AtemColors.Ember, AtemShapes.large)
             .clickable(role = Role.Button, onClick = onReclaim)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.GapSmall),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
@@ -1176,7 +1177,7 @@ private fun SoundLossLine(loss: SoundLossNotice, onReclaim: () -> Unit, modifier
 @Composable
 private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, modifier: Modifier = Modifier, bench: (@Composable () -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemDimens.GapTiny),
+        modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemSpace.Tight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AtemIconButton(
@@ -1188,7 +1189,7 @@ private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, modifier: M
             AnnotatedString(flowTitle(state)),
             style = MaterialTheme.typography.bodyLarge,
             color = AtemColors.Text2,
-            modifier = Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall),
+            modifier = Modifier.weight(1f).padding(horizontal = AtemSpace.Inner),
         )
         bench?.invoke()
         if (state.soundLoss != null) {
@@ -1297,7 +1298,7 @@ private fun FlowInfoLine(state: AblaufUiState) {
         textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = AtemDimens.GapTiny)
+            .padding(bottom = AtemSpace.Tight)
             .then(
                 if (spoken.isEmpty()) {
                     Modifier.clearAndSetSemantics {} // Abweichung A11Y-02: nur die Sekunden, sie wechseln jede Sekunde; „Wo bin ich?“ sagt die Zeit
@@ -1335,7 +1336,7 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
                 meta = stringResource(R.string.ablauf_silence_switch_meta, state.silenceNextMinutes),
                 checked = state.silenceNext,
                 onCheckedChange = actions.onSilenceAfter,
-                modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap).testTag(FLOW_DETAIL_TAG),
+                modifier = Modifier.padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Row).testTag(FLOW_DETAIL_TAG),
             )
         }
         RestartLink(state, actions)
@@ -1436,7 +1437,7 @@ private fun BodyScanLine(state: AblaufUiState, top: Boolean) {
         color = AtemColors.Text,
         textAlign = TextAlign.Center,
         modifier = Modifier
-            .padding(top = if (top) AtemDimens.SectionGap else AtemDimens.GapTiny)
+            .padding(top = if (top) AtemSpace.Group else AtemSpace.Tight)
             .semantics { contentDescription = scanSpoken },
     )
 }
@@ -1456,13 +1457,13 @@ private fun WhereLine(position: Position, sinceMs: Long?, onDismiss: () -> Unit,
     val close = stringResource(R.string.ablauf_where_close)
     Column(
         Modifier
-            .padding(top = AtemDimens.SectionGap, start = AtemDimens.ScreenPadding, end = AtemDimens.ScreenPadding)
+            .padding(top = AtemSpace.Group, start = AtemSpace.TextEdge, end = AtemSpace.TextEdge)
             .testTag(FLOW_DETAIL_TAG)
             .clip(AtemShapes.large)
-            .background(AtemColors.Surface2, AtemShapes.large)
+            .background(AtemColors.Surface1, AtemShapes.large)
             .border(AtemDimens.BorderThin, AtemColors.Line, AtemShapes.large)
             .clickable(role = Role.Button, onClickLabel = close, onClick = onDismiss)
-            .padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap)
+            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Row)
             .semantics(mergeDescendants = true) { contentDescription = spoken },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1474,9 +1475,9 @@ private fun WhereLine(position: Position, sinceMs: Long?, onDismiss: () -> Unit,
 @Composable
 private fun MiddleColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH).padding(top = AtemDimens.ListGap),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Row),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         content = content,
     )
 }
@@ -1528,7 +1529,7 @@ private val AblaufUiState.tilesKind: TilesKind
 
 @Composable
 private fun TilesFor(state: AblaufUiState, actions: AblaufActions, options: TileOptions) {
-    val frame = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding, vertical = AtemDimens.GapSmall)
+    val frame = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner)
     when (state.tilesKind) {
         TilesKind.EMPTY -> Spacer(frame.heightIn(min = AtemDimens.FlowTileHeight))
 
@@ -1537,7 +1538,7 @@ private fun TilesFor(state: AblaufUiState, actions: AblaufActions, options: Tile
         TilesKind.TILES -> {
             val specs = tileSpecs(state, actions, options)
             if (options.vertical) {
-                Column(frame, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+                Column(frame, verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                     specs.forEach { FlowTile(it.icon, it.label, it.spoken, it.onClick, it.modifier.fillMaxWidth(), gesture = it.gesture, primary = it.primary) }
                 }
             } else {
@@ -1559,7 +1560,7 @@ private fun WaitingContinue(state: AblaufUiState, options: TileOptions, modifier
         state.lastRound -> R.string.ablauf_wait_continue_last_spoken
         else -> R.string.ablauf_wait_continue_spoken
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
         FlowTile(
             AtemIcons.Play,
             stringResource(R.string.ablauf_resume),
@@ -1668,17 +1669,17 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
     val headFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (focusFirst) requestFocusSafely(headFocus) }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemDimens.GapTiny),
+        Modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemSpace.Tight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.size(AtemDimens.MinTouchTarget))
-        EndTitle(state, end, Modifier.weight(1f).padding(horizontal = AtemDimens.GapSmall).focusRequester(headFocus).focusable())
+        EndTitle(state, end, Modifier.weight(1f).padding(horizontal = AtemSpace.Inner).focusRequester(headFocus).focusable())
         if (state.markable) TutMirGutToggle(marked = state.marked, onMarkedChange = actions.onMarked) else Spacer(Modifier.size(AtemDimens.MinTouchTarget))
     }
     Column(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
     ) {
         BreathForm(state.formStyle, BreathFormState(fraction = 0f, still = state.silenceOnly || end.silenceMs > 0L), size = BreathFormSize.BAND)
         Text(
@@ -1686,7 +1687,7 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
             style = MaterialTheme.typography.labelMedium,
             color = AtemColors.Text2,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
+            modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
         )
         // RN-5: Die Stille endete mit ihrem Gong.
         if (end.gongFaded) {
@@ -1695,7 +1696,7 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text3,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = AtemDimens.BandPaddingH),
+                modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
             )
         }
         if (end.options.isNotEmpty() && state.feelingPrompt != FeelingPrompt.OFF) {
@@ -1703,9 +1704,9 @@ private fun ColumnScope.EndContent(state: AblaufUiState, actions: AblaufActions,
         }
     }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding).padding(bottom = AtemDimens.ListGap),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge).padding(bottom = AtemSpace.Row),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         val again = stringResource(if (state.silenceOnly) R.string.ablauf_again_silence_spoken else R.string.ablauf_again_spoken)
         val exerciseId = state.exerciseId
@@ -1792,7 +1793,7 @@ private fun ColumnScope.AfterglowContent(state: AblaufUiState, actions: AblaufAc
             .clickable(role = Role.Button, onClick = actions.onSkipAfterglow)
             .semantics { contentDescription = spoken },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.ListGap, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Row, Alignment.CenterVertically),
     ) {
         BreathForm(
             state.formStyle,
@@ -1807,7 +1808,7 @@ private fun ColumnScope.AfterglowContent(state: AblaufUiState, actions: AblaufAc
         style = MaterialTheme.typography.bodyMedium,
         color = AtemColors.Text3,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH, vertical = AtemDimens.ListGap),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Row),
     )
 }
 
@@ -1815,9 +1816,9 @@ private fun ColumnScope.AfterglowContent(state: AblaufUiState, actions: AblaufAc
 private fun FeelingQuestion(state: AblaufUiState, end: EndInfo, actions: AblaufActions) {
     val question = stringResource(R.string.ablauf_end_question)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemDimens.ScreenPadding),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
         Text(question, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
         state.moodBefore?.let { mood ->

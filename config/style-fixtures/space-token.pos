@@ -1,0 +1,5 @@
+Modifier.padding(horizontal = AtemDimens.MinTouchTarget)
+Arrangement.spacedBy(AtemSpace.Tight / 2)
+Modifier.padding(start = AtemSpace.TextEdge + AtemSpace.Inner)
+PaddingValues(top = AtemSpace.Row * 2)
+Spacer(Modifier.height(AtemDimens.HeaderHeight))

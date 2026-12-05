@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -40,16 +41,27 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Kennung der Laufschrift im Titel eines Kopfs (nur Prüfung, `UEBERDECKT`, `ABGESCHNITTEN`): Sie sitzt vor der
  * Laufschrift, ihr Knoten hat also die Breite der Hülle – das Textlayout die des ganzen Texts.
  */
 const val MARQUEE_TITLE_TAG = "laufschrift-titel"
+
+/**
+ * Merker am Titel jedes Abschnittskopfs ([SectionHeader], [BandHeader], Kopf eines [PlateSection]): Daran misst das Gate
+ * `GRUPPENABSTAND`, ob über dem Kopf mindestens doppelt so viel Luft steht wie darunter (Entscheid 2026-12-05). Ein eigener
+ * Schlüssel statt eines Test-Tags, weil die Titelzeile ihren Tag schon für das Gate `ANATOMIE` trägt.
+ */
+val SectionTitle = SemanticsPropertyKey<Unit>("SectionTitle")
+
+internal fun Modifier.sectionTitle(): Modifier = semantics { set(SectionTitle, Unit) }
 
 /**
  * Kopfzeile einer Seite (Tafel `.rn-kopf`): 56 dp, links Zurück ([onBack], Name [backDescription],
@@ -97,14 +109,14 @@ fun PageHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = AtemDimens.HeaderHeight)
-                .padding(horizontal = AtemDimens.GapTiny),
+                .padding(horizontal = AtemSpace.Tight),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         ) {
             AtemIconButton(icon = AtemIcons.Back, contentDescription = backDescription, onClick = onBack)
             val titleModifier = Modifier
                 .weight(1f)
-                .padding(horizontal = AtemDimens.GapSmall)
+                .padding(horizontal = AtemSpace.Inner)
                 .semantics { heading() }
             if (!showTitle || titleBelow) {
                 Spacer(Modifier.weight(1f))
@@ -129,7 +141,8 @@ fun PageHeader(
                 description = titleClickDescription,
                 wrap = true,
                 onClick = onTitleClick,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.BandPaddingH - AtemDimens.GapSmall),
+                // Rand 12 + Innenrand 8 des Namenknopfs = Textrand 20: Der Knopf reicht sein Polster in den Rand.
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge - AtemSpace.Inner), // Abweichung LAYOUT-09: siehe oben
             )
         }
     }
@@ -158,18 +171,18 @@ private fun MeasuredTitleHeader(
     // Was der Name mindestens braucht: die ersten Zeichen, der Stift mit Abstand und der Innenrand des Knopfs.
     val minRoom = remember(title, style, density, measurer) {
         val text = measurer.measure(title.take(MIN_TITLE_CHARS), style, softWrap = false, maxLines = 1).size.width
-        with(density) { text + (AtemDimens.IconMark + AtemDimens.GapTiny + AtemDimens.GapSmall * 2).roundToPx() }
+        with(density) { text + (AtemDimens.IconMark + AtemSpace.Tight + AtemSpace.Inner * 2).roundToPx() }
     }
     Layout(
         modifier = modifier.fillMaxWidth(),
         content = {
             AtemIconButton(icon = AtemIcons.Back, contentDescription = backDescription, onClick = onBack)
             TitleButton(title, description, reduceMotion, onTitleClick)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny)) { action?.invoke(this) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) { action?.invoke(this) }
         },
     ) { measurables, constraints ->
         val width = constraints.maxWidth
-        val pad = AtemDimens.GapTiny.roundToPx()
+        val pad = AtemSpace.Tight.roundToPx()
         val loose = Constraints()
         val back = measurables[0].measure(loose)
         val actions = measurables[2].measure(loose)
@@ -177,7 +190,7 @@ private fun MeasuredTitleHeader(
         val room = (width - 2 * pad - back.width - actions.width - gaps).coerceAtLeast(0)
         val inRow = room >= minRoom
         val rowMin = AtemDimens.HeaderHeight.roundToPx()
-        val belowInset = (AtemDimens.BandPaddingH - AtemDimens.GapSmall).roundToPx()
+        val belowInset = (AtemSpace.TextEdge - AtemSpace.Inner).roundToPx()
         val titleWidth = if (inRow) room else (width - 2 * belowInset).coerceAtLeast(0)
         val name = measurables[1].measure(Constraints(minWidth = titleWidth, maxWidth = titleWidth))
         val rowHeight = maxOf(rowMin, back.height, actions.height, if (inRow) name.height else 0)
@@ -214,7 +227,7 @@ private fun TitleButton(title: String, description: String?, wrap: Boolean, onCl
                 heading()
                 contentDescription = name
             }
-            .padding(horizontal = AtemDimens.GapSmall),
+            .padding(horizontal = AtemSpace.Inner),
         contentAlignment = Alignment.CenterStart,
     ) { TitleWithPencil(title, wrap) }
 }
@@ -279,7 +292,7 @@ private fun TitleWithPencil(title: String, wrap: Boolean) {
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val pencil = measurables[1].measure(loose)
-        val gap = AtemDimens.GapTiny.roundToPx()
+        val gap = AtemSpace.Tight.roundToPx()
         val text = measurables[0].measure(loose.copy(maxWidth = (constraints.maxWidth - pencil.width - gap).coerceAtLeast(0)))
         val height = maxOf(text.height, pencil.height)
         val firstLine = if (wrap) minOf(text.height, pencil.height * 2) else text.height
@@ -302,7 +315,7 @@ fun RaumHeader(onMore: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = AtemDimens.HeaderHeight)
-            .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.GapSmall)
+            .padding(start = AtemSpace.TextEdge, end = AtemSpace.Inner)
             .semantics { paneTitle = pane },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -313,9 +326,9 @@ fun RaumHeader(onMore: () -> Unit, modifier: Modifier = Modifier) {
                 .heightIn(min = AtemDimens.MinTouchTarget)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.v3_more_action), onClick = onMore)
-                .padding(horizontal = AtemDimens.ListGap),
+                .padding(horizontal = AtemSpace.Row),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         ) {
             Icon(AtemIcons.More, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
             Text(stringResource(R.string.v3_more), style = MaterialTheme.typography.labelLarge, color = AtemColors.Text2)
@@ -324,18 +337,18 @@ fun RaumHeader(onMore: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * Abschnittslabel (Tafel `.rn-label`): kleines Wort in Versalien, `labelSmall` (fett, gesperrt) in
- * [AtemColors.Text3], als Überschrift – „Anlässe“, „Filter“, „Ordnen nach“, „Nach Name“ (RN-13, RN-14).
- * Rechts optional [status] (`bodyMedium`, [AtemColors.Text3]), etwa die Trefferzahl „17 Übungen“; passt
- * beides nicht in eine Zeile, rutscht der Status unter das Label, ein Status mit Trennpunkt („4 Übungen ·
- * 1 Muster“) bricht nur an ihm um ([DotText]). Eine Live-Region setzt der Aufrufer
- * über [statusModifier] (eine je Zustandswechsel, entprellt). Die Versalien sind nur Zeichnung:
- * TalkBack liest das Wort, wie [text] es schreibt. [labelModifier] erreicht das Wort (etwa ein Fokus-Ziel
- * für einen Sprung an den Seitenanfang, KL-13).
+ * Gruppenlabel (Tafel `.rn-label`; Entscheid des Eigentümers 2026-12-05: 12 sp fett in Versalien, leise Farbe): kleines Wort
+ * über einer Gruppe von Wahlen oder Feldern, `labelSmall` in [AtemColors.Text3], als Überschrift – „Anlässe“, „Filter“,
+ * „Ordnen nach“, „Nach Name“ (RN-13, RN-14). Kein Abschnittskopf: Der ist [SectionHeader]. Rechts optional [status]
+ * (`bodyMedium`, [AtemColors.Text3]), etwa die Trefferzahl „17 Übungen“; passt beides nicht in eine Zeile, rutscht der Status
+ * unter das Label, ein Status mit Trennpunkt („4 Übungen · 1 Muster“) bricht nur an ihm um ([DotText]). Eine Live-Region
+ * setzt der Aufrufer über [statusModifier] (eine je Zustandswechsel, entprellt). Die Versalien sind nur Zeichnung: TalkBack
+ * liest das Wort, wie [text] es schreibt. [labelModifier] erreicht das Wort (etwa ein Fokus-Ziel für einen Sprung an den
+ * Seitenanfang, KL-13).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SectionLabel(
+fun GroupLabel(
     text: String,
     modifier: Modifier = Modifier,
     statusModifier: Modifier = Modifier,
@@ -345,17 +358,17 @@ fun SectionLabel(
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        CapsLabel(text, labelModifier.padding(end = AtemDimens.ListGap))
+        CapsLabel(text, labelModifier.padding(end = AtemSpace.Row))
         if (status != null) DotText(status, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = statusModifier)
     }
 }
 
 /**
- * Das Wort eines Abschnittslabels: Versalien `labelSmall` in [AtemColors.Text3], Überschrift, gelesen wie
- * geschrieben ([SectionLabel], Kopf eines Tafel-Abschnitts in `PlateSection`).
+ * Das Wort eines Gruppenlabels: Versalien `labelSmall` in [AtemColors.Text3], Überschrift, gelesen wie geschrieben
+ * ([GroupLabel]).
  */
 @Composable
 internal fun CapsLabel(text: String, modifier: Modifier = Modifier) {
@@ -371,40 +384,56 @@ internal fun CapsLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Kopf einer Gruppe von Zeilen (Tafel `.au-fam-kopf`, RN-13): Linie oben wie ein [Band], Titel
- * `titleLarge` in [AtemColors.Text] als Überschrift (Köpfe ohne Farbe, auch die Familien: E-2 offen),
- * rechts [count] (`bodyMedium`, [AtemColors.Text3]), etwa „9 Übungen“, „3 zum Lesen“ oder „Familie · 9
- * Übungen“. Passt beides nicht in eine Zeile, rutscht die Zahl unter den Titel; eine Zahl mit Trennpunkt
- * bricht nur an ihm um ([DotText]). Die Zeilen der Gruppe ([ExerciseRow]) folgen ohne eigene Linie.
- * [titleModifier] erreicht den Titel (etwa ein Fokus-Ziel für einen Sprung, KL-13), [countModifier] die
- * Zahl (eine Live-Region setzt der Aufrufer, wie bei [SectionLabel]).
+ * **Der** Abschnittskopf (Entscheid des Eigentümers 2026-12-05: eine Kopf-Art für alle Seiten, 16 sp fett): Titel
+ * `titleMedium` in [AtemColors.Text] als Überschrift (Köpfe ohne Farbe), rechts optional [count] (`bodyMedium`,
+ * [AtemColors.Text3]), etwa „9 Übungen“ oder „Familie · 9 Übungen“, oder am Ende höchstens zwei Icon-Knöpfe ([actions]; dann
+ * die Anatomie der Titelzeile mit den Tags des Gates `ANATOMIE`, wie [BandHeader]). Passt die Zahl nicht in die Zeile, rutscht
+ * sie unter den Titel; eine Zahl mit Trennpunkt bricht nur an ihm um ([DotText]).
+ *
+ * Gruppen trennt Abstand und Kopf, keine Linie: Der Kopf trägt oben [AtemSpace.Group] (32) und unten [AtemSpace.Inner] (8) –
+ * zwischen Gruppen also mindestens doppelt so viel Luft wie darin (Gate `GRUPPENABSTAND`). Mit [first] (erster Inhalt unter
+ * dem Seitenkopf) entfällt der Abstand oben. Links und rechts der Textrand [AtemSpace.TextEdge]; in einem Blatt mit Rand
+ * reicht der Kopf wie ein Band hinaus ([LocalBandBleed]). [titleModifier] erreicht den Titel (etwa ein Fokus-Ziel für einen
+ * Sprung, KL-13), [countModifier] die Zahl (eine Live-Region setzt der Aufrufer, wie bei [GroupLabel]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GroupHeader(
+fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     titleModifier: Modifier = Modifier,
     countModifier: Modifier = Modifier,
     count: String? = null,
+    first: Boolean = false,
+    actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val outer = Modifier
+        .bandBleed(LocalBandBleed.current)
+        .then(modifier)
+        .fillMaxWidth()
+        .padding(
+            start = AtemSpace.TextEdge,
+            end = AtemSpace.TextEdge,
+            top = if (first) 0.dp else AtemSpace.Group,
+            bottom = AtemSpace.Inner,
+        )
+    if (actions != null) {
+        TitleRow(title = title, style = MaterialTheme.typography.titleMedium, modifier = outer, titleModifier = titleModifier.sectionTitle(), actions = actions)
+        return
+    }
     FlowRow(
-        modifier = Modifier
-            .bandBleed(LocalBandBleed.current)
-            .then(modifier)
-            .fillMaxWidth()
-            .topLine()
-            .padding(start = AtemDimens.BandPaddingH, end = AtemDimens.BandPaddingH, top = AtemDimens.BandPaddingV, bottom = AtemDimens.GapSmall),
+        modifier = outer,
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         itemVerticalAlignment = Alignment.Bottom,
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             color = AtemColors.Text,
             modifier = titleModifier
-                .padding(end = AtemDimens.ListGap)
+                .sectionTitle()
+                .padding(end = AtemSpace.Row)
                 .semantics { heading() },
         )
         if (count != null) DotText(count, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = countModifier)

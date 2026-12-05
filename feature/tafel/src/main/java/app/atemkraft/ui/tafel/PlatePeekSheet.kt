@@ -26,7 +26,7 @@ import app.atemkraft.ui.components.v3.MechanicsCurve
 import app.atemkraft.ui.components.v3.PlateStartButton
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.theme.v3.AtemColors
-import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Kurz-Tafel als Blatt (navigation N2, NF1; Entscheidung 2026-12-02): Ein Querverweis auf eine Übung aus einer Lese-Seite
@@ -58,7 +58,7 @@ fun PlatePeekSheet(
     val head = view.head
     AtemSheet(title = head.name, onDismiss = onDismiss, modifier = modifier) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             head.meta?.let { MetaLine(it, head.adjusted, Modifier.fillMaxWidth(), fill = true) }
             if (head.intense) CautionMark(stringResource(R.string.tafel_intense))
             head.description?.let { PlateText(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text) }
@@ -70,7 +70,7 @@ fun PlatePeekSheet(
                     text = shown,
                     spoken = spoken,
                     onClick = { sheet.closeThen(onStart) },
-                    modifier = Modifier.padding(top = AtemDimens.GapSmall),
+                    modifier = Modifier.padding(top = AtemSpace.Inner),
                 )
             }
             val fullSpoken = stringResource(R.string.tafel_peek_full_spoken, head.name)
@@ -94,12 +94,12 @@ private fun PeekStudies(studies: TafelSection.Studies) {
     }
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AtemDimens.ListGap),
-        verticalArrangement = Arrangement.spacedBy(AtemDimens.GapTiny),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.tafel_studies), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-        EvidenceMark(level)
+        EvidenceMark(level, withWord = true)
     }
 }
 

@@ -54,6 +54,7 @@ import app.atemkraft.ui.components.v3.curve.phaseIndexAt
 import app.atemkraft.ui.components.v3.curve.startOf
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemSpace
 import kotlin.math.roundToLong
 
 /**
@@ -232,7 +233,7 @@ internal fun PreviewRow(preview: EditorPreview, sound: EditorSound) {
     // Der Zustand am Knopf: TalkBack sagt „läuft“/„angehalten“ an, auch wenn der Ton aus ist (A11Y-04).
     val state = stringResource(if (playing) R.string.editor_preview_running else R.string.editor_preview_stopped)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemDimens.GapTiny),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.Tight),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -245,9 +246,9 @@ internal fun PreviewRow(preview: EditorPreview, sound: EditorSound) {
                     contentDescription = name
                     stateDescription = state
                 }
-                .padding(start = AtemDimens.ListGap, end = AtemDimens.ListGap),
+                .padding(start = AtemSpace.Row, end = AtemSpace.Row),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemDimens.GapSmall),
+            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         ) {
             Icon(if (playing) AtemIcons.Pause else AtemIcons.Play, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: der Knopf hat den Namen
             Text(stringResource(R.string.editor_preview), style = MaterialTheme.typography.labelLarge, color = AtemColors.Text2)
