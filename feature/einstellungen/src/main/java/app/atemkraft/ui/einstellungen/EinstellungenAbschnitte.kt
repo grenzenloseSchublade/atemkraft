@@ -248,7 +248,8 @@ private fun ColumnScope.KeepGroup(state: EinstellungenUiState, actions: Einstell
 /**
  * Unterseite „Beim Atmen“ (Ebene 2): unter „Ansicht“ Knöpfe ausblenden, „Beim Atmen dunkel“ (ab Werk aus; Hinweis, wenn nichts
  * führt, und wenn eine Bedienhilfe läuft) und den Nachklang am Ende; unter „Zeit“ Sekunden, was als Nächstes kommt und den
- * Fortschritt – einzeln wie 2.11 (Zusammenlegen ist E-5/F4 und offen) –, darunter, dass „Wo bin ich?“ es auch ohne Zahlen sagt.
+ * Fortschritt – einzeln wie 2.11 (Zusammenlegen ist E-5/F4 und offen) –, darunter, dass „Wo bin ich?“ es auch ohne Zahlen sagt;
+ * unter „Gesten“ die vier Gesten beim Atmen als Sätze (Vorschlag E7).
  */
 @Composable
 internal fun ColumnScope.BreathPart(state: EinstellungenUiState, actions: EinstellungenActions) {
@@ -295,6 +296,12 @@ internal fun ColumnScope.BreathPart(state: EinstellungenUiState, actions: Einste
         onCheckedChange = actions.onShowProgress,
     )
     PartHint(R.string.einst_where)
+    // Gesten (Vorschlag E7): Drei von vier standen nirgends sichtbar, nur für TalkBack; jede hat auch einen Knopf.
+    SectionHeader(stringResource(R.string.einst_part_gestures))
+    PartHint(R.string.einst_gesture_figure)
+    PartHint(R.string.einst_gesture_free)
+    PartHint(R.string.einst_gesture_long)
+    PartHint(R.string.einst_gesture_down)
 }
 
 /**

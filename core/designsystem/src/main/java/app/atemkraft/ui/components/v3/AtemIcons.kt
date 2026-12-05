@@ -64,8 +64,13 @@ object AtemIcons {
     /** ◉ als Listenmarke (14 dp): Ring etwas kräftiger, damit er klein nicht zerfällt. */
     val TutMirGutSmall: ImageVector by lazy { markIcon("v3.tutMirGutSmall", ringStroke = MARK_SMALL_STROKE) }
 
-    /** „Wo bin ich?“: Ring mit Punkt wie auf der Tafel RN-4 (dasselbe Zeichen, eigene Bedeutung durch das Wort). */
-    val WhereAmI: ImageVector by lazy { markIcon("v3.whereAmI", ringStroke = LINE_STROKE) }
+    /**
+     * „Wo bin ich?“: Ortsmarke mit offenem Kreis (Vorschlag E7, NN/g 4 „ein Zeichen, eine Bedeutung“). Bis dahin derselbe Ring
+     * mit Punkt wie ◉ „Tut mir gut“ – am Ende heißt ◉ Merken, in der Sitzung hieß es Ansage.
+     */
+    val WhereAmI: ImageVector by lazy {
+        lineIcon("v3.whereAmI", "M12 21c-3.6-3.7-6.5-7.1-6.5-10.6a6.5 6.5 0 0 1 13 0c0 3.5-2.9 6.9-6.5 10.6z", "M14.3 10.4a2.3 2.3 0 1 1-4.6 0a2.3 2.3 0 1 1 4.6 0z")
+    }
 
     /** Zeichen der App, drei Ringe wie im Launcher (RN-34 `.er-app`, Vorschau der Benachrichtigung) – nicht das ◉ „Tut mir gut“. */
     val AppMark: ImageVector by lazy {

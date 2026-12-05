@@ -76,6 +76,13 @@
     <string name="einst_calm_assist">Solange eine Bedienhilfe wie TalkBack läuft, bleiben die Knöpfe sichtbar.</string>
     <string name="einst_dark_assist">Solange eine Bedienhilfe wie TalkBack läuft, bleibt der Bildschirm hell.</string>
     <string name="einst_where">Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.</string>
+    <!-- Gesten beim Atmen (Vorschlag E7, NN/g 10): jede hat auch einen Knopf; sichtbar stand bisher nur „Tippen zeigt und verbirgt
+         die Knöpfe“. -->
+    <string name="einst_part_gestures">Gesten</string>
+    <string name="einst_gesture_figure">Tippen auf die Figur: Pause oder weiter.</string>
+    <string name="einst_gesture_free">Tippen daneben: Knöpfe zeigen oder verbergen. Bei „Beim Atmen dunkel“ pausiert auch das.</string>
+    <string name="einst_gesture_long">Lang drücken: „Wo bin ich?“ sagt, wo du gerade bist.</string>
+    <string name="einst_gesture_down">Nach unten ziehen: Die Übung wird klein und läuft weiter.</string>
     <!-- Was gilt für jede Übung? (session_silence_after, show_safety_warning). -->
     <string name="einst_silence_after">Danach in die Stille</string>
     <string name="einst_silence_after_meta">Gilt, bis du es bei einer Übung änderst.</string>
@@ -85,7 +92,7 @@
     <!-- Logbuch und Befinden (feeling_prompt, show_streak). -->
     <string name="einst_practice_head">Beim Üben</string>
     <string name="einst_part_breath">Beim Atmen</string>
-    <string name="einst_part_breath_meta">Knöpfe\u00A0· dunkel\u00A0· Nachklang\u00A0· Zeit</string>
+    <string name="einst_part_breath_meta">Knöpfe\u00A0· dunkel\u00A0· Nachklang\u00A0· Zeit\u00A0· Gesten</string>
     <string name="einst_part_stillness">In der Stille</string>
     <string name="einst_part_stillness_meta">Danach in die Stille\u00A0· Knöpfe\u00A0· Zeit</string>
     <string name="einst_part_back">Zurück zu Einstellungen</string>
