@@ -186,6 +186,7 @@ object SessionPlanFactory {
         finishGong = finishGongAudible(cues),
         // W2: die Kurve mit Stift zeichnet den Takt, der läuft – nicht den der unangepassten Übung.
         rhythm = adjusted.breathRhythm(),
+        caution = adjusted.caution,
     )
 
     /** Der Abschluss-Gong der Atemübung klingt in beiden Ton-Modi, nicht bei „Aus“ (wie 2.11). */

@@ -116,6 +116,7 @@ private fun Segment.toData(): SegmentData = when (this) {
         activating = activating,
         finishGong = finishGong,
         rhythm = rhythm?.let { r -> RhythmData(r.steps.map { RhythmStepData(it.type.name, it.label, it.millis, it.level.from, it.level.to) }, r.firstPartOnly) },
+        caution = caution,
     )
 
     is Segment.Silence -> SegmentData.Silence(
@@ -139,6 +140,7 @@ private fun SegmentData.toSegment(): Segment = when (this) {
         activating = activating,
         finishGong = finishGong,
         rhythm = rhythm?.let { r -> BreathRhythm(r.steps.map { BreathStep(PhaseType.valueOf(it.type), it.label, it.millis, BreathLevel(it.from, it.to)) }, r.firstPartOnly) },
+        caution = caution,
     )
 
     is SegmentData.Silence -> Segment.Silence(

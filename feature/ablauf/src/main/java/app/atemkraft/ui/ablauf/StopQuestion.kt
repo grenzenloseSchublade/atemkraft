@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.atemkraft.feature.ablauf.R
 import app.atemkraft.ui.components.v3.AtemSheet
+import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -34,7 +35,8 @@ const val FLOW_ASK_STOP_TAG = "ablauf-frage-beenden"
  * Logbuch käme (Logbuch-Regel wie die Nachfrage im Raum), dann „Weiter atmen“ groß und als Vorgabe – mit dem Fokus, damit
  * TalkBack und Tastatur dort landen – und leise „Beenden“. „Weiter atmen“ ([onContinue]) setzt fort; Zurück, Wegtippen, Griff und
  * ✕ ([onDismiss]) stellen den Zustand vor „Beenden“ wieder her (lief die Übung, läuft sie weiter; war sie schon pausiert, bleibt sie
- * es). Ohne Antwort bleibt der Lauf pausiert. Im offenen Halten wartet die Übung, statt zu pausieren – das sagt die Schicht so.
+ * es). Ohne Antwort bleibt der Lauf pausiert. Im offenen Halten wartet die Übung, statt zu pausieren – das sagt die Schicht so. Bei
+ * intensiven Übungen steht der Satz zum Schwindel darunter (SI-05).
  * Die Schicht trägt `paneTitle` = Titel (AtemSheet); die Ansage „Pausiert“ macht die eine Live-Region des Vollbilds.
  */
 @Composable
@@ -62,6 +64,8 @@ internal fun StopQuestion(state: AblaufUiState, onContinue: () -> Unit, onDismis
                 color = AtemColors.Text2,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Intensive Übung (SI-05): derselbe Satz wie im offenen Halten – wer wegen Schwindel beenden will, weiß, was danach hilft.
+            if (state.caution && !silence) CautionLine(stringResource(R.string.ablauf_wait_caution), Modifier.fillMaxWidth())
             Text(
                 state.stopLoggedMinutes?.let { stringResource(R.string.ablauf_ask_stop_logged, it) } ?: stringResource(R.string.ablauf_ask_stop_not_logged),
                 style = MaterialTheme.typography.bodyMedium,

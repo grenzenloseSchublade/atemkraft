@@ -140,12 +140,16 @@ data class Guidance(
  * Rückweg (Entscheidung 2026-12-02): [undo] – „In die Stille“ bzw. „Von vorne“ lässt sich noch zurücknehmen (die leise Zeile
  * „Zurück zum Atmen“ bzw. „Zurück zur vorigen Stelle“). [interrupted]: Der Lauf wurde nach einem Prozesstod pausiert wieder
  * angeboten (E-9), bis „Weiter“.
+ *
+ * [caution]: Die Übung gilt, so wie sie läuft, als intensiv (auch erst durch die Anpassung, SI-06); „Wirklich beenden?“ nennt dann
+ * den Satz zum Schwindel (SI-05).
  */
 @Immutable
 data class AblaufUiState(
     val stage: Stage = Stage.HIDDEN,
     val name: String = "",
     val exerciseId: String? = null,
+    val caution: Boolean = false,
     val silenceOnly: Boolean = false,
     val afterBreath: Boolean = false,
     val countdown: Int = 0,
@@ -817,6 +821,7 @@ class AblaufViewModel(
         val base = AblaufUiState(
             name = breath?.name.orEmpty(),
             exerciseId = breath?.exerciseId,
+            caution = breath?.caution == true,
             silenceOnly = breath == null,
             origin = p?.origin ?: PlanOrigin.EXERCISE,
             // Titel „Stille · 20 min“ bzw. „· offen“ auch im Countdown und am Ende (RN-5b).

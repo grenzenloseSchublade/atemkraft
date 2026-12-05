@@ -22,6 +22,8 @@ sealed interface Segment {
      * Abschluss-Gong ist hörbar (Ton-Modus nicht AUS); das ViewModel setzt es aus den Einstellungen wie
      * die Gongs der Stille. Das Doppel-Muster der Vibration am Ende kommt unabhängig davon. [rhythm]: ein Atemzug der
      * **angepassten** Übung (W2) für die Kurve mit Stift – derselbe Takt, der läuft; null, wo die Kurve nichts Wahres zeigt.
+     * [caution]: Die Übung gilt, so wie sie läuft, als intensiv (`Exercise.caution`, nach der Anpassung eingestuft, SI-06) – die
+     * Frage „Wirklich beenden?“ nennt dann den Satz zum Schwindel (SI-05).
      */
     data class Breath(
         val exerciseId: String,
@@ -32,6 +34,7 @@ sealed interface Segment {
         val activating: Boolean = false,
         val finishGong: Boolean = true,
         val rhythm: BreathRhythm? = null,
+        val caution: Boolean = false,
     ) : Segment
 
     /**

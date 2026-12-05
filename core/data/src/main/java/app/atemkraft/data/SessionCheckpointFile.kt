@@ -76,6 +76,7 @@ sealed interface SegmentData {
         val activating: Boolean = false,
         val finishGong: Boolean = true,
         val rhythm: RhythmData? = null,
+        val caution: Boolean = false,
     ) : SegmentData
 
     @Serializable

@@ -289,7 +289,7 @@ class RaumViewModel(
             underOpen = layers.underOpen,
             live = liveKind,
             liveUnder = under,
-            safety = asks.safety?.option?.exercise?.let { SafetyAsk(it.name, it.cautions) },
+            safety = asks.safety?.option?.started?.let { SafetyAsk(it.name, it.cautions) },
             conflict = asks.conflict?.let { conflictOf(it, asks.liveMinutes) },
             formStyle = breathFormStyleOf(form),
             welcome = welcome == true,
@@ -434,7 +434,8 @@ class RaumViewModel(
     }
 
     private fun startChecked(option: StartOption, before: MoodBefore?) {
-        val exercise = option.exercise
+        // Eingestuft, wie sie startet (SI-06): Box oder Muster des Tages mit langem Halten fragt wie ein intensives eigenes Muster.
+        val exercise = option.started
         if (exercise != null && safetySettings.value.requiresConfirm(exercise)) {
             pending.value = Pending(option, before)
             return
@@ -457,7 +458,7 @@ class RaumViewModel(
     fun confirmSafety() {
         val ask = pending.value ?: return
         pending.value = null
-        ask.option.exercise?.let { exercise -> viewModelScope.launch { settings.acknowledgeSafety(SafetySettings.keyOf(exercise)) } }
+        ask.option.started?.let { exercise -> viewModelScope.launch { settings.acknowledgeSafety(SafetySettings.keyOf(exercise)) } }
         notes.start(engine, planFor(ask.option), ask.mood)
     }
 
@@ -547,6 +548,9 @@ class RaumViewModel(
     private data class Layers(val mood: MoodBefore?, val moodOptions: List<StartOption>, val markedOpen: Boolean, val moodOpen: Boolean, val underOpen: Boolean)
 
     private data class Pending(val option: StartOption, val mood: MoodBefore?)
+
+    /** Die Übung so, wie [StartOption] sie startet – mit ihrer Anpassung und danach eingestuft (SI-06); null bei der Stille. */
+    private val StartOption.started: Exercise? get() = exercise?.let { SessionPlanFactory.adjusted(it, overrides) }
 
     /** Offene Fragen und was sie brauchen: Sicherheitsfrage, Nachfrage samt laufender Minuten, ob die Form von außen gewählt ist (Shortcut, „Zuletzt“). */
     private data class Asks(val safety: Pending?, val conflict: Pending?, val liveMinutes: Long, val featured: Boolean)

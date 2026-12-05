@@ -154,7 +154,8 @@ class TafelViewModel(
                 formStyle = mine.form,
                 nowMs = nowMs(),
                 adjustment = adjustment,
-                askFirst = mine.safety.requiresConfirm(found),
+                // Eingestuft, wie „Beginnen“ sie startet (SI-06): mit 20 s Halten fragt auch die Box erst.
+                askFirst = mine.safety.requiresConfirm(adjustment?.adjusted(found) ?: found),
                 saves = saves,
             )
         }

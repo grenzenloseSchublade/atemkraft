@@ -186,9 +186,13 @@ private val ADJUSTABLE_TYPES = listOf(PhaseType.INHALE, PhaseType.HOLD_FULL, Pha
  * Wendet die [SessionConfig] an: rundenbasiert → Rundenzahl überschreiben;
  * kontinuierlich → Segment-Wiederholung aus den gewünschten Minuten berechnen. Phasenlängen nur bei
  * [phasesAdjustable] – eine alte gespeicherte Anpassung einer Stufen-Übung bleibt so wirkungslos.
- * Runden und Minuten bleiben in den Grenzen der Stepper ([AdjustLimits]).
+ * Runden und Minuten bleiben in den Grenzen der Stepper ([AdjustLimits]). Macht die Anpassung die Übung intensiv (Halten über
+ * 10 s voll bzw. 8 s leer, wie im Editor), ist sie danach so eingestuft ([classifiedAfter]): Sicherheitsfrage und Hinweise vor
+ * dem Start, gleich von welchem Startpunkt.
  */
-fun Exercise.adjusted(config: SessionConfig): Exercise {
+fun Exercise.adjusted(config: SessionConfig): Exercise = adjustedUnclassified(config).classifiedAfter(this)
+
+private fun Exercise.adjustedUnclassified(config: SessionConfig): Exercise {
     // 1) Optionale Phasenlängen überschreiben (nur feste Dauern).
     val hasOverrides = config.inhaleSeconds != null ||
         config.exhaleSeconds != null || config.holdSeconds != null

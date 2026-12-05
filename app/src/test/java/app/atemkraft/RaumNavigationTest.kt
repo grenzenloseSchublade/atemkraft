@@ -76,6 +76,7 @@ import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.TechniqueContent
 import app.atemkraft.data.YogaLehre
 import app.atemkraft.data.local.LogEntryEntity
+import app.atemkraft.domain.AdjustLimits
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.ExerciseIds
@@ -85,6 +86,7 @@ import app.atemkraft.domain.FreePatternTemplates
 import app.atemkraft.domain.FreePhase
 import app.atemkraft.domain.FreePhaseType
 import app.atemkraft.domain.GeneratedExercises
+import app.atemkraft.domain.IntensityReason
 import app.atemkraft.domain.LoreIds
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MoodBefore
@@ -1071,8 +1073,9 @@ class RaumNavigationTest {
 
     /**
      * Sicherheitsfrage vor jeder intensiven Übung (MUSTER-06, RN-17) als Tabelle über die Startpunkte: ▶ in der Liste, „Beginnen“
-     * auf der Tafel (über ihr), „Beginnen“ im Blatt „Anpassen“, ein eigenes Muster, das beim Bearbeiten intensiv wird, „Zuletzt
-     * geübt“ im Raum und als Form nach Shortcut oder Erinnerung. „Abbrechen“ beginnt nichts, „Verstanden, starten“ beginnt.
+     * auf der Tafel (über ihr), „Beginnen“ im Blatt „Anpassen“, eine eingebaute Übung, die erst die Anpassung intensiv macht
+     * (SI-06), ein eigenes Muster, das beim Bearbeiten intensiv wird, „Zuletzt geübt“ im Raum und als Form nach Shortcut oder
+     * Erinnerung. „Abbrechen“ beginnt nichts, „Verstanden, starten“ beginnt.
      * Ab Werk fragt die App vor jedem Start (`show_safety_warning` an), eine Bestätigung gilt erst, wenn man den Hinweis abschaltet.
      */
     @Test
@@ -1131,6 +1134,19 @@ class RaumNavigationTest {
             node(hasText(text(RaumR.string.raum_safety_dismiss)) and hasClickAction()).performClick()
             idle()
             assertTrue(engine.state.value is EngineState.Idle)
+        }
+        weg("Box, angepasst auf 20 s Halten") {
+            // SI-06: Die Anpassung macht die Box intensiv – dieselbe Regel wie im Editor, dieselbe Frage samt Grund; die Stepper-Grenze bleibt.
+            runBlocking { settings.setExerciseIntervals("box-4-4-4-4", IntervalOverrides(hold = AdjustLimits.HOLD_S.last)) }
+            openAll()
+            startFromList("Box-Atmung")
+            rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }
+            node(hasText(text(RaumR.string.raum_safety_title))).assertExists()
+            assertTrue(raum.state.value.safety!!.cautions.any { IntensityReason.LONG_HOLD_FULL.text in it })
+            node(hasText(text(RaumR.string.raum_safety_dismiss)) and hasClickAction()).performClick()
+            idle()
+            assertTrue(engine.state.value is EngineState.Idle)
+            runBlocking { settings.clearExerciseIntervals("box-4-4-4-4") }
         }
         weg("eigenes Muster wird intensiv") {
             val wave = runBlocking { patterns.saveCustom(FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 8))), 10, "Abendwelle") }
