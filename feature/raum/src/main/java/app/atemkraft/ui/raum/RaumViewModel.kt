@@ -116,7 +116,9 @@ data class SafetyAsk(val name: String, val cautions: List<String>)
  * UX-Prüfung 2026-12-02, Befund 9); erst Beginnen oder Schließen nimmt sie weg. [liveUnder]: wohin die Lasche führt, solange
  * etwas läuft (null bei einem Probelauf aus dem Editor: dann gibt es keine Tafel und keine Lasche). [practiced]: Das Logbuch hat
  * einen Eintrag, gleich welcher Art (Übung, Stille, Muster des Tages) – dann fallen „Tippen, um zu beginnen“ und der Grund weg
- * (Raum Variante b), abgeleitet ohne eigenes Feld.
+ * (Raum Variante b), abgeleitet ohne eigenes Feld. [moodOpen]: das Blatt „Wie ist dir gerade?“ ist offen, auch noch ohne Wort
+ * (die Wörter stehen im Blatt, Entscheid 2026-12-05); [underOpen]: das Blatt „Unter der Form“ (Lasche) ist offen. Beide nur im
+ * Speicher, wie [markedOpen].
  */
 @Immutable
 data class RaumUiState(
@@ -137,6 +139,8 @@ data class RaumUiState(
     val markedOpen: Boolean = false,
     val liveUnder: LiveUnder? = null,
     val practiced: Boolean = false,
+    val moodOpen: Boolean = false,
+    val underOpen: Boolean = false,
 )
 
 /**
@@ -169,6 +173,8 @@ class RaumViewModel(
     private val daypart = MutableStateFlow(daypartOf(hourNow()))
     private val mood = MutableStateFlow<MoodBefore?>(null)
     private val markedOpen = MutableStateFlow(false)
+    private val moodOpen = MutableStateFlow(false)
+    private val underOpen = MutableStateFlow(false)
     private val pending = MutableStateFlow<Pending?>(null)
     private val conflict = MutableStateFlow<Pending?>(null)
 
@@ -262,7 +268,7 @@ class RaumViewModel(
      */
     val state: StateFlow<RaumUiState> = combine(
         combine(daypart, suggestion, last, marked, practiced) { part, offer, recent, list, any -> Front(part, offer, recent, list, any) },
-        combine(mood, moodOptions, markedOpen) { m, list, open -> Layers(m, list, open) },
+        combine(mood, moodOptions, markedOpen, moodOpen, underOpen) { m, list, open, words, under -> Layers(m, list, open, words, under) },
         live,
         combine(pending, conflict, liveMinutes, combine(featured, lastAsForm) { id, lastForm -> id != null || lastForm != null }) { ask, clash, minutes, outside ->
             Asks(ask, clash, minutes, outside)
@@ -279,6 +285,8 @@ class RaumViewModel(
             mood = layers.mood,
             moodOptions = layers.moodOptions,
             markedOpen = layers.markedOpen,
+            moodOpen = layers.moodOpen,
+            underOpen = layers.underOpen,
             live = liveKind,
             liveUnder = under,
             safety = asks.safety?.option?.exercise?.let { SafetyAsk(it.name, it.cautions) },
@@ -326,14 +334,31 @@ class RaumViewModel(
         viewModelScope.launch { settings.dismissWelcome() }
     }
 
-    /** Ein Wort „Wie ist dir gerade?“ wählen (öffnet RN-2); dasselbe Wort noch einmal schließt. */
+    /** „Wie ist dir gerade?“ im Raum: das Blatt mit den vier Wörtern (RN-2), noch ohne Wort. */
+    fun openMood() {
+        moodOpen.value = true
+    }
+
+    /** Ein Wort „Wie ist dir gerade?“ wählen (das Blatt zeigt seine Vorschläge); dasselbe Wort noch einmal nimmt es zurück. */
     fun chooseMood(choice: MoodBefore) {
+        moodOpen.value = true
         mood.value = if (mood.value == choice) null else choice
     }
 
     /** RN-2 schließen, ohne zu beginnen: Das Wort gilt nicht mehr. */
     fun closeMood() {
         mood.value = null
+        moodOpen.value = false
+    }
+
+    /** Lasche „Unter der Form“: das Blatt mit „Was hier passiert“, „Zuletzt“, „Tut mir gut“ und „Lieber nur Stille“. */
+    fun openUnder() {
+        underOpen.value = true
+    }
+
+    /** Das Blatt „Unter der Form“ schließen. */
+    fun closeUnder() {
+        underOpen.value = false
     }
 
     /** „Tut mir gut“ öffnen (RN-44); es bleibt offen, während eine Tafel daraus darüber liegt. */
@@ -352,6 +377,8 @@ class RaumViewModel(
      */
     fun start(option: StartOption, before: MoodBefore? = null) {
         mood.value = null
+        moodOpen.value = false
+        underOpen.value = false
         markedOpen.value = false
         featured.value = null
         lastAsked.value = false
@@ -517,7 +544,7 @@ class RaumViewModel(
     private data class Suggest(val daypart: Daypart, val featured: String?, val welcome: Boolean?, val lastForm: Exercise?)
 
     /** Die Blätter des Raums: das Wort samt Vorschlägen und ob „Tut mir gut“ offen ist. */
-    private data class Layers(val mood: MoodBefore?, val moodOptions: List<StartOption>, val markedOpen: Boolean)
+    private data class Layers(val mood: MoodBefore?, val moodOptions: List<StartOption>, val markedOpen: Boolean, val moodOpen: Boolean, val underOpen: Boolean)
 
     private data class Pending(val option: StartOption, val mood: MoodBefore?)
 

@@ -44,7 +44,7 @@ import app.atemkraft.ui.theme.v3.FlowTileShape
 /**
  * Ablauf-Knopf (Tafel `.atm-k`, designsystem-v3 §5 „drei Ablauf-Knöpfe 72“): Kachel mindestens
  * [AtemDimens.FlowTileHeight] hoch, leise Fläche ohne Rand ([quietFill], Entscheid 2026-12-05), Symbol und Wort
- * `labelMedium` (Regular) mittig;
+ * `bodyMedium` (14 sp Regular: beim Atmen nur drei Größen) mittig;
  * mit [primary] Glut gefüllt (Weiter in der Pause – die eine Glut-Fläche, Merker [EmberFill]). Darunter leise die Geste
  * ([gesture], „tippen“, „lang drücken“), für TalkBack ausgeblendet: Den Namen [spoken] trägt die
  * Kachel („Pause. Geste: irgendwo tippen“). Jede Geste hat so ihren Knopf (N5). Das Wort bricht nur
@@ -77,7 +77,8 @@ fun FlowTile(
             verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight, Alignment.CenterVertically),
         ) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
-            Text(label, style = MaterialTheme.typography.labelMedium, color = content, textAlign = TextAlign.Center)
+            // 14 sp wie die Meta (Entscheid 2026-12-05: Atmen trägt drei Größen – Phasenwort, Text, Meta); die Kachel trägt das Zeichen.
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = content, textAlign = TextAlign.Center)
         }
         if (gesture != null) {
             Text(

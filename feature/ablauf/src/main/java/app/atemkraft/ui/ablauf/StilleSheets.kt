@@ -20,9 +20,9 @@ import app.atemkraft.feature.ablauf.R
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
-import app.atemkraft.ui.components.v3.BandHeader
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.Stepper
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemSpace
@@ -40,7 +40,8 @@ import app.atemkraft.core.designsystem.R as DesignR
 internal fun KlangSheet(state: StilleUiState, actions: StilleActions, onDismiss: () -> Unit, onTone: () -> Unit, onVoices: () -> Unit) {
     AtemSheet(title = stringResource(R.string.stille_sound), onDismiss = onDismiss) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+        // Etwas mehr Luft unter dem Titel: Der Kopf „Gong“ trägt ▶ (48 dp), darunter liegt die Wahl weiter weg (GRUPPENABSTAND).
+        Column(Modifier.padding(top = AtemSpace.Inner), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             GongPart(state, actions)
             GuidePart(state, actions)
             BeforePart(state, actions)
@@ -69,9 +70,10 @@ internal fun KlangSheet(state: StilleUiState, actions: StilleActions, onDismiss:
 
 @Composable
 private fun GongPart(state: StilleUiState, actions: StilleActions) {
-    Part(first = true) {
+    Part {
         val gong = stringResource(R.string.stille_gong)
-        BandHeader(gong) {
+        // Nicht `first`: Unter dem Titel des Blatts braucht auch der erste Kopf die Luft einer Gruppe (Gate `GRUPPENABSTAND`).
+        SectionHeader(gong) {
             ListenButton(state.busy, actions.onPreviewGong)
         }
         if (state.busy) Hint(R.string.stille_busy, quiet = true)
@@ -98,9 +100,9 @@ private fun GongPart(state: StilleUiState, actions: StilleActions) {
 
 @Composable
 private fun GuidePart(state: StilleUiState, actions: StilleActions) {
-    Part(first = false) {
+    Part {
         val guide = stringResource(R.string.stille_guide)
-        BandHeader(guide)
+        SectionHeader(guide)
         val words = mapOf(
             StilleGuide.OFF to stringResource(R.string.stille_guide_off),
             StilleGuide.SENTENCES to stringResource(R.string.stille_guide_sentences),
@@ -126,8 +128,8 @@ private fun GuidePart(state: StilleUiState, actions: StilleActions) {
 /** „Vorher atmen“: Stepper von aus bis 10 min; die Knöpfe nennen ihr Ziel. */
 @Composable
 private fun BeforePart(state: StilleUiState, actions: StilleActions) {
-    Part(first = false) {
-        BandHeader(stringResource(R.string.stille_before))
+    Part {
+        SectionHeader(stringResource(R.string.stille_before))
         Hint(R.string.stille_before_hint)
         val minutes = state.config.breathBeforeMinutes
         val less = minutes - 1
@@ -154,9 +156,9 @@ private fun BeforePart(state: StilleUiState, actions: StilleActions) {
 /** Ende: „Mit Gong“ nur mit Gong, „Zum Einschlafen“ nicht bei „∞ offen“; der Satz darunter sagt, was gilt. */
 @Composable
 private fun EndPart(state: StilleUiState, actions: StilleActions) {
-    Part(first = false) {
+    Part {
         val end = stringResource(R.string.stille_end)
-        BandHeader(end)
+        SectionHeader(end)
         val words = mapOf(false to stringResource(R.string.stille_end_gong), true to stringResource(R.string.stille_end_sleep))
         ChoiceRow(
             listOf(false, true),
@@ -188,7 +190,7 @@ private fun VoiceRow(state: StilleUiState, onOpen: () -> Unit) {
         meta = name?.let { stringResource(R.string.stille_voice_now, it) } ?: none,
         onClick = onOpen,
         modifier = Modifier.semantics { contentDescription = spoken },
-        extra = { Text(action, style = MaterialTheme.typography.labelMedium, color = AtemColors.Text2) },
+        extra = { Text(action, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2) },
     )
 }
 
@@ -205,7 +207,7 @@ internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDis
             Hint(R.string.stille_tone_intro)
             if (state.busy) Hint(R.string.stille_busy, quiet = true)
             val volume = stringResource(R.string.stille_volume)
-            BandHeader(volume)
+            SectionHeader(volume)
             val loud = mapOf(
                 ToneVolume.QUIET to stringResource(R.string.stille_volume_quiet),
                 ToneVolume.MEDIUM to stringResource(R.string.stille_volume_medium),
@@ -214,14 +216,14 @@ internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDis
             ChoiceRow(ToneVolume.entries, state.volume, actions.onVolume, label = { loud.getValue(it) }, groupName = volume)
             Hint(R.string.stille_volume_hint)
             val reverb = stringResource(R.string.stille_reverb)
-            BandHeader(reverb, Modifier.padding(top = AtemSpace.Inner)) {
+            SectionHeader(reverb) {
                 ListenButton(state.busy, actions.onPreviewGong)
             }
             val reverbWords = mapOf(false to stringResource(R.string.stille_reverb_short), true to stringResource(R.string.stille_reverb_long))
             ChoiceRow(listOf(false, true), state.gongLong, actions.onGongLong, label = { reverbWords.getValue(it) }, groupName = reverb)
             Hint(R.string.stille_reverb_hint)
             val tone = stringResource(R.string.stille_tone_vibration)
-            BandHeader(tone, Modifier.padding(top = AtemSpace.Inner))
+            SectionHeader(tone)
             val toneWords = listOf(
                 stringResource(R.string.stille_tone_cues),
                 stringResource(R.string.stille_tone_continuous),
@@ -253,11 +255,13 @@ private fun volumeMeta(volume: ToneVolume): String = stringResource(
     },
 )
 
-/** Eine Gruppe im Blatt: Kopf, Wahl, Satz untereinander; ab der zweiten mit Luft darüber. */
+/**
+ * Eine Gruppe im Blatt: Abschnittskopf ([SectionHeader], die eine Kopf-Art; ab der zweiten Gruppe mit [AtemSpace.Group] Luft
+ * darüber), Wahl, Satz untereinander.
+ */
 @Composable
-private fun Part(first: Boolean, content: @Composable ColumnScope.() -> Unit) {
+private fun Part(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        if (first) Modifier else Modifier.padding(top = AtemSpace.Inner),
         verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         content = content,
     )

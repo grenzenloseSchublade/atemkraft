@@ -1,7 +1,9 @@
 # Raum: Variante a („Form und ein Satz“) – Entwurf zum Vergleich
 
-Stand 2026-12-03 · **nur Entwurf, nicht gebaut.** Gebaut ist Variante b (Entscheidung des Eigentümers 2026-12-02,
-[DECISIONS](../DECISIONS.md)); dieser Entwurf liegt daneben, damit beide am Gerät verglichen werden können
+Stand 2026-12-05 · **gebaut** (Seiten-Paket S1 zum Entscheid des Eigentümers „Ruhe“ 2026-12-05: Raum ≤ 5 Zeilen, 3 Ziele plus
+„Mehr“, Befinden eingeklappt; [DECISIONS](../DECISIONS.md)). Antworten auf die offenen Fragen unten als Vorgabe nach Empfehlung:
+„Lieber nur Stille“ und „Tut mir gut“ liegen in der Lasche, „Wie ist dir gerade?“ ist eine Zeile mit Blatt. Bis dahin war
+Variante b gebaut (Entscheidung des Eigentümers 2026-12-02); dieser Entwurf lag daneben, damit beide am Gerät verglichen werden können
 (Abnahme-Checkliste [§11](../recherche/2026-12-02-abnahme-v3.md), Punkt 11.17). Grundlage: UX-Prüfung 2026-12-02,
 Befund 14 („Den Raum entschlacken“), Frage 3; Tafel [RN-1](tafeln/RN-1-Raum.dc.html); Spezifikation
 [v3-raum.md](../spec/v3-raum.md).

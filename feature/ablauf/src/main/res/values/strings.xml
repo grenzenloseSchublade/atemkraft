@@ -32,6 +32,8 @@
     <string name="ablauf_guide_vibration">Vibration</string>
     <string name="ablauf_guide_tone">Ton</string>
     <string name="ablauf_guide_voice">Stimme</string>
+    <!-- Zeichen im Kopf beim Atmen: zeigt die Wort-Schalter erst nach einem Tipp (Entscheid des Eigentümers 2026-12-05). -->
+    <string name="ablauf_senses_show">Welle, Ton und Stimme zeigen</string>
     <!-- Nach dem ersten Umschalten eines Sinns je Lauf: was gilt (UX-Prüfung 2026-12-02; Welle und Stimme bleiben, Ton nur dieser Lauf). -->
     <string name="ablauf_sense_keeps">Bleibt so, bis du es änderst.</string>
     <string name="ablauf_sense_once">Nur für diese Übung.</string>
@@ -63,7 +65,6 @@
     <string name="ablauf_to_silence">In die Stille</string>
     <string name="ablauf_stop">Beenden</string>
     <string name="ablauf_stop_spoken">Übung beenden</string>
-    <string name="ablauf_stop_only_here">nur hier</string>
     <string name="ablauf_stop_silence_spoken">Beenden, dann nachspüren</string>
     <!-- Frage „Wirklich beenden?“ (Entscheidung 2026-12-02): Beenden pausiert erst; „Weiter atmen“ ist die Vorgabe. -->
     <string name="ablauf_ask_stop_title">Wirklich beenden?</string>
@@ -243,7 +244,6 @@
     <string name="stille_back_more">Zurück zu Mehr</string>
     <string name="stille_intro">Kein Takt, nichts zu tun. Die Form legt sich hin, du bleibst da.</string>
     <string name="stille_duration">Dauer der Stille</string>
-    <string name="stille_hint">Ziehen rastet alle 5\u00A0min ein, − und + gehen minutenweise. Mit „∞\u00A0offen“ zählt die Zeit hoch, bis du endest.</string>
     <string name="stille_sound">Klang &amp; Stimme</string>
     <string name="stille_sound_spoken">Klang &amp; Stimme: %1$s</string>
     <string name="stille_sound_open">Gong, Anleitung, Vorher atmen und Ende wählen</string>

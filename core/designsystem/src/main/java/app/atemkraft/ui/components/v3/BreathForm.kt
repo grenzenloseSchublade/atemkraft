@@ -338,7 +338,10 @@ private fun BreathFormFrame(
     // Bühne, nur auch dort, wo der Kasten den Kreis sonst schnitte.
     val mini = size == BreathFormSize.SMALL || size == BreathFormSize.EXCERPT
     val fade = wave && (wide || (mini && !before))
-    val sides = wave && mini
+    // Auf der Bühne ebenso, nur schmaler: Sie ist oft schmaler als das Fenster (die Form wächst und schrumpft mit dem Platz,
+    // Entscheid 2026-12-05), und ein harter senkrechter Schnitt mitten im Bild wirkte kaputt.
+    val sides = wave && (mini || size == BreathFormSize.STAGE)
+    val sideFade = if (mini) MINI_SIDE_FADE else STAGE_SIDE_FADE
     val edge = penShown
     val fadeStart = when {
         before -> if (size == BreathFormSize.STAGE) hubShape(look.hub).fadeStart else FADE_START
@@ -360,7 +363,7 @@ private fun BreathFormFrame(
                 val arc = if (wave && !before) (if (size == BreathFormSize.SMALL) SMALL else STAGE).let { emberArc(it.w, it.h, look) } else null
                 val halo = Lagging()
                 val fadeBrush = Brush.verticalGradient(fadeStart to Color.Black, 1f to Color.Transparent)
-                val sideBrush = Brush.horizontalGradient(0f to Color.Transparent, MINI_SIDE_FADE to Color.Black, 1f - MINI_SIDE_FADE to Color.Black, 1f to Color.Transparent)
+                val sideBrush = Brush.horizontalGradient(0f to Color.Transparent, sideFade to Color.Black, 1f - sideFade to Color.Black, 1f to Color.Transparent)
                 onDrawBehind {
                     val now = state()
                     probe?.invoke(now)
@@ -381,6 +384,9 @@ private fun BreathFormFrame(
 
 /** Klein und im Ausschnitt: so weit (Anteil der Breite) läuft der Bogen links und rechts in den Grund aus. */
 private const val MINI_SIDE_FADE = 0.22f
+
+/** Anteil der Breite, über den der Bogen auf der Bühne an beiden Seiten in den Grund ausläuft. */
+private const val STAGE_SIDE_FADE = 0.08f
 
 /** Seitenverhältnis der Bühne (Breite : Höhe, Tafel 390 × 220): Wer ihr weniger Höhe gibt, gibt ihr so viel weniger Breite. */
 const val BREATH_STAGE_RATIO = 390f / 220f

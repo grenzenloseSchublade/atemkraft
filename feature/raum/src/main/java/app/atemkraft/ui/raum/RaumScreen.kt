@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -35,9 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -49,26 +47,26 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import app.atemkraft.data.RaumContent
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.MoodBefore
 import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.feature.raum.R
 import app.atemkraft.ui.components.v3.AtemIcons
+import app.atemkraft.ui.components.v3.BREATH_STAGE_RATIO
 import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormState
-import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.RaumHeader
-import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.TextLink
-import app.atemkraft.ui.components.v3.TutMirGutMark
 import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.rememberBreathLoop
 import app.atemkraft.ui.components.v3.rememberFocusMove
@@ -81,7 +79,7 @@ import app.atemkraft.ui.theme.v3.SheetShape
 /** Lasche „Unter der Form“ (Gate `LASCHE-FREI`: nichts aus [RAUM_CONTENT_TAG] stößt an sie). */
 const val RAUM_TAB_TAG = "raum-lasche"
 
-/** Der Inhalt des Raums über der Lasche (Gruß, Form, Wiederkehrer, „Wie ist dir gerade?“), ohne Mini-Leiste. */
+/** Der Inhalt des Raums über der Lasche (Gruß, Form, „Wie ist dir gerade?“), ohne Mini-Leiste. */
 const val RAUM_CONTENT_TAG = "raum-inhalt"
 
 /**
@@ -99,11 +97,12 @@ enum class PlaceholderBack { MINE, LOG }
 
 /**
  * Was der Raum auslöst. [onStart] beginnt eine Übung, mit dem Wort aus „Wie ist dir gerade?“, wenn
- * von dort; [onStillness] öffnet „Stille einrichten“ (RN-23: „Lieber nur Stille“, Fuß von RN-2,
+ * von dort; [onStillness] öffnet „Stille einrichten“ (RN-23: „Lieber nur Stille“ im Blatt „Unter der Form“ und im Fuß von RN-2,
  * „Stille einrichten“ in RN-44); [onOpen] führt zu einer Seite ([PlaceholderTarget]), bei der Tafel mit
  * der Übung; [onDismissWelcome] ist „Verstanden“ beim Erststart (RN-32). [onAllowNotifications] („Erlauben“, öffnet den
  * Dialog des Systems) und [onLaterNotifications] („Nicht jetzt“) beantworten die Zeile zur Benachrichtigung. [onOpenMarked] und
- * [onCloseMarked] öffnen und schließen „Tut mir gut“ (RN-44).
+ * [onCloseMarked] öffnen und schließen „Tut mir gut“ (RN-44), [onOpenMood] das Blatt „Wie ist dir gerade?“ (ein Wort darin
+ * ist [onMood]), [onOpenUnder] und [onCloseUnder] das Blatt „Unter der Form“ (Lasche).
  */
 @Immutable
 class RaumActions(
@@ -123,26 +122,33 @@ class RaumActions(
     val onLaterNotifications: () -> Unit = {},
     val onOpenMarked: () -> Unit = {},
     val onCloseMarked: () -> Unit = {},
+    val onOpenMood: () -> Unit = {},
+    val onOpenUnder: () -> Unit = {},
+    val onCloseUnder: () -> Unit = {},
 )
 
 /**
- * Der Raum (RN-1, designsystem-v3 §5 „Raum“): Kopf mit Marke und „Mehr“, Gruß als Überschrift, die
- * Form mit dem Vorschlag zur Tageszeit – ein Tipp beginnt –, darunter „Zuletzt“ und „Tut mir gut“
- * (nur, wenn es sie gibt), „Lieber nur Stille“, „Wie ist dir gerade?“ und unten die Lasche „Unter der
- * Form“ (tippen oder hochziehen). Läuft eine Übung minimiert ([liveForm], Anker ihrer Phase), atmet die Form mit ihr –
- * im Takt der laufenden Übung ([liveRhythm], W3) – und ist kein Knopf (RN-22); die Mini-Leiste ([miniBar]) steht dann über der Lasche. Quer (Fenster unter
- * [AtemDimens.CompactHeightMax]): Form links, der Rest rechts und scrollt. Bei großer Schrift scrollt
- * der Raum, statt etwas abzuschneiden. [status] steht unter dem Gruß, solange die Übung minimiert
- * läuft oder minimiert zu Ende ging (RN-22 #1, #4; RN-25 #4). Sicherheitsfrage und Nachfrage zeichnet die
- * Schale über allen Seiten ([RaumQuestions]). Beim Erststart ([RaumUiState.welcome], RN-32) grüßt der Raum mit „Schön,
- * dass du da bist.“, und unter „Lieber nur Stille“ steht das Band „Neu hier?“ – keine Strecke, kein Blatt; es scrollt
- * mit (quer und bei großer Schrift). Nach „Verstanden“ geht der Fokus an die Form. Mit [notificationOffer] (nach der
- * ersten Sitzung, nur wenn die Erlaubnis fehlt und noch nie gefragt wurde) steht dort, nach dem Erststart, die Zeile zur
- * Benachrichtigung; nach der Antwort geht der Fokus ebenso an die Form.
+ * Der Raum (RN-1, designsystem-v3 §5 „Raum“; Entscheid des Eigentümers 2026-12-05: höchstens 5 Zeilen und 3 Ziele plus
+ * „Mehr“, alles ohne Scrollen bis Schrift 1,3, komponiert statt gestapelt): Kopf mit Marke und „Mehr“, oben der Gruß als
+ * Überschrift, in der Mitte – etwas über der Mitte – die Form mit dem Vorschlag zur Tageszeit (ein Tipp beginnt) und dicht
+ * darunter, was sie beginnt; unten ruhig „Wie ist dir gerade?“ (ein Tipp öffnet die vier Wörter, RN-2) und die Lasche „Unter der
+ * Form“ (tippen oder hochziehen: „Was hier passiert“, „Zuletzt“, „Tut mir gut“, „Lieber nur Stille“ – Variante a, eine Ebene
+ * tiefer). Die Form wächst und schrumpft mit dem Platz ([RaumStage]); erst wenn sie bei großer Schrift ganz wegfällt und es
+ * trotzdem nicht passt, scrollt der Raum – die Reihenfolge bleibt, abgeschnitten wird nie.
  *
- * Die Blätter „Wie ist dir gerade?“ und „Tut mir gut“ stehen nur, solange der Raum das aktive Ziel ist: „Unter der Form“ in einem
- * Blatt öffnet die Tafel, Wort bzw. Blatt bleiben gewählt, und beim Rückweg steht das Blatt wieder da – nicht schon in der
- * Vorschau der Zurück-Geste (UX-Prüfung 2026-12-02, Befund 9). Läuft etwas, führt die Lasche zur Tafel der laufenden Übung bzw.
+ * Läuft eine Übung minimiert ([liveForm], Anker ihrer Phase), atmet die Form mit ihr – im Takt der laufenden Übung ([liveRhythm],
+ * W3) – und ist kein Knopf (RN-22); die Mini-Leiste ([miniBar]) steht dann über der Lasche. Quer (Fenster unter
+ * [AtemDimens.CompactHeightMax]): Form links, der Rest rechts und scrollt. [status] steht unter dem Gruß, solange die Übung
+ * minimiert läuft oder minimiert zu Ende ging (RN-22 #1, #4; RN-25 #4). Sicherheitsfrage und Nachfrage zeichnet die
+ * Schale über allen Seiten ([RaumQuestions]). Beim Erststart ([RaumUiState.welcome], RN-32) grüßt der Raum mit „Schön,
+ * dass du da bist.“, und unten steht das Band „Neu hier?“ an der Stelle von „Wie ist dir gerade?“ – keine Strecke, kein Blatt.
+ * Nach „Verstanden“ geht der Fokus an die Form. Mit [notificationOffer] (nach der ersten Sitzung, nur wenn die Erlaubnis fehlt
+ * und noch nie gefragt wurde) steht dort, nach dem Erststart, die Zeile zur Benachrichtigung; nach der Antwort geht der Fokus
+ * ebenso an die Form.
+ *
+ * Die Blätter „Wie ist dir gerade?“, „Tut mir gut“ und „Unter der Form“ stehen nur, solange der Raum das aktive Ziel ist: eine
+ * Tafel aus einem Blatt lässt Wort bzw. Blatt gewählt, und beim Rückweg steht das Blatt wieder da – nicht schon in der Vorschau
+ * der Zurück-Geste (UX-Prüfung 2026-12-02, Befund 9). Läuft etwas, führt „Was hier passiert“ zur Tafel der laufenden Übung bzw.
  * zu „Stille einrichten“ ([RaumUiState.liveUnder], Befund 8).
  */
 @Composable
@@ -179,7 +185,7 @@ fun RaumScreen(
             if (compact) {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Box(Modifier.weight(FORM_SHARE).padding(horizontal = AtemSpace.Inner).focusMoveTarget(afterWelcome), contentAlignment = Alignment.Center) {
-                        RaumForm(state, actions, liveForm, liveRhythm, withText = false, covered = covered)
+                        RaumForm(state, actions, liveForm, liveRhythm, covered = covered, withText = false)
                     }
                     Column(
                         Modifier
@@ -190,23 +196,27 @@ fun RaumScreen(
                         verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
                     ) {
                         Greeting(state, status)
-                        if (liveForm == null) state.suggestion?.let { FormText(it, state.reason, firstTime = !state.practiced) }
-                        RaumRest(state, actions, dismissWelcome, notify)
+                        if (liveForm == null) FormText(state)
+                        RaumFoot(state, actions, dismissWelcome, notify)
                     }
                 }
             } else {
                 // Luft über der Lasche, auch wenn der Inhalt bei großer Schrift weiterscrollt (LASCHE-FREI).
-                FillScroll(Modifier.weight(1f).padding(bottom = AtemSpace.Inner).testTag(RAUM_CONTENT_TAG)) {
-                    Column(Modifier.focusMoveTarget(afterWelcome), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
-                        Greeting(state, status)
-                        RaumForm(state, actions, liveForm, liveRhythm, withText = true, covered = covered)
-                    }
-                    RaumRest(state, actions, dismissWelcome, notify)
-                }
+                RaumStage(
+                    modifier = Modifier.weight(1f).padding(bottom = AtemSpace.Inner).testTag(RAUM_CONTENT_TAG),
+                    top = { Greeting(state, status) },
+                    text = { if (liveForm == null) FormText(state) },
+                    form = { width ->
+                        Box(Modifier.focusMoveTarget(afterWelcome)) {
+                            RaumForm(state, actions, liveForm, liveRhythm, covered = covered, withText = true, formWidth = width)
+                        }
+                    },
+                    bottom = { RaumFoot(state, actions, dismissWelcome, notify) },
+                )
             }
             // Sichtbar über der Lasche, für TalkBack nach ihr (navigation §8: … „Unter der Form“ → Mini-Leiste).
             Box(Modifier.semantics { traversalIndex = 1f }) { miniBar() }
-            UnderTab(state, actions)
+            UnderFormTab(onOpen = actions.onOpenUnder)
         }
     }
     // Nur über dem aktiven Raum (nicht im Übergang, nicht in der Vorschau der Zurück-Geste); „away“: eben zur Tafel gegangen.
@@ -218,30 +228,11 @@ fun RaumScreen(
         onPauseOrDispose { }
     }
     if (stage.isAtLeast(Lifecycle.State.RESUMED) && !away) {
-        if (state.mood != null) MoodSheet(state, actions, onAway = { away = true })
-        if (state.markedOpen) MarkedSheet(state.marked, actions, onAway = { away = true })
-    }
-}
-
-/**
- * Die Lasche: ohne laufende Übung zur Tafel des Vorschlags in der Form; läuft eine Übung, zu ihrer Tafel, läuft eine eingerichtete
- * Stille, zu „Stille einrichten“; bei einem Probelauf aus dem Editor gibt es keine (er hat keine Tafel).
- */
-@Composable
-private fun UnderTab(state: RaumUiState, actions: RaumActions) {
-    if (state.live == LiveKind.NONE) {
-        UnderFormTab(
-            spoken = stringResource(R.string.raum_under_form_spoken, state.suggestion?.name.orEmpty()),
-            onOpen = { actions.onOpen(PlaceholderTarget.PLATE, state.suggestion?.key) },
-        )
-        return
-    }
-    val under = state.liveUnder ?: return
-    val id = under.exerciseId
-    if (id == null) {
-        UnderFormTab(spoken = stringResource(R.string.raum_under_form_stillness_spoken), onOpen = actions.onStillness)
-    } else {
-        UnderFormTab(spoken = stringResource(R.string.raum_under_form_spoken, under.name), onOpen = { actions.onOpen(PlaceholderTarget.PLATE, id) })
+        when {
+            state.mood != null || state.moodOpen -> MoodSheet(state, actions, onAway = { away = true })
+            state.markedOpen -> MarkedSheet(state.marked, actions, onAway = { away = true })
+            state.underOpen -> UnderSheet(state, actions, onAway = { away = true })
+        }
     }
 }
 
@@ -259,20 +250,71 @@ fun RaumQuestions(state: RaumUiState, actions: RaumActions) {
 /** Anteil der Form an der Breite quer (navigation §7: etwa 40 %). */
 private const val FORM_SHARE = 0.4f
 
-/** Spalte, die mindestens so hoch ist wie ihr Platz (der Rest steht unten) und scrollt, wenn sie mehr braucht. */
+/**
+ * So viel des freien Platzes steht über der Form, der Rest darunter: Die Form steht etwas über der Mitte (Entscheid 6) – ihr
+ * Bogen liegt in der unteren Hälfte ihrer Bühne, die Bühne also höher als die Mitte.
+ */
+private const val FORM_BIAS = 0.25f
+
+/**
+ * Bühne des Raums hochkant (Entscheid des Eigentümers 2026-12-05, „erstes Bild ohne Scrollen, bewusst platziert“): oben [top]
+ * (Gruß), unten [bottom] (die Nebenziele), dazwischen die Form mit ihrem Satz ([form], Breite der Form) – sie bekommt, was
+ * Gruß, Satz ([text], nur gemessen) und Fuß übrig lassen, höchstens die volle Bühne, und steht etwas über der Mitte des freien
+ * Platzes ([FORM_BIAS]). Ist es eng, rücken die Teile von [AtemSpace.Group] auf [AtemSpace.Row] und zuletzt [AtemSpace.Inner] zusammen; bleibt weniger als
+ * [AtemDimens.FormStageMinHeight], entfällt die Form (wie im Ablauf). Erst dann, und nur bei großer Schrift, scrollt die Bühne.
+ * Der Leerraum liegt so gewollt verteilt über und unter der Form, statt als eine Lücke zwischen Form und Fuß.
+ */
 @Composable
-private fun FillScroll(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun RaumStage(
+    top: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    form: @Composable (Dp) -> Unit,
+    bottom: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight),
-            verticalArrangement = Arrangement.SpaceBetween,
-            content = content,
-        )
+        val viewport = maxHeight
+        SubcomposeLayout(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { constraints ->
+            val width = constraints.maxWidth
+            val height = viewport.roundToPx()
+            val loose = Constraints(maxWidth = width)
+            val topPlaced = subcompose(RaumSlot.TOP) { Box { top() } }.single().measure(loose)
+            val textHeight = subcompose(RaumSlot.TEXT) {
+                Box(Modifier.clearAndSetSemantics {}) { text() } // Abweichung A11Y-02: nur gemessen, nie gezeigt – sonst hörte TalkBack den Satz doppelt
+            }.single().measure(loose).height
+            val bottomPlaced = subcompose(RaumSlot.BOTTOM) { Box { bottom() } }.single().measure(loose)
+            // Auf großen Fenstern darf die Form bis zur Lesebreite wachsen, statt in fester Leere zu stehen (Entscheid 6).
+            val maxForm = minOf(width, AtemDimens.ContentMaxWidth.roundToPx()) / BREATH_STAGE_RATIO
+            val minForm = AtemDimens.FormStageMinHeight.roundToPx()
+            fun room(gap: Int) = height - topPlaced.height - textHeight - bottomPlaced.height - 2 * gap - AtemSpace.Tight.roundToPx()
+            // Erst mit Gruppenabstand, wird es eng mit Zeilenabstand: Die Form soll lieber groß bleiben als die Luft.
+            val gap = when {
+                room(AtemSpace.Group.roundToPx()) >= maxForm * TIGHT_SHARE -> AtemSpace.Group.roundToPx()
+                room(AtemSpace.Row.roundToPx()) >= minForm -> AtemSpace.Row.roundToPx()
+                else -> AtemSpace.Inner.roundToPx()
+            }
+            val formHeight = minOf(room(gap).toFloat(), maxForm).takeIf { it >= minForm } ?: 0f
+            val formWidth = (formHeight * BREATH_STAGE_RATIO).toInt()
+            val blockPlaced = subcompose(RaumSlot.FORM) { Box { form(formWidth.toDp()) } }.single().measure(loose)
+            val needed = topPlaced.height + gap + blockPlaced.height + gap + bottomPlaced.height
+            val total = maxOf(height, needed)
+            layout(width, total) {
+                topPlaced.placeRelative(0, 0)
+                bottomPlaced.placeRelative(0, total - bottomPlaced.height)
+                val zoneTop = topPlaced.height + gap
+                val zoneBottom = total - bottomPlaced.height - gap
+                val free = (zoneBottom - zoneTop - blockPlaced.height).coerceAtLeast(0)
+                blockPlaced.placeRelative((width - blockPlaced.width) / 2, zoneTop + (free * FORM_BIAS).toInt())
+            }
+        }
     }
 }
+
+/** Plätze der [RaumStage]. */
+private enum class RaumSlot { TOP, TEXT, FORM, BOTTOM }
+
+/** Bleibt der Form mit Gruppenabstand weniger als dieser Anteil ihrer vollen Höhe, rücken die Teile zusammen. */
+private const val TIGHT_SHARE = 0.75f
 
 @Composable
 private fun Greeting(state: RaumUiState, status: String?) {
@@ -301,7 +343,8 @@ private fun Greeting(state: RaumUiState, status: String?) {
             reduceMotion -> R.string.raum_breathes_still
             else -> R.string.raum_breathes
         }
-        Text(stringResource(line), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center)
+        // Beim Erststart lädt „Tippen, um zu beginnen“ an der Form ein; der Satz entfällt, damit Form und „Neu hier?“ Platz haben.
+        if (!state.welcome) Text(stringResource(line), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center)
         if (status != null) {
             Text(
                 status,
@@ -317,14 +360,23 @@ private fun Greeting(state: RaumUiState, status: String?) {
 /**
  * Die Form (RN-1 `.raum-form`): ohne laufende Übung atmet sie im Takt des Vorschlags und ist ein Knopf
  * („Resonanz-Atmung beginnen, 10 Minuten, danach Stille. Am Abend schlagen wir Ruhiges vor.“); mit
- * [withText] stehen „Tippen, um zu beginnen“, Übung und Grund darunter (hochkant). Läuft eine Übung,
- * atmet sie mit ([liveForm]) im Takt der laufenden Übung ([liveRhythm], nicht des Vorschlags); dass die Übung unten
- * weiterläuft, sagt die Mini-Leiste. Liegt das Vollbild darüber ([covered]), steht sie (wie die Tafel, AB-26): Sonst zeichneten
- * während einer Sitzung zwei Figuren, eine davon ungesehen (UX-Prüfung 2026-12-02, Akku).
+ * [withText] steht dicht darunter, was sie beginnt ([FormText], hochkant). [formWidth]: Breite der Form auf der Bühne (0: keine
+ * Form, große Schrift); ohne Angabe so breit wie ihr Platz (quer). Läuft eine Übung, atmet sie mit ([liveForm]) im Takt der
+ * laufenden Übung ([liveRhythm], nicht des Vorschlags); dass die Übung unten weiterläuft, sagt die Mini-Leiste. Liegt das
+ * Vollbild darüber ([covered]), steht sie (wie die Tafel, AB-26): Sonst zeichneten während einer Sitzung zwei Figuren, eine
+ * davon ungesehen (UX-Prüfung 2026-12-02, Akku).
  */
 @Composable
-private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> PhaseAnchor)?, liveRhythm: BreathRhythm?, withText: Boolean, covered: Boolean) {
-    val formModifier = Modifier.widthIn(max = AtemDimens.FormStageMaxWidth)
+private fun RaumForm(
+    state: RaumUiState,
+    actions: RaumActions,
+    liveForm: (() -> PhaseAnchor)?,
+    liveRhythm: BreathRhythm?,
+    covered: Boolean,
+    withText: Boolean,
+    formWidth: Dp? = null,
+) {
+    val formModifier = if (formWidth != null) Modifier.width(formWidth) else Modifier.widthIn(max = AtemDimens.FormStageMaxWidth)
     val option = state.suggestion
     // Den Grund sagt die Form nur, solange er dasteht (bis zum ersten Eintrag im Logbuch, Raum Variante b).
     val reason = state.reason.takeIf { !state.practiced }.orEmpty()
@@ -336,35 +388,38 @@ private fun RaumForm(state: RaumUiState, actions: RaumActions, liveForm: (() -> 
             Modifier
                 .clickable(onClick = { actions.onStart(option, null) }, role = Role.Button)
                 .semantics { contentDescription = spoken }
-                .padding(bottom = AtemSpace.Tight)
 
         else -> Modifier
     }
-    Column(Modifier.fillMaxWidth().then(frame), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (covered) {
-            BreathForm(state.formStyle, BreathFormState(fraction = 1f), formModifier)
-        } else if (liveForm != null) {
-            BreathForm(state.formStyle, liveForm(), formModifier, rhythm = liveRhythm)
-        } else {
-            val loop = option?.rhythm?.let { rememberBreathLoop(it) }
-            if (loop != null) {
-                BreathForm(state.formStyle, { loop.value }, formModifier, rhythm = option?.rhythm)
-            } else {
+    Column(Modifier.fillMaxWidth().then(frame), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+        if (formWidth == null || formWidth > 0.dp) {
+            if (covered) {
                 BreathForm(state.formStyle, BreathFormState(fraction = 1f), formModifier)
+            } else if (liveForm != null) {
+                BreathForm(state.formStyle, liveForm(), formModifier, rhythm = liveRhythm)
+            } else {
+                val loop = option?.rhythm?.let { rememberBreathLoop(it) }
+                if (loop != null) {
+                    BreathForm(state.formStyle, { loop.value }, formModifier, rhythm = option?.rhythm)
+                } else {
+                    BreathForm(state.formStyle, BreathFormState(fraction = 1f), formModifier)
+                }
             }
         }
-        if (withText && liveForm == null && option != null) FormText(option, state.reason, firstTime = !state.practiced)
+        if (withText && liveForm == null) FormText(state)
     }
 }
 
 /**
- * Die Übung mit Dauer unter der Form; „Tippen, um zu beginnen“ und der Grund des Vorschlags nur beim ersten Mal ([firstTime]:
- * solange das Logbuch leer ist – auch Stille und Muster des Tages zählen –, abgeleitet ohne eigenes Feld; nach „Logbuch leeren“
- * stehen sie wieder da). Raum Variante b
- * (Entscheidung 2026-12-02, UX-Prüfung Befund 14): Wer einmal geatmet hat, weiß, dass die Form ein Knopf ist.
+ * Was die Form beginnt, dicht unter ihr (Entscheid 6: die Hauptaktion an der Figur): die Übung mit Dauer; „Tippen, um zu
+ * beginnen“ und der Grund des Vorschlags nur beim ersten Mal (solange das Logbuch leer ist – auch Stille und Muster des Tages
+ * zählen –, abgeleitet ohne eigenes Feld; nach „Logbuch leeren“ stehen sie wieder da; Raum Variante b, Befund 14). Ist das
+ * zuletzt geübte Muster gelöscht (RN-42, über „Zuletzt“ geöffnet), sagt es der Satz darunter: Die Form zeigt dann die Übung davor.
  */
 @Composable
-private fun FormText(option: StartOption, reason: String, firstTime: Boolean) {
+private fun FormText(state: RaumUiState) {
+    val option = state.suggestion ?: return
+    val firstTime = !state.practiced
     Column(
         Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -373,7 +428,10 @@ private fun FormText(option: StartOption, reason: String, firstTime: Boolean) {
         if (firstTime) Text(stringResource(R.string.raum_tap_to_begin), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, textAlign = TextAlign.Center)
         // Bricht nur an den Punkten um (LAYOUT-03): „Resonanz-Atmung“ / „10 min“ / „danach Stille“.
         DotText(optionLine(option), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, textAlign = TextAlign.Center)
-        if (firstTime && reason.isNotBlank()) Text(reason, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+        if (firstTime && state.reason.isNotBlank()) Text(state.reason, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+        state.lastGone?.let { name ->
+            Text(stringResource(R.string.raum_last_gone, name), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
+        }
     }
 }
 
@@ -381,46 +439,38 @@ private fun FormText(option: StartOption, reason: String, firstTime: Boolean) {
 private class NotifyAnswers(val shown: Boolean, val onAllow: () -> Unit, val onLater: () -> Unit)
 
 /**
- * Unter der Form: „Zuletzt“ und „Tut mir gut“ (darunter der Satz, wenn das zuletzt geübte Muster gelöscht ist, RN-42),
- * „Lieber nur Stille“, beim Erststart das Band „Neu hier?“ (RN-32), sonst nach der ersten Sitzung einmal die Zeile zur
- * Benachrichtigung, und „Wie ist dir gerade?“.
+ * Fuß des Raums, ruhig unten (Entscheid 6: Nebenziele unten): „Wie ist dir gerade?“ als leise Zeile – ein Tipp öffnet die vier
+ * Wörter (RN-2, eingeklappt statt vier Wahlen im Raum); beim Erststart an ihrer Stelle das Band „Neu hier?“ (RN-32), nach der
+ * ersten Sitzung einmal darüber die Zeile zur Benachrichtigung.
  */
 @Composable
-private fun RaumRest(state: RaumUiState, actions: RaumActions, onDismissWelcome: () -> Unit, notify: NotifyAnswers) {
+private fun RaumFoot(state: RaumUiState, actions: RaumActions, onDismissWelcome: () -> Unit, notify: NotifyAnswers) {
     Column(
-        Modifier.fillMaxWidth().padding(vertical = AtemSpace.Inner),
-        verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        QuickRow(state, actions)
-        state.lastGone?.let { name ->
-            Text(
-                stringResource(R.string.raum_last_gone, name),
-                style = MaterialTheme.typography.bodyMedium,
-                color = AtemColors.Text3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
-            )
+        if (state.welcome) {
+            WelcomeBand(onDismissWelcome)
+        } else {
+            if (notify.shown) NotifyBand(notify)
+            TextLink(stringResource(R.string.raum_how_are_you), onClick = actions.onOpenMood)
         }
-        TextLink(stringResource(R.string.raum_only_silence), onClick = actions.onStillness)
-        if (state.welcome) WelcomeBand(onDismissWelcome)
-        if (notify.shown) NotifyBand(notify)
-        MoodChoice(state.mood, actions.onMood)
     }
 }
 
 /**
  * Frage nach der Benachrichtigung, zurück im Raum nach der ersten Sitzung (DECISIONS 2026-11-25, UX-Prüfung 2026-12-02): ein
- * leises Band ohne Fläche mit dem Satz, wozu, darunter „Erlauben“ (öffnet den Dialog des Systems) und „Nicht jetzt“ als Link.
- * Nebeneinander, solange beide Wörter passen, sonst untereinander (kein Wort bricht, LAYOUT-03). Keine Live-Region: Die Zeile
- * steht schon da, wenn der Raum erscheint.
+ * leises Band ohne Fläche mit dem Satz, wozu, darunter „Erlauben“ (öffnet den Dialog des Systems) und „Nicht jetzt“ als Links
+ * (Zweitknöpfe als Text, Entscheid 2026-12-05). Nebeneinander, solange beide Wörter passen, sonst untereinander (kein Wort
+ * bricht, LAYOUT-03). Keine Live-Region: Die Zeile steht schon da, wenn der Raum erscheint.
  */
 @Composable
 private fun NotifyBand(notify: NotifyAnswers) {
     Band {
-        Text(stringResource(R.string.raum_notify_text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+        Text(stringResource(R.string.raum_notify_text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, textAlign = TextAlign.Center)
         EvenRow {
-            SecondaryButton(stringResource(R.string.raum_notify_allow), onClick = notify.onAllow)
+            TextLink(stringResource(R.string.raum_notify_allow), onClick = notify.onAllow)
             TextLink(stringResource(R.string.raum_notify_later), onClick = notify.onLater)
         }
     }
@@ -428,15 +478,15 @@ private fun NotifyBand(notify: NotifyAnswers) {
 
 /**
  * Erststart (RN-32 `.erst-willk`): Band mit Fläche, „Neu hier?“ als Überschrift, der Gesundheitshinweis (Wortlaut wie
- * „Über“), „Nur auf diesem Gerät. Kein Konto, keine Cloud, kein Tracking.“ und „Verstanden“. Der Knopf steht unter dem
- * Text statt neben der Überschrift: So bricht bei Schrift 2,0 nichts um, und gelesen wird vor dem Bestätigen.
+ * „Über“), „Nur auf diesem Gerät. Kein Konto, keine Cloud, kein Tracking.“ und „Verstanden“ als Link (die Hauptaktion des Raums
+ * bleibt die Form). Der Link steht unter dem Text: So bricht bei Schrift 2,0 nichts um, und gelesen wird vor dem Bestätigen.
  */
 @Composable
 private fun WelcomeBand(onDismiss: () -> Unit) {
     Band(filled = true) {
         Text(
             stringResource(R.string.raum_welcome_title),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             color = AtemColors.Text,
             modifier = Modifier.semantics { heading() },
         )
@@ -455,110 +505,19 @@ private fun WelcomeBand(onDismiss: () -> Unit) {
                 color = AtemColors.Text2,
             )
         }
-        SecondaryButton(stringResource(R.string.raum_welcome_ok), onClick = onDismiss)
+        TextLink(stringResource(R.string.raum_welcome_ok), onClick = onDismiss)
     }
 }
 
 /**
- * Wiederkehrer (RN-1 `.raum-wieder`, Gruppe „Schnell wieder“) als leise Textzeilen statt umrandeter Kacheln (Raum Variante b,
- * Entscheidung 2026-12-02; UX-Prüfung Befund 14 – im Raum steht keine Kastenform mehr neben Mini-Leiste und Lasche): „Zuletzt“
- * mit Namen beginnt sofort mit dem Countdown, „Tut mir gut“ mit der Zahl öffnet die gemerkten Übungen (RN-44). Jede Zeile nur,
- * wenn es sie gibt, mittig, mindestens 48 dp hoch; ein langer Name bricht zwischen Wörtern um.
+ * Lasche „Unter der Form“ (RN-1 `.raum-unter`): unten, Fläche mit Griff; Tippen oder Hochziehen öffnen das Blatt „Unter der Form“
+ * (N5: jede Geste hat einen Knopf) – „Was hier passiert“ (die Tafel), „Zuletzt“, „Tut mir gut“, „Lieber nur Stille“.
  */
 @Composable
-private fun QuickRow(state: RaumUiState, actions: RaumActions) {
-    val last = state.last
-    if (last == null && state.marked.isEmpty()) return
-    val group = stringResource(R.string.raum_quick_group)
-    val count = state.marked.size
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AtemSpace.TextEdge)
-            .semantics { contentDescription = group },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (last != null) {
-            QuickLine(
-                label = stringResource(R.string.raum_last),
-                value = last.name,
-                spoken = stringResource(R.string.raum_last_spoken, last.name, durationSpoken(last)),
-                onClick = { actions.onStart(last, null) },
-            ) { Icon(AtemIcons.Recent, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconMark)) } // dekorativ: die Zeile nennt „Zuletzt“
-        }
-        if (count > 0) {
-            QuickLine(
-                label = stringResource(R.string.raum_marked),
-                value = pluralStringResource(R.plurals.raum_marked_count, count, count),
-                spoken = pluralStringResource(R.plurals.raum_marked_spoken, count, count),
-                onClick = actions.onOpenMarked,
-                quietValue = true,
-            ) { TutMirGutMark(inList = true) }
-        }
-    }
-}
-
-/**
- * Eine Wiederkehrer-Zeile: Zeichen, [label] und [value] in einer Zeile, mittig; passt sie nicht, bricht sie zwischen ihren
- * Teilen und im Namen nur zwischen Wörtern (LAYOUT-03). [label] leise, [value] hell (bei [quietValue] leise: die Zahl).
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun QuickLine(
-    label: String,
-    value: String,
-    spoken: String,
-    onClick: () -> Unit,
-    quietValue: Boolean = false,
-    icon: @Composable () -> Unit,
-) {
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = AtemDimens.MinTouchTarget)
-            .clickable(onClick = onClick, role = Role.Button)
-            .semantics { contentDescription = spoken }
-            .padding(vertical = AtemSpace.Tight),
-        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.Center,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        icon()
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
-        Text(value, style = MaterialTheme.typography.bodyLarge, color = if (quietValue) AtemColors.Text3 else AtemColors.Text, textAlign = TextAlign.Center)
-    }
-}
-
-/** „Wie ist dir gerade?“ (RN-1 `.raum-wie`): die vier Wörter, ein Tipp entfaltet die Vorschläge (RN-2). */
-@Composable
-private fun MoodChoice(selected: MoodBefore?, onMood: (MoodBefore) -> Unit) {
-    val question = stringResource(R.string.raum_how_are_you)
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
-    ) {
-        Text(question, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-        ChoiceRow(
-            options = RaumContent.moods.map { it.mood },
-            selected = selected,
-            onSelect = onMood,
-            label = { mood -> RaumContent.moodFor(mood).word },
-            groupName = question,
-            centered = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-/**
- * Lasche „Unter der Form: was hier passiert“ (RN-1 `.raum-unter`): unten, Fläche mit Griff; Tippen
- * oder Hochziehen öffnen die Tafel der Übung in der Form (N5: jede Geste hat einen Knopf); [spoken] nennt das Ziel.
- */
-@Composable
-private fun UnderFormTab(spoken: String, onOpen: () -> Unit) {
+private fun UnderFormTab(onOpen: () -> Unit) {
     val threshold = with(LocalDensity.current) { AtemDimens.SwipeThreshold.toPx() }
     val actionLabel = stringResource(R.string.raum_under_form_action)
+    val spoken = stringResource(R.string.raum_under_form_spoken)
     Column(
         Modifier
             .fillMaxWidth()
@@ -586,7 +545,7 @@ private fun UnderFormTab(spoken: String, onOpen: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
         ) {
             Icon(AtemIcons.Up, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
-            Text(stringResource(R.string.raum_under_form), style = MaterialTheme.typography.labelMedium, color = AtemColors.Text2, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.raum_under_form), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(AtemSpace.Tight))
     }

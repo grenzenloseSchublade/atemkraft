@@ -31,9 +31,8 @@
     <string name="raum_form_begin">%1$s beginnen, %2$s</string>
     <string name="raum_form_begin_silence">%1$s beginnen, %2$s, danach Stille</string>
     <string name="raum_sentence">%1$s. %2$s</string>
-    <!-- Wiederkehrer-Zeile (RN-1 „Schnell wieder“). -->
-    <string name="raum_quick_group">Schnell wieder</string>
-    <string name="raum_last">Zuletzt</string>
+    <!-- Wiederkehrer im Blatt „Unter der Form“ (RN-1 „Schnell wieder“, seit 2026-12-05 eine Ebene tiefer). -->
+    <string name="raum_last_meta">Zuletzt · %1$s</string>
     <string name="raum_last_spoken">Zuletzt geübt: %1$s, gleich beginnen, %2$s</string>
     <string name="raum_marked">Tut mir gut</string>
     <plurals name="raum_marked_count">
@@ -47,17 +46,15 @@
     <string name="raum_only_silence">Lieber nur Stille</string>
     <string name="raum_how_are_you">Wie ist dir gerade?</string>
     <string name="raum_under_form">Unter der Form: was hier passiert</string>
-    <string name="raum_under_form_spoken">Unter der Form: was hier passiert. Tafel zu %1$s öffnen</string>
-    <!-- Läuft eine eingerichtete Stille, führt die Lasche zu ihr (UX-Prüfung 2026-12-02, Befund 8). -->
-    <string name="raum_under_form_stillness_spoken">Unter der Form: was hier passiert. Stille einrichten öffnen</string>
+    <string name="raum_under_form_spoken">Unter der Form: was hier passiert, Zuletzt, Tut mir gut und Stille</string>
+    <!-- Blatt „Unter der Form“: die Tafel der Übung in der Form; läuft eine eingerichtete Stille, „Stille einrichten“ (Befund 8). -->
+    <string name="raum_under_plate">Was hier passiert</string>
+    <string name="raum_under_plate_spoken">Was hier passiert: %1$s</string>
     <string name="raum_under_form_action">öffnen</string>
     <!-- „Wie ist dir gerade?“ entfaltet (RN-2). -->
-    <string name="raum_you_are">Dir ist gerade %1$s</string>
     <string name="raum_suggestions">Passende Übungen</string>
     <string name="raum_band_begin">%1$s beginnen, %2$s</string>
-    <string name="raum_band_begin_evidence">%1$s beginnen, %2$s, %3$s</string>
     <string name="raum_under">Unter der Form</string>
-    <string name="raum_under_spoken">Unter der Form: Tafel zu %1$s</string>
     <string name="raum_all_exercises">Alle Übungen</string>
     <!-- Takt in Worten („4 s ein, 6 s aus“). -->
     <string name="raum_step">%1$s s %2$s</string>
@@ -78,13 +75,9 @@
     <!-- Mehr (RN-12). -->
     <string name="raum_more_title">Mehr</string>
     <string name="raum_more_mine">Meins</string>
-    <string name="raum_more_mine_meta">Was du geatmet hast, was dir guttut und deine eigenen Muster.</string>
     <string name="raum_more_knowledge">Wissen</string>
-    <string name="raum_more_knowledge_meta">Wie Atmen geht: Körper, Yoga-Lehre, Begriffe und Studienlage.</string>
     <string name="raum_more_all">Alle Übungen</string>
-    <string name="raum_more_all_meta">Jede Übung, nach Anlass, Atemform oder von A bis Z.</string>
     <string name="raum_more_settings">Einstellungen</string>
-    <string name="raum_more_settings_meta">Atemfigur, Führung, Anzeige beim Atmen, Stille, jede Übung und Daten.</string>
     <string name="raum_more_about">Über Atemkraft</string>
     <string name="raum_more_device">Alles bleibt auf diesem Gerät. Kein Konto.</string>
     <string name="raum_back_mine">Zurück zu Meins</string>

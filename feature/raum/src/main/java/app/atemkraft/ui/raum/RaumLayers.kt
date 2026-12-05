@@ -1,15 +1,10 @@
 package app.atemkraft.ui.raum
 
-import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -25,20 +20,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.window.DialogProperties
 import app.atemkraft.data.RaumContent
 import app.atemkraft.feature.raum.R
+import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
-import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionLine
+import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.EvidenceMark
+import app.atemkraft.ui.components.v3.LinkRows
+import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.OnSurface
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.RhythmLine
@@ -49,33 +49,49 @@ import app.atemkraft.ui.components.v3.evidenceWord
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemSpace
+import app.atemkraft.ui.theme.v3.tabularFigures
 
 /**
- * „Wie ist dir gerade?“ entfaltet (RN-2): Schicht über dem Raum mit dem gewählten Wort im Titel, dem
- * Satz für jetzt und den passenden Übungen als Bänder – ein Tipp beginnt, mit dem Wort für „Vorher:
- * …“. Zu: ✕, Griff, Zurück (die Schicht folgt dem Finger, Predictive Back) oder das Wort noch einmal.
- * „Unter der Form“ öffnet die Tafel, das Wort bleibt gewählt ([onAway]: das Blatt geht nur aus dem Bild und steht beim Rückweg
- * wieder da, UX-Prüfung 2026-12-02, Befund 9).
+ * „Wie ist dir gerade?“ (RN-2; Entscheid des Eigentümers 2026-12-05: Befinden im Raum eingeklappt): Schicht über dem Raum mit den
+ * vier Wörtern; ein Wort zeigt darunter den Satz für jetzt (eine höfliche Live-Region) und die passenden Übungen – die Zeile
+ * öffnet die Tafel, ▶ beginnt mit dem Wort für „Vorher: …“. Dasselbe Wort noch einmal nimmt es zurück. Zu: ✕, Griff, Zurück
+ * (die Schicht folgt dem Finger, Predictive Back). Die Tafel aus einer Zeile lässt das Wort gewählt ([onAway]: das Blatt geht nur
+ * aus dem Bild und steht beim Rückweg wieder da, UX-Prüfung 2026-12-02, Befund 9). Unten „Lieber nur Stille“ und „Alle Übungen“.
  */
 @Composable
 internal fun MoodSheet(state: RaumUiState, actions: RaumActions, onAway: () -> Unit) {
-    val mood = state.mood ?: return
-    val content = RaumContent.moodFor(mood)
     var toPlate by remember { mutableStateOf(false) }
-    AtemSheet(title = stringResource(R.string.raum_you_are, content.word), onDismiss = { if (toPlate) onAway() else actions.onCloseMood() }) {
+    val question = stringResource(R.string.raum_how_are_you)
+    AtemSheet(title = question, onDismiss = { if (toPlate) onAway() else actions.onCloseMood() }) {
         val sheet = this
-        Text(content.sentence, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
-        val list = stringResource(R.string.raum_suggestions)
-        Column(Modifier.padding(top = AtemSpace.Row).semantics { contentDescription = list }) {
-            state.moodOptions.forEach { option ->
-                StartBand(
-                    option = option,
-                    onStart = { sheet.closeThen { actions.onStart(option, mood) } },
-                    onUnder = {
-                        toPlate = true
-                        sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, option.key) }
-                    },
-                )
+        ChoiceRow(
+            options = RaumContent.moods.map { it.mood },
+            selected = state.mood,
+            onSelect = actions.onMood,
+            label = { mood -> RaumContent.moodFor(mood).word },
+            groupName = question,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val mood = state.mood
+        if (mood != null) {
+            Text(
+                RaumContent.moodFor(mood).sentence,
+                style = MaterialTheme.typography.bodyLarge,
+                color = AtemColors.Text,
+                modifier = Modifier.padding(top = AtemSpace.Row).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            val list = stringResource(R.string.raum_suggestions)
+            Column(Modifier.padding(top = AtemSpace.Inner).semantics { contentDescription = list }) {
+                state.moodOptions.forEach { option ->
+                    StartRow(
+                        option = option,
+                        onStart = { sheet.closeThen { actions.onStart(option, mood) } },
+                        onOpen = {
+                            toPlate = true
+                            sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, option.key) }
+                        },
+                    )
+                }
             }
         }
         SheetFoot(
@@ -98,10 +114,63 @@ private fun SheetFoot(onStillness: () -> Unit, onAll: () -> Unit) {
 }
 
 /**
- * „Tut mir gut“ (RN-44): die gemerkten Übungen und die gemerkte Stille als Bänder, ein Tipp beginnt; darunter
- * „Unter der Form“ zur Tafel (das Blatt bleibt offen und steht beim Rückweg wieder da, [onAway]), bei der Stille „Stille
- * einrichten“ (RN-23). Unten der Satz, wo man merkt, und „Alles in Meins ›“ (schließt erst, dann Meins mit allen Markierungen,
- * RN-6).
+ * „Unter der Form“ (Lasche; Entscheid des Eigentümers 2026-12-05, Raum mit 3 Zielen – Variante a): was unter der Form liegt,
+ * eine Ebene tiefer als vorher. „Was hier passiert“ öffnet die Tafel der Übung in der Form (läuft etwas, die der laufenden
+ * Übung bzw. „Stille einrichten“, Befund 8; ein Probelauf aus dem Editor hat keine); „Zuletzt“ beginnt die zuletzt geübte Übung
+ * gleich (Countdown); „Tut mir gut“ öffnet die gemerkten (RN-44); „Lieber nur Stille“ öffnet „Stille einrichten“ (RN-23). Jede
+ * Zeile nur, wenn es sie gibt. Die Tafel lässt das Blatt offen ([onAway], Befund 9).
+ */
+@Composable
+internal fun UnderSheet(state: RaumUiState, actions: RaumActions, onAway: () -> Unit) {
+    var toPlate by remember { mutableStateOf(false) }
+    AtemSheet(title = stringResource(R.string.raum_under), onDismiss = { if (toPlate) onAway() else actions.onCloseUnder() }) {
+        val sheet = this
+        val toTafel: (String) -> Unit = { id ->
+            toPlate = true
+            sheet.closeThen { actions.onOpen(PlaceholderTarget.PLATE, id) }
+        }
+        val here = if (state.live == LiveKind.NONE) {
+            state.suggestion?.let { s -> optionName(s) to { toTafel(s.key) } }
+        } else {
+            state.liveUnder?.let { under ->
+                val id = under.exerciseId
+                if (id == null) stringResource(R.string.raum_silence) to { sheet.closeThen(actions.onStillness) } else under.name to { toTafel(id) }
+            }
+        }
+        here?.let { (name, open) ->
+            ListRow(
+                title = stringResource(R.string.raum_under_plate),
+                meta = name,
+                onClick = open,
+                spoken = stringResource(R.string.raum_under_plate_spoken, name),
+            )
+        }
+        state.last?.let { last ->
+            ListRow(
+                title = last.name,
+                meta = stringResource(R.string.raum_last_meta, durationLabel(last)),
+                onClick = { sheet.closeThen { actions.onStart(last, null) } },
+                spoken = stringResource(R.string.raum_last_spoken, last.name, durationSpoken(last)),
+                trailing = AtemIcons.Play,
+            )
+        }
+        val count = state.marked.size
+        if (count > 0) {
+            ListRow(
+                title = stringResource(R.string.raum_marked),
+                meta = pluralStringResource(R.plurals.raum_marked_count, count, count),
+                onClick = { sheet.closeThen(actions.onOpenMarked) },
+                spoken = pluralStringResource(R.plurals.raum_marked_spoken, count, count),
+            )
+        }
+        ListRow(title = stringResource(R.string.raum_only_silence), onClick = { sheet.closeThen(actions.onStillness) })
+    }
+}
+
+/**
+ * „Tut mir gut“ (RN-44): die gemerkten Übungen und die gemerkte Stille als Zeilen – die Zeile öffnet die Tafel (das Blatt bleibt
+ * offen und steht beim Rückweg wieder da, [onAway]), bei der Stille „Stille einrichten“ (RN-23); ▶ beginnt. Unten der Satz, wo
+ * man merkt, und „Alles in Meins ›“ (schließt erst, dann Meins mit allen Markierungen, RN-6).
  */
 @Composable
 internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onAway: () -> Unit) {
@@ -110,12 +179,12 @@ internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onAway
         val sheet = this
         Text(stringResource(R.string.raum_marked_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         val list = stringResource(R.string.raum_marked_list)
-        Column(Modifier.padding(top = AtemSpace.Row).semantics { contentDescription = list }) {
+        Column(Modifier.padding(top = AtemSpace.Inner).semantics { contentDescription = list }) {
             marked.forEach { option ->
-                StartBand(
+                StartRow(
                     option = option,
                     onStart = { sheet.closeThen { actions.onStart(option, null) } },
-                    onUnder = if (option.exercise == null) {
+                    onOpen = if (option.exercise == null) {
                         { sheet.closeThen(actions.onStillness) }
                     } else {
                         {
@@ -137,64 +206,35 @@ internal fun MarkedSheet(marked: List<StartOption>, actions: RaumActions, onAway
 }
 
 /**
- * Band einer Übung zum Beginnen (RN-2 `.wie-band`, RN-44 `.tg-band`): vorn die Rhythmuskurve (Stille:
- * flache Linie, KOMP-04: keine Atemfigur in Listen), Name, Takt in Worten, Dauer und Studienlage, am
- * Ende ▶ – die ganze Zeile beginnt. Darunter „Unter der Form“ zur Tafel.
+ * Zeile einer Übung zum Beginnen (RN-2 `.wie-band`, RN-44 `.tg-band`; Entscheid des Eigentümers 2026-12-05: Titel und eine
+ * Meta-Zeile, wie „Alle Übungen“): vorn die Rhythmuskurve (Stille: flache Linie, KOMP-04: keine Atemfigur in Listen), Name,
+ * darunter Dauer und die Punkte der Studienlage; die Zeile öffnet die Tafel ([onOpen], bei der Stille „Stille einrichten“), ▶
+ * beginnt ([onStart]). Der Name der Zeile sagt den Takt ausgeschrieben mit (A11Y-02, A11Y-06).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StartBand(option: StartOption, onStart: () -> Unit, onUnder: () -> Unit) {
+private fun StartRow(option: StartOption, onStart: () -> Unit, onOpen: () -> Unit) {
     val name = optionName(option)
     val evidence = option.evidence
-    val begin = if (evidence != null) {
-        stringResource(R.string.raum_band_begin_evidence, name, durationSpoken(option), evidenceWord(evidence))
-    } else {
-        stringResource(R.string.raum_band_begin, name, durationSpoken(option))
-    }
-    // Der Name ersetzt die Kind-Texte: Der Takt steht deshalb ausgeschrieben mit darin (A11Y-02, A11Y-06).
-    val spoken = listOfNotNull(begin, optionSummarySpoken(option)).joinToString(". ")
-    Column {
-        val rhythm = option.rhythm
-        BandRow(
-            title = name,
-            onClick = onStart,
-            meta = optionSummary(option),
-            trailing = AtemIcons.Play,
-            modifier = Modifier.semantics { contentDescription = spoken },
-            leading = when {
-                option.exercise == null -> ({ StillnessLine() })
-                rhythm != null -> ({ RhythmLine(rhythm) })
-                else -> null
-            },
-            extra = {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
-                    verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(durationLabel(option), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-                    if (evidence != null) EvidenceMark(evidence)
-                }
-            },
-        )
-        val under = if (option.exercise == null) stringResource(R.string.raum_stillness_title) else stringResource(R.string.raum_under)
-        val underSpoken = if (option.exercise == null) under else stringResource(R.string.raum_under_spoken, name)
-        // Im Blatt läuft das Band randlos, sein Text steht am Innenrand des Blatts; der Weg darunter steht an derselben Kante.
-        Row(
-            Modifier
-                .padding(bottom = AtemSpace.Inner)
-                .heightIn(min = AtemDimens.MinTouchTarget)
-                .clickable(onClick = onUnder, role = Role.Button)
-                .semantics { contentDescription = underSpoken },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
-        ) {
-            if (option.exercise != null) {
-                Icon(AtemIcons.Up, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: das Wort ist der Name
-            }
-            Text(under, style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline), color = AtemColors.Text2)
-        }
-    }
+    val spoken = listOfNotNull(name, durationSpoken(option), evidence?.let { evidenceWord(it) }, optionSummarySpoken(option)).joinToString(", ")
+    val rhythm = option.rhythm
+    ListRow(
+        title = name,
+        onClick = onOpen,
+        spoken = spoken,
+        leading = when {
+            option.exercise == null -> ({ StillnessLine() })
+            rhythm != null -> ({ RhythmLine(rhythm) })
+            else -> null
+        },
+        metaContent = {
+            Text(durationLabel(option), style = MaterialTheme.typography.bodyMedium.tabularFigures(), color = AtemColors.Text2)
+            if (evidence != null) EvidenceMark(evidence)
+        },
+        action = {
+            AtemIconButton(AtemIcons.Play, contentDescription = stringResource(R.string.raum_band_begin, name, durationSpoken(option)), onClick = onStart, tint = AtemColors.Text)
+        },
+    )
 }
 
 /**
@@ -267,18 +307,28 @@ internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
 }
 
 /**
- * Schicht „Mehr“ (RN-12): Meins, Wissen, Alle Übungen, Einstellungen (je Name und Satz), Über und unten
+ * Schicht „Mehr“ (RN-12): Meins, Wissen, Alle Übungen, Einstellungen, Über – je eine Zeile ohne Erklärsatz (Entscheid des
+ * Eigentümers 2026-12-05: „Mehr ohne Textwände“; die Seite sagt selbst, was sie ist) – und unten
  * „Alles bleibt auf diesem Gerät. Kein Konto.“ Ein Tipp schließt erst, dann geht es weiter ([onOpen]). [animateIn] false: Mehr
  * steht beim Rückweg aus einer Seite sofort wieder da (NF6), ohne nach dem Hinausgleiten der Seite noch hereinzugleiten.
  */
 @Composable
 fun MehrSheet(onDismiss: () -> Unit, onOpen: (PlaceholderTarget) -> Unit, modifier: Modifier = Modifier, animateIn: Boolean = true) {
     AtemSheet(title = stringResource(R.string.raum_more_title), onDismiss = onDismiss, modifier = modifier, animateIn = animateIn) {
-        MoreRow(R.string.raum_more_mine, R.string.raum_more_mine_meta) { closeThen { onOpen(PlaceholderTarget.MINE) } }
-        MoreRow(R.string.raum_more_knowledge, R.string.raum_more_knowledge_meta) { closeThen { onOpen(PlaceholderTarget.KNOWLEDGE) } }
-        MoreRow(R.string.raum_more_all, R.string.raum_more_all_meta) { closeThen { onOpen(PlaceholderTarget.ALL_EXERCISES) } }
-        MoreRow(R.string.raum_more_settings, R.string.raum_more_settings_meta) { closeThen { onOpen(PlaceholderTarget.SETTINGS) } }
-        MoreRow(R.string.raum_more_about, null) { closeThen { onOpen(PlaceholderTarget.ABOUT) } }
+        val targets = listOf(
+            R.string.raum_more_mine to PlaceholderTarget.MINE,
+            R.string.raum_more_knowledge to PlaceholderTarget.KNOWLEDGE,
+            R.string.raum_more_all to PlaceholderTarget.ALL_EXERCISES,
+            R.string.raum_more_settings to PlaceholderTarget.SETTINGS,
+            R.string.raum_more_about to PlaceholderTarget.ABOUT,
+        ).map { (title, target) -> stringResource(title) to target }
+        // Verweis-Zeilen in Regular (Gate `FETT`: fünf fette Titel in einem kleinen Blatt waren über die Hälfte der Zeichen).
+        LinkRows(
+            items = targets,
+            label = { AnnotatedString(it.first) },
+            spoken = { it.first },
+            onClick = { (_, target) -> closeThen { onOpen(target) } },
+        )
         Row(
             Modifier.fillMaxWidth().padding(top = AtemSpace.Row).semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
@@ -288,13 +338,4 @@ fun MehrSheet(onDismiss: () -> Unit, onOpen: (PlaceholderTarget) -> Unit, modifi
             Text(stringResource(R.string.raum_more_device), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
         }
     }
-}
-
-@Composable
-private fun MoreRow(@StringRes title: Int, @StringRes meta: Int?, onClick: () -> Unit) {
-    BandRow(
-        title = stringResource(title),
-        meta = meta?.let { stringResource(it) },
-        onClick = onClick,
-    )
 }

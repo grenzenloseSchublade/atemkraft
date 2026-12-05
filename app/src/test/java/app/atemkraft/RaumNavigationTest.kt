@@ -70,6 +70,7 @@ import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.PatternEdit
 import app.atemkraft.data.PatternNames
 import app.atemkraft.data.PatternTransferService
+import app.atemkraft.data.RaumContent
 import app.atemkraft.data.SavedPatternsRepository
 import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.TechniqueContent
@@ -138,6 +139,7 @@ import app.atemkraft.ui.einstellungen.VoiceControls
 import app.atemkraft.ui.meins.DailyViewModel
 import app.atemkraft.ui.meins.LogbuchViewModel
 import app.atemkraft.ui.meins.MeinsViewModel
+import app.atemkraft.ui.raum.RAUM_TAB_TAG
 import app.atemkraft.ui.raum.RaumViewModel
 import app.atemkraft.ui.tafel.TafelViewModel
 import app.atemkraft.ui.tafel.tafelName
@@ -332,13 +334,12 @@ class RaumNavigationTest {
             back()
             assertTrue(engine.state.value is EngineState.Idle)
             // „Zuletzt“: ein Tipp.
-            node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+            startLast("Box-Atmung")
             idle()
             assertStarted("box-4-4-4-4")
             back()
             // K2: Wort → Band, zwei Tipps; das Wort steht am Lauf („Vorher: …“).
-            node(hasText("angespannt") and hasClickAction()).performScrollTo().performClick()
-            idle()
+            chooseMood("angespannt")
             node(hasContentDescription("Physiological Sigh beginnen", substring = true)).performClick()
             idle()
             assertStarted("physiological-sigh")
@@ -347,7 +348,7 @@ class RaumNavigationTest {
             assertEquals(0, log.entries.size)
         }
         weg("Raum, Countdown, Atmen, Nachspüren, Raum") {
-            node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+            startLast("Box-Atmung")
             idle()
             val plan = (engine.state.value as EngineState.Preparing).plan
             val total = (plan.segments.single() as Segment.Breath).timeline.sumOf { (it.duration as PhaseDuration.Fixed).millis }
@@ -390,17 +391,17 @@ class RaumNavigationTest {
         weg("Raum: Schicht, Mehr, Lauf minimiert, Lasche") {
             // „Wie ist dir gerade?“ entfaltet: ✕ schließt die Schicht, der Raum bleibt. (Zurück und Wischen
             // schließt das M3-Blatt in seinem eigenen Fenster; das prüft Robolectric nicht.)
-            node(hasText("erschöpft") and hasClickAction()).performScrollTo().performClick()
-            idle()
-            node(hasText(text(RaumR.string.raum_you_are, "erschöpft"))).assertExists()
-            // „Unter der Form“ im Blatt: die Tafel; Zurück zeigt das Blatt wieder, das Wort bleibt gewählt (Befund 9).
+            chooseMood("erschöpft")
+            val sentence = hasText(RaumContent.moodFor(MoodBefore.EXHAUSTED).sentence)
+            node(sentence).assertExists()
+            // Die Zeile einer Übung im Blatt: die Tafel; Zurück zeigt das Blatt wieder, das Wort bleibt gewählt (Befund 9).
             val option = raum.state.value.moodOptions.first()
-            node(hasContentDescription(text(RaumR.string.raum_under_spoken, option.name)) and hasClickAction()).performScrollTo().performClick()
+            node(hasContentDescription("${option.name}, ", substring = true) and hasClickAction()).performScrollTo().performClick()
             idle()
             rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
             assertEquals(option.key, nav.currentBackStackEntry?.toRoute<TafelRoute>()?.exerciseId)
             back()
-            rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(RaumR.string.raum_you_are, "erschöpft"))).fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(WAIT_MS) { rule.onAllNodes(sentence).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(MoodBefore.EXHAUSTED, raum.state.value.mood)
             closeSheet()
             assertNull(raum.state.value.mood)
@@ -417,7 +418,7 @@ class RaumNavigationTest {
             closeSheet()
             assertEquals(0, depth())
             // Im Lauf minimiert Zurück zur Mini-Leiste; die Übung läuft weiter.
-            node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+            startLast("Box-Atmung")
             idle()
             rule.runOnUiThread { engine.skipCountdown() }
             advance(1_000L)
@@ -428,13 +429,17 @@ class RaumNavigationTest {
             assertTrue(engine.state.value is EngineState.Active)
             node(hasContentDescription(text(AblaufR.string.ablauf_pause_spoken))).assertDoesNotExist()
             assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, rule.activity.requestedOrientation)
-            // Die Lasche führt jetzt zur Tafel der laufenden Übung, nicht zum Vorschlag (Befund 8).
-            node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Resonanz-Atmung"))).assertDoesNotExist()
-            node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Box-Atmung")) and hasClickAction()).performClick()
+            // „Was hier passiert“ unter der Lasche führt jetzt zur Tafel der laufenden Übung, nicht zum Vorschlag (Befund 8).
+            openUnder()
+            node(hasContentDescription(text(RaumR.string.raum_under_plate_spoken, "Resonanz-Atmung"))).assertDoesNotExist()
+            node(hasContentDescription(text(RaumR.string.raum_under_plate_spoken, "Box-Atmung")) and hasClickAction()).performClick()
             idle()
             rule.waitUntil(WAIT_MS) { nav.currentDestination?.route.orEmpty().contains("TafelRoute") }
             assertEquals("box-4-4-4-4", nav.currentBackStackEntry?.toRoute<TafelRoute>()?.exerciseId)
             back()
+            // Das Blatt steht beim Rückweg wieder da (Befund 9); ✕ schließt es.
+            rule.waitUntil(WAIT_MS) { raum.state.value.underOpen }
+            closeSheet()
             node(hasContentDescription("Öffnen: Box-Atmung", substring = true)).performClick()
             idle()
             // „Beenden“ unter einer Minute (nach der Frage): kein Eintrag, zurück in den Raum.
@@ -447,8 +452,8 @@ class RaumNavigationTest {
             back()
             node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
             closeSheet()
-            // Fuß von „Wie ist dir gerade?“ (RN-2).
-            node(hasText("erschöpft") and hasClickAction()).performScrollTo().performClick()
+            // Fuß von „Wie ist dir gerade?“ (RN-2), auch noch ohne Wort.
+            node(hasText(text(RaumR.string.raum_how_are_you)) and hasClickAction()).performScrollTo().performClick()
             idle()
             node(hasText(text(RaumR.string.raum_all_exercises)) and hasClickAction()).performClick()
             idle()
@@ -526,8 +531,7 @@ class RaumNavigationTest {
             node(hasText(text(RaumR.string.raum_more_mine))).assertExists()
         }
         weg("Tafel: Am Körper und Studienlage führen in Wissen") {
-            node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Resonanz-Atmung")) and hasClickAction()).performClick()
-            idle()
+            openPlateFromRaum("Resonanz-Atmung")
             val body = hasText(text(TafelR.string.tafel_body, Atlas.zone(BodyRegion.CHEST_DIAPHRAGM).title)) and hasClickAction()
             rule.waitUntil(WAIT_MS) { rule.onAllNodes(body).fetchSemanticsNodes().isNotEmpty() }
             node(body).performScrollTo().performClick()
@@ -804,8 +808,7 @@ class RaumNavigationTest {
             assertTrue(nav.currentDestination?.route.orEmpty().contains("WissenRoute"))
         }
         weg("Begriffe: aus dem Begriff-Blatt, Im Körper zeigen") {
-            node(hasContentDescription(text(RaumR.string.raum_under_form_spoken, "Resonanz-Atmung")) and hasClickAction()).performClick()
-            idle()
+            openPlateFromRaum("Resonanz-Atmung")
             val pill = hasContentDescription(text(TafelR.string.tafel_term_open, "HRV")) and hasClickAction()
             rule.waitUntil(WAIT_MS) { rule.onAllNodes(pill).fetchSemanticsNodes().isNotEmpty() }
             node(pill).performScrollTo().performClick()
@@ -959,14 +962,14 @@ class RaumNavigationTest {
             advance(RUN_MS)
             back()
             // Zuletzt (Box-Atmung) fragt; Abbrechen lässt die Resonanz-Atmung laufen.
-            node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+            startLast("Box-Atmung")
             idle()
             node(hasText(text(RaumR.string.raum_conflict_title, "Resonanz-Atmung"))).assertExists()
             node(hasText(text(RaumR.string.raum_conflict_cancel)) and hasClickAction()).performClick()
             idle()
             assertEquals("resonanz", ((engine.state.value as EngineState.Active).current as Segment.Breath).exerciseId)
             // „Weiter mit …“ öffnet das Vollbild; dort „In die Stille“ als Kachel.
-            node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+            startLast("Box-Atmung")
             idle()
             node(hasText(text(RaumR.string.raum_conflict_continue, "Resonanz-Atmung")) and hasClickAction()).performClick()
             idle()
@@ -986,7 +989,7 @@ class RaumNavigationTest {
             assertEquals(1, log.entries.size)
             // Aus der Stille: Box-Atmung beginnen ersetzt sie.
             back()
-            node(hasContentDescription("Zuletzt geübt: Box-Atmung", substring = true)).performScrollTo().performClick()
+            startLast("Box-Atmung")
             idle()
             node(hasText(text(RaumR.string.raum_conflict_start, "Box-Atmung")) and hasClickAction()).performClick()
             idle()
@@ -1154,10 +1157,8 @@ class RaumNavigationTest {
         weg("Zuletzt geübt, Shortcut und Erinnerung") {
             // Zuletzt geübt: Wim Hof (der neueste Eintrag).
             runBlocking { logbook.append(SessionLogEntry(exerciseId = "wim-hof", exerciseName = "Wim Hof", family = null, startedAtEpochMs = 2L, durationMs = 120_000L, roundsCompleted = 3)) }
-            val last = hasContentDescription("Zuletzt geübt: Wim Hof", substring = true) and hasClickAction()
-            rule.waitUntil(WAIT_MS) { rule.onAllNodes(last).fetchSemanticsNodes().isNotEmpty() }
-            node(last).performScrollTo().performClick()
-            idle()
+            rule.waitUntil(WAIT_MS) { raum.state.value.last?.key == "wim-hof" }
+            startLast("Wim Hof")
             rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }
             assertTrue(engine.state.value is EngineState.Idle)
             node(hasText(text(RaumR.string.raum_safety_dismiss)) and hasClickAction()).performClick()
@@ -1938,8 +1939,37 @@ class RaumNavigationTest {
         idle()
     }
 
-    /** „Lieber nur Stille“ im Raum: die Seite „Stille einrichten“ (Ebene 1). */
+    /** Lasche „Unter der Form“: das Blatt mit „Was hier passiert“, „Zuletzt“, „Tut mir gut“ und „Lieber nur Stille“. */
+    private fun openUnder() {
+        node(hasTestTag(RAUM_TAB_TAG) and hasClickAction()).performClick()
+        idle()
+    }
+
+    /** „Zuletzt“ (im Blatt „Unter der Form“): beginnt die zuletzt geübte Übung [name] gleich. */
+    private fun startLast(name: String) {
+        openUnder()
+        node(hasContentDescription(text(RaumR.string.raum_last_spoken, name, ""), substring = true) and hasClickAction()).performScrollTo().performClick()
+        idle()
+    }
+
+    /** „Wie ist dir gerade?“ im Raum und dann das Wort [word] im Blatt (RN-2). */
+    private fun chooseMood(word: String) {
+        node(hasText(text(RaumR.string.raum_how_are_you)) and hasClickAction()).performScrollTo().performClick()
+        idle()
+        node(hasText(word) and hasClickAction()).performClick()
+        idle()
+    }
+
+    /** „Was hier passiert“ unter der Lasche: die Tafel der Übung [name] in der Form. */
+    private fun openPlateFromRaum(name: String) {
+        openUnder()
+        node(hasContentDescription(text(RaumR.string.raum_under_plate_spoken, name)) and hasClickAction()).performClick()
+        idle()
+    }
+
+    /** „Lieber nur Stille“ (im Blatt „Unter der Form“): die Seite „Stille einrichten“ (Ebene 1). */
     private fun openStille() {
+        openUnder()
         node(hasText(text(RaumR.string.raum_only_silence)) and hasClickAction()).performScrollTo().performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("StilleRoute"))

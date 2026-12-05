@@ -36,11 +36,6 @@ class RaumMatrixTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
         fun params(): List<Array<Any>> = TestMatrix.GERAETE.map { (d, fs) -> arrayOf<Any>(d, fs) }
     }
 
-    /** Seiten, die noch scrollen, bis das Seiten-Paket sie umbaut (Szene@Lauf); nur streichen ([ScreenshotHarness.pendingDesign]). */
-    override val pendingDesign: Map<String, Set<String>> = mapOf(
-        "SCROLLT" to setOf("raum@kompakt360_fs130"),
-    )
-
     @Test
     fun geraetegroessen() {
         val h = device.heightDp

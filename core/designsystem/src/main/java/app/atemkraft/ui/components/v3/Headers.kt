@@ -331,7 +331,8 @@ fun RaumHeader(onMore: () -> Unit, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         ) {
             Icon(AtemIcons.More, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
-            Text(stringResource(R.string.v3_more), style = MaterialTheme.typography.labelLarge, color = AtemColors.Text2)
+            // Regular wie die Marke (Entscheid 2026-12-05: fett nur Kopf, Zeilentitel, Hauptaktion); 16 sp: der Raum trägt drei Größen.
+            Text(stringResource(R.string.v3_more), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
         }
     }
 }

@@ -75,7 +75,7 @@ class StilleActions(
  * „Stille einrichten“ (RN-23): eine Seite (die Tafel zeichnet sie mit „Zurück in den Raum“, nicht als
  * Blatt), oben der Kopf „Stille“, der Satz „Kein Takt, nichts zu tun …“, die Form im Stille-Zustand als
  * Vorschau (KOMP-04: hier beginnt eine Stille), die Dauer ([DurationChooser]: − Zahl +, Lineal, „∞
- * offen“) mit dem Hinweis zum Raster, unten das Band „Klang & Stimme“ mit der Wahl in einer Zeile
+ * offen“), unten das Band „Klang & Stimme“ mit der Wahl in einer Zeile
  * (öffnet RN-24). Fest darunter die Startleiste: „Stille beginnen · 20 min“ (∞ „· offen“, mit
  * „Vorher atmen“ „· ca. 23 min“ wie 2.11), die eine Glut-Fläche, und „Kommt ins Logbuch …“. Kein ◉
  * (das steht am Ende, RN-5b).
@@ -178,7 +178,8 @@ fun StilleScreen(
 }
 
 /**
- * Der Inhalt über dem Band „Klang & Stimme“ (RN-23): Satz, Form, Dauer, Hinweis. Die Form bekommt, was
+ * Der Inhalt über dem Band „Klang & Stimme“ (RN-23): Satz, Form, Dauer. Den Satz zum Raster des Lineals gibt es seit dem
+ * Entscheid des Eigentümers 2026-12-05 nicht mehr (drei Zeilen Erklärung unter einer Zahl, die sich selbst erklärt). Die Form bekommt, was
  * die anderen übrig lassen (höchstens [AtemDimens.FormBandHeight]); bleibt weniger als
  * [AtemDimens.FormStageMinHeight], entfällt sie – wie die Form im Ablauf. Erst wenn auch ohne Form nicht
  * alles passt, scrollt die Spalte (Notlösung, große Schrift); Band und Knopf bleiben fest. [sentence]
@@ -215,13 +216,6 @@ private fun SetupContent(
                     onSnap = actions.onSnap,
                     modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
                 )
-                Text(
-                    stringResource(R.string.stille_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AtemColors.Text3,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge),
-                )
                 Box(Modifier.fillMaxWidth()) { sentence() }
             },
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -232,10 +226,9 @@ private fun SetupContent(
             val top = AtemSpace.Inner.roundToPx()
             val intro = measurables[0].measure(loose)
             val duration = measurables[2].measure(loose)
-            val hint = measurables[3].measure(loose)
-            val tail = measurables[4].measure(loose)
+            val tail = measurables[3].measure(loose)
             val tailBlock = if (tail.height > 0) gap + tail.height else 0
-            val fixed = top + intro.height + gap + duration.height + gap + hint.height + tailBlock
+            val fixed = top + intro.height + gap + duration.height + tailBlock
             val room = viewport.roundToPx() - fixed - gap
             val formHeight = room.coerceAtMost(AtemDimens.FormBandHeight.roundToPx()).takeIf { withForm && it >= AtemDimens.FormStageMinHeight.roundToPx() } ?: 0
             val form = measurables[1].measure(Constraints.fixed(width, formHeight))
@@ -250,8 +243,6 @@ private fun SetupContent(
                     y += formBlock
                 }
                 duration.placeRelative(0, y)
-                y += duration.height + gap
-                hint.placeRelative(0, y)
                 tail.placeRelative(0, height - tail.height)
             }
         }

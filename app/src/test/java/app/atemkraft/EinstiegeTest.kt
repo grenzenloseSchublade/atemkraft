@@ -134,7 +134,7 @@ class EinstiegeTest {
 
     /**
      * „Zuletzt geübt“ und die Erinnerung (beide `OPEN_LAST`): Zuletzt geübt war ein Muster, das es nicht mehr gibt – der Raum
-     * sagt es einmal (RN-42) und zeigt unter „Zuletzt“ die Übung davor. Der Launcher allein sagt es nicht. Der Shortcut ist der
+     * sagt es einmal (RN-42) und zeigt die Übung davor als Form (und unter „Zuletzt“). Der Launcher allein sagt es nicht. Der Shortcut ist der
      * echte dynamische Shortcut, den die App aus dem Logbuch pflegt.
      */
     private fun zuletztUndErinnerung() {
@@ -150,7 +150,8 @@ class EinstiegeTest {
         val fromShortcut = launch(shortcut)
         awaitRaum(fromShortcut)
         awaitNode(gone)
-        rule.onNode(hasText(text(RaumR.string.raum_last))).assertExists()
+        // Die Form zeigt die Übung davor („Zuletzt“ steht seit 2026-12-05 im Blatt „Unter der Form“).
+        rule.onNode(hasText("Box-Atmung", substring = true)).assertExists()
         fromShortcut.recreate()
         awaitNode(gone)
         close(fromShortcut)
@@ -167,7 +168,7 @@ class EinstiegeTest {
         // Gegenprobe: Über den Launcher sagt der Raum es nicht.
         val plain = launch(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
         awaitRaum(plain)
-        rule.onNode(hasText(text(RaumR.string.raum_last))).assertExists()
+        rule.onNode(hasText(text(RaumR.string.raum_how_are_you))).assertExists()
         rule.onNode(gone).assertDoesNotExist()
     }
 
