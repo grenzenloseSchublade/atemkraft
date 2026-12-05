@@ -33,6 +33,7 @@ import app.atemkraft.data.ReminderSettings
 import app.atemkraft.domain.UncaughtErrors
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
+import app.atemkraft.ui.einstellungen.EinstellungenTeilScreen
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.ErinnerungActions
 import app.atemkraft.ui.einstellungen.ErinnerungScreen
@@ -49,15 +50,16 @@ import app.atemkraft.ui.einstellungen.StimmenViewModel
 import app.atemkraft.ui.einstellungen.UeberActions
 import app.atemkraft.ui.einstellungen.UeberBack
 import app.atemkraft.ui.einstellungen.UeberScreen
+import app.atemkraft.ui.einstellungen.einstellungenTeilOf
 import app.atemkraft.ui.einstellungen.sicherungBackOf
 import app.atemkraft.ui.einstellungen.stimmenBackOf
 import app.atemkraft.ui.einstellungen.ueberBackOf
 import java.time.LocalDate
 
 // Wege der Einstellungen (Scheibe 7, RN-11, RN-33, RN-34, RN-35, RN-36, RN-50, RN-57), aus der Schale ausgelagert wie
-// WissenWege.kt: die Ziele `EinstellungenRoute`, `StimmenRoute`, `ErinnerungRoute`, `SicherungRoute` und `UeberRoute` und was
-// die Seiten auslösen. Einstellungen sind Ebene 1 (aus „Mehr“, Zurück öffnet Mehr wieder, NF6); „Stimmen ›“, „Erinnerung ›“,
-// „Sicherung ›“ und „Über Atemkraft ›“ liegen darüber (Ebene 2). Stimmen kommen auch aus „Klang & Stimme“ der Stille (Zurück
+// WissenWege.kt: die Ziele `EinstellungenRoute`, `EinstellungenTeilRoute`, `StimmenRoute`, `ErinnerungRoute`, `SicherungRoute` und
+// `UeberRoute` und was die Seiten auslösen. Einstellungen sind Ebene 1 (aus „Mehr“, Zurück öffnet Mehr wieder, NF6); „Beim Atmen ›“,
+// „In der Stille ›“ (seit 2026-12-05), „Stimmen ›“, „Erinnerung ›“, „Sicherung ›“ und „Über Atemkraft ›“ liegen darüber (Ebene 2). Stimmen kommen auch aus „Klang & Stimme“ der Stille (Zurück
 // öffnet das Blatt wieder), die Sicherung auch aus Meins und dem Logbuch (AtemraumWege.kt), „Über“ auch aus „Mehr“ (Ebene 1).
 // Wege nur aus dem aktiven Ziel ([resumed]).
 
@@ -90,6 +92,17 @@ internal fun NavGraphBuilder.einstellungenGraph(
             actions = remember(einstellungen, entry) { einstellungenActions(einstellungen, nav, entry) },
             fromMore = route.fromMore,
             version = version,
+            miniBar = miniBar,
+        )
+    }
+    composable<EinstellungenTeilRoute> { entry ->
+        val teil = einstellungenTeilOf(entry.toRoute<EinstellungenTeilRoute>().teil)
+        val einstellungen: EinstellungenViewModel = viewModel(factory = factories.einstellungen)
+        val settingsState by einstellungen.state.collectAsStateWithLifecycle()
+        EinstellungenTeilScreen(
+            teil = teil,
+            state = settingsState,
+            actions = remember(einstellungen, entry) { einstellungenActions(einstellungen, nav, entry) },
             miniBar = miniBar,
         )
     }
@@ -306,5 +319,6 @@ internal fun einstellungenActions(vm: EinstellungenViewModel, nav: NavHostContro
         onReminder = { go(ErinnerungRoute) },
         onBackup = { go(SicherungRoute(SicherungBack.SETTINGS.name)) },
         onAbout = { go(UeberRoute(UeberBack.SETTINGS.name)) },
+        onPart = { go(EinstellungenTeilRoute(it.name)) },
     )
 }

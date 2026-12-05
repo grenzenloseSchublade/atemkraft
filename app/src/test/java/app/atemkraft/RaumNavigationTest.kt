@@ -862,6 +862,15 @@ class RaumNavigationTest {
             openEinstellungen()
             node(hasContentDescription(text(EinstellungenR.string.einst_back_more)) and hasClickAction()).assertExists()
             assertEquals(1, depth())
+            // Unterseite „Beim Atmen“ (Entscheid 2026-12-05: Rest auf Unterseiten): Ebene 2, Zurück in die Einstellungen.
+            node(hasText(text(EinstellungenR.string.einst_part_breath)) and hasClickAction()).performScrollTo().performClick()
+            idle()
+            assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenTeilRoute"))
+            assertEquals(2, depth())
+            node(hasText(text(EinstellungenR.string.einst_dark)) and hasClickAction()).assertExists()
+            node(hasContentDescription(text(EinstellungenR.string.einst_part_back)) and hasClickAction()).performClick()
+            idle()
+            assertTrue(nav.currentDestination?.route.orEmpty().contains("EinstellungenRoute"))
             // Zurück öffnet Mehr wieder (NF6).
             back()
             node(hasText(text(RaumR.string.raum_more_settings)) and hasClickAction()).assertExists()

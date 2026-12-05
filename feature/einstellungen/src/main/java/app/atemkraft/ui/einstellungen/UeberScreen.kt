@@ -36,13 +36,13 @@ import app.atemkraft.domain.VoiceCatalog
 import app.atemkraft.feature.einstellungen.R
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.Band
-import app.atemkraft.ui.components.v3.BandHeader
-import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.Disclosure
 import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
+import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.PageHeader
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -106,14 +106,19 @@ fun UeberScreen(
                     )
                 }
                 Brand(version)
-                Band(filled = true) {
-                    BandHeader(stringResource(R.string.ueber_health_title))
+                // Ohne Fläche wie jede Gruppe (Entscheid 2026-12-05: Gruppen über Abstand und Kopf); der Wortlaut bleibt ganz.
+                SectionHeader(stringResource(R.string.ueber_health_title))
+                Column(
+                    Modifier.padding(horizontal = AtemSpace.TextEdge),
+                    verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
+                ) {
                     Text(stringResource(R.string.ueber_health), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
-                    Hint(stringResource(R.string.ueber_liability))
-                    Hint(stringResource(R.string.ueber_sources))
+                    Hint(stringResource(R.string.ueber_liability) + " " + stringResource(R.string.ueber_sources))
                     TextLink(stringResource(R.string.ueber_terms), onClick = actions.onTerms)
                 }
+                SectionHeader(stringResource(R.string.ueber_links))
                 LinkBand(
+                    divider = false,
                     title = stringResource(R.string.ueber_source),
                     meta = breakAfterSlashes(AppLinks.SOURCE.substringAfter(SCHEME_END)),
                     failed = failed == AppLinks.SOURCE,
@@ -144,7 +149,7 @@ fun UeberScreen(
 @Composable
 private fun Brand(version: String) {
     Column(
-        Modifier.padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Group),
+        Modifier.padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, top = AtemSpace.Row),
         verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         Text(
@@ -156,10 +161,11 @@ private fun Brand(version: String) {
         DotText(stringResource(R.string.ueber_version, version), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         // Zahl aus dem Katalog: Eine neue Übung zählt mit, ohne dass der Text veraltet.
         val count = BuiltInExercises.all.size
+        // Leise wie eine Meta (14 sp): Die Seite liest sich von der Marke zum Gesundheitshinweis, keine Textwand davor.
         Text(
             pluralStringResource(R.plurals.ueber_body, count, count),
-            style = MaterialTheme.typography.bodyLarge,
-            color = AtemColors.Text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = AtemColors.Text2,
             modifier = Modifier.padding(top = AtemSpace.Inner),
         )
     }
@@ -167,11 +173,13 @@ private fun Brand(version: String) {
 
 /**
  * Verweis, der im Browser öffnet (Tafel `a.rn-band-a.ub-a`): ganze Zeile mit Titel, Unterzeile und dem Zeichen „öffnet im
- * Browser“; ging das nicht ([failed]), steht darunter „Kein Browser gefunden …“ (eine Ansage).
+ * Browser“, mit [divider] die Linie zur Zeile darüber; ging das nicht ([failed]), steht darunter „Kein Browser gefunden …“
+ * (eine Ansage).
  */
 @Composable
-private fun LinkBand(title: String, meta: String, failed: Boolean, onClick: () -> Unit) {
-    BandRow(
+private fun LinkBand(title: String, meta: String, failed: Boolean, onClick: () -> Unit, divider: Boolean = true) {
+    ListRow(
+        divider = divider,
         title = title,
         meta = meta,
         onClick = onClick,

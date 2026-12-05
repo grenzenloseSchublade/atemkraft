@@ -2,6 +2,7 @@ package app.atemkraft
 
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.ui.editor.EditorBack
+import app.atemkraft.ui.einstellungen.EinstellungenTeil
 import app.atemkraft.ui.einstellungen.SicherungBack
 import app.atemkraft.ui.einstellungen.StimmenBack
 import app.atemkraft.ui.einstellungen.UeberBack
@@ -126,6 +127,13 @@ data class SicherungRoute(val back: String = SicherungBack.SETTINGS.name)
  */
 @Serializable
 data class UeberRoute(val back: String = UeberBack.SETTINGS.name)
+
+/**
+ * Unterseite der Einstellungen (Ebene 2; Entscheid des Eigentümers 2026-12-05 „Rest auf Unterseiten“): „Beim Atmen“ oder „In der
+ * Stille“. [teil] Name eines `EinstellungenTeil` (unbekannt = Beim Atmen, CODE-05). Ziel und Wege in `EinstellungenWege.kt`.
+ */
+@Serializable
+data class EinstellungenTeilRoute(val teil: String = EinstellungenTeil.ATMEN.name)
 
 /**
  * Einstellungen (RN-11, RN-50, RN-57, Ebene 1 aus „Mehr“); [fromMore]: Zurück öffnet Mehr wieder

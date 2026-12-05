@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +33,6 @@ import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.Band
-import app.atemkraft.ui.components.v3.BandHeader
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.CautionButton
 import app.atemkraft.ui.components.v3.CautionLine
@@ -40,6 +40,7 @@ import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.SecondaryButton
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -48,8 +49,8 @@ import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
  * Was die Einstellungen auslösen. Die Schalter schreiben über das ViewModel; [onVoices] öffnet „Stimmen“, [onReminder]
- * „Erinnerung“, [onBackup]
- * die Sicherung (auch „Vorher in eine Datei sichern“ aus RN-57), [onAbout] „Über Atemkraft“ – die Wege gehören der Schale.
+ * „Erinnerung“, [onBackup] die Sicherung (auch „Vorher in eine Datei sichern“ aus RN-57), [onAbout] „Über Atemkraft“, [onPart]
+ * eine Unterseite („Beim Atmen“, „In der Stille“) – die Wege gehören der Schale.
  */
 @Immutable
 class EinstellungenActions(
@@ -85,6 +86,7 @@ class EinstellungenActions(
     val onReminder: () -> Unit = {},
     val onBackup: () -> Unit = {},
     val onAbout: () -> Unit = {},
+    val onPart: (EinstellungenTeil) -> Unit = {},
 )
 
 /** Was die Seite beim Öffnen zeigt (Szenen): offene Schicht „Ton und Welle“ bzw. Nachfrage „Logbuch leeren?“. */
@@ -92,12 +94,11 @@ class EinstellungenActions(
 data class EinstellungenInitial(val toneOpen: Boolean = false, val clearAsk: Boolean = false)
 
 /**
- * Einstellungen (Mehr › Einstellungen, RN-11): Abschnitte als Fragen der Person ([EinstellungenSections]). Oben, nur
- * nach einer beschädigten Einstellungsdatei, der Hinweis RN-42 mit „Verstanden“. „Wie sieht die Form aus?“ (Atemfigur
- * mit kleiner Vorschau), „Wie führt sie dich?“ (dunkel, „Führen mit“, „Ton und Welle ›“ öffnet die Schicht RN-50,
- * „Stimmen ›“), „Was siehst du beim Atmen?“, „In der Stille“, „Was gilt für jede Übung?“, „Logbuch und Befinden“
- * und „Was bleibt bei dir?“ (Sicherung, „Logbuch leeren …“ mit der Nachfrage RN-57, Über). [version] steht an
- * „Über Atemkraft“. Unten die Mini-Leiste einer laufenden Übung.
+ * Einstellungen (Mehr › Einstellungen, RN-11), seit dem Entscheid des Eigentümers 2026-12-05 in fünf Gruppen
+ * ([EinstellungenSections]): Atemfigur (Bildkacheln), Führen mit (Vibration · Ton · Stimme, „Ton und Welle ›“, „Stimmen ›“),
+ * Beim Üben („Beim Atmen ›“, „In der Stille ›“, Hinweis zur Sicherheit, „Erinnerung ›“), Logbuch und Befinden, Daten (Sicherung,
+ * „Logbuch leeren …“ mit der Nachfrage RN-57, Über). Oben, nur nach einer beschädigten Einstellungsdatei, der Hinweis RN-42 mit
+ * „Verstanden“. [version] steht an „Über Atemkraft“. Unten die Mini-Leiste einer laufenden Übung.
  */
 @Composable
 fun EinstellungenScreen(
@@ -124,7 +125,7 @@ fun EinstellungenScreen(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()) {
+            Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth().padding(bottom = AtemSpace.Group)) {
                 if (state.resetPending) {
                     ResetNotice(onOk = {
                         actions.onAcknowledgeReset()
@@ -165,6 +166,39 @@ fun EinstellungenScreen(
                 afterClear.request()
             },
         )
+    }
+}
+
+/**
+ * Unterseite der Einstellungen (Ebene 2; Entscheid des Eigentümers 2026-12-05 „Rest auf Unterseiten“): [teil] „Beim Atmen“
+ * ([BreathPart]) oder „In der Stille“ ([StillnessPart]), Zurück führt in die Einstellungen. Die Schalter schreiben über dasselbe
+ * ViewModel wie die Einstellungen. Unten die Mini-Leiste einer laufenden Übung.
+ */
+@Composable
+fun EinstellungenTeilScreen(
+    teil: EinstellungenTeil,
+    state: EinstellungenUiState,
+    actions: EinstellungenActions,
+    miniBar: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
+        PageHeader(
+            title = stringResource(if (teil == EinstellungenTeil.ATMEN) R.string.einst_part_breath else R.string.einst_part_stillness),
+            onBack = actions.onBack,
+            backDescription = stringResource(R.string.einst_part_back),
+        )
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth().padding(bottom = AtemSpace.Group)) {
+                when (teil) {
+                    EinstellungenTeil.ATMEN -> BreathPart(state, actions)
+                    EinstellungenTeil.STILLE -> StillnessPart(state, actions)
+                }
+            }
+        }
+        miniBar()
     }
 }
 
@@ -243,11 +277,11 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
             Text(stringResource(R.string.einst_tone_intro), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             if (state.busy) Text(stringResource(R.string.einst_busy), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
             val tone = stringResource(R.string.einst_tone)
-            BandHeader(tone) {
+            SectionHeader(tone, actions = {
                 if (state.cues.soundMode != SoundMode.OFF) {
                     AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.einst_tone_listen), onClick = actions.onPreviewTone)
                 }
-            }
+            })
             val modes = mapOf(SoundMode.CUES to stringResource(R.string.einst_tone_cues), SoundMode.CONTINUOUS to stringResource(R.string.einst_tone_continuous))
             ChoiceRow(
                 modes.keys.toList(),
@@ -269,7 +303,7 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
             if (howOpen) Hint(R.string.einst_tone_how_text)
             if (state.cues.soundMode == SoundMode.CONTINUOUS) {
                 val transition = stringResource(R.string.einst_transition)
-                BandHeader(transition)
+                SectionHeader(transition)
                 val words = mapOf(
                     TransitionEmphasis.SOFT to stringResource(R.string.einst_transition_soft),
                     TransitionEmphasis.MEDIUM to stringResource(R.string.einst_transition_medium),
@@ -279,7 +313,7 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
                 Hint(R.string.einst_transition_text)
             }
             val volume = stringResource(R.string.einst_volume)
-            BandHeader(volume)
+            SectionHeader(volume)
             val loud = mapOf(
                 ToneVolume.QUIET to stringResource(R.string.einst_volume_quiet),
                 ToneVolume.MEDIUM to stringResource(R.string.einst_volume_medium),
@@ -288,15 +322,15 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
             ChoiceRow(ToneVolume.entries, state.cues.volume, actions.onVolume, label = { loud.getValue(it) }, groupName = volume)
             Hint(R.string.einst_volume_text)
             val gong = stringResource(R.string.einst_gong)
-            BandHeader(gong) {
+            SectionHeader(gong, actions = {
                 AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.einst_gong_listen), onClick = actions.onPreviewGong)
-            }
+            })
             val gongWords = mapOf(false to stringResource(R.string.einst_gong_short), true to stringResource(R.string.einst_gong_long))
             ChoiceRow(listOf(false, true), state.cues.gongLong, actions.onGongLong, label = { gongWords.getValue(it) }, groupName = gong)
             Hint(R.string.einst_gong_text)
             if (state.hasVibrator) {
                 val vibration = stringResource(R.string.einst_vibration)
-                BandHeader(vibration)
+                SectionHeader(vibration)
                 if (state.waveSupported) {
                     val waveWords = mapOf(true to stringResource(R.string.einst_vibration_wave), false to stringResource(R.string.einst_vibration_pulse))
                     ChoiceRow(listOf(true, false), state.cues.hapticWave, actions.onHapticWave, label = { waveWords.getValue(it) }, groupName = vibration)

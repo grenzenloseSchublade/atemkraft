@@ -50,6 +50,8 @@ import app.atemkraft.ui.ablauf.shownWith
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
+import app.atemkraft.ui.einstellungen.EinstellungenTeil
+import app.atemkraft.ui.einstellungen.EinstellungenTeilScreen
 import app.atemkraft.ui.einstellungen.EinstellungenUiState
 import app.atemkraft.ui.raum.ConflictAsk
 import app.atemkraft.ui.raum.LiveKind
@@ -415,6 +417,14 @@ internal fun V3SettingsScene(state: EinstellungenUiState = V3Raum.settings, init
             miniBar = {},
             initial = initial,
         )
+    }
+}
+
+/** Unterseite der Einstellungen „Beim Atmen“ bzw. „In der Stille“ (Entscheid 2026-12-05) im Zustand [state]. */
+@Composable
+internal fun V3SettingsTeilScene(teil: EinstellungenTeil, state: EinstellungenUiState = V3Raum.settings) {
+    AtemraumTheme {
+        EinstellungenTeilScreen(teil = teil, state = state, actions = V3Raum.settingsActions, miniBar = {})
     }
 }
 

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,13 +37,12 @@ import app.atemkraft.data.ReminderSettings
 import app.atemkraft.feature.einstellungen.R
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
-import app.atemkraft.ui.components.v3.Band
-import app.atemkraft.ui.components.v3.BandHeader
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.SecondaryButton
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.ToggleChipRow
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -98,8 +98,8 @@ fun ErinnerungScreen(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()) {
-                Band {
+            Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth().padding(bottom = AtemSpace.Group)) {
+                Group(Modifier.padding(top = AtemSpace.Row)) {
                     SwitchRow(
                         title = stringResource(R.string.erinnerung_switch),
                         meta = stringResource(R.string.erinnerung_switch_meta),
@@ -109,8 +109,8 @@ fun ErinnerungScreen(
                     if (state.enabled && !system.allowed) Blocked(system.systemMissing, actions.onSystemSettings)
                     if (!state.enabled) Hint(R.string.erinnerung_locked)
                 }
-                Band {
-                    BandHeader(stringResource(R.string.erinnerung_time))
+                SectionHeader(stringResource(R.string.erinnerung_time))
+                Group {
                     val spoken = stringResource(R.string.erinnerung_time_button_spoken, timeSpoken(state.minuteOfDay))
                     SecondaryButton(
                         text = stringResource(R.string.erinnerung_time_button, time),
@@ -120,9 +120,9 @@ fun ErinnerungScreen(
                     )
                     Hint(R.string.erinnerung_time_hint)
                 }
-                Band {
-                    val days = stringResource(R.string.erinnerung_days)
-                    BandHeader(days)
+                val days = stringResource(R.string.erinnerung_days)
+                SectionHeader(days)
+                Group {
                     val short = stringArrayResource(R.array.erinnerung_days_short)
                     val long = stringArrayResource(R.array.erinnerung_days_long)
                     ToggleChipRow(
@@ -136,8 +136,8 @@ fun ErinnerungScreen(
                     )
                     Hint(R.string.erinnerung_days_last)
                 }
-                Band {
-                    BandHeader(stringResource(R.string.erinnerung_preview))
+                SectionHeader(stringResource(R.string.erinnerung_preview))
+                Group {
                     Preview(time)
                     Hint(R.string.erinnerung_preview_text)
                 }
@@ -180,6 +180,12 @@ private fun Blocked(systemMissing: Boolean, onSystemSettings: () -> Unit) {
     }
 }
 
+/** Inhalt einer Gruppe am Textrand ([AtemSpace.TextEdge]), Elemente [AtemSpace.Inner] auseinander; den Kopf trägt [SectionHeader]. */
+@Composable
+private fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner), content = content)
+}
+
 /** „So sieht sie aus“ (Tafel `.er-vorschau`): Zeichen, „Atemkraft · 08:30“, der Titel – nur zum Ansehen, kein Knopf. */
 @Composable
 private fun Preview(time: String) {
@@ -188,7 +194,7 @@ private fun Preview(time: String) {
         modifier = Modifier
             .fillMaxWidth()
             .background(AtemColors.Surface1, MaterialTheme.shapes.medium)
-            .padding(AtemSpace.Row)
+            .padding(horizontal = AtemSpace.Row, vertical = AtemSpace.Inner)
             .semantics(mergeDescendants = true) { contentDescription = spoken },
         horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
         verticalAlignment = Alignment.Top,
@@ -207,7 +213,8 @@ private fun Preview(time: String) {
 /**
  * Blatt „Uhrzeit wählen“ (RN-54) im Raster von 15 min, wie das Datenmodell (`reminder_minute`) und 2.11: die Stunde als
  * Einzelwahl 00–23 (ein Tipp statt bis zu 52 im Stepper von 2.11; K10: eine Abend-Erinnerung in ≤ 6 Tipps), die Minute
- * 00 · 15 · 30 · 45 (große Wahl, damit auch „1“ 48 dp breit bleibt); oben die gewählte Zeit. Erst „OK“ übernimmt, „Abbrechen“ und Schließen lassen sie, wie sie war.
+ * 00 · 15 · 30 · 45 (große Wahl, damit auch „1“ 48 dp breit bleibt); oben die gewählte Zeit (16 sp wie Text: Das Blatt trägt
+ * höchstens vier Größen, Entscheid 2026-12-05). Erst „OK“ übernimmt, „Abbrechen“ und Schließen lassen sie, wie sie war.
  * Gewählt tonal (Fläche und Rand, E-11), damit „OK“ die eine Glut-Fläche bleibt.
  */
 @Composable
@@ -220,14 +227,14 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
             val picked = timeSpokenOf(hour, minute)
             Text(
                 stringResource(R.string.uhrzeit_now, stringResource(R.string.erinnerung_time_value, hour, minute)),
-                style = MaterialTheme.typography.headlineSmall.tabularFigures(),
+                style = MaterialTheme.typography.bodyLarge.tabularFigures(),
                 color = AtemColors.Text,
                 modifier = Modifier.semantics { contentDescription = picked },
             )
             val hourSpoken = hourWords()
             val minuteSpoken = minuteWords()
             val hourName = stringResource(R.string.uhrzeit_hour)
-            BandHeader(hourName)
+            SectionHeader(hourName)
             ChoiceRow(
                 options = (0 until HOURS).toList(),
                 selected = hour,
@@ -237,7 +244,7 @@ fun UhrzeitSheet(minuteOfDay: Int, onOk: (Int) -> Unit, onDismiss: () -> Unit) {
                 spoken = { hourSpoken(it) },
             )
             val minuteName = stringResource(R.string.uhrzeit_minute)
-            BandHeader(minuteName)
+            SectionHeader(minuteName)
             ChoiceRow(
                 options = (0 until MINUTES_PER_HOUR step STEP).toList(),
                 selected = minute,

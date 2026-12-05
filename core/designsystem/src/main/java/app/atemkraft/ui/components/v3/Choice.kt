@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -26,8 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +39,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemAlpha
@@ -278,6 +282,77 @@ fun <T> SegmentedChoice(
             ) {
                 Text(word, style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.Center)
                 if (isLore) LoreDiamond(Modifier.size(AtemDimens.EvidenceDot * DIAMOND_BOX))
+            }
+        }
+    }
+}
+
+/**
+ * Bildkacheln (Tafel RN-11 `.es-figur`; Entscheid des Eigentümers 2026-12-05: „Atemfigur-Wahl als Bildkacheln wie im Konzept“):
+ * eine Antwort aus [options], je Kachel ein Bild ([picture], etwa die kleine Atemfigur) und darunter das Wort [label]
+ * (`labelMedium`, immer Regular), optional eine leise zweite Zeile [note] (`bodyMedium`, [AtemColors.Text3], etwa „Standard“).
+ * [columns] Kacheln je Reihe, alle gleich breit, je Reihe gleich hoch; passt ein Wort nicht in seine Kachel (große Schrift),
+ * stehen alle Kacheln untereinander über die volle Breite – kein Wort bricht (LAYOUT-03, wie [EvenRow]). Jede Kachel leise
+ * Fläche ([quietFill]) ohne Rand, mindestens 48 dp; gewählt wie jede Wahl der Glut-Rand ([AtemDimens.BorderChosen], E-11),
+ * kein Häkchen. TalkBack: Gruppe [groupName], jede Kachel ein Optionsfeld mit Zustand, Name aus Wort und Zeile (das Bild ist
+ * Zeichnung).
+ */
+@Composable
+fun <T> TileChoice(
+    options: List<T>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    label: (T) -> String,
+    groupName: String?,
+    picture: @Composable (T) -> Unit,
+    modifier: Modifier = Modifier,
+    note: (T) -> String? = { null },
+    columns: Int = 2,
+) {
+    val shape = MaterialTheme.shapes.medium
+    Layout(
+        content = {
+            options.forEach { option ->
+                val on = option == selected
+                Column(
+                    modifier = Modifier
+                        .heightIn(min = AtemDimens.MinTouchTarget)
+                        .clip(shape)
+                        .background(quietFill)
+                        .then(if (on) Modifier.border(AtemDimens.BorderChosen, AtemColors.Ember, shape) else Modifier)
+                        .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(option) })
+                        .padding(AtemSpace.Row),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
+                ) {
+                    Box(Modifier.clearAndSetSemantics {}) { picture(option) } // Abweichung A11Y-02: Zeichnung; das Wort nennt die Kachel
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(label(option), style = MaterialTheme.typography.labelMedium, color = AtemColors.Text, textAlign = TextAlign.Center)
+                        note(option)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center) }
+                    }
+                }
+            }
+        },
+        modifier = modifier
+            .selectableGroup()
+            .then(if (groupName != null) Modifier.semantics { contentDescription = groupName } else Modifier),
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val gap = AtemSpace.Inner.roundToPx()
+        if (measurables.isEmpty()) return@Layout layout(width, 0) {}
+        val wide = (width - gap * (columns - 1)) / columns
+        val perRow = if (measurables.any { it.minIntrinsicWidth(Constraints.Infinity) > wide }) 1 else columns
+        val cell = (width - gap * (perRow - 1)) / perRow
+        val rows = measurables.chunked(perRow).map { row ->
+            val height = row.maxOf { it.maxIntrinsicHeight(cell) }
+            row.map { it.measure(Constraints.fixed(cell, height)) }
+        }
+        val total = rows.sumOf { row -> row.first().height } + gap * (rows.size - 1)
+        layout(width, total) {
+            var y = 0
+            rows.forEach { row ->
+                row.forEachIndexed { i, p -> p.placeRelative(i * (cell + gap), y) }
+                y += row.first().height + gap
             }
         }
     }

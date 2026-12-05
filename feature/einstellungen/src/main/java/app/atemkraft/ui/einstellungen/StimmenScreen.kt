@@ -1,7 +1,6 @@
 package app.atemkraft.ui.einstellungen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -266,7 +264,7 @@ private fun VoiceItem(spec: VoiceSpec, state: VoiceDownloadState, chosen: Boolea
 }
 
 /**
- * Rahmen einer Zeile (Tafel `.st-st`): Linie oben, Zeile 1 mit [lead] (Hörprobe, 48 dp), dem Namen `titleMedium` und
+ * Rahmen einer Zeile (Tafel `.st-st`): Linie oben, Zeile 1 mit [lead] (Hörprobe, 48 dp), dem Namen `bodyLarge` und
  * rechts [trailing]; die Aktionen stehen auf der ersten Zeile des Namens (bricht er bei großer Schrift um, bleiben sie
  * oben). Darunter [content], eingerückt unter den Namen. [trailingFocus] macht die Aktionen zum Fokus-Ziel (nach einem
  * Zustandswechsel: das erste Bedienelement dort).
@@ -295,7 +293,8 @@ private fun VoiceFrame(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.heightIn(min = AtemDimens.MinTouchTarget), contentAlignment = Alignment.CenterStart) {
-                    Text(name, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
+                    // Regular wie jede Listenzeile (Entscheid 2026-12-05: fett ist der Kopf, nicht die Zeile; Gate `FETT`).
+                    Text(name, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
                 }
                 Row(
                     modifier = trailingFocus?.let { Modifier.focusMoveTarget(it) } ?: Modifier,
@@ -346,17 +345,13 @@ private fun VoiceMeta(spec: VoiceSpec, state: VoiceDownloadState) {
     }
 }
 
-/** Marke „nur nicht kommerziell“ (Tafel `.st-nc`): Wort mit Rand, keine Farbe – sie ist ein Hinweis, keine Warnung. */
+/**
+ * Marke „nur nicht kommerziell“ (Tafel `.st-nc`): das Wort vor den Merkmalen, heller als sie ([AtemColors.Text]), ohne Rand und
+ * ohne Farbe – ein Hinweis, keine Warnung; Rahmen gibt es nur für Auswahl und Eingabefelder (Entscheid 2026-12-05).
+ */
 @Composable
 private fun NonCommercialMark(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelMedium,
-        color = AtemColors.Text2,
-        modifier = Modifier
-            .border(AtemDimens.BorderControl, AtemColors.Edge, CircleShape)
-            .padding(horizontal = AtemSpace.Inner, vertical = AtemSpace.Tight),
-    )
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
 }
 
 /**

@@ -66,6 +66,7 @@ import app.atemkraft.ui.components.v3.SectionTitle
 import app.atemkraft.ui.editor.EditorInitial
 import app.atemkraft.ui.editor.EditorUiState
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
+import app.atemkraft.ui.einstellungen.EinstellungenTeil
 import app.atemkraft.ui.einstellungen.ErinnerungSystem
 import app.atemkraft.ui.einstellungen.SicherungBack
 import app.atemkraft.ui.einstellungen.UeberBack
@@ -174,25 +175,14 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
          * mehr findet, lässt den Test scheitern.
          */
         private val OFFEN: Map<String, Set<String>> = mapOf(
+            // „Stille einrichten“ trägt fünf Größen (Seitenkopf 20, Zahl 45, Text 16, Wahl und Knopf 15, Meta 14), offene Frage an den
+            // Eigentümer (Paket S1); die Blätter darüber zählen ihretwegen mit.
             "GROESSEN" to setOf(
-                "v3_einstellungen",
-                "v3_einstellungen_erstes_bild",
-                "v3_einstellungen_leeren",
-                "v3_einstellungen_ohne_sprache",
                 "v3_klang_stimme",
                 "v3_klang_stimme_ohne",
                 "v3_stille_einrichten",
                 "v3_stille_einrichten_offen",
                 "v3_stille_ton_und_welle",
-                "v3_ton_und_welle",
-                "v3_uhrzeit",
-            ),
-            "GRUPPENABSTAND" to setOf(
-                "v3_erinnerung_an",
-                "v3_erinnerung_an_erstes_bild",
-                "v3_erinnerung_aus",
-                "v3_ton_und_welle",
-                "v3_uhrzeit",
             ),
         )
 
@@ -782,6 +772,8 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_einstellungen", kern = CONTENT_START, breit = true) { V3SettingsScene() },
             Szene("v3_einstellungen_zurueckgesetzt", breit = true) { V3SettingsScene(V3Raum.settingsReset) },
             Szene("v3_einstellungen_ohne_sprache", breit = true) { V3SettingsScene(V3Raum.settingsNoSpeech) },
+            Szene("v3_einstellungen_atmen", kern = CONTENT_START, schriften = MITTEL, breit = true) { V3SettingsTeilScene(EinstellungenTeil.ATMEN) },
+            Szene("v3_einstellungen_stille", kern = CONTENT_START, breit = true) { V3SettingsTeilScene(EinstellungenTeil.STILLE) },
             Szene("v3_ton_und_welle", geraet) { V3SettingsScene(initial = EinstellungenInitial(toneOpen = true)) },
             Szene("v3_einstellungen_leeren", geraet) { V3SettingsScene(initial = EinstellungenInitial(clearAsk = true)) },
             Szene("v3_stimmen", breit = true) { V3StimmenScene(V3Stimmen.tafel) },

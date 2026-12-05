@@ -10,26 +10,21 @@
     <string name="einst_reset_ok">Verstanden</string>
     <!-- Atemfigur. -->
     <string name="einst_form_title">Atemfigur</string>
-    <string name="einst_form_question">Wie sieht die Form aus?</string>
-    <string name="einst_form_hint">Eine Wahl, überall dieselbe.</string>
     <string name="einst_form_ember">Glut-Welle</string>
     <string name="einst_form_pebble">Lichtkiesel</string>
     <string name="einst_form_curve">Kurve mit Stift</string>
     <string name="einst_form_ball">Glutkugel</string>
-    <string name="einst_form_standard">Die Glut-Welle ist der Standard.</string>
-    <!-- Führung: Kopf als Substantiv, die Frage darunter (UX-Prüfung 2026-12-02, Befund 15). -->
-    <string name="einst_guide_head">Führung</string>
-    <string name="einst_guide_title">Wie führt sie dich?</string>
+    <string name="einst_form_standard">Standard</string>
+    <!-- Führung (seit 2026-12-05 ohne Frage unter dem Kopf: höchstens 5 Gruppen à 4 Zeilen). „Beim Atmen dunkel“ steht auf der Unterseite „Beim Atmen“. -->
     <string name="einst_dark">Beim Atmen dunkel</string>
     <string name="einst_dark_meta">Nach 5 s schwarz, dann führen nur Welle, Ton, Stimme.</string>
     <string name="einst_dark_none">Ohne Welle, Ton oder Stimme siehst du den Atem nicht mehr. Dann bleibt der Bildschirm hell.</string>
     <string name="einst_lead_title">Führen mit</string>
+    <string name="einst_on">an</string>
+    <string name="einst_off">aus</string>
     <string name="einst_lead_vibration">Vibration</string>
-    <string name="einst_lead_vibration_wave">als Welle</string>
-    <string name="einst_lead_vibration_pulse">als Impuls</string>
     <string name="einst_lead_tone">Ton</string>
     <string name="einst_lead_voice">Stimme</string>
-    <string name="einst_lead_voice_meta">sagt ein, halten, aus</string>
     <string name="einst_lead_voice_none">Keine deutsche Sprachausgabe auf dem Gerät. Welle und Ton führen weiter.</string>
     <string name="einst_voices">Stimmen</string>
     <string name="einst_voices_device">Stimme des Geräts</string>
@@ -72,8 +67,6 @@
     <string name="einst_vibration_no_wave">Dein Gerät kann die Stärke nicht regeln. Du spürst einen Impuls je Wechsel.</string>
     <string name="einst_busy">Solange eine Übung läuft, bleibt das Anhören still.</string>
     <!-- In der Stille (RN-11 „Was siehst du …?“, Schlüssel med_auto_calm und med_show_time von 2.11). -->
-    <string name="einst_stillness_title">Stille</string>
-    <string name="einst_stillness_question">Was siehst du in der Stille?</string>
     <string name="einst_stillness_calm">Knöpfe ausblenden</string>
     <string name="einst_stillness_calm_meta">In der Stille nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
     <string name="einst_seen_calm_meta">Beim Atmen nach 5 s nur die Form. Ein Tipp holt sie zurück.</string>
@@ -87,8 +80,6 @@
     <string name="einst_stillness_time_meta">Die Restzeit, bei ∞\u00A0offen die Zeit seit Beginn.</string>
     <!-- Was siehst du beim Atmen? (Schlüssel session_auto_calm, show_session_seconds, show_next_phase, show_session_progress,
          session_afterglow von 2.11; „Knöpfe ausblenden“ mit dem Text der Stille). -->
-    <string name="einst_seen_head">Anzeige beim Atmen</string>
-    <string name="einst_seen_title">Was siehst du beim Atmen?</string>
     <string name="einst_seconds">Sekunden</string>
     <string name="einst_seconds_meta">Wie lange die Phase noch dauert, klein bei den Knöpfen.</string>
     <string name="einst_next">Was als Nächstes kommt</string>
@@ -100,14 +91,22 @@
     <string name="einst_dark_assist">Solange eine Bedienhilfe wie TalkBack läuft, bleibt der Bildschirm hell.</string>
     <string name="einst_where">Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.</string>
     <!-- Was gilt für jede Übung? (session_silence_after, show_safety_warning). -->
-    <string name="einst_each_head">Jede Übung</string>
-    <string name="einst_each_title">Was gilt für jede Übung?</string>
     <string name="einst_silence_after">Danach in die Stille</string>
     <string name="einst_silence_after_meta">Gilt, bis du es bei einer Übung änderst.</string>
     <!-- RN-11 „Sicherheitshinweis jedes Mal“: Das lange Wort bricht bei Schrift 2,0 und 360 dp neben dem Schalter (WORTBRUCH). -->
     <string name="einst_safety">Hinweis zur Sicherheit jedes Mal</string>
     <string name="einst_safety_meta">Sonst nur beim ersten Mal je Übung.</string>
     <!-- Logbuch und Befinden (feeling_prompt, show_streak). -->
+    <string name="einst_practice_head">Beim Üben</string>
+    <string name="einst_part_breath">Beim Atmen</string>
+    <string name="einst_part_breath_meta">Knöpfe\u00A0· dunkel\u00A0· Nachklang\u00A0· Zeit</string>
+    <string name="einst_part_stillness">In der Stille</string>
+    <string name="einst_part_stillness_meta">Danach in die Stille\u00A0· Knöpfe\u00A0· Zeit</string>
+    <string name="einst_part_back">Zurück zu Einstellungen</string>
+    <string name="einst_part_view">Ansicht</string>
+    <string name="einst_part_time">Zeit</string>
+    <string name="einst_part_after">Nach jeder Übung</string>
+
     <string name="einst_log_title">Logbuch und Befinden</string>
     <string name="einst_feeling">Nach dem Befinden fragen</string>
     <string name="einst_feeling_meta">Am Ende: „Wie ist dir jetzt?“</string>
@@ -115,7 +114,6 @@
     <string name="einst_streak_meta">Meins nennt dann, an wie vielen Tagen in Folge du geübt hast.</string>
     <!-- Was bleibt bei dir? -->
     <string name="einst_keep_head">Daten</string>
-    <string name="einst_keep_title">Was bleibt bei dir?</string>
     <string name="einst_backup">Sicherung</string>
     <string name="einst_backup_meta">als Datei</string>
     <string name="einst_clear">Logbuch leeren …</string>
@@ -318,6 +316,7 @@
     <string name="ueber_liability">Du nutzt die App auf eigene Verantwortung; sie wird ohne Gewähr bereitgestellt (MIT-Lizenz).</string>
     <string name="ueber_sources">Mit Quellen, aber keine ärztliche Empfehlung: Quellen stehen je Übung auf ihrer Tafel, Fachbegriffe unter „Begriffe“.</string>
     <string name="ueber_terms">Begriffe</string>
+    <string name="ueber_links">Quellcode und Rechtliches</string>
     <string name="ueber_source">Quellcode</string>
     <!-- „Datenschutz“ statt „Datenschutzerklärung“ (RN-36): Das lange Wort bräche bei Schrift 2,0 und 360 dp (WORTBRUCH). -->
     <string name="ueber_privacy">Datenschutz</string>

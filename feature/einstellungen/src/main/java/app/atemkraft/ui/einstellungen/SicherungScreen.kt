@@ -50,6 +50,7 @@ import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.SecondaryButton
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -200,7 +201,7 @@ private fun ImportLine(status: ImportStatus) {
 }
 
 /**
- * Gelungen (Tafel `.sg-ok`, role status): Haken und [title] in [AtemColors.Text], darunter der Name der Datei mit Zeichen
+ * Gelungen (Tafel `.sg-ok`, role status): Haken und [title] (`bodyLarge`, Regular) in [AtemColors.Text], darunter der Name der Datei mit Zeichen
  * und [lines] in [AtemColors.Text2]. Eine Ansage, wenn die Zeile erscheint; [titleSpoken] ohne „·“ (A11Y-06).
  */
 @Composable
@@ -213,7 +214,8 @@ private fun DoneLine(title: String, fileName: String?, lines: List<String>, titl
         },
         verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
-        val titleStyle = MaterialTheme.typography.titleSmall
+        // Regular: ein Ergebnis, kein Kopf (Entscheid 2026-12-05: fett nur Kopf, Zeilentitel, Hauptaktion).
+        val titleStyle = MaterialTheme.typography.bodyLarge
         Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             LeadingIcon(AtemIcons.Done, titleStyle, AtemColors.Text) // dekorativ: das Wort sagt es
             DotText(title, style = titleStyle, color = AtemColors.Text)
@@ -285,7 +287,7 @@ private fun PreviewSheet(preview: SicherungPreview, withSettings: Boolean, actio
                 CountRow(stringResource(R.string.sicherung_preview_marked), preview.marked.toString())
             }
             Hint(stringResource(R.string.sicherung_preview_merge))
-            BandHeader(stringResource(R.string.sicherung_preview_settings), modifier = Modifier.padding(top = AtemSpace.Inner))
+            SectionHeader(stringResource(R.string.sicherung_preview_settings))
             if (preview.hasSettings) {
                 SwitchRow(
                     title = stringResource(R.string.sicherung_replace),
@@ -328,7 +330,7 @@ private fun CountRow(label: String, value: String) {
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
         // Der Abstand hängt an der Zahl: Bricht das Wort um, reicht es bis zur Kante (ANATOMIE).
-        Text(value, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, modifier = Modifier.padding(start = AtemSpace.Row))
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.padding(start = AtemSpace.Row))
     }
 }
 
