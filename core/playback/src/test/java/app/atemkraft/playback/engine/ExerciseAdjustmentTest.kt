@@ -27,8 +27,17 @@ class ExerciseAdjustmentTest {
 
     private val stillness = MeditationConfig(mode = MeditationMode.TIMED, minutes = 5)
 
+    /** Ein Fehlschlag nennt im Stacktrace den Fall (die aufgerufene Methode). */
     @Test
-    fun `jede eingebaute Uebung startet, was die Anpassung zeigt`() {
+    fun `Was dasteht, ist, was laeuft`() {
+        `jede eingebaute Uebung startet, was die Anpassung zeigt`()
+        `zurueckgesteppt ist nichts angepasst`()
+        `Gespeichertes wird geklemmt`()
+        `eigene Muster aendern nur Dauer und Stille`()
+        `nach Atmen im Gehen folgt keine Stille`()
+    }
+
+    private fun `jede eingebaute Uebung startet, was die Anpassung zeigt`() {
         BuiltInExercises.all.filter { it.guided }.forEach { exercise ->
             listOf(true, false).forEach { byDefault ->
                 val start = ExerciseAdjustment.of(exercise, null, ExerciseAdjustment.silenceDefaultOf(exercise, byDefault, stillness))
@@ -44,8 +53,7 @@ class ExerciseAdjustmentTest {
         }
     }
 
-    @Test
-    fun `zurueckgesteppt ist nichts angepasst`() {
+    private fun `zurueckgesteppt ist nichts angepasst`() {
         val resonance = BuiltInExercises.all.first { it.id == "resonanz" }
         val start = ExerciseAdjustment.of(resonance, null, silenceDefault = 5)
         val changed = start.step(AdjustField.EXHALE, 1).step(AdjustField.SILENCE, -5)
@@ -59,8 +67,7 @@ class ExerciseAdjustmentTest {
         assertFalse(start.step(AdjustField.SILENCE, -5).canStep(AdjustField.SILENCE, -1))
     }
 
-    @Test
-    fun `Gespeichertes wird geklemmt`() {
+    private fun `Gespeichertes wird geklemmt`() {
         val box = BuiltInExercises.all.first { it.id == "box-4-4-4-4" }
         val adj = ExerciseAdjustment.of(box, IntervalOverrides(duration = 99, inhale = 1, hold = 50, exhale = 99, silence = 500), silenceDefault = 0)
         assertEquals(AdjustLimits.ROUNDS.last, adj.duration)
@@ -71,8 +78,7 @@ class ExerciseAdjustmentTest {
         assertFalse(adj.canStep(AdjustField.DURATION, 1))
     }
 
-    @Test
-    fun `eigene Muster aendern nur Dauer und Stille`() {
+    private fun `eigene Muster aendern nur Dauer und Stille`() {
         val pattern = FreePattern(listOf(FreePhase(FreePhaseType.IN, 4), FreePhase(FreePhaseType.OUT, 8)))
         val own = GeneratedExercises.exerciseFrom(pattern, ExerciseIds.saved(7), "Abendwelle", minutes = 10)
         val adj = ExerciseAdjustment.of(own, IntervalOverrides(duration = 15, inhale = 6, exhale = 6, silence = 3), silenceDefault = 0)
@@ -86,8 +92,7 @@ class ExerciseAdjustmentTest {
         assertEquals(own.adjusted(adj.config()), SessionPlanFactory.adjusted(own, adj.overrides))
     }
 
-    @Test
-    fun `nach Atmen im Gehen folgt keine Stille`() {
+    private fun `nach Atmen im Gehen folgt keine Stille`() {
         val walking = BuiltInExercises.all.first { it.id == "walking-breath" }
         val adj = ExerciseAdjustment.of(walking, IntervalOverrides(duration = 5, silence = 10), ExerciseAdjustment.silenceDefaultOf(walking, true, stillness))
         assertNull(adj.silenceDefault)

@@ -77,10 +77,7 @@ class ThemeV3ContrastTest {
             }
         }
         if (problems.isNotEmpty()) fail("Tabelle 1.1 in designsystem-v3.md und AtemColors weichen ab:\n" + problems.joinToString("\n"))
-    }
-
-    @Test
-    fun textOnEmberAndCaution() {
+        // Text auf Glut und Warnung (Hauptaktion, Hinweis vor intensiven Übungen).
         assertTrue(contrast(AtemColors.OnEmber, AtemColors.Ember) >= TEXT)
         assertTrue(contrast(AtemColors.OnEmber, AtemColors.Caution) >= TEXT)
     }

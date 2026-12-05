@@ -26,8 +26,9 @@ scripts/check-style.sh
 # verifyRoborazziDebug ist testDebugUnitTest mit Vergleich der Referenzbilder unter
 # app/src/test/screenshots/ (A-12); gewollte Änderungen nimmt `scripts/build.sh recordRoborazziDebug` neu auf.
 # Unit-Tests der Module ohne Referenzbilder (Neubau v3.0, docs/spec/v3-migration.md §2): reine
-# Kotlin-Module mit `test`, Android-Bibliotheken mit `testDebugUnitTest`. Ein neues Modul kommt hier dazu.
-MODULE_TESTS=(:core:domain:test :core:content:test :core:data:testDebugUnitTest :core:playback:testDebugUnitTest :core:designsystem:testDebugUnitTest :feature:raum:testDebugUnitTest :feature:ablauf:testDebugUnitTest :feature:einstellungen:testDebugUnitTest :feature:uebungen:testDebugUnitTest :feature:tafel:testDebugUnitTest :feature:meins:testDebugUnitTest :feature:editor:testDebugUnitTest :feature:wissen:testDebugUnitTest)
+# Kotlin-Module mit `test`, Android-Bibliotheken mit `testDebugUnitTest`. Nur Module mit Tests stehen hier
+# (Tests verschlankt 2026-12-05, docs/CHECKS.md); bekommt ein Modul Tests, kommt es dazu.
+MODULE_TESTS=(:core:domain:test :core:content:test :core:data:testDebugUnitTest :core:playback:testDebugUnitTest :core:designsystem:testDebugUnitTest :feature:ablauf:testDebugUnitTest :feature:einstellungen:testDebugUnitTest)
 TASKS=(ktlintCheck verifyRoborazziDebug "${MODULE_TESTS[@]}")
 $FAST || TASKS+=(lintDebug assembleRelease -PunsignedRelease=true)
 

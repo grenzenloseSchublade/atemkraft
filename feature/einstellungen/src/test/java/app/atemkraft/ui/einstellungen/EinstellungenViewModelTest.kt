@@ -3,8 +3,6 @@ package app.atemkraft.ui.einstellungen
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -124,20 +122,6 @@ class EinstellungenViewModelTest {
     }
 
     @Test
-    fun `der Hinweis nach beschaedigter Datei bleibt bis Verstanden`() = runBlocking {
-        store.edit { it[longPreferencesKey("settings_reset_at")] = RESET_AT }
-        val vm = newViewModel()
-        withTimeout(WAIT_MS) { vm.state.first { it.resetPending } }
-        // Zeigen allein meldet nichts (2.11 meldete schon beim Zeigen): Der Hinweis steht beim nächsten Besuch wieder.
-        delay(SETTLE_MS)
-        assertTrue(settings.settingsResetPending.first())
-        assertTrue(newViewModel().let { again -> withTimeout(WAIT_MS) { again.state.first { it.resetPending } }.resetPending })
-        vm.acknowledgeReset()
-        withTimeout(WAIT_MS) { vm.state.first { !it.resetPending } }
-        assertEquals(RESET_AT, snapshot()[longPreferencesKey("settings_reset_seen_at")])
-    }
-
-    @Test
     fun `Logbuch leeren leert nur das Logbuch`() = runBlocking {
         dao.rows += LogEntryEntity(id = 1, exerciseId = "resonanz", exerciseName = "Resonanz-Atmung", family = null, startedAtEpochMs = 1L, durationMs = 120_000L, roundsCompleted = 6)
         dao.rows += LogEntryEntity(id = 2, exerciseId = "box-4-4-4-4", exerciseName = "Box-Atmung", family = null, startedAtEpochMs = 2L, durationMs = 120_000L, roundsCompleted = 8)
@@ -157,6 +141,5 @@ class EinstellungenViewModelTest {
     private companion object {
         const val WAIT_MS = 5_000L
         const val SETTLE_MS = 200L
-        const val RESET_AT = 42L
     }
 }

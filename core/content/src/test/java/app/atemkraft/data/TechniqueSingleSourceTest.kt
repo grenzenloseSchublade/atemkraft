@@ -15,7 +15,7 @@ class TechniqueSingleSourceTest {
     private val withExercise = Pranayama.techniques.filter { it.exerciseId != null }
 
     @Test
-    fun `Uebung zeigt die Lehre ihrer Technik`() {
+    fun `Lehre nur an der Technik, Studien und Sicherheit nur an der Uebung`() {
         assertTrue(withExercise.isNotEmpty())
         withExercise.forEach { technique ->
             (listOfNotNull(technique.exerciseId) + technique.moreExerciseIds).forEach { id ->
@@ -26,10 +26,7 @@ class TechniqueSingleSourceTest {
                 assertTrue(id, lore.detail.startsWith(technique.tradition))
             }
         }
-    }
-
-    @Test
-    fun `Studien und Sicherheit stehen nur an der Uebung`() {
+        // Studien und Sicherheit stehen nur an der Übung.
         withExercise.forEach { technique ->
             assertNull(technique.id, technique.studies)
             assertNull(technique.id, technique.safety)

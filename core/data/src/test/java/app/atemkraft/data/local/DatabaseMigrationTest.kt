@@ -39,10 +39,14 @@ class DatabaseMigrationTest {
     @get:Rule
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AtemkraftDatabase::class.java)
 
-    @Test
-    fun `Logbuch aus Version 2 uebersteht alle Migrationen`() = runBlocking {
-        helper.createDatabase(DB_NAME, 2).use { db ->
-            db.execSQL(
+    /** Ein Stand von früher: Schema-[version], die Zeilen, die eine App dieser Version schrieb, und was danach gelten muss. */
+    private class Fall(val version: Int, val label: String, val rows: List<String>, val check: suspend (AtemkraftDatabase) -> Unit)
+
+    private val faelle = listOf(
+        Fall(
+            2,
+            "Logbuch aus 2 (v1.3.1)",
+            listOf(
                 """
                 INSERT INTO log_entries
                     (exerciseId, exerciseName, family, startedAtEpochMs, durationMs, roundsCompleted, kind)
@@ -50,11 +54,8 @@ class DatabaseMigrationTest {
                     ('resonanz', 'Resonanzatmung', 'DOWNREGULATE', 1700000000000, 300000, 30, 'BREATHING'),
                     ('meditation', 'Meditation', NULL, 1700000600000, 600000, 0, 'MEDITATION')
                 """.trimIndent(),
-            )
-        }
-        helper.runMigrationsAndValidate(DB_NAME, LATEST, true, *AtemkraftDatabase.MIGRATIONS).close()
-
-        withApp { room ->
+            ),
+        ) { room ->
             val entries = room.logbookDao().all().first().sortedBy { it.startedAtEpochMs }
             assertEquals(listOf("resonanz", "meditation"), entries.map { it.exerciseId })
             assertEquals(listOf(300000L, 600000L), entries.map { it.durationMs })
@@ -63,30 +64,23 @@ class DatabaseMigrationTest {
             assertEquals(listOf(null, null), entries.map { it.feeling })
             room.logbookDao().setFeeling(entries.first().id, Feeling.CALMER.name)
             assertEquals(Feeling.CALMER, room.logbookDao().all().first().single { it.id == entries.first().id }.toDomain().feeling)
-        }
-    }
-
-    @Test
-    fun `gespeicherte Muster aus Version 3 ueberstehen alle Migrationen als Tagesmuster`() = runBlocking {
-        helper.createDatabase(DB_NAME, 3).use { db ->
-            db.execSQL(
+        },
+        Fall(
+            3,
+            "gespeicherte Muster aus 3 (v1.6.8) als Tagesmuster",
+            listOf(
                 """
                 INSERT INTO saved_patterns
                     (name, inhale, holdFull, exhale, holdEmpty, activating, createdAtEpochMs)
                 VALUES ('Muster 4·2·6', 4.0, 2.0, 6.0, NULL, 0, 1759000000000)
                 """.trimIndent(),
-            )
-            db.execSQL(
                 """
                 INSERT INTO log_entries
                     (exerciseId, exerciseName, family, startedAtEpochMs, durationMs, roundsCompleted, kind)
                 VALUES ('muster-1', 'Muster 4·2·6', 'BALANCE', 1700000000000, 300000, 25, 'BREATHING')
                 """.trimIndent(),
-            )
-        }
-        helper.runMigrationsAndValidate(DB_NAME, LATEST, true, *AtemkraftDatabase.MIGRATIONS).close()
-
-        withApp { room ->
+            ),
+        ) { room ->
             val row = room.savedPatternDao().snapshot().single()
             assertEquals("Muster 4·2·6", row.name)
             assertEquals(1759000000000L, row.createdAtEpochMs)
@@ -94,15 +88,13 @@ class DatabaseMigrationTest {
             assertNull(row.minutes)
             assertNull(row.phases)
             assertEquals(listOf("muster-1"), room.logbookDao().all().first().map { it.exerciseId })
-        }
-    }
-
-    @Test
-    fun `Editor-Muster mit Folge und Logbuch aus Version 5 ueberstehen die Migration`() = runBlocking {
+        },
         // So schrieb v2.8.0 (Commit d0a4061) ein eigenes Muster: Herkunft „custom“, Dauer, Folge in
         // der Textform von FreePattern.toCompact und die vier Felder als Zusammenfassung.
-        helper.createDatabase(DB_NAME, 5).use { db ->
-            db.execSQL(
+        Fall(
+            5,
+            "Editor-Muster mit Folge und Logbuch aus 5 (v2.8.0)",
+            listOf(
                 """
                 INSERT INTO saved_patterns
                     (name, inhale, holdFull, exhale, holdEmpty, activating, createdAtEpochMs, origin, minutes, phases)
@@ -110,18 +102,13 @@ class DatabaseMigrationTest {
                     ('Abendwelle', 4.0, 2.0, 8.0, NULL, 0, 1761000000000, 'custom', 7, 'in:4,hold:2,out:6,out:2'),
                     ('Muster 4·2·6', 4.0, 2.0, 6.0, NULL, 0, 1759000000000, 'daily', NULL, NULL)
                 """.trimIndent(),
-            )
-            db.execSQL(
                 """
                 INSERT INTO log_entries
                     (exerciseId, exerciseName, family, startedAtEpochMs, durationMs, roundsCompleted, kind)
                 VALUES ('muster-1', 'Abendwelle', 'DOWNREGULATE', 1761000600000, 420000, 30, 'BREATHING')
                 """.trimIndent(),
-            )
-        }
-        helper.runMigrationsAndValidate(DB_NAME, LATEST, true, *AtemkraftDatabase.MIGRATIONS).close()
-
-        withApp { room ->
+            ),
+        ) { room ->
             val rows = room.savedPatternDao().snapshot()
             assertEquals(listOf("Muster 4·2·6", "Abendwelle"), rows.map { it.name })
             val custom = rows.single { it.name == "Abendwelle" }
@@ -137,15 +124,13 @@ class DatabaseMigrationTest {
             assertEquals(420000L, entry.durationMs)
             assertEquals(30, entry.roundsCompleted)
             assertNull(entry.feeling)
-        }
-    }
-
-    @Test
-    fun `Muster und Befinden aus Version 6 ueberstehen die Migration ohne vorherige Fassung`() = runBlocking {
+        },
         // So schrieb v2.11.0 (Commit 14b340d): eigenes Muster mit Folge, gespeichertes Tagesmuster,
         // ein Logbuch-Eintrag mit Befinden.
-        helper.createDatabase(DB_NAME, 6).use { db ->
-            db.execSQL(
+        Fall(
+            6,
+            "Muster und Befinden aus 6 (v2.11.0) ohne vorherige Fassung",
+            listOf(
                 """
                 INSERT INTO saved_patterns
                     (name, inhale, holdFull, exhale, holdEmpty, activating, createdAtEpochMs, origin, minutes, phases)
@@ -153,18 +138,13 @@ class DatabaseMigrationTest {
                     ('Abendwelle', 4.0, 2.0, 8.0, NULL, 0, 1761000000000, 'custom', 7, 'in:4,hold:2,out:6,out:2'),
                     ('Muster 4·2·6', 4.0, 2.0, 6.0, NULL, 0, 1759000000000, 'daily', NULL, NULL)
                 """.trimIndent(),
-            )
-            db.execSQL(
                 """
                 INSERT INTO log_entries
                     (exerciseId, exerciseName, family, startedAtEpochMs, durationMs, roundsCompleted, kind, feeling)
                 VALUES ('muster-1', 'Abendwelle', 'DOWNREGULATE', 1761000600000, 420000, 30, 'BREATHING', 'CALMER')
                 """.trimIndent(),
-            )
-        }
-        helper.runMigrationsAndValidate(DB_NAME, LATEST, true, *AtemkraftDatabase.MIGRATIONS).close()
-
-        withApp { room ->
+            ),
+        ) { room ->
             val rows = room.savedPatternDao().snapshot()
             assertEquals(listOf("Muster 4·2·6", "Abendwelle"), rows.map { it.name })
             val custom = rows.single { it.name == "Abendwelle" }
@@ -184,6 +164,21 @@ class DatabaseMigrationTest {
             assertEquals(1, room.logbookDao().addSilence(entry.id, 300000))
             val joined = room.logbookDao().all().first().single()
             assertEquals(720000L to 300000L, joined.durationMs to joined.silenceMs)
+        },
+    )
+
+    /** Je Schema-Version ein Stand; ein Fehlschlag nennt die Version. */
+    @Test
+    fun `jeder alte Stand uebersteht alle Migrationen bis heute`() = runBlocking {
+        faelle.forEach { fall ->
+            val name = "migration-v${fall.version}.db"
+            helper.createDatabase(name, fall.version).use { db -> fall.rows.forEach(db::execSQL) }
+            helper.runMigrationsAndValidate(name, LATEST, true, *AtemkraftDatabase.MIGRATIONS).close()
+            try {
+                withApp(name, fall.check)
+            } catch (e: AssertionError) {
+                throw AssertionError("Schema-Version ${fall.version} (${fall.label}): ${e.message}", e)
+            }
         }
     }
 
@@ -218,8 +213,8 @@ class DatabaseMigrationTest {
     }
 
     /** Öffnet die migrierte Datei wie [AtemkraftDatabase.build], nur mit Abfragen im Testthread. */
-    private suspend fun withApp(block: suspend (AtemkraftDatabase) -> Unit) {
-        val room = Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext, AtemkraftDatabase::class.java, DB_NAME)
+    private suspend fun withApp(name: String, block: suspend (AtemkraftDatabase) -> Unit) {
+        val room = Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext, AtemkraftDatabase::class.java, name)
             .addMigrations(*AtemkraftDatabase.MIGRATIONS)
             .allowMainThreadQueries()
             .build()
@@ -231,8 +226,6 @@ class DatabaseMigrationTest {
     }
 
     private companion object {
-        const val DB_NAME = "migration-test.db"
-
         /** Aktuelle Schemaversion (`@Database(version = …)`). */
         const val LATEST = 8
     }

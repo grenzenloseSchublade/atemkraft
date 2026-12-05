@@ -86,6 +86,16 @@ class SettingsMigrationTest {
         val store = PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "settings.preferences_pb") }
         val defaults = SettingsRepository(store).exportSettings(builtInIds = emptyList())
         assertEquals(FROZEN_DEFAULTS, PatternBackup.encode(PatternBackupFile(exportedAtEpochMs = 0, patterns = emptyList(), settings = defaults)))
+
+        // Serie: nie gewählt (auch jede Installation vor 2.12 ohne eigene Wahl) keine Serie (AB-25, F-12); wer sie unter 2.11 selbst
+        // angeschaltet hat, behält sie, ebenso eine abgeschaltete.
+        val streakStore = PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "streak.preferences_pb") }
+        val streak = SettingsRepository(streakStore)
+        assertFalse(streak.showStreak.first())
+        streakStore.edit { it[booleanPreferencesKey("show_streak")] = true }
+        assertTrue(streak.showStreak.first())
+        streak.setShowStreak(false)
+        assertFalse(streak.showStreak.first())
     }
 
     private companion object {
@@ -148,18 +158,5 @@ class SettingsMigrationTest {
                 }
             }
         """.trimIndent()
-    }
-
-    @Test
-    fun `Serie ist ab Werk aus, eine gespeicherte Wahl bleibt`() = runBlocking {
-        val store = PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "streak.preferences_pb") }
-        val settings = SettingsRepository(store)
-        // Nie gewählt (auch jede Installation vor 2.12 ohne eigene Wahl): keine Serie (AB-25, F-12).
-        assertFalse(settings.showStreak.first())
-        // Wer sie unter 2.11 selbst angeschaltet hat, behält sie; ebenso eine abgeschaltete.
-        store.edit { it[booleanPreferencesKey("show_streak")] = true }
-        assertTrue(settings.showStreak.first())
-        settings.setShowStreak(false)
-        assertFalse(settings.showStreak.first())
     }
 }

@@ -28,6 +28,15 @@ class SessionPlanFactoryTest {
 
     private val cues = CueSettings()
 
+    /** Ein Fehlschlag nennt im Stacktrace den Fall (die aufgerufene Methode). */
+    @Test
+    fun `Stille-Plan aus der Wahl, Dauerregel, nie Stille nach Gehen`() {
+        stilleNachDemAtmen_gongsJa_saetzeNein_nieEinschlafen_dauerregel()
+        atemUebung_anpassungGeklemmt_aktivierendeReihe_abschlussGongNachTonModus()
+        nurStille_ausDerStilleWahl_mitSprachplan()
+        stille_vorherAtmen_herkunft_ohneAnleitungKeineSaetze_nieEinschlafenBeiOffen()
+    }
+
     /** Eine Stille-Wahl mit allem, was die Stille nach dem Atmen nicht erben darf. */
     private val busyStillness = MeditationConfig(
         mode = MeditationMode.TIMED,
@@ -39,8 +48,7 @@ class SessionPlanFactoryTest {
         sleepEnding = true,
     )
 
-    @Test
-    fun stilleNachDemAtmen_gongsJa_saetzeNein_nieEinschlafen_dauerregel() {
+    private fun stilleNachDemAtmen_gongsJa_saetzeNein_nieEinschlafen_dauerregel() {
         val plan = SessionPlanFactory.breath(exercise("resonanz"), overrides = null, cues, silenceAfterByDefault = true, stillness = busyStillness)
         val silence = plan.segments.last() as Segment.Silence
         assertEquals(2, plan.segments.size)
@@ -64,8 +72,7 @@ class SessionPlanFactoryTest {
         assertEquals(SessionPlanFactory.silenceAfterBreath(20), silence)
     }
 
-    @Test
-    fun atemUebung_anpassungGeklemmt_aktivierendeReihe_abschlussGongNachTonModus() {
+    private fun atemUebung_anpassungGeklemmt_aktivierendeReihe_abschlussGongNachTonModus() {
         val box = exercise("box-4-4-4-4")
         val adjusted = SessionPlanFactory.breath(box, IntervalOverrides(duration = 99, inhale = 6), cues, silenceAfterByDefault = false, stillness = busyStillness)
         val breath = adjusted.segments.single() as Segment.Breath
@@ -85,8 +92,7 @@ class SessionPlanFactoryTest {
         assertTrue((waking.segments.single() as Segment.Breath).activating)
     }
 
-    @Test
-    fun nurStille_ausDerStilleWahl_mitSprachplan() {
+    private fun nurStille_ausDerStilleWahl_mitSprachplan() {
         val timed = SessionPlanFactory.stillness(busyStillness, random = Random(7)).segments.single() as Segment.Silence
         assertEquals(20 * 60_000L, timed.durationMs)
         assertFalse(timed.startGong)
@@ -106,8 +112,7 @@ class SessionPlanFactoryTest {
         assertTrue(silent.speech.isEmpty())
     }
 
-    @Test
-    fun stille_vorherAtmen_herkunft_ohneAnleitungKeineSaetze_nieEinschlafenBeiOffen() {
+    private fun stille_vorherAtmen_herkunft_ohneAnleitungKeineSaetze_nieEinschlafenBeiOffen() {
         val resonance = exercise(ExerciseIds.BREATH_BEFORE)
         val quiet = cues.copy(soundMode = SoundMode.OFF)
         // „Vorher atmen“: Resonanz-Atmung davor, die Stille bleibt genau die Wahl; ein Plan aus der Stille.

@@ -13,8 +13,8 @@ import java.nio.ByteBuffer
  * Systemschrift, mitten im Wort sichtbar. Pflicht: die Texte der v3-Module (`strings.xml` von
  * `:core:designsystem` und `feature/<name>`), die Namen der Übungen und die Phasenwörter.
  *
- * Offen ist F3 (Fassung 2019 oder „Next“): Die IAST-Zeichen mit Unterpunkt fehlen der Fassung 2019.
- * Sie brechen den Test nicht, sondern stehen als Liste in der Ausgabe, bis der Eigentümer entscheidet.
+ * Offen ist F3 (Fassung 2019 oder „Next“): Die IAST-Zeichen mit Unterpunkt fehlen der Fassung 2019; sie gehören nicht zur
+ * Pflicht. Die frühere Ausgabe der fehlenden Zeichen (`reportIastCoverage`) ist mit dem Verschlanken entfallen (2026-12-05).
  * Liest die Zeichentabelle (`cmap`, Formate 4 und 12) der TTF selbst, ohne Bibliothek.
  */
 class FontGlyphTest {
@@ -32,15 +32,6 @@ class FontGlyphTest {
             required.filter { it !in map }.map { "${font.name}: ${String(Character.toChars(it))} U+%04X".format(it) }
         }
         if (problems.isNotEmpty()) fail("Zeichen ohne Glyphe in Atkinson Hyperlegible:\n" + problems.joinToString("\n"))
-    }
-
-    @Test
-    fun reportIastCoverage() {
-        fonts.forEach { font ->
-            val map = cmap(font.readBytes())
-            val missing = IAST.codePoints().toArray().filter { it !in map }.joinToString(" ") { String(Character.toChars(it)) }
-            println("F3 ${font.name}: IAST ohne Glyphe: ${missing.ifEmpty { "keine" }}")
-        }
     }
 
     /** Texte der v3-Module, Übungsnamen und Phasenwörter. */
@@ -129,8 +120,5 @@ class FontGlyphTest {
     private companion object {
         /** Phasenwörter der neuen Oberfläche (RN-4: ein, halten, aus) und die Zeichen der Bausteine. */
         const val PHASE_WORDS = "ein halten aus Stille „“…·›"
-
-        /** IAST-Zeichen des Sanskrit (TEXT-10), klein und groß. */
-        const val IAST = "āīūṛṝḷṃḥṅñṭḍṇśṣĀĪŪṚṜḶṂḤṄÑṬḌṆŚṢ"
     }
 }

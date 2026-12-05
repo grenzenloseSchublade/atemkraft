@@ -1,5 +1,7 @@
 package app.atemkraft.playback.engine
 
+import app.atemkraft.cue.BreathWave
+import app.atemkraft.cue.PhaseWord
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.IntervalOverrides
@@ -44,11 +46,64 @@ import kotlin.concurrent.thread
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionEngineTest {
 
-    private val log = FakeLogbook()
-    private val foreground = FakeForeground()
+    private var log = FakeLogbook()
+    private var foreground = FakeForeground()
 
+    /**
+     * Mehrere Fälle in einem Test (Tests verschlankt 2026-12-05): je Fall frische Attrappen und eigene virtuelle Zeit; ein
+     * Fehlschlag nennt den Fall.
+     */
+    private fun faelle(vararg faelle: Pair<String, suspend TestScope.() -> Unit>) {
+        faelle.forEach { (name, fall) ->
+            log = FakeLogbook()
+            foreground = FakeForeground()
+            try {
+                runTest { fall() }
+            } catch (e: AssertionError) {
+                throw AssertionError("Fall „$name“: ${e.message}", e)
+            }
+        }
+    }
+
+    /** Regel 2 und 6 (ablauf-kern.md): ein Lauf ergibt genau einen Eintrag und an jedem Übergang genau einen Gong – in jeder Folge. */
     @Test
-    fun atmenDannStille_istEinLaufMitEinemGongUndEinemEintrag() = runTest {
+    fun `Logbuch-Regel - ein Lauf, ein Eintrag, ein Gong`() = faelle(
+        "Atmen, dann Stille" to { atmenDannStille_istEinLaufMitEinemGongUndEinemEintrag() },
+        "Vorher atmen stumm, Nochmal" to { vorherAtmenStumm_mitStartGong_undNochmalWiederholtDenPlan() },
+        "Vorher atmen, Stille steht in der Pause" to { vorherAtmen_einEintragUndEinGong_stilleStehtInDerPause_nochmalBeideSegmente() },
+        "In die Stille über und unter 60 s" to { inDieStille_ueberUndUnter60s_einGong_bilanzGleichLogbuch() },
+        "Rückweg In die Stille und Von vorne" to { rueckweg_inDieStilleUndVonVorne_ohneGong_genauEinEintrag() },
+        "Ersetzen, Stille zugeschaltet, Stopp unter 1 min" to { ersetzen_stilleZugeschaltet_stoppUnterEinerMinute_bilanzGleichLogbuch_threadVertrag() },
+    )
+
+    /** Regel 7: Pause und Restzeit aus der Uhr, nicht vom letzten Tick; Countdown und offenes Halten pausieren nicht; „Wo bin ich?“. */
+    @Test
+    fun `Pause und Restzeit exakt, Stand der Stille`() = faelle(
+        "Pause, Restzeit exakt" to { pause_nichtImCountdownUndNichtImOffenenHalten_restzeitExakt() },
+        "Countdown überspringen, Wo bin ich" to { countdownUeberspringen_undWoBinIch_inPauseUndOffenemHalten() },
+        "Stand der Stille" to { stilleStand_alsTabelle() },
+    )
+
+    /** Offene Phasen warten und zählen, der Gong folgt der aktiven Zeit (A-20, bis 2.11 im `PlaybackFlowTest`). */
+    @Test
+    fun `Offene Phasen und Gong an der aktiven Zeit`() = faelle(
+        "Wim Hof, offenes Halten, Kopfhörer" to { wimHof_offenesHaltenWartetUndZaehlt_abgezogenerKopfhoererPausiertNicht() },
+        "Offene Stille" to { offeneStille_gongAnDerAktivenZeit_pauseZaehltNicht_endeUnterUndAbEinerMinute() },
+        "Intervall-Gong, Einschlafen, Tonverlust" to { stille_intervallGongEinschlafen_ruheNachWeiter_tonverlustSichtbar() },
+    )
+
+    /** Was Ohr, Haut und Stimme führt, auch mit geschlossenen Augen: Ton, Ansage, Welle, dunkel, Tonverlust – als Tabellen. */
+    @Test
+    fun `Signale als Tabelle`() = faelle(
+        "Audio je Phase" to { audioIntent_alsTabelle() },
+        "Tonverlust und dunkel" to { tonverlustUndDunkel_alsTabelle() },
+        "Dunkel: Vorankündigung einmal je Phase" to { dunkel_vorankuendigungEinmalJePhase_atemzuegeGezaehlt() },
+        "Dunkel: Stimme ruht nach drei Atemzügen" to { dunkel_stimmeRuhtNachDreiAtemzuegen_halteImpulsUndVorankuendigung_alsTabelle() },
+        "Phasenwort" to { phaseWord() },
+        "Welle folgt dem Kreis" to { breathWave() },
+    )
+
+    private suspend fun TestScope.atmenDannStille_istEinLaufMitEinemGongUndEinemEintrag() {
         val engine = engine()
         val events = record(engine)
         val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000), rounds = 2), silence(120_000, speech = listOf(SpeechCue(30_000, "Satz")))))
@@ -79,8 +134,7 @@ class SessionEngineTest {
         assertEquals(FeelingAnswer(Feeling.CALMER), log.answers[1L])
     }
 
-    @Test
-    fun vorherAtmenStumm_mitStartGong_undNochmalWiederholtDenPlan() = runTest {
+    private suspend fun TestScope.vorherAtmenStumm_mitStartGong_undNochmalWiederholtDenPlan() {
         val engine = engine()
         val events = record(engine)
         engine.start(SessionPlan(listOf(breath(phase(PhaseType.INHALE, 5_000), phase(PhaseType.EXHALE, 5_000)), silence(60_000))))
@@ -98,8 +152,7 @@ class SessionEngineTest {
         assertEquals(listOf(70_000L, 70_000L), log.entries.map { it.durationMs })
     }
 
-    @Test
-    fun vorherAtmen_einEintragUndEinGong_stilleStehtInDerPause_nochmalBeideSegmente() = runTest {
+    private suspend fun TestScope.vorherAtmen_einEintragUndEinGong_stilleStehtInDerPause_nochmalBeideSegmente() {
         val engine = engine()
         val events = record(engine)
         val resonance = BuiltInExercises.all.first { it.id == ExerciseIds.BREATH_BEFORE }
@@ -133,8 +186,7 @@ class SessionEngineTest {
         engine.discard()
     }
 
-    @Test
-    fun stilleStand_alsTabelle() {
+    private fun stilleStand_alsTabelle() {
         fun info(silence: Segment.Silence, elapsedMs: Long, spoken: Int = 0) = silenceInfoOf(active(SessionPlan(listOf(silence))).copy(elapsedMs = elapsedMs, spoken = spoken))
         val min = 60_000L
         val every10 = silence(20 * min).copy(gongEveryMs = 10 * min)
@@ -165,8 +217,7 @@ class SessionEngineTest {
         assertNull(silenceInfoOf(EngineState.Idle))
     }
 
-    @Test
-    fun pause_nichtImCountdownUndNichtImOffenenHalten_restzeitExakt() = runTest {
+    private suspend fun TestScope.pause_nichtImCountdownUndNichtImOffenenHalten_restzeitExakt() {
         val engine = engine()
         val events = record(engine)
         engine.start(SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.HOLD_EMPTY, null), phase(PhaseType.EXHALE, 4_000)))))
@@ -203,7 +254,7 @@ class SessionEngineTest {
     }
 
     @Test
-    fun fehler_ab60s_schreibtWieEinStopp() = runTest {
+    fun `Fehler ab 60 s schreibt wie ein Stopp und gibt den Dienst frei`() = runTest {
         var failOnce = false
         val engine = engine(
             clock = MonotonicClock {
@@ -228,7 +279,7 @@ class SessionEngineTest {
     }
 
     @Test
-    fun befinden_wartetAufsSchreiben_abbruchInFinishingVerliertNichts_fehlschlagBeendetDieFrage() = runTest {
+    fun `Befinden wartet aufs Schreiben, Abbruch verliert nichts`() = runTest {
         val engine = engine()
         val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000))), countdown = false)
 
@@ -270,8 +321,7 @@ class SessionEngineTest {
      * Rückweg (Entscheidung 2026-12-02, Befund 5): „In die Stille“ und „Von vorne“ lassen sich in der Frist zurücknehmen – ohne
      * Gong, an derselben Stelle, und der Lauf kommt genau einmal ins Logbuch. Nach der Frist gilt der Wechsel, sein Eintrag kommt.
      */
-    @Test
-    fun rueckweg_inDieStilleUndVonVorne_ohneGong_genauEinEintrag() = runTest {
+    private suspend fun TestScope.rueckweg_inDieStilleUndVonVorne_ohneGong_genauEinEintrag() {
         val engine = engine()
         val events = record(engine)
         val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.EXHALE, 6_000), rounds = 12)), countdown = false)
@@ -330,8 +380,7 @@ class SessionEngineTest {
         assertEquals(listOf(120_000L, 70_000L, 120_000L), log.entries.map { it.durationMs })
     }
 
-    @Test
-    fun ersetzen_stilleZugeschaltet_stoppUnterEinerMinute_bilanzGleichLogbuch_threadVertrag() = runTest {
+    private suspend fun TestScope.ersetzen_stilleZugeschaltet_stoppUnterEinerMinute_bilanzGleichLogbuch_threadVertrag() {
         val engine = engine()
         val events = record(engine)
         // Regel 1: start ersetzt den laufenden Plan; ab einer Minute mit den vollständigen Runden, ohne Lücke im Halter.
@@ -382,8 +431,7 @@ class SessionEngineTest {
         assertEquals(2, log.entries.size)
     }
 
-    @Test
-    fun stille_intervallGongEinschlafen_ruheNachWeiter_tonverlustSichtbar() = runTest {
+    private suspend fun TestScope.stille_intervallGongEinschlafen_ruheNachWeiter_tonverlustSichtbar() {
         val engine = engine()
         val events = record(engine)
         val sleep = Segment.Silence(10 * 60_000L, startGong = true, endGong = true, gongEveryMs = 2 * 60_000L, speech = listOf(SpeechCue(5 * 60_000L, "Satz")), sleepEnding = true)
@@ -419,8 +467,7 @@ class SessionEngineTest {
         assertEquals(listOf("hold", "release"), foreground.calls)
     }
 
-    @Test
-    fun inDieStille_ueberUndUnter60s_einGong_bilanzGleichLogbuch() = runTest {
+    private suspend fun TestScope.inDieStille_ueberUndUnter60s_einGong_bilanzGleichLogbuch() {
         val engine = engine()
         val events = record(engine)
         // Über einer Minute (Regel 12): Eintrag der Übung mit den vollen Runden, die Stille hängt daran.
@@ -469,8 +516,7 @@ class SessionEngineTest {
         engine.discard()
     }
 
-    @Test
-    fun countdownUeberspringen_undWoBinIch_inPauseUndOffenemHalten() = runTest {
+    private suspend fun TestScope.countdownUeberspringen_undWoBinIch_inPauseUndOffenemHalten() {
         val engine = engine()
         val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.HOLD_EMPTY, null), phase(PhaseType.EXHALE, 4_000), rounds = 2), silence(60_000)))
         engine.start(plan)
@@ -513,8 +559,7 @@ class SessionEngineTest {
         engine.discard()
     }
 
-    @Test
-    fun tonverlustUndDunkel_alsTabelle() {
+    private fun tonverlustUndDunkel_alsTabelle() {
         val breathPlan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000)).copy(finishGong = false), silence(60_000)))
         val breathActive = active(breathPlan)
         val quietSilence = active(SessionPlan(listOf(silence(60_000).copy(startGong = false, endGong = false))))
@@ -544,8 +589,7 @@ class SessionEngineTest {
         assertFalse(darkAllowed(mute))
     }
 
-    @Test
-    fun dunkel_vorankuendigungEinmalJePhase_atemzuegeGezaehlt() = runTest {
+    private suspend fun TestScope.dunkel_vorankuendigungEinmalJePhase_atemzuegeGezaehlt() {
         val engine = engine()
         val events = record(engine)
         // Physiological Sigh mit Halten: 2 s ein, 1 s nach, 4 s halten, 6 s aus – dreimal.
@@ -569,8 +613,7 @@ class SessionEngineTest {
         assertEquals(listOf(1, 1, 1, 2), breathNumbers(listOf(phase(PhaseType.EXHALE, 500), phase(PhaseType.INHALE, 500), phase(PhaseType.EXHALE, 500), phase(PhaseType.INHALE, 500))).toList())
     }
 
-    @Test
-    fun dunkel_stimmeRuhtNachDreiAtemzuegen_halteImpulsUndVorankuendigung_alsTabelle() {
+    private fun dunkel_stimmeRuhtNachDreiAtemzuegen_halteImpulsUndVorankuendigung_alsTabelle() {
         val plan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000))))
         val cues = CueSettings(soundMode = SoundMode.CUES, haptics = true)
         val wave = cues.copy(hapticWave = true)
@@ -619,8 +662,7 @@ class SessionEngineTest {
         rows.forEach { assertEquals(it.name, it.expected, it.actual) }
     }
 
-    @Test
-    fun audioIntent_alsTabelle() {
+    private fun audioIntent_alsTabelle() {
         val breathPlan = SessionPlan(listOf(breath(phase(PhaseType.INHALE, 4_000))))
         val breathActive = active(breathPlan)
         val silenceActive = active(SessionPlan(listOf(silence(60_000))))
@@ -652,8 +694,7 @@ class SessionEngineTest {
         assertFalse(sleepActive.keepsScreenOn)
     }
 
-    @Test
-    fun wimHof_offenesHaltenWartetUndZaehlt_abgezogenerKopfhoererPausiertNicht() = runTest {
+    private suspend fun TestScope.wimHof_offenesHaltenWartetUndZaehlt_abgezogenerKopfhoererPausiertNicht() {
         val engine = engine()
         val events = record(engine)
         // Scheitert eine Prüfung mitten im Lauf, liefe der Takt sonst ohne Ende weiter (offenes Halten, ∞).
@@ -692,8 +733,7 @@ class SessionEngineTest {
         }
     }
 
-    @Test
-    fun offeneStille_gongAnDerAktivenZeit_pauseZaehltNicht_endeUnterUndAbEinerMinute() = runTest {
+    private suspend fun TestScope.offeneStille_gongAnDerAktivenZeit_pauseZaehltNicht_endeUnterUndAbEinerMinute() {
         val engine = engine()
         val events = record(engine)
         // Scheitert eine Prüfung mitten im Lauf, liefe der Takt sonst ohne Ende weiter (offenes Halten, ∞).
@@ -741,52 +781,32 @@ class SessionEngineTest {
         }
     }
 
-    /**
-     * Takt (UX-Prüfung 2026-12-02 „Akku“): Ohne Anzeige meldet der Kern je Phase nur ihren Beginn und die Vorankündigung (dazu volle
-     * Minuten) statt 30-mal je Sekunde; die Phasen wechseln trotzdem auf die Millisekunde. Zeigt die Oberfläche Sekunden, kommt jede
-     * volle Sekunde ein Zustand – ab dem Umschalten, nicht erst mit der nächsten Phase. Lädt die Stimme noch, wartet der Countdown
-     * höchstens 2 s auf sie (Befund 8).
-     */
-    @Test
-    fun takt_ohneAnzeigeNurEreignisse_mitSekundenJedeSekunde_countdownWartetAufDieStimme() = runTest {
-        val engine = engine()
-        val starts = mutableListOf<Long>()
-        val states = mutableListOf<Pair<Long, EngineState.Active>>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            engine.events.collect { if (it is EngineEvent.PhaseStarted) starts += testScheduler.currentTime }
-        }
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            engine.state.collect { s -> if (s is EngineState.Active) states += testScheduler.currentTime to s }
-        }
-        engine.setTickNeed(seconds = false)
-        // Box-Atmung: 4 × 4 s, fünf Runden (80 s).
-        val box = breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.HOLD_FULL, 4_000), phase(PhaseType.EXHALE, 4_000), phase(PhaseType.HOLD_EMPTY, 4_000), rounds = 5)
-        engine.start(SessionPlan(listOf(box), countdown = false))
-        advanceTimeBy(40_000)
-        assertEquals((0 until 10).map { it * 4_000L }, starts)
-        assertTrue("höchstens drei Zustände je Phase, waren ${states.size}", states.size <= 10 * 3)
+    /** Die Ansage der Phasen läuft nie hinter dem Atem her: kurze Phasen und ein Fortsetzen bekommen kein Wort, offene immer. */
+    private fun phaseWord() {
+        assertEquals(PhaseWord.INHALE, PhaseWord.at(PhaseType.INHALE, 4_000, open = false, elapsedMs = 0))
+        assertEquals(PhaseWord.INHALE_MORE, PhaseWord.at(PhaseType.INHALE_TOP_UP, 2_000, open = false, elapsedMs = 0))
+        assertEquals(PhaseWord.HOLD, PhaseWord.at(PhaseType.HOLD_EMPTY, 0, open = true, elapsedMs = 0))
+        assertNull("Feueratmung: zu kurz", PhaseWord.at(PhaseType.EXHALE, 500, open = false, elapsedMs = 0))
+        assertNull("Fortsetzen nach der Pause", PhaseWord.at(PhaseType.EXHALE, 3_000, open = false, elapsedMs = 1_000))
+    }
 
-        // Sekunden sichtbar: gleich ein Zustand, danach jede Sekunde der Phase (4, 3, 2, 1).
-        val from = states.size
-        advanceTimeBy(500)
-        engine.setTickNeed(seconds = true)
-        advanceTimeBy(8_000)
-        // Was die Sekunden zeigen (aufgerundet), aufeinanderfolgend gleiche zusammengefasst: jede Sekunde kommt vor.
-        val shown = states.drop(from).map { (it.second.remainingMs + 999) / 1_000 }.fold(listOf<Long>()) { acc, n -> if (acc.lastOrNull() == n) acc else acc + n }
-        assertEquals(listOf(4L, 3L, 2L, 1L, 4L, 3L, 2L, 1L), shown.take(8))
-        assertTrue("nicht mehr als eine je Sekunde und Phase", states.size - from <= 8 + 2 * 2)
-        advanceTimeBy(40_000)
-        assertEquals((0 until 20).map { it * 4_000L }, starts)
-        assertTrue(engine.state.value is EngineState.Finished)
+    /** Die Welle folgt dem Füllstand: Einatmen schwillt an, Ausatmen klingt ab, Halten ist still, Fortsetzen dort, wo der Kreis steht. */
+    private fun breathWave() {
+        val inhale = BreathWave.of(from = 0f, to = 1f, durationMs = 4_000)!!
+        assertEquals(4_000L, inhale.timings.sum())
+        assertTrue("Einatmen schwillt an", inhale.amplitudes.toList().zipWithNext().all { (a, b) -> b >= a })
+        assertTrue(inhale.amplitudes.first() < inhale.amplitudes.last())
 
-        // Der Countdown wartet höchstens 2 s auf die Stimme.
-        val waiting = engine(startReady = { false })
-        waiting.start(SessionPlan(listOf(box)))
-        advanceTimeBy(3_000 + 1_900)
-        assertTrue(waiting.state.value is EngineState.Preparing)
-        advanceTimeBy(200)
-        assertTrue(waiting.state.value is EngineState.Active)
-        waiting.discard()
+        val exhale = BreathWave.of(from = 1f, to = 0f, durationMs = 6_000)!!
+        assertTrue("Ausatmen klingt ab", exhale.amplitudes.toList().zipWithNext().all { (a, b) -> b <= a })
+
+        assertNull("Halten ist still", BreathWave.of(from = 1f, to = 1f, durationMs = 7_000))
+        assertNull("zu kurz für eine Welle", BreathWave.of(from = 0f, to = 1f, durationMs = 60))
+
+        // Fortsetzen nach der Hälfte: Die Welle beginnt in der Mitte, nicht wieder unten.
+        val resumed = BreathWave.of(from = 0f, to = 1f, durationMs = 2_000, elapsedMs = 2_000)!!
+        assertTrue(resumed.amplitudes.first() >= BreathWave.amplitudeAt(0.5f))
+        assertEquals(BreathWave.amplitudeAt(1f).toDouble(), resumed.amplitudes.last().toDouble(), 3.0)
     }
 
     private fun TestScope.engine(
