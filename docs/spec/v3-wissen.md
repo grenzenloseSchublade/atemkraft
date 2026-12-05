@@ -1,6 +1,6 @@
 # Spezifikation: Wissen und Atem-Atlas (v3, Scheibe 6)
 
-Stand 2026-12-04 (Lese-Pfad und Yoga-Lehre in Kapiteln, Eigentümer 2026-12-03), Neubau v3.0 Scheibe 6 (abgeschlossen), Pakete P1 (Inhalte des Atlas, Bausteine), P2 (Wissen, Körper mit
+Stand 2026-12-05 (Ruhe S4: ein Kopf, Zeilen ohne Satz, Raute hinter dem Namen, Fließtext 16; davor Lese-Pfad und Yoga-Lehre in Kapiteln, Eigentümer 2026-12-03), Neubau v3.0 Scheibe 6 (abgeschlossen), Pakete P1 (Inhalte des Atlas, Bausteine), P2 (Wissen, Körper mit
 Anatomie und Energetik, Zonen-Blatt, „Am Körper“ auf der Tafel), P3 (Yoga-Lehre) und P4 (Begriffe, „Alle Begriffe ›“ aus dem
 Begriff-Blatt der Tafel). Keine Route öffnet mehr die Yoga-Lehre oder die Begriffe von 2.11. Seit dem Umschalten (Phase 5) in Release und
 Debug; den Schalter `V3_UI` gibt es seit P5-3 nicht mehr. Grundlage: Tafeln RN-7, RN-8, RN-8b, RN-9, RN-10, RN-37, RN-38, RN-56, RN-3 („Am Körper“, Begriffe),
@@ -31,9 +31,9 @@ unverändert. Die Lesestellen der Lehre (`LehreReading`) liegen nur im Zustand d
 | Zone | Inhalt | Regel |
 |---|---|---|
 | Kopf | „Wissen“, Zurück „Zurück zu Mehr“ (bzw. Tafel, „Alle Übungen“ …) | `PageHeader`, `paneTitle`; aus Mehr öffnet Zurück Mehr wieder (NF6) |
-| Wege hinein | Körper „Nase, Brust, Bauch“ | `BandRow`. Atemform, Anlass und A–Z sind entfallen (UX-Prüfung 2026-12-02, Befund 15 Teil Wissen: verkleidete Sprünge in dieselbe Liste); am Ende der Seite steht dafür der Verweis „Alle Übungen ›“ (`TextLink`), er öffnet „Alle Übungen“ (Ebene 1) an Stelle von Wissen |
-| Was die Lehre sagt | Marke „Lehre · nicht untersucht“; Yoga-Lehre, Energetik, Begriffe („*prāṇa*, *vāyu*, *bandha* und mehr“, kursiv aus `Atlas`) | nie Studienfarbe |
-| Was Studien zeigen | drei Marken der Studienlage, „Wie sicher ist das Wissen?“ (Blatt Studienlage ohne Übung, `EvidenceLevelsSheet(null)`), „Der Körper beim Atmen“ (Körper, Brust & Zwerchfell, Zonen-Blatt offen) | Marke: Wort und Punkte, Farbe nie allein |
+| Wege hinein | Körper „Nase, Brust, Bauch“ | `SectionHeader` und `ListRow` (Ruhe S4, 2026-12-05: Köpfe 32 dp über und 8 dp unter sich, Linien nur zwischen Zeilen). Atemform, Anlass und A–Z sind entfallen (UX-Prüfung 2026-12-02, Befund 15 Teil Wissen: verkleidete Sprünge in dieselbe Liste); am Ende der Seite steht dafür der Verweis „Alle Übungen ›“ (`TextLink`), er öffnet „Alle Übungen“ (Ebene 1) an Stelle von Wissen |
+| Was die Lehre sagt | Kopf mit der Marke „Lehre · nicht untersucht“ (`SectionHeader.mark`, einmal für die Gruppe); Yoga-Lehre, Energetik, Begriffe („*prāṇa*, *vāyu*, *bandha* und mehr“, kursiv aus `Atlas`) | nie Studienfarbe |
+| Was Studien zeigen | Legende der drei Stufen leise (Punkte in ihrer Farbe, Wort in `Text2` – leiser als die Wege), „Wie sicher ist das Wissen?“ (Blatt Studienlage ohne Übung, `EvidenceLevelsSheet(null)`), „Der Körper beim Atmen“ (Körper, Brust & Zwerchfell, Zonen-Blatt offen) | Legende: Wort und Punkte, Farbe nie allein |
 
 Kein „anhören“ und kein Satz „Jedes Kapitel kannst du dir auch vorlesen lassen.“ (N12 nicht gebaut, sonst toter Knopf).
 
@@ -43,9 +43,9 @@ Kein „anhören“ und kein Satz „Jedes Kapitel kannst du dir auch vorlesen l
 |---|---|---|
 | Kopf | „Körper“, Zurück nennt die Seite darunter | `paneTitle` „Körper“ in beiden Schichten |
 | Schicht | `SegmentedChoice` „Anatomie \| Energetik ◇“ | je Teil `Role.Tab` mit Zustand; gewählt mit Rand (Glut, bei Energetik `Lore`; FARBE-05 ≥ 3:1), Energetik mit Raute und Lehre-Fläche |
-| Anatomie: Figur | Silhouette, gewählte Zone mit Glut-Schein und kräftiger Linie (Luftröhre, Zwerchfell-Bogen, Bauchlinie); Zonen-Knöpfe rechts, ab Schrift 1,5 oder bei zu wenig Breite darunter | Knöpfe als Wahl wie überall: gewählt Fläche `Surface2` mit Glut-Rand (`ChoicePill`, RN-8 `.kor-zone`; E-11 entschieden 2026-12-02), Einzelwahl „Zone wählen“; Figur `Role.Image` „Figur mit drei Zonen. Gewählt: …“ mit Live-Region (eine Ansage je Wechsel) |
-| Anatomie: Text | „Spüren“, „Setzt hier an“ (Verweis-Zeilen `LinkRows`, nie Pillen, E-11; Feueratmung mit Warnmarke „Feueratmung: intensiv“), Band „Was hier passiert ›“ mit dem Kurzsatz | „setzt hier an“, nie „wirkt hier“ |
-| Energetik | Kasten „Lehre · nicht untersucht“ + „Ein Bild der Yoga-Lehre, kein Befund am Körper.“; Figur der Kanäle mit *iḍā* links (Mond, durchgezogen) und *piṅgalā* rechts (Sonne, gestrichelt), ab Schrift 1,5 untereinander; „*suṣumṇā* in der Mitte“, „wie im Spiegel gezeichnet“; Abschnitte *suṣumṇā*, „Kanäle, *nāḍīs*“, „Verschlüsse, *bandhas*“ mit Linie der Lehre und Quelle in `Text3`; „Üben: Nadi Shodhana ›“, „Mehr in der Yoga-Lehre ›“ | Lehre in `Lore` (Figur, Marke, Linie), Köpfe weiß (FARBE-07), nie Studienfarbe; jede Aussage mit Textstelle |
+| Anatomie: Figur | Silhouette, gewählte Zone mit Glut-Schein und kräftiger Linie (Luftröhre, Zwerchfell-Bogen, Bauchlinie); Zonen-Knöpfe rechts (gemessen in der Schrift der Pillen, `labelMedium`: seit S4 auch auf 360 dp, die Figur wird bis auf drei Viertel kleiner), ab Schrift 1,5 oder bei zu wenig Breite darunter, die Figur dann in drei Vierteln ihrer Breite – so steht „Spüren“ im ersten Bild | Knöpfe als Wahl wie überall: gewählt Fläche `Surface2` mit Glut-Rand (`ChoicePill`, RN-8 `.kor-zone`; E-11 entschieden 2026-12-02), Einzelwahl „Zone wählen“; Figur `Role.Image` „Figur mit drei Zonen. Gewählt: …“ mit Live-Region (eine Ansage je Wechsel) |
+| Anatomie: Text | „Spüren“, „Setzt hier an“ (Verweis-Zeilen `LinkRows`, nie Pillen, E-11; Feueratmung mit Warnmarke „Feueratmung: intensiv“), Zeile „Was hier passiert ›“ mit dem Kurzsatz | „setzt hier an“, nie „wirkt hier“ |
+| Energetik | Marke „Lehre · nicht untersucht“ + „Ein Bild der Yoga-Lehre, kein Befund am Körper.“ (leise, ohne Rahmen seit S4: Rahmen nur für Auswahl und Eingabefelder); Figur der Kanäle mit *iḍā* links (Mond, durchgezogen) und *piṅgalā* rechts (Sonne, gestrichelt), ab Schrift 1,5 untereinander; „*suṣumṇā* in der Mitte“, „wie im Spiegel gezeichnet“; Abschnitte *suṣumṇā*, „Kanäle, *nāḍīs*“, „Verschlüsse, *bandhas*“ mit Linie der Lehre, Text 16 sp und Quelle in `Text3`; „Üben: Nadi Shodhana ›“, „Mehr in der Yoga-Lehre ›“ | Lehre in `Lore` (Figur, Marke, Linie), Köpfe weiß (FARBE-07), nie Studienfarbe; jede Aussage mit Textstelle |
 | Quer | links Kopf, Schicht und Figur, rechts der Text; beide Spalten scrollen | RN-40 |
 
 ## Zonen-Blatt „Was hier passiert“ (RN-9)
@@ -54,6 +54,8 @@ Kein „anhören“ und kein Satz „Jedes Kapitel kannst du dir auch vorlesen l
 Knoten mit Textalternative; passt ein Wort nicht unter seine Zeichnung, stehen beide als ganze Zeilen darunter), Mechanik,
 Studienlage je Satz (Marke, Satz, Kurzquellen je Zeile), Vorsicht im Bauch (Warnzeile, Quelle), Lehre der Zone (Raute,
 Text, Textstelle), „Setzt hier an“ (schließt erst das Blatt, dann die Tafel). Blatt statt Seite: Eine Seite wäre Ebene 3.
+Mechanik, Studienlage und „Setzt hier an“ sind Abschnittsköpfe (`SectionHeader`, seit S4 statt Versalien in 12 sp; „aus“/„ein“
+`titleSmall`): vier Größen im Blatt (20/16/16 fett/14), innerhalb einer Gruppe 8 dp, zwischen Gruppen 32 dp.
 
 ## Anatomie Yoga-Lehre (RN-38, in Kapiteln seit 2026-12-04)
 
@@ -70,8 +72,8 @@ Blatt (Kurz-Tafel, Muster des Tages) bzw. Tafel obenauf. Im Kapitel höchstens e
 | Kopf | „Yoga-Lehre“, Zurück nennt die Seite darunter | `paneTitle` |
 | Einleitung | `YogaLehre.intro`; „Wo die Raute steht, ist es Lehre · nicht untersucht; was Studien sagen, steht getrennt darunter.“ (Marke in `Lore`) | – |
 | Weiterlesen | „Weiterlesen: <Kapitel> ›“ (`TextLink`), nur wenn in diesem Lauf der App schon ein Kapitel offen war | öffnet das Kapitel an seiner Lesestelle |
-| Inhalt | Label „Inhalt“, dann neun Bänder (`BandRow`, ≥ 64 dp, Linie oben): vorn die Raute bei Lehre, leer bei Grundlagen und Quellen, der Kreis beim Zeitstrahl (Lehre und Forschung); Name `titleMedium` (Sanskrit kursiv), darunter ein ganzer Satz (`YogaLehre.chapterLines`, ≤ 95 Zeichen, TEXT-06) | ein Stopp je Kapitel „Name, Lehre, Satz“ bzw. „Woher das Atmen kommt, Lehre und Forschung, Satz“ |
-| Ende | Band „Begriffe ›“ mit „*prāṇa*, *vāyu*, *bandha* und mehr“ | öffnet die Begriffe obenauf (`openReading`) |
+| Inhalt | Kopf „Inhalt“ (`SectionHeader`), dann neun Zeilen (`ListRow`, ≥ 64 dp, Linie nur zwischen Zeilen): Name `bodyLarge` Regular (Sanskrit kursiv), **dahinter** die Raute bei Lehre bzw. der Kreis beim Zeitstrahl (Lehre und Forschung), nichts bei Grundlagen und Quellen (`MarkedTitle`, `MarkAfter`: die linke Kante bleibt gerade). Kein Satz mehr in der Zeile (Ruhe S4, 2026-12-05: Titel und höchstens eine Meta-Zeile; der Satz `YogaLehre.chapterLines` steht als Einleitung im Kapitel selbst) | ein Stopp je Kapitel „Name, Lehre“ bzw. „Woher das Atmen kommt, Lehre und Forschung“ |
+| Ende | Zeile „Begriffe ›“ mit „*prāṇa*, *vāyu*, *bandha* und mehr“ | öffnet die Begriffe obenauf (`openReading`) |
 
 **Kapitel**
 
@@ -80,7 +82,7 @@ Blatt (Kurz-Tafel, Muster des Tages) bzw. Tafel obenauf. Im Kapitel höchstens e
 | Kopf | Name des Kapitels (Laufschrift, Sanskrit kursiv), Zurück „Zurück zur Yoga-Lehre“ | `paneTitle` ohne Sternchen; Zurück führt immer zum Inhalt |
 | Marke | bei Lehre „Lehre · nicht untersucht“ (`LoreMark`) | nie Studienfarbe |
 | Abschnitt | wie unten, flach unter dem Kopf; der erste Satz ist der Satz des Kapitels | höchstens eine Aufklapp-Ebene |
-| Ende | Label „Nächstes Kapitel“ und sein Band (wie im Inhalt); nach dem Zeitstrahl „Begriffe ›“ | „Nächstes Kapitel“ tritt an die Stelle dieses Kapitels |
+| Ende | Kopf „Nächstes Kapitel“ (`SectionHeader`) und seine Zeile (wie im Inhalt); nach dem Zeitstrahl „Begriffe ›“ | „Nächstes Kapitel“ tritt an die Stelle dieses Kapitels |
 
 Die Lesestelle bleibt (`LehreReading`): Scrollstand, offene Zeilen und die Wahl der *vāyus* stehen wieder da, auch wenn der
 Eintrag im Stapel weg war (Zurück zum Inhalt und wieder hinein, „Nächstes Kapitel“, „Weiterlesen“ aus Wissen). Zurück schließt
@@ -92,8 +94,8 @@ einmal, holt sie nach oben und setzt den Fokus auf ihren Kopf.
 | Vier Phasen | Satz (`YogaLehre.phasesTeaser`); `PhaseCurve` in `Lore` (Ziffern ohne Schriftskalierung, dekorativ), vier Phasen mit Ziffer, Sanskrit in `Lore`, Bedeutung; zwei Spalten, ab 1,5 eine | Linie der Lehre je Phase |
 | Fünf *vāyus* | Satz der Lehre; `VayuFigure` einfarbig `Lore` (Silhouette `Still`, Aura gestrichelt, Orte als Flächen, gewählter mit Rand bzw. Aura dicht, Pfeile der Richtung); fünf Wahlknöpfe (Name kursiv `Lore`, Richtung), links *udāna*, *prāṇa*, *samāna*, rechts *vyāna*, *apāna* auf Höhe ihres Orts; ab Schrift 1,5 oder wenn die Figur kleiner als drei Viertel würde, unter der Figur in derselben Reihenfolge (*udāna*, *prāṇa*, *samāna*, *vyāna*, *apāna*); ungewählt mit Rand `Edge`; Kasten mit Ort und Satz; Textstelle | Einzelwahl (`selectableGroup`, `Role.RadioButton`), Vorgabe *prāṇa*, die Wahl bleibt in der Lesestelle; Figur `Role.Image` mit Textalternative; der Kasten ist die eine Live-Region |
 | Grundregeln | Satz (`Atemlehre.rulesTeaser`); je Regel graue `RhythmLine` (ab 1,5 ohne) und Satz mit fettem Kern; *samāna*; Prüfstein als Abschnitt der Lehre | Reihenfolge der Inhalte |
-| Grundlagen | sieben aufklappbare Zeilen mit Satz; Raute, wo eine Textstelle ist; aufgeklappt die Absätze (Lehre mit Linie und Textstelle); Sicherheit vollständig, ohne Link auf RN-17 | Zeile `Role.Button` mit Zustand |
-| Techniken | sieben Zeilen (Name, Sanskrit · Klammerwort, Feueratmung mit Warnmarke) mit „Üben ›“ (Viloma „I ›“ und „II ›“, ohne Rand: Verweise nie als Pille, E-11) zur Kurz-Tafel; aufgeklappt Lehre mit Textstelle, Aussprache, „Anleitung, Studienlage und Sicherheit stehen auf der Tafel.“; „Zum Verstehen, ohne Übung“ (Überschrift) mit drei Zeilen: Lehre, So geht’s, Kasten Studien, Sicherheit; Band „Kanäle und Verschlüsse am Körper ›“ (Energetik) | ab 1,5 steht „Üben ›“ unter der Zeile |
+| Grundlagen | sieben aufklappbare Zeilen mit Satz; Raute hinter dem Namen, wo eine Textstelle ist (S4: vorn ergab sie eine zackige Kante); aufgeklappt die Absätze (Lehre mit Linie und Textstelle); Sicherheit vollständig, ohne Link auf RN-17 | Zeile `Role.Button` mit Zustand |
+| Techniken | sieben Zeilen (Name, Sanskrit · Klammerwort, Feueratmung mit Warnmarke) mit „Üben ›“ (Viloma „I ›“ und „II ›“, ohne Rand: Verweise nie als Pille, E-11) zur Kurz-Tafel; aufgeklappt Lehre mit Textstelle, Aussprache, „Anleitung, Studienlage und Sicherheit stehen auf der Tafel.“; „Zum Verstehen, ohne Übung“ (`SectionHeader`) mit drei Zeilen: Lehre, So geht’s, Kasten Studien, Sicherheit (Unterköpfe `titleSmall`); Zeile „Kanäle und Verschlüsse am Körper ›“ (Energetik) | ab 1,5 steht „Üben ›“ unter der Zeile |
 | Die Muster | elf Zeilen mit grauer `RhythmLine`, Name, „*linkName* · Takt“, Warnmarke bei intensiven; aufgeklappt die Karte (`PatternCard`): Lehre und „Typisch“ (Linie der Lehre), Herkunft, Warnung, Kasten Studien, „Üben mit“ (Verweis-Zeilen zur Kurz-Tafel, „Muster des Tages“ öffnet das Blatt über dem Kapitel), Satz zur App | `focus` öffnet die Karte einmal und steht oben |
 | Weitere Einflüsse | Atemweg (mit Verweis-Zeilen der Übungen), Tageszeit, Typ als Abschnitt der Lehre; Zitat mit Textstelle | – |
 | Quellen | klassische Texte als Aufzählung; Studien mit Kurzform, Zitat und Kennung (bricht nur an „/“ und „.“) | – |
@@ -110,9 +112,9 @@ Editor); das Muster des Tages fehlt dort, sein „Selbst anpassen“ öffnete ei
 |---|---|---|
 | Kopf | „Begriffe“, Zurück nennt die Seite darunter (Wissen, Tafel, „Alle Übungen“ …) | `PageHeader`, `paneTitle` |
 | Einleitung | „Fachwörter aus den Übungen, kurz erklärt.“; Sprungzeile „Körper & Studien 19“, „Yoga-Lehre 12“ (Zahlen aus `Glossary`, Verweis-Zeilen `LinkRows`) | Knopf „Körper und Studien, 19 Begriffe“; der Sprung scrollt den Kopf der Gruppe nach oben und setzt den Fokus dorthin (`FocusMove`) |
-| Gruppe | Kopf `titleLarge` mit Linie oben: „Körper & Studien“ mit „19 Begriffe“ (`Text3`) bzw. „Aus der Yoga-Lehre“ mit der Marke „Lehre · nicht untersucht“; bei wenig Breite steht das Zweite unter dem Titel | Überschrift; die Gruppe der Lehre mit Linie links in `Lore` (RN-56 `.bg-yoga`), nie Studienfarbe |
-| Begriff | aufklappbare Zeile (`ExpandRow`): Name `titleSmall`, Sanskrit kursiv, bricht nur an seinen Punkten (eine Zeile endet nie mit „·“); aufgeklappt die Erklärung (`bodyLarge`, `Text2`), in der Lehre die Marke, wo `TermLinks` es nennt „Im Körper zeigen ›“ (Körper in der Schicht, Name „Im Körper zeigen: Energetik“) und „<Übung> üben ›“ (`TextLink`) | `Role.Button` mit Zustand aufgeklappt/zugeklappt; `focus` öffnet den Begriff einmal, holt ihn nach oben und setzt den Fokus auf seine Zeile |
-| Ende | Band „Mehr in der Yoga-Lehre ›“ mit „Phasen, Techniken, Muster“, vorn die Raute (ab Schrift 1,5 ohne) | öffnet die Yoga-Lehre (`openLore`; liegt sie schon im Stapel, führt der Weg dorthin zurück) |
+| Gruppe | der eine Abschnittskopf (`SectionHeader`, 16 sp fett, ohne Linie; bis S4 `titleLarge` mit Linie): „Körper & Studien“ mit „19 Begriffe“ (`Text3`) bzw. „Aus der Yoga-Lehre“ mit der Marke „Lehre · nicht untersucht“; bei wenig Breite steht das Zweite unter dem Titel | Überschrift; die Gruppe der Lehre mit Linie links in `Lore` (RN-56 `.bg-yoga`), nie Studienfarbe |
+| Begriff | aufklappbare Zeile (`ExpandRow`, die erste unter dem Kopf ohne Linie): Name `bodyLarge` Regular (bis S4 `titleSmall` fett – 15 fette Zeilen waren eine Wand), Sanskrit kursiv, bricht nur an seinen Punkten (eine Zeile endet nie mit „·“); aufgeklappt die Erklärung (`bodyLarge`, `Text2`), in der Lehre die Marke, wo `TermLinks` es nennt „Im Körper zeigen ›“ (Körper in der Schicht, Name „Im Körper zeigen: Energetik“) und „<Übung> üben ›“ (`TextLink`) | `Role.Button` mit Zustand aufgeklappt/zugeklappt; `focus` öffnet den Begriff einmal, holt ihn nach oben und setzt den Fokus auf seine Zeile |
+| Ende | Zeile „Mehr in der Yoga-Lehre ›“ mit „Phasen, Techniken, Muster“, die Raute hinter dem Namen | öffnet die Yoga-Lehre (`openLore`; liegt sie schon im Stapel, führt der Weg dorthin zurück) |
 
 ## Wege und Lese-Pfad
 

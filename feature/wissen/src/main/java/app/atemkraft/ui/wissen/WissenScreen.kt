@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,17 +24,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.atemkraft.data.Atlas
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.feature.wissen.R
-import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.EvidenceLevelsSheet
 import app.atemkraft.ui.components.v3.EvidenceMark
+import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.PageHeader
-import app.atemkraft.ui.components.v3.PlateSection
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.TextLink
-import app.atemkraft.ui.components.v3.italicSanskrit
+import app.atemkraft.ui.components.v3.evidenceWord
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemSpace
@@ -125,51 +125,58 @@ internal fun backDescription(back: WissenBack): String = stringResource(
     },
 )
 
-/** „Wege hinein“ (RN-7 `.wis-wege`): das Register Körper als Band. */
+/** „Wege hinein“ (RN-7 `.wis-wege`): der Körper als Zeile; der Kopf hält auch zum Seitenkopf den Abstand zwischen Gruppen. */
 @Composable
 private fun Ways(actions: WissenActions) {
-    PlateSection(stringResource(R.string.wissen_ways)) {}
-    BandRow(title = stringResource(R.string.wissen_body), meta = stringResource(R.string.wissen_body_meta), onClick = actions.onBody)
+    SectionHeader(stringResource(R.string.wissen_ways))
+    ListRow(title = stringResource(R.string.wissen_body), meta = stringResource(R.string.wissen_body_meta), onClick = actions.onBody)
 }
 
 /**
- * „Was die Lehre sagt“ (RN-7 `.wis-lehre`): Überschrift mit der Marke „Lehre · nicht untersucht“ (nie Studienfarbe),
- * darunter Yoga-Lehre – mit [continueLore] (zuletzt gelesenes Kapitel, nur im laufenden Prozess) „Weiterlesen: <Kapitel> ›“
- * darunter –, Energetik und Begriffe. Die Zeile der Begriffe nennt Sanskrit aus den Inhalten (F3), kursiv.
+ * „Was die Lehre sagt“ (RN-7 `.wis-lehre`): Kopf mit der Marke „Lehre · nicht untersucht“ (einmal für die Gruppe, nie
+ * Studienfarbe), darunter Yoga-Lehre – mit [continueLore] (zuletzt gelesenes Kapitel, nur im laufenden Prozess) „Weiterlesen:
+ * <Kapitel> ›“ darunter –, Energetik und Begriffe. Die Zeile der Begriffe nennt Sanskrit aus den Inhalten (F3), kursiv.
  */
 @Composable
 private fun LorePart(actions: WissenActions, continueLore: String?) {
-    PlateSection(stringResource(R.string.wissen_lore), trailing = { LoreMark() }) {}
-    BandRow(title = stringResource(R.string.wissen_yoga), meta = stringResource(R.string.wissen_yoga_meta), onClick = actions.onYoga)
+    SectionHeader(stringResource(R.string.wissen_lore), mark = { LoreMark() })
+    ListRow(title = stringResource(R.string.wissen_yoga), meta = stringResource(R.string.wissen_yoga_meta), onClick = actions.onYoga)
     continueLore?.let { chapter -> LehreContinueLink(chapter, onClick = { actions.onLoreChapter(chapter) }) }
-    BandRow(title = stringResource(R.string.wissen_energetics), meta = stringResource(R.string.wissen_energetics_meta), onClick = actions.onEnergetics)
-    BandRow(
-        title = stringResource(R.string.wissen_terms),
-        onClick = actions.onTerms,
-        extra = { Text(italicSanskrit(Atlas.termsMeta), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2) },
+    ListRow(
+        title = stringResource(R.string.wissen_energetics),
+        meta = stringResource(R.string.wissen_energetics_meta),
+        onClick = actions.onEnergetics,
+        divider = continueLore == null,
     )
+    TermsRow(actions.onTerms)
 }
 
 /**
- * „Was Studien zeigen“ (RN-7 `.wis-studien`): die drei Stufen als Marken (Wort und Punkte, Farbe nie allein), „Wie sicher
- * ist das Wissen?“ öffnet das Blatt Studienlage ([onEvidence]), „Der Körper beim Atmen“ das Zonen-Blatt von Brust &
- * Zwerchfell.
+ * „Was Studien zeigen“ (RN-7 `.wis-studien`): die drei Stufen als leise Legende (Punkte in ihrer Farbe, das Wort in `Text2` –
+ * leiser als die Wege darunter; die Zahl der vollen Punkte trägt die Stufe, Farbe nie allein), „Wie sicher ist das Wissen?“
+ * öffnet das Blatt Studienlage ([onEvidence]), „Der Körper beim Atmen“ das Zonen-Blatt von Brust & Zwerchfell.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StudiesPart(actions: WissenActions, onEvidence: () -> Unit) {
-    PlateSection(stringResource(R.string.wissen_studies)) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
-            verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
-        ) {
-            EvidenceLevel.entries.forEach { EvidenceMark(it, withWord = true) }
+    SectionHeader(stringResource(R.string.wissen_studies))
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge).padding(bottom = AtemSpace.Inner),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
+    ) {
+        EvidenceLevel.entries.forEach { level ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+                EvidenceMark(level)
+                Text(evidenceWord(level), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+            }
         }
     }
-    BandRow(title = stringResource(R.string.wissen_evidence), meta = stringResource(R.string.wissen_evidence_meta), onClick = onEvidence)
-    BandRow(
+    ListRow(title = stringResource(R.string.wissen_evidence), meta = stringResource(R.string.wissen_evidence_meta), onClick = onEvidence)
+    ListRow(
         title = stringResource(R.string.wissen_breathing_body),
         meta = stringResource(R.string.wissen_breathing_body_meta),
         onClick = actions.onBreathingBody,
+        divider = true,
     )
 }

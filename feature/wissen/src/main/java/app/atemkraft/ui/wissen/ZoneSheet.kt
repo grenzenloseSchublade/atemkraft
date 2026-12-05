@@ -33,9 +33,9 @@ import app.atemkraft.feature.wissen.R
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.EvidenceMark
-import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.LoreSection
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -72,24 +72,29 @@ internal fun ZoneSheet(
     }
     AtemSheet(title = atlas.title, onDismiss = { if (toPeek) onAway(scroll.value) else onDismiss() }, scrollState = scroll) {
         val sheet = this
-        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
+        // Innerhalb einer Gruppe 8 dp, zwischen Gruppen der Abschnittskopf mit 32 dp darüber (Gate `GRUPPENABSTAND`).
+        Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             if (atlas.region == BodyRegion.CHEST_DIAPHRAGM) DiaphragmStates()
-            GroupLabel(stringResource(R.string.zone_mechanics))
+            // Der eine Abschnittskopf (Entscheid des Eigentümers 2026-12-05) statt Versalien in 12 sp: Das Blatt trägt so vier
+            // Größen (Titel 20, Kopf 16, Text 16, Meta 14) statt fünf (Gate `GROESSEN`).
+            SectionHeader(stringResource(R.string.zone_mechanics))
             Text(atlas.mechanics, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, modifier = Modifier.fillMaxWidth())
-            GroupLabel(stringResource(R.string.zone_studies), modifier = Modifier.padding(top = AtemSpace.Inner))
-            atlas.studies.forEach { StudyLine(it) }
-            atlas.caution?.let { caution ->
-                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-                    CautionLine(caution)
-                    Sources(atlas.cautionRefs)
+            SectionHeader(stringResource(R.string.zone_studies))
+            Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
+                atlas.studies.forEach { StudyLine(it) }
+                atlas.caution?.let { caution ->
+                    Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+                        CautionLine(caution)
+                        Sources(atlas.cautionRefs)
+                    }
                 }
             }
-            LoreMark(Modifier.padding(top = AtemSpace.Inner), heading = true)
+            LoreMark(Modifier.padding(top = AtemSpace.Group), heading = true)
             LoreSection {
                 Text(italicSanskrit(atlas.lore), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
                 Text(atlas.loreSource, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = Modifier.fillMaxWidth())
             }
-            GroupLabel(stringResource(R.string.koerper_starts), modifier = Modifier.padding(top = AtemSpace.Inner))
+            SectionHeader(stringResource(R.string.koerper_starts))
             ZoneExercises(
                 zone.exercises,
                 onExercise = { id, name ->
@@ -112,7 +117,7 @@ private fun DiaphragmStates() {
     val out = stringResource(R.string.zone_out) to stringResource(R.string.zone_out_meta)
     val into = stringResource(R.string.zone_in) to stringResource(R.string.zone_in_meta)
     val measurer = rememberTextMeasurer()
-    val word = MaterialTheme.typography.labelLarge
+    val word = MaterialTheme.typography.titleSmall
     val meta = MaterialTheme.typography.bodyMedium
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -141,14 +146,14 @@ private fun DiaphragmStates() {
     }
 }
 
-/** „aus“ fett und „Kuppel hoch“ leise unter einer Zeichnung; ein Stopp für TalkBack. */
+/** „aus“ fett (`titleSmall`, wie ein Zeilentitel) und „Kuppel hoch“ leise unter einer Zeichnung; ein Stopp für TalkBack. */
 @Composable
 private fun StateWord(word: String, meta: String, width: Dp) {
     Column(
         Modifier.width(width).semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(word, style = MaterialTheme.typography.labelLarge, color = AtemColors.Text, textAlign = TextAlign.Center)
+        Text(word, style = MaterialTheme.typography.titleSmall, color = AtemColors.Text, textAlign = TextAlign.Center)
         Text(meta, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, textAlign = TextAlign.Center)
     }
 }

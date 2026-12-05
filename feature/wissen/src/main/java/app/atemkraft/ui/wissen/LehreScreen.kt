@@ -50,12 +50,13 @@ import app.atemkraft.data.YogaLehre
 import app.atemkraft.domain.Vayu
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.wissen.R
-import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.FocusMove
-import app.atemkraft.ui.components.v3.GroupLabel
+import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.LoreDiamond
 import app.atemkraft.ui.components.v3.LoreMark
+import app.atemkraft.ui.components.v3.MarkAfter
 import app.atemkraft.ui.components.v3.PageHeader
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.italicSanskrit
@@ -110,12 +111,9 @@ fun LehreScreen(
             Column(Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()) {
                 Intro()
                 reading.last?.let { last -> LehreContinueLink(last, onClick = { actions.onChapter(last) }) }
-                GroupLabel(
-                    stringResource(R.string.lehre_toc),
-                    Modifier.padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Inner, bottom = AtemSpace.Inner),
-                )
-                YogaLehre.anchors.forEach { chapter -> ChapterRow(chapter, onClick = { actions.onChapter(chapter) }) }
-                TermsBand(actions.onTerms)
+                SectionHeader(stringResource(R.string.lehre_toc))
+                YogaLehre.anchors.forEachIndexed { i, chapter -> ChapterRow(chapter, onClick = { actions.onChapter(chapter) }, divider = i > 0) }
+                TermsRow(actions.onTerms)
                 Spacer(Modifier.heightIn(min = AtemSpace.Group))
             }
         }
@@ -195,41 +193,57 @@ private fun ChapterBody(chapter: String, page: LehrePage) {
 private fun ChapterEnd(chapter: String, actions: LehreActions) {
     val next = nextChapter(chapter)
     if (next == null) {
-        TermsBand(actions.onTerms)
+        TermsRow(actions.onTerms)
         return
     }
     Column(Modifier.fillMaxWidth()) {
-        GroupLabel(
-            stringResource(R.string.lehre_next),
-            Modifier.padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Group, bottom = AtemSpace.Inner),
-        )
-        ChapterRow(next, onClick = { actions.onChapter(next) })
+        SectionHeader(stringResource(R.string.lehre_next))
+        ChapterRow(next, onClick = { actions.onChapter(next) }, divider = false)
     }
 }
 
 /**
- * Ein Kapitel als Band (Inhalt und „Nächstes Kapitel“): vorn die Raute bei Lehre, beim Zeitstrahl der Kreis (Lehre und
- * Forschung), sonst Platz derselben Breite; Name `titleMedium`, darunter sein Satz aus den Inhalten (Sanskrit kursiv).
- * TalkBack: ein Stopp, „Name, Lehre, Satz“.
+ * Ein Kapitel als Zeile (Inhalt und „Nächstes Kapitel“, [ListRow]): der Name (Sanskrit kursiv), direkt dahinter die Raute bei
+ * Lehre bzw. beim Zeitstrahl der Kreis (Lehre und Forschung) – hinter dem Namen wie „Energetik ◇“, damit die linke Kante gerade
+ * bleibt (Design-Audit 2026-12-05: Rauten nur vor einem Teil der Zeilen ergaben eine zackige Kante). Den Satz des Kapitels
+ * trägt nur das Kapitel selbst (er steht dort als Einleitung; Entscheid des Eigentümers 2026-12-05: Titel und höchstens eine
+ * Meta-Zeile, Teaser nicht in Listen). Linie oben nur mit [divider]. TalkBack: ein Stopp, „Name, Lehre“.
  */
 @Composable
-internal fun ChapterRow(chapter: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ChapterRow(chapter: String, onClick: () -> Unit, modifier: Modifier = Modifier, divider: Boolean = true) {
     val title = sectionTitle(chapter)
     val mark = TocMark.of(chapter)
-    val line = YogaLehre.chapterLines[chapter]
     val named = when (mark) {
         TocMark.DIAMOND -> stringResource(R.string.lehre_toc_lore, title.withoutMarks())
         TocMark.CIRCLE -> stringResource(R.string.lehre_history_toc)
-        TocMark.NONE -> title
+        TocMark.NONE -> title.withoutMarks()
     }
-    val spoken = spokenOf(named, line)
-    BandRow(
+    ListRow(
         title = title,
         onClick = onClick,
-        modifier = modifier.semantics { contentDescription = spoken },
-        leading = { Mark(mark) },
-        extra = if (line != null) ({ Text(italicSanskrit(line), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2) }) else null,
+        modifier = modifier,
+        spoken = named,
+        divider = divider,
+        titleContent = { titleModifier -> MarkedTitle(title, mark, titleModifier) },
     )
+}
+
+/**
+ * Name einer Zeile mit dem Zeichen dahinter ([TocMark]: Raute der Lehre, Kreis für Lehre und Forschung), mittig zum Namen und
+ * ohne die Zeile höher zu machen – wie hinter „Energetik ◇“ und im Kopf einer aufklappbaren Zeile ([ExpandRow]). Rein
+ * zeichnend: den Namen trägt die Zeile (der Text bleibt der Name, ohne Platzhalter).
+ */
+@Composable
+internal fun MarkedTitle(title: String, mark: TocMark, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.bodyLarge
+    if (mark == TocMark.NONE) {
+        Text(italicSanskrit(title), style = style, color = AtemColors.Text, modifier = modifier)
+        return
+    }
+    // Der Kasten füllt die Zeile (Tag des Titels für ANATOMIE); Name und Zeichen stehen links darin.
+    Box(modifier) {
+        MarkAfter(text = { Text(italicSanskrit(title), style = style, color = AtemColors.Text) }, mark = { Mark(mark) })
+    }
 }
 
 /** „Weiterlesen: <Kapitel> ›“ (leiser Weg, in Wissen und im Inhalt): öffnet das zuletzt gelesene Kapitel an seiner Stelle. */

@@ -36,22 +36,23 @@ import app.atemkraft.data.Pranayama
 import app.atemkraft.data.YogaLehre
 import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.LorePattern
+import app.atemkraft.domain.Reference
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.shortLabel
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.wissen.R
-import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.BulletList
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvidenceMark
 import app.atemkraft.ui.components.v3.ExpandRow
 import app.atemkraft.ui.components.v3.GoButton
-import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.LEADING_MAX_FONT_SCALE
 import app.atemkraft.ui.components.v3.LinkRows
+import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.RhythmLine
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -114,7 +115,7 @@ internal fun RulesPart() {
             }
             RuleRow(SAMANA_PATTERN, italicSanskrit(Atemlehre.samanaNote))
             LoreSection {
-                Text(italicSanskrit(Atemlehre.rulesCheck), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
+                Body(Atemlehre.rulesCheck)
             }
         }
     }
@@ -126,7 +127,7 @@ private fun RuleRow(patternId: String?, text: AnnotatedString) {
     val rhythm = remember(patternId) { patternId?.let(Atemlehre::pattern)?.breathRhythm() }
     Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), verticalAlignment = Alignment.Top) {
         if (rhythm != null && LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE) RhythmLine(rhythm)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, modifier = Modifier.weight(1f))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, modifier = Modifier.weight(1f))
     }
 }
 
@@ -139,7 +140,7 @@ internal fun BasicsPart(page: LehrePage) {
     LehrePart(YogaLehre.BASICS) {
         PartNote(Pranayama.topicsTeaser + " " + stringResource(R.string.lehre_basics_note))
         Column {
-            Pranayama.topics.forEach { topic ->
+            Pranayama.topics.forEachIndexed { i, topic ->
                 val lore = isLoreTopic(topic.source)
                 ExpandRow(
                     title = topic.title,
@@ -147,7 +148,8 @@ internal fun BasicsPart(page: LehrePage) {
                     expanded = page.isOpen(LehreReading.KIND_TOPIC, topic.id),
                     onExpandedChange = { page.setOpen(LehreReading.KIND_TOPIC, topic.id, it) },
                     spoken = spokenOf(topic.title, if (lore) stringResource(R.string.lehre_lore) else null, topic.teaser),
-                    leading = { Mark(if (lore) TocMark.DIAMOND else TocMark.NONE) },
+                    divider = i > 0,
+                    titleMark = if (lore) ({ Mark(TocMark.DIAMOND) }) else null,
                 ) {
                     if (lore) {
                         LoreSection {
@@ -175,7 +177,7 @@ internal fun TechniquesPart(page: LehrePage) {
         val resources = LocalResources.current
         val stacked = LocalDensity.current.fontScale >= LEADING_MAX_FONT_SCALE
         Column {
-            practiceTechniques().forEach { row ->
+            practiceTechniques().forEachIndexed { i, row ->
                 val buttons: @Composable () -> Unit = {
                     Row(Modifier.padding(end = AtemSpace.Inner), horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                         row.practice.forEach { exercise ->
@@ -198,6 +200,7 @@ internal fun TechniquesPart(page: LehrePage) {
                     onExpandedChange = { page.setOpen(LehreReading.KIND_TECHNIQUE, row.technique.id, it) },
                     spoken = spokenOf(row.title, row.meta, if (row.intense) stringResource(DesignR.string.v3_intense) else null),
                     intense = row.intense,
+                    divider = i > 0,
                     trailing = if (stacked) null else buttons,
                     // Bei großer Schrift direkt unter dem Namen, vor dem aufgeklappten Text (nah an der Technik, auch für TalkBack).
                     below = if (stacked) ({ Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { buttons() } }) else null,
@@ -207,20 +210,16 @@ internal fun TechniquesPart(page: LehrePage) {
                 }
             }
         }
-        Text(
-            stringResource(R.string.lehre_understand),
-            style = MaterialTheme.typography.titleMedium,
-            color = AtemColors.Text,
-            modifier = Inset.padding(top = AtemSpace.Inner).semantics { heading() },
-        )
+        SectionHeader(stringResource(R.string.lehre_understand))
         Column {
-            understandingTechniques().forEach { row ->
+            understandingTechniques().forEachIndexed { i, row ->
                 ExpandRow(
                     title = row.title,
                     meta = row.meta,
                     expanded = page.isOpen(LehreReading.KIND_TECHNIQUE, row.technique.id),
                     onExpandedChange = { page.setOpen(LehreReading.KIND_TECHNIQUE, row.technique.id, it) },
                     spoken = spokenOf(row.title, row.meta),
+                    divider = i > 0,
                 ) {
                     TechniqueLore(row)
                     Labeled(stringResource(R.string.lehre_how)) { Body(row.technique.howTo, AtemColors.Text2) }
@@ -228,10 +227,11 @@ internal fun TechniquesPart(page: LehrePage) {
                     Labeled(stringResource(R.string.lehre_safety)) { Body(Pranayama.safetyOf(row.technique)) }
                 }
             }
-            BandRow(
+            ListRow(
                 title = stringResource(R.string.lehre_body),
                 meta = stringResource(R.string.lehre_body_meta),
                 onClick = page.actions.onEnergetics,
+                divider = true,
             )
         }
     }
@@ -256,7 +256,7 @@ internal fun PatternsPart(page: LehrePage) {
     LehrePart(YogaLehre.PATTERNS) {
         PartNote(YogaLehre.patternsTeaser)
         Column {
-            Atemlehre.patterns.forEach { pattern ->
+            Atemlehre.patterns.forEachIndexed { i, pattern ->
                 val rhythm = remember(pattern.id) { pattern.breathRhythm() }
                 val meta = patternMeta(pattern)
                 ExpandRow(
@@ -268,6 +268,7 @@ internal fun PatternsPart(page: LehrePage) {
                     modifier = Modifier.jumpPlace(page.jumps, pattern.id),
                     headModifier = Modifier.jumpFocus(page.jumps, pattern.id),
                     intense = pattern.caution,
+                    divider = i > 0,
                     leading = { RhythmLine(rhythm) },
                 ) {
                     val links = remember(pattern.id) { practiceLinks(pattern.exerciseIds) }
@@ -343,7 +344,7 @@ internal fun InfluencesPart(page: LehrePage) {
         LoreSection(Inset) {
             Atemlehre.influences.forEach { influence ->
                 Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-                    Text(influence.label, style = MaterialTheme.typography.titleSmall, color = AtemColors.Text)
+                    SubHead(influence.label)
                     Body(influence.text)
                     val links = remember(influence.label) { practiceLinks(influence.exerciseIds) }
                     if (links.isNotEmpty()) PracticeChips(links, onClick = { page.open(it) })
@@ -359,18 +360,27 @@ internal fun InfluencesPart(page: LehrePage) {
 internal fun SourcesPart() {
     LehrePart(YogaLehre.SOURCES) {
         PartNote(YogaLehre.sourcesTeaser)
-        Column(Inset, verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
-            GroupLabel(stringResource(R.string.lehre_sources_texts))
-            BulletList(YogaLehre.textSources)
-            GroupLabel(stringResource(R.string.lehre_sources_studies))
-            YogaLehre.studyRefs.forEach { ref ->
-                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-                    Text(ref.shortLabel(), style = MaterialTheme.typography.labelLarge, color = AtemColors.Text)
-                    Text(gluedDots(ref.citation), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-                    ref.identifier?.let { DotText(breakable(it), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3) }
-                }
+        Column {
+            SectionHeader(stringResource(R.string.lehre_sources_texts))
+            BulletList(YogaLehre.textSources, Inset)
+        }
+        Column {
+            SectionHeader(stringResource(R.string.lehre_sources_studies))
+            // Unter dem Kopf etwas Luft, damit Kopf und erster Titel (beide fett) nicht aneinanderkleben.
+            Column(Inset.padding(top = AtemSpace.Inner), verticalArrangement = Arrangement.spacedBy(AtemSpace.Row)) {
+                YogaLehre.studyRefs.forEach { ref -> StudyRef(ref) }
             }
         }
+    }
+}
+
+/** Eine Studie der Quellen: Kurzform als Zeilentitel (`titleSmall`), darunter Zitat und Kennung leise. */
+@Composable
+private fun StudyRef(ref: Reference) {
+    Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
+        Text(ref.shortLabel(), style = MaterialTheme.typography.titleSmall, color = AtemColors.Text)
+        Text(gluedDots(ref.citation), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+        ref.identifier?.let { DotText(breakable(it), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3) }
     }
 }
 
@@ -468,20 +478,24 @@ private fun HistoryButton(link: HistoryLink, page: LehrePage) {
     }
 }
 
-/** Am Ende des Inhalts und des letzten Kapitels (RN-38 `.yl-ende`): „Begriffe ›“ mit der Zeile aus den Inhalten (Sanskrit kursiv). */
+/**
+ * „Begriffe ›“ als Zeile mit der Zeile aus den Inhalten (Sanskrit kursiv): in Wissen unter der Lehre, am Ende des Inhalts und
+ * des letzten Kapitels (RN-38 `.yl-ende`). Linie oben nur mit [divider].
+ */
 @Composable
-internal fun TermsBand(onTerms: () -> Unit) {
-    BandRow(
+internal fun TermsRow(onTerms: () -> Unit, divider: Boolean = true) {
+    ListRow(
         title = stringResource(R.string.wissen_terms),
         onClick = onTerms,
-        extra = { Text(italicSanskrit(Atlas.termsMeta), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2) },
+        divider = divider,
+        metaContent = { Text(italicSanskrit(Atlas.termsMeta), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2) },
     )
 }
 
-/** Fließtext `bodyMedium` (Sanskrit kursiv). */
+/** Fließtext der Lese-Seiten `bodyLarge` 16/24 (Sanskrit kursiv; Entscheid des Eigentümers 2026-12-05: Fließtext 16). */
 @Composable
 internal fun Body(text: String, color: Color = AtemColors.Text) {
-    Text(italicSanskrit(text), style = MaterialTheme.typography.bodyMedium, color = color)
+    Text(italicSanskrit(text), style = MaterialTheme.typography.bodyLarge, color = color)
 }
 
 /** Textstelle oder Quelle in `Text3`. */
@@ -490,13 +504,23 @@ internal fun Source(text: String, modifier: Modifier = Modifier) {
     Text(italicSanskrit(text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = modifier)
 }
 
-/** Kleines Label in Versalien über einem Inhalt. */
+/**
+ * Ein Unterkopf über einem Inhalt („So geht’s“, „Sicherheit“, „Üben mit“): `titleSmall` 16 fett als Überschrift, wie der
+ * Name eines Teils der Lehre („Atemweg“) – kein Gruppenlabel in Versalien mehr (12 sp wäre neben Knopf und Fließtext die
+ * fünfte Größe, Gate `GROESSEN`).
+ */
 @Composable
-private fun Labeled(label: String, content: @Composable () -> Unit) {
+internal fun Labeled(label: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-        GroupLabel(label)
+        SubHead(label)
         content()
     }
+}
+
+/** Unterkopf `titleSmall` in [AtemColors.Text] als Überschrift (Sanskrit kursiv). */
+@Composable
+internal fun SubHead(text: String, modifier: Modifier = Modifier) {
+    Text(italicSanskrit(text), style = MaterialTheme.typography.titleSmall, color = AtemColors.Text, modifier = modifier.semantics { heading() })
 }
 
 /** Trennpunkte im Zitat mit geschützten Leerzeichen (eine Zeile beginnt nie mit „·“). */

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -63,7 +62,7 @@ internal fun VayusPart(page: LehrePage) {
         ) {
             LoreSection {
                 SanskritDotText(vayu.name + DOT_SEPARATOR + vayu.place, MaterialTheme.typography.titleSmall, AtemColors.Text)
-                Text(italicSanskrit(vayu.text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
+                Body(vayu.text)
             }
         }
         Source(Atemlehre.vayusSource, Inset)

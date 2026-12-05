@@ -181,14 +181,11 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 "v3_einstellungen_ohne_sprache",
                 "v3_klang_stimme",
                 "v3_klang_stimme_ohne",
-                "v3_lehre_quellen",
-                "v3_lehre_vayus",
                 "v3_stille_einrichten",
                 "v3_stille_einrichten_offen",
                 "v3_stille_ton_und_welle",
                 "v3_ton_und_welle",
                 "v3_uhrzeit",
-                "v3_zonen_blatt",
             ),
             "GRUPPENABSTAND" to setOf(
                 "v3_erinnerung_an",
@@ -196,10 +193,6 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 "v3_erinnerung_aus",
                 "v3_ton_und_welle",
                 "v3_uhrzeit",
-                "v3_wissen",
-                "v3_wissen_erstes_bild",
-                "v3_wissen_minimiert",
-                "v3_wissen_studienlage",
             ),
         )
 
@@ -849,7 +842,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_koerper_nase", breit = true) { V3KoerperScene(V3Wissen.nose) },
             Szene("v3_koerper_bauch", breit = true) { V3KoerperScene(V3Wissen.belly) },
             Szene("v3_energetik", breit = true) { V3KoerperScene(V3Wissen.energetics) },
-            // Die Zonen-Knöpfe neben der Figur erst ab etwa 384 dp (A54) bei Schrift unter 1,5: feste Pillenbreite, kleinere Figur.
+            // Die Zonen-Knöpfe stehen bei Schrift unter 1,5 neben der Figur (seit 2026-12-05 auch auf 360 dp, die Figur wird kleiner).
             Szene("v3_koerper_${TestMatrix.A54.widthDp}", schriften = NORMAL, breite = TestMatrix.A54.widthDp) { V3KoerperScene(V3Wissen.chest) },
             Szene("v3_energetik_$WIDE_DP", schriften = NORMAL, breite = WIDE_DP) { V3KoerperScene(V3Wissen.energetics) },
             Szene("v3_lehre", kern = CONTENT_START, schriften = MITTEL, breit = true) { V3LehreScene(continueLore = YogaLehre.VAYUS) },

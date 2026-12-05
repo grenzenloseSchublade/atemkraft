@@ -41,16 +41,15 @@ import androidx.compose.ui.text.withStyle
 import app.atemkraft.data.GlossaryTerm
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.feature.wissen.R
-import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionMark
 import app.atemkraft.ui.components.v3.ExpandRow
 import app.atemkraft.ui.components.v3.LinkRows
-import app.atemkraft.ui.components.v3.LoreDiamond
+import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.PageHeader
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.italicSanskrit
-import app.atemkraft.ui.components.v3.topLine
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemSpace
@@ -110,11 +109,12 @@ fun BegriffeScreen(
                 BegriffeGroup.entries.forEach { group ->
                     Group(group, jumps, actions, expanded, openTerm)
                 }
-                BandRow(
+                ListRow(
                     title = stringResource(R.string.energetik_more),
                     meta = stringResource(R.string.begriffe_more_meta),
                     onClick = actions.onLore,
-                    leading = { LoreDiamond(Modifier.size(AtemDimens.IconMark)) },
+                    divider = true,
+                    titleContent = { titleModifier -> MarkedTitle(stringResource(R.string.energetik_more), TocMark.DIAMOND, titleModifier) },
                 )
                 Spacer(Modifier.heightIn(min = AtemSpace.Group))
             }
@@ -130,7 +130,7 @@ private fun Intro(jumps: LehreJumps) {
     val spokenNames = BegriffeGroup.entries.associateWith { stringResource(jumpSpokenRes(it), counts.getValue(it)) }
     val labels = BegriffeGroup.entries.associateWith { stringResource(if (it.lore) R.string.begriffe_jump_yoga else R.string.begriffe_group_body) }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Inner, bottom = AtemSpace.Row),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Inner),
         verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
     ) {
         Text(stringResource(R.string.begriffe_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
@@ -157,42 +157,31 @@ private fun countText(group: BegriffeGroup): String = pluralStringResource(R.plu
 private fun jumpSpokenRes(group: BegriffeGroup): Int = if (group.lore) R.string.begriffe_group_yoga_spoken else R.string.begriffe_group_body_spoken
 
 /**
- * Eine Gruppe (RN-56 `section`): Kopf `titleLarge` mit Linie oben als Überschrift (Sprungziel), rechts die Zahl bzw. bei der
- * Lehre die Marke „Lehre · nicht untersucht“ (bricht bei wenig Breite unter den Titel), darunter die Zeilen; die Lehre mit
- * Linie links in `Lore` (RN-56 `.bg-yoga`).
+ * Eine Gruppe (RN-56 `section`): der eine Abschnittskopf ([SectionHeader], Sprungziel, Überschrift mit dem ganzen Namen), rechts
+ * die Zahl bzw. bei der Lehre die Marke „Lehre · nicht untersucht“ (einmal für die Gruppe; bricht bei wenig Breite unter den
+ * Titel), darunter die Zeilen – die erste ohne Linie; die Lehre mit Linie links in `Lore` (RN-56 `.bg-yoga`).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Group(group: BegriffeGroup, jumps: LehreJumps, actions: BegriffeActions, expanded: Boolean, openTerm: String?) {
     val title = stringResource(if (group.lore) R.string.begriffe_group_yoga else R.string.begriffe_group_body)
     val count = countText(group)
     val spoken = if (group.lore) stringResource(R.string.begriffe_group_yoga_heading) else stringResource(jumpSpokenRes(group), count)
     Column(Modifier.fillMaxWidth()) {
-        FlowRow(
+        SectionHeader(
+            title = title,
             modifier = Modifier
-                .fillMaxWidth()
-                .topLine()
                 .jumpPlace(jumps, group.anchor)
                 .semantics(mergeDescendants = true) {
                     heading()
                     contentDescription = spoken
                 }
-                .jumpFocus(jumps, group.anchor)
-                .padding(horizontal = AtemSpace.TextEdge)
-                .padding(top = AtemSpace.Row, bottom = AtemSpace.Inner),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
-        ) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = AtemColors.Text, modifier = Modifier.align(Alignment.CenterVertically))
-            if (group.lore) {
-                LoreMark(Modifier.align(Alignment.CenterVertically))
-            } else {
-                Text(count, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = Modifier.align(Alignment.CenterVertically))
-            }
-        }
+                .jumpFocus(jumps, group.anchor),
+            count = count.takeUnless { group.lore },
+            mark = if (group.lore) ({ LoreMark() }) else null,
+        )
         Column(if (group.lore) Modifier.fillMaxWidth().loreRule() else Modifier.fillMaxWidth()) {
-            group.terms.forEach { term ->
-                TermRow(term, group, jumps, actions, open = expanded || term.name == openTerm)
+            group.terms.forEachIndexed { i, term ->
+                TermRow(term, group, jumps, actions, open = expanded || term.name == openTerm, divider = i > 0)
             }
         }
     }
@@ -211,7 +200,7 @@ private fun Modifier.loreRule(): Modifier = drawBehind {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TermRow(term: GlossaryTerm, group: BegriffeGroup, jumps: LehreJumps, actions: BegriffeActions, open: Boolean) {
+private fun TermRow(term: GlossaryTerm, group: BegriffeGroup, jumps: LehreJumps, actions: BegriffeActions, open: Boolean, divider: Boolean) {
     var isOpen by rememberSaveable(term.name) { mutableStateOf(open) }
     val wege = remember(term) { begriffWegeOf(term) }
     ExpandRow(
@@ -222,6 +211,7 @@ private fun TermRow(term: GlossaryTerm, group: BegriffeGroup, jumps: LehreJumps,
         spoken = spokenOf(term.name),
         modifier = Modifier.jumpPlace(jumps, term.name),
         headModifier = Modifier.jumpFocus(jumps, term.name),
+        divider = divider,
     ) {
         Text(italicSanskrit(term.definition), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2)
         if (group.lore) LoreMark()

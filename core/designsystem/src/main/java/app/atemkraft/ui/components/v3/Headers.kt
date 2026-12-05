@@ -395,7 +395,9 @@ internal fun CapsLabel(text: String, modifier: Modifier = Modifier) {
  * zwischen Gruppen also mindestens doppelt so viel Luft wie darin (Gate `GRUPPENABSTAND`). Mit [first] (erster Inhalt unter
  * dem Seitenkopf) entfällt der Abstand oben. Links und rechts der Textrand [AtemSpace.TextEdge]; in einem Blatt mit Rand
  * reicht der Kopf wie ein Band hinaus ([LocalBandBleed]). [titleModifier] erreicht den Titel (etwa ein Fokus-Ziel für einen
- * Sprung, KL-13), [countModifier] die Zahl (eine Live-Region setzt der Aufrufer, wie bei [GroupLabel]).
+ * Sprung, KL-13), [countModifier] die Zahl (eine Live-Region setzt der Aufrufer, wie bei [GroupLabel]). Statt der Zahl kann
+ * rechts eine Marke stehen ([mark], etwa [LoreMark] „Lehre · nicht untersucht“ über einer Gruppe der Lehre – einmal je
+ * Gruppe statt in jeder Zeile); sie rutscht wie die Zahl unter den Titel, wenn beides nicht in eine Zeile passt.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -406,6 +408,7 @@ fun SectionHeader(
     countModifier: Modifier = Modifier,
     count: String? = null,
     first: Boolean = false,
+    mark: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val outer = Modifier
@@ -438,5 +441,6 @@ fun SectionHeader(
                 .semantics { heading() },
         )
         if (count != null) DotText(count, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = countModifier)
+        mark?.invoke()
     }
 }

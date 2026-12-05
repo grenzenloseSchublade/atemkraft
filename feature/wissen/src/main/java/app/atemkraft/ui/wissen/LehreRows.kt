@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -16,8 +15,6 @@ import androidx.compose.ui.unit.Dp
 import app.atemkraft.domain.splitAtDots
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.wissen.R
-import app.atemkraft.ui.components.v3.GroupLabel
-import app.atemkraft.ui.components.v3.italicSanskrit
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemSpace
 
@@ -25,7 +22,7 @@ import app.atemkraft.ui.theme.v3.AtemSpace
 // `SanskritDotText`, `LoreChoice`) stehen seit A-24 im Katalog v3 (`LoreRows.kt`).
 
 /**
- * Kasten „Studien“ (RN-38 `.yl-stud`): Fläche `Surface1`, Label und Satz – was Studien sagen, getrennt von der Lehre. Mit
+ * Kasten „Studien“ (RN-38 `.yl-stud`): Fläche `Surface1`, Unterkopf und Satz (Fließtext 16 sp) – was Studien sagen, getrennt von der Lehre. Mit
  * [boxed] false (in einem Blatt, dessen Grund schon `Surface1` ist) ohne eigene Fläche und Innenrand: Der Kasten verschwände
  * dort ohnehin, und der Satz läuft bis zur Kante wie jeder Text im Blatt (ANATOMIE).
  */
@@ -45,8 +42,8 @@ internal fun StudiesBox(text: String, modifier: Modifier = Modifier, boxed: Bool
             ),
         verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
-        GroupLabel(stringResource(R.string.lehre_studies))
-        Text(italicSanskrit(text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
+        SubHead(stringResource(R.string.lehre_studies))
+        Body(text)
     }
 }
 

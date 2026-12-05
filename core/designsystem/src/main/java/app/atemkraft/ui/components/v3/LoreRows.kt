@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.domain.splitAtDots
 import app.atemkraft.domain.withoutMarks
@@ -53,9 +55,13 @@ import app.atemkraft.ui.theme.v3.AtemSpace
 // `:feature:wissen` in den Katalog gehoben (A-24, KOMP-01), Verhalten unverändert.
 
 /**
- * Aufklappbare Zeile über die volle Breite (RN-38 `.yl-zeile`): Linie oben, vorn optional [leading] (Raute der Lehre oder
- * Rhythmuskurve; ab Schrift 1,5 entfällt sie, der Platz gehört dem Namen), [title] `titleSmall` (Sanskrit kursiv, bricht
- * nur an seinen Punkten), darunter [meta] (ebenso) und bei [intense] die Warnmarke „intensiv“; am Ende der Pfeil,
+ * Aufklappbare Zeile über die volle Breite (RN-38 `.yl-zeile`): Linie oben nur mit [divider] (Linien nur zwischen Zeilen einer
+ * Liste, die erste unter einem Kopf hat keine), vorn optional [leading] (die Rhythmuskurve – nur, wenn jede Zeile der Liste eine
+ * trägt, sonst entsteht eine zackige Kante; ab Schrift 1,5 entfällt sie, der Platz gehört dem Namen), [title] `bodyLarge`
+ * Regular wie die Titel jeder Listenzeile ([ListRow]; Entscheid des Eigentümers 2026-12-05: fett ist der Abschnittskopf
+ * darüber – 15 fette Begriffe untereinander waren eine Wand), Sanskrit kursiv, bricht nur an seinen Punkten; direkt hinter dem
+ * Namen optional [titleMark] (die Raute der Lehre, wie „Energetik ◇“ – so bleibt die linke Kante gerade), darunter [meta]
+ * (ebenso) und bei [intense] die Warnmarke „intensiv“; am Ende der Pfeil,
  * aufgeklappt gedreht. Mit Meta oder Warnmarke mindestens [AtemDimens.BandRowHeight] hoch und oben ausgerichtet; nur mit
  * Namen (Begriffe, RN-56 `.bg-z`) kompakt wie `Disclosure`: mindestens 48 dp, Name mittig. Rolle Knopf mit Zustand
  * „aufgeklappt“/„zugeklappt“ und Namen [spoken] (alles, was dasteht, ohne „·“). [trailing] steht rechts neben dem Kopf
@@ -72,7 +78,9 @@ fun ExpandRow(
     modifier: Modifier = Modifier,
     headModifier: Modifier = Modifier,
     intense: Boolean = false,
+    divider: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
+    titleMark: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -84,11 +92,11 @@ fun ExpandRow(
         animationSpec = if (reduceMotion) snap() else tween(AtemMotion.Disclosure),
         label = "lehre-row",
     )
-    val titleStyle = MaterialTheme.typography.titleSmall
+    val titleStyle = MaterialTheme.typography.bodyLarge
     val titleLine = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
     val showLeading = leading != null && LocalDensity.current.fontScale < LEADING_MAX_FONT_SCALE
     val nameOnly = meta == null && !intense
-    Column(modifier.fillMaxWidth().topLine()) {
+    Column(modifier.fillMaxWidth().then(if (divider) Modifier.topLine() else Modifier)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = headModifier
@@ -106,7 +114,11 @@ fun ExpandRow(
             ) {
                 if (showLeading) Box(Modifier.heightIn(min = titleLine), contentAlignment = Alignment.Center) { leading?.invoke() }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-                    SanskritDotText(title, titleStyle, AtemColors.Text)
+                    if (titleMark == null) {
+                        SanskritDotText(title, titleStyle, AtemColors.Text)
+                    } else {
+                        MarkAfter(text = { SanskritDotText(title, titleStyle, AtemColors.Text) }, mark = titleMark)
+                    }
                     if (meta != null) SanskritDotText(meta, MaterialTheme.typography.bodyMedium, AtemColors.Text2)
                     if (intense) CautionMark(stringResource(R.string.v3_intense))
                 }
@@ -129,7 +141,8 @@ fun ExpandRow(
 private const val HALF_TURN = 180f
 
 /**
- * Knopf zu einer Übung oder einem Abschnitt (RN-38 `.yl-ueben`): Wort [label] `labelLarge` und ›, mindestens 48 × 48 dp,
+ * Knopf zu einer Übung oder einem Abschnitt (RN-38 `.yl-ueben`): Wort [label] `labelMedium` (15 sp Regular – ein Verweis ist ein
+ * Zweitknopf und nie lauter als der Name der Zeile, Entscheid des Eigentümers 2026-12-05) und ›, mindestens 48 × 48 dp,
  * Name [spoken] („Ujjayi üben“, „Zum Abschnitt Vier Phasen“). Kein Rand, keine Fläche, keine Glut: Ein Verweis ist nie eine
  * Pille (E-11), auch nicht bei mehreren Knöpfen einer Technik (Viloma I und II).
  */
@@ -147,7 +160,7 @@ fun GoButton(label: AnnotatedString, spoken: String, onClick: () -> Unit, modifi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = AtemColors.Text)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = AtemColors.Text)
         Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconInButton)) // dekorativ: der Name sagt, wohin
     }
 }
@@ -202,5 +215,26 @@ fun LoreChoice(name: String, detail: String, selected: Boolean, onSelect: () -> 
     ) {
         Text(italicSanskrit(name), style = MaterialTheme.typography.labelMedium, color = AtemColors.Lore, textAlign = align)
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = if (selected) AtemColors.Text else AtemColors.Text2, textAlign = align)
+    }
+}
+
+/**
+ * Ein Name mit einem Zeichen direkt dahinter (Raute der Lehre, Kreis für Lehre und Forschung; wie „Energetik ◇“): Das Zeichen
+ * steht [AtemSpace.Inner] hinter dem Text, mittig zu ihm, und macht die Zeile nicht höher. Der Text bekommt die Breite ohne das
+ * Zeichen – bricht er um, steht das Zeichen rechts neben dem Block, nie abgeschnitten und nie allein in einer Zeile; kurze Namen
+ * bleiben kurz (die linke Kante der Liste bleibt gerade, das Zeichen wandert mit dem Namen). Für [ExpandRow] und Listenzeilen.
+ */
+@Composable
+fun MarkAfter(text: @Composable () -> Unit, mark: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    Layout(contents = listOf(text, mark), modifier = modifier) { (textPart, markPart), constraints ->
+        val gap = AtemSpace.Inner.roundToPx()
+        val markPlaceable = markPart.first().measure(Constraints())
+        val room = (constraints.maxWidth - markPlaceable.width - gap).coerceAtLeast(0)
+        val textPlaceable = textPart.first().measure(constraints.copy(minWidth = 0, maxWidth = room))
+        val height = maxOf(textPlaceable.height, markPlaceable.height)
+        layout(textPlaceable.width + gap + markPlaceable.width, height) {
+            textPlaceable.place(0, (height - textPlaceable.height) / 2)
+            markPlaceable.place(textPlaceable.width + gap, (height - markPlaceable.height) / 2)
+        }
     }
 }

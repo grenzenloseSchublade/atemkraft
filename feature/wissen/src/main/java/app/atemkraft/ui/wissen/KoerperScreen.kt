@@ -46,11 +46,11 @@ import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.feature.wissen.R
-import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionMark
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.LinkRows
+import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.LoreMark
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.PageHeader
@@ -242,14 +242,17 @@ private fun TextPart(state: KoerperUiState, zone: KoerperZone, actions: KoerperA
 
 /**
  * Figur mit drei Zonen und die Zonen-Knöpfe (RN-8): rechts neben der Figur, solange die Figur dort mindestens drei
- * Viertel ihrer Breite behält und die Schrift unter 1,5 ist; sonst darunter, mittig. Die Figur sagt einen Wechsel an.
+ * Viertel ihrer Breite behält und die Schrift unter 1,5 ist (auch auf 360 dp); sonst darunter, mittig, und die Figur in
+ * diesen drei Vierteln – so bleibt der Anfang des Texts im ersten Bild. Die Figur sagt einen Wechsel an.
  */
 @Composable
 private fun ZonePicker(region: BodyRegion, onRegion: (BodyRegion) -> Unit) {
     val title = Atlas.zone(region).title
     val description = stringResource(R.string.koerper_figure, spokenTitle(title))
     val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    val pill = widestPill(Atlas.zones.map { it.title }, MaterialTheme.typography.labelLarge)
+    // Gemessen in der Schrift der Pillen (`labelMedium`, Regular): So stehen die Knöpfe auch auf 360 dp neben der Figur, und
+    // die Figur wird kleiner, statt den Anfang des Texts unter den Falz zu drücken (Entscheid 6, erstes Bild).
+    val pill = widestPill(Atlas.zones.map { it.title }, MaterialTheme.typography.labelMedium)
     val group = stringResource(R.string.koerper_zone_group)
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner)) {
@@ -274,7 +277,9 @@ private fun ZonePicker(region: BodyRegion, onRegion: (BodyRegion) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(AtemSpace.Row),
             ) {
-                ZoneFigure(region, description, minOf(AtemDimens.BodyFigureWidth, full), live)
+                // Darunter so groß wie neben den Knöpfen höchstens klein: Die Knöpfe brauchen hier zwei Reihen, und der Anfang des
+                // Texts soll im ersten Bild bleiben (Entscheid 6).
+                ZoneFigure(region, description, minOf(AtemDimens.BodyFigureWidth * MIN_FIGURE_SHARE, full), live)
                 ChoiceRow(
                     options = BodyRegion.entries,
                     selected = region,
@@ -289,7 +294,7 @@ private fun ZonePicker(region: BodyRegion, onRegion: (BodyRegion) -> Unit) {
     }
 }
 
-/** Breite der breitesten Wort-Pille aus [labels] in [style] (Wort, Innenrand, Rand und etwas Luft gegen Rundung). */
+/** Breite der breitesten Wort-Pille aus [labels] in [style] (Wort, Innenrand, Glut-Rand der Wahl und etwas Luft gegen Rundung). */
 @Composable
 private fun widestPill(labels: List<String>, style: TextStyle): Dp {
     val measurer = rememberTextMeasurer()
@@ -313,11 +318,12 @@ private fun AnatomyText(zone: KoerperZone, actions: KoerperActions) {
     PlateSection(stringResource(R.string.koerper_starts)) {
         ZoneExercises(zone.exercises, actions.onExercise)
     }
-    BandRow(
+    ListRow(
         title = stringResource(R.string.koerper_detail),
         meta = zone.zone.short,
         onClick = { actions.onSheet(true) },
         onClickLabel = stringResource(R.string.koerper_detail_open),
+        modifier = Modifier.padding(top = AtemSpace.Row),
     )
 }
 
@@ -339,19 +345,18 @@ internal fun ZoneExercises(exercises: List<ZoneExercise>, onExercise: (String, S
     }
 }
 
-/** Kasten der Energetik oben (RN-10 `.ene-hinweis`): Marke der Lehre und „Ein Bild der Yoga-Lehre, kein Befund am Körper.“ */
+/**
+ * Hinweis der Energetik oben (RN-10 `.ene-hinweis`): Marke der Lehre und „Ein Bild der Yoga-Lehre, kein Befund am Körper.“ –
+ * ohne Rahmen (Entscheid des Eigentümers 2026-12-05: Rahmen nur für Auswahl und Eingabefelder); die Marke trennt genug.
+ */
 @Composable
 private fun LoreNote() {
     Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner)
-            .border(AtemDimens.BorderControl, AtemColors.Lore.copy(alpha = AtemAlpha.LoreEdge), MaterialTheme.shapes.large)
-            .padding(AtemSpace.Row),
-        verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
+        Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner),
+        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
         LoreMark()
-        Text(Atlas.loreNote, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
+        Text(Atlas.loreNote, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
     }
 }
 
@@ -432,16 +437,18 @@ private fun EnergeticsText(actions: KoerperActions) {
     LorePart(sushumna.name, sushumna.text, sushumna.source)
     Atlas.loreSections.forEach { LorePart(it.title, it.text, it.source) }
     zoneExercise(Atlas.ENERGETICS_EXERCISE_ID)?.let { practice ->
-        BandRow(
+        ListRow(
             title = stringResource(R.string.energetik_practice, practice.label),
             meta = bracketWord(practice.name)?.let { stringResource(R.string.energetik_practice_meta, it) },
             onClick = { actions.onExercise(practice.id, practice.name) },
+            modifier = Modifier.padding(top = AtemSpace.Row),
         )
     }
-    BandRow(
+    ListRow(
         title = stringResource(R.string.energetik_more),
         onClick = actions.onLore,
-        extra = { Text(italicSanskrit(Atlas.loreMoreMeta), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2) },
+        divider = true,
+        metaContent = { Text(italicSanskrit(Atlas.loreMoreMeta), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2) },
     )
 }
 
@@ -450,7 +457,7 @@ private fun EnergeticsText(actions: KoerperActions) {
 private fun LorePart(title: String, text: String, source: String) {
     LoreSection(Modifier.padding(horizontal = AtemSpace.TextEdge, vertical = AtemSpace.Inner)) {
         Text(italicSanskrit(title), style = MaterialTheme.typography.titleMedium, color = AtemColors.Text, modifier = Modifier.semantics { heading() })
-        Text(italicSanskrit(text), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
+        Text(italicSanskrit(text), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         DotText(source, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
     }
 }
