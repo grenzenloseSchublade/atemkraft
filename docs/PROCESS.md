@@ -20,7 +20,7 @@ Regeln für Commit, Push, Release, Qualitätszyklus und die Arbeitsweise von Mai
 1. `scripts/check.sh` grün (oder `--fast` und CI abwarten).
 2. `scripts/check-style.sh --ci-range origin/main..HEAD` ohne Fehler (Betreffs, `guide-sync` über den ganzen Bereich).
 3. Baselines nur gesunken; neue Ausnahmen als Marker `// Abweichung <ID>: <Grund>`.
-4. Ändert der Push die Optik gewollt, liegen die neu aufgenommenen Referenzbilder im selben Commit (`rm -rf app/src/test/screenshots && scripts/build.sh recordRoborazziDebug`, STYLEGUIDE §13.1); sonst schlägt `verifyRoborazziDebug` in `check.sh` fehl. Schlägt es ohne gewollte Änderung fehl, ist die Abweichung ein Befund, kein Anlass zum Neuaufnehmen.
+4. Neue Seiten und Zustände stehen als Szene im Katalog des `ScreenshotTest` (STYLEGUIDE §13.1); Referenzbilder gibt es seit 2026-12-05 nicht mehr (Eigentümer), eine gewollte optische Änderung prüft die Abnahme am Gerät.
 5. Bestätigung des Eigentümers für den Push.
 
 ## <a id="release"></a>Checkliste eines Releases
@@ -38,7 +38,7 @@ Welche Regeln welchem Merkmal dienen, womit es am stärksten geprüft wird, welc
 
 | Merkmal | Regeln | stärkste Prüfung | Frage vor jedem Release | Lücke → Backlog |
 |---|---|---|---|---|
-| Funktionale Eignung | MUSTER-07, -09, -10, -12, MOTION-01, -03, AUDIO-03, CODE-05, TEXT-07, -12, -13, -16 | `SessionEngineTest`, `SessionPlanFactoryTest`, `FreePatternTest`, `ExerciseFilterTest`, `ContentRulesTest` | Tut jede geänderte Funktion, was Regel und Spec sagen – auch die Sonderabläufe (Wim Hof, Viloma, offene Meditation)? | – |
+| Funktionale Eignung | MUSTER-07, -09, -10, -12, MOTION-01, -03, AUDIO-03, CODE-05, TEXT-07, -12, -13, -16 | `SessionEngineTest`, `SessionPlanFactoryTest`, `FreePatternTest`, `InhaltsMatrixTest`, `ContentRulesTest` | Tut jede geänderte Funktion, was Regel und Spec sagen – auch die Sonderabläufe (Wim Hof, Viloma, offene Meditation)? | – |
 | Leistungseffizienz | PERF-01, AUDIO-04, SEC-PERM-02, CODE-03, SEC-BUILD-03, ICON-01 | `perf-main`, R-PERF mit [Messwerten](recherche/2026-10-30-iso25010.md#messwerte) | Sind Kaltstart, Ruckler-Anteil und Speicher am A54 nicht schlechter als bei der letzten Messung? | **dünn:** S-49, S-65 |
 | Kompatibilität | AUDIO-02, -05, PROZ-08, SEC-STORE-02, -03, SEC-PLAT-02, LAYOUT-02 | `PatternBackupTest` (Golden-Fixtures), `DatabaseMigrationTest`, `UpgradeFromV211Test`, `EinstiegeTest` (API 28 und 35, S-56) | Lesen sich alte Sicherungen und Datenbanken, und verhält sich der Ton mit anderen Apps, Anruf und Kopfhörer wie in R-AUDIO? | **dünn:** S-56 |
 | Interaktionsfähigkeit | PRIN-*, FARBE-*, TYPO-*, LAYOUT-*, KOMP-*, MUSTER-01, -03, -04, -05, -08, -11, -13, -14, ICON-*, MOTION-04, A11Y-*, TEXT-01, -02, -04, -05, -06, -10, -11, -14, -15 | Gates `WORTBRUCH`, `ABGESCHNITTEN`, `TIPPFLAECHE`, `ANATOMIE`; `ThemeV3ContrastTest`; `RaumNavigationTest` (Wege, Zurück, Tiefe) | Sind alle Gates grün, und ist R-A11Y für jeden geänderten Screen durchgegangen? | S-44, A-10, S-54, S-60, S-61 |

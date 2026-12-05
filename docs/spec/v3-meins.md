@@ -80,6 +80,8 @@ Kein neuer Schlüssel, keine Schema-Änderung (SECURITY.md und PRIVACY.md unver�
 
 ## Prüfung
 
+**Stand 2026-12-05 (Tests verschlankt, [DECISIONS](../DECISIONS.md)):** Die hier genannten Einzeltests und Szenen sind in den Szenen-Katalog des `ScreenshotTest`, die Wege-Tabellen des `RaumNavigationTest`, `InhaltsMatrixTest`, `KeineAuswertungTest` und `EingefroreneNamenTest` aufgegangen oder gestrichen; was heute prüft, steht in [CHECKS.md](../CHECKS.md#weitere).
+
 - `MeinsContentTest` (`:feature:meins`): Reihenfolge, Serie nur mit „Serie zeigen“, Leerzustände, „Alle n zeigen“ ab sieben, Zeilen (Stille danach, Befinden-Reihe, Stille, gelöscht, Muster des Tages).
 - `RaumNavigationTest`: Mehr → Meins → Zurück öffnet Mehr; Meins → Eintrag (Befinden setzen, ändern, entfernen; Löschen und Leeren zweistufig; leer → Raum); „Tut mir gut“ → Tafel (Zurück zu Meins); Muster des Tages aus Meins (Speichern unter dem Titel, Entfernen zweistufig, ↻, „Ausprobieren“ beginnt genau dieses Muster) und aus „Alle Übungen“ („Unter der Form ›“ → Tafel, Zurück zur Liste).
 - Szenen `v3_meins`, `v3_meins_vier_wochen`, `v3_meins_leer`, `v3_meins_alle`, `v3_meins_alle_offen`, `v3_meins_minimiert`, `v3_logbuch`, `v3_logbuch_leeren`, `v3_logbuch_leer`, `v3_logbuch_minimiert`, `v3_eintrag` (`_ohne`, `_aktiv`, `_loeschen`), `v3_muster_des_tages` (`_gespeichert`), bei Schrift 2,0 auch 412 dp, quer `v3_meins_quer`, `v3_logbuch_quer`: Gates WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE, UEBERDECKT.

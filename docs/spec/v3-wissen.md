@@ -154,6 +154,8 @@ Seite über dem Editor) entfällt: Die Karte kommt als Blatt.
 
 ## Prüfung
 
+**Stand 2026-12-05 (Tests verschlankt, [DECISIONS](../DECISIONS.md)):** Die hier genannten Einzeltests und Szenen sind in den Szenen-Katalog des `ScreenshotTest`, die Wege-Tabellen des `RaumNavigationTest`, `InhaltsMatrixTest`, `KeineAuswertungTest` und `EingefroreneNamenTest` aufgegangen oder gestrichen; was heute prüft, steht in [CHECKS.md](../CHECKS.md#weitere).
+
 `BegriffeContentTest` (31 Begriffe, 19 und 12, jeder Name ist ein Sprungziel, unbekannt = keiner offen; jeder Weg aus
 `TermLinks` löst auf); `RaumNavigationTest` „Begriffe - …“ (Raum › Tafel Resonanz-Atmung › Begriff HRV › „Alle Begriffe ›“:
 Begriffe mit HRV offen und im Fokus, Zurück zur Tafel; Wissen › Begriffe › *iḍā* · *piṅgalā* › „Im Körper zeigen ›“:
