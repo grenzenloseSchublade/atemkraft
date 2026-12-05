@@ -555,7 +555,27 @@ class ContentRulesTest {
         } else {
             emptyList()
         }
-        assertNone("health-claims", strict("health-claims", healthClaimFindings(allTexts + publicTexts)) + missingDisclaimer)
+        // Selbsttest der Wortliste: Diese Formen fallen auf, die harmlosen Wörter daneben nicht
+        // (ein Muster, das nichts mehr findet, bliebe sonst unbemerkt).
+        val mustHit = listOf(
+            "Sehr sicher und sofort einsetzbar.",
+            "Völlig ungefährlich.",
+            "risikolos",
+            "nebenwirkungsfrei",
+            "ganz ohne Nebenwirkungen",
+            "Heilt Stress.",
+            "Senkt den Blutdruck.",
+            "Beugt Burn-out vor.",
+        )
+        val mustPass = listOf("Hinweise zur Sicherheit", "Bist du sicher?", "Ein sicherer Sitz hilft.", "Behandlung ersetzen")
+        val selfTest = mustHit.filter { healthClaimFindings(listOf(Text("selbsttest", it))).isEmpty() }
+            .map { "selbsttest: „$it“ fällt nicht auf" } +
+            mustPass.filter { healthClaimFindings(listOf(Text("selbsttest", it))).isNotEmpty() }
+                .map { "selbsttest: „$it“ fällt fälschlich auf" }
+        assertNone(
+            "health-claims",
+            strict("health-claims", healthClaimFindings(allTexts + publicTexts)) + missingDisclaimer + selfTest,
+        )
     }
 
     /**

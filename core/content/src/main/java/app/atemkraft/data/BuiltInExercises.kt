@@ -106,7 +106,7 @@ object BuiltInExercises {
             "Als schnellster Stresslöser im Moment, wie ihn das Huberman-Lab beschreibt, ist der " +
             "Doppel-Seufzer plausibel, aber nicht geprüft. Gut belegt ist dagegen, dass der " +
             "Körper solche Seufzer von selbst erzeugt (Li 2016 fand bei Mäusen die " +
-            "auslösenden Hirnstamm-Neurone). Als kurzes, risikoarmes Werkzeug bei aufkommender Anspannung " +
+            "auslösenden Hirnstamm-Neurone). Als kurzes Werkzeug bei aufkommender Anspannung " +
             "1–3× einsetzen, danach normal weiteratmen.",
         instructionHint = "1× voll durch die Nase ein → kurzer zweiter Einatem ganz oben drauf " +
             "→ langer Ausatem durch den Mund. Bei Anspannung 1–3×, danach normal weiter.",
@@ -647,12 +647,12 @@ object BuiltInExercises {
         shortDescription = "Ein Atemprogramm aus mehreren Mustern, das in Kursen mit geführter Audio gelehrt wird.",
         effect = "Wurde als Kursprogramm in Studien geprüft, meist von programmnahen Forschenden.",
         effectDetail = "SKY ist keine Einzeltechnik, sondern ein angeleitetes Programm aus " +
-            "langsamen und schnellen Atemstufen, das die autonome Balance verschiebt (mehr " +
-            "Vagustonus, weniger Sympathikus). Die klassische RCT (Janakiramaiah 2000) zeigte bei " +
-            "schwerer Depression eine Remission von 67\u00A0% – weniger als unter Elektrokrampfbehandlung " +
-            "(93\u00A0%), ähnlich wie unter Imipramin. Neuere, sauberere Studien (Seppälä 2020, n\u00A0=\u00A0131) fanden " +
+            "langsamen und schnellen Atemstufen; es soll die autonome Balance verschieben (mehr " +
+            "Vagustonus, weniger Sympathikus). Eine frühe, kleine und unverblindete Studie " +
+            "(Janakiramaiah 2000, 45 Personen) prüfte SKY bei schwerer Depression; sie ist kein Grund, " +
+            "eine Behandlung zu ersetzen. Neuere, sauberere Studien (Seppälä 2020, n\u00A0=\u00A0131) fanden " +
             "Vorteile bei Stress und Wohlbefinden. Viel Evidenz stammt von programmnahen " +
-            "Forschenden und ist niedrig bis moderat – die Effekte sind real, aber vermutlich " +
+            "Forschenden und ist niedrig bis moderat; die Effekte sind vermutlich " +
             "überzeichnet. Der genaue Kriya-Rhythmus wird im Kurs per Audio vermittelt und lässt " +
             "sich nicht in einen einfachen Takt übersetzen.",
         instructionHint = "Braucht Anleitung (Kurs/App von Art of Living) – lässt sich nicht in " +
@@ -677,8 +677,8 @@ object BuiltInExercises {
             "langsamere, ruhigere Atmen, fand aber keinen verlässlichen Gewinn bei Gehstrecke oder " +
             "Sauerstoffsättigung; spürbar belastbarer wird nur ein Teil der Übenden. In einer RCT " +
             "bei Menschen mit stark erhöhtem Blutdruck in der Notaufnahme sanken – kombiniert " +
-            "mit Mitzählen – auch Blutdruck und Puls (Mitsungnern 2021). Sehr sicher und " +
-            "sofort einsetzbar bei hektischem Atmen – ohne den Ausatem zu pressen.",
+            "mit Mitzählen – auch Blutdruck und Puls (Mitsungnern 2021). Im Alltag ist sie " +
+            "sofort einsetzbar, wenn der Atem hektisch wird – ohne den Ausatem zu pressen.",
         instructionHint = "Ca. 2\u00A0s durch die Nase ein → ca. 4\u00A0s langsam gegen gespitzte Lippen aus " +
             "(Ausatem doppelt so lang).",
         cautions = listOf(

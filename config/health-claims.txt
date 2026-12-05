@@ -33,3 +33,11 @@ wundermittel
 gegen (angst|depression|bluthochdruck|asthma|schlafstörungen|panik)
 senkt (den )?blutdruck
 stärkt (das|dein) immunsystem
+# Sicherheit versprechen (HWG § 3 Satz 2 Nr. 2b: „keine schädlichen Wirkungen“). Ein bloßes
+# „sicher“ träfe „Sicherheit“ und „bist du sicher?“, deshalb nur die steigernden Formen.
+(sehr|völlig|absolut|ganz|100\s?%) sicher
+(völlig|absolut|ganz) ungefährlich
+risiko(los|frei)
+nebenwirkungsfrei
+(ohne|keine) (jede |jegliche )?nebenwirkungen
+frei von nebenwirkungen
