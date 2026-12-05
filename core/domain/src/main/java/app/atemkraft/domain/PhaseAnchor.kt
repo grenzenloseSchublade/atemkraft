@@ -1,6 +1,8 @@
 package app.atemkraft.domain
 
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 
 /**
  * Anker einer Atemphase für die bildgenaue Atemfigur (G1, Bericht zum Test am S24): Der Kern meldet je Phase
@@ -13,7 +15,8 @@ import kotlin.math.abs
  * ([running]), wächst die Zeit mit der Uhr – auch im offenen Halten, das auf den Tipp wartet –, sonst steht sie (Pause).
  * Kurve mit Stift: Der Abschnitt der Phase im Atemzug beginnt bei [cycleStartMs], ist [cycleStepMs] lang, der Atemzug
  * [cycleMs] (0 = die Phase liegt außerhalb des Rhythmus, etwa das Halten bei Wim Hof). [still]: die Stille (die Figur
- * liegt). [afterAnnounce]: Die Phase davor hat sich angekündigt; ihr Licht klingt am Anfang dieser aus ([endingAt]).
+ * liegt). [announcedAgoMs]: Vor so vielen ms endete die letzte Phase, die sich angekündigt hat ([announcedAgo]); ihr Licht klingt
+ * am Anfang dieser Phase aus ([endingAt]). null: keine, deren Licht noch nachklingt.
  */
 data class PhaseAnchor(
     val type: PhaseType? = null,
@@ -27,7 +30,7 @@ data class PhaseAnchor(
     val cycleStepMs: Long = 0L,
     val cycleMs: Long = 0L,
     val still: Boolean = false,
-    val afterAnnounce: Boolean = false,
+    val announcedAgoMs: Long? = null,
 ) {
     /** Vorbei in der Phase zur Zeit [nowMs] der Uhr des Kerns, höchstens die ganze Phase. */
     fun elapsedAt(nowMs: Long): Long {
@@ -87,27 +90,62 @@ fun cycleAt(anchor: PhaseAnchor, nowMs: Long): Float {
 }
 
 /**
- * Vorankündigung des Wechsels (G8, Bericht zum Test am S24): 0 bis zur letzten Sekunde der Phase, dann gleichmäßig bis 1 am
- * Ende – die Figur hellt sich auf, bevor die Bewegung umkehrt. Phasen unter 2 s kündigen sich in ihrer zweiten Hälfte an
- * (sonst wäre die ganze Phase Ankündigung). Ohne feste Dauer (offenes Halten, stehend): 0. Das kurze Nachatmen kündigt nicht an:
- * Es leuchtet selbst am Anfang auf und klingt ab, eine Ankündigung darüber nähme ihm das Abklingen.
+ * Kündigt eine Phase den Wechsel an ([endingAt])? Nur mit fester Dauer ab [BRIEF_PHASE_MS]: Kürzere Phasen sind Teilphasen (Feueratmung,
+ * kurzes Nachatmen) – leuchteten sie je Wechsel auf, flackerte die Figur (Feueratmung: zweimal je Sekunde, Eigentümer 2026-12-05). Das
+ * Nachatmen kündigt nie an: Es leuchtet selbst auf und klingt ab, eine Ankündigung darüber nähme ihm das Abklingen.
+ */
+fun announcesChange(type: PhaseType?, durationMs: Long): Boolean = durationMs >= BRIEF_PHASE_MS && type != PhaseType.INHALE_TOP_UP
+
+/**
+ * Wie lange vor Beginn der Phase [index] die letzte Phase endete, die sich angekündigt hat ([announcesChange]) – solange ihr Licht
+ * noch nachklingt ([ANNOUNCE_FADE_MS]), sonst null. Kurze Phasen dazwischen zählen mit: Das Ausklingen läuft über sie hinweg weiter,
+ * statt an ihrem Ende abzureißen. [phaseAt] liefert Art und feste Dauer (0 = offen) der Phase an einer Stelle, null außerhalb.
+ */
+fun announcedAgo(index: Int, phaseAt: (Int) -> Pair<PhaseType?, Long>?): Long? {
+    var ago = 0L
+    var i = index - 1
+    while (ago < ANNOUNCE_FADE_MS) {
+        val (type, ms) = phaseAt(i) ?: return null
+        if (announcesChange(type, ms)) return ago
+        if (ms <= 0L) return null
+        ago += ms
+        i--
+    }
+    return null
+}
+
+/**
+ * Vorankündigung des Wechsels (G8, Bericht zum Test am S24): 0 bis zur letzten Sekunde der Phase, dann baut sich das Licht weich
+ * auf (langsam beginnend, oben ohne Knick) bis 1 am Ende – die Figur hellt sich auf, bevor die Bewegung umkehrt. Phasen unter 2 s
+ * kündigen sich in ihrer zweiten Hälfte an; Teilphasen gar nicht ([announcesChange]). Ohne feste Dauer (offenes Halten, stehend): 0.
  *
- * Nach dem Wechsel ([PhaseAnchor.afterAnnounce]) klingt das Licht in [ANNOUNCE_FADE_MS] aus, statt im Wendepunkt in einem Bild
- * zu erlöschen – sonst blitzte genau dort, wo die Bewegung weich umkehrt, alle paar Sekunden etwas ab.
+ * Nach dem Wechsel ([PhaseAnchor.announcedAgoMs]) klingt das Licht in [ANNOUNCE_FADE_MS] weich aus – über die Phasengrenze hinweg,
+ * je Bild aus dem Anker gerechnet: kein Sprung, kein Knick im Wendepunkt (Eigentümer 2026-12-05: „Generell kann der Übergang
+ * schöner/besser von dem Highlight zu der anderen Richtung des Atems gehen.“ – vorher erlosch es in 250 ms gleichmäßig, bei
+ * Phasen unter 1 s in einem Bild).
  */
 fun endingAt(anchor: PhaseAnchor, nowMs: Long): Float {
     val elapsed = anchor.elapsedAt(nowMs)
-    val fading = if (anchor.afterAnnounce && elapsed < ANNOUNCE_FADE_MS) 1f - elapsed.toFloat() / ANNOUNCE_FADE_MS else 0f
-    if (anchor.durationMs <= 0L) return fading
-    if (anchor.type == PhaseType.INHALE_TOP_UP && anchor.durationMs < 2 * ANNOUNCE_MS) return fading
+    val ago = anchor.announcedAgoMs
+    val fading = if (ago != null && ago + elapsed < ANNOUNCE_FADE_MS) 1f - smooth((ago + elapsed).toFloat() / ANNOUNCE_FADE_MS) else 0f
+    if (!announcesChange(anchor.type, anchor.durationMs)) return fading
     val window = minOf(ANNOUNCE_MS, anchor.durationMs / 2).coerceAtLeast(1L)
     val left = anchor.durationMs - elapsed
-    val rising = if (left >= window) 0f else (1f - left.toFloat() / window).coerceIn(0f, 1f)
+    val rising = if (left >= window) 0f else smooth(1f - left.toFloat() / window)
     return maxOf(fading, rising)
 }
+
+/** Weicher Verlauf 0…1 (Kosinus): langsam am Anfang und am Ende, ohne Knick – wie [BreathEase.IN_OUT]. */
+private fun smooth(x: Float): Float = ((1.0 - cos(PI * x.coerceIn(0f, 1f))) / 2.0).toFloat()
 
 /** So lange vor dem Ende einer Phase kündigt die Figur den Wechsel an. */
 const val ANNOUNCE_MS = 1_000L
 
-/** So lange klingt das Licht der Ankündigung nach dem Wechsel aus. */
-const val ANNOUNCE_FADE_MS = 250L
+/** So lange klingt das Licht der Ankündigung nach dem Wechsel aus (bis 2026-12-05 250 ms, gleichmäßig). */
+const val ANNOUNCE_FADE_MS = 700L
+
+/**
+ * Kürzere Phasen sind Teilphasen (Eigentümer 2026-12-05): Sie haben kein eigenes großes Wort (die Mitte bündelt sie, `phaseWording`)
+ * und keine eigene Vorankündigung ([announcesChange]) – sonst wechselten Wort und Licht schneller, als man lesen und atmen kann.
+ */
+const val BRIEF_PHASE_MS = 1_500L

@@ -328,6 +328,41 @@ Yoga-Lehre in Kapiteln mit Zurück Schritt für Schritt und Lesestelle (Eigentü
 einem Zurück, und man findet die Stelle nie wieder“) sowie Zurücksetzen im Editor (F16) stehen in der
 [Abnahme 3.0](2026-12-02-abnahme-v3.md), Punkte 11.22, 11.23, 11.27 und 11.28.
 
+### A16 Umkehr weich, Worte ruhig (seit 2026-12-05)
+
+Eigentümer am S24: „Generell kann der Übergang schöner/besser von dem Highlight zu der anderen Richtung des Atems gehen.“ –
+„bei dem Seufzer-Atem … was nicht stimmt ist das schnelle Wechseln der Ansagen … und die Schnelligkeit, mit der sich die Worte
+ändern. Das wirkt abgehackt.“ Gerendert und angesehen 2026-12-05 (Bildfolgen und Zeitplan beim Auftrag); am Gerät noch offen.
+
+- **So:** Physiological Sigh und Cyclic Sighing je 3 Atemzüge, Resonanz und Viloma I je 2, Feueratmung eine Runde – mit allen
+  vier Figuren; einmal mit Stimme, einmal mit TalkBack, einmal mit „Bewegung reduzieren“.
+- **Soll (Umkehr):**
+  - In der letzten Sekunde einer Phase hellt sich der Rand weich auf (langsam beginnend), nach dem Wechsel klingt er in etwa
+    0,7 s weich aus – kein Aufblitzen, kein Abreißen genau in der Umkehr (`endingAt`, `ANNOUNCE_FADE_MS`).
+  - Seufzer: Beim Übergang „noch ein“ → „aus“ oben blitzt nichts mehr auf (vorher leuchtete der Rand dort von 0 auf voll und
+    erlosch in 0,25 s); das Nachatmen leuchtet weich an und ab.
+  - Feueratmung: kein Flackern des Rands zweimal je Sekunde; nur die Bewegung trägt den Takt.
+  - Der Schein der Glut-Welle zieht träge nach, auch über den Wechsel (kein Ruck am Wendepunkt). Halten in Farbe (Prüfstand)
+    blendet am Anfang und Ende weich.
+  - „Bewegung reduzieren“: je Phase ein stehendes Bild, kein Licht-Puls.
+- **Soll (Worte):**
+  - Seufzer: „ein“ bleibt über das Nachatmen stehen, darunter blendet leise „… und noch etwas nach“ ein; dann „aus“. Jedes
+    Wort wechselt als Überblendung (etwa 0,35 s), nichts schiebt.
+  - Der Hinweis („durch die Nase“) kommt nur, wenn sich sein Text ändert, steht 2 s und verblasst; während der Ergänzung tritt er
+    zurück.
+  - Feueratmung: ein ruhiges „im Takt“ für die 30 Stöße (Hinweis „Stoß, durch die Nase“), dann „locker“.
+  - Box, 4-7-8, Resonanz: wie bisher, nur weich überblendet. Viloma I: „ein“ und „Halten“ wechseln alle 2 s (echte Pausen).
+  - TalkBack: je Atemzug höchstens „ein“ und „aus“ beim Seufzer, einmal „im Takt“ bei der Feueratmung – keine Ansage-Flut.
+  - Stimme: nie zwei Ansagen enger als 1,5 s; beim Physiological Sigh nur „ein“ und „aus“, bei Cyclic Sighing (1,5 s
+    Nachatmen) zusätzlich „noch ein“.
+- **Fragen:**
+  - Wirkt „… und noch etwas nach“ unter „ein“ richtig? ☐ ja ☐ anders: …
+  - Feueratmung: „im Takt“ als Sammelwort? ☐ ja ☐ anders: …
+  - Viloma: sollen die 2-s-Stufen auch gebündelt werden („ein“ mit „1. Stufe … Pause …“ darunter)? ☐ nein, so lassen ☐ ja
+  - Viloma, Seufzer: Licht vor jedem Wechsel (alle 2 s) – zu viel? ☐ passt ☐ nur vor der Umkehr ein ↔ aus
+- **Aufnahme:** `A16-ps.mp4`, `A16-cs.mp4`, `A16-feuer.mp4`, `A16-talkback.mp4`
+- **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
+
 ## 2. Varianten zum Ankreuzen
 
 Im Prüfstand (nur Vorschau-App) umschalten, während eine Übung läuft. Je Frage genau ein Kreuz; „Vorgabe“ ist, was ohne

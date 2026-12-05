@@ -49,6 +49,14 @@ internal fun phaseWord(type: PhaseType?): String = when (type) {
     null -> ""
 }
 
+/** Das große Wort beim Atmen ([PhaseWording]): eigener Name der Phase, ihr Wort oder in schneller Folge „im Takt“. */
+@Composable
+internal fun breathWord(wording: PhaseWording): String = if (wording.beat) stringResource(R.string.ablauf_beat) else wording.label ?: phaseWord(wording.type)
+
+/** Die leise Ergänzung einer Teilphase unter dem stehenden Wort: „… und noch etwas nach“ beim Nachatmen, sonst „… halten“ usw. */
+@Composable
+internal fun additionWord(type: PhaseType): String = if (type == PhaseType.INHALE_TOP_UP) stringResource(R.string.ablauf_top_up_more) else stringResource(R.string.ablauf_brief_then, phaseWord(type))
+
 /** „Erst ein, durch die Nase“ im Countdown. */
 @Composable
 internal fun firstHint(state: AblaufUiState): String? {
@@ -239,6 +247,7 @@ internal fun announcementText(announcement: Announcement, state: AblaufUiState):
     announcement.paused && state.interrupted -> stringResource(R.string.ablauf_interrupted_spoken, interruptedText(state))
     announcement.paused -> stringResource(R.string.ablauf_paused)
     announcement.stage == Stage.COUNTDOWN -> stringResource(R.string.ablauf_get_ready)
+    announcement.stage == Stage.BREATH && announcement.beat -> stringResource(R.string.ablauf_beat)
     announcement.stage == Stage.BREATH -> announcement.label ?: phaseWord(announcement.phase)
     announcement.stage == Stage.SILENCE -> stringResource(R.string.ablauf_silence)
     announcement.stage == Stage.ENDED -> endStatus(state)

@@ -9,7 +9,6 @@ import app.atemkraft.data.ExerciseRepository
 import app.atemkraft.data.MeditationDisplay
 import app.atemkraft.data.SessionDisplay
 import app.atemkraft.data.SettingsRepository
-import app.atemkraft.domain.ANNOUNCE_MS
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
@@ -20,6 +19,7 @@ import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
+import app.atemkraft.domain.announcedAgo
 import app.atemkraft.domain.stepIndexIn
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.EngineState
@@ -95,7 +95,8 @@ data class Guidance(
 
 /**
  * Zustand des Vollbilds und der Mini-Leiste (Tafeln RN-45, RN-22). Atmen: [phase], [phaseLabel] und
- * [note] der laufenden Phase, ihre Länge [phaseMs] (null = offen; für die Drossel der Ansage), [silenceNext] („danach Stille“); Pause: [elapsedMs] von [plannedMs]
+ * [note] der laufenden Phase, ihre Länge [phaseMs] (null = offen), [wording] wie die Mitte sie nennt (kurze Phasen gebündelt,
+ * Eigentümer 2026-12-05; auch für die Drossel der Ansage; ohne Angabe die Phase selbst), [silenceNext] („danach Stille“); Pause: [elapsedMs] von [plannedMs]
  * und [next]; Stille: [silenceLeftS] bzw. offen [silenceOpen]; [minutesLeft] für die Mini-Leiste;
  * Ende: [end]. [where] ist die Zeile „Wo bin ich?“, solange sie steht ([whereSeq] zählt jede Frage,
  * damit die Stimme sie einmal spricht). Offenes Halten (RN-20): [waiting], [lastRound] und [next].
@@ -139,6 +140,7 @@ data class AblaufUiState(
     val phaseLabel: String? = null,
     val phaseMs: Long? = null,
     val note: String? = null,
+    val wording: PhaseWording = PhaseWording(type = phase, label = phaseLabel, note = note, wordMs = phaseMs),
     val silenceNext: Boolean = false,
     val silenceNextMinutes: Int = 0,
     val silenceAllowed: Boolean = false,
@@ -219,7 +221,7 @@ fun AblaufUiState.shownWith(display: SessionDisplay, stillness: MeditationDispla
  * Eine Ansage der einen Live-Region (RN-45 „Von außen, mit TalkBack“): [stage] und, beim Atmen, die
  * Phase. [seq] zählt, damit dieselbe Ansage zweimal hintereinander erkennbar bleibt. [text] steht
  * für sich („Wo bin ich?“); [soundLoss] sagt den Tonverlust einmal an (RN-43); [afterglow] den Nachklang; [undo] den Rückweg
- * mit seiner Frist in Sekunden ([undoSeconds]), einmal, wenn er kommt.
+ * mit seiner Frist in Sekunden ([undoSeconds]), einmal, wenn er kommt. [beat]: die schnelle Folge („im Takt“, [PhaseWording.beat]).
  */
 @Immutable
 data class Announcement(
@@ -233,6 +235,7 @@ data class Announcement(
     val afterglow: Boolean = false,
     val undo: UndoKind? = null,
     val undoSeconds: Int = 0,
+    val beat: Boolean = false,
 )
 
 /**
@@ -707,7 +710,7 @@ class AblaufViewModel(
         whereSpoken = whereSeq.value
         if (cues.value.speakPhases && sound.say(text)) return true
         val last = _announcement.value
-        _announcement.value = Announcement(++seq, s.stage, last?.phase, last?.label, s.paused, text = text)
+        _announcement.value = Announcement(++seq, s.stage, last?.phase, last?.label, s.paused, text = text, beat = last?.beat == true)
         return false
     }
 
@@ -801,6 +804,7 @@ class AblaufViewModel(
                     phaseLabel = s.phase?.label,
                     phaseMs = (s.phase?.duration as? PhaseDuration.Fixed)?.millis,
                     note = s.phase?.note,
+                    wording = phaseWording(seg.timeline, s.phaseIndex),
                     silenceNext = s.plan.segments.getOrNull(s.segment + 1) is Segment.Silence,
                     silenceAllowed = breath?.let { b -> BuiltInExercises.all.firstOrNull { it.id == b.exerciseId }?.silenceAfterAllowed ?: true } ?: false,
                     paused = s.paused,
@@ -917,8 +921,8 @@ class AblaufViewModel(
                 // Lage im Atemzug (W1): der Abschnitt der Kurve, der zu dieser Phase gehört – nicht der Fortschritt der Übung; gezählt
                 // ab dem Beginn der Runde (Wim Hof: nur die Atemzüge, das Halten danach liegt außerhalb).
                 val k = cycle?.stepIndexIn(seg.timeline, s.phaseIndex)
-                // Hat sich die Phase davor angekündigt (feste Dauer)? Dann klingt ihr Licht am Anfang dieser aus.
-                val before = seg.timeline.getOrNull(s.phaseIndex - 1)?.duration as? PhaseDuration.Fixed
+                // Hat sich eine Phase davor angekündigt, und klingt ihr Licht noch nach? Dann am Anfang dieser weiter aus (kein Sprung).
+                val ago = announcedAgo(s.phaseIndex) { i -> seg.timeline.getOrNull(i)?.let { it.type to ((it.duration as? PhaseDuration.Fixed)?.millis ?: 0L) } }
                 PhaseAnchor(
                     type = phase.type,
                     from = phase.circle.from,
@@ -932,7 +936,7 @@ class AblaufViewModel(
                     cycleStartMs = if (k != null) cycle.steps.take(k).sumOf { it.millis } else 0L,
                     cycleStepMs = if (k != null) cycle.steps[k].millis else 0L,
                     cycleMs = if (k != null) cycle.cycleMillis else 0L,
-                    afterAnnounce = before != null && before.millis >= ANNOUNCE_MS,
+                    announcedAgoMs = ago,
                 )
             }
         }
@@ -957,10 +961,13 @@ class AblaufViewModel(
         val undo = s.undo?.kind
         val undoNew = undo != null && undo != lastUndo
         lastUndo = undo
-        val key = Announcement(0L, s.stage, if (s.stage == Stage.BREATH && !s.paused) s.phase else null, s.phaseLabel, s.paused, afterglow = s.afterglow)
+        // Angesagt wird, was groß steht (Eigentümer 2026-12-05): Teilphasen ändern es nicht, eine schnelle Folge ist ein Wort.
+        val breathing = s.stage == Stage.BREATH && !s.paused
+        val word = s.wording.takeIf { breathing }
+        val key = Announcement(0L, s.stage, word?.type, word?.label, s.paused, afterglow = s.afterglow, beat = word?.beat == true)
         val last = _announcement.value
         val stageChanged = last == null || last.stage != key.stage || last.paused != key.paused || last.afterglow != key.afterglow
-        val phaseChanged = !stageChanged && (last?.phase != key.phase || last?.label != key.label)
+        val phaseChanged = !stageChanged && (last?.phase != key.phase || last?.label != key.label || last?.beat != key.beat)
         if (lossNew) {
             _announcement.value = key.copy(seq = ++seq, soundLoss = loss)
             return
@@ -970,9 +977,9 @@ class AblaufViewModel(
             return
         }
         if (!stageChanged && !phaseChanged) return
-        // Die Stimme sagt die Phasen, wenn sie wirklich spricht (G6: „Ton“ aus nimmt sie nicht mehr).
-        val voiceSpeaks = s.guidance.voice && s.stage == Stage.BREATH
-        if (throttle.offer(important = stageChanged, quiet = phaseChanged && voiceSpeaks, phaseMs = s.phaseMs)) {
+        // Die Stimme sagt die Phasen, wenn sie wirklich spricht (G6: „Ton“ aus nimmt sie nicht mehr); die schnelle Folge sagt sie nicht.
+        val voiceSpeaks = s.guidance.voice && s.stage == Stage.BREATH && !key.beat
+        if (throttle.offer(important = stageChanged, quiet = phaseChanged && voiceSpeaks, phaseMs = s.wording.wordMs)) {
             _announcement.value = key.copy(seq = ++seq)
         }
     }

@@ -71,6 +71,12 @@ object AtemMotion {
     /** Atmen (G7): So lange steht der Hinweis der Phase („durch die Nase“), dann verblasst er; mit Bedienhilfe bleibt er. */
     val PhaseHint = 2_000
 
+    /**
+     * Atmen: Das große Wort und der Hinweis wechseln, indem das Alte im Neuen verblasst (Eigentümer 2026-12-05 zum Seufzer: „Das wirkt
+     * abgehackt.“) – nie geschoben; so kommt auch die leise Ergänzung einer Teilphase („… und noch etwas nach“). Nur über [word].
+     */
+    private val WordFade = 350
+
     /** Nachklang: So lange atmet die Form nach dem Ende aus (RN-21, wie `Motion.Afterglow` in 2.11). */
     val Afterglow = 18_000
 
@@ -104,6 +110,12 @@ object AtemMotion {
      * im dunklen Zimmer genau das Blitzen, das die Dauer verhindert, und träfe gerade die, die Bewegung reduzieren.
      */
     fun <T> light(reduced: Boolean, durationMs: Int, easing: Easing): FiniteAnimationSpec<T> = tween(durationMs, easing = if (reduced) LinearEasing else easing)
+
+    /**
+     * Wortwechsel beim Atmen ([WordFade]): reine Überblendung, gleichmäßig, damit Altes und Neues zusammen nie dunkler werden. Licht
+     * statt Bewegung: auch bei „Bewegung reduzieren“ in voller Dauer – ein kurzes Umschlagen wäre der harte Schnitt.
+     */
+    fun <T> word(): FiniteAnimationSpec<T> = tween(WordFade, easing = LinearEasing)
 
     /**
      * Ein Zustand blendet in den nächsten (`AnimatedContent`): das Neue in [StageFade] mit [EaseEnter], das Alte schneller in

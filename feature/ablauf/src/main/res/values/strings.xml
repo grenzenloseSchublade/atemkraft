@@ -25,6 +25,10 @@
     <string name="ablauf_hold">halten</string>
     <string name="ablauf_top_up">noch ein</string>
     <string name="ablauf_rest">locker</string>
+    <!-- Kurze Phasen ersetzen das große Wort nicht (Eigentümer 2026-12-05): eine leise Ergänzung darunter bzw. ein Sammelwort. -->
+    <string name="ablauf_top_up_more">… und noch etwas nach</string>
+    <string name="ablauf_brief_then">… %1$s</string>
+    <string name="ablauf_beat">im Takt</string>
     <string name="ablauf_then_silence">danach Stille</string>
     <string name="ablauf_waiting">Wartet auf dich</string>
     <!-- Führung (Statuszeile, nur Anzeige). -->

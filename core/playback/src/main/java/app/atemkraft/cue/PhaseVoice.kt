@@ -3,6 +3,7 @@ package app.atemkraft.cue
 import android.content.Context
 import androidx.annotation.StringRes
 import app.atemkraft.cue.tts.VoiceModelManager
+import app.atemkraft.domain.BRIEF_PHASE_MS
 import app.atemkraft.domain.PhaseType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -129,9 +130,12 @@ enum class PhaseWord {
         /**
          * Kürzeste Phase mit Ansage: Ein Wort braucht samt Anlauf der Stimme gut eine halbe bis eine
          * Sekunde; kürzere Phasen (Feueratmung, Seufzer-Nachatmen) würden sich stauen und hinter
-         * dem Atem herlaufen. Sie behalten ihren Wechselton.
+         * dem Atem herlaufen. Sie behalten ihren Wechselton. Damit liegen zwei Ansagen nie enger als
+         * 1,5 s beieinander (Eigentümer 2026-12-05: beim Seufzer nur „ein“ und „aus“, „noch ein“ erst
+         * ab 1,5 s Nachatmen wie bei Cyclic Sighing) – dieselbe Grenze wie die Teilphase der Mitte
+         * ([BRIEF_PHASE_MS]).
          */
-        const val MIN_SPOKEN_MS = 1_500L
+        const val MIN_SPOKEN_MS = BRIEF_PHASE_MS
 
         /**
          * Wort zum Beginn einer Phase, oder `null` (keine Ansage): zu kurz, oder ein Fortsetzen

@@ -895,7 +895,7 @@ private fun flowCustomActions(state: AblaufUiState, actions: AblaufActions): Lis
  */
 @Composable
 private fun Veil(state: AblaufUiState, dark: Boolean, anchor: () -> PhaseAnchor, onWake: () -> Unit, onWhere: () -> Unit) {
-    val word = state.phaseLabel ?: phaseWord(state.phase)
+    val word = breathWord(state.wording)
     val spoken = if (dark) {
         stringResource(R.string.ablauf_dark_wake_spoken, flowTitle(state))
     } else {
@@ -1277,14 +1277,21 @@ private fun CountdownMiddle(state: AblaufUiState, actions: AblaufActions) {
  * verblasst ([AtemMotion.PhaseHint]; mit Bedienhilfe bleibt er, bei „Bewegung reduzieren“ geht er ohne Blende). Sekunden, „Als
  * Nächstes“ und „danach Stille“ stehen in der Bedienschicht ([FlowInfoLine]), nie hier. Quer darf das Phasenwort kleiner stehen
  * (RN-40). Offenes Halten (RN-20): „Wartet auf dich“ und was danach kommt.
+ *
+ * Worte ruhig (Eigentümer 2026-12-05): Was groß steht, sagt [PhaseWording] – kurze Phasen ersetzen das Wort nicht, eine schnelle
+ * Folge ist ein Sammelwort. Wort und Hinweis wechseln nur als Überblendung ([AtemMotion.word]); der Hinweis kommt nur, wenn sich sein
+ * Text ändert. Die Ergänzung einer Teilphase („… und noch etwas nach“) blendet an der Stelle des Hinweises ein, der so lange zurücktritt.
  */
 @Composable
 private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
     val assistance = rememberAssistiveTool()
     val reduceMotion = rememberReduceMotion()
-    // Je Phase neu: Der Hinweis steht 2 s, dann verblasst er; sein Platz bleibt (feste Höhe der Worte).
-    var hintShown by remember(state.phase, state.phaseLabel, state.note) { mutableStateOf(true) }
-    LaunchedEffect(state.phase, state.phaseLabel, state.note, assistance) {
+    val wording = state.wording
+    val note = wording.note
+    // Je neuem Hinweis: Er steht 2 s, dann verblasst er; sein Platz bleibt (feste Höhe der Worte). Derselbe Text in der nächsten Phase
+    // steht still, statt neu aufzublenden.
+    var hintShown by remember(note) { mutableStateOf(true) }
+    LaunchedEffect(note, assistance) {
         if (!assistance) {
             delay(AtemMotion.PhaseHint.toLong())
             hintShown = false
@@ -1295,16 +1302,35 @@ private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
         animationSpec = if (reduceMotion) snap() else tween(AtemMotion.CalmFade),
         label = "phaseHint",
     )
+    // Die Ergänzung behält ihren Text, solange sie ausblendet.
+    val addition = wording.addition
+    var lastAddition by remember { mutableStateOf(addition) }
+    SideEffect { if (addition != null) lastAddition = addition }
+    val additionAlpha by animateFloatAsState(if (addition != null) 1f else 0f, AtemMotion.word(), label = "phaseAddition")
     MiddleColumn {
-        Text(
-            state.phaseLabel ?: phaseWord(state.phase),
-            style = if (landscape) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
-            // Im Debug-Prüfstand wählbar: das Phasenwort gedämpft (Dunkeladaptation, UX-Prüfung 2026-12-02 §4); ab Werk Text.
-            color = if (LocalSessionLook.current.dimWord) AtemColors.Text2 else AtemColors.Text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.testTag(FLOW_KEY_TAG),
-        )
-        state.note?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.alpha(hintAlpha)) }
+        Crossfade(breathWord(wording), animationSpec = AtemMotion.word(), label = "phaseWord") { word ->
+            Text(
+                word,
+                style = if (landscape) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
+                // Im Debug-Prüfstand wählbar: das Phasenwort gedämpft (Dunkeladaptation, UX-Prüfung 2026-12-02 §4); ab Werk Text.
+                color = if (LocalSessionLook.current.dimWord) AtemColors.Text2 else AtemColors.Text,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag(FLOW_KEY_TAG),
+            )
+        }
+        val shownAddition = addition ?: lastAddition
+        if (note != null || shownAddition != null) {
+            Box(contentAlignment = Alignment.TopCenter) {
+                Crossfade(note, animationSpec = AtemMotion.word(), label = "phaseNote") { text ->
+                    text?.let {
+                        Text(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.alpha(hintAlpha * (1f - additionAlpha)))
+                    }
+                }
+                shownAddition?.let {
+                    Text(additionWord(it), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.alpha(additionAlpha))
+                }
+            }
+        }
         if (state.waiting) {
             // 16 sp wie der Hinweis (Atmen trägt drei Größen, Entscheid 2026-12-05); hell, das Phasenwort darüber trägt.
             Text(stringResource(R.string.ablauf_waiting), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_KEY_TAG))

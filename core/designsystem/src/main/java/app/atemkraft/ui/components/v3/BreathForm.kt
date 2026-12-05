@@ -54,6 +54,7 @@ import app.atemkraft.domain.BreathLevel
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.announcedAgo
 import app.atemkraft.domain.cycleAt
 import app.atemkraft.domain.endingAt
 import app.atemkraft.domain.levelAt
@@ -350,6 +351,9 @@ private fun BreathFormFrame(
         else -> emberArc(STAGE.w, STAGE.h, look).fadeStart
     }
     val probe = LocalFormProbe.current
+    // Der träge Schein (Glut-Welle) lebt über die Phasen hinweg: Jeder Anker baut den Zeichen-Cache neu, ein Tiefpass darin begann
+    // bei jedem Wechsel von vorn und sprang im Wendepunkt auf den Füllstand (Eigentümer 2026-12-05, „Übergang … schöner“).
+    val halo = remember { Lagging() }
     Spacer(
         sized
             .clipToBounds()
@@ -362,7 +366,6 @@ private fun BreathFormFrame(
                 val strokes = if (wave) waveStrokes(size) else null
                 // Maße des Bogens je Größe und Aussehen einmal, nicht je Bild.
                 val arc = if (wave && !before) (if (size == BreathFormSize.SMALL) SMALL else STAGE).let { emberArc(it.w, it.h, look) } else null
-                val halo = Lagging()
                 val fadeBrush = Brush.verticalGradient(fadeStart to Color.Black, 1f to Color.Transparent)
                 val sideBrush = Brush.horizontalGradient(0f to Color.Transparent, sideFade to Color.Black, 1f - sideFade to Color.Black, 1f to Color.Transparent)
                 onDrawBehind {
@@ -423,15 +426,18 @@ fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
     val progress = if (cycle > 0L) millis.mod(cycle).toFloat() / cycle else 0f
     // Abschnitt und Zeit darin: wie [BreathRhythm.stepAt], dazu der Rest.
     var rest = if (cycle > 0L) millis.mod(cycle) else 0L
-    var step = steps.lastOrNull()
-    for (s in steps) {
+    var index = steps.lastIndex
+    for ((i, s) in steps.withIndex()) {
         if (rest < s.millis) {
-            step = s
+            index = i
             break
         }
         rest -= s.millis
     }
-    val inPhase = PhaseAnchor(step?.type, durationMs = step?.millis ?: 0L, elapsedMs = rest.coerceIn(0L, step?.millis ?: 0L))
+    val step = steps.getOrNull(index)
+    // Das Licht der Ankündigung klingt über den Wechsel hinweg aus, auch vom Ende des Atemzugs in den nächsten (läuft im Kreis).
+    val ago = if (steps.isEmpty()) null else announcedAgo(index) { i -> steps[i.mod(steps.size)].let { it.type to it.millis } }
+    val inPhase = PhaseAnchor(step?.type, durationMs = step?.millis ?: 0L, elapsedMs = rest.coerceIn(0L, step?.millis ?: 0L), announcedAgoMs = ago)
     val level = levelAt(millis)
     return BreathFormState(
         fraction = level,
@@ -519,19 +525,38 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
     /** Letzte Sekunde der Phase 0…1 (Vorankündigung, Vorschein). */
     val ending = state.ending
 
-    /** Wie hell der Rand gerade über der Grundfarbe leuchtet: Nachatmen am Anfang, Vorankündigung am Ende, Glimmen beim Halten. */
+    /**
+     * Wie hell der Rand gerade über der Grundfarbe leuchtet: Nachatmen (steigt rasch an, klingt bis zu seinem Ende ab, [surgeAt]),
+     * Vorankündigung am Ende und ihr Ausklingen nach dem Wechsel ([state.ending]), Glimmen beim Halten (in seiner Hülle). Jeder Teil
+     * ist an beiden Enden seiner Phase stetig – keiner springt an einem Wechsel (Eigentümer 2026-12-05; vorher setzte das Nachatmen
+     * mit vollem Licht ein, und das Glimmen riss am Ende des Haltens ab).
+     */
     val accent = maxOf(
-        if (state.phase == PhaseType.INHALE_TOP_UP) (1f - phaseProgress) * AtemAlpha.FormAccent else 0f,
+        if (state.phase == PhaseType.INHALE_TOP_UP) surgeAt(phaseProgress) * AtemAlpha.FormAccent else 0f,
         if (look.announce) state.ending * AtemAlpha.FormAnnounce else 0f,
-        if (look.hold == HoldShape.GLOW) hold * glow * AtemAlpha.FormHoldGlow else 0f,
+        holdPeak * AtemAlpha.FormHoldGlow,
     ) * (1f - still)
 
-    /** Farbe des Haltens 0…1 (Gestalt „Farbe“). */
-    val holdColor = if (look.hold == HoldShape.COLOR) hold else 0f
+    /**
+     * Farbe des Haltens 0…1 (Gestalt „Farbe“): blendet am Anfang und am Ende des Haltens in [HOLD_EDGE_MS] weich ein und aus (offenes
+     * Halten nur ein) – vorher schlug die Farbe an jedem Wechsel um.
+     */
+    val holdColor = if (look.hold == HoldShape.COLOR && hold > 0f) {
+        val left = if (state.phaseLengthMs > 0L) (state.phaseLengthMs - state.phaseMs).coerceAtLeast(0L) else Long.MAX_VALUE
+        hold * edgeIn(state.phaseMs) * edgeIn(left)
+    } else {
+        0f
+    }
 
     /** Außerhalb des Atemzugs der Kurve mit Stift (Wim Hof nach den Atemzügen). */
     val inRhythm = state.inRhythm
 }
+
+/** Weicher Rand des Haltens in Farbe: 0 am Wechsel, 1 nach [HOLD_EDGE_MS] (Kosinus, ohne Knick). */
+private fun edgeIn(ms: Long): Float = if (ms >= HOLD_EDGE_MS) 1f else HALF - HALF * cos(PI * ms / HOLD_EDGE_MS).toFloat()
+
+/** So lange blendet die Farbe des Haltens an seinem Anfang und Ende ein bzw. aus. */
+private const val HOLD_EDGE_MS = 600L
 
 /** Glimmen beim Halten: ein ruhiges Auf und Ab in dieser Zeit (bis 2026-12-03 2,4 s). */
 private const val GLOW_PERIOD_MS = 4_000.0

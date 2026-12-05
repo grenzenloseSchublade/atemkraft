@@ -52,6 +52,20 @@ class PhaseAnchorTest {
         }
         // Ein neuer Phasenwechsel oder eine Pause ist ein neuer Anker.
         assertFalse(open.continuedBy(open.copy(running = false, elapsedMs = 500, atMs = 1_500), slackMs = 50))
+
+        // Licht der Vorankündigung (Eigentümer 2026-12-05, „Übergang … schöner“): baut sich in der letzten Sekunde weich auf und klingt
+        // nach dem Wechsel weich aus – stetig über die Grenze, auch über eine kurze Phase hinweg. Kurze Phasen kündigen nicht an.
+        assertEquals(0f, endingAt(inhale, 11_000), EPS)
+        assertEquals(1f, endingAt(inhale, 13_000), EPS) // Ende des Einatmens
+        val timeline = listOf(PhaseType.INHALE to 4_000L, PhaseType.INHALE_TOP_UP to 300L, PhaseType.EXHALE to 6_000L)
+        val ago = { i: Int -> announcedAgo(i) { timeline.getOrNull(it) } }
+        val topUp = PhaseAnchor(PhaseType.INHALE_TOP_UP, 1f, 1f, durationMs = 300, atMs = 0, running = true, announcedAgoMs = ago(1))
+        val exhale = PhaseAnchor(PhaseType.EXHALE, 1f, 0f, durationMs = 6_000, atMs = 0, running = true, announcedAgoMs = ago(2))
+        assertEquals(1f, endingAt(topUp, 0), EPS) // kein Sprung am Wechsel
+        assertEquals(endingAt(topUp, 300), endingAt(exhale, 0), EPS) // läuft über die kurze Phase hinweg weiter
+        assertEquals(0.5f, endingAt(exhale, ANNOUNCE_FADE_MS / 2 - 300), EPS)
+        assertEquals(0f, endingAt(exhale, ANNOUNCE_FADE_MS), EPS)
+        assertFalse(announcesChange(PhaseType.EXHALE, 500)) // Feueratmung flackert nicht
     }
 
     private companion object {

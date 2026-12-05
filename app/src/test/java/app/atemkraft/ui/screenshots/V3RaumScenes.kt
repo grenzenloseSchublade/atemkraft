@@ -46,6 +46,7 @@ import app.atemkraft.ui.ablauf.EndInfo
 import app.atemkraft.ui.ablauf.Guidance
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
+import app.atemkraft.ui.ablauf.phaseWording
 import app.atemkraft.ui.ablauf.shownWith
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
@@ -459,7 +460,8 @@ internal object V3Werk {
 
     private fun breathOf(id: String, index: Int): AblaufUiState {
         val exercise = exercise(id)
-        val phase = exercise.buildTimeline()[index]
+        val timeline = exercise.buildTimeline()
+        val phase = timeline[index]
         return werk(
             AblaufUiState(
                 stage = Stage.BREATH,
@@ -468,6 +470,7 @@ internal object V3Werk {
                 phase = phase.type,
                 phaseLabel = phase.label,
                 note = phase.note,
+                wording = phaseWording(timeline, index),
                 silenceAllowed = exercise.silenceAfterAllowed,
                 minutesLeft = 4,
                 rhythm = exercise.breathRhythm(),
