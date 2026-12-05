@@ -308,7 +308,7 @@
     <string name="ueber_health">Atemkraft ist kein Medizinprodukt. Bei Erkrankungen kläre vorher ärztlich ab, ob eine Übung passt. Bei Schwindel, Brustschmerz, Herzrasen oder Angst hör auf. Nie im Wasser, nie am Steuer.</string>
     <!-- E13 (MARS D7, E-2/E-3): wer die Texte zusammenstellt, Stand, und was nicht geprüft ist. Ohne Namen; den Stand bei jeder
          inhaltlichen Änderung der Übungstexte nachziehen. -->
-    <string name="ueber_authorship">Die Texte stellt eine Person aus den genannten Quellen zusammen, Stand Dezember 2026. Fachlich geprüft hat sie niemand, und die App selbst wurde nicht in Studien untersucht.</string>
+    <string name="ueber_authorship">Die Texte stellt eine Person aus den genannten Quellen zusammen, Stand Dezember 2026. Fachlich geprüft hat die Texte niemand, und die App selbst wurde nicht in Studien untersucht.</string>
     <string name="ueber_liability_title">Haftung und Quellen</string>
     <string name="ueber_liability">Du nutzt die App auf eigene Verantwortung; sie wird ohne Gewähr bereitgestellt (MIT-Lizenz).</string>
     <string name="ueber_sources">Mit Quellen, aber keine ärztliche Empfehlung: Quellen stehen je Übung auf ihrer Seite, Fachbegriffe unter „Begriffe“.</string>
