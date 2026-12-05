@@ -1,6 +1,6 @@
 # Spezifikation: Tab „Lernen“ – Ein Atemzug, Yoga-Lehre, Zeitstrahl, Begriffe, Über
 
-Regeln: [STYLEGUIDE TEXT-13](../STYLEGUIDE.md#text) (Yoga-Lehre getrennt von der Studienlage), TEXT-14 (Sanskrit), FARBE-04/-07, MOTION-02; Anatomie der Karten und Köpfe in [§4.5](../STYLEGUIDE.md#anatomie). Entscheidungen in [DECISIONS.md](../DECISIONS.md). Code: `ui/learn/` (Tab), `ui/atemlehre/` (Yoga-Lehre; die alten Einzelseiten sind gelöscht), `ui/glossary/`, Inhalte in `data/LearnContent.kt`, `data/YogaLehre.kt`, `data/Atemlehre.kt`, `data/Pranayama.kt`, `data/Glossary.kt`. Seitenkonzept: [recherche/2026-11-26-seitenkonzept.md](../recherche/2026-11-26-seitenkonzept.md) §4.
+Regeln: [STYLEGUIDE TEXT-13](../STYLEGUIDE.md#text) (Yoga-Lehre getrennt von der Studienlage), TEXT-14 (Sanskrit), FARBE-04/-07, MOTION-02; Anatomie der Karten und Köpfe in [§4.5](../STYLEGUIDE.md#anatomie). Entscheidungen in [DECISIONS.md](../DECISIONS.md). Code seit 3.0: `feature/wissen` (`WissenScreen`, Yoga-Lehre in `LehreContent.kt` und `LehreVayus.kt`, Begriffe in `BegriffeScreen.kt`); die Seiten von 2.11 (`ui/learn/`, `ui/atemlehre/`, `ui/glossary/`) sind gelöscht. Inhalte in `data/LearnContent.kt`, `data/YogaLehre.kt`, `data/Atemlehre.kt`, `data/Pranayama.kt`, `data/Glossary.kt`. Seitenkonzept: [recherche/2026-11-26-seitenkonzept.md](../recherche/2026-11-26-seitenkonzept.md) §4.
 
 ## Tab „Lernen“ (`LearnScreen`)
 
