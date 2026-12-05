@@ -187,9 +187,10 @@ object BuiltInExercises {
             "Rachen erhöht das nasale Stickstoffmonoxid stark – Summen steigert es etwa um das " +
             "15-Fache (Weitzberg 2002). Dieser NO-Effekt ist allerdings lokal in den " +
             "Nasennebenhöhlen; ein systemischer oder gar krankheitsheilender Nutzen ist nicht " +
-            "belegt. Die klinischen Studien sind klein und unverblindet, keine davon randomisiert " +
-            "(Kuppusamy 2018); meist zeigen sie direkt danach einen niedrigeren Blutdruck, der Puls sank " +
-            "nur leicht. Dabei bleibt der Kiefer " +
+            "belegt. Die klinischen Studien sind klein; in einer Übersicht von 2018 waren alle unverblindet " +
+            "und keine randomisiert (Kuppusamy 2018). Meist zeigen sie direkt danach einen niedrigeren " +
+            "Blutdruck, der Puls sank nur leicht. Ein späterer randomisierter Versuch fand keine deutliche " +
+            "Änderung der Herzratenvariabilität (Upadhyay 2023). Dabei bleibt der Kiefer " +
             "locker und der Mund geschlossen.",
         instructionHint = "Durch die Nase einatmen → mit geschlossenem Mund lang summend " +
             "durch die Nase ausatmen\u00A0· 5–10 Runden, Mund geschlossen, Kiefer locker.",
@@ -197,7 +198,7 @@ object BuiltInExercises {
             "Leise summen, nicht pressen.",
             "Bei Schwindel aufhören und normal weiteratmen.",
         ),
-        references = listOf(Refs.pramanik2010, Refs.kuppusamy2018, Refs.weitzberg2002),
+        references = listOf(Refs.pramanik2010, Refs.kuppusamy2018, Refs.upadhyay2023, Refs.weitzberg2002),
         rounds = 6,
         segments = listOf(
             Segment(
@@ -345,7 +346,7 @@ object BuiltInExercises {
         instructionHint = "30 tiefe Atemzüge (tief ein, locker durch den Mund aus, nicht ganz leeren) → ausatmen und halten, so lange " +
             "angenehm → tief einatmen, 15\u00A0s halten, loslassen\u00A0· 3 Runden\u00A0· nur im Sitzen/Liegen.",
         cautions = listOf(
-            "Nur im Sitzen oder Liegen – nie im/am Wasser, in der Badewanne, beim Fahren: Ohnmachtsgefahr.",
+            "Nur im Sitzen oder Liegen – nie im/am Wasser, in Wanne oder Dusche, am Steuer: Ohnmachtsgefahr.",
             "Leichtes Kribbeln kommt vor. Wird es stark oder kommt Schwindel dazu, sofort aufhören " +
                 "und normal atmen.",
             "Nur, wenn du dich gesund und ausgeruht fühlst – nicht bei einem akuten Infekt, wenn " +

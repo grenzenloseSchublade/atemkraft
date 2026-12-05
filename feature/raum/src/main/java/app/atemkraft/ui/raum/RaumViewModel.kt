@@ -250,8 +250,15 @@ class RaumViewModel(
         options(list).let { breath -> if (withStillness) combine(breath, stillness, speechAvailable) { b, s, v -> b + stillnessOption(s, v) } else breath }
     }
 
+    // Nur sanfte Vorschläge (SI-08): RaumContent filtert ab Werk, hier fällt zusätzlich weg, was erst die gespeicherte Anpassung
+    // intensiv macht (Box oder 4-7-8 mit 20 s Halten).
     private val moodOptions: Flow<List<StartOption>> = mood.flatMapLatest { m ->
-        if (m == null) flowOf(emptyList()) else options(RaumContent.moodFor(m).exerciseIds.mapNotNull { id -> BuiltInExercises.all.firstOrNull { it.id == id } })
+        if (m == null) {
+            flowOf(emptyList())
+        } else {
+            options(RaumContent.moodFor(m).exerciseIds.mapNotNull { id -> BuiltInExercises.all.firstOrNull { it.id == id } })
+                .map { list -> list.filterNot { it.started?.caution == true } }
+        }
     }
 
     private val live: Flow<Pair<LiveKind, LiveUnder?>> = engine.state.map { s ->

@@ -44,15 +44,18 @@ data class SafetySettings(
 
     companion object {
         /**
-         * Wofür eine Bestätigung gilt (Eigentümer 2026-11-07): bei eingebauten Übungen ihre Id
-         * („wim-hof“, Inhalt fest), bei generierten Mustern – gespeichert, eigenes, Entwurf – Id
-         * **und** Folge („muster-7:INHALE 4000,HOLD 12000,EXHALE 6000“). Ein umgebautes Muster oder
-         * ein anderer Entwurf fragt so wieder; die Dauer zählt nicht, sie ändert das Risiko nicht.
+         * Wofür eine Bestätigung gilt (Eigentümer 2026-11-07): bei eingebauten Übungen, die ab Werk
+         * intensiv sind, ihre Id („wim-hof“, Inhalt fest), bei generierten Mustern – gespeichert, eigenes,
+         * Entwurf – Id **und** Folge („muster-7:INHALE 4000,HOLD 12000,EXHALE 6000“). Ein umgebautes Muster
+         * oder ein anderer Entwurf fragt so wieder; die Dauer zählt nicht, sie ändert das Risiko nicht.
+         * Eingebaute Übungen, die erst durch die Anpassung intensiv sind (Box mit 20 s Halten, SI-06),
+         * tragen wie Muster ihre Folge („box-4-4-4-4:INHALE 4000,HOLD_FULL 20000,…“): Ihr Inhalt hängt an
+         * der Anpassung, und eine geänderte Anpassung fragt wieder (SI-02).
          * Bestätigungen von vor v2.12 (nur „muster-7“, „muster-entwurf“) passen damit zu keinem
          * Muster mehr und verfallen – der sichere Weg: einmal mehr gefragt.
          */
         fun keyOf(exercise: Exercise): String {
-            if (!exercise.generated) return exercise.id
+            if (!exercise.generated && BuiltInExercises.all.firstOrNull { it.id == exercise.id }?.caution != false) return exercise.id
             val phases = exercise.segments.flatMap { it.phases }.joinToString(",") { phase ->
                 val duration = phase.duration
                 "${phase.type.name} ${if (duration is PhaseDuration.Fixed) duration.millis else duration}"

@@ -278,12 +278,14 @@ fun tafelView(exercise: Exercise, adjustment: ExerciseAdjustment?, last: Session
             mechanics != null -> mechanicsMeta(mechanics)
             else -> null
         },
-        intense = exercise.caution,
+        intense = adjusted.caution,
         adjusted = adjustment?.modified == true,
         description = exercise.shortDescription.takeIf { !generated },
     )
 
-    val cautions = exercise.cautions
+    // Kennzeichen und Hinweise aus der angepassten Fassung wie die Sicherheitsfrage vor dem Start (SI-02): Box mit 20 s Halten
+    // ist hier intensiv und zeigt die Hinweise eines intensiven Musters.
+    val cautions = adjusted.cautions
     val teaser = studies?.teaser ?: exercise.effect
     val detail = studies?.detail ?: exercise.effectDetail
     val references = studies?.references ?: exercise.references
@@ -294,10 +296,10 @@ fun tafelView(exercise: Exercise, adjustment: ExerciseAdjustment?, last: Session
 
     val sections = buildList {
         if (habit) add(TafelSection.HabitInfo)
-        if (!habit && exercise.caution && cautions.isNotEmpty()) add(TafelSection.Intense(cautions))
+        if (!habit && adjusted.caution && cautions.isNotEmpty()) add(TafelSection.Intense(cautions))
         if (mechanics != null) add(TafelSection.Mechanic(mechanics, changed))
         exercise.instructionHint?.let { add(TafelSection.Instruction(it, habit = habit, adjustedNote = adjustment?.intervalsModified == true)) }
-        if ((habit || !exercise.caution) && cautions.isNotEmpty()) add(TafelSection.Safety(cautions))
+        if ((habit || !adjusted.caution) && cautions.isNotEmpty()) add(TafelSection.Safety(cautions))
         // Muster tragen kein Etikett (TEXT-07); dass es zu genau diesem Muster keine Studien gibt, steht vorn (RN-31).
         val level = if (generated) null else studies?.evidence ?: exercise.evidence
         val shownTeaser = teaser.takeIf { !(generated && exercise.caution) }

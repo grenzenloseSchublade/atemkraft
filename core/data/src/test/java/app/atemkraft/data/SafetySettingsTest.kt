@@ -3,6 +3,8 @@ package app.atemkraft.data
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.FreePatternTemplates
 import app.atemkraft.domain.GeneratedExercises
+import app.atemkraft.domain.SessionConfig
+import app.atemkraft.domain.adjusted
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,8 +18,9 @@ import org.junit.Test
 class SafetySettingsTest {
 
     /**
-     * Eingebaute Übungen je Id, Muster und Entwürfe je Id und Folge: Ein umgebautes Muster fragt wieder, ein anderer
-     * Entwurf auch; eine alte Bestätigung nur mit der Id verfällt.
+     * Eingebaute Übungen je Id, Muster, Entwürfe und erst durch die Anpassung intensive Übungen je Id und Folge: Ein
+     * umgebautes Muster fragt wieder, ein anderer Entwurf und eine andere Anpassung auch; eine alte Bestätigung nur mit der
+     * Id verfällt.
      */
     @Test
     fun `Bestätigung gilt nur für die bestätigte Übung mit ihrem Inhalt`() {
@@ -40,5 +43,13 @@ class SafetySettingsTest {
         assertTrue(confirmed.requiresConfirm(pattern(ExerciseIds.saved(7), 14)))
         // Ein Entwurf: Die alte Bestätigung nur mit der Id („muster-entwurf“) gilt nicht mehr.
         assertTrue(confirmed.requiresConfirm(pattern(ExerciseIds.DRAFT, 12)))
+
+        // Erst durch die Anpassung intensiv (Box mit langem Halten): Die Bestätigung gilt für diese Anpassung, eine andere fragt wieder.
+        val box = BuiltInExercises.all.single { it.id == "box-4-4-4-4" }
+        val box12 = box.adjusted(SessionConfig(holdSeconds = 12.0))
+        assertTrue(box12.caution)
+        val boxConfirmed = SafetySettings(showWarning = false, acknowledgedIds = setOf(SafetySettings.keyOf(box12)))
+        assertFalse(boxConfirmed.requiresConfirm(box12))
+        assertTrue(boxConfirmed.requiresConfirm(box.adjusted(SessionConfig(holdSeconds = 20.0))))
     }
 }

@@ -806,6 +806,8 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_werk_frage", geraet, noScroll = true, running = true) { V3FlowScene(V3Werk.askStop, V3Werk.breathingAnchor.copy(running = false)) },
             Szene("v3_frage_beenden", geraet, noScroll = true, breit = true, running = true) { V3FlowScene(V3Raum.askStop) },
             Szene("v3_frage_beenden_stille", geraet, noScroll = true, breit = true, running = true) { V3FlowScene(V3Raum.askStopSilence) },
+            Szene("v3_frage_beenden_intensiv", geraet, noScroll = true, breit = true, running = true) { V3FlowScene(V3Raum.askStopIntense) },
+            Szene("v3_frage_beenden_intensiv_quer", Fenster.QUER_BLATT, running = true) { V3FlowScene(V3Raum.askStopIntense) },
             Szene("v3_frage_beenden_quer", Fenster.QUER_BLATT, running = true) { V3FlowScene(V3Raum.askStop) },
             Szene("v3_frage_beenden_stille_quer", Fenster.QUER_BLATT, running = true) { V3FlowScene(V3Raum.askStopSilence) },
             // „Führen mit“ hinter ∿ „Führen“ (Eigentümer 2026-12-05): ohne Scrollen bis 1,3 („Weiter atmen“ steht fest unten); dazu ohne

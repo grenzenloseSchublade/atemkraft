@@ -189,6 +189,9 @@ internal object V3Raum {
     /** „Wirklich beenden?“ (G4): Beenden hat pausiert und fragt; nach 4 min käme die Übung so ins Logbuch. */
     val askStop = paused.copy(askStop = true, stopLoggedMinutes = 4)
 
+    /** „Wirklich beenden?“ bei einer intensiven Übung: mit dem Schwindel-Satz als Warnzeile. */
+    val askStopIntense = askStop.copy(caution = true)
+
     /** Stille nach dem Atmen (RN-45a). */
     val silence = breathing.copy(stage = Stage.SILENCE, name = resonance.name, afterBreath = true, silenceLeftS = 192L, silenceMinutes = 5)
 

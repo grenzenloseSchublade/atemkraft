@@ -156,8 +156,8 @@ object Refs {
     val sky2000 = Reference(
         "Janakiramaiah N. et al. (2000): Antidepressant efficacy of Sudarshan Kriya Yoga (SKY) in " +
             "melancholia: a randomized comparison with electroconvulsive therapy (ECT) and " +
-            "imipramine. J Affect Disord 57(1–3):255–9. 45 Personen, unverblindet. " +
-            "Remission: EKT 93\u00A0%, Imipramin 73\u00A0%, SKY 67\u00A0%.",
+            "imipramine. J Affect Disord 57(1–3):255–9. 45 Personen mit Melancholie, drei Gruppen, " +
+            "unverblindet.",
         "doi:10.1016/s0165-0327(99)00079-8\u00A0· PMID 10708840",
     )
     val buteykoPrem2013 = Reference(

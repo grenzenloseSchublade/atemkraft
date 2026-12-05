@@ -230,9 +230,11 @@ private fun listView(input: UebungenInput): UebungenView {
         val yoga = ExerciseFilter.YOGA in input.filters
         val hits = guided.filter(::matches).let { if (yoga) ExerciseFilters.yogaOrdered(it, input.yogaIds) else it }
         val ownHits = input.own.filter(::matches)
+        val hitItems = hits.map { item(it, own = false) }
+        val ownHitItems = ownHits.map { item(it, own = true) }
         val groups = listOfNotNull(
-            UebungenGroup(GroupTitle.Hits, hits.map { item(it, own = false) }, warningOf(hits, above = false)).takeIf { hits.isNotEmpty() },
-            UebungenGroup(GroupTitle.Own, ownHits.map { item(it, own = true) }, warningOf(ownHits, above = false)).takeIf { ownHits.isNotEmpty() },
+            UebungenGroup(GroupTitle.Hits, hitItems, warningOf(hitItems, above = false)).takeIf { hits.isNotEmpty() },
+            UebungenGroup(GroupTitle.Own, ownHitItems, warningOf(ownHitItems, above = false)).takeIf { ownHits.isNotEmpty() },
         )
         return UebungenView(count = hits.size, ownCount = ownHits.size, groups = groups, filtering = true, yogaOrder = yoga, empty = groups.isEmpty())
     }
@@ -242,21 +244,21 @@ private fun listView(input: UebungenInput): UebungenView {
     val groups = when (input.order) {
         UebungenOrder.FAMILY -> {
             val families = input.guidedByFamily.map { (family, list) ->
-                UebungenGroup(GroupTitle.Family(family), list.map { item(it, own = false) }, warningOf(list, above = true))
+                val items = list.map { item(it, own = false) }
+                UebungenGroup(GroupTitle.Family(family), items, warningOf(items, above = true))
             }
             val habits = input.habits.map { habitItem(it, input.marked) }
             families +
                 listOfNotNull(
                     UebungenGroup(GroupTitle.Habits, habits).takeIf { habits.isNotEmpty() },
-                    UebungenGroup(GroupTitle.Own, ownItems, warningOf(input.own, above = false)).takeIf { ownItems.isNotEmpty() },
+                    UebungenGroup(GroupTitle.Own, ownItems, warningOf(ownItems, above = false)).takeIf { ownItems.isNotEmpty() },
                 )
         }
 
         UebungenOrder.SHAPE -> {
-            val byId = (guided + input.own).associateBy { it.id }
             BreathShape.entries.mapNotNull { shape ->
                 val inShape = all.filter { breathShapeOf(adjusted.getValue(it.id)) == shape }
-                if (inShape.isEmpty()) null else UebungenGroup(GroupTitle.Shape(shape), inShape, warningOf(inShape.map { byId.getValue(it.id) }, above = true))
+                if (inShape.isEmpty()) null else UebungenGroup(GroupTitle.Shape(shape), inShape, warningOf(inShape, above = true))
             }
         }
 
@@ -282,7 +284,7 @@ private fun itemOf(exercise: Exercise, shown: Exercise, own: Boolean, marked: Se
     seconds = shown.estimatedTotalSeconds(),
     openEnded = shown.hasOpenPhases,
     evidence = exercise.evidence,
-    intense = exercise.caution,
+    intense = shown.caution,
     own = own,
     marked = exercise.id in marked,
     rhythm = shown.listRhythm(),
@@ -384,10 +386,13 @@ internal fun sortKeyOf(name: String): String = Normalizer.normalize(name.trim(),
 
 private val MARKS = Regex("\\p{M}+")
 
-/** Warnsatz einer Gruppe: darüber, wenn sie nur aus intensiven Übungen besteht ([above]), sonst darunter. */
-private fun warningOf(list: List<Exercise>, above: Boolean): WarningPlace = when {
-    list.none { it.caution } -> WarningPlace.NONE
-    above && list.all { it.caution } -> WarningPlace.ABOVE
+/**
+ * Warnsatz einer Gruppe: darüber, wenn sie nur aus intensiven Übungen besteht ([above]), sonst darunter. Gerechnet mit
+ * den Zeilen, also mit der angepassten Fassung: Box mit 20 s Halten ist intensiv wie ihre Zeile (SI-02).
+ */
+private fun warningOf(list: List<UebungItem>, above: Boolean): WarningPlace = when {
+    list.none { it.intense } -> WarningPlace.NONE
+    above && list.all { it.intense } -> WarningPlace.ABOVE
     else -> WarningPlace.BELOW
 }
 
