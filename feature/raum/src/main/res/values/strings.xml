@@ -11,7 +11,7 @@
     <!-- Erststart (RN-32): Gruß und Band „Neu hier?“; der Gesundheitshinweis im Wortlaut von „Über“ (RN-36). -->
     <string name="raum_welcome_greeting">Schön, dass du da bist.</string>
     <string name="raum_welcome_title">Neu hier?</string>
-    <string name="raum_welcome_health">Atemkraft ist kein Medizinprodukt. Bei Erkrankungen kläre vorher ärztlich ab, ob eine Übung für dich passt. Wird dir schwindlig, hör auf und atme normal weiter.</string>
+    <string name="raum_welcome_health">Atemkraft ist kein Medizinprodukt. Bei Erkrankungen kläre vorher ärztlich ab, ob eine Übung passt. Bei Schwindel, Brustschmerz, Herzrasen oder Angst hör auf. Nie im Wasser, nie am Steuer.</string>
     <string name="raum_welcome_device_strong">Nur auf diesem Gerät.</string>
     <string name="raum_welcome_device">Kein Konto, keine Cloud, kein Tracking.</string>
     <string name="raum_welcome_ok">Verstanden</string>

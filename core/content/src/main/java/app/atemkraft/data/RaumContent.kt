@@ -73,7 +73,7 @@ object RaumContent {
             mood(MoodBefore.TENSE, "angespannt", Situation.ACUTE_STRESS, "Für jetzt: ein langer, ruhiger Ausatem.", extra = listOf("resonanz")),
             mood(MoodBefore.EXHAUSTED, "erschöpft", Situation.CRASH, "Für jetzt: nur Sanftes, nichts, das anstrengt."),
             mood(MoodBefore.SCATTERED, "zerstreut", Situation.FOCUS, "Für jetzt: ein gleichmäßiger Takt, ruhig und zugleich wach."),
-            mood(MoodBefore.NOT_ARRIVED, "noch nicht da", Situation.ARRIVE, "Für jetzt: langsam und tief atmen, um anzukommen."),
+            mood(MoodBefore.NOT_ARRIVED, "noch nicht da", Situation.ARRIVE, "Für jetzt: langsam und weich atmen, um anzukommen."),
         )
     }
 

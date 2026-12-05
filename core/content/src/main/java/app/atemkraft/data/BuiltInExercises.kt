@@ -77,6 +77,9 @@ object BuiltInExercises {
             "für einen Vergleich der Techniken: ein vorsichtiges Zwischenergebnis, kein Endurteil.",
         instructionHint = "1 voller Einatem durch die Nase → kurzer zweiter Einatem ganz oben " +
             "drauf → langsam vollständig durch den Mund aus. Ca. 5\u00A0min am Stück, langer Ausatem.",
+        cautions = listOf(
+            "Wird dir schwindlig, hör auf und atme normal weiter.",
+        ),
         references = listOf(Refs.balban2023),
         rounds = 1,
         segments = listOf(
@@ -112,6 +115,9 @@ object BuiltInExercises {
             "1–3× einsetzen, danach normal weiteratmen.",
         instructionHint = "1× voll durch die Nase ein → kurzer zweiter Einatem ganz oben drauf " +
             "→ langer Ausatem durch den Mund. Bei Anspannung 1–3×, danach normal weiter.",
+        cautions = listOf(
+            "Wird dir schwindlig, hör auf und atme normal weiter.",
+        ),
         references = listOf(Refs.li2016, Refs.balban2023),
         rounds = 3,
         segments = listOf(
@@ -335,11 +341,11 @@ object BuiltInExercises {
             "Atmung. Eine Übersicht (Almahayni 2024) stuft die Evidenz als „sehr niedrig“ ein (winzige, " +
             "fast nur männliche Stichproben); ein Heileffekt ist nicht belegt. Es ist ein bewusster " +
             "Belastungsreiz (Hormese): nur, wenn du dich gesund und ausgeruht fühlst, nie im oder am " +
-            "Wasser.",
+            "Wasser, auch nicht in Badewanne oder Dusche.",
         instructionHint = "30 tiefe Atemzüge (tief ein, locker durch den Mund aus, nicht ganz leeren) → ausatmen und halten, so lange " +
             "angenehm → tief einatmen, 15\u00A0s halten, loslassen\u00A0· 3 Runden\u00A0· nur im Sitzen/Liegen.",
         cautions = listOf(
-            "Nur im Sitzen oder Liegen – nie im/am Wasser, beim Duschen, Fahren, Stehen: Ohnmachtsgefahr.",
+            "Nur im Sitzen oder Liegen – nie im/am Wasser, in der Badewanne, beim Fahren: Ohnmachtsgefahr.",
             "Leichtes Kribbeln kommt vor. Wird es stark oder kommt Schwindel dazu, sofort aufhören " +
                 "und normal atmen.",
             "Nur, wenn du dich gesund und ausgeruht fühlst – nicht bei einem akuten Infekt, wenn " +
@@ -399,8 +405,8 @@ object BuiltInExercises {
             "Nur im Sitzen, auf leeren Magen – nie im oder am Wasser, nie beim Fahren.",
             "Nicht bei Schwangerschaft, unkontrolliertem Bluthochdruck, Herzerkrankung, " +
                 "Epilepsie, Glaukom (grüner Star), Hernie (Eingeweidebruch) oder Panikstörung.",
-            "Bei Schwindel sofort aufhören; selten ist nach kräftiger, langer Ausführung ein " +
-                "Lungenkollaps (Pneumothorax) beschrieben.",
+            "Schwindel bis zur Ohnmacht ist möglich: dann sofort aufhören und normal atmen.",
+            "Selten ist nach kräftiger, langer Ausführung ein Lungenkollaps (Pneumothorax) beschrieben.",
         ),
         references = listOf(Refs.chetry2022, Refs.kapalabhatiCase2004),
         rounds = 3,

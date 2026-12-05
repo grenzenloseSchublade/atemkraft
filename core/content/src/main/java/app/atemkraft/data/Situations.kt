@@ -152,7 +152,7 @@ object Situations {
             // der Platz der Yoga-Übungen, die sonst in keinem Anlass standen (Bhramari, Dirgha,
             // Zwerchfell, Viloma). Begriffe ohne Überschneidung mit „Einschlafen“ („Ruhe“,
             // „runterkommen“) und „Erschöpft“ („Pause“, „durchatmen“).
-            rationale = "Langsam und tief atmen, um bei dir anzukommen – nach dem Weg, vor dem Nächsten.",
+            rationale = "Langsam und weich atmen, um bei dir anzukommen – nach dem Weg, vor dem Nächsten.",
             exerciseIds = listOf("zwerchfell", "dirgha", "bhramari", "viloma-aus", "viloma-ein"),
             keywords = listOf(
                 "ankommen", "angekommen", "Ankunft", "nach Hause", "heimkommen", "Heimweg", "zuhause",
