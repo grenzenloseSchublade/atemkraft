@@ -128,6 +128,12 @@ object Refs {
             "systolischer Druck und Puls sanken leicht, diastolischer und mittlerer Druck deutlich.",
         "PMID 21446363",
     )
+    val kuppusamy2018 = Reference(
+        "Kuppusamy M. et al. (2018): Effects of Bhramari Pranayama on health – A systematic review. " +
+            "J Tradit Complement Med 8(1):11–6. Übersicht: 6 kleine Studien, keine randomisiert " +
+            "kontrolliert, methodische Qualität sehr niedrig.",
+        "doi:10.1016/j.jtcme.2017.02.003\u00A0· PMID 29321984",
+    )
     val weitzberg2002 = Reference(
         "Weitzberg E. & Lundberg J. O. (2002): Humming greatly increases nasal nitric oxide. " +
             "Am J Respir Crit Care Med 166(2):144–5. Summen erhöht nasales NO etwa 15-fach.",

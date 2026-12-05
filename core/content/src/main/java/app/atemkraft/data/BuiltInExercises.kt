@@ -39,8 +39,8 @@ object BuiltInExercises {
             "soll das den Baroreflex stärken, so das Modell dahinter (Lehrer 2014, Shaffer 2020). In " +
             "Trainings mit dieser Atmung, allerdings mit HRV-Rückmeldung am Gerät, sanken " +
             "selbstberichteter Stress und Angst deutlich (Goessl 2017, 24 Studien). Die App startet mit " +
-            "6/min; deine persönliche Resonanz liegt meist zwischen 4,5 und 6,5/min – etwas Ausprobieren " +
-            "lohnt sich. Anders als 4-7-8 oder Box kommt Resonanz ohne Halten aus. Wichtig ist " +
+            "6/min; die persönliche Resonanz liegt meist zwischen 4,5 und 6,5/min. Ob das Feinsuchen " +
+            "mehr bringt als 6/min, ist offen. Anders als 4-7-8 oder Box kommt Resonanz ohne Halten aus. Wichtig ist " +
             "gleichmäßiges, nicht zu tiefes Atmen, um nicht versehentlich zu hyperventilieren.",
         instructionHint = "Ca. 4\u00A0s durch die Nase ein, ca. 6\u00A0s ruhig aus, ohne zu pressen. " +
             "Wenn du magst, probiere über „Phasen anpassen“ etwas langsamere Takte.",
@@ -72,8 +72,8 @@ object BuiltInExercises {
             "28 Tage) hob sie die Stimmung deutlicher als Achtsamkeit und senkte die Atemfrequenz am " +
             "stärksten. Box-Atmung und kontrollierte Hyperventilation lagen auch über Achtsamkeit, aber " +
             "nicht deutlich. Der zweite kurze Einatem bläht im flachen Atem teils kollabierte Lungenbläschen " +
-            "wieder auf; der lange Ausatem fördert die CO₂-Abgabe und senkt über den Vagus die " +
-            "Herzfrequenz. Es ist eine einzelne, autoren-nahe Studie ohne unabhängige Replikation und ohne vorab veröffentlichten Plan, zu klein " +
+            "wieder auf; der lange Ausatem fördert die CO₂-Abgabe und soll über den Vagus den " +
+            "Herzschlag verlangsamen. Es ist eine einzelne, autoren-nahe Studie ohne unabhängige Replikation und ohne vorab veröffentlichten Plan, zu klein " +
             "für einen Vergleich der Techniken: ein vorsichtiges Zwischenergebnis, kein Endurteil.",
         instructionHint = "1 voller Einatem durch die Nase → kurzer zweiter Einatem ganz oben " +
             "drauf → langsam vollständig durch den Mund aus. Ca. 5\u00A0min am Stück, langer Ausatem.",
@@ -95,14 +95,16 @@ object BuiltInExercises {
         id = "physiological-sigh",
         name = "Physiological Sigh",
         family = BreathingFamily.DOWNREGULATE,
-        evidence = EvidenceLevel.STUDIED,
+        // „kaum untersucht“: Die einzige Studie (Balban 2023) prüfte die 5-Minuten-Praxis, nicht den einzelnen
+        // Atemzug – so sagt es auch der Teaser (TEXT-07: Teaser, Detail und Stufe widersprechen sich nicht).
+        evidence = EvidenceLevel.LITTLE_STUDIED,
         shortDescription = "Der Doppel-Seufzer für den Moment: zweimal durch die Nase ein, dann lang durch den Mund aus.",
         effect = "Hob als 5-Minuten-Praxis in einer Studie die Stimmung; als Einzelatemzug noch " +
             "kaum untersucht.",
         effectDetail = "Gemeint ist die Stanford-Studie (Balban 2023): Dort hob diese Atmung " +
             "als tägliche 5-Minuten-Praxis (Cyclic Sighing) die Stimmung; den einzelnen Atemzug " +
             "prüfte sie nicht. Die Idee dahinter: Der zweite Einatem öffnet kollabierte " +
-            "Lungenbläschen wieder, der lange Ausatem verlangsamt über den Vagus den Herzschlag. " +
+            "Lungenbläschen wieder, der lange Ausatem soll über den Vagus den Herzschlag verlangsamen. " +
             "Als schnellster Stresslöser im Moment, wie ihn das Huberman-Lab beschreibt, ist der " +
             "Doppel-Seufzer plausibel, aber nicht geprüft. Gut belegt ist dagegen, dass der " +
             "Körper solche Seufzer von selbst erzeugt (Li 2016 fand bei Mäusen die " +
@@ -138,9 +140,9 @@ object BuiltInExercises {
         ),
         shortDescription = "Ein, lange halten und noch länger aus – ein Muster zum Herunterfahren am Abend.",
         effect = "Langer Ausatem zum Herunterfahren; Studien dazu sind wenige und klein.",
-        effectDetail = "Der entscheidende Wirkstoff hinter der Beruhigung ist der lange Ausatem (8\u00A0s), nicht das " +
-            "Halten: Ausatem länger als Einatem verschiebt die Balance über den Vagus Richtung " +
-            "Parasympathikus und verstärkt die RSA. In einer kleinen Akutstudie sanken Puls und " +
+        effectDetail = "Als Wirkstoff hinter der Beruhigung gilt der lange Ausatem (8\u00A0s), nicht das " +
+            "Halten: Ein Ausatem, länger als der Einatem, soll die Balance über den Vagus Richtung " +
+            "Parasympathikus verschieben und die RSA verstärken. In einer kleinen Akutstudie sanken Puls und " +
             "systolischer Blutdruck (Vierra 2022); eine Vergleichsstudie 2025 fand dagegen keine " +
             "nennenswerte Änderung von Blutdruck oder Stimmung. Dort hob die Resonanz-Atmung (6/min) die " +
             "HRV stärker als 4-7-8 oder Box – 4-7-8 ist eher eine Variante zum Herunterfahren als ein " +
@@ -175,12 +177,13 @@ object BuiltInExercises {
         effect = "In kleinen Studien sanken Blutdruck und Puls direkt nach dem summenden Ausatem.",
         effectDetail = "Hinter der unmittelbaren Beruhigung wirken zwei Dinge zusammen: der " +
             "lange, gegen Widerstand summende Ausatem " +
-            "beruhigt über den Vagus (mehr HF-Anteil, langsamerer Puls), und die Vibration im " +
+            "soll über den Vagus beruhigen (mehr HF-Anteil, langsamerer Puls), und die Vibration im " +
             "Rachen erhöht das nasale Stickstoffmonoxid stark – Summen steigert es etwa um das " +
             "15-Fache (Weitzberg 2002). Dieser NO-Effekt ist allerdings lokal in den " +
             "Nasennebenhöhlen; ein systemischer oder gar krankheitsheilender Nutzen ist nicht " +
-            "belegt. Die klinischen Studien sind klein und unverblindet, zeigen aber meist direkt " +
-            "danach einen niedrigeren Blutdruck; der Puls sank nur leicht. Dabei bleibt der Kiefer " +
+            "belegt. Die klinischen Studien sind klein und unverblindet, keine davon randomisiert " +
+            "(Kuppusamy 2018); meist zeigen sie direkt danach einen niedrigeren Blutdruck, der Puls sank " +
+            "nur leicht. Dabei bleibt der Kiefer " +
             "locker und der Mund geschlossen.",
         instructionHint = "Durch die Nase einatmen → mit geschlossenem Mund lang summend " +
             "durch die Nase ausatmen\u00A0· 5–10 Runden, Mund geschlossen, Kiefer locker.",
@@ -188,7 +191,7 @@ object BuiltInExercises {
             "Leise summen, nicht pressen.",
             "Bei Schwindel aufhören und normal weiteratmen.",
         ),
-        references = listOf(Refs.pramanik2010, Refs.weitzberg2002),
+        references = listOf(Refs.pramanik2010, Refs.kuppusamy2018, Refs.weitzberg2002),
         rounds = 6,
         segments = listOf(
             Segment(
@@ -208,7 +211,7 @@ object BuiltInExercises {
         shortDescription = "Die Grundlage aller Übungen: langsam in den Bauch atmen statt in die Brust.",
         effect = "Die ruhige Basis aller Techniken: verlangsamt den Atem; Studien dazu sind wenige " +
             "und klein.",
-        effectDetail = "Die Anspannung sinkt, weil Bauchatmung (Zwerchfell) mehr Luft mit weniger Aufwand bewegt: " +
+        effectDetail = "Die Anspannung soll sinken, weil Bauchatmung (Zwerchfell) mehr Luft mit weniger Aufwand bewegt: " +
             "Der Atem wird von selbst langsamer, und unter etwa 10 Atemzügen pro Minute verschiebt sich " +
             "die Balance Richtung Parasympathikus, die HRV steigt (Zaccaro 2018). In einem achtwöchigen " +
             "Training (Ma 2017, n\u00A0=\u00A040) verbesserten sich Aufmerksamkeit und Stimmung, das Cortisol sank " +
@@ -246,10 +249,10 @@ object BuiltInExercises {
                 "über die Zunge und das längere Ausatmen (*laṅghana*).",
         ),
         shortDescription = "Über die gerollte Zunge ein, durch die Nase aus – die Luft fühlt sich dabei kühl an.",
-        effect = "Beruhigt wie langsames Atmen, mit kühlem Sinnesreiz; eigene Studien zu Sitali " +
+        effect = "Soll beruhigen wie langsames Atmen, mit kühlem Sinnesreiz; eigene Studien zu Sitali " +
             "sind dünn.",
-        effectDetail = "Die Wirkung kommt – wie bei den anderen ruhigen Techniken – aus dem " +
-            "langsamen, ausatem-betonten Atmen, das die Balance Richtung Parasympathikus " +
+        effectDetail = "Die Wirkung soll – wie bei den anderen ruhigen Techniken – aus dem " +
+            "langsamen, ausatem-betonten Atmen kommen, das die Balance Richtung Parasympathikus " +
             "verschiebt; der kühle Luftstrom über die feuchte Zunge ist ein angenehmer " +
             "Sinnesreiz, der beim Dranbleiben hilft. Die Evidenz speziell zu Sitali ist dünn: " +
             "Eine kleine, unverblindete Studie fand eine Blutdrucksenkung (Shetty 2017), verglichen " +
@@ -561,13 +564,13 @@ object BuiltInExercises {
         shortDescription = "Vier gleich lange Phasen – ein, halten, aus, halten – für „ruhig, aber wach“.",
         effect = "Für „ruhig, aber wach“ vor einer Aufgabe; speziell zu Box gibt es nur wenige Studien.",
         effectDetail = "„Ruhig, aber wach“ entsteht, weil gleich lange Phasen mit zwei Pausen den Atem auf einen " +
-            "langen, ruhigen Rhythmus takten und so HRV und Baroreflex stützen – die Belege stammen vor " +
+            "langen, ruhigen Rhythmus takten und so HRV und Baroreflex stützen sollen – die Belege stammen vor " +
             "allem aus der allgemeinen Slow-Breathing-Forschung, wenig aus Box-spezifischen Studien. In " +
             "der Stanford-Studie (Balban 2023) sank die Anspannung direkt nach der Box-Atmung; deutlich " +
             "stärker als Achtsamkeit hob die Stimmung dort aber nur Cyclic Sighing. Die bekannte " +
             "„Navy-SEAL“-Erzählung ist Folklore, kein Studienbeleg. Achtung: Die Atempausen können bei " +
             "Panik Lufthunger auslösen; dann besser eine Technik ohne Halten (z. B. Resonanz). Für reine " +
-            "HRV sind 6 Atemzüge pro Minute stärker.",
+            "HRV waren 6 Atemzüge pro Minute in einer Vergleichsstudie stärker (Marchant 2025).",
         instructionHint = "4\u00A0s ein\u00A0· 4\u00A0s halten\u00A0· 4\u00A0s aus\u00A0· 4\u00A0s halten\u00A0· ca. 2–5\u00A0min. " +
             "Durch die Nase. Zu lang? Nimm 3-3-3-3. Ideal vor einer Aufgabe – ruhig und konzentriert.",
         cautions = listOf(
@@ -706,7 +709,7 @@ object BuiltInExercises {
         shortDescription = "Im Takt der Schritte atmen: wenige Schritte ein, etwa doppelt so viele aus.",
         effect = "Langsames Atmen im Takt der Schritte; als eigene Technik ist es nicht untersucht.",
         effectDetail = "Das Prinzip ist dasselbe wie bei den anderen ruhigen Techniken: ein " +
-            "Ausatem, der länger ist als der Einatem, wirkt über den Vagus beruhigend (Zaccaro " +
+            "Ausatem, der länger ist als der Einatem, soll über den Vagus beruhigen (Zaccaro " +
             "2018). Neu ist nur das Format – der Atem koppelt an die Schritte, und das Mitzählen " +
             "der Schritte bindet die Aufmerksamkeit, was hilft, sich aus Grübeln oder Anspannung " +
             "zu lösen. Es gibt keinen eigenen Studienbeleg für genau diese Technik; ihr " +
@@ -749,8 +752,8 @@ object BuiltInExercises {
             "von 22 Studien zu Buteyko) fand bessere Lebensqualität (moderate Evidenz); die Wirkung auf " +
             "Symptome blieb unklar, die Lungenfunktion uneinheitlich (sehr niedrige Evidenz). Die " +
             "angenommene CO₂-Korrektur ließ sich nicht bestätigen (Bowler 1998) – der Nutzen kommt eher " +
-            "aus ruhigerem Atmen und weniger Atem-Aufwand. Gedacht ist es vor allem für Asthma und " +
-            "gestörte Atmung mit Atemnot. Wichtig: ein ergänzendes Wochen-Training neben der ärztlichen " +
+            "aus ruhigerem Atmen und weniger Atem-Aufwand. Entwickelt wurde es für Menschen mit Asthma " +
+            "und gestörter Atmung mit Atemnot. Wichtig: ein ergänzendes Wochen-Training neben der ärztlichen " +
             "Behandlung, kein Akut-Trick und kein Ersatz für Asthma-Medikamente.",
         instructionHint = "Bewusst weniger und ruhiger durch die Nase atmen, sanfte „Lufthunger“-" +
             "Phasen, über Wochen. Messbarer Anker: die Control Pause (Dauer der Atempause).",
