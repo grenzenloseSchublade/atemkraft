@@ -5,7 +5,9 @@
     <!-- INTERNET wird ausschließlich für den bewussten Download optionaler Stimmen (Piper-Modelle
          von GitHub, docs/PRIVACY.md) genutzt; danach läuft alles offline.
          VIBRATE (normal-level) für fühlbare Phasenwechsel. Ein Foreground-Service (mediaPlayback)
-         hält Meditation und Atemübung bei ausgeschaltetem Bildschirm zuverlässig am Laufen. -->
+         hält Atemübung und Stille bei ausgeschaltetem Bildschirm zuverlässig im Takt: Töne, Gong und
+         Stimme, und mit Ton aus die Vibration im selben Takt (Begründung: docs/SECURITY.md, Hinweise
+         zu SEC-PERM-02). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Hält die CPU während einer laufenden Meditation oder Atemübung wach: In tiefem Doze
