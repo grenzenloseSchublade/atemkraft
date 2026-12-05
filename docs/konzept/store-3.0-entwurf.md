@@ -49,7 +49,7 @@ Was Atemkraft anders macht
 
 Was drin ist
 
-- Atmen: 17 angeleitete Atemübungen, etwa Resonanz-Atmung, 4-7-8-Atmung, Box-Atmung, Lippenbremse und Physiological Sigh. Dauer und Zeiten lassen sich je Übung anpassen. Vor intensiven Übungen wie Wim Hof oder Feueratmung kommt ein Hinweis zur Sicherheit.
+- Atmen: 17 angeleitete Atemübungen, etwa Resonanz-Atmung, 4-7-8-Atmung, Box-Atmung, Lippenbremse und Physiological Sigh. Dauer und Zeiten lassen sich je Übung anpassen. Vor intensiven Übungen wie Wim Hof oder Feueratmung kommt ein Hinweis zur Sicherheit: nie im oder am Wasser, nie beim Fahren.
 - Wie ist dir gerade?: Vier Wörter wie „angespannt“ oder „noch nicht da“ schlagen passende Übungen vor.
 - Atmen mündet in Stille: Nach einer Übung gehst du auf Wunsch ohne Neustart in die Stille und spürst danach kurz nach. Ein Wort zum Befinden genügt, überspringen geht immer.
 - Stille einrichten: 1–60 min oder offen, Gong zu Beginn und am Ende oder in Abständen, auf Wunsch eine gesprochene Anleitung oder ein Body-Scan, „Zum Einschlafen“ ohne Gong am Ende. Läuft auch bei ausgeschaltetem Bildschirm.
@@ -145,8 +145,9 @@ Beschrieben ist der Stand von `main`; die veröffentlichte Version kann Einzelne
 
 - **Wortliste:** Alle Texte aus Abschnitt 1 bis 6 gegen `config/health-claims.txt` mit derselben Regel wie
   `ContentRulesTest.health-claims` (Muster ohne Groß- und Kleinschreibung, an Wortgrenzen) und den Ausnahmen aus
-  `config/health-claims.allow`: kein Treffer außer „behandelt, heilt“ im Disclaimer, den die Ausnahme deckt (2026-12-04).
-- **Längen:** Titel A 23, Kurzbeschreibung A 72, Beschreibung 3929, Changelog 461 Zeichen (Unicode-Zeichen ohne Leerraum am
+  `config/health-claims.allow`: kein Treffer außer „behandelt, heilt“ im Disclaimer, den die Ausnahme deckt (2026-12-04; nach dem Wasser-Satz in
+  Abschnitt 3 und den neuen Sicherheitsformen der Wortliste erneut 2026-12-05).
+- **Längen:** Titel A 23, Kurzbeschreibung A 72, Beschreibung 3960, Changelog 461 Zeichen (Unicode-Zeichen ohne Leerraum am
   Ende, wie `store-lengths`).
 - **Zeichen:** „…“, Gedankenstrich mit Leerzeichen, Einheit mit geschütztem Leerzeichen („1–60 min“, „3 min“), Sanskrit
   *kursiv* in der README (TEXT-01, -02, -10, -14). Im Store-Text gibt es kein Kursiv; dort steht kein Sanskrit.
