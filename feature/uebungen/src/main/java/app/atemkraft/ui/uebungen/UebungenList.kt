@@ -38,7 +38,6 @@ enum class UebungenOrder { FAMILY, SHAPE, AZ }
 data class UebungItem(
     val id: String,
     val name: String,
-    val sentence: String,
     val seconds: Int,
     val openEnded: Boolean,
     val evidence: EvidenceLevel?,
@@ -280,7 +279,6 @@ private fun adjustedOf(input: UebungenInput): Map<String, Exercise> = (input.gui
 private fun itemOf(exercise: Exercise, shown: Exercise, own: Boolean, marked: Set<String>) = UebungItem(
     id = exercise.id,
     name = exercise.name,
-    sentence = exercise.shortDescription,
     seconds = shown.estimatedTotalSeconds(),
     openEnded = shown.hasOpenPhases,
     evidence = exercise.evidence,
@@ -397,7 +395,6 @@ private fun warningOf(list: List<Exercise>, above: Boolean): WarningPlace = when
 private fun habitItem(exercise: Exercise, marked: Set<String>) = UebungItem(
     id = exercise.id,
     name = exercise.name,
-    sentence = exercise.shortDescription,
     seconds = 0,
     openEnded = false,
     evidence = exercise.evidence,

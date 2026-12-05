@@ -29,8 +29,9 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemSpace
 
 /**
- * **Die** Listenzeile (Entscheid des Eigentümers 2026-12-05: „Listen: Titel + 1 Meta-Zeile“): Titel `titleSmall` (16 sp
- * fett, der Zeilentitel) in [AtemColors.Text], darunter **eine** Meta-Zeile – [meta] (`bodyMedium`, [AtemColors.Text2],
+ * **Die** Listenzeile (Entscheid des Eigentümers 2026-12-05: „Listen: Titel + 1 Meta-Zeile“): Titel `bodyLarge` (16 sp
+ * Regular wie die Zeile einer M3-Liste – fett ist der Abschnittskopf darüber, so trennt das Gewicht Kopf und Zeilen; Gate
+ * `FETT`) in [AtemColors.Text], darunter **eine** Meta-Zeile – [meta] (`bodyMedium`, [AtemColors.Text2],
  * bricht nur an ihren Punkten um, [DotText]) und/oder [metaContent] in derselben Zeile (etwa Dauer und die Punkte der
  * Studienlage, [EvidenceMark] ohne Wort). Am Ende **eine** Aktion ([action], etwa ▶ als [AtemIconButton]: Glyph bündig,
  * mittig auf der ersten Titelzeile) oder, ohne sie, das Zeichen [trailing] in [AtemColors.Text3] (ab Werk der Chevron);
@@ -62,7 +63,7 @@ fun ListRow(
     below: (@Composable () -> Unit)? = null,
     titleContent: (@Composable (Modifier) -> Unit)? = null,
 ) {
-    val titleStyle = MaterialTheme.typography.titleSmall
+    val titleStyle = MaterialTheme.typography.bodyLarge
     val titleLine = rememberLineHeight(titleStyle)
     Box(
         modifier = Modifier

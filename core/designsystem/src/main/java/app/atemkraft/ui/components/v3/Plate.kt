@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,10 +48,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.atemkraft.core.designsystem.R
@@ -146,13 +146,13 @@ fun BulletList(lines: List<String>, modifier: Modifier = Modifier) {
 }
 
 /**
- * Startleiste der Tafel (`.tv-unten`, RN-3, RN-16, RN-31), fest unten: Linie oben, Grund [AtemColors.Night].
- * Optional oben [status] (einmalige Ansage, etwa „Anpassungen zurückgesetzt: wieder 10 min.“, höfliche
- * Live-Region). Darunter mit [onAdjust] die Zeile „**Anpassen** · [adjustValue] ›“ (≥ 52 dp, ein Knopf mit Namen
- * [adjustSpoken]) und daneben ↺ „Anpassungen zurücksetzen“ – ohne Anpassung gesperrt mit „…, nichts angepasst“
- * (eine Form für ↺, RN-16). Zuletzt „Beginnen“ über die volle Breite in Glut ([startText], Name [startSpoken]) –
- * die eine Glut-Fläche der Tafel. Beide Beschriftungen bleiben bis Schrift 1,3 in einer Zeile; passen sie
- * nicht, brechen sie an ihren Punkten in zwei Zeilen um, nie im Wort, nie gekürzt.
+ * Startleiste der Tafel (`.tv-unten`, RN-3, RN-16, RN-31), fest unten und schlank (Entscheid des Eigentümers 2026-12-05: „feste
+ * Leiste unten schlanker“, Gate `ERSTES-BILD`: feste Leisten zusammen höchstens ein Viertel der Höhe): Linie oben, Grund
+ * [AtemColors.Night], **eine** Zeile – „Beginnen · …“ in Glut ([startText], Name [startSpoken]), die eine Glut-Fläche der Tafel,
+ * und daneben mit [onAdjust] der Icon-Knopf „Anpassen“ (zwei Regler, Name [adjustSpoken] mit dem Wert, etwa „Anpassen: 10
+ * Minuten, danach 5 Minuten Stille, angepasst“). Den Wert zeigt „Beginnen“ schon; ↺ steht im Blatt „Anpassen“, die Marke
+ * „angepasst“ in der Meta der Tafel. Die Beschriftung bleibt bis Schrift 1,3 in einer Zeile; passt sie nicht, bricht sie an
+ * ihren Punkten um, nie im Wort, nie gekürzt.
  */
 @Composable
 fun PlateStartBar(
@@ -160,45 +160,22 @@ fun PlateStartBar(
     startSpoken: String,
     onStart: () -> Unit,
     modifier: Modifier = Modifier,
-    adjustValue: String? = null,
     adjustSpoken: String? = null,
     onAdjust: (() -> Unit)? = null,
-    resetEnabled: Boolean = false,
-    onReset: (() -> Unit)? = null,
-    status: String? = null,
 ) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .background(AtemColors.Night)
             .topLine()
-            .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, top = AtemSpace.Tight, bottom = AtemSpace.Row),
-        verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
+            .padding(start = AtemSpace.TextEdge, end = AtemSpace.Inner, top = AtemSpace.Inner, bottom = AtemSpace.Inner),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
-        if (status != null) {
-            Text(
-                status,
-                style = MaterialTheme.typography.bodyMedium,
-                color = AtemColors.Text,
-                modifier = Modifier
-                    .padding(horizontal = AtemSpace.Tight)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
+        PlateStartButton(startText, startSpoken, onStart, Modifier.weight(1f))
+        if (onAdjust != null && adjustSpoken != null) {
+            AtemIconButton(icon = AtemIcons.Adjust, contentDescription = adjustSpoken, onClick = onAdjust, tint = AtemColors.Text)
         }
-        if (onAdjust != null && adjustValue != null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-                AdjustLink(adjustValue, adjustSpoken ?: adjustValue, onAdjust, Modifier.weight(1f))
-                if (onReset != null) {
-                    AtemIconButton(
-                        icon = AtemIcons.Reset,
-                        contentDescription = stringResource(if (resetEnabled) R.string.v3_adjust_reset else R.string.v3_adjust_reset_none),
-                        onClick = onReset,
-                        enabled = resetEnabled,
-                    )
-                }
-            }
-        }
-        PlateStartButton(startText, startSpoken, onStart)
     }
 }
 
@@ -217,7 +194,7 @@ fun PlateStartButton(text: String, spoken: String, onClick: () -> Unit, modifier
             (AtemSpace.TextEdge * 2 + AtemDimens.IconInButton + AtemSpace.Inner).roundToPx()
         }
         PrimaryButton(
-            text = dotLines(text, labelStyle, inner, measurer),
+            text = startLines(text, labelStyle, inner, measurer),
             onClick = onClick,
             full = true,
             icon = AtemIcons.Play,
@@ -227,52 +204,16 @@ fun PlateStartButton(text: String, spoken: String, onClick: () -> Unit, modifier
 }
 
 /**
- * Die Zeile „**Anpassen** · Wert ›“ der Startleiste: ein Knopf, das Wort fett in [AtemColors.Text], der Wert leise.
- * Passt sie nicht in eine Zeile, steht der Wert unter „Anpassen“ (passt auch er nicht, jeder seiner Teile für sich).
+ * „Beginnen · …“ in [maxWidth]: in einer Zeile, wenn sie passt; sonst „Beginnen“ und darunter der Wert in einer Zeile („6 min ·
+ * ohne Stille“, neben dem Knopf „Anpassen“ auf 360 dp); passt auch der nicht, jeder Teil für sich ([dotLines]).
  */
 @Composable
-private fun AdjustLink(value: String, spoken: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val word = stringResource(R.string.v3_adjust)
-    val style = MaterialTheme.typography.bodyLarge
-    val line = rememberLineHeight(style)
-    Row(
-        modifier = modifier
-            .heightIn(min = AtemDimens.PlateAdjustHeight)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = spoken }
-            // Oben und unten Luft: Mehrzeilig reichen die Glyphen sonst in die Rundung der Tippfläche (LAYOUT-03).
-            .padding(start = AtemSpace.Tight, end = AtemSpace.Inner, top = AtemSpace.Tight, bottom = AtemSpace.Tight),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
-    ) {
-        val text = buildAnnotatedString {
-            withStyle(SpanStyle(color = AtemColors.Text, fontWeight = MaterialTheme.typography.labelLarge.fontWeight)) { append(word) }
-            append(DOT_SEPARATOR)
-            append(value)
-        }
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val measurer = rememberTextMeasurer()
-            val oneLine = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
-            val valueLine = measurer.measure(value, style, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
-            Text(
-                if (oneLine) {
-                    text
-                } else {
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = AtemColors.Text, fontWeight = MaterialTheme.typography.labelLarge.fontWeight)) { append(word) }
-                        append(LINE_BREAK)
-                        append(if (valueLine) value else value.splitAtDots().joinToString(LINE_BREAK.toString()))
-                    }
-                },
-                style = style,
-                color = AtemColors.Text2,
-            )
-        }
-        Box(Modifier.size(AtemDimens.IconDefault, line), contentAlignment = Alignment.Center) {
-            Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3) // dekorativ: der Name sagt „Anpassen“
-        }
-    }
+private fun startLines(text: String, style: TextStyle, maxWidth: Int, measurer: TextMeasurer): String {
+    val parts = text.splitAtDots()
+    val rest = parts.drop(1).joinToString(DOT_SEPARATOR)
+    val restFits = remember(rest, style, measurer) { measurer.measure(rest, style, softWrap = false, maxLines = 1).size.width } <= maxWidth
+    val lines = dotLines(text, style, maxWidth, measurer)
+    return if (lines == text || parts.size < 3 || !restFits) lines else parts.first() + "\n" + rest
 }
 
 /**
@@ -538,4 +479,3 @@ private fun Modifier.bottomLine(): Modifier = drawBehind {
 }
 
 private const val HALF_TURN = 180f
-private const val LINE_BREAK = '\n'

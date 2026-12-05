@@ -10,7 +10,6 @@
     <!-- Zugeklappte Zeile über der Liste; das Blatt hält Filter und „Ordnen nach“ (UX-Prüfung 2026-12-02, Befund 15). -->
     <string name="uebungen_filter_row">Filtern und ordnen</string>
     <string name="uebungen_filter_row_spoken">%1$s: %2$s</string>
-    <string name="uebungen_filter_row_open">öffnen</string>
     <string name="uebungen_sort_by">Nach %1$s</string>
     <string name="uebungen_filter">Filter</string>
     <string name="uebungen_filter_short">Bis 3 min</string>
@@ -31,7 +30,6 @@
     <string name="uebungen_order_family">Familie</string>
     <string name="uebungen_order_shape">Atemform</string>
     <string name="uebungen_order_az">A–Z</string>
-    <string name="uebungen_shape_intro">Wie der Atem läuft: gleichmäßig, mit langem Ausatem, mit Halten, in Stufen oder kräftig.</string>
     <string name="uebungen_shape_even">Gleichmäßig, ohne Halten</string>
     <string name="uebungen_shape_long_exhale">Langer Ausatem</string>
     <string name="uebungen_shape_hold">Mit Halten</string>

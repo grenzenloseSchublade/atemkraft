@@ -239,7 +239,7 @@ object AtemDimens {
     /** Punkt einer Aufzählung (`.tv-liste`). */
     val BulletSize = 6.dp
 
-    /** Zeile „Anpassen · … ›“ der Startleiste (`.tv-anp`): Mindesthöhe. */
+    /** Aktionszeile der Tafel (`PlateAction`, „Duplizieren“, `.mt-tun`): Mindesthöhe. */
     val PlateAdjustHeight = 52.dp
 
     /** Zeile mit Stepper im Blatt „Anpassen“ (`.an-zeile`): Mindesthöhe. */

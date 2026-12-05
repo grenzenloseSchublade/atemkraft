@@ -1,16 +1,8 @@
 package app.atemkraft.ui.components.v3
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -21,11 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -39,22 +27,21 @@ import app.atemkraft.ui.theme.v3.tabularFigures
 
 /**
  * Übungszeile in Listen (Tafel `.au-ueb`, RN-13, RN-14, RN-46): Alle Übungen, Suche, Anlässe,
- * Gewohnheiten, eigene Muster – die [ListRow] einer Übung. Keine Atemfigur (KOMP-04 v3): vorn die graue [RhythmLine] aus
- * [rhythm] – die echten, angepassten Werte; ab Schrift 1,5 entfällt sie wie vor der [BandRow], damit
- * der Name ganz bleibt; Gewohnheiten ohne Sitzung haben keine. Daneben die Titelzeile: Name
- * `titleSmall`, bei [marked] direkt dahinter die Listenmarke ◉ ([TutMirGutMark] `inList`), am Ende ▶
- * als [AtemIconButton] – die Aktion der Titelzeile (Glyph bündig an der Inhaltskante, mittig auf der
- * ersten Titelzeile; Tags für das Gate `ANATOMIE`). Ohne [onStart] (Gewohnheit) steht dort der Chevron
- * als Zeichen. Darunter, bis zur Inhaltskante (unter ▶ durch), **eine** Meta-Zeile: [duration], die Punkte der
- * Studienlage ([EvidenceMark] ohne Wort) und „eigenes Muster“; bei [intense] die [CautionMark] „nur gesund & ausgeruht“
- * und der Satz [sentence] in [AtemColors.Text3] – beides nur, bis die Seiten die Warnung einmal je Gruppe und den Satz
- * nur auf der Tafel zeigen (Entscheid des Eigentümers 2026-12-05). Keine Linie zwischen den Zeilen einer Gruppe ([SectionHeader]).
+ * Gewohnheiten, eigene Muster, Meins – die [ListRow] einer Übung (Entscheid des Eigentümers 2026-12-05: „Listen: Titel + 1
+ * Meta-Zeile, Studienlage als Punkte, Warnung einmal je Gruppe, Teaser nur auf der Tafel“). Keine Atemfigur (KOMP-04 v3): vorn
+ * die graue [RhythmLine] aus [rhythm] – die echten, angepassten Werte; ab Schrift 1,5 entfällt sie wie vor der [BandRow], damit
+ * der Name ganz bleibt; Gewohnheiten ohne Sitzung haben keine. Daneben die Titelzeile: Name `bodyLarge` (Regular wie in [ListRow]), bei [marked] direkt
+ * dahinter die Listenmarke ◉ ([TutMirGutMark] `inList`), am Ende ▶ als [AtemIconButton] – die Aktion der Titelzeile (Glyph
+ * bündig an der Inhaltskante, mittig auf der ersten Titelzeile; Tags für das Gate `ANATOMIE`). Ohne [onStart] (Gewohnheit) steht
+ * dort der Chevron als Zeichen. Darunter, bis zur Inhaltskante (unter ▶ durch), **eine** Meta-Zeile: [duration], die Punkte der
+ * Studienlage ([EvidenceMark] ohne Wort), „eigenes Muster“ und bei [intense] nur das Warnzeichen ⚠ in [AtemColors.Caution] –
+ * den Satz dazu sagt die Gruppe einmal (`CautionLine` über oder unter ihr). Keine Linie zwischen den Zeilen einer Gruppe
+ * ([SectionHeader]).
  *
- * Zwei Ziele, zwei Fokus-Stopps: Die ganze Zeile (mindestens 64 dp, `Role.Button`) öffnet die Tafel
- * ([onOpen]) und heißt „Name[, eigenes Muster], Dauer, Studienlage[, nur gesund und
- * ausgeruht][, Tut mir gut]. Satz“ (ohne „Tafel:“ davor, UX-Prüfung 2026-12-02) ([durationSpoken] schreibt die Dauer aus, [spokenSentence] die Sekunden
- * im Satz – der Name der Zeile verdeckt keinen sichtbaren Text, A11Y-02); ▶ beginnt ([onStart]) und heißt
- * „Name beginnen“. Was eine Zeile zeigt, ist, was läuft: Dauer und Kurve rechnet der Aufrufer mit der
+ * Zwei Ziele, zwei Fokus-Stopps: Die ganze Zeile (mindestens 64 dp, `Role.Button`) öffnet die Tafel ([onOpen]) und heißt
+ * „Name[, eigenes Muster], Dauer, Studienlage[, nur gesund und ausgeruht][, Tut mir gut]“ (ohne „Tafel:“ davor, UX-Prüfung
+ * 2026-12-02) ([durationSpoken] schreibt die Dauer aus; der Name verdeckt keinen sichtbaren Text, A11Y-02); ▶ beginnt
+ * ([onStart]) und heißt „Name beginnen“. Was eine Zeile zeigt, ist, was läuft: Dauer und Kurve rechnet der Aufrufer mit der
  * gespeicherten Anpassung (`SessionPlanFactory.adjusted`, [durationLabel]).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -63,7 +50,6 @@ fun ExerciseRow(
     title: String,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
-    sentence: String? = null,
     duration: String? = null,
     durationSpoken: String? = duration,
     evidence: EvidenceLevel? = null,
@@ -83,34 +69,24 @@ fun ExerciseRow(
         stringResource(R.string.v3_caution_healthy_spoken).takeIf { intense },
         stringResource(R.string.v3_tut_mir_gut).takeIf { marked },
     ).joinToString(", ")
-    val spoken = if (sentence != null) "$label. ${spokenSentence(sentence)}" else label
     val shownRhythm = rhythm
     ListRow(
         title = title,
         onClick = onOpen,
         modifier = modifier,
-        spoken = spoken,
+        spoken = label,
         leading = shownRhythm?.let { line -> { RhythmLine(line) } },
         titleContent = { titleModifier -> RowTitle(title, marked, titleModifier) },
         action = onStart?.let { start ->
             { AtemIconButton(AtemIcons.Play, contentDescription = stringResource(R.string.v3_row_start, title), onClick = start, tint = AtemColors.Text) }
         },
-        metaContent = if (duration != null || evidence != null || ownPattern) {
+        metaContent = if (duration != null || evidence != null || ownPattern || intense) {
             {
                 if (duration != null) Text(duration, style = MaterialTheme.typography.bodyMedium.tabularFigures(), color = AtemColors.Text2)
                 if (evidence != null) EvidenceMark(evidence)
                 if (ownPattern) Text(own, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-            }
-        } else {
-            null
-        },
-        below = if (intense || sentence != null) {
-            {
-                Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-                    if (intense) CautionMark(stringResource(R.string.v3_caution_healthy))
-                    // Sätze eigener Muster nennen den Takt mit Punkten („Einatmen 4 s · Ausatmen 8 s. …“): Sie brechen nur dort um.
-                    if (sentence != null) DotText(sentence, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
-                }
+                // Nur das Zeichen: den Satz sagt die Gruppe einmal.
+                if (intense) Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: die Zeile sagt „nur gesund und ausgeruht“
             }
         } else {
             null
@@ -124,7 +100,8 @@ fun ExerciseRow(
  */
 @Composable
 private fun RowTitle(title: String, marked: Boolean, modifier: Modifier = Modifier) {
-    val style = MaterialTheme.typography.titleSmall
+    // Wie der Titel jeder Listenzeile ([ListRow]): Regular, fett ist der Abschnittskopf.
+    val style = MaterialTheme.typography.bodyLarge
     if (!marked) {
         Text(title, style = style, color = AtemColors.Text, modifier = modifier)
         return

@@ -72,7 +72,6 @@ import app.atemkraft.ui.einstellungen.UeberBack
 import app.atemkraft.ui.meins.DailyStatus
 import app.atemkraft.ui.meins.LogbuchInitial
 import app.atemkraft.ui.raum.SafetyAsk
-import app.atemkraft.ui.tafel.ResetNote
 import app.atemkraft.ui.tafel.TafelSheets
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemSpace
@@ -176,12 +175,6 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
          */
         private val OFFEN: Map<String, Set<String>> = mapOf(
             "GROESSEN" to setOf(
-                "v3_anpassen_dauer",
-                "v3_anpassen_muster",
-                "v3_anpassen_nadi",
-                "v3_anpassen_runden",
-                "v3_anpassen_wimhof",
-                "v3_begriff",
                 "v3_einstellungen",
                 "v3_einstellungen_erstes_bild",
                 "v3_einstellungen_leeren",
@@ -192,32 +185,14 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 "v3_eintrag_ohne",
                 "v3_klang_stimme",
                 "v3_klang_stimme_ohne",
-                "v3_kurz_tafel",
-                "v3_kurz_tafel_nadi",
                 "v3_lehre_quellen",
                 "v3_lehre_vayus",
-                "v3_sicherheit_tafel",
                 "v3_stille_einrichten",
                 "v3_stille_einrichten_offen",
                 "v3_stille_ton_und_welle",
-                "v3_studienlage",
-                "v3_tafel_angepasst",
-                "v3_tafel_minimiert",
-                "v3_tafel_muster_loeschen",
-                "v3_tafel_muster_loeschen_geraet",
-                "v3_tafel_nadi_erstes_bild",
-                "v3_tafel_zurueckgesetzt",
                 "v3_ton_und_welle",
                 "v3_uhrzeit",
                 "v3_zonen_blatt",
-            ),
-            "FETT" to setOf(
-                "v3_alle_uebungen_az",
-                "v3_meins",
-                "v3_meins_erstes_bild",
-                "v3_muster_des_tages",
-                "v3_muster_des_tages_entfernen",
-                "v3_muster_des_tages_neu",
             ),
             "GRUPPENABSTAND" to setOf(
                 "v3_eintrag",
@@ -242,9 +217,6 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 "v3_wissen_erstes_bild",
                 "v3_wissen_minimiert",
                 "v3_wissen_studienlage",
-            ),
-            "ERSTES-BILD" to setOf(
-                "v3_tafel_nadi_erstes_bild",
             ),
         )
 
@@ -399,7 +371,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
     fun jedeUebung() {
         assumeTrue(worstCase && fall.fenster in setOf(Fenster.HOCH, Fenster.GERAET))
         if (fall.fenster == Fenster.HOCH) {
-            BuiltInExercises.all.forEach { exercise -> snap("v3_tafel_alle_${exercise.id}") { V3TafelScene(V3Tafel.state(exercise.id)) } }
+            BuiltInExercises.all.forEach { exercise -> snap("v3_tafel_alle_${exercise.id}") { V3TafelScene(V3Tafel.state(exercise.id), more = true) } }
         } else {
             BuiltInExercises.all.filter { it.caution }.forEach { exercise ->
                 val ask = V3Raum.withQuick.copy(last = V3Raum.option(exercise.id), safety = SafetyAsk(exercise.name, exercise.cautions))
@@ -753,8 +725,14 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
     }
 
     /** Das Blatt „Filtern und ordnen“ öffnen, wenn es zu ist (beim Wechsel der Szene bleibt es am selben Platz offen). */
-    private fun openFilterSheet() {
-        val title = app.getString(UebungenR.string.uebungen_filter_row)
+    private fun openFilterSheet() = openSheet(UebungenR.string.uebungen_filter_row)
+
+    /** Das Blatt „Anlässe“ der Werkzeugzeile öffnen, wenn es zu ist. */
+    private fun openAnlassSheet() = openSheet(UebungenR.string.uebungen_anlaesse)
+
+    /** Das Blatt mit dem Titel [titleRes] über den gleichnamigen Knopf öffnen, wenn es zu ist. */
+    private fun openSheet(titleRes: Int) {
+        val title = app.getString(titleRes)
         if (compose.onAllNodes(hasText(title) and isHeading()).fetchSemanticsNodes().isEmpty()) {
             compose.onNode(hasText(title) and hasClickAction()).performClick()
         }
@@ -773,7 +751,6 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             // Bausteine (STYLEGUIDE §5.3): alle Bausteine und die Atemfigur, die der Tafel, die Startleiste mit Ansage.
             Szene("v3_bausteine", breit = true) { V3BausteineScene() },
             Szene("v3_bausteine_tafel", breit = true) { V3TafelBausteineScene() },
-            Szene("v3_bausteine_startleiste") { V3StartBarStatusScene() },
             // Raum (RN-1, RN-22, RN-32, RN-41) in Gerätehöhe; Schichten darüber in eigenem Fenster.
             Szene("v3_raum", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true) { V3RaumScene(V3Raum.evening) },
             Szene("v3_raum_zuletzt", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true) { V3RaumScene(V3Raum.withQuick) },
@@ -861,19 +838,20 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_suche_leer", breit = true) { V3UebungenScene(V3Uebungen.search(V3Uebungen.Q_NONE), query = V3Uebungen.Q_NONE) },
             Szene("v3_filter_blatt", geraet, prepare = ::openFilterSheet) { V3UebungenScene(V3Uebungen.all) },
             Szene("v3_filter_blatt_filter", geraet, prepare = ::openFilterSheet) { V3UebungenScene(V3Uebungen.short) },
+            Szene("v3_anlass_blatt", geraet, noScroll = true, prepare = ::openAnlassSheet) { V3UebungenScene(V3Uebungen.stress) },
             Szene("v3_sicherheit_liste", geraet) { V3UebungenScene(V3Uebungen.all, safety = true) },
             // Tafel (RN-3, RN-15 bis RN-17, RN-31, RN-47 bis RN-49) und die Blätter darüber; jede Übung in [jedeUebung].
             Szene("v3_tafel_nadi", kern = MAIN_ACTION, breit = true) { V3TafelScene(V3Tafel.nadi) },
             Szene("v3_tafel_gewohnheit", breit = true) { V3TafelScene(V3Tafel.buteyko) },
             Szene("v3_tafel_minimiert", geraetHoch = true, breit = true) { V3TafelScene(V3Tafel.nadi, minimized = true) },
             Szene("v3_tafel_angepasst", breit = true) { V3TafelScene(V3Tafel.resonanzAdjusted) },
-            Szene("v3_tafel_zurueckgesetzt", geraetHoch = true, breit = true) { V3TafelScene(V3Tafel.nadiPlain, resetNote = ResetNote.BAR) },
+            Szene("v3_tafel_mehr", breit = true) { V3TafelScene(V3Tafel.resonanzAdjusted, more = true) },
             Szene("v3_tafel_muster", breit = true) { V3TafelScene(V3Tafel.wave) },
             Szene("v3_tafel_muster_loeschen", breit = true) { V3TafelScene(V3Tafel.wave, deleteAsk = true) },
             Szene("v3_tafel_muster_loeschen_geraet", geraetHoch = true, breit = true) { V3TafelScene(V3Tafel.wave, minimized = true, deleteAsk = true) },
             Szene("v3_anpassen_dauer", geraet, breit = true) { V3TafelScene(V3Tafel.resonanzAdjusted, sheet = TafelSheets.ADJUST_PHASES) },
             Szene("v3_anpassen_runden", geraet, breit = true) { V3TafelScene(V3Tafel.fourSevenEight, sheet = TafelSheets.ADJUST) },
-            Szene("v3_anpassen_nadi", geraet, breit = true) { V3TafelScene(V3Tafel.nadiPlain, sheet = TafelSheets.ADJUST_PHASES, resetNote = ResetNote.SHEET) },
+            Szene("v3_anpassen_nadi", geraet, breit = true) { V3TafelScene(V3Tafel.nadiPlain, sheet = TafelSheets.ADJUST_PHASES, resetNote = true) },
             Szene("v3_anpassen_wimhof", geraet, breit = true) { V3TafelScene(V3Tafel.wimHof, sheet = TafelSheets.ADJUST) },
             Szene("v3_anpassen_muster", geraet, breit = true) { V3TafelScene(V3Tafel.wave, sheet = TafelSheets.ADJUST) },
             Szene("v3_studienlage", geraet) { V3TafelScene(V3Tafel.nadi, sheet = TafelSheets.EVIDENCE) },

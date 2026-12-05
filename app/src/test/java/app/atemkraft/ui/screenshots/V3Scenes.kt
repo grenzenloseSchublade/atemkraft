@@ -258,7 +258,6 @@ private fun V3ListBausteine() {
         ExerciseRow(
             title = wimHof.name,
             onOpen = {},
-            sentence = wimHof.shortDescription,
             duration = durationLabel(wimHof.estimatedTotalSeconds(), wimHof.hasOpenPhases),
             durationSpoken = durationSpoken(wimHof.estimatedTotalSeconds(), wimHof.hasOpenPhases),
             evidence = wimHof.evidence,
@@ -270,7 +269,6 @@ private fun V3ListBausteine() {
         ExerciseRow(
             title = nadi.name,
             onOpen = {},
-            sentence = nadi.shortDescription,
             duration = durationLabel(nadi.estimatedTotalSeconds()),
             evidence = nadi.evidence,
             marked = true,
@@ -280,7 +278,6 @@ private fun V3ListBausteine() {
         ExerciseRow(
             title = viloma.name,
             onOpen = {},
-            sentence = viloma.shortDescription,
             duration = durationLabel(viloma.estimatedTotalSeconds()),
             evidence = viloma.evidence,
             rhythm = viloma.breathRhythm(),
@@ -290,7 +287,6 @@ private fun V3ListBausteine() {
         ExerciseRow(
             title = "Abendwelle",
             onOpen = {},
-            sentence = "Von dir gestaltet: ein langer Ausatem, ohne Halten.",
             duration = "15 min",
             ownPattern = true,
             marked = true,
@@ -298,7 +294,7 @@ private fun V3ListBausteine() {
             onStart = {},
         )
         SectionHeader("Gewohnheiten", count = "3 zum Lesen")
-        ExerciseRow(title = buteyko.name, onOpen = {}, sentence = buteyko.shortDescription, evidence = buteyko.evidence)
+        ExerciseRow(title = buteyko.name, onOpen = {}, evidence = buteyko.evidence)
     }
 }
 
@@ -464,31 +460,8 @@ internal fun V3TafelBausteineScene() {
                 startText = "Beginnen · 10\u00A0min + 5\u00A0min Stille",
                 startSpoken = "Resonanz-Atmung beginnen, 10 Minuten, danach 5 Minuten Stille",
                 onStart = {},
-                adjustValue = "10\u00A0min + 5\u00A0min Stille",
                 adjustSpoken = "Anpassen: 10 Minuten, danach 5 Minuten Stille, angepasst",
                 onAdjust = {},
-                resetEnabled = true,
-                onReset = {},
-            )
-        }
-    }
-}
-
-/** Die Startleiste mit Ansage („Anpassungen zurückgesetzt …“) als eigenes Bild: je Bild eine Glut-Fläche (E-11, `EINE-GLUT`). */
-@Composable
-internal fun V3StartBarStatusScene() {
-    AtemraumTheme {
-        Column(Modifier.fillMaxWidth().background(AtemColors.Night)) {
-            PlateStartBar(
-                startText = "Beginnen · 5,5\u00A0min · ohne Stille",
-                startSpoken = "Nadi Shodhana beginnen, 6 Minuten, ohne Stille danach",
-                onStart = {},
-                adjustValue = "6\u00A0min · ohne Stille",
-                adjustSpoken = "Anpassen: 6 Minuten, ohne Stille danach",
-                onAdjust = {},
-                resetEnabled = false,
-                onReset = {},
-                status = "Anpassungen zurückgesetzt: wieder 6\u00A0min.",
             )
         }
     }

@@ -496,8 +496,12 @@ class RaumNavigationTest {
         }
         weg("Anlass und Suche") {
             openAll()
+            // Anlässe zugeklappt in der Werkzeugzeile (Entscheid 2026-12-05): Blatt öffnen, wählen, das Blatt schließt.
+            node(hasText(text(UebungenR.string.uebungen_anlaesse)) and hasClickAction()).performClick()
+            idle()
             node(hasText("Stress") and hasClickAction()).performClick()
             idle()
+            rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText("Stress") and isHeading() and isFocused()).fetchSemanticsNodes().isNotEmpty() }
             node(row("Cyclic Sighing")).assertExists()
             node(row("Resonanz-Atmung")).assertDoesNotExist()
             node(row("Physiological Sigh") and hasClickAction()).performClick()
@@ -533,7 +537,7 @@ class RaumNavigationTest {
         weg("Tafel: Am Körper und Studienlage führen in Wissen") {
             openPlateFromRaum("Resonanz-Atmung")
             val body = hasText(text(TafelR.string.tafel_body, Atlas.zone(BodyRegion.CHEST_DIAPHRAGM).title)) and hasClickAction()
-            rule.waitUntil(WAIT_MS) { rule.onAllNodes(body).fetchSemanticsNodes().isNotEmpty() }
+            openMoreOnPlate()
             node(body).performScrollTo().performClick()
             idle()
             assertTrue(nav.currentDestination?.route.orEmpty().contains("KoerperRoute"))
@@ -545,7 +549,7 @@ class RaumNavigationTest {
             // Aus „Alle Übungen“: Die Tafel liegt auf Ebene 2, der Körper kommt obenauf, Zurück zur Tafel.
             openAll()
             openRow("Resonanz-Atmung")
-            rule.waitUntil(WAIT_MS) { rule.onAllNodes(body).fetchSemanticsNodes().isNotEmpty() }
+            openMoreOnPlate()
             node(body).performScrollTo().performClick()
             idle()
             assertTrue(nav.currentDestination?.route.orEmpty().contains("KoerperRoute"))
@@ -810,7 +814,7 @@ class RaumNavigationTest {
         weg("Begriffe: aus dem Begriff-Blatt, Im Körper zeigen") {
             openPlateFromRaum("Resonanz-Atmung")
             val pill = hasContentDescription(text(TafelR.string.tafel_term_open, "HRV")) and hasClickAction()
-            rule.waitUntil(WAIT_MS) { rule.onAllNodes(pill).fetchSemanticsNodes().isNotEmpty() }
+            openMoreOnPlate()
             node(pill).performScrollTo().performClick()
             idle()
             node(hasText(text(TafelR.string.tafel_terms_all)) and hasClickAction()).performScrollTo().performClick()
@@ -1091,7 +1095,7 @@ class RaumNavigationTest {
             back()
             openRow("Box-Atmung")
             val related = hasContentDescription(text(TafelR.string.tafel_see_also_exercise_spoken, "Resonanz-Atmung")) and hasClickAction()
-            rule.waitUntil(WAIT_MS) { rule.onAllNodes(related).fetchSemanticsNodes().isNotEmpty() }
+            openMoreOnPlate()
             node(related).performScrollTo().performClick()
             idle()
             val full = hasContentDescription(text(TafelR.string.tafel_peek_full_spoken, "Resonanz-Atmung")) and hasClickAction()
@@ -1914,7 +1918,15 @@ class RaumNavigationTest {
         assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
     }
 
-    /** Öffnet in „Alle Übungen“ das Blatt „Filtern und ordnen“ (die Liste scrollt bis zur Zeile). */
+    /** Klappt auf der offenen Tafel „Mehr zur Übung“ auf (Körper, Begriffe, Quellen, Siehe auch, Zuletzt geübt). */
+    private fun openMoreOnPlate() {
+        val more = hasText(text(TafelR.string.tafel_more_section)) and hasClickAction()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(more).fetchSemanticsNodes().isNotEmpty() }
+        node(more).performScrollTo().performClick()
+        idle()
+    }
+
+    /** Öffnet in „Alle Übungen“ das Blatt „Filtern und ordnen“ (die Liste scrollt bis zum Knopf). */
     private fun openFilters() {
         val row = hasText(text(UebungenR.string.uebungen_filter_row)) and hasClickAction()
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(row)

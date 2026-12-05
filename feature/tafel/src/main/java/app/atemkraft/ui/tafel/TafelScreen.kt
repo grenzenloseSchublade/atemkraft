@@ -50,6 +50,8 @@ import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.CautionMark
 import app.atemkraft.ui.components.v3.CautionSection
+import app.atemkraft.ui.components.v3.Disclosure
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.InlineConfirm
 import app.atemkraft.ui.components.v3.PageHeader
@@ -134,8 +136,10 @@ object TafelSheets {
  * Tafel einer Übung (Seitentyp Tafel, RN-3, RN-15, RN-17, RN-47, RN-49): oben der Kopf mit Zurück ([back]) und ◉,
  * ohne sichtbaren Titel (`paneTitle` = Name, auch beim Laden, SA-28); darunter Kicker, Name groß mit der kleinen
  * Atemfigur im Takt (steht, solange das Vollbild die Tafel verdeckt, [covered]; ab Schrift 1,5 weg), Meta und
- * Kurzbeschreibung, dann die Abschnitte ([TafelView.sections]). Unten fest „Beginnen · …“ (nicht bei Gewohnheiten,
- * RN-47) und die Mini-Leiste ([miniBar]).
+ * Kurzbeschreibung, dann die Abschnitte ([TafelView.sections]): höchstens fünf offen (Entscheid des Eigentümers 2026-12-05),
+ * „Am Körper“, Begriffe, Quellen, „Siehe auch“ und „Zuletzt geübt“ zugeklappt unter „Mehr zur Übung“ ([MORE_SECTIONS],
+ * [TafelInitial.more]); Fassungen eines Musters und der Schluss einer Gewohnheit stehen danach. Unten fest und schlank
+ * „Beginnen · …“ mit dem Knopf „Anpassen“ (nicht bei Gewohnheiten, RN-47) und die Mini-Leiste ([miniBar]).
  *
  * Quer (niedriges Fenster, RN-40): links Kopf, Name und Mechanik, rechts die übrigen Abschnitte mit der Startleiste;
  * beide Spalten scrollen für sich, damit bei Schrift 2,0 nichts abgeschnitten wird (SEITE-03).
@@ -144,9 +148,9 @@ object TafelSheets {
  * [initial]`.sheet`: `TafelRoute(adjust = true)` öffnet „Anpassen“ einmal) übersteht Drehen. Was aus einem Blatt
  * woandershin führt, schließt es erst (`closeThen`) – auch „Beginnen“ im Blatt.
  *
- * Anpassen: Startleiste und Blatt sagen dasselbe („Anpassen · 10 min + 5 min Stille ›“, „Beginnen · …“). ↺ setzt
- * zurück und sagt einmal „Anpassungen zurückgesetzt: wieder 10 min.“ – dort, wo getippt wurde ([ResetNote],
- * [initial]`.resetNote` für die Szenen); der nächste Schritt nimmt den Satz wieder weg.
+ * Anpassen: Startleiste und Blatt sagen dasselbe („Beginnen · 10 min + 5 min Stille“; der Knopf „Anpassen“ nennt den Wert).
+ * ↺ im Blatt setzt zurück und sagt einmal „Anpassungen zurückgesetzt: wieder 10 min.“ ([initial]`.resetNote` für die
+ * Szenen); der nächste Schritt nimmt den Satz wieder weg.
  *
  * Gespeichertes Muster (RN-31): im Kopf ◉, ✎ und Löschen; Löschen fragt erst in der Seite nach („Abendwelle
  * löschen?“, Behalten / Löschen, [initial]`.deleteAsk` für die Szenen) – ein zweiter Tipp auf den Eimer schließt die
@@ -173,6 +177,7 @@ fun TafelScreen(
     }
     var sheet by rememberSaveable { mutableStateOf(initial.sheet) }
     var resetNote by rememberSaveable { mutableStateOf(initial.resetNote) }
+    var more by rememberSaveable { mutableStateOf(initial.more) }
     var deleteAsk by rememberSaveable { mutableStateOf(initial.deleteAsk) }
     // A11Y-07: Nach „Behalten“ verschwindet die Frage samt Knopf; der Fokus geht zurück an den Eimer.
     val deleteFocus = remember { FocusRequester() }
@@ -241,11 +246,11 @@ fun TafelScreen(
     val adjust = AdjustCallbacks(
         onOpen = { sheet = TafelSheets.ADJUST },
         onStep = { field, delta ->
-            resetNote = null
+            resetNote = false
             actions.onStep(field, delta)
         },
-        onReset = { where ->
-            resetNote = where
+        onReset = {
+            resetNote = true
             actions.onReset()
         },
         onStart = actions.onStart,
@@ -275,14 +280,14 @@ fun TafelScreen(
                             // Quer in der Spalte, damit sie bei Schrift 2,0 scrollt statt die Spalte zu füllen.
                             deleteQuestion()
                             Head(view.head, ready, covered)
-                            left.forEach { Section(it, ready, covered, open) }
+                            Sections(left, ready, covered, open, more, onMore = { more = it })
                         }
                     }
                     Column(Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight()) {
                         Column(Modifier.weight(1f).verticalScroll(scrollState)) {
-                            right.forEach { Section(it, ready, covered, open) }
+                            Sections(right, ready, covered, open, more, onMore = { more = it })
                         }
-                        StartBar(ready, adjust, resetNote)
+                        StartBar(ready, adjust)
                     }
                 }
             } else {
@@ -296,10 +301,10 @@ fun TafelScreen(
                         // Inhalt, und die Startleiste würde abgeschnitten (RN-31 #loeschen, LAYOUT-03).
                         deleteQuestion()
                         Head(ready.view.head, ready, covered)
-                        ready.view.sections.forEach { Section(it, ready, covered, open) }
+                        Sections(ready.view.sections, ready, covered, open, more, onMore = { more = it })
                     }
                 }
-                Column(ContentWidth.align(Alignment.CenterHorizontally)) { StartBar(ready, adjust, resetNote) }
+                Column(ContentWidth.align(Alignment.CenterHorizontally)) { StartBar(ready, adjust) }
             }
             miniBar()
         }
@@ -310,7 +315,7 @@ fun TafelScreen(
             ready,
             onDismiss = {
                 sheet = null
-                if (resetNote == ResetNote.SHEET) resetNote = null
+                resetNote = false
             },
             onGlossary = actions.onGlossary,
             onKnowledge = actions.onKnowledge,
@@ -322,20 +327,22 @@ fun TafelScreen(
 
 /**
  * Womit die Tafel beim Öffnen steht (Seitenzustand, übersteht Drehen, nichts gespeichert): ein offenes Blatt [sheet]
- * ([TafelSheets]; `TafelRoute(adjust = true)` öffnet „Anpassen“), für die Szenen auch der Satz nach ↺ [resetNote] und
- * die Nachfrage vor dem Löschen [deleteAsk].
+ * ([TafelSheets]; `TafelRoute(adjust = true)` öffnet „Anpassen“), „Mehr zur Übung“ aufgeklappt ([more]), für die Szenen auch
+ * der Satz nach ↺ im Blatt [resetNote] und die Nachfrage vor dem Löschen [deleteAsk].
  */
 @Immutable
-data class TafelInitial(val sheet: String? = null, val resetNote: ResetNote? = null, val deleteAsk: Boolean = false)
+data class TafelInitial(
+    val sheet: String? = null,
+    val resetNote: Boolean = false,
+    val deleteAsk: Boolean = false,
+    val more: Boolean = false,
+)
 
-/** Wo ↺ getippt wurde: Dort steht einmal „Anpassungen zurückgesetzt: …“ (eine Ansage, nicht doppelt hinter dem Blatt). */
-enum class ResetNote { BAR, SHEET }
-
-/** Was das Anpassen auslöst: Blatt öffnen, ein Schritt, ↺ (mit dem Ort), Beginnen. */
+/** Was das Anpassen auslöst: Blatt öffnen, ein Schritt, ↺ (im Blatt), Beginnen. */
 internal class AdjustCallbacks(
     val onOpen: () -> Unit,
     val onStep: (AdjustField, Int) -> Unit,
-    val onReset: (ResetNote) -> Unit,
+    val onReset: () -> Unit,
     val onStart: () -> Unit,
 )
 
@@ -350,24 +357,19 @@ internal class SectionCallbacks(
 private val ContentWidth = Modifier.widthIn(max = AtemDimens.ContentMaxWidth).fillMaxWidth()
 
 /**
- * Startleiste fest unten (RN-3, RN-16): „Anpassen · … ›“ mit ↺ und „Beginnen · …“, beide aus derselben Anpassung;
- * Gewohnheiten haben keine (RN-47). Nach ↺ hier einmal der Satz „Anpassungen zurückgesetzt: …“.
+ * Startleiste fest unten (RN-3, RN-16): „Beginnen · …“ und der Knopf „Anpassen“ (sein Name nennt den Wert), beide aus derselben
+ * Anpassung; Gewohnheiten haben keine (RN-47).
  */
 @Composable
-private fun StartBar(ready: TafelUiState.Ready, adjust: AdjustCallbacks, resetNote: ResetNote?) {
+private fun StartBar(ready: TafelUiState.Ready, adjust: AdjustCallbacks) {
     val start = ready.view.start ?: return
     val (shown, spoken) = startTexts(start, ready.view.head.name)
-    val (value, valueSpoken) = adjustTexts(start)
     PlateStartBar(
         startText = shown,
         startSpoken = spoken,
         onStart = adjust.onStart,
-        adjustValue = value,
-        adjustSpoken = valueSpoken,
+        adjustSpoken = adjustSpoken(start),
         onAdjust = adjust.onOpen,
-        resetEnabled = start.adjusted,
-        onReset = { adjust.onReset(ResetNote.BAR) },
-        status = if (resetNote == ResetNote.BAR) resetText(ready) else null,
     )
 }
 
@@ -381,16 +383,12 @@ private fun StartBar(ready: TafelUiState.Ready, adjust: AdjustCallbacks, resetNo
 private fun Head(head: TafelHead, ready: TafelUiState.Ready, covered: Boolean) {
     val kicker = kickerText(head)
     Column(
-        Modifier.fillMaxWidth().padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Group),
+        // Unten [AtemSpace.Row]: Mit dem Innenrand des ersten Abschnitts stehen Kopf und Abschnitt [AtemSpace.Group] auseinander, wie zwei Abschnitte.
+        Modifier.fillMaxWidth().padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Row),
         verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
     ) {
-        DotText(
-            kicker.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = AtemColors.Text3,
-            // Gelesen wie geschrieben, nicht in Versalien (ein Knoten mit dem Wort, wie `GroupLabel`).
-            modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = kicker },
-        )
+        // Leise wie eine Meta-Zeile (14 sp, Regular): Die Tafel trägt vier Größen – Name, Text, Meta, Knopf (Gate `GROESSEN`).
+        DotText(kicker, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
         val rhythm = ready.view.rhythm
         val withForm = rhythm != null && LocalDensity.current.fontScale < FORM_MAX_FONT_SCALE
         Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner), verticalAlignment = Alignment.CenterVertically) {
@@ -483,6 +481,48 @@ private const val SIDE_WEIGHT = 0.42f
 
 /** Ab dieser Schriftgröße steht keine Atemfigur neben dem Namen: Der Platz gehört dem Namen (Plan s4). */
 private const val FORM_MAX_FONT_SCALE = 1.5f
+
+/**
+ * Abschnitte, die unter „Mehr zur Übung“ zugeklappt stehen (Entscheid des Eigentümers 2026-12-05: Tafel höchstens fünf offene
+ * Abschnitte): Verweise und Nachschlagen, nicht das Üben selbst.
+ */
+private val MORE_SECTIONS = setOf(
+    TafelSection.Body::class,
+    TafelSection.Terms::class,
+    TafelSection.Sources::class,
+    TafelSection.Links::class,
+    TafelSection.Last::class,
+)
+
+/**
+ * [sections] in ihrer Reihenfolge; die aus [MORE_SECTIONS] gesammelt unter dem Aufklapper „Mehr zur Übung“ ([more], [onMore]) an
+ * der Stelle des ersten von ihnen. Was danach kommt (Fassungen, „Als eigenes Muster anpassen ›“, Schluss einer Gewohnheit),
+ * bleibt offen.
+ */
+@Composable
+private fun Sections(
+    sections: List<TafelSection>,
+    ready: TafelUiState.Ready,
+    covered: Boolean,
+    open: SectionCallbacks,
+    more: Boolean,
+    onMore: (Boolean) -> Unit,
+) {
+    val folded = sections.filter { it::class in MORE_SECTIONS }
+    val first = sections.indexOfFirst { it::class in MORE_SECTIONS }
+    sections.forEachIndexed { i, section ->
+        if (i == first) {
+            Disclosure(
+                stringResource(R.string.tafel_more_section),
+                expanded = more,
+                onExpandedChange = onMore,
+                modifier = Modifier.padding(top = AtemSpace.Row).padding(horizontal = AtemSpace.TextEdge),
+            )
+            DisclosureBody(more, arrangement = Arrangement.Top) { folded.forEach { Section(it, ready, covered, open) } }
+        }
+        if (section::class !in MORE_SECTIONS) Section(section, ready, covered, open)
+    }
+}
 
 /** Ein Abschnitt der Tafel. */
 @Composable

@@ -546,15 +546,13 @@ internal fun startTexts(start: TafelStart, name: String): Pair<String, String> {
 }
 
 /**
- * Wert der Zeile „Anpassen · 10 min + 5 min Stille ›“ (dieselben Wörter wie „Beginnen · …“, RN-16 „Gleiche
- * Beschriftung“) und ihr Name „Anpassen: 10 Minuten, danach 5 Minuten Stille“, nach einer Anpassung mit „Phasen
- * angepasst“ bzw. „angepasst“ (RN-15 #angepasst).
+ * Name des Knopfs „Anpassen“ der Startleiste: „Anpassen: 10 Minuten, danach 5 Minuten Stille“ (dieselben Werte wie „Beginnen ·
+ * …“, RN-16 „Gleiche Beschriftung“), nach einer Anpassung mit „Phasen angepasst“ bzw. „angepasst“ (RN-15 #angepasst).
  */
 @Composable
-internal fun adjustTexts(start: TafelStart): Pair<String, String> {
-    val (shown, spokenValue) = startValue(start)
-    val spoken = stringResource(R.string.tafel_adjust_spoken, spokenValue)
-    return shown to when {
+internal fun adjustSpoken(start: TafelStart): String {
+    val spoken = stringResource(R.string.tafel_adjust_spoken, startValue(start).second)
+    return when {
         start.phasesAdjusted -> stringResource(R.string.tafel_adjust_spoken_phases, spoken)
         start.adjusted -> stringResource(DesignR.string.v3_adjusted_spoken, spoken)
         else -> spoken

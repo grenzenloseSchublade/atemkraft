@@ -16,7 +16,6 @@ import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.raum.RaumQuestions
 import app.atemkraft.ui.tafel.PlatePeekSheet
-import app.atemkraft.ui.tafel.ResetNote
 import app.atemkraft.ui.tafel.TafelActions
 import app.atemkraft.ui.tafel.TafelBack
 import app.atemkraft.ui.tafel.TafelInitial
@@ -141,7 +140,7 @@ internal object V3Tafel {
 /**
  * Tafel aus „Alle Übungen“; mit [minimized] die Mini-Leiste einer laufenden Übung, mit [safety] die Sicherheitsfrage
  * darüber (RN-17 #dialog, die Schale zeichnet sie über jeder Seite), mit [sheet] ein offenes Blatt ([TafelSheets]), mit
- * [deleteAsk] die Nachfrage vor dem Löschen eines Musters (RN-31 #loeschen).
+ * [deleteAsk] die Nachfrage vor dem Löschen eines Musters (RN-31 #loeschen), mit [more] „Mehr zur Übung“ aufgeklappt.
  */
 @Composable
 internal fun V3TafelScene(
@@ -149,9 +148,10 @@ internal fun V3TafelScene(
     minimized: Boolean = false,
     safety: Boolean = false,
     sheet: String? = null,
-    resetNote: ResetNote? = null,
+    resetNote: Boolean = false,
     deleteAsk: Boolean = false,
     peek: TafelUiState? = null,
+    more: Boolean = false,
 ) {
     AtemraumTheme {
         TafelScreen(
@@ -159,7 +159,7 @@ internal fun V3TafelScene(
             actions = V3Tafel.actions,
             back = TafelBack.LIST,
             miniBar = { if (minimized) MiniFlowBar(V3Raum.breathing, { V3Raum.inhale }, onOpen = {}, onTogglePause = {}, onStop = {}) },
-            initial = TafelInitial(sheet = sheet, resetNote = resetNote, deleteAsk = deleteAsk),
+            initial = TafelInitial(sheet = sheet, resetNote = resetNote, deleteAsk = deleteAsk, more = more),
         )
         if (safety) RaumQuestions(V3Raum.safety, V3Raum.actions)
         // Kurz-Tafel aus „Siehe auch“ über der Tafel (N2): ein Blatt, die Tafel bleibt darunter.

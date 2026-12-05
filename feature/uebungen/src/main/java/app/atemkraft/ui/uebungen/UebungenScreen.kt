@@ -8,6 +8,8 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,15 +58,18 @@ import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.domain.ExerciseFilter
 import app.atemkraft.domain.Situation
 import app.atemkraft.feature.uebungen.R
+import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.ExerciseRow
 import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.SearchPill
+import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.ToggleChipRow
@@ -110,13 +115,15 @@ class UebungenActions(
  * [AtemDimens.ContentMaxWidth], mittig (quer ebenso), oben die Suchpille „Name, Anlass oder Wort“. Darunter einer
  * von drei Zuständen derselben Seite (entweder–oder, wie 2.11):
  *
- * - **Liste:** „Anlässe“ (sieben Chips), die zugeklappte Zeile „Filtern und ordnen“ (was gilt und die Trefferzahl; ein Tipp
- *   öffnet das Blatt mit „Filter“ – drei Chips, UND – und, ohne Filter, „Ordnen nach“), dann die Gruppen ([UebungenView]);
- *   am Ende, ohne Filter, „Muster des Tages ›“, dann „Mehr in der Yoga-Lehre ›“ und die Legende ◉. Inhalt vor Bedienung
- *   (UX-Prüfung 2026-12-02, Befund 15): Im ersten Bild stehen schon Übungen.
- * - **Anlass** ([AnlassView], RN-46): der gewählte Chip, Überschrift = Chip-Wort mit Zahl, der Notruf-Satz vor
- *   allem anderen, Begründungssatz, sanfte Übungen, „Kräftig“ mit Warnsatz, Gewohnheiten, „Mehr: <Familie> ›“,
- *   „Muster des Tages ›“ und „Alle Übungen ›“. Filter und Ordnen ruhen.
+ * - **Liste:** eine Werkzeugzeile mit zwei leisen Knöpfen (Entscheid des Eigentümers 2026-12-05: „Anlässe/Filter zugeklappt in
+ *   einer Werkzeugzeile“): „Anlass wählen“ öffnet das Blatt mit den sieben Anlässen ([AnlassSheet]), „Filtern und ordnen“ das
+ *   Blatt mit „Filter“ – drei Chips, UND – und, ohne Filter, „Ordnen nach“; gilt etwas anderes als „Nach Familie“, sagt eine
+ *   leise Zeile darunter, was gilt, mit der Trefferzahl. Dann die Gruppen ([UebungenView]): je Zeile Titel und eine Meta-Zeile,
+ *   den Warnsatz einmal je Gruppe; am Ende, ohne Filter, „Muster des Tages ›“, dann „Mehr in der Yoga-Lehre ›“ und die Legende ◉.
+ *   Inhalt vor Bedienung (UX-Prüfung 2026-12-02, Befund 15; Entscheid 6 „erstes Bild“): Im ersten Bild stehen schon Übungen.
+ * - **Anlass** ([AnlassView], RN-46): die Werkzeugzeile mit „Anlass wählen“ (zum Wechseln), Überschrift = Wort des Anlasses
+ *   mit Zahl, der Notruf-Satz vor allem anderen, Begründungssatz, sanfte Übungen, „Kräftig“ mit Warnsatz, Gewohnheiten, „Mehr:
+ *   <Familie> ›“, „Muster des Tages ›“ und „Alle Übungen ›“. Filter und Ordnen ruhen.
  * - **Suche** ([SucheView], RN-14): Gruppen „Nach Name“ bzw. „Aus dem Yoga“, „Eigene Muster“, getroffene Familien
  *   (drei Zeilen, „Dazu: …“, „Alle 9 zeigen“), „Passt zum Anlass“; leer „Nichts gefunden“ mit „Vielleicht passt ein
  *   Anlass“ und „Alle Übungen zeigen“. Anlässe, Filter und Ordnen ruhen.
@@ -131,8 +138,9 @@ class UebungenActions(
  * Filter (im Blatt, dort wird gefiltert), die Zahl des Anlasses bzw. die Zusammenfassung der Suche ([liveStatus]: sichtbar sofort, angesagt erst,
  * wenn es feststeht). Sprünge setzen den Fokus (KL-13, SA-14, A11Y-07): „Mehr: <Familie> ›“ und „Alle 9 zeigen“
  * führen zur ganzen Liste, scrollen zum Familienkopf und geben ihm den Fokus; „Alle Übungen ›“ springt an den
- * Anfang zu „Anlässe“; verschwindet, was getippt wurde („Filter zurücksetzen“, ein Anlass aus der Suche), bekommt
- * „Filter“ im Blatt, auf der Seite die Zeile „Filtern und ordnen“ bzw. der Kopf des Anlasses den Fokus. Der Scroll-Stand ([listState]) übersteht Tafel und Zurück.
+ * Anfang zu „Anlass wählen“; verschwindet, was getippt wurde („Filter zurücksetzen“, ein Anlass aus Blatt oder Suche),
+ * bekommt „Filter“ im Blatt, auf der Seite der Knopf „Filtern und ordnen“ bzw. der Kopf des Anlasses den Fokus. Der
+ * Scroll-Stand ([listState]) übersteht Tafel und Zurück.
  */
 @Composable
 fun UebungenScreen(
@@ -175,13 +183,14 @@ fun UebungenScreen(
     }
     val toTop: () -> Unit = {
         showAll()
-        jump = Jump(ANLAESSE_KEY)
+        jump = Jump(ANLAESSE_KEY, entry = TOOLS_KEY)
     }
     val resetFilters: () -> Unit = {
         actions.onResetFilters()
-        jump = Jump(FILTER_KEY, scroll = false)
+        jump = Jump(FILTER_KEY, scroll = false, entry = TOOLS_KEY)
     }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
+    var anlassOpen by rememberSaveable { mutableStateOf(false) }
 
     val entries = remember(state) { entriesOf(state) }
     val currentEntries by rememberUpdatedState(entries)
@@ -189,7 +198,7 @@ fun UebungenScreen(
     LaunchedEffect(jump) {
         val target = jump ?: return@LaunchedEffect
         // Erst, wenn das Ziel dasteht (etwa die ganze Liste, nachdem Anlass und Filter aufgehoben sind).
-        val index = snapshotFlow { currentEntries.indexOfFirst { it.key == target.key } }.first { it >= 0 }
+        val index = snapshotFlow { currentEntries.indexOfFirst { it.key == target.entry } }.first { it >= 0 }
         focusKey = target.key
         val visible = listState.layoutInfo.visibleItemsInfo.any { it.index == index }
         when {
@@ -225,6 +234,10 @@ fun UebungenScreen(
             focusManager.clearFocus()
             filterOpen = true
         },
+        openAnlaesse = {
+            focusManager.clearFocus()
+            anlassOpen = true
+        },
     )
 
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
@@ -250,19 +263,27 @@ fun UebungenScreen(
     }
     // Nur in der Liste (Anlass und Suche lassen Filter und Ordnen ruhen).
     if (filterOpen && view.anlass == null && view.search == null) FilterSheet(scope, onDismiss = { filterOpen = false })
+    // Ohne Suche (die lässt Anlässe ruhen; „Vielleicht passt ein Anlass“ zeigt sie in der Seite).
+    if (anlassOpen && view.search == null) AnlassSheet(scope, onDismiss = { anlassOpen = false })
 }
 
-/** Schlüssel des Eintrags „Anlässe“ (Ziel von „Alle Übungen ›“). */
+/** Schlüssel der Werkzeugzeile (Eintrag mit „Anlass wählen“ und „Filtern und ordnen“). */
+private const val TOOLS_KEY = "tools"
+
+/** Fokus-Ziel „Anlass wählen“ in der Werkzeugzeile (nach „Alle Übungen ›“). */
 private const val ANLAESSE_KEY = "anlaesse"
 
-/** Schlüssel des Eintrags „Filter“ (Ziel nach „Filter zurücksetzen“). */
+/** Fokus-Ziel „Filtern und ordnen“ in der Werkzeugzeile (nach „Filter zurücksetzen“ auf der Seite). */
 private const val FILTER_KEY = "filter"
 
 /** Schlüssel des Kopfs eines gewählten Anlasses (Ziel nach der Wahl aus der Suche). */
 private const val ANLASS_HEAD_KEY = "anlass-head"
 
-/** Ein Sprung zum Eintrag [key]; mit [scroll] steht er danach oben, sonst scrollt die Liste nur, wenn er nicht im Bild ist. */
-private data class Jump(val key: String, val scroll: Boolean = true)
+/**
+ * Ein Sprung: [key] bekommt den Fokus, [entry] ist der Eintrag, in dem es steht (ab Werk derselbe); mit [scroll] steht er danach
+ * oben, sonst scrollt die Liste nur, wenn er nicht im Bild ist.
+ */
+private data class Jump(val key: String, val scroll: Boolean = true, val entry: String = key)
 
 /** Schlüssel des Kopfs einer Gruppe der ganzen Liste (Ziel eines Sprungs zur Familie). */
 private fun headKey(title: GroupTitle) = "head-$title"
@@ -284,13 +305,9 @@ private sealed interface Entry {
         override val key = "search"
     }
 
-    data object Anlaesse : Entry {
-        override val key = ANLAESSE_KEY
-    }
-
-    /** Die zugeklappte Zeile „Filtern und ordnen“ (öffnet das Blatt). */
-    data object Filter : Entry {
-        override val key = FILTER_KEY
+    /** Die Werkzeugzeile: „Anlass wählen“ und, mit [filters], „Filtern und ordnen“ (beide öffnen ein Blatt). */
+    data class Tools(val filters: Boolean) : Entry {
+        override val key = TOOLS_KEY
     }
 
     data class Daily(override val key: String) : Entry
@@ -308,7 +325,7 @@ private sealed interface Entry {
 
     data class Warning(override val key: String, val text: String) : Entry
 
-    data class Row(override val key: String, val item: UebungItem, val sentence: Boolean) : Entry
+    data class Row(override val key: String, val item: UebungItem) : Entry
 
     data object OwnMore : Entry {
         override val key = "own-more"
@@ -326,7 +343,7 @@ private sealed interface Entry {
         override val key = ANLASS_HEAD_KEY
     }
 
-    /** Kleines Label in Versalien („Sanft“, „Kräftig“) als Überschrift. */
+    /** Leise Unterüberschrift („Sanft“, „Kräftig“). */
     data class Label(override val key: String, val res: Int) : Entry
 
     data class Habits(override val key: String) : Entry
@@ -377,20 +394,20 @@ private fun entriesOf(state: UebungenUiState): List<Entry> = buildList {
     val search = view.search
     when {
         anlass != null -> {
-            add(Entry.Anlaesse)
+            add(Entry.Tools(filters = false))
             add(Entry.AnlassHead(anlass))
             anlass.leadWarning?.let { add(Entry.Warning("anlass-lead-warn", it)) }
             add(Entry.Lead("anlass-rationale", text = anlass.rationale))
             if (anlass.strong.isNotEmpty()) add(Entry.Label("anlass-gentle", R.string.uebungen_anlass_gentle))
-            anlass.gentle.forEach { add(Entry.Row("anlass-${it.id}", it, sentence = true)) }
+            anlass.gentle.forEach { add(Entry.Row("anlass-${it.id}", it)) }
             if (anlass.strong.isNotEmpty()) {
                 add(Entry.Label("anlass-strong", R.string.uebungen_anlass_strong))
                 anlass.strongWarning?.let { add(Entry.Warning("anlass-strong-warn", it)) }
-                anlass.strong.forEach { add(Entry.Row("anlass-strong-${it.id}", it, sentence = true)) }
+                anlass.strong.forEach { add(Entry.Row("anlass-strong-${it.id}", it)) }
             }
             if (anlass.habits.isNotEmpty()) {
                 add(Entry.Habits("anlass-habits"))
-                anlass.habits.forEach { add(Entry.Row("anlass-habit-${it.id}", it, sentence = false)) }
+                anlass.habits.forEach { add(Entry.Row("anlass-habit-${it.id}", it)) }
             }
             anlass.moreFamily?.let { add(Entry.MoreFamily(it)) }
             add(Entry.Daily("daily-after"))
@@ -413,17 +430,17 @@ private fun entriesOf(state: UebungenUiState): List<Entry> = buildList {
                     add(Entry.Lead("search-yoga-order", R.string.uebungen_yoga_order))
                     add(Entry.YogaLink)
                 }
-                search.names.forEach { add(Entry.Row("name-${it.id}", it, sentence = true)) }
+                search.names.forEach { add(Entry.Row("name-${it.id}", it)) }
             }
             if (search.own.isNotEmpty()) {
                 add(Entry.SearchHead(if (first) "status" else "own-head", SearchGroup.OWN, search.own.size, status()))
-                search.own.forEach { add(Entry.Row("own-${it.id}", it, sentence = true)) }
+                search.own.forEach { add(Entry.Row("own-${it.id}", it)) }
             }
             search.families.forEach { hit ->
                 val key = "family-${hit.family.name}"
                 add(Entry.FamilyHead(if (first) "status" else "$key-head", hit, status()))
                 hit.warning?.let { add(Entry.Warning("$key-warn", it)) }
-                hit.items.forEach { add(Entry.Row("$key-${it.id}", it, sentence = true)) }
+                hit.items.forEach { add(Entry.Row("$key-${it.id}", it)) }
                 if (hit.more.isNotEmpty()) add(Entry.FamilyMore("$key-more", hit))
             }
             if (search.anlaesse.isNotEmpty()) {
@@ -434,22 +451,15 @@ private fun entriesOf(state: UebungenUiState): List<Entry> = buildList {
         }
 
         else -> {
-            add(Entry.Anlaesse)
-            add(Entry.Filter)
-            if (!view.filtering) {
-                if (state.order == UebungenOrder.SHAPE) add(Entry.Lead("shape-intro", R.string.uebungen_shape_intro))
-            } else if (view.yogaOrder && !view.empty) {
-                add(Entry.Lead("yoga-order", R.string.uebungen_yoga_order))
-            }
+            add(Entry.Tools(filters = true))
+            if (view.filtering && view.yogaOrder && !view.empty) add(Entry.Lead("yoga-order", R.string.uebungen_yoga_order))
             if (view.empty) add(Entry.EmptyFilter)
-            val sentences = view.filtering || state.order == UebungenOrder.FAMILY
             view.groups.forEach { group ->
                 val key = group.key
                 add(Entry.Head(group))
                 if (group.warningPlace == WarningPlace.ABOVE) add(Entry.Warning("$key-warn", group.warning))
                 if (group.title == GroupTitle.Habits) add(Entry.Lead("$key-sentence", R.string.uebungen_habits_sentence))
-                // Gewohnheiten tragen ihren Satz immer: Er sagt, was sie ohne Dauer und ▶ sind.
-                group.items.forEach { add(Entry.Row("$key-${it.id}", it, sentences || !it.startable)) }
+                group.items.forEach { add(Entry.Row("$key-${it.id}", it)) }
                 if (group.warningPlace == WarningPlace.BELOW) add(Entry.Warning("$key-warn", group.warning))
                 if (group.title == GroupTitle.Own) add(Entry.OwnMore)
             }
@@ -589,18 +599,18 @@ private class Scope(
     val toAnlass: () -> Unit,
     val clearFocus: () -> Unit,
     val openFilters: () -> Unit,
+    val openAnlaesse: () -> Unit,
 ) {
 
     /**
-     * Ein Chip wählt den Anlass und leert die Eingabe (die Tastatur schließt); ein zweiter Tipp hebt ihn auf. Aus der
-     * Suche (Band, „Vielleicht passt ein Anlass“) verschwindet, was getippt wurde: Der Kopf des Anlasses bekommt den Fokus.
+     * Ein Chip wählt den Anlass und leert die Eingabe (die Tastatur schließt); ein zweiter Tipp hebt ihn auf. Aus dem Blatt
+     * oder der Suche (Band, „Vielleicht passt ein Anlass“) verschwindet, was getippt wurde: Der Kopf des Anlasses bekommt den Fokus.
      */
     fun choose(situation: Situation, on: Boolean) {
-        val fromSearch = state.view.search != null
         if (on) query.clearText()
         clearFocus()
         actions.onAnlass(if (on) situation else null)
-        if (on && fromSearch) toAnlass()
+        if (on) toAnlass()
     }
 }
 
@@ -616,9 +626,7 @@ private fun Scope.EntryContent(entry: Entry) {
             inputTransformation = onInput,
         )
 
-        Entry.Anlaesse -> AnlaessePart(R.string.uebungen_anlaesse, Modifier.padding(top = AtemSpace.Group))
-
-        Entry.Filter -> FilterRow(this)
+        is Entry.Tools -> ToolsPart(entry.filters)
 
         is Entry.Daily -> BandRow(
             title = stringResource(R.string.uebungen_daily),
@@ -635,7 +643,7 @@ private fun Scope.EntryContent(entry: Entry) {
 
         is Entry.Warning -> CautionLine(entry.text, modifier = Inset.padding(vertical = AtemSpace.Tight))
 
-        is Entry.Row -> ExerciseLine(entry.item, entry.sentence, actions)
+        is Entry.Row -> ExerciseLine(entry.item, actions)
 
         Entry.OwnMore -> StartLink(stringResource(R.string.uebungen_own_more), onClick = actions.onMine, modifier = Inset)
 
@@ -651,7 +659,7 @@ private fun Scope.EntryContent(entry: Entry) {
             countModifier = Modifier.liveStatus(live, LiveKind.ANLASS),
         )
 
-        is Entry.Label -> GroupLabel(stringResource(entry.res), Inset.padding(top = AtemSpace.Row, bottom = AtemSpace.Tight))
+        is Entry.Label -> SubHead(stringResource(entry.res), Inset.padding(top = AtemSpace.Row))
 
         is Entry.Habits -> Column(Content) {
             SectionHeader(stringResource(R.string.uebungen_habits), Modifier.padding(top = AtemSpace.Inner))
@@ -696,59 +704,82 @@ private fun Scope.EntryContent(entry: Entry) {
 
         Entry.NoHits -> NoHitsPart(live)
 
-        Entry.Maybe -> AnlaessePart(R.string.uebungen_search_maybe, Modifier.padding(top = AtemSpace.Group))
+        Entry.Maybe -> Column(Inset.padding(top = AtemSpace.Group), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+            GroupLabel(text = stringResource(R.string.uebungen_search_maybe))
+            AnlassChips()
+        }
 
         Entry.ShowAll -> StartLink(stringResource(R.string.uebungen_search_show_all), onClick = toTop, modifier = Inset.padding(top = AtemSpace.Inner))
     }
 }
 
 /**
- * „Anlässe“ (bzw. „Vielleicht passt ein Anlass“ im leeren Zustand) mit den sieben Chips: umschaltbar mit
- * Glut-Rand, eine Wahl; der gewählte heißt „gewählt“, ein Doppeltipp „Anlass aufheben“ (RN-46: „gewählt. Tippen
- * hebt den Anlass auf“, als Zustand und Name der Aktion). Die Überschrift nennt die Reihe; Ziel des Sprungs an
- * den Seitenanfang.
+ * Die sieben Anlässe als Chips: umschaltbar mit Glut-Rand, eine Wahl; der gewählte heißt „gewählt“, ein Doppeltipp „Anlass
+ * aufheben“ (RN-46: „gewählt. Tippen hebt den Anlass auf“, als Zustand und Name der Aktion). [then] läuft vor der Wahl (im
+ * Blatt: es schließt erst).
  */
 @Composable
-private fun Scope.AnlaessePart(title: Int, modifier: Modifier = Modifier) {
+private fun Scope.AnlassChips(then: (() -> Unit) -> Unit = { it() }) {
     val choose = stringResource(R.string.uebungen_anlass_choose)
     val clear = stringResource(R.string.uebungen_anlass_clear)
-    val chips = state.view.chips
-    Column(Inset.then(modifier), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
-        GroupLabel(text = stringResource(title), labelModifier = if (title == R.string.uebungen_anlaesse) Modifier.jumpTarget(this@AnlaessePart, ANLAESSE_KEY) else Modifier)
-        ToggleChipRow(
-            options = chips,
-            isOn = { it.situation == state.anlass },
-            onToggle = { chip, on -> choose(chip.situation, on) },
-            label = { it.label },
-            groupName = null,
-            compact = true,
-            clickLabel = { _, on -> if (on) clear else choose },
-        )
-    }
+    ToggleChipRow(
+        options = state.view.chips,
+        isOn = { it.situation == state.anlass },
+        onToggle = { chip, on -> then { choose(chip.situation, on) } },
+        label = { it.label },
+        groupName = null,
+        compact = true,
+        clickLabel = { _, on -> if (on) clear else choose },
+    )
 }
 
 /**
- * Die zugeklappte Zeile „Filtern und ordnen“ (UX-Prüfung 2026-12-02, Befund 15: vorher standen 14 Bedienelemente vor der ersten
- * Übung): als Meta, was gilt – die gewählten Filter oder „Nach Familie“ – und die Trefferzahl; ein Tipp öffnet das Blatt
- * ([FilterSheet]). Ziel des Fokus, nachdem „Filter zurücksetzen“ auf der Seite verschwunden ist.
+ * Die Werkzeugzeile über der Liste (Entscheid des Eigentümers 2026-12-05: Anlässe und Filter zugeklappt in einer Zeile; vorher
+ * standen sieben Chips und eine Filterzeile vor der ersten Übung): zwei leise Knöpfe – „Anlass wählen“ (Blatt [AnlassSheet]) und,
+ * mit [filters], „Filtern und ordnen“ (Blatt [FilterSheet]; sein Name nennt, was gilt, und die Trefferzahl). Gilt etwas anderes
+ * als „Nach Familie“, steht das darunter als leise Zeile mit der Trefferzahl. Ziele der Sprünge: „Anlass wählen“ nach „Alle
+ * Übungen ›“, „Filtern und ordnen“ nachdem „Filter zurücksetzen“ auf der Seite verschwunden ist.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilterRow(scope: Scope) {
-    val state = scope.state
+private fun Scope.ToolsPart(filters: Boolean) {
     val view = state.view
     val count = if (view.empty) stringResource(R.string.uebungen_count_none) else filterCount(view.count, view.ownCount)
     val chosen = ExerciseFilter.entries.filter { it in state.filters }.map { filterLabel(it) }
     val what = chosen.ifEmpty { listOf(stringResource(R.string.uebungen_sort_by, orderLabel(state.order))) }
-    val meta = (what + count).joinToString(DOT_SEPARATOR)
     val title = stringResource(R.string.uebungen_filter_row)
     val spoken = stringResource(R.string.uebungen_filter_row_spoken, title, (what + count).joinToString(", "))
-    BandRow(
-        title = title,
-        meta = meta,
-        onClick = scope.openFilters,
-        onClickLabel = stringResource(R.string.uebungen_filter_row_open),
-        modifier = Content.padding(top = AtemSpace.Inner).jumpTarget(scope, FILTER_KEY).semantics { contentDescription = spoken },
-    )
+    Column(Inset.padding(top = AtemSpace.Row), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+            SecondaryButton(
+                text = stringResource(R.string.uebungen_anlaesse),
+                onClick = openAnlaesse,
+                modifier = Modifier.jumpTarget(this@ToolsPart, ANLAESSE_KEY),
+            )
+            if (filters) {
+                SecondaryButton(
+                    text = title,
+                    onClick = openFilters,
+                    modifier = Modifier.jumpTarget(this@ToolsPart, FILTER_KEY).semantics { contentDescription = spoken },
+                )
+            }
+        }
+        if (filters && (chosen.isNotEmpty() || state.order != UebungenOrder.FAMILY)) {
+            DotText((what + count).joinToString(DOT_SEPARATOR), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+        }
+    }
+}
+
+/**
+ * Das Blatt „Anlässe“ (RN-46): die sieben Anlässe als Chips; eine Wahl schließt das Blatt und zeigt den Anlass, ein zweiter
+ * Tipp auf den gewählten hebt ihn auf. Der Kopf des Anlasses bekommt danach den Fokus.
+ */
+@Composable
+private fun AnlassSheet(scope: Scope, onDismiss: () -> Unit) {
+    AtemSheet(title = stringResource(R.string.uebungen_anlaesse), onDismiss = onDismiss) {
+        val sheet = this
+        with(scope) { AnlassChips(then = { action -> sheet.closeThen(action) }) }
+    }
 }
 
 /**
@@ -871,31 +902,30 @@ private fun shapeName(shape: BreathShape): String = stringResource(
     },
 )
 
-/** Buchstabe im Register A–Z (Tafel `.su-buch h3`): klein, fett, leise, als Überschrift; „0–9“ heißt „Ziffern“. */
+/** Buchstabe im Register A–Z (Tafel `.su-buch h3`): leise Unterüberschrift ([SubHead]); „0–9“ heißt „Ziffern“. */
 @Composable
 private fun LetterHead(letter: String) {
     val spoken = if (letter == DIGITS_LETTER) stringResource(R.string.uebungen_digits_spoken) else letter
-    Text(
-        letter,
-        style = MaterialTheme.typography.labelSmall,
-        color = AtemColors.Text3,
-        modifier = Inset
-            .padding(top = AtemSpace.Row)
-            .semantics {
-                heading()
-                contentDescription = spoken
-            },
-    )
+    SubHead(letter, Inset.padding(top = AtemSpace.Row).semantics { contentDescription = spoken })
+}
+
+/**
+ * Leise Unterüberschrift in einer Gruppe – „Sanft“, „Kräftig“, ein Buchstabe des Registers: `bodyMedium` in [AtemColors.Text3]
+ * als Überschrift. Keine Versalien in 12 sp wie [GroupLabel]: Neben den Knöpfen der Werkzeugzeile (15 sp) trägt die Seite sonst
+ * fünf Größen (Gate `GROESSEN`, höchstens vier je Bild).
+ */
+@Composable
+private fun SubHead(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, modifier = modifier.semantics { heading() })
 }
 
 @Composable
-private fun ExerciseLine(item: UebungItem, sentence: Boolean, actions: UebungenActions) {
+private fun ExerciseLine(item: UebungItem, actions: UebungenActions) {
     val duration = if (item.startable) durationLabel(item.seconds, item.openEnded) else null
     ExerciseRow(
         title = item.name,
         onOpen = { actions.onOpen(item.id, item.name) },
         modifier = Content,
-        sentence = item.sentence.takeIf { sentence },
         duration = duration,
         durationSpoken = if (item.startable) durationSpoken(item.seconds, item.openEnded) else null,
         evidence = item.evidence,

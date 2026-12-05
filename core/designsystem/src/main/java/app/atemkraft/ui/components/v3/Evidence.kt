@@ -2,7 +2,6 @@ package app.atemkraft.ui.components.v3
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,9 +68,10 @@ fun EvidenceLevelsSheet(
                 }
             }
             if (sources.isNotEmpty()) {
-                GroupLabel(stringResource(R.string.v3_evidence_sheet_sources), modifier = Modifier.padding(top = AtemSpace.Inner))
+                // Der eine Abschnittskopf und die Quellen als Meta (14 sp): Das Blatt trägt drei Größen (Gate `GROESSEN`).
+                SectionHeader(stringResource(R.string.v3_evidence_sheet_sources))
                 Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-                    sources.forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AtemColors.Text) }
+                    sources.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text) }
                 }
             }
             if (link != null) {

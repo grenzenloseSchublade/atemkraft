@@ -47,6 +47,7 @@
     <string name="tafel_studies_pattern">Zu genau diesem Muster gibt es keine Studien.</string>
     <string name="tafel_studies_what">Was heißt „%1$s“?</string>
     <string name="tafel_more">Mehr dazu</string>
+    <string name="tafel_more_section">Mehr zur Übung</string>
     <string name="tafel_lore_more">Mehr in der Yoga-Lehre ›</string>
     <string name="tafel_terms">Begriffe</string>
     <string name="tafel_term_open">Begriff %1$s erklären</string>

@@ -65,7 +65,7 @@ internal fun AdjustSheet(
     ready: TafelUiState.Ready,
     phasesOpen: Boolean,
     adjust: AdjustCallbacks,
-    resetNote: ResetNote?,
+    resetNote: Boolean,
     onDismiss: () -> Unit,
 ) {
     val adjustment = ready.adjustment ?: return
@@ -89,7 +89,7 @@ internal fun AdjustSheet(
                 contentDescription = stringResource(if (adjustment.modified) DesignR.string.v3_adjust_reset else DesignR.string.v3_adjust_reset_none),
                 onClick = {
                     spoken = null
-                    adjust.onReset(ResetNote.SHEET)
+                    adjust.onReset()
                 },
                 enabled = adjustment.modified,
             )
@@ -97,7 +97,7 @@ internal fun AdjustSheet(
     ) {
         val sheet = this
         Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
-            if (resetNote == ResetNote.SHEET) {
+            if (resetNote) {
                 resetText(ready)?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }

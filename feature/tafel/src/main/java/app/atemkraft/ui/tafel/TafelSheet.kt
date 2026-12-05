@@ -28,7 +28,7 @@ internal fun TafelSheet(
     onGlossary: (term: String?) -> Unit,
     onKnowledge: () -> Unit,
     adjust: AdjustCallbacks,
-    resetNote: ResetNote?,
+    resetNote: Boolean,
 ) {
     when {
         key == TafelSheets.ADJUST || key == TafelSheets.ADJUST_PHASES -> {
