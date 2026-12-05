@@ -420,6 +420,21 @@ class SessionEngine(
         if (s is EngineState.Preparing || s is EngineState.Active) setMuted(SoundLoss.UNPLUGGED)
     }
 
+    /**
+     * Ein Telefonat hat begonnen (Vorschlag E3, `CallWatcher`): Der Lauf pausiert wie mit dem Pause-Knopf – ein Anruf ist kein
+     * Atem-Ereignis, und Telefonminuten gehören nicht ins Logbuch. Andere Apps nehmen weiter nur den Ton ([onFocusLost]). Weiter geht
+     * es erst mit „Weiter“. true = pausiert oder schon pausiert; false = gerade nicht möglich (kein Lauf, Countdown, offenes Halten),
+     * dann fragt der Wächter beim nächsten Zustand erneut.
+     */
+    fun pauseForCall(): Boolean {
+        confined()
+        val s = _state.value as? EngineState.Active ?: return false
+        if (s.paused) return true
+        if (s.waiting) return false
+        pause()
+        return true
+    }
+
     /** Meldung des Audio-Adapters; sichtbar als [EngineState.Active.soundLoss], ohne den Lauf anzuhalten. */
     fun onFocusLost(lost: Boolean) {
         confined()

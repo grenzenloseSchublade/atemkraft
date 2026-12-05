@@ -13,7 +13,8 @@ import android.os.Looper
  *
  * Fokusverlust behandelt der Listener: Nimmt ein Anruf oder eine andere App den Fokus
  * (`AUDIOFOCUS_LOSS`, `AUDIOFOCUS_LOSS_TRANSIENT`), meldet [onLostChange] `true` und der Aufrufer
- * schweigt – Ablauf und Haptik laufen weiter, die App bewertet und pausiert nichts von selbst. Mit
+ * schweigt – Ablauf und Haptik laufen weiter, die App bewertet und pausiert nichts von selbst; nur ein Telefonat pausiert die
+ * Übung, das erkennt [CallWatcher] am Audio-Modus (Vorschlag E3). Mit
  * `AUDIOFOCUS_GAIN` (Anruf vorbei) kommt `false`, der Ton klingt wieder. Will eine andere App nur
  * kurz ducken (Navigation), wird Atemkraft vom System leiser gestellt (automatisches Ducken ab API
  * 26); dafür braucht es keine eigene Behandlung.

@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioManager
 import androidx.core.content.getSystemService
 import app.atemkraft.cue.AudioFocusController
+import app.atemkraft.cue.CallWatcher
 import app.atemkraft.cue.ContinuousTonePlayer
 import app.atemkraft.cue.CueEvent
 import app.atemkraft.cue.HapticPlayer
@@ -77,6 +78,8 @@ data class SoundLossNotice(val loss: SoundLoss, val call: Boolean, val inSilence
  *   den Halter nach dem Ausklang loslässt. In der Stille nur für den einzelnen Klang ([FocusIntent.PER_SOUND]).
  * - **B13:** [open] und [close] hängen am Halter des Kerns ([ServiceForegroundPort]); [close] beendet den
  *   Dauerton-Thread, gibt das Stimmenmodell frei und meldet den Kopfhörer-Wächter ab.
+ * - **Telefonat** (Vorschlag E3): [CallWatcher] erkennt es am Audio-Modus und pausiert den Lauf ([SessionEngine.pauseForCall]);
+ *   eine andere App nimmt weiter nur den Ton.
  * - **Tonverlust** (Entscheidung 2026-12-01): [notice] und einmal dreimal kurz vibrieren
  *   ([HapticPlayer.soundLossNotice]); [reclaim] fragt den Ton neu an.
  *
@@ -101,6 +104,7 @@ class EngineAudioAdapter(
     private val audioManager: AudioManager? = context.applicationContext.getSystemService()
     private val unplug = UnplugWatcher(context)
     private val volume = MediaVolume(context)
+    private val calls = CallWatcher(context)
     private var engine: SessionEngine? = null
 
     /**
@@ -202,6 +206,7 @@ class EngineAudioAdapter(
         voice.release()
         unplug.stop()
         volume.stop()
+        calls.stop()
         audioFocus.abandon()
         // Beim nächsten Lauf wirkt jede Absicht wieder als Änderung.
         applied = AudioIntent()
@@ -274,11 +279,14 @@ class EngineAudioAdapter(
         preparing = nowPreparing
         // Welle anhalten in Pause, Countdown und ohne Lauf; am Ende nicht (dort spielt das Doppel-Muster).
         // Lautstärke nur während eines Laufs beobachten; bei jedem Zustand einmal nachfragen (falls ein Gerät die Einstellung nicht schreibt).
+        // Ein Telefonat pausiert die Übung (Vorschlag E3); bei jedem Zustand einmal nachfragen, falls Android den Modus nicht meldet (vor API 31).
         if (state is EngineState.Preparing || state is EngineState.Active) {
             volume.watch()
             volume.check()
+            calls.watch { engine?.pauseForCall() == true }
         } else {
             volume.stop()
+            calls.stop()
         }
         val halt = state is EngineState.Idle || nowPreparing || (state is EngineState.Active && state.paused)
         if (halt && !waveHalted && i.cues.haptics && i.cues.hapticWave) hapticPlayer.stopWave()

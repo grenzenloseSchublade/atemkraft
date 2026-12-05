@@ -1,0 +1,74 @@
+package app.atemkraft.cue
+
+import android.content.Context
+import android.media.AudioManager
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
+
+/**
+ * Erkennt ein laufendes Telefonat am Audio-Modus des Geräts (`MODE_IN_CALL`, `MODE_IN_COMMUNICATION` – auch Internet-Telefonie),
+ * ohne Recht und ohne Zugriff auf Nummern oder Anrufstatus (Vorschlag E3). Klingeln allein zählt nicht: Erst wer abnimmt, telefoniert.
+ *
+ * Beobachtet wird nur während eines Laufs ([watch] bis [stop]). Ab API 31 meldet Android jeden Moduswechsel
+ * (`OnModeChangedListener`); davor fragt der Adapter bei jedem Zustand des Kerns einmal nach ([check]) – Phasenwechsel, Fokusverlust,
+ * volle Minute. [onCall] kommt je Telefonat höchstens einmal mit Erfolg: Antwortet er `true` (pausiert oder schon pausiert), meldet der
+ * Wächter erst nach dem Auflegen wieder. Wer im Gespräch bewusst weitermacht, wird nicht erneut angehalten. Aufrufe und Rückrufe auf
+ * dem Main-Thread.
+ */
+class CallWatcher(context: Context) {
+    private val appContext = context.applicationContext
+    private val audio: AudioManager? = appContext.getSystemService()
+    private var onCall: (() -> Boolean)? = null
+    private var listener: Any? = null
+
+    /** Für dieses Telefonat schon gemeldet und angenommen. */
+    private var handled = false
+
+    /** Ab jetzt [onCall] melden (idempotent; ein neuer Aufruf ersetzt den Rückruf). */
+    fun watch(onCall: () -> Boolean) {
+        val registered = this.onCall != null
+        this.onCall = onCall
+        if (!registered && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listener = register()
+        check()
+    }
+
+    /** Audio-Modus jetzt lesen (nur während [watch]). */
+    fun check() {
+        val report = onCall ?: return
+        val a = audio ?: return
+        val calling = runCatching { a.mode }.getOrNull() in PHONE_MODES
+        if (!calling) {
+            handled = false
+            return
+        }
+        if (!handled) handled = report()
+    }
+
+    /** Nicht mehr beobachten (mehrfach aufrufbar). */
+    fun stop() {
+        if (onCall == null) return
+        onCall = null
+        handled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) unregister()
+        listener = null
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun register(): Any? {
+        val a = audio ?: return null
+        val l = AudioManager.OnModeChangedListener { check() }
+        return runCatching { a.addOnModeChangedListener(ContextCompat.getMainExecutor(appContext), l) }.map { l }.getOrNull()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun unregister() {
+        val l = listener as? AudioManager.OnModeChangedListener ?: return
+        runCatching { audio?.removeOnModeChangedListener(l) }
+    }
+
+    private companion object {
+        val PHONE_MODES = setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)
+    }
+}
