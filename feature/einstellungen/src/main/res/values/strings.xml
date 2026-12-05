@@ -15,6 +15,7 @@
     <string name="einst_form_ember">Glut-Welle</string>
     <string name="einst_form_pebble">Lichtkiesel</string>
     <string name="einst_form_curve">Kurve mit Stift</string>
+    <string name="einst_form_ball">Glutkugel</string>
     <string name="einst_form_standard">Die Glut-Welle ist der Standard.</string>
     <!-- Führung: Kopf als Substantiv, die Frage darunter (UX-Prüfung 2026-12-02, Befund 15). -->
     <string name="einst_guide_head">Führung</string>

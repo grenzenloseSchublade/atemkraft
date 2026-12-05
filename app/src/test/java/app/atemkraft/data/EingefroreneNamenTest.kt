@@ -87,10 +87,12 @@ class EingefroreneNamenTest {
             VoiceCatalog.all.map { it.id to it.dirName },
         )
 
-        // Atemfiguren (`breath_form_name`): Die Sicherung prüft gegen dieselbe Liste; Unbekanntes gilt als Glut-Welle.
-        assertEquals(listOf("EMBER_WAVE", "LIGHT_PEBBLE", "CURVE_PEN"), BreathFormStyle.entries.map { it.name })
+        // Atemfiguren (`breath_form_name`): Die Sicherung prüft gegen dieselbe Liste; Unbekanntes gilt als Glut-Welle – so liest
+        // auch eine ältere Version die Glutkugel (2026-12-05, neuer Wert hinten angefügt).
+        assertEquals(listOf("EMBER_WAVE", "LIGHT_PEBBLE", "CURVE_PEN", "EMBER_BALL"), BreathFormStyle.entries.map { it.name })
         assertEquals(BreathFormNames.all, BreathFormStyle.entries.map { it.name })
         assertEquals(BreathFormStyle.LIGHT_PEBBLE, breathFormStyleOf("LIGHT_PEBBLE"))
+        assertEquals(BreathFormStyle.EMBER_BALL, breathFormStyleOf("EMBER_BALL"))
         assertEquals(BreathFormStyle.EMBER_WAVE, breathFormStyleOf(null))
         assertEquals(BreathFormStyle.EMBER_WAVE, breathFormStyleOf("GLUT"))
 

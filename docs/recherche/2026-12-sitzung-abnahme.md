@@ -36,13 +36,13 @@ WORTBRUCH und ABGESCHNITTEN (Szenen `v3_werk_*`, `v3_frage_beenden*`).
 | 0.4 | **Aufnahme:** Schnelleinstellungen › Bildschirmaufnahme mit „Medientöne“ (dann ist auch der Ton drauf), oder ohne Ton `adb shell screenrecord --bit-rate 12000000 /sdcard/Movies/A1.mp4` (höchstens 3 min, Strg+C beendet) und `adb pull /sdcard/Movies/A1.mp4`. Eine Aufnahme hat meist weniger Bilder je Sekunde als der Bildschirm: Ob etwas ruckelt, beurteilst du mit dem Auge, die Aufnahme ist nur der Beleg. Vibration zeigt keine Aufnahme; dafür ein Satz im Ergebnis. | ☐ |
 | 0.5 | **Aufnahmen nicht ins Repo** (Größe; Benachrichtigungen anderer Apps können darauf sein). Sie bleiben auf dem Rechner, hier steht nur der Dateiname (`A1.mp4` …). | ☐ |
 | 0.6 | **Prüfstand:** Im Vollbild einer laufenden Übung oben im Kopf der Knopf „Prüfstand der Atemfigur öffnen“. Jede Wahl wirkt sofort, gilt bis die App beendet wird und wird nie gespeichert. Für A1–A10 die Vorgaben lassen (Abschnitt 2, Spalte „Vorgabe“); die Varianten erst in Abschnitt 2. | ☐ |
-| 0.7 | **Übungen:** Cyclic Sighing, Physiological Sigh, Box-Atmung, 4-7-8-Atmung, für A2 auch Wim Hof (alle unter „Alle Übungen“). **Figur** wechseln: Mehr › Einstellungen › Atemfigur (Glut-Welle, Lichtkiesel, Kurve mit Stift). | ☐ |
+| 0.7 | **Übungen:** Cyclic Sighing, Physiological Sigh, Box-Atmung, 4-7-8-Atmung, für A2 auch Wim Hof (alle unter „Alle Übungen“). **Figur** wechseln: Mehr › Einstellungen › Atemfigur (Glut-Welle, Lichtkiesel, Kurve mit Stift, Glutkugel). | ☐ |
 | 0.8 | **Bedienungshilfen aus (außer für A9):** Einstellungen › Bedienungshilfen › Installierte Apps. Läuft ein Werkzeug der Bedienhilfe (TalkBack, Braille, Schalter- oder Sprachsteuerung), gibt es keine Ruhe, nie „dunkel“, und der Hinweis verblasst nicht: A4, A6 und A10 prüften etwas anderes. Passwortmanager, Automatisierung und die Bedienungshilfen-Menüs zählen seit 2026-12-03 nicht mehr (UX-Paket 3; am Gerät prüft das Abnahme 3.0 11.20). Notieren, welche Dienste an waren: … | ☐ |
 
-Die Zahlen in „Soll“ von A1–A3 sind nachgerechnet für den Bogen der Glut-Welle, wie er bis 2026-12-03 lief (heute
-„Bogen (bisher)“ im Prüfstand, V8), auf 360 dp Breite (S24 hoch), Hub mittel, Seufzer 0,65. Die Maße der Scheibe stehen in A12. Hub der
-Bühne: Scheitel 32 → 160 von 220 Einheiten, also etwa 118 dp zwischen leer und voll; die Kurve ist ein Kosinus, das Nachatmen
-beginnt doppelt so schnell wie im Mittel und läuft weich aus.
+Die Zahlen in „Soll“ von A1–A3 sind nachgerechnet für den Bogen der Glut-Welle, wie er bis 2.12 lief (heute
+„Bogen 2.12“ im Prüfstand, V8), auf 360 dp Breite (S24 hoch), Hub mittel, Seufzer 0,65: Scheitel 32 → 160 von 220 Einheiten,
+also etwa 118 dp zwischen leer und voll; die Kurve ist ein Kosinus, das Nachatmen beginnt doppelt so schnell wie im Mittel und
+läuft weich aus. Die Maße des tragenden Bogens (Vorgabe seit 2026-12-05) stehen in A12: Hub etwa 112 dp.
 
 ## 1. Checkliste
 
@@ -227,36 +227,44 @@ Geht nur mit der Release-Kennung `app.atemkraft` (die Vorschau ist eine eigene A
 - **Aufnahme:** `A11-vorher.png`, `A11-nachher.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
-### A12 Die Figur wird gefühlt: wo unten das Ende ist (seit 2026-12-04)
+### A12 Die Figur wird gefühlt: wo unten das Ende ist (seit 2026-12-04, Glut-Welle neu 2026-12-05)
 
 Eigentümer am S24, 2026-12-03: „man muss noch besser erkennen, wo unten das Ende ist und wann Zwischenstufen sind … Es soll
-GEFÜHLT werden. Das hatten wir vorher mit dem Kreis (Version 2.x) besser im Griff.“
+GEFÜHLT werden. Das hatten wir vorher mit dem Kreis (Version 2.x) besser im Griff.“ Und 2026-12-05 zur ganzen Scheibe: „jetzt
+ist das Design zu stark verändert. Wir können es zusätzlich machen, aber die Glut, der Verlauf und die anderen Darstellungen
+müssen ja trotzdem stimmen.“ Seitdem ist die Glut-Welle wieder ein Bogen, der über Ruhelage, Krümmung und Licht trägt
+(Recherche 2026-12-05); die Scheibe ist die vierte Figur „Glutkugel“.
 
-- **So:** Mehr › Einstellungen › Atemfigur „Glut-Welle“, Prüfstand auf den Vorgaben (Scheibe, Kern mittel, Schimmern an,
-  Nachschub deutlich). Resonanz-Atmung 1 min, dann 4-7-8-Atmung 2 Atemzüge: erst hinsehen, dann nur aus dem Augenwinkel
-  (den Blick neben das Telefon legen). Einmal Pause und Weiter, einmal „In die Stille“. Danach Lichtkiesel und Kurve mit Stift
-  je einen Atemzug. Zum Schluss Raum, Mini-Leiste, Ende und die Vorschau unter Einstellungen › Atemfigur ansehen.
-- **Soll:**
+- **So:** Mehr › Einstellungen › Atemfigur „Glut-Welle“, Prüfstand auf den Vorgaben (tragend, Krümmung mittel, Ruhelage
+  mittel, Hub mittel, Nachsetzen an, Vorschein aus). Resonanz-Atmung 1 min, dann 4-7-8-Atmung 2 Atemzüge und Viloma I einen
+  Atemzug: erst hinsehen, dann nur aus dem Augenwinkel (den Blick neben das Telefon legen). Einmal Pause und Weiter, einmal
+  „In die Stille“. Zum Vergleich im Prüfstand „Bogen 2.12“. Danach Glutkugel, Lichtkiesel und Kurve mit Stift je einen
+  Atemzug. Zum Schluss Raum, Mini-Leiste, Ende und die Vorschau unter Einstellungen › Atemfigur ansehen.
+- **Soll (Glut-Welle):**
   - Auf der Figur steht nur sie selbst: keine gestrichelte Linie, keine Marke, kein Ring, kein Punkt, keine Zahl.
-  - Leer ist immer derselbe kleine, glimmende Kern (am S24 etwa 83 dp Durchmesser). Die Scheibe sinkt weich hinein und
-    kommt dort zur Ruhe: Das Ende unten zeigt sich an der Größe und am Langsamwerden, nicht an einer Linie.
-  - Voll füllt sie die Bühne fast (etwa 197 dp, gut die Hälfte der Breite); nichts wird abgeschnitten.
-  - Einatmen: Sie wächst, wird heller und wärmer, der Schein wächst mit. Ausatmen: Sie kühlt, dimmt und sinkt. Helligkeit
-    und Farbe springen an keinem Wechsel.
-  - Ein langsames Schimmern (etwa 8 s) läuft durch; es ist nicht mit dem Atem zu verwechseln und lenkt nicht ab.
-  - Pause: Die Scheibe steht, wo sie war. In der Stille ruht sie im Kern in der Farbe der Stille.
-  - Lichtkiesel und Kurve mit Stift: kein Lichtpunkt beim Halten, keine gestrichelten Plateaus, keine Grundlinie; der Stift
-    der Kurve bleibt. In der Stille behalten beide ihre Liegelinie (sie zeigt keinen Anteil). Beide blenden unten nicht mehr
-    in den Grund aus (Prüfung 2026-12-04): Die flache, ausgeatmete Form des Kiesels und der untere Bogen der Kurve samt
-    Schein des Stifts sind ganz zu sehen.
-  - Raum, Mini-Leiste, Ende und Vorschau zeigen dieselbe Scheibe wie das Vollbild.
+  - Glut, Verlauf, Schein und Rand wie in 2.12: ein Glutbogen mit Glutmasse darunter, die nach unten in den Grund ausläuft.
+  - Leer ist eine dunkel glühende Kuppe, immer gleich hoch (am S24 etwa 138 dp unter der Oberkante der Bühne), ganz über dem
+    Ausblenden – sie verschwindet nie. Ausatmen landet dort mit einem kaum merklichen Nachsetzen (unter 2 dp) und ruht.
+  - Einatmen: Der Bogen steigt (etwa 112 dp), wird breiter, heller und wärmer; seine Schultern fallen links und rechts im Bild
+    sichtbar ab, man sieht einen großen Kreis. Der Schein folgt etwas träger. Ausatmen: kühler, dunkler, kupfern.
+  - Viloma I: drei Stufen von je etwa 37 dp, dazwischen steht der Bogen wirklich still und nur sein Schein glimmt.
+  - Halten: Lage fest, nur der Schein glimmt langsam (4 s); oben heller als unten. Seufzer: „noch ein“ ist ein kurzer, schneller
+    Hub über die erste Spitze mit leisem Aufleuchten.
+  - Pause: Der Bogen steht, wo er war. In der Stille liegt er tief und flach in der Farbe der Stille.
+- **Soll (Glutkugel, Lichtkiesel, Kurve mit Stift):**
+  - Glutkugel wie die Scheibe der Nacht: Leer ist immer derselbe kleine, glimmende Kern (am S24 etwa 83 dp), voll füllt sie die
+    Bühne fast (etwa 197 dp); ein wächst sie, wird heller und wärmer; langsames Schimmern (etwa 8 s).
+  - Lichtkiesel und Kurve mit Stift wie vor der Nacht (Verläufe, Farben, Bewegung), nur ohne Lichtpunkt beim Halten,
+    gestrichelte Plateaus und Grundlinie; der Stift der Kurve bleibt. In der Stille behalten beide ihre Liegelinie. Beide
+    blenden unten nicht mehr in den Grund aus (Prüfung 2026-12-04).
+  - Raum, Mini-Leiste, Ende und Vorschau zeigen dieselbe Figur wie das Vollbild.
 - **Fragen:**
   - Spürst du ohne Worte und Zahlen, wann du unten angekommen bist? ☐ ja ☐ nein, weil …
-  - Leer wirkt die Scheibe eher bräunlich-dumpf. Helligkeit und Wärme im dunklen Zimmer? ☐ passt ☐ zu dunkel ☐ zu hell
-  - Voll ist sie die größte helle Fläche; ihre Mitte ist heller Glutton, nicht weiß (Prüfung 2026-12-04). Blendet sie im
-    dunklen Zimmer bei voller Lunge? ☐ nein ☐ ja
-  - Soll die Bühne höher werden, damit die volle Scheibe mehr Raum füllt (heute 390 : 220)? ☐ nein ☐ ja
-- **Aufnahme:** `A12-glut.mp4`, `A12-kiesel-kurve.mp4`, `A12-orte.mp4`
+  - Liest du den Bogen als Teil eines großen Kreises (nicht als Wasserstand)? ☐ ja ☐ nein → Krümmung „stark“ (V13)
+  - Ruhelage im dunklen Zimmer: ☐ passt ☐ zu dunkel ☐ zu hell (`AtemAlpha.ArcRest`) · Höhe ☐ passt ☐ höher ☐ tiefer (V14)
+  - Hilft das Nachsetzen beim Landen, oder wirkt es wackelig? ☐ hilft ☐ stört (V15)
+  - Glutkugel: Blendet sie im dunklen Zimmer bei voller Lunge? ☐ nein ☐ ja
+- **Aufnahme:** `A12-glut.mp4`, `A12-glutkugel.mp4`, `A12-kiesel-kurve.mp4`, `A12-orte.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
 ### A13 Zwischenstufen und Halten fühlbar (seit 2026-12-04)
@@ -265,18 +273,20 @@ GEFÜHLT werden. Das hatten wir vorher mit dem Kreis (Version 2.x) besser im Gri
   Stufen) je 2 Atemzüge; Box-Atmung und 4-7-8-Atmung je ein Halten; Wim Hof bis ins Halten nach der ersten Runde, dort 1 min.
   Zuletzt mit „Animationen entfernen“ (Einstellungen › Bedienungshilfen › Sichtbarkeitsverbesserungen) Physiological Sigh und
   Box-Atmung kurz.
-- **Soll:**
-  - **Seufzer („noch ein“):** Nach dem ersten Einatmen (bis 0,65) kommt ein kurzer zweiter Schwall nach oben, schneller als
-    das erste Einatmen, und die Scheibe hellt auf. Sein Gipfel liegt bei einem Drittel des Nachatmens (etwa 11 dp mehr
-    Durchmesser, als die Bewegung allein brächte); sie schießt voraus, schlägt aber nicht oben an und steht nicht still,
-    sondern gleitet bis zum Ende des Nachatmens nach und ist dann voll. Danach sinkt sie langsam in den Kern.
-  - **Viloma:** Zwischen den Stufen steht die Scheibe kurz still und schimmert; jede Stufe ist ein eigener Schritt, ohne Marke.
-  - **Halten** (Box, 4-7-8): Die Scheibe steht und glimmt in einem ruhigen Auf und Ab von 4 s, die ganze Scheibe wird etwas
-    dunkler und wieder hell; nach 1 s ist klar, dass gehalten wird und nichts hängt – auch voll (nach dem Einatmen), nicht
-    nur leer. Am Anfang und am Ende des Haltens springt die Helligkeit nicht.
+- **Soll (Glut-Welle, Vorgabe; die Glutkugel in Klammern):**
+  - **Seufzer („noch ein“):** Nach dem ersten Einatmen (bis 0,65) kommt ein kurzer zweiter Hub über die erste Spitze,
+    schneller als das erste Einatmen, mit leisem Aufleuchten des Rands (die Kugel hellt auf). Sein Gipfel liegt bei einem
+    Drittel des Nachatmens; der Bogen schießt voraus, schlägt aber nicht oben an und steht nicht still, sondern gleitet bis zum
+    Ende des Nachatmens nach und ist dann voll. Danach sinkt er langsam auf die Ruhelage (die Kugel in den Kern).
+  - **Viloma:** Jede der drei Stufen hebt sichtbar (Glut-Welle mindestens 15 % der Bühne), dazwischen steht die Figur wirklich
+    still und glimmt; jede Stufe ist ein eigener Schritt, ohne Marke.
+  - **Halten** (Box, 4-7-8): Der Bogen steht, nur sein Schein glimmt in einem ruhigen Auf und Ab von 4 s – voll deutlich,
+    leer schwächer (die Kugel wird als Ganzes etwas dunkler und wieder hell); nach 1 s ist klar, dass gehalten wird und nichts
+    hängt. Am Anfang und am Ende des Haltens springt die Helligkeit nicht.
   - **Wim Hof, offenes Halten:** Sie glimmt weiter, auch nach einer Minute.
-  - **Animationen entfernt:** kein Schimmern, kein Schwall; je Phase ein stehendes Bild (wohin die Phase führt), der Wechsel
-    blendet über. Die Größe sagt die Phase.
+  - **Animationen entfernt:** kein Schimmern, kein Schwall, kein Nachsetzen; je Phase ein stehendes Bild, der Wechsel blendet
+    über. Die Glut-Welle steht dabei an einem Ort (halbe Höhe), nur ihr Licht sagt die Phase (voll hell, leer dunkel); bei
+    Kugel und Kiesel sagt es die Größe.
 - **Fragen:** Fühlst du beim Seufzer die Zwischenstufe? ☐ ja ☐ zu schwach (V11) ☐ zu stark · Viloma: Stufen spürbar?
   ☐ ja ☐ nein · Halten: lebendig oder unruhig? ☐ passt ☐ zu unruhig (V10) · Halten voll lebendig? ☐ ja ☐ wirkt starr
 - **Aufnahme:** `A13-ps.mp4`, `A13-cs.mp4`, `A13-viloma.mp4`, `A13-halten.mp4`, `A13-reduziert.mp4`
@@ -324,18 +334,22 @@ Wahl fest wird.
 
 | # | Frage | Varianten | Vorgabe | Worauf achten |
 |---|---|---|---|---|
-| V1 | Hub (wie weit sich der Bogen der Glut-Welle bzw. der Lichtkiesel hebt; für die Scheibe gilt V9) | ☐ klein (etwa 85 dp, wie bis 2.12) ☐ mittel (etwa 118 dp) ☐ groß (etwa 150 dp) | mittel | Ist der Atem auf einen Blick lesbar? Wirkt „groß“ oben hart abgeschnitten (blendet erst ab 80 % aus)? |
+| V1 | Hub (wie weit sich die Glut-Welle bzw. der Lichtkiesel hebt; für die Glutkugel gilt V9) | ☐ klein (46 %, etwa 93 dp) ☐ mittel (55 %, etwa 112 dp) ☐ groß (62 %, etwa 126 dp) | mittel | Ist der Atem auf einen Blick lesbar? Jede Viloma-Stufe hebt mindestens 15 % der Bühne. Beim Bogen 2.12: 85/118/150 dp. |
 | V2 | Gestalt des Haltens | ☐ Glimmen ☐ Farbe | Glimmen | A2 und A13 in allen drei Figuren. Den Lichtpunkt gibt es seit 2026-12-04 nicht mehr (Eigentümer: keine Marken). Bei der Kurve färbt „Farbe“ alle Plateaus, nicht nur das laufende. |
 | V3 | Seufzer: erstes Einatmen bis (nur das Bild; Ton und Welle bleiben bei 0,65) | ☐ 0,65 ☐ 0,8 (bisher) | 0,65 | A3. Nachgerechnet bei Hub mittel: Mit 0,8 hebt „noch ein“ nur etwa 24 dp und beginnt beim Physiological Sigh mit etwa 47 dp/s – langsamer als das erste Einatmen (bis etwa 74 dp/s). Mit 0,65 sind es 41 dp und 83 dp/s. |
 | V4 | Wechsel ankündigen (Rand hellt sich in der letzten Sekunde auf) | ☐ an ☐ aus | an | Hilft es oder zappelt es? Besonders bei Box mit vier Wechseln je Atemzug. |
 | V5 | Dunkel: Halten beginnt mit | ☐ Impuls ☐ Impuls und Ton | Impuls | A10. Der Ton kommt nur, wo sonst keiner klänge (Dauerton); bei „Töne“ klingt am Halten ohnehin ein Wechselton. |
 | V6 | Dunkel: 1 s vor dem Wechsel | ☐ aus ☐ Impuls ☐ Impuls und Ton (leise Quinte) | Impuls | A10 mit geschlossenen Augen. Ist der kurze Impuls zu leicht, wäre „Impuls und Ton“ die Alternative. |
 | V7 | Dunkel: ankündigen vor dem Ende von | ☐ Halten ☐ jeder Phase | Halten | „jeder Phase“ kündigt auch Ein- und Ausatmen an; mitten in einer Welle kommt trotzdem nie ein Impuls. |
-| V8 | Gestalt der Glut-Welle | ☐ Scheibe ☐ Bogen (bisher) | Scheibe | A12. Der Bogen zeigt nur noch Form und Bewegung von bisher, ohne gestrichelte Linie und Lichtpunkt (die gibt es nirgends mehr). |
-| V9 | Kern (leer, Anteil von voll) | ☐ klein (0,3) ☐ mittel (0,42, wie 2.x) ☐ groß (0,55) | mittel | A12: Ist das Ende unten spürbar? Klein gibt mehr Hub, der Kern wird aber winzig; groß ist ruhiger, mit weniger Hub. |
-| V10 | Schimmern (etwa 8 s) | ☐ an ☐ aus | an | Lebendig oder unruhig? Bei „Animationen entfernen“ immer aus. |
+| V8 | Glut-Welle | ☐ tragend ☐ Bogen 2.12 | tragend | A12. „Bogen 2.12“ zeigt Form und Bewegung von 64b0df39, ohne gestrichelte Linie und Lichtpunkt (die gibt es nirgends mehr). Die Scheibe ist seit 2026-12-05 die Figur „Glutkugel“. |
+| V9 | Glutkugel: Kern (leer, Anteil von voll) | ☐ klein (0,3) ☐ mittel (0,42, wie 2.x) ☐ groß (0,55) | mittel | A12: Ist das Ende unten spürbar? Klein gibt mehr Hub, der Kern wird aber winzig; groß ist ruhiger, mit weniger Hub. |
+| V10 | Glutkugel: Schimmern (etwa 8 s) | ☐ an ☐ aus | an | Lebendig oder unruhig? Bei „Animationen entfernen“ immer aus. |
 | V11 | Seufzer: Nachschub | ☐ aus ☐ leicht ☐ deutlich | deutlich | A13. „deutlich“ nimmt auf dem Gipfel 60 % des Rests bis voll vorweg (etwa 9 dp Durchmesser), „leicht“ 30 %; nie über voll (Prüfung 2026-12-04). |
 | V12 | Phasenwort | ☐ hell ☐ gedämpft | hell | Im dunklen Zimmer nach einigen Minuten (Abnahme 3.0 §6.5, S-73): blendet das helle Wort? |
+| V13 | Glut-Welle: Krümmung (Radius voll) | ☐ bisher (420 von 390) ☐ mittel (zwei Drittel der Breite) ☐ stark (halbe Breite) | mittel | A12: Bleibt der Kreis lesbar, ohne dass der Bogen zur Kugel wird? „bisher“ kippt leicht in einen Wasserstand. |
+| V14 | Glut-Welle: Ruhelage (Scheitel leer) | ☐ hoch (62 %) ☐ mittel (68 %) ☐ tief (74 %) | mittel | A12: Das Ausblenden beginnt immer 10 % darunter. Hoch lässt mehr Glutmasse sehen, tief mehr dunklen Raum über dem Bogen. |
+| V15 | Glut-Welle: Nachsetzen beim Landen | ☐ an ☐ aus | an | A12: höchstens 2 % des Hubs unter die Ruhelage, dann ruhig. |
+| V16 | Glut-Welle: Vorschein vor dem Wechsel | ☐ aus ☐ an | aus | Ungetestet (Recherche Regel 9): Der Schein zieht in den letzten 200 ms leicht an. Hilft es neben „Wechsel ankündigen“ (V4)? |
 
 **Ohne Prüfstand, aber vor dem Festlegen zu entscheiden** (offen aus den Paketen 1–4, je ☐ ja ☐ nein; mit Empfehlung als
 EF-4 bis EF-12 im [Backlog](../BACKLOG.md#fragen-an-den-eigentümer)):

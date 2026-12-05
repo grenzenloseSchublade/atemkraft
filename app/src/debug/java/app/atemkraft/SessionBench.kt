@@ -32,6 +32,8 @@ import app.atemkraft.ui.components.v3.HoldShape
 import app.atemkraft.ui.components.v3.SectionLabel
 import app.atemkraft.ui.components.v3.SessionLook
 import app.atemkraft.ui.components.v3.TextLink
+import app.atemkraft.ui.components.v3.WaveCurve
+import app.atemkraft.ui.components.v3.WaveRest
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +42,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Prüfstand der Atem-Sitzung (Paket 3, R1 „Ein Atemzug, ein Bild“; nur Debug-Build): Der Eigentümer wählt am Gerät, wie die
- * Atemfigur atmet – Glut-Scheibe oder Bogen (bisher), Kern, Schimmern, Schwall des Seufzers, Hub, Gestalt des Haltens,
+ * Atemfigur atmet – Glut-Welle (tragender Bogen oder Bogen 2.12, Krümmung, Ruhelage, Nachsetzen, Vorschein), Glutkugel (Kern,
+ * Schimmern), Schwall des Seufzers, Hub, Gestalt des Haltens,
  * Zwischenstand des Seufzers, Vorankündigung, Phasenwort gedämpft – und wie „Beim Atmen
  * dunkel“ Halten und Wechsel spüren lässt (Paket 4, R2), während eine echte Übung läuft. Dazu zählt er verspätete Bilder
  * ([LateFrames], UX-Prüfung 2026-12-02 Befund 10: die Schwelle von R-PERF ohne Profiler am Gerät ablesen).
@@ -131,9 +134,33 @@ private fun SessionBenchEntry(modifier: Modifier = Modifier) {
 @Composable
 private fun SessionBenchSheet(look: SessionLook, onLook: (SessionLook) -> Unit, dark: DarkGuide, onDark: (DarkGuide) -> Unit, onDismiss: () -> Unit) {
     AtemSheet(title = stringResource(R.string.bench_title), onDismiss = onDismiss, subtitle = stringResource(R.string.bench_subtitle)) {
-        // Atemfigur fühlbar (Eigentümer 2026-12-03): die Glut-Scheibe ist Vorgabe, der Bogen von bisher bleibt zum Vergleich.
+        // Glut-Welle, die trägt (Eigentümer 2026-12-05): der tragende Bogen ist Vorgabe, der Bogen 2.12 bleibt zum Vergleich.
         BenchChoice(stringResource(R.string.bench_ember), EmberShape.entries, look.ember, { onLook(look.copy(ember = it)) }) {
-            stringResource(if (it == EmberShape.ARC) R.string.bench_ember_arc else R.string.bench_ember_disc)
+            stringResource(if (it == EmberShape.ARC_BEFORE) R.string.bench_ember_before else R.string.bench_ember_arc)
+        }
+        BenchChoice(stringResource(R.string.bench_curve), WaveCurve.entries, look.curve, { onLook(look.copy(curve = it)) }) {
+            stringResource(
+                when (it) {
+                    WaveCurve.BEFORE -> R.string.bench_curve_before
+                    WaveCurve.MEDIUM -> R.string.bench_hub_medium
+                    WaveCurve.STRONG -> R.string.bench_curve_strong
+                },
+            )
+        }
+        BenchChoice(stringResource(R.string.bench_rest), WaveRest.entries, look.rest, { onLook(look.copy(rest = it)) }) {
+            stringResource(
+                when (it) {
+                    WaveRest.HIGH -> R.string.bench_rest_high
+                    WaveRest.MEDIUM -> R.string.bench_hub_medium
+                    WaveRest.LOW -> R.string.bench_rest_low
+                },
+            )
+        }
+        BenchChoice(stringResource(R.string.bench_settle), listOf(true, false), look.settle, { onLook(look.copy(settle = it)) }) {
+            stringResource(if (it) R.string.bench_on else R.string.bench_off)
+        }
+        BenchChoice(stringResource(R.string.bench_anticipate), listOf(false, true), look.anticipate, { onLook(look.copy(anticipate = it)) }) {
+            stringResource(if (it) R.string.bench_on else R.string.bench_off)
         }
         BenchChoice(stringResource(R.string.bench_hold), HoldShape.entries, look.hold, { onLook(look.copy(hold = it)) }) {
             stringResource(
@@ -232,7 +259,7 @@ private fun <T> BenchChoice(title: String, options: List<T>, selected: T, onSele
 
 private const val PERCENT = 100f
 
-/** Kern der Glut-Scheibe im Prüfstand: klein und groß um die Vorgabe ([SessionLook.CORE], 2.x). */
+/** Kern der Glutkugel im Prüfstand: klein und groß um die Vorgabe ([SessionLook.CORE], 2.x). */
 private const val CORE_SMALL = 0.3f
 private const val CORE_LARGE = 0.55f
 

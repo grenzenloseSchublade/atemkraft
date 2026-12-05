@@ -62,18 +62,18 @@ object AtemColors {
     /** Atemfigur in der Stille (entsättigt). */
     val Still = Color(0xFFC9BFB4)
 
-    // Figur-Töne: nur in den Atemfiguren (Glut-Scheibe, Lichtkiesel, Stift der Kurve), ohne Bedeutung und ohne Kontrastpflicht.
+    // Figur-Töne: nur in den Atemfiguren (Glut-Welle, Glutkugel, Lichtkiesel, Stift der Kurve), ohne Bedeutung und ohne Kontrastpflicht.
 
-    /** Hellster Ton: Kern der Glut-Scheibe und Licht über ihr, Lichtkiesel, Stift der Kurve. */
+    /** Hellster Ton: Kern der Glutkugel und Licht über ihr, Lichtkiesel, Stift der Kurve. */
     val FigureLight = Color(0xFFFFEEDD) // dekorativ: Atemfigur
 
-    /** Kern des Lichtkiesels, Mitte des Verlaufs; Mitte der warmen, vollen Glut-Scheibe. */
+    /** Kern des Lichtkiesels, Mitte des Verlaufs; Mitte der warmen, vollen Glutkugel. */
     val FigureCoreMid = Color(0xFFF7BC8A) // dekorativ: Atemfigur
 
     /** Kern des Lichtkiesels, Rand des Verlaufs. */
     val FigureCoreEdge = Color(0xFFD98A5C) // dekorativ: Atemfigur
 
-    /** Mittlerer Kiesel, Mitte des Verlaufs. */
+    /** Mittlerer Kiesel, Mitte des Verlaufs; die kühle, leere Glut-Welle und die abkühlende Glutkugel. */
     val FigureMantleMid = Color(0xFFC47A52) // dekorativ: Atemfigur
 
     /** Mittlerer Kiesel, Rand des Verlaufs. */
@@ -103,19 +103,34 @@ object AtemAlpha {
     /** Glut-Welle: Schein außen am Rand. */
     val FormHalo = 0.18f
 
-    /** Glut-Scheibe: Schein am Rand der Scheibe bei voller Lunge; bei leerer ein Drittel davon (wächst mit, bis die Bühne endet). */
+    /** Glut-Welle (tragender Bogen): so hell glüht der Bogen bei leerer Lunge, als Anteil von voll – die Ruhelage glimmt dunkel. */
+    val ArcRest = 0.6f
+
+    /** Glut-Welle: so viel heller wird der Bogen beim Aufleuchten des Seufzer-Nachatmens (Regel 7: höchstens 10 %). */
+    val ArcFlash = 0.1f
+
+    /** Glut-Welle: so hell leuchtet der Rand beim Aufleuchten des Nachatmens auf (weich, auf dem Gipfel des Schwalls). */
+    val ArcFlashRim = 0.35f
+
+    /** Glut-Welle: so viel Schein legt das Glimmen beim Halten auf seinem Gipfel dazu (bei voller Lunge; leer weniger). */
+    val ArcGlimmer = 0.9f
+
+    /** Glut-Welle: so viel Schein legt der Vorschein in den letzten 200 ms einer Phase dazu (Prüfstand, ab Werk aus). */
+    val ArcPre = 0.5f
+
+    /** Glutkugel: Schein am Rand der Scheibe bei voller Lunge; bei leerer ein Drittel davon (wächst mit, bis die Bühne endet). */
     val DiscHalo = 0.3f
 
-    /** Glut-Scheibe: Licht bei leerer Lunge (der Kern glimmt); voll leuchtet sie ganz. */
+    /** Glutkugel: Licht bei leerer Lunge (der Kern glimmt); voll leuchtet sie ganz. */
     val DiscEmpty = 0.55f
 
-    /** Glut-Scheibe: Deckung am Rand (radialer Verlauf von der Mitte, wie der Kreis von 2.x). */
+    /** Glutkugel: Deckung am Rand (radialer Verlauf von der Mitte, wie der Kreis von 2.x). */
     val DiscEdge = 0.5f
 
-    /** Glut-Scheibe: der glimmende Kern in der Mitte, immer gleich groß – dort kommt das Ausatmen zur Ruhe. */
+    /** Glutkugel: der glimmende Kern in der Mitte, immer gleich groß – dort kommt das Ausatmen zur Ruhe. */
     val DiscCore = 0.4f
 
-    /** Glut-Scheibe: so hell legt sich das Licht des Nachatmens, der Ankündigung und des Glimmens beim Halten über die Scheibe. */
+    /** Glutkugel: so hell legt sich das Licht des Nachatmens, der Ankündigung und des Glimmens beim Halten über die Scheibe. */
     val DiscBloom = 0.45f
 
     /** Nachatmen (G8): so hell leuchtet der Rand am Anfang des zweiten Hubs auf und klingt dann ab. */

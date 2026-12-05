@@ -110,6 +110,7 @@ private fun FormBand(state: EinstellungenUiState, actions: EinstellungenActions,
             BreathFormStyle.EMBER_WAVE to stringResource(R.string.einst_form_ember),
             BreathFormStyle.LIGHT_PEBBLE to stringResource(R.string.einst_form_pebble),
             BreathFormStyle.CURVE_PEN to stringResource(R.string.einst_form_curve),
+            BreathFormStyle.EMBER_BALL to stringResource(R.string.einst_form_ball),
         )
         ChoiceRow(BreathFormStyle.entries, state.form, actions.onForm, label = { names.getValue(it) }, groupName = title)
         Text(stringResource(R.string.einst_form_standard), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
