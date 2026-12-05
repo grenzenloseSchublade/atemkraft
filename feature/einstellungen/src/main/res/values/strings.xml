@@ -82,7 +82,7 @@
          die Knöpfe“. -->
     <string name="einst_part_gestures">Gesten</string>
     <string name="einst_gesture_figure">Tippen auf die Figur: Pause oder weiter.</string>
-    <string name="einst_gesture_free">Tippen daneben: Knöpfe zeigen oder verbergen. Bei „Beim Atmen dunkel“ pausiert auch das.</string>
+    <string name="einst_gesture_free">Tippen daneben: Knöpfe zeigen oder verbergen. Bei „Beim Atmen dunkel“ stattdessen Pause oder weiter.</string>
     <string name="einst_gesture_long">Lang drücken: „Wo bin ich?“ sagt, wo du gerade bist.</string>
     <string name="einst_gesture_down">Nach unten ziehen: Die Übung wird klein und läuft weiter.</string>
     <!-- Was gilt für jede Übung? (session_silence_after, show_safety_warning). -->
