@@ -6,7 +6,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle), P2 (Mei
 
 | Teil | Ort | Aufgabe |
 |---|---|---|
-| Logbuch-Modell (rein) | `:core:data` `LogHistoryModel.kt` | Gruppen (`groupLogEntries`), Serie (`streakDays`), Wochenpunkte (`recentDays`), vier Wochen (`fourWeeks`), Bilanz (`recentSummary`), Summen je Gruppe (`groupTotals`) – dieselben Regeln wie 2.11 (`ui/log`), Paket P1 |
+| Logbuch-Modell (rein) | `:core:data` `LogHistoryModel.kt` | Gruppen (`groupLogEntries`), Wochenpunkte (`recentDays`), vier Wochen (`fourWeeks`), Bilanz (`recentSummary`), Summen je Gruppe (`groupTotals`) – dieselben Regeln wie 2.11 (`ui/log`), Paket P1 |
 | Seitenmodell (rein) | `:feature:meins` `MeinsContent.kt` (`meinsView`, `logbuchView`, `logLine`, `markedShown`) | Abschnitte von Meins in fester Reihenfolge, Leerzustände, Logbuch-Zeilen mit Befinden-Reihe (`Feeling.scaleForEntry`), Weg zur Übung (`LogOpen`) und grauer Kurve, nur wo die Übung sich auflösen lässt |
 | ViewModels | `MeinsViewModel`, `LogbuchViewModel`, `DailyViewModel` | Flows aus `LogbookRepository`, `SavedPatternsRepository` (mit Anpassung je Muster), `SettingsRepository` (`marked_exercises`, `show_streak`, `own_history_weeks_open`, Stille), `ExerciseRepository.daily`; Uhr und Zone von außen; geschrieben wird im App-Scope (`setHistoryWeeksOpen`, `setFeeling`, `delete`, `clear`, `save(daily, name)`, `unsave`) |
 | Seiten | `MeinsScreen`, `LogbuchScreen`, `EintragSheet`, `DailySheet`, `MeinsTexts.kt` | Seitentyp Liste bzw. Schicht |
@@ -19,7 +19,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle), P2 (Mei
 |---|---|---|
 | Kopf | „Meins“, Zurück „Zurück zu Mehr“ (bzw. „in den Raum“, „zu Alle Übungen“) | `PageHeader`, `paneTitle`; aus Mehr öffnet Zurück Mehr wieder (NF6) |
 | Satz | „Nur auf diesem Gerät. Kein Konto, keine Cloud.“ | `Text2` |
-| Letzte sieben Tage | Abschnittskopf, darunter zuerst „An sechs Tagen, zusammen 65 min.“, dann Punkte je Sitzung (höchstens drei übereinander, sonst die Zahl nur gesprochen), Strich für Tage ohne Übung, heute unterstrichen; „N Tage in Folge“ nur mit „Serie zeigen“ und ab zwei Tagen, nüchtern in `Text2`; „Vier Wochen“ (gemerkt) mit drei Wochen „vom 18. Nov.“ | keine Atemfigur, kein Kiesel (KOMP-04); Woche ein Knoten mit Zahlen in Worten; Aufklapper mit Zustand |
+| Letzte sieben Tage | Abschnittskopf, darunter zuerst „An sechs Tagen, zusammen 65 min.“, dann Punkte je Sitzung (höchstens drei übereinander, sonst die Zahl nur gesprochen), Strich für Tage ohne Übung, heute unterstrichen; keine Serie „N Tage in Folge“ (Vorschlag E8); „Vier Wochen“ (gemerkt) mit drei Wochen „vom 18. Nov.“ | keine Atemfigur, kein Kiesel (KOMP-04); Woche ein Knoten mit Zahlen in Worten; Aufklapper mit Zustand |
 | Logbuch | Abschnittskopf „Logbuch“, die zwei neuesten Einträge (`ListRow`: Name, darunter eine Meta-Zeile „Heute, 21:41 · 15 min · danach ruhiger“), darunter „Ganzes Logbuch ›“ | Zeile öffnet den Eintrag im Logbuch (K9: Raum → Mehr → Meins → Eintrag, drei Tipps); ohne Sitzung entfällt der Abschnitt |
 | Tut mir gut | Zeilen wie in „Alle Übungen“ (`ExerciseRow`: Name, ▶ bei allem mit Sitzung; eingebaut in Familien-Reihenfolge, dann Muster), zuletzt „Stille“ mit „20 min“; seit der UX-Prüfung 2026-12-02 keine Wort-Pillen mehr (E-11: Verweise nie als Pille) | Zeile öffnet die Tafel (Zurück zu Meins), ▶ beginnt im Raum (Fragen der Schale), die Stille öffnet „Stille einrichten“ (Zurück zu Meins); ab sieben erst sechs und „Alle n zeigen“ an Ort und Stelle (F9) |
 | Eigene Muster | Abschnittskopf mit + „Neues Muster“ (Icon-Knopf der Titelzeile); Zeilen mit grauer Kurve, Name, „langes Ausatmen · 15 min“ bzw. „aus dem Muster des Tages · 5 min“, ✎ | `ListRow` mit `RhythmLine` vorn und ✎ als Aktion: Zeile → Muster-Tafel, ✎ → Editor (seit P3; vorher Platzhalter); Dauer und Kurve mit der gespeicherten Anpassung |
@@ -65,14 +65,14 @@ Kopf „Eintrag“ (`paneTitle`), darunter „Heute, 21:41 · 15 min“ und der 
 
 ## Speichern
 
-Kein neuer Schlüssel, keine Schema-Änderung (SECURITY.md und PRIVACY.md unverändert): Es gelten `log_entries` (Befinden, Stille), `saved_patterns`, `marked_exercises`, `show_streak` (ab Werk aus), `own_history_weeks_open` und die Stille (`MeditationConfig`). Ein gespeichertes Tagesmuster heißt in der Vorschau nach Stil und Form statt „Muster 4·2·6“ (`SavedPatternsRepository.save(daily, name)`, 2.11 ruft ohne Namen und behält „Muster 4·2·6“).
+Kein neuer Schlüssel, keine Schema-Änderung (SECURITY.md und PRIVACY.md unverändert): Es gelten `log_entries` (Befinden, Stille), `saved_patterns`, `marked_exercises` (`show_streak` ist mit Vorschlag E8 gestrichen und wird gelöscht), `own_history_weeks_open` und die Stille (`MeditationConfig`). Ein gespeichertes Tagesmuster heißt in der Vorschau nach Stil und Form statt „Muster 4·2·6“ (`SavedPatternsRepository.save(daily, name)`, 2.11 ruft ohne Namen und behält „Muster 4·2·6“).
 
 ## Abweichungen
 
 - **„dann Stille“ statt „→ Stille“:** Atkinson Hyperlegible hat keinen Pfeil (`FontGlyphTest`); Meins und Logbuch schreiben wie RN-6 „Resonanz-Atmung, dann Stille“, gesprochen „…, danach Stille“.
 - **Kein Vorher-Wort, keine Körperzone (E-9 offen):** RN-6, RN-29 und RN-30 zeichnen „vorher angespannt“ und „gespürt im Bauch“; beides ist kein gespeichertes Feld. Gebaut ist nur „danach <Wort>“.
 - **Kopf des Eintrags:** Die Schicht heißt „Eintrag“, der Name steht darunter als Überschrift in passender Rolle – so bricht „Resonanz-Atmung, dann Stille“ bei Schrift 2,0 neben ✕ nicht im Wort.
-- **Serie:** nur mit gespeichertem „Serie zeigen“ (2.11-Schalter), ab zwei Tagen, ohne Gold; in v3 gibt es keinen Schalter, solange E-3 offen ist.
+- **Serie:** gestrichen (Vorschlag E8, Leitplanke 8: die App zählt, sie bewertet nicht); der Schlüssel `show_streak` wird beim Öffnen der Einstellungen gelöscht (`SettingsRepository.DropStreak`).
 - **◉ am Tagesmuster:** Entfernen zweistufig am selben Knopf nach DECISIONS 2026-12-01 (F-03); die Notiz zu RN-26 will Entfernen nur auf der Muster-Tafel (Eigentümer fragen).
 - **„Übung öffnen ›“ im Blatt „Eintrag“** stand wie jede `BandRow` im Blatt weiter innen als der übrige Inhalt (RN-30: alles an einer Kante). Gelöst in `AtemSheet`/`BandRow` für alle zugleich (UX-Prüfung 2026-12-02, `LocalBandBleed`: Bänder laufen im Blatt randlos, ihr Text steht an der Kante des Titels); eigene Zeilen in Band-Art nutzen dafür `BandBleed` (Startpunkt im Editor, 2026-12-04).
 - **Knöpfe im Blatt „Muster des Tages“** stehen nebeneinander, solange beide ganz in eine Zeile passen, sonst untereinander (RN-26 zeichnet zwei gleich breite Hälften; bei großer Schrift bräche das Wort im Knopf auf zwei Zeilen).
@@ -82,7 +82,7 @@ Kein neuer Schlüssel, keine Schema-Änderung (SECURITY.md und PRIVACY.md unver�
 
 **Stand 2026-12-05 (Tests verschlankt, [DECISIONS](../DECISIONS.md)):** Die hier genannten Einzeltests und Szenen sind in den Szenen-Katalog des `ScreenshotTest`, die Wege-Tabellen des `RaumNavigationTest`, `InhaltsMatrixTest`, `KeineAuswertungTest` und `EingefroreneNamenTest` aufgegangen oder gestrichen; was heute prüft, steht in [CHECKS.md](../CHECKS.md#weitere).
 
-- `MeinsContentTest` (`:feature:meins`): Reihenfolge, Serie nur mit „Serie zeigen“, Leerzustände, „Alle n zeigen“ ab sieben, Zeilen (Stille danach, Befinden-Reihe, Stille, gelöscht, Muster des Tages).
+- `MeinsContentTest` (`:feature:meins`): Reihenfolge, Leerzustände, „Alle n zeigen“ ab sieben, Zeilen (Stille danach, Befinden-Reihe, Stille, gelöscht, Muster des Tages).
 - `RaumNavigationTest`: Mehr → Meins → Zurück öffnet Mehr; Meins → Eintrag (Befinden setzen, ändern, entfernen; Löschen und Leeren zweistufig; leer → Raum); „Tut mir gut“ → Tafel (Zurück zu Meins); Muster des Tages aus Meins (Speichern unter dem Titel, Entfernen zweistufig, ↻, „Ausprobieren“ beginnt genau dieses Muster) und aus „Alle Übungen“ („Unter der Form ›“ → Tafel, Zurück zur Liste).
 - Szenen `v3_meins`, `v3_meins_vier_wochen`, `v3_meins_leer`, `v3_meins_alle`, `v3_meins_alle_offen`, `v3_meins_minimiert`, `v3_logbuch`, `v3_logbuch_leeren`, `v3_logbuch_leer`, `v3_logbuch_minimiert`, `v3_eintrag` (`_ohne`, `_aktiv`, `_loeschen`), `v3_muster_des_tages` (`_gespeichert`), bei Schrift 2,0 auch 412 dp, quer `v3_meins_quer`, `v3_logbuch_quer`: Gates WORTBRUCH, ABGESCHNITTEN, TIPPFLAECHE, ANATOMIE, UEBERDECKT.
 

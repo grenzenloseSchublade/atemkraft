@@ -104,7 +104,6 @@
         "meditationBodyScan": false,
         "meditationSleepEnding": false,
         "gongIntervalMinutes": 5,
-        "showStreak": false,
         "askFeeling": true,
         "adjustments": {
             "resonanz": {

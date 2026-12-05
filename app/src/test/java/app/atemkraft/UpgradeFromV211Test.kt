@@ -172,7 +172,7 @@ class UpgradeFromV211Test {
             assertEquals(listOf(false, true, true, false), listOf(haptics, hapticWave, speakPhases, gongLong))
         }
         assertEquals(BreathFormStyle.EMBER_WAVE to false, settings.form to settings.dark)
-        assertEquals(listOf(false, true, true), listOf(settings.showSafety, settings.askFeeling, settings.showStreak))
+        assertEquals(listOf(false, true), listOf(settings.showSafety, settings.askFeeling))
         assertEquals(listOf(true, false, false), listOf(settings.display.silenceAfter, settings.display.showSeconds, settings.display.afterglow))
         // Anzeige während Atmen und Stille: Fortschritt wie in 2.11 an (nie umgestellt); Sekunden, „Als Nächstes“ und die übrigen,
         // in 2.11 ausgeschaltet, bleiben aus.

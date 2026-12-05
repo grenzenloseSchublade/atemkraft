@@ -312,7 +312,6 @@ internal fun einstellungenActions(vm: EinstellungenViewModel, nav: NavHostContro
         onSilenceAfter = vm::setSilenceAfter,
         onShowSafety = vm::setShowSafety,
         onAskFeeling = vm::setAskFeeling,
-        onShowStreak = vm::setShowStreak,
         onClearLog = vm::clearLog,
         onAcknowledgeReset = vm::acknowledgeReset,
         onVoices = { go(StimmenRoute(StimmenBack.SETTINGS.name)) },

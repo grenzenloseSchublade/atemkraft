@@ -75,7 +75,7 @@ Alle offenen Fragen an einer Stelle (gesammelt 2026-12-04 aus der [Abnahme der A
 | EF-49 | Q3: Darf Robolectric das SDK für API 26 aus Maven Central laden, auch im CI? | Nein (außerhalb der Gradle-Prüfsummen); einmal Smoke-Test im Emulator mit Android 8 (Abnahme 3.0 §7, S-56). | Abnahme 3.0 §9 |
 | EF-50 | Q4: Name des Debug-Builds „Atemkraft 3 (Vorschau)“. | Lassen bis nach dem Release. | Abnahme 3.0 §9 |
 | EF-51 | E-1: Vision und Erfolgsmaße bestätigen (K1 = 1 Tipp, Erststart ≤ 2; „Unter der Form“ und Meins werden gefunden). | Ja; gemessen im Klicktest des Eigentümers (Abnahme 3.0 §8, 11.16). | ist-ziel E-1 |
-| EF-52 | E-3: Serie „N Tage in Folge“ in v3 streichen (Schalter ab Werk aus)? | Streichen nach dem Release; bis dahin aus und abschaltbar (Leitplanke 8). | ist-ziel E-3 |
+| EF-52 | E-3: Serie „N Tage in Folge“ in v3 streichen (Schalter ab Werk aus)? | Streichen nach dem Release; bis dahin aus und abschaltbar (Leitplanke 8). Auf `build/v3-empfehlungen` schon gestrichen (Vorschlag E8, Eigentümer-Entscheid offen). | ist-ziel E-3 |
 | EF-53 | E-6 Rest: „Von vorne“ in der Pause behalten (F7)? | Behalten wie gebaut, als leiser Link mit Rückweg. | ist-ziel E-6 |
 | EF-54 | E-8 Rest: durchgehend „Stille“ statt „Meditation“, auch in Store und Feature-Grafik (IDs bleiben)? | Ja; der Store-Entwurf sagt schon „Stille“. | ist-ziel E-8 |
 | EF-55 | E-7: ◉ und „In Meins“ am Ende auch für Muster des Tages und Entwurf? | Nicht vor 3.0; am Ende gibt es beim Muster des Tages nur „Nochmal“. | ist-ziel E-7 |

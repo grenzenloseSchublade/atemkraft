@@ -12,7 +12,6 @@ import app.atemkraft.data.groupLogEntries
 import app.atemkraft.data.groupTotals
 import app.atemkraft.data.recentDays
 import app.atemkraft.data.recentSummary
-import app.atemkraft.data.streakDays
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
@@ -101,9 +100,8 @@ data class PatternItem(
 )
 
 /**
- * „Meins“ (RN-6): [week] die sieben Tage bis heute, [summary] der Bilanzsatz, [streak] „N Tage in Folge“ (nur mit
- * „Serie zeigen“ und ab zwei Tagen, wie 2.11; ab Werk aus, E-3 offen), [earlier] die drei Wochen davor („Vier
- * Wochen“), [recent] die zwei neuesten Einträge, [marked] alle Markierungen (Übungen und Muster in der Reihenfolge
+ * „Meins“ (RN-6): [week] die sieben Tage bis heute, [summary] der Bilanzsatz (keine Serie „N Tage in Folge“ mehr, Vorschlag
+ * E8: die App zählt, sie bewertet nicht), [earlier] die drei Wochen davor („Vier Wochen“), [recent] die zwei neuesten Einträge, [marked] alle Markierungen (Übungen und Muster in der Reihenfolge
  * von „Tut mir gut“, dann die Stille), [patterns] die eigenen Muster (neueste zuerst). [sections] in fester
  * Reihenfolge; [practiced] false: noch keine Sitzung (RN-42 lf1).
  */
@@ -112,7 +110,6 @@ data class MeinsView(
     val sections: List<MeinsSection>,
     val week: List<PracticeDay>,
     val summary: RecentSummary,
-    val streak: Int?,
     val earlier: List<PracticeWeek>,
     val recent: List<LogLine>,
     val marked: List<MarkedItem>,
@@ -133,7 +130,6 @@ data class MeinsInput(
     val favorites: List<Exercise>,
     val stillness: MarkedItem.Stillness?,
     val patterns: List<PatternItem>,
-    val showStreak: Boolean,
     val today: LocalDate,
     val zone: ZoneId,
     val lookup: ExerciseLookup,
@@ -143,7 +139,6 @@ data class MeinsInput(
 fun meinsView(input: MeinsInput): MeinsView {
     val practiced = input.entries.isNotEmpty()
     val week = recentDays(input.entries, input.today, input.zone)
-    val streak = streakDays(input.entries, input.today, input.zone).takeIf { input.showStreak && it >= STREAK_MIN }
     val recent = input.entries.sortedByDescending { it.startedAtEpochMs }.take(RECENT_SHOWN)
         .map { logLine(it, input.today, input.zone, input.lookup) }
     val marked = input.favorites.map { MarkedItem.Practice(it.id, it.name, it.guided) } + listOfNotNull(input.stillness)
@@ -151,7 +146,6 @@ fun meinsView(input: MeinsInput): MeinsView {
         sections = MeinsSection.entries.filter { it != MeinsSection.LOG || practiced },
         week = week,
         summary = recentSummary(week),
-        streak = streak,
         earlier = if (practiced) fourWeeks(input.entries, input.today, input.zone) else emptyList(),
         recent = recent,
         marked = marked,
@@ -204,9 +198,6 @@ private fun logLine(entry: SessionLogEntry, period: LogPeriod, lookup: ExerciseL
         period = period,
     )
 }
-
-/** Die Serie zählt erst ab zwei Tagen in Folge (wie 2.11): Ein Tag ist noch keine. */
-private const val STREAK_MIN = 2
 
 /** „Zuletzt geübt“ in Meins: die zwei neuesten Einträge (RN-6). */
 private const val RECENT_SHOWN = 2

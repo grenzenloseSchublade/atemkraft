@@ -7,10 +7,6 @@
     <string name="meins_back_list">Zurück zu Alle Übungen</string>
     <string name="meins_device">Nur auf diesem Gerät. Kein Konto, keine Cloud.</string>
     <string name="meins_week">Letzte sieben Tage</string>
-    <plurals name="meins_streak">
-        <item quantity="one">%1$d Tag in Folge</item>
-        <item quantity="other">%1$d Tage in Folge</item>
-    </plurals>
     <string name="meins_week_empty">Noch keine Sitzung. Nach deiner ersten Übung steht hier, was du geatmet hast.</string>
     <string name="meins_first">Erste Übung: %1$s ›</string>
     <string name="meins_weeks">Vier Wochen</string>

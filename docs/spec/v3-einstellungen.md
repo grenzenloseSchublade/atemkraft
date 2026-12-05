@@ -27,7 +27,7 @@ Seit dem Entscheid des Eigentümers 2026-12-05 („Einstellungen ≤ 5 Gruppen �
 | Atemfigur | Vier Bildkacheln 2 × 2 (`TileChoice`, gesprochen mit dem Namen des Kopfs als Gruppe): die kleine Figur und darunter Glut-Welle · Lichtkiesel · Kurve mit Stift · Glutkugel (Namen unverändert; die Glutkugel seit 2026-12-05, gespeichert `EMBER_BALL`, eine ältere Version liest sie als Glut-Welle), unter der Glut-Welle leise „Standard“. Gewählt der Glut-Rand; nur die gewählte Figur atmet im Takt der Resonanz-Atmung, die anderen ruhen halb voll. Passt ein Name nicht (große Schrift), stehen die Kacheln untereinander. Die einzigen Atemfiguren der Seite (KOMP-04). |
 | Führen mit | Seit 2026-12-05 eine Gruppe aus „Führen mit“ und „Ton und Welle“ (Eigentümer: „die Einstellung, was als Ton abgespielt wird, ist ganz tief versteckt“), dieselbe Komponente wie das Blatt „Führen mit“ der Sitzung (`LeadControls`): Vibration (`SwitchRow`) und direkt darunter ihre Art Welle · Impuls (ohne Welle am Gerät der Satz „Dein Gerät kann die Stärke nicht regeln …“; ohne Vibrationsmotor fehlt die Vibration); Ton und darunter Töne · Dauerton mit ▷ „Ton anhören“ (still, solange eine Übung läuft); Stimme und „Stimmen ›“ mit der gewählten, geladenen Stimme bzw. „Stimme des Geräts“, ohne deutsche Sprachausgabe der Satz RN-42 (die Wahl bleibt). Eine Art zu wählen schaltet ihren Sinn ein. Eine Zeile tiefer „Klang fein einstellen ›“ (Schicht RN-50, Meta „Lautstärke mittel · Nachhall kurz“): Wechsel betonen (nur beim Dauerton), Lautstärke mit ▷, Gong-Nachhall mit ▷, „Wie funktioniert das?“. |
 | Beim Üben | „Beim Atmen ›“ (Meta „Knöpfe · dunkel · Nachklang · Zeit · Gesten“) und „In der Stille ›“ (Meta „Danach in die Stille · Knöpfe · Zeit“) öffnen je eine Unterseite (Ebene 2, `EinstellungenTeilRoute`); „Hinweis zur Sicherheit jedes Mal“; „Erinnerung ›“ (Meta „aus“, „08:00 · jeden Tag“ oder „08:00 · Mo, Mi, Fr“; gesprochen „Erinnerung: 8:00 Uhr, Montag, Mittwoch, Freitag“). |
-| Logbuch und Befinden | Nach dem Befinden fragen · Serie zeigen |
+| Logbuch und Befinden | Nach dem Befinden fragen (Serie gestrichen, Vorschlag E8) |
 | Daten | „Sicherung ›“ (als Datei), „Logbuch leeren …“ (fragt erst nach; nur mit Einträgen, Zeichen Eimer), „Über Atemkraft ›“ mit der Version. Nach dem Leeren: „Logbuch geleert.“ als Ansage unter dem Kopf, Fokus auf „Über Atemkraft“. |
 
 **Unterseite „Beim Atmen“** (`EinstellungenTeilScreen`, Zurück „Zurück zu Einstellungen“): unter „Ansicht“ Knöpfe ausblenden · Beim Atmen dunkel (ab Werk aus; Hinweis, wenn nichts führt, und wenn eine Bedienhilfe läuft) · Nachklang am Ende; unter „Zeit“ Sekunden · Was als Nächstes kommt · Fortschritt, darunter „Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.“; unter „Gesten“ (Vorschlag E7, nur Sätze, kein Schlüssel) „Tippen auf die Figur: Pause oder weiter.“ · „Tippen daneben: Knöpfe zeigen oder verbergen. …“ · „Lang drücken: „Wo bin ich?“ …“ · „Nach unten ziehen: Die Übung wird klein und läuft weiter.“
@@ -127,7 +127,7 @@ Ein ruhiger Satz und ein Weg weiter, kein Toast, kein „!“, keine Schuld.
 | 161–164 | „Was siehst du beim Atmen?“, „In der Stille“ | da mit den Vorgaben von 2.11; E-5/F4 offen (Zahlen ab Werk an, nicht zusammengelegt), F15 Nachklang an |
 | 165–167 | Stimmen ›, Erinnerung › mit Zeitwähler | da; 167 im Raster von 15 min (R-3 offen) |
 | 168, 170–172 | Logbuch und Befinden, „Logbuch leeren …“, Sicherung ›, Hinweis „zurückgesetzt“ | da |
-| 169 | „Serie zeigen“ | da, ab Werk aus; E-3 offen |
+| 169 | „Serie zeigen“ | gestrichen (Vorschlag E8) |
 | 173–177 | Stimmen | da |
 | 178 | Erinnerung → Raum mit „Zuletzt“, still während einer Sitzung | da (E-4 offen) |
 | 179, 180 | Sitzungs-Benachrichtigung, MediaSession | da (seit Scheibe 1) |
@@ -165,7 +165,6 @@ Alle Schlüssel sind die von 2.11 (eine Wahl gilt in beiden Oberflächen) bzw. d
 | Danach in die Stille | `session_silence_after` | aus | Vorgabe jeder Übung (Anpassen je Übung geht vor) |
 | Hinweis zur Sicherheit jedes Mal | `show_safety_warning` | an | Sicherheitsfrage vor intensiven Übungen |
 | Nach dem Befinden fragen | `feeling_prompt` | noch nie angeboten = an | Ende |
-| Serie zeigen | `show_streak` | aus | Meins |
 | Hinweis „Verstanden“ | `settings_reset_seen_at` | – | – |
 | Erinnerung an, Uhrzeit, Tage | `reminder_enabled`, `reminder_minute` (Raster 15 min), `reminder_days` | aus, 08:00, jeden Tag | Job (geplant im `AppContainer`) |
 | Gewählte Stimme | `neural_voice` | keine (Stimme des Geräts) | Kern |
@@ -179,10 +178,10 @@ Mit „Sekunden“ steht der Rest der Phase („noch 4 s“) in der Bedienschich
 ## Abweichungen und offene Fragen
 
 - **E-5/F4 (offen):** Sekunden, „Als Nächstes“ und Ring sind einzelne Schalter mit den Vorgaben von 2.11 (an), damit nichts verloren geht; RN-11 schlägt „Zahlen beim Atmen“ zusammengelegt und ab Werk aus vor, RN-4 zeigt keine Zahlen. Wer nie etwas gestellt hat, sieht im v3-Atmen also Sekunden, „Als Nächstes“ und Ring. Die Vorgaben stehen in `SessionDisplay` (geteilt mit 2.11); eine andere Vorgabe nur in v3 bräuchte den Zustand „nie gestellt“.
-- **E-3 (offen):** „Serie zeigen“ bleibt (ab Werk aus), obwohl RN-11 ihn nicht zeichnet.
+- **E-3:** „Serie zeigen“ ist gestrichen (Vorschlag E8, Branch `build/v3-empfehlungen`); `show_streak` wird gelöscht.
 - **F15:** „Nachklang am Ende“ bleibt, an wie 2.11.
 - **E-9 (offen):** „Wie bedienst du sie?“ (Gesten beim Atmen, Bewegung reduzieren) fehlt: neue Schlüssel. Die Gesten stehen als Sätze unter „Beim Atmen“ (Vorschlag E7), ohne Schalter.
-- **Gliederung:** RN-11 stellt „Nach dem Befinden fragen“ zu „Was gilt für jede Übung?“; gebaut ist die eigene Gruppe „Logbuch und Befinden“ mit „Serie zeigen“ (DECISIONS 2026-11-27).
+- **Gliederung:** RN-11 stellt „Nach dem Befinden fragen“ zu „Was gilt für jede Übung?“; gebaut ist die eigene Gruppe „Logbuch und Befinden“ (DECISIONS 2026-11-27; „Serie zeigen“ seit Vorschlag E8 gestrichen).
 - **Wortlaut:** „Sicherheitshinweis jedes Mal“ (RN-11) heißt „Hinweis zur Sicherheit jedes Mal“: Das lange Wort bricht bei Schrift 2,0 und 360 dp neben dem Schalter (WORTBRUCH). „Stimme“ steht ohne Sprachausgabe nicht gestrichelt (SwitchRow kennt das nicht), der Satz RN-42 steht darunter.
 - **Hinweis „zurückgesetzt“:** v3 meldet erst bei „Verstanden“, 2.11 schon beim Zeigen; wer zuerst die alte Seite sieht, sieht ihn in v3 nicht mehr.
 

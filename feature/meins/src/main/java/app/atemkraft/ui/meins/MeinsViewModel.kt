@@ -76,13 +76,13 @@ class MeinsViewModel(
         if (ids.isEmpty()) flowOf(emptyMap()) else combine(ids.map { id -> settings.exerciseIntervals(id).map { id to it } }) { it.toMap() }
     }
 
-    private val personal = combine(settings.markedExercises, settings.meditationSettings, settings.showStreak) { marked, still, streak ->
+    private val personal = combine(settings.markedExercises, settings.meditationSettings) { marked, still ->
         val stillness = if (ExerciseIds.MEDITATION in marked) {
             MarkedItem.Stillness(SessionPlanFactory.stillnessMinutes(still), openEnded = still.mode == MeditationMode.FREE)
         } else {
             null
         }
-        Triple(marked, stillness, streak)
+        marked to stillness
     }
 
     val state: StateFlow<MeinsUiState> = combine(
@@ -90,14 +90,13 @@ class MeinsViewModel(
         personal,
         combine(settings.historyWeeksOpen, day) { weeksOpen, date -> weeksOpen to date },
         exercises.daily,
-    ) { (entries, list, map), (marked, stillness, streak), (weeksOpen, date), daily ->
+    ) { (entries, list, map), (marked, stillness), (weeksOpen, date), daily ->
         val view = meinsView(
             MeinsInput(
                 entries = entries,
                 favorites = exercises.favorites(marked, list),
                 stillness = stillness,
                 patterns = list.map { patternItem(it, map[it.exercise.id]) },
-                showStreak = streak,
                 today = date,
                 zone = zone,
                 lookup = lookupOf(list),

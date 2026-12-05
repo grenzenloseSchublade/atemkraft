@@ -183,9 +183,6 @@ private fun WeekSection(view: MeinsView, weeksOpen: Boolean, actions: MeinsActio
             color = AtemColors.Text2,
             modifier = Modifier.semantics { contentDescription = summarySpoken },
         )
-        view.streak?.let { days ->
-            Text(pluralStringResource(R.plurals.meins_streak, days, days), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-        }
         WeekDots(sessions = view.week.map { it.sessions }, firstDay = view.week.first().date, today = view.week.last().date)
         Disclosure(stringResource(R.string.meins_weeks), expanded = weeksOpen, onExpandedChange = actions.onWeeksOpen)
         DisclosureBody(weeksOpen) {

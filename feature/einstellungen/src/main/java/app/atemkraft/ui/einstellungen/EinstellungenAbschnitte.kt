@@ -192,7 +192,7 @@ private fun ColumnScope.PracticeGroup(state: EinstellungenUiState, actions: Eins
     )
 }
 
-/** „Logbuch und Befinden“: nach dem Befinden fragen und „Serie zeigen“ (ab Werk aus, E-3 offen). */
+/** „Logbuch und Befinden“: nach dem Befinden fragen. „Serie zeigen“ ist gestrichen (Vorschlag E8: die App zählt, sie bewertet nicht). */
 @Composable
 private fun ColumnScope.LogGroup(state: EinstellungenUiState, actions: EinstellungenActions) {
     SectionHeader(stringResource(R.string.einst_log_title))
@@ -201,12 +201,6 @@ private fun ColumnScope.LogGroup(state: EinstellungenUiState, actions: Einstellu
         meta = stringResource(R.string.einst_feeling_meta),
         checked = state.askFeeling,
         onCheckedChange = actions.onAskFeeling,
-    )
-    PageSwitch(
-        title = stringResource(R.string.einst_streak),
-        meta = stringResource(R.string.einst_streak_meta),
-        checked = state.showStreak,
-        onCheckedChange = actions.onShowStreak,
     )
 }
 

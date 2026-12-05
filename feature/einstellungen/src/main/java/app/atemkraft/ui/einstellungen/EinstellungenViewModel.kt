@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
  * „Was siehst du beim Atmen?“ [display] (`session_auto_calm`, `show_session_seconds`, `show_next_phase`,
  * `show_session_progress`, `session_afterglow`, dazu „Danach in die Stille“ `session_silence_after`); [showSafety]
  * „Sicherheitshinweis jedes Mal“ (`show_safety_warning`); [askFeeling] „Nach dem Befinden fragen“ (`feeling_prompt`,
- * noch nie angeboten zählt wie 2.11 als an); [showStreak] „Serie zeigen“ (`show_streak`, ab Werk aus). [logCount]
+ * noch nie angeboten zählt wie 2.11 als an); „Serie zeigen“ gibt es nicht mehr (Vorschlag E8). [logCount]
  * Einträge im Logbuch (für „Logbuch leeren …“ und die Nachfrage RN-57). [resetPending]: Die Einstellungsdatei war
  * beschädigt und ist zurückgesetzt; der Hinweis steht, bis „Verstanden“ (RN-42). [voiceName] die gewählte, geladene
  * Stimme (null = Stimme des Geräts); [speechAvailable]: Eine deutsche Sprachausgabe spricht (sonst RN-42 „Keine
@@ -56,7 +56,6 @@ data class EinstellungenUiState(
     val display: SessionDisplay = SessionDisplay(),
     val showSafety: Boolean = true,
     val askFeeling: Boolean = true,
-    val showStreak: Boolean = false,
     val logCount: Int = 0,
     val resetPending: Boolean = false,
     val voiceName: String? = null,
@@ -91,8 +90,8 @@ class EinstellungenViewModel(
         EinstellungenUiState(breathFormStyleOf(form), dark, cues, waveSupported, hasVibrator, running, still)
     }
 
-    private val rules = combine(settings.sessionDisplay, settings.safetySettings, settings.feelingPrompt, settings.showStreak, settings.reminderSettings) { display, safety, feeling, streak, reminder ->
-        Rules(display, safety.showWarning, feeling != FeelingPrompt.OFF, streak, reminder)
+    private val rules = combine(settings.sessionDisplay, settings.safetySettings, settings.feelingPrompt, settings.reminderSettings) { display, safety, feeling, reminder ->
+        Rules(display, safety.showWarning, feeling != FeelingPrompt.OFF, reminder)
     }
 
     private val device = combine(logbook.count, settings.settingsResetPending, voiceName, speechAvailable) { count, reset, voice, speech ->
@@ -104,7 +103,6 @@ class EinstellungenViewModel(
             display = r.display,
             showSafety = r.showSafety,
             askFeeling = r.askFeeling,
-            showStreak = r.showStreak,
             reminder = r.reminder,
             logCount = d.logCount,
             resetPending = d.resetPending,
@@ -190,9 +188,6 @@ class EinstellungenViewModel(
     /** „Nach dem Befinden fragen“ (`feeling_prompt`). */
     fun setAskFeeling(enabled: Boolean) = edit { settings.setFeelingPrompt(enabled) }
 
-    /** „Serie zeigen“ (`show_streak`). */
-    fun setShowStreak(enabled: Boolean) = edit { settings.setShowStreak(enabled) }
-
     /** Das ganze Logbuch leeren – erst nach der Nachfrage RN-57; Muster, „Tut mir gut“ und Einstellungen bleiben. */
     fun clearLog() = edit { logbook.clear() }
 
@@ -228,7 +223,7 @@ class EinstellungenViewModel(
         (appScope ?: viewModelScope).launch { block() }
     }
 
-    private data class Rules(val display: SessionDisplay, val showSafety: Boolean, val askFeeling: Boolean, val showStreak: Boolean, val reminder: ReminderSettings)
+    private data class Rules(val display: SessionDisplay, val showSafety: Boolean, val askFeeling: Boolean, val reminder: ReminderSettings)
 
     private data class Device(val logCount: Int, val resetPending: Boolean, val voiceName: String?, val speechAvailable: Boolean)
 }

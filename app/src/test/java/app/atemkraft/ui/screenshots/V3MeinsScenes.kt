@@ -119,7 +119,7 @@ internal object V3Meins {
         own: List<PatternItem> = patterns,
         weeksOpen: Boolean = false,
     ) = MeinsUiState(
-        view = meinsView(MeinsInput(list, favorites, stillness, own, showStreak = false, today = today, zone = zone, lookup = lookup)),
+        view = meinsView(MeinsInput(list, favorites, stillness, own, today = today, zone = zone, lookup = lookup)),
         weeksOpen = weeksOpen,
     )
 

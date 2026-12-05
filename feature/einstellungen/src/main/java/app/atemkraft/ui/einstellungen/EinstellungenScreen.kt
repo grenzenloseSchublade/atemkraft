@@ -79,7 +79,6 @@ class EinstellungenActions(
     val onSilenceAfter: (Boolean) -> Unit = {},
     val onShowSafety: (Boolean) -> Unit = {},
     val onAskFeeling: (Boolean) -> Unit = {},
-    val onShowStreak: (Boolean) -> Unit = {},
     val onClearLog: () -> Unit = {},
     val onAcknowledgeReset: () -> Unit = {},
     val onVoices: () -> Unit = {},

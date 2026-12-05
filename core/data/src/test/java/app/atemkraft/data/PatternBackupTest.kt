@@ -117,7 +117,8 @@ class PatternBackupTest {
         assertEquals(1, checked.entries.size)
 
         // Atemfigur und „Beim Atmen dunkel“ (Fixture `v2-3.0.0`): in der Datei nur, wenn sie auf dem Gerät gesetzt sind – sonst
-        // schreibt der Export kein neues Feld, und die Datei der 2.12 bleibt Zeichen für Zeichen, was `encode` schreibt. Hin- und
+        // schreibt der Export kein neues Feld, und die Datei der 2.12 bleibt Zeichen für Zeichen, was `encode` schreibt. „showStreak“
+        // schreibt 3.0 nicht mehr (Vorschlag E8, Serie gestrichen); die 2.12 trägt es, es wird gelesen und nicht angewandt. Hin- und
         // Rückweg nur mit „Einstellungen ersetzen“; ein unbekannter Figur-Name wird verworfen, eine ältere Datei lässt beides stehen.
         run {
             val v2120 = fixture("v2-2.12.0.json").decodeToString()
@@ -306,12 +307,9 @@ class PatternBackupTest {
                 assertEquals(listOf(Feeling.CALMER, null, Feeling.SAME), logbook.map { it.feeling })
                 assertEquals(setOf("resonanz"), marked)
             }
-            // Serie ist ab Werk aus: angeschaltet, damit das „aus“ der Sicherung sichtbar ankommt.
-            settings.setShowStreak(true)
             assertEquals(PatternTransferService.ApplyResult(added = 5, duplicates = 0, settingsApplied = true), service.apply(plain.decoded, withSettings = true))
             assertEquals(ToneVolume.QUIET, settings.cueSettings.first().volume)
             assertEquals(7, settings.exerciseIntervals("resonanz").first()?.duration)
-            assertFalse(settings.showStreak.first())
         } finally {
             scope.cancel()
         }

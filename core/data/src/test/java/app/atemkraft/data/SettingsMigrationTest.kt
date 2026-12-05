@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
@@ -87,15 +88,12 @@ class SettingsMigrationTest {
         val defaults = SettingsRepository(store).exportSettings(builtInIds = emptyList())
         assertEquals(FROZEN_DEFAULTS, PatternBackup.encode(PatternBackupFile(exportedAtEpochMs = 0, patterns = emptyList(), settings = defaults)))
 
-        // Serie: nie gewählt (auch jede Installation vor 2.12 ohne eigene Wahl) keine Serie (AB-25, F-12); wer sie unter 2.11 selbst
-        // angeschaltet hat, behält sie, ebenso eine abgeschaltete.
-        val streakStore = PreferenceDataStoreFactory.create(scope = storeScope) { File(folder.root, "streak.preferences_pb") }
-        val streak = SettingsRepository(streakStore)
-        assertFalse(streak.showStreak.first())
-        streakStore.edit { it[booleanPreferencesKey("show_streak")] = true }
-        assertTrue(streak.showStreak.first())
-        streak.setShowStreak(false)
-        assertFalse(streak.showStreak.first())
+        // Serie gestrichen (Vorschlag E8): Ein gespeichertes „Serie zeigen“ wird beim Öffnen gelöscht, der Rest bleibt.
+        val old = preferencesOf(booleanPreferencesKey("show_streak") to true, booleanPreferencesKey("show_safety_warning") to false)
+        assertTrue(SettingsRepository.DropStreak.shouldMigrate(old))
+        val migrated = SettingsRepository.DropStreak.migrate(old)
+        assertEquals(mapOf("show_safety_warning" to false), migrated.asMap().mapKeys { it.key.name })
+        assertFalse(SettingsRepository.DropStreak.shouldMigrate(migrated))
     }
 
     private companion object {
@@ -108,7 +106,7 @@ class SettingsMigrationTest {
             "own_history_weeks_open", "reminder_days", "reminder_enabled", "reminder_minute", "safety_acknowledged",
             "safety_acknowledged_ids", "session_afterglow", "session_auto_calm", "session_dark", "session_silence_after",
             "settings_reset_at", "settings_reset_seen_at", "show_next_phase", "show_safety_warning",
-            "show_session_progress", "show_session_seconds", "show_streak", "sound_mode", "sound_mode_name", "tone_volume",
+            "show_session_progress", "show_session_seconds", "sound_mode", "sound_mode_name", "tone_volume",
             "tone_volume_name", "transition_emphasis", "transition_emphasis_name", "welcome_dismissed",
         )
 
@@ -152,7 +150,6 @@ class SettingsMigrationTest {
                     "meditationBodyScan": false,
                     "meditationSleepEnding": false,
                     "gongIntervalMinutes": 5,
-                    "showStreak": false,
                     "askFeeling": null,
                     "adjustments": {}
                 }

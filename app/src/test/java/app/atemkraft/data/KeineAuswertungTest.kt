@@ -15,7 +15,6 @@ import app.atemkraft.ui.tafel.TafelSection
 import app.atemkraft.ui.tafel.latestOf
 import app.atemkraft.ui.tafel.tafelView
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -61,12 +60,11 @@ class KeineAuswertungTest {
     /** Die Zeile ohne ihr Wort: Befinden und die Reihe, in der es steht (sie folgt dem eigenen Wort, `Feeling.scaleForEntry`). */
     private fun LogLine.plain() = copy(entry = entry.copy(feeling = null), scale = emptyList())
 
-    private fun input(entries: List<SessionLogEntry>, showStreak: Boolean) = MeinsInput(
+    private fun input(entries: List<SessionLogEntry>) = MeinsInput(
         entries = entries,
         favorites = BuiltInExercises.all.filter { it.guided }.take(2),
         stillness = MarkedItem.Stillness(minutes = 20, openEnded = false),
         patterns = emptyList(),
-        showStreak = showStreak,
         today = today,
         zone = zone,
         lookup = lookup,
@@ -74,14 +72,10 @@ class KeineAuswertungTest {
 
     @Test
     fun `Befinden steht nur an seiner Sitzung, nichts wird danach gewaehlt, sortiert oder gezaehlt`() {
-        // Meins: dieselbe Seite mit und ohne Befinden, auch mit Serie.
-        listOf(false, true).forEach { streak ->
-            val with = meinsView(input(entries, streak))
-            val without = meinsView(input(withoutFeeling, streak))
-            assertEquals("Meins, Serie $streak", without.copy(recent = without.recent.map { it.plain() }), with.copy(recent = with.recent.map { it.plain() }))
-        }
-        // Serie nur, wenn eingeschaltet.
-        assertNull(meinsView(input(entries, showStreak = false)).streak)
+        // Meins: dieselbe Seite mit und ohne Befinden (eine Serie gibt es nicht mehr, Vorschlag E8).
+        val with = meinsView(input(entries))
+        val without = meinsView(input(withoutFeeling))
+        assertEquals("Meins", without.copy(recent = without.recent.map { it.plain() }), with.copy(recent = with.recent.map { it.plain() }))
 
         // Logbuch: dieselben Gruppen, Zeilen in derselben Reihenfolge, dieselben Summen.
         fun log(entries: List<SessionLogEntry>) = logbuchView(entries, today, zone, lookup).map { it.copy(lines = it.lines.map { line -> line.plain() }) }

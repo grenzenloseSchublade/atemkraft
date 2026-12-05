@@ -100,7 +100,6 @@ class EinstellungenViewModelTest {
             "session_silence_after" to { vm.setSilenceAfter(true) },
             "show_safety_warning" to { vm.setShowSafety(false) },
             "feeling_prompt" to { vm.setAskFeeling(false) },
-            "show_streak" to { vm.setShowStreak(true) },
         )
         cases.forEach { (key, toggle) ->
             val before = snapshot()
@@ -110,7 +109,7 @@ class EinstellungenViewModelTest {
             assertEquals("Schalter für $key", setOf(key), changed)
         }
         // Und die Seite zeigt, was gespeichert ist.
-        val shown = withTimeout(WAIT_MS) { vm.state.first { it.showStreak && !it.display.showSeconds && !it.askFeeling } }
+        val shown = withTimeout(WAIT_MS) { vm.state.first { !it.display.showSeconds && !it.askFeeling } }
         assertEquals(BreathFormStyle.LIGHT_PEBBLE, shown.form)
         assertTrue(shown.display.silenceAfter)
         // „Führen mit · Ton“ aus und wieder an behält „Dauerton“ (nicht zurück auf „Töne“).
@@ -125,14 +124,12 @@ class EinstellungenViewModelTest {
     fun `Logbuch leeren leert nur das Logbuch`() = runBlocking {
         dao.rows += LogEntryEntity(id = 1, exerciseId = "resonanz", exerciseName = "Resonanz-Atmung", family = null, startedAtEpochMs = 1L, durationMs = 120_000L, roundsCompleted = 6)
         dao.rows += LogEntryEntity(id = 2, exerciseId = "box-4-4-4-4", exerciseName = "Box-Atmung", family = null, startedAtEpochMs = 2L, durationMs = 120_000L, roundsCompleted = 8)
-        settings.setShowStreak(true)
         settings.setExerciseMarked("resonanz", marked = true)
         val vm = newViewModel()
         withTimeout(WAIT_MS) { vm.state.first { it.logCount == 2 } }
         vm.clearLog()
         withTimeout(WAIT_MS) { vm.state.first { it.logCount == 0 } }
         assertTrue(dao.rows.isEmpty())
-        assertTrue(settings.showStreak.first())
         assertEquals(setOf("resonanz"), settings.markedExercises.first())
     }
 

@@ -78,7 +78,7 @@ internal val settingsCorruptionHandler = ReplaceFileCorruptionHandler<Preference
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
     corruptionHandler = settingsCorruptionHandler,
-    produceMigrations = { listOf(SettingsRepository.LegacyDisplayDefaults) },
+    produceMigrations = { listOf(SettingsRepository.LegacyDisplayDefaults, SettingsRepository.DropStreak) },
 )
 
 /**
@@ -147,7 +147,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val MARKED_EXERCISES = stringSetPreferencesKey("marked_exercises") // Atemkreis „tut mir gut“
         val NOTIFICATION_ASKED = booleanPreferencesKey("notification_asked") // einmal gefragt (ab Android 13)
         val WELCOME_DISMISSED = booleanPreferencesKey("welcome_dismissed") // Willkommenskarte weggeklickt
-        val SHOW_STREAK = booleanPreferencesKey("show_streak") // „Serie zeigen“ (Tage in Folge), Standard aus (seit 2.12)
         val HISTORY_WEEKS_OPEN = booleanPreferencesKey("own_history_weeks_open") // Verlauf im Tab „Eigene“: vier Wochen statt einer
         val OWN_COLLECTION = stringPreferencesKey("own_collection") // Tab „Eigene“: gewählte Sammlung (Enum-Name)
         val FEELING_PROMPT = booleanPreferencesKey("feeling_prompt") // „Befinden am Ende fragen“; fehlt = noch nie angeboten
@@ -177,6 +176,21 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             prefs[DISPLAY_DEFAULTS_V3] = true
             return prefs.toPreferences()
         }
+
+        override suspend fun cleanUp() = Unit
+    }
+
+    /**
+     * „Serie zeigen“ ist gestrichen (Vorschlag E8, Leitplanke 8: die App zählt, sie bewertet nicht): Der gespeicherte Schlüssel
+     * `show_streak` (bis 3.0) wird beim Öffnen der Datei einmal gelöscht, damit kein Wert ohne Zweck liegen bleibt
+     * (SEC-PRIV-04). Läuft nur, solange er da ist.
+     */
+    internal object DropStreak : DataMigration<Preferences> {
+        private val SHOW_STREAK = booleanPreferencesKey("show_streak")
+
+        override suspend fun shouldMigrate(currentData: Preferences): Boolean = SHOW_STREAK in currentData
+
+        override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply { remove(SHOW_STREAK) }.toPreferences()
 
         override suspend fun cleanUp() = Unit
     }
@@ -234,18 +248,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun dismissWelcome() {
         store.edit { it[Keys.WELCOME_DISMISSED] = true }
-    }
-
-    /**
-     * „Serie zeigen“ (Auswertung 2026-10-24): aus = Verlauf und Logbuch nennen keine „Tage in
-     * Folge“, nur Minuten und Sitzungen. Standard aus seit 2.12 (AB-25, F-12: eine Serie ab Werk
-     * erzeugt Soll-Druck, Leitplanke 8); vorher an. Fehlt der Schlüssel, gilt der Standard – wer
-     * selbst gewählt hat, hat ihn gesetzt und behält seine Wahl, keine Migration nötig.
-     */
-    val showStreak: Flow<Boolean> = data.map { it[Keys.SHOW_STREAK] ?: false }
-
-    suspend fun setShowStreak(enabled: Boolean) {
-        store.edit { it[Keys.SHOW_STREAK] = enabled }
     }
 
     /**
@@ -363,7 +365,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             meditationBodyScan = config.bodyScan,
             meditationSleepEnding = config.sleepEnding,
             gongIntervalMinutes = gongIntervalOf(prefs),
-            showStreak = showStreak.first(),
             askFeeling = prefs[Keys.FEELING_PROMPT],
             adjustments = builtInIds.mapNotNull { id ->
                 exerciseIntervals(id).first()?.let { id to it.toBackup() }
@@ -407,7 +408,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             backup.meditationBodyScan?.let { prefs[Keys.MED_BODY_SCAN] = it }
             backup.meditationSleepEnding?.let { prefs[Keys.MED_SLEEP_ENDING] = it }
             backup.gongIntervalMinutes?.let { prefs[Keys.MED_GONG_INTERVAL] = it.coerceIn(GONG_INTERVAL_MIN_MINUTES, GONG_INTERVAL_MAX_MINUTES) }
-            backup.showStreak?.let { prefs[Keys.SHOW_STREAK] = it }
+            // „showStreak“ alter Dateien bleibt ungelesen: Die Serie gibt es nicht mehr (Vorschlag E8).
             backup.askFeeling?.let { prefs[Keys.FEELING_PROMPT] = it }
             backup.breathForm?.takeIf { it in BreathFormNames.all }?.let { prefs[Keys.BREATH_FORM] = it }
             backup.sessionDark?.let { prefs[Keys.SESSION_DARK] = it }

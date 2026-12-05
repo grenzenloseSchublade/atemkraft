@@ -27,7 +27,7 @@ class LogHistoryModelTest {
     )
 
     @Test
-    fun `Kalendertag statt Stunden, Woche Mi bis Di, Serie ab heute oder gestern`() {
+    fun `Kalendertag statt Stunden, Woche Mi bis Di`() {
         val midnight = entry(today, 0, 0, 5)
         val future = entry(today.plusDays(2), 9, 0, 3)
         val yesterdayLate = entry(today.minusDays(1), 23, 59, 4)
@@ -38,16 +38,6 @@ class LogHistoryModelTest {
         assertEquals(DayOfWeek.WEDNESDAY, week.first().date.dayOfWeek)
         assertEquals(today, week.last().date)
         assertEquals(listOf(0, 0, 0, 0, 0, 1, 2), week.map { it.sessions })
-
-        // Serie: heute, Mo, So, Sa – am Freitag nichts, am Donnerstag wieder.
-        val days = listOf(0L, 1L, 2L, 3L, 5L).map { entry(today.minusDays(it), 8, 0, 5) }
-        val cases = listOf(
-            Triple("heute bis Samstag", days, today) to 4,
-            Triple("heute noch nichts: ab gestern, reißt nicht am Morgen", days.drop(1), today) to 3,
-            Triple("gestern nichts", days.drop(1), today.plusDays(1)) to 0,
-            Triple("leer", emptyList<SessionLogEntry>(), today) to 0,
-        )
-        cases.forEach { (case, expected) -> assertEquals(case.first, expected, streakDays(case.second, case.third, zone)) }
     }
 
     private companion object {

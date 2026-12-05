@@ -99,24 +99,6 @@ fun dayPartOf(hour: Int): DayPart = when (hour) {
     else -> DayPart.NIGHT
 }
 
-/**
- * Tage in Folge mit mindestens einer Sitzung, von heute rückwärts – oder von gestern, wenn heute
- * noch nichts war (die Serie reißt nicht schon am Morgen). Die Regel von 2.11 (`rememberLogStreak`);
- * gezeigt wird sie nur, wenn die Person die Serie eingeschaltet hat (`show_streak`, ab Werk aus).
- */
-fun streakDays(entries: List<SessionLogEntry>, today: LocalDate, zone: ZoneId): Int {
-    if (entries.isEmpty()) return 0
-    val active = entries.map { it.day(zone).toEpochDay() }.toSet()
-    val todayEpoch = today.toEpochDay()
-    var day = if (todayEpoch in active) todayEpoch else todayEpoch - 1
-    var streak = 0
-    while (day in active) {
-        streak++
-        day--
-    }
-    return streak
-}
-
 /** Ein Tag der Wochenpunkte: wie oft geübt wurde und wie lange zusammen (Atmen und Stille). */
 data class PracticeDay(val date: LocalDate, val sessions: Int, val durationMs: Long) {
     val practiced: Boolean get() = sessions > 0
