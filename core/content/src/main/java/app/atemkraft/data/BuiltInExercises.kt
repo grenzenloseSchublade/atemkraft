@@ -62,7 +62,7 @@ object BuiltInExercises {
 
     private val cyclicSighing = Exercise(
         id = "cyclic-sighing",
-        name = "Cyclic Sighing",
+        name = "Seufzer-Atmung (Cyclic Sighing)",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
         shortDescription = "Der Doppel-Seufzer als ruhige Praxis: zweimal durch die Nase ein, lang durch den Mund aus.",
@@ -96,7 +96,7 @@ object BuiltInExercises {
 
     private val physiologicalSigh = Exercise(
         id = "physiological-sigh",
-        name = "Physiological Sigh",
+        name = "Doppel-Seufzer (Physiological Sigh)",
         family = BreathingFamily.DOWNREGULATE,
         // „kaum untersucht“: Die einzige Studie (Balban 2023) prüfte die 5-Minuten-Praxis, nicht den einzelnen
         // Atemzug – so sagt es auch der Teaser (TEXT-07: Teaser, Detail und Stufe widersprechen sich nicht).
@@ -105,7 +105,7 @@ object BuiltInExercises {
         effect = "Hob als 5-Minuten-Praxis in einer Studie die Stimmung; als Einzelatemzug noch " +
             "kaum untersucht.",
         effectDetail = "Gemeint ist die Stanford-Studie (Balban 2023): Dort hob diese Atmung " +
-            "als tägliche 5-Minuten-Praxis (Cyclic Sighing) die Stimmung; den einzelnen Atemzug " +
+            "als tägliche 5-Minuten-Praxis (Seufzer-Atmung) die Stimmung; den einzelnen Atemzug " +
             "prüfte sie nicht. Die Idee dahinter: Der zweite Einatem öffnet kollabierte " +
             "Lungenbläschen wieder, der lange Ausatem soll über den Vagus den Herzschlag verlangsamen. " +
             "Als schnellster Stresslöser im Moment, wie ihn das Huberman-Lab beschreibt, ist der " +
@@ -175,7 +175,7 @@ object BuiltInExercises {
 
     private val bhramari = Exercise(
         id = "bhramari",
-        name = "Bhramari (Summen)",
+        name = "Summen (Bhramari)",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
         lore = Pranayama.lore("bhramari", patternId = "langhana"),
@@ -246,7 +246,7 @@ object BuiltInExercises {
 
     private val sitali = Exercise(
         id = "sitali",
-        name = "Sitali (Kühlatmung)",
+        name = "Kühlatmung (Sitali)",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.STUDIED,
         lore = Pranayama.lore(
@@ -289,7 +289,7 @@ object BuiltInExercises {
     // Ujjayi: Iyengar und Desikachar als Grundtechnik; Takt wie Resonanz, nur kürzer (Pranayama-Seite).
     private val ujjayi = Exercise(
         id = "ujjayi",
-        name = "Ujjayi (Siegesatem)",
+        name = "Siegesatem (Ujjayi)",
         family = BreathingFamily.DOWNREGULATE,
         // „kaum untersucht“ (Empfehlung E12): nur zwei kleine Studien, keine prüft Ujjayi als Anwendung gegen eine
         // Kontrolle (Mason 2013: 17 Personen, Ujjayi ohne Gewinn; Mazur 2024: 12 Personen, explorativ).
@@ -452,7 +452,7 @@ object BuiltInExercises {
 
     private val vilomaIn = Exercise(
         id = "viloma-ein",
-        name = "Viloma I (Einatmen in Stufen)",
+        name = "Einatmen in Stufen (Viloma I)",
         family = BreathingFamily.BALANCE,
         evidence = EvidenceLevel.LITTLE_STUDIED,
         lore = Pranayama.lore(
@@ -487,7 +487,7 @@ object BuiltInExercises {
     // lässt den Atemkreis in einem Zug wachsen, die Notizen wechseln mit dem Körperraum.
     private val dirgha = Exercise(
         id = "dirgha",
-        name = "Dirgha (dreiteilige Atmung)",
+        name = "Dreiteilige Atmung (Dirgha)",
         family = BreathingFamily.BALANCE,
         evidence = EvidenceLevel.LITTLE_STUDIED,
         lore = Pranayama.lore(
@@ -526,7 +526,7 @@ object BuiltInExercises {
 
     private val vilomaOut = Exercise(
         id = "viloma-aus",
-        name = "Viloma II (Ausatmen in Stufen)",
+        name = "Ausatmen in Stufen (Viloma II)",
         family = BreathingFamily.DOWNREGULATE,
         evidence = EvidenceLevel.LITTLE_STUDIED,
         lore = Pranayama.lore(
@@ -576,7 +576,7 @@ object BuiltInExercises {
             "langen, ruhigen Rhythmus takten und so HRV und Baroreflex stützen sollen – die Belege stammen vor " +
             "allem aus der allgemeinen Slow-Breathing-Forschung, wenig aus Box-spezifischen Studien. In " +
             "der Stanford-Studie (Balban 2023) sank die Anspannung direkt nach der Box-Atmung; deutlich " +
-            "stärker als Achtsamkeit hob die Stimmung dort aber nur Cyclic Sighing. Die bekannte " +
+            "stärker als Achtsamkeit hob die Stimmung dort aber nur die Seufzer-Atmung. Die bekannte " +
             "„Navy-SEAL“-Erzählung ist Folklore, kein Studienbeleg. Achtung: Die Atempausen können bei " +
             "Panik Lufthunger auslösen; dann besser eine Technik ohne Halten (z. B. Resonanz). Für reine " +
             "HRV waren 6 Atemzüge pro Minute in einer Vergleichsstudie stärker (Marchant 2025).",
@@ -601,7 +601,7 @@ object BuiltInExercises {
 
     private val nadiShodhana = Exercise(
         id = "nadi-shodhana",
-        name = "Nadi Shodhana (Wechselatmung)",
+        name = "Wechselatmung (Nadi Shodhana)",
         family = BreathingFamily.BALANCE,
         evidence = EvidenceLevel.STUDIED,
         lore = Pranayama.lore(

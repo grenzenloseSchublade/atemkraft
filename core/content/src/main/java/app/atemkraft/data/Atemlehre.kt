@@ -233,7 +233,7 @@ object Atemlehre {
                 "den Geist ordnet.",
             typical = "Zum Fokussieren, wenn es drunter und drüber geht.",
             studies = "In einer Studie hoben täglich 5 Minuten Box-Atmung die Stimmung direkt nach dem " +
-                "Üben; deutlich stärker als Achtsamkeit war dort aber nur Cyclic Sighing (Balban 2023).",
+                "Üben; deutlich stärker als Achtsamkeit war dort aber nur die Seufzer-Atmung (Balban 2023).",
             exerciseIds = listOf("box-4-4-4-4"),
         ),
         LorePattern(

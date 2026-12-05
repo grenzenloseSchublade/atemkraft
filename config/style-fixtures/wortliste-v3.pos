@@ -4,3 +4,6 @@
     <string name="d">Das geht nicht rückgängig.</string>
     <string name="e">Tafel: %1$s</string>
     <string name="f">Das kann nicht rückgängig gemacht werden.</string>
+    <string name="g">Ganze Tafel ›</string>
+    <string name="h">Welle</string>
+    <string name="i">Ohne Welle, Ton oder Stimme</string>

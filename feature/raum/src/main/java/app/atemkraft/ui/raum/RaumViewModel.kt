@@ -26,6 +26,7 @@ import app.atemkraft.domain.daypartOf
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
 import app.atemkraft.domain.isRoundBased
+import app.atemkraft.domain.plainName
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.RunNotes
@@ -503,7 +504,8 @@ class RaumViewModel(
         val adjusted = SessionPlanFactory.adjusted(exercise, overrides)
         return StartOption(
             key = exercise.id,
-            name = exercise.name,
+            // Ohne das Original in Klammern wie im Ablauf (E6: deutsche Namen vorn); die Tafel nennt den ganzen Namen.
+            name = plainName(exercise.name, exercise.id),
             exercise = exercise,
             overrides = overrides,
             silenceAfterDefault = silenceDefault,

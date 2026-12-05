@@ -48,7 +48,7 @@
         <item quantity="one">%1$d zum Lesen</item>
         <item quantity="other">%1$d zum Lesen</item>
     </plurals>
-    <string name="uebungen_habits_sentence">Gewohnheiten übst du im Alltag, ohne Takt in der App. Ihre Tafel erklärt, wie.</string>
+    <string name="uebungen_habits_sentence">Gewohnheiten übst du im Alltag, ohne Takt in der App. Ihre Seite erklärt, wie.</string>
     <string name="uebungen_own">Eigene Muster</string>
     <plurals name="uebungen_own_count">
         <item quantity="one">%1$d Muster</item>

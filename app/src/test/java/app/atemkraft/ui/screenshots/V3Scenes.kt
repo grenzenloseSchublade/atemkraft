@@ -110,7 +110,7 @@ internal fun V3BausteineScene() {
         Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
             RaumHeader(onMore = {})
             PageHeader(
-                title = "Nadi Shodhana (Wechselatmung)",
+                title = "Wechselatmung (Nadi Shodhana)",
                 onBack = {},
                 backDescription = "Zurück zu Alle Übungen",
                 action = { TutMirGutToggle(marked = true, onMarkedChange = {}) },
@@ -178,7 +178,7 @@ internal fun V3BausteineScene() {
                 GuidanceStatusRow(
                     listOf(
                         GuidancePart(AtemIcons.Dark, "gleich dunkel"),
-                        GuidancePart(AtemIcons.Wave, "Welle"),
+                        GuidancePart(AtemIcons.Wave, "Vibration"),
                         GuidancePart(AtemIcons.Tone, "Ton"),
                         GuidancePart(AtemIcons.VoiceOff, "Stimme aus"),
                     ),

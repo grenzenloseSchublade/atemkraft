@@ -294,7 +294,7 @@ internal fun soundLossTexts(loss: SoundLossNotice): Pair<String, String> {
 }
 
 /**
- * „Bildschirm dunkel. Welle und Ton führen weiter, die Stimme in den ersten Atemzügen.“ – mit den Kanälen, die wirklich führen
+ * „Bildschirm dunkel. Vibration und Ton führen weiter, die Stimme in den ersten Atemzügen.“ – mit den Kanälen, die wirklich führen
  * (RN-19 #4). Führt neben der Stimme noch etwas, sagt sie dunkel nur die ersten Atemzüge an (R2, `voiceRestsAt` im Kern) –
  * der Satz sagt das, statt die Stimme als dauernde Führung zu nennen.
  */
@@ -303,7 +303,8 @@ internal fun darkLine(state: AblaufUiState): String {
     val g = state.guidance
     val voiceFirst = g.voice && (g.haptics || g.tone)
     val channels = listOfNotNull(
-        if (g.haptics) stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration) else null,
+        // Die Art (gleitend oder Impuls) zählt hier nicht, nur dass die Vibration führt (E6: „Welle“ heißt nur die Figur).
+        if (g.haptics) stringResource(R.string.ablauf_guide_vibration) else null,
         if (g.tone) stringResource(R.string.ablauf_guide_tone) else null,
         if (g.voice && !voiceFirst) stringResource(R.string.ablauf_guide_voice) else null,
     )

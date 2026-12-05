@@ -36,12 +36,11 @@
     <string name="ablauf_then_silence">danach Stille</string>
     <string name="ablauf_waiting">Wartet auf dich</string>
     <!-- Führung (Statuszeile, nur Anzeige). -->
-    <string name="ablauf_guide_wave">Welle</string>
     <string name="ablauf_guide_vibration">Vibration</string>
     <string name="ablauf_guide_tone">Ton</string>
     <string name="ablauf_guide_voice">Stimme</string>
     <!-- Name von ∿ „Führen“ im Kopf beim Atmen (TalkBack). -->
-    <string name="ablauf_senses_show">Führen mit: Welle, Ton, Stimme</string>
+    <string name="ablauf_senses_show">Führen mit: Vibration, Ton, Stimme</string>
     <!-- ∿ „Führen“ im Kopf öffnet das Blatt „Führen mit“ (Eigentümer 2026-12-05); die Sitzung pausiert dabei. -->
     <string name="ablauf_lead_word">Führen</string>
     <string name="ablauf_lead_title">Führen mit</string>
@@ -306,12 +305,12 @@
     <string name="stille_voice_get">Stimme laden</string>
     <string name="stille_voice_other_spoken">Andere Stimme laden</string>
     <string name="stille_voice_spoken">Stimme: %1$s. %2$s</string>
-    <string name="stille_tone_row">Ton und Welle</string>
+    <string name="stille_tone_row">Klang fein einstellen</string>
     <string name="stille_tone_meta">Lautstärke %1$s\u00A0· Nachhall %2$s</string>
-    <string name="stille_tone_spoken">Ton und Welle: Lautstärke %1$s, Gong-Nachhall %2$s</string>
+    <string name="stille_tone_spoken">Klang fein einstellen: Lautstärke %1$s, Gong-Nachhall %2$s</string>
     <string name="stille_fixed_after">Gilt nur, wenn du still bist, ohne Übung davor. Die Stille nach einer Atemübung hat eine eigene, feste Begleitung: Gong am Anfang und am Ende, ohne Stimme.</string>
     <string name="stille_busy">Solange etwas läuft, bleibt das Vorhören still.</string>
-    <!-- Ton und Welle aus der Stille (RN-50 #stille). -->
+    <!-- Klang fein einstellen aus der Stille (RN-50 #stille; wie in den Einstellungen, E6: „Welle“ heißt nur noch die Figur). -->
     <string name="stille_tone_intro">Gilt beim Atmen und in der Stille. Hier stellst du ein, wie der Gong klingt.</string>
     <string name="stille_volume">Lautstärke</string>
     <string name="stille_volume_quiet">Leise</string>
@@ -330,6 +329,6 @@
     <string name="stille_tone_vibration">Ton und Vibration</string>
     <string name="stille_tone_cues">Töne</string>
     <string name="stille_tone_continuous">Dauerton</string>
-    <string name="stille_tone_wave">Welle</string>
+    <string name="stille_tone_wave">Vibration</string>
     <string name="stille_tone_vibration_reason">Die Stille hat keinen Atemtakt, also führen Ton und Vibration hier nicht. Bei „Vorher atmen“ gelten sie, wie in den Einstellungen gewählt.</string>
 </resources>

@@ -796,7 +796,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_halten_offen", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.waiting) },
             Szene("v3_ton_fehlt_anruf", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.soundLostCall) },
             Szene("v3_dunkel", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true, running = true, prepare = {
-                idleFlow("Bildschirm dunkel. Welle und Ton führen weiter, die Stimme in den ersten Atemzügen.")
+                idleFlow("Bildschirm dunkel. Vibration und Ton führen weiter, die Stimme in den ersten Atemzügen.")
             }) { V3FlowScene(V3Raum.dark) },
             Szene("v3_nachspueren", noScroll = true, geraetHoch = true, breit = true) { V3FlowScene(V3Raum.endCalm) },
             Szene("v3_nachspueren_frueh", noScroll = true, geraetHoch = true, breit = true) { V3FlowScene(V3Raum.endEarly) },
@@ -865,7 +865,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_alle_uebungen_atemform", kern = FIRST_EXERCISE, breit = true) { V3UebungenScene(V3Uebungen.shape) },
             Szene("v3_alle_uebungen_az", kern = kern("4-7-8-Atmung"), breit = true) { V3UebungenScene(V3Uebungen.az) },
             Szene("v3_alle_uebungen_minimiert", geraetHoch = true, breit = true) { V3UebungenScene(V3Uebungen.all, minimized = true) },
-            Szene("v3_anlass_stress", kern = kern("Physiological Sigh"), breit = true) { V3UebungenScene(V3Uebungen.stress) },
+            Szene("v3_anlass_stress", kern = kern("Doppel-Seufzer"), breit = true) { V3UebungenScene(V3Uebungen.stress) },
             Szene("v3_anlass_kurzatmig", breit = true) { V3UebungenScene(V3Uebungen.breathless) },
             Szene("v3_anlass_wach", breit = true) { V3UebungenScene(V3Uebungen.awake) },
             Szene("v3_suche_478", breit = true) { V3UebungenScene(V3Uebungen.search(V3Uebungen.Q_478), query = V3Uebungen.Q_478) },

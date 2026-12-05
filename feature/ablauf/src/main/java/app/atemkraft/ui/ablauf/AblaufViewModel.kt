@@ -26,6 +26,7 @@ import app.atemkraft.domain.announcedAgo
 import app.atemkraft.domain.announcesChange
 import app.atemkraft.domain.cycleAt
 import app.atemkraft.domain.levelAt
+import app.atemkraft.domain.plainName
 import app.atemkraft.domain.stepIndexIn
 import app.atemkraft.playback.SoundPreview
 import app.atemkraft.playback.breath
@@ -1174,15 +1175,11 @@ class LiveRegionThrottle(private val minPhaseMs: Long) {
 
 /**
  * Name im Ablauf (S-p, Leitplanke 3 „nichts wird gekürzt oder beschnitten“): eingebaute Übungen ohne die Erklärung in Klammern
- * („Nadi Shodhana (Wechselatmung)“ → „Nadi Shodhana“, „Feueratmung (Kapalabhati)“ → „Feueratmung“). Der volle Name passte im Kopf
+ * („Wechselatmung (Nadi Shodhana)“ → „Wechselatmung“, „Feueratmung (Kapalabhati)“ → „Feueratmung“; [plainName]). Der volle Name passte im Kopf
  * des Vollbilds neben ∿ „Führen“ nicht und stand im Countdown als angeschnittene Laufschrift; die Tafel nennt ihn ganz. Eigene
  * Muster und das Muster des Tages ([ExerciseIds.SAVED_PREFIX]) behalten ihren Namen, wie er gegeben wurde.
  */
-internal fun flowName(name: String, exerciseId: String): String {
-    if (exerciseId.startsWith(ExerciseIds.SAVED_PREFIX) || !name.endsWith(")")) return name
-    val open = name.lastIndexOf(" (")
-    return if (open > 0) name.substring(0, open) else name
-}
+internal fun flowName(name: String, exerciseId: String): String = plainName(name, exerciseId)
 
 /** So weit darf ein Takt des Kerns von der Rechnung des Ankers abweichen, ohne dass ein neuer Anker kommt. */
 private const val ANCHOR_SLACK_MS = 50L

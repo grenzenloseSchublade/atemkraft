@@ -21,7 +21,7 @@ Die Tafel RN-23 zeichnet „Stille einrichten“ als **Seite** mit Kopf „Still
 
 Der Inhalt zwischen Kopf und Band scrollt nur als Notlösung: Auf 360 × 640 scrollt nichts bei Schrift 1,0, auf dem A54 nichts bis 1,3 (`SCROLLT` in `ScreenshotTest` und `RaumMatrixTest`); auf 360 × 640 bei 1,3 scrollt die Dauer (Band und Knopf bleiben sichtbar). Kein ◉ auf RN-23 (Tafel-Notiz), ◉ der Stille steht am Ende (RN-5b). Das Zurücksetzen ↺ der 2.11-Startleiste fehlt in Tafel und Abdeckung und ist nicht gebaut.
 
-## Klang & Stimme (RN-24) und Ton und Welle (RN-50 #stille)
+## Klang & Stimme (RN-24) und Klang fein einstellen (RN-50 #stille; bis 2026-12-05 „Ton und Welle“)
 
 | Gruppe | Wahl | Abhängigkeit (KL-5) |
 |---|---|---|
@@ -31,10 +31,10 @@ Der Inhalt zwischen Kopf und Band scrollt nur als Notlösung: Auf 360 × 640 scr
 | Vorher atmen | Stepper aus … 10 min, „Erst Resonanz-Atmung, dann still.“ | Knöpfe mit Ziel im Namen, an den Grenzen gesperrt („Weniger, schon aus“) |
 | Ende | Mit Gong · Zum Einschlafen | „Mit Gong“ nur mit Gong („Ohne Gong endet die Stille leise.“), „Zum Einschlafen“ nicht bei „∞ offen“ (Satz der Tafel) |
 | Stimme | „jetzt: Thorsten“ (installierte gewählte Stimme) · „jetzt: Sprachausgabe des Geräts“ · „keine auf diesem Gerät“; „Andere laden ›“ bzw. „Stimme laden ›“ | schließt erst das Blatt (`closeThen`), dann die Stimmen (Übergang: die Seite von 2.11 im alten Look, bis Scheibe 7); Zurück öffnet „Klang & Stimme“ wieder (KL-5, AB-09) |
-| Ton und Welle › | „Lautstärke mittel · Nachhall lang“ | ersetzt das Blatt (keine Schicht auf einer Schicht); Schließen führt zurück zu „Klang & Stimme“ |
+| Klang fein einstellen › | „Lautstärke mittel · Nachhall lang“ | ersetzt das Blatt (keine Schicht auf einer Schicht); Schließen führt zurück zu „Klang & Stimme“ |
 | Fuß | „Gilt nur, wenn du still bist, ohne Übung davor. Die Stille nach einer Atemübung hat eine eigene, feste Begleitung …“ | KL-3: Die Stille nach dem Atmen erbt nichts (`SessionPlanFactory.silenceAfterBreath`) |
 
-„Ton und Welle“ aus der Stille: Lautstärke (Leise · Mittel · Laut), Gong-Nachhall (Kurz · Lang, mit „Gong anhören“), „Ton und Vibration“ gesperrt mit Grund („Die Stille hat keinen Atemtakt …“). Lautstärke und Nachhall gelten sofort und für Atmen und Stille (dieselben Schlüssel wie die Einstellungen). Vorhören schweigt, solange ein Lauf da ist („Solange etwas läuft, bleibt das Vorhören still.“); „Gong anhören“ ist dann gesperrt und heißt „Gong anhören, still, solange etwas läuft“. Das Blatt schließt mit ✕ und Griff wie jede `AtemSheet` (die Tafeln zeigen „Fertig“; F5 hat für alle Blätter ✕ entschieden).
+„Klang fein einstellen“ aus der Stille: Lautstärke (Leise · Mittel · Laut), Gong-Nachhall (Kurz · Lang, mit „Gong anhören“), „Ton und Vibration“ gesperrt mit Grund („Die Stille hat keinen Atemtakt …“). Lautstärke und Nachhall gelten sofort und für Atmen und Stille (dieselben Schlüssel wie die Einstellungen). Vorhören schweigt, solange ein Lauf da ist („Solange etwas läuft, bleibt das Vorhören still.“); „Gong anhören“ ist dann gesperrt und heißt „Gong anhören, still, solange etwas läuft“. Das Blatt schließt mit ✕ und Griff wie jede `AtemSheet` (die Tafeln zeigen „Fertig“; F5 hat für alle Blätter ✕ entschieden).
 
 Gesperrte Wahlen (`ChoiceRow(enabled = …)`) bleiben sichtbar: ohne Fläche und ohne Rand, Wort `Text3`, nie gewählt, für TalkBack „deaktiviert“; der Grund steht als Satz darunter in `Text`.
 

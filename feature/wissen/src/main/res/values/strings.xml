@@ -7,7 +7,7 @@
     <string name="wissen_back_more">Zurück zu Mehr</string>
     <string name="wissen_back_room">Zurück in den Raum</string>
     <string name="wissen_back_wissen">Zurück zu Wissen</string>
-    <string name="wissen_back_plate">Zurück zur Tafel</string>
+    <string name="wissen_back_plate">Zurück zur Übung</string>
     <string name="wissen_back_list">Zurück zu Alle Übungen</string>
     <string name="wissen_back_mine">Zurück zu Meins</string>
     <string name="wissen_back_log">Zurück zum Logbuch</string>
@@ -47,8 +47,8 @@
     <string name="koerper_and">und</string>
     <string name="koerper_feel">Spüren</string>
     <string name="koerper_starts">Setzt hier an</string>
-    <string name="koerper_exercise_open">Tafel %1$s öffnen</string>
-    <string name="koerper_exercise_open_intense">Tafel %1$s öffnen, intensiv</string>
+    <string name="koerper_exercise_open">Übung %1$s öffnen</string>
+    <string name="koerper_exercise_open_intense">Übung %1$s öffnen, intensiv</string>
     <string name="koerper_intense">%1$s: intensiv</string>
     <string name="koerper_detail">Was hier passiert</string>
     <string name="koerper_detail_open">Zonen-Blatt öffnen</string>
@@ -114,7 +114,7 @@
     <string name="lehre_practice">Üben</string>
     <string name="lehre_practice_spoken">%1$s üben</string>
     <string name="lehre_practice_spoken_intense">%1$s üben, intensiv</string>
-    <string name="lehre_on_plate">Anleitung, Studienlage und Sicherheit stehen auf der Tafel.</string>
+    <string name="lehre_on_plate">Anleitung, Studienlage und Sicherheit stehen auf der Seite der Übung.</string>
     <string name="lehre_pronunciation">gesprochen „%1$s“</string>
     <string name="lehre_understand">Zum Verstehen, ohne Übung</string>
     <string name="lehre_how">So geht’s</string>

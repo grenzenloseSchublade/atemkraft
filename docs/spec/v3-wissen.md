@@ -124,7 +124,7 @@ höchstens einmal im Stapel: Ein Verweis auf eine schon offene führt zu ihr zur
 bleibt); der Körper zeigt dann die gefragte Schicht, Zone und ggf. das Zonen-Blatt (`KoerperWish`, `KoerperViewModel.show`), ein
 anderer Begriff tritt an die Stelle der Begriffe. Ausnahme (Prüfung 2026-12-04): Die Yoga-Lehre räumt kein Verweis ab – liegt
 die gefundene Seite unter ihr, kommt sie ein zweites Mal obenauf (`loreAbove`, Reihenfolge über `stampStackOrder`); ebenso die
-Tafel aus „Ganze Tafel ›“, wenn die Tafel derselben Übung unter der Lehre liegt. Das Zonen-Blatt erscheint erst, wenn der
+Tafel aus „Alles zur Übung ›“, wenn die Tafel derselben Übung unter der Lehre liegt. Das Zonen-Blatt erscheint erst, wenn der
 Körper oben liegt (Lebenszyklus RESUMED, dann `AtemMotion.NavPop`), nicht schon in der Vorschau der Zurück-Geste. Von der
 Yoga-Lehre liegen höchstens ihr Inhalt und ein Kapitel im Stapel. Räumt ein solcher Weg einen Editor ab, wartet sein ungespeicherter Entwurf auf die Nachfrage „Muster speichern?“ (F-01). Blätter
 zählen nicht. Zurück nennt immer die Seite, zu der es führt.
@@ -139,16 +139,16 @@ zählen nicht. Zurück nennt immer die Seite, zu der es führt.
 | Tafel › „Mehr in der Yoga-Lehre ›“ | Inhalt und darüber das Kapitel der Karte (`LehreKapitelRoute(chapter, focus)`), die Karte offen und oben |
 | Inhalt › Kapitel | Kapitel obenauf (`openChapter`), Zurück zur Yoga-Lehre |
 | Kapitel › „Nächstes Kapitel“, Zeitstrahl › „*vāyus* ›“/„Phasen ›“ | das Kapitel an Stelle dieses (höchstens ein Kapitel im Stapel); Zurück zum Inhalt |
-| Kapitel › Übung („Üben ›“, „Üben mit“, Zeitstrahl) | Kurz-Tafel als Blatt über dem Kapitel ([v3-tafel.md](v3-tafel.md) § Kurz-Tafel); Zurück schließt es, die Lesestelle bleibt. „Ganze Tafel ›“: Tafel obenauf (`openPlateOver`, „Zurück zur Yoga-Lehre“), Zurück ins Kapitel an dieselbe Stelle; zeigt die oberste Tafel im Stapel schon diese Übung, führt der Weg zu ihr zurück |
+| Kapitel › Übung („Üben ›“, „Üben mit“, Zeitstrahl) | Kurz-Tafel als Blatt über dem Kapitel ([v3-tafel.md](v3-tafel.md) § Kurz-Tafel); Zurück schließt es, die Lesestelle bleibt. „Alles zur Übung ›“: Tafel obenauf (`openPlateOver`, „Zurück zur Yoga-Lehre“), Zurück ins Kapitel an dieselbe Stelle; zeigt die oberste Tafel im Stapel schon diese Übung, führt der Weg zu ihr zurück |
 | Kapitel › „Muster des Tages“ | Blatt über dem Kapitel (`DailyFrom.LORE`), Schließen bleibt dort; „Unter der Form ›“ legt die Tafel obenauf, „Selbst anpassen“ den Editor (`EditorBack.LORE`, „Zurück zur Yoga-Lehre“) |
 | Kapitel › „Kanäle und Verschlüsse am Körper ›“ | Körper in der Energetik obenauf (Zurück zur Yoga-Lehre) |
 | Wissen › Begriffe, Inhalt › „Begriffe ›“, Über › „Begriffe“ | Begriffe obenauf |
 | Tafel › Begriff (Blatt) › „Alle Begriffe ›“ | Begriffe mit dem Begriff offen (`BegriffeRoute(focus = Name)`) obenauf, Zurück zur Tafel |
-| Begriffe › „<Übung> üben ›“ | Kurz-Tafel über den Begriffen; „Ganze Tafel ›“: Tafel obenauf („Zurück zu den Begriffen“) |
+| Begriffe › „<Übung> üben ›“ | Kurz-Tafel über den Begriffen; „Alles zur Übung ›“: Tafel obenauf („Zurück zu den Begriffen“) |
 | Begriffe › „Im Körper zeigen ›“ | Körper in der Schicht des Begriffs obenauf („Zurück zu den Begriffen“), der Begriff bleibt offen |
-| Körper › Übung (Seite, Zonen-Blatt, „Üben: Nadi Shodhana“) | Kurz-Tafel über dem Körper (aus dem Zonen-Blatt erst nach dessen Schließen, keine Schicht auf einer Schicht); danach steht das Zonen-Blatt an derselben Stelle wieder da. „Ganze Tafel ›“: Tafel obenauf („Zurück zum Körper“); Zurück zeigt das Zonen-Blatt wieder an seiner Stelle |
+| Körper › Übung (Seite, Zonen-Blatt, „Üben: Nadi Shodhana“) | Kurz-Tafel über dem Körper (aus dem Zonen-Blatt erst nach dessen Schließen, keine Schicht auf einer Schicht); danach steht das Zonen-Blatt an derselben Stelle wieder da. „Alles zur Übung ›“: Tafel obenauf („Zurück zum Körper“); Zurück zeigt das Zonen-Blatt wieder an seiner Stelle |
 | Tafel › „Am Körper“, Blatt Studienlage › „Wie sicher ist das Wissen? ›“ | Körper bzw. Wissen obenauf (Zurück zur Tafel); liegt Wissen schon im Stapel (Wissen › Körper › Tafel), führt „Wie sicher ist das Wissen? ›“ dorthin zurück (`openKnowledge`), kein zweites Wissen |
-| Editor › „*…* in der Yoga-Lehre ›“ | Muster-Karte als Blatt über dem Editor (keine Seite); eine Übung daraus: Kurz-Tafel über dem Editor, „Ganze Tafel ›“ obenauf („Zurück zum Muster-Editor“) |
+| Editor › „*…* in der Yoga-Lehre ›“ | Muster-Karte als Blatt über dem Editor (keine Seite); eine Übung daraus: Kurz-Tafel über dem Editor, „Alles zur Übung ›“ obenauf („Zurück zum Muster-Editor“) |
 
 Räumt ein Weg den Editor ab (Wissen › „Alle Übungen ›“ über dem Editor), wartet ein ungespeicherter Entwurf auf die Nachfrage
 „Muster speichern?“ wie nach „Zurück in den Raum“ (`listFromWissen`, F-01). Die frühere Ausnahme NF-Editor (Lehre als dritte
@@ -170,14 +170,14 @@ drei zum Verstehen, Viloma „I“/„II“; Muster ohne „z. B.“ und ohne ve
 Weg und Studienlage; Kapitel: Sprung → Kapitel, Reihenfolge, je ein Satz, Lesestellen überstehen das Neuerstellen);
 `ContentRulesTest` (die Sätze der Kapitel nach der Teaser-Regel); `RaumNavigationTest` „Yoga-Lehre - Kapitel, Zurück Schritt
 für Schritt, Lesestelle bleibt“ (Wissen › Inhalt › „Die Muster“ › letzte Karte auf › Übung: Kurz-Tafel, Schließen lässt die
-Stelle; „Ganze Tafel ›“ obenauf, Zurück an dieselbe Stelle mit offener Karte; Zurück Kapitel › Inhalt mit „Weiterlesen“ ›
+Stelle; „Alles zur Übung ›“ obenauf, Zurück an dieselbe Stelle mit offener Karte; Zurück Kapitel › Inhalt mit „Weiterlesen“ ›
 Wissen; „Weiterlesen“ öffnet das Kapitel an derselben Stelle; „Beginnen“ im Blatt; „Nächstes Kapitel“ an seiner Stelle; jede
 Lese-Seite höchstens einmal) und „Yoga-Lehre - Sprung aus der Tafel, Kapitel, *vāyus* und Muster des Tages“ („Alle Übungen“ ›
 Tafel Nadi Shodhana › „Mehr in der Yoga-Lehre ›“: Kapitel „Die Muster“ über dem Inhalt, Karte offen; Übung daraus › „Ganze
 Tafel ›“ obenauf, Zurück Schritt für Schritt bis „Alle Übungen“; aus Wissen *apāna* wählen, „Nächstes Kapitel“, die Wahl bleibt;
 „Muster des Tages“ als Blatt über dem Kapitel, „Unter der Form ›“ obenauf, Zurück ins Kapitel; Begriffe › „Mehr in der
 Yoga-Lehre ›“ zurück zum offenen Inhalt) und „Yoga-Lehre - ein Verweis auf eine Seite unter ihr räumt sie nicht ab“ (Tafel
-Nadi Shodhana › Lehre › Kurz-Tafel derselben Übung › „Ganze Tafel ›“ obenauf; Wissen › Körper in Energetik › Lehre ›
+Nadi Shodhana › Lehre › Kurz-Tafel derselben Übung › „Alles zur Übung ›“ obenauf; Wissen › Körper in Energetik › Lehre ›
 Techniken › „Kanäle und Verschlüsse am Körper“ obenauf, „Mehr in der Yoga-Lehre ›“ von dort zurück ins Kapitel; Zurück
 Kapitel › Inhalt › Körper › Wissen; Prüfung 2026-12-04). Szenen `v3_wissen_weiterlesen`, `v3_lehre` (Inhalt mit „Weiterlesen“),
 `v3_lehre_oben` (Gerätehöhe, Mini-Leiste), je Kapitel `v3_lehre_<kapitel>` ganz offen, `v3_lehre_vayus` (*apāna*),
@@ -188,10 +188,10 @@ Phasen in `v3_koerper_figuren`. `KoerperContentTest` (Zonen mit Inhalten und auf
 nur mit Textstelle); `ContentRulesTest` (Atlas-Texte gegen health-claims und Typografie, Verweise); `TafelContentTest`
 (Abschnitt „body“ nach der Lehre); `RaumNavigationTest` (Mehr › Wissen › Zurück öffnet Mehr; auf einem kleinen Telefon
 Wissen › Körper › Bauch › Zonen-Blatt ganz unten › Zwerchfellatmung: Kurz-Tafel, danach das Zonen-Blatt an derselben Stelle;
-„Ganze Tafel ›“ obenauf „Zurück zum Körper“, Zurück zeigt das Zonen-Blatt an derselben Stelle; › Studienlage › „Wie sicher …“
+„Alles zur Übung ›“ obenauf „Zurück zum Körper“, Zurück zeigt das Zonen-Blatt an derselben Stelle; › Studienlage › „Wie sicher …“
 zurück zu Wissen (Ebene 1); „Alle Übungen ›“ an Stelle von Wissen; Tafel aus dem Raum › Am Körper › Zurück zur Tafel; „Alle
 Übungen“ › Tafel › Am Körper obenauf, Studienlage › Wissen obenauf, „Alle Übungen ›“ ersetzt die Liste; „Editor - Lehre als
-Blatt …“: Meins › Editor mit Entwurf › Karte als Blatt (Tiefe bleibt 2) › Übung › „Ganze Tafel ›“: Tafel „Zurück zum
+Blatt …“: Meins › Editor mit Entwurf › Karte als Blatt (Tiefe bleibt 2) › Übung › „Alles zur Übung ›“: Tafel „Zurück zum
 Muster-Editor“ › Studienlage › Wissen › „Alle Übungen ›“ fragt „Muster speichern?“, Speichern legt den Entwurf an). Szenen
 `v3_wissen`, `v3_koerper`, `v3_koerper_nase`, `v3_koerper_bauch`,
 `v3_energetik`, `v3_wissen_minimiert`, `v3_koerper_minimiert` (bei Schrift 2,0 auch 412 dp), bei Schrift 1,0 auch
@@ -216,7 +216,7 @@ Gerätegröße, auch 412 dp: `wideSheetWissen`), `v3_wissen_quer`, `v3_koerper_q
 - **„Alle Übungen ›“ aus Wissen ersetzt Wissen** (Ebene 1, navigation §3); Zurück führt dann zu Mehr statt zu Wissen (am Gerät
   ansehen). Gezeichnet als Verweis am Ende, nicht mehr als Register.
 - **Kurz-Tafel statt Seitenwechsel** (N2, NF1, gebaut 2026-12-03): Übungen aus Lehre, Körper und Begriffen öffnen ein Blatt;
-  „Ganze Tafel ›“ legt die Tafel seit 2026-12-04 obenauf (Lese-Pfad, Vorgabe nach Empfehlung, S-70), Zurück führt an die
+  „Alles zur Übung ›“ legt die Tafel seit 2026-12-04 obenauf (Lese-Pfad, Vorgabe nach Empfehlung, S-70), Zurück führt an die
   Lesestelle. Ein
   einzelner Begriff öffnet sich aus den Lese-Seiten nirgends als Seite (die Begriffe klappen in der Seite auf, die Lehre verweist
   nur auf alle Begriffe); das Begriff-Blatt der Tafel bleibt deshalb in `feature/tafel`.

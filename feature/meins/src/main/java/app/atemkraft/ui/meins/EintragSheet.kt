@@ -120,7 +120,7 @@ internal fun EintragSheet(
         when (line.open) {
             LogOpen.PLATE -> ListRow(
                 title = stringResource(R.string.entry_open),
-                meta = stringResource(R.string.entry_open_meta, line.entry.exerciseName),
+                meta = line.entry.exerciseName,
                 onClick = { sheet.closeThen(onOpen) },
                 modifier = Modifier.padding(top = AtemSpace.Row),
             )

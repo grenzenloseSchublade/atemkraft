@@ -14,7 +14,7 @@
     <!-- „Führen mit“ (LeadControls; Eigentümer 2026-12-05): dieselben Zeilen in den Einstellungen und im Blatt der Sitzung. -->
     <string name="v3_lead_vibration">Vibration</string>
     <string name="v3_lead_vibration_kind">Art der Vibration</string>
-    <string name="v3_lead_wave">Welle</string>
+    <string name="v3_lead_wave">Gleitend</string>
     <string name="v3_lead_pulse">Impuls</string>
     <string name="v3_lead_no_wave">Dein Gerät kann die Stärke nicht regeln. Du spürst einen Impuls je Wechsel.</string>
     <string name="v3_lead_tone">Ton</string>
@@ -25,7 +25,7 @@
     <string name="v3_lead_voice">Stimme</string>
     <string name="v3_lead_voices">Stimmen</string>
     <string name="v3_lead_voice_device">Stimme des Geräts</string>
-    <string name="v3_lead_voice_none">Keine deutsche Sprachausgabe auf dem Gerät. Welle und Ton führen weiter.</string>
+    <string name="v3_lead_voice_none">Keine deutsche Sprachausgabe auf dem Gerät. Vibration und Ton führen weiter.</string>
     <string name="v3_on">an</string>
     <string name="v3_off">aus</string>
     <string name="v3_evidence_well">gut belegt</string>

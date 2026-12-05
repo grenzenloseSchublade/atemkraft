@@ -43,13 +43,13 @@ Atemkraft ist ein ruhiger Raum zum Atmen. Die App öffnet mit einer Atemform und
 Was Atemkraft anders macht
 
 - Fühlen statt ablesen: Keine Zahlen auf der Atemform. Sekunden und Fortschritt kannst du einschalten, ab Werk sind sie aus; „Wo bin ich?“ sagt dir jederzeit, wie weit du bist.
-- Mit Quellen: Zu jeder Übung gibt es eine Tafel mit Anleitung, Hinweisen zur Sicherheit und der Studienlage mit Quellen, in der Regel mit DOI oder PMID. Ein Wort zeigt sie auf einen Blick: „gut belegt“, „in Studien geprüft“ oder „kaum untersucht“.
+- Mit Quellen: Zu jeder Übung gibt es eine Seite mit Anleitung, Hinweisen zur Sicherheit und der Studienlage mit Quellen, in der Regel mit DOI oder PMID. Ein Wort zeigt sie auf einen Blick: „gut belegt“, „in Studien geprüft“ oder „kaum untersucht“.
 - Privat: kein Konto, keine Werbung, kein Tracking. Alles bleibt auf deinem Gerät; Netz braucht die App nur, wenn du eine Stimme lädst.
 - Kostenlos und quelloffen.
 
 Was drin ist
 
-- Atmen: 17 angeleitete Atemübungen, etwa Resonanz-Atmung, 4-7-8-Atmung, Box-Atmung, Lippenbremse und Physiological Sigh. Dauer und Zeiten lassen sich je Übung anpassen. Vor intensiven Übungen wie Wim Hof oder Feueratmung kommt ein Hinweis zur Sicherheit: nie im oder am Wasser, nie beim Fahren.
+- Atmen: 17 angeleitete Atemübungen, etwa Resonanz-Atmung, 4-7-8-Atmung, Box-Atmung, Lippenbremse und Doppel-Seufzer. Dauer und Zeiten lassen sich je Übung anpassen. Vor intensiven Übungen wie Wim Hof oder Feueratmung kommt ein Hinweis zur Sicherheit: nie im oder am Wasser, nie beim Fahren.
 - Wie ist dir gerade?: Vier Wörter wie „angespannt“ oder „noch nicht da“ schlagen passende Übungen vor.
 - Atmen mündet in Stille: Nach einer Übung gehst du auf Wunsch ohne Neustart in die Stille und spürst danach kurz nach. Ein Wort zum Befinden genügt, überspringen geht immer.
 - Stille einrichten: 1–60 min oder offen, Gong zu Beginn und am Ende oder in Abständen, auf Wunsch eine gesprochene Anleitung oder ein Body-Scan, „Zum Einschlafen“ ohne Gong am Ende. Läuft auch bei ausgeschaltetem Bildschirm.
@@ -72,7 +72,7 @@ Quellcode unter der MIT-Lizenz. Die App enthält eSpeak NG (GPL-3.0-or-later), d
 Kein Medizinprodukt; diagnostiziert, behandelt, heilt oder verhindert keine Erkrankung. Für medizinischen Rat wende dich an Fachpersonal.
 ```
 
-Bewusst nicht im Text: Wirkungen der Übungen (stehen mit Studienlage auf den Tafeln, nicht als Werbesatz), „beruhigt“, „hilft
+Bewusst nicht im Text: Wirkungen der Übungen (stehen mit Studienlage auf den Seiten der Übungen, nicht als Werbesatz), „beruhigt“, „hilft
 bei …“, Zeitversprechen, Serien und Ziele (Leitplanke 8), „Atemlehre“ und „Pranayama“ als eigene Seiten (Q1 offen; die Inhalte
 stehen als Kapitel in der Yoga-Lehre).
 
@@ -85,7 +85,7 @@ Für `fastlane/metadata/android/de-DE/changelogs/45.txt` (versionCode nach dem B
 • Neu gebaut: ein ruhiger Atemraum statt Tabs. Ein Tipp auf die Form, und du atmest.
 • Die Atemform wird gefühlt: Ein Glutbogen steigt, leuchtet und sinkt, ohne Zahlen.
 • Atmen mündet auf Wunsch in die Stille, danach spürst du kurz nach.
-• Zu jeder Übung eine Tafel: wie sie geht, worauf du achtest, Studienlage mit Quellen.
+• Zu jeder Übung eine Seite: wie sie geht, worauf du achtest, Studienlage mit Quellen.
 • Wissen mit Atem-Atlas, Yoga-Lehre in Kapiteln und Begriffen.
 • Deine Muster, das Logbuch und deine Einstellungen bleiben erhalten.
 ```
@@ -133,7 +133,7 @@ Ohne Konto, ohne Werbung, ohne Tracking; offline bis auf das optionale Laden ein
 Beschrieben ist der Stand von `main`; die veröffentlichte Version kann Einzelnes davon noch nicht haben.
 
 - **Atemraum:** Ein Tipp auf die Form beginnt die vorgeschlagene Übung. „Zuletzt“ und „Tut mir gut“ stehen darunter, alles Weitere unter „Mehr“: Meins, Wissen, Alle Übungen, Einstellungen.
-- **Atmen:** 17 Übungen mit Anleitung, Studienlage, Hinweisen zur Sicherheit und Quellen auf ihrer Tafel („Unter der Form“); Dauer und Zeiten je Übung anpassbar. Die Atemfigur wird gefühlt, nicht abgelesen: Glut-Welle, Lichtkiesel oder Kurve mit Stift, Zahlen nur auf Wunsch. Auf Wunsch wird der Bildschirm beim Atmen dunkel.
+- **Atmen:** 17 Übungen mit Anleitung, Studienlage, Hinweisen zur Sicherheit und Quellen auf ihrer Seite („Unter der Form“); Dauer und Zeiten je Übung anpassbar. Die Atemfigur wird gefühlt, nicht abgelesen: Glut-Welle, Lichtkiesel oder Kurve mit Stift, Zahlen nur auf Wunsch. Auf Wunsch wird der Bildschirm beim Atmen dunkel.
 - **Stille:** 1–60 min oder offen, Gong, gesprochene Anleitung oder Body-Scan, „Zum Einschlafen“; nach einer Übung geht es auf Wunsch ohne Neustart in die Stille, danach ein Wort zum Befinden.
 - **Alle Übungen:** Suche nach Name, Anlass oder Wort, sieben Anlässe, Filter und Ordnung.
 - **Wissen:** Atem-Atlas mit dem Körper beim Atmen, die Yoga-Lehre in Kapiteln (etwa die fünf *vāyus*) und die Begriffe; dazu drei Gewohnheiten zum Nachlesen (Nasenatmung, Buteyko, SKY).
@@ -147,7 +147,7 @@ Beschrieben ist der Stand von `main`; die veröffentlichte Version kann Einzelne
   `ContentRulesTest.health-claims` (Muster ohne Groß- und Kleinschreibung, an Wortgrenzen) und den Ausnahmen aus
   `config/health-claims.allow`: kein Treffer außer „behandelt, heilt“ im Disclaimer, den die Ausnahme deckt (2026-12-04; nach dem Wasser-Satz in
   Abschnitt 3 und den neuen Sicherheitsformen der Wortliste erneut 2026-12-05).
-- **Längen:** Titel A 23, Kurzbeschreibung A 72, Beschreibung 3960, Changelog 461 Zeichen (Unicode-Zeichen ohne Leerraum am
+- **Längen:** Titel A 23, Kurzbeschreibung A 72, Beschreibung 3956, Changelog 461 Zeichen (Unicode-Zeichen ohne Leerraum am
   Ende, wie `store-lengths`).
 - **Zeichen:** „…“, Gedankenstrich mit Leerzeichen, Einheit mit geschütztem Leerzeichen („1–60 min“, „3 min“), Sanskrit
   *kursiv* in der README (TEXT-01, -02, -10, -14). Im Store-Text gibt es kein Kursiv; dort steht kein Sanskrit.
@@ -161,6 +161,7 @@ Beschrieben ist der Stand von `main`; die veröffentlichte Version kann Einzelne
 - E-8 (EF-54): „Stille“ statt „Meditation“ auch in Feature-Grafik und Store; die App sagt schon „Stille“.
 - Bedienhilfen (TalkBack, Schrift bis 2,0, „Animationen entfernen“) nennt der Text bewusst nicht: erst nach R-A11Y am Gerät
   (S-44, Abnahme 3.0 §3) als eigene Zeile ergänzen, wenn der Platz reicht.
+- Vorschlag E6 (Branch `build/v3-empfehlungen`): „Seite“ statt „Tafel“ und „Doppel-Seufzer“ statt „Physiological Sigh“ in Abschnitt 3, 4 und 6; gilt nur, wenn E6 so entschieden wird.
 - [release-notes/v3.0.0.md](../release-notes/v3.0.0.md) abgleichen: Dort steht noch „den Ring“ (seit 2026-12-02 eine feine
   Linie unter der Bühne, ab Werk aus), „ein Register“ (die Liste heißt „Alle Übungen“, Wortliste v3) und nichts zur
   fühlbaren Atemfigur, zu den Zahlen und zur Yoga-Lehre in Kapiteln (Nacht 2026-12-04).

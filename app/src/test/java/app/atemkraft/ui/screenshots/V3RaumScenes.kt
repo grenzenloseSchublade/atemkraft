@@ -34,6 +34,7 @@ import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.buildTimeline
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
+import app.atemkraft.domain.plainName
 import app.atemkraft.playback.engine.DarkGuide
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.Next
@@ -76,7 +77,7 @@ import app.atemkraft.ui.theme.v3.AtemraumTheme
 /**
  * Szenen der Scheibe 1 (Raum, Mehr, „Tut mir gut“, Ablauf) und des Erststarts (Scheibe 7) für die Gates des
  * [ScreenshotHarness]: Zustände aus den Prototyp-Daten der Tafeln (RN-NOTIZEN), wo es geht mit den
- * längsten Namen („Nadi Shodhana (Wechselatmung)“). Kein Referenzbild: Die Vorschau ändert sich bis
+ * längsten Namen (im Raum ohne Klammer, [plainName]). Kein Referenzbild: Die Vorschau ändert sich bis
  * zur Abnahme.
  */
 internal object V3Raum {
@@ -84,7 +85,7 @@ internal object V3Raum {
         val exercise = BuiltInExercises.all.first { it.id == id }
         return StartOption(
             key = exercise.id,
-            name = exercise.name,
+            name = plainName(exercise.name, exercise.id),
             exercise = exercise,
             overrides = null,
             silenceAfterDefault = silenceMinutes > 0,

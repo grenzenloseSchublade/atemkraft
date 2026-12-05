@@ -83,11 +83,13 @@ private fun lehreTechnique(technique: PranayamaTechnique): LehreTechnique {
 
 /**
  * Wort eines „Üben ›“-Knopfs, wenn eine Technik mehrere Übungen hat: der Teil des Übungsnamens hinter dem Namen der Technik
- * („Viloma I“ → „I“); bei einer Übung null (dann „Üben“).
+ * („Viloma I“ → „I“); steht der Name der Technik in der Klammer („Einatmen in Stufen (Viloma I)“, deutsche Namen vorn),
+ * zählt die Klammer. Bei einer Übung null (dann „Üben“).
  */
 fun practiceWord(technique: LehreTechnique, exercise: ZoneExercise): String? {
     if (technique.practice.size < 2) return null
-    return exercise.label.removePrefix(technique.title).trim().ifEmpty { exercise.label }
+    val named = listOfNotNull(exercise.label, bracketWord(exercise.name)).firstOrNull { it.startsWith(technique.title) }
+    return named?.removePrefix(technique.title)?.trim()?.ifEmpty { null } ?: exercise.label
 }
 
 /** Ohne Zeichen, Sternchen und Groß-/Kleinschreibung („*kapālabhāti*“ = „Kapalabhati“). */

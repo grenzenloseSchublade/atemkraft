@@ -32,7 +32,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 5, Pakete P1 (gemeinsame Modelle), P2 (Mei
 
 | Zone | Inhalt | Regel |
 |---|---|---|
-| Kopf | „Logbuch“, Zurück „Zurück zu Meins“ bzw. „Zurück zur Tafel“ | `paneTitle` |
+| Kopf | „Logbuch“, Zurück „Zurück zu Meins“ bzw. „Zurück zur Übung“ | `paneTitle` |
 | Satz | „Nur auf diesem Gerät. Tippe einen Eintrag zum Ändern.“; nach dem Löschen bzw. Leeren „Eintrag gelöscht.“ / „Logbuch geleert.“ – bis ein Eintrag geöffnet wird (so sagt sich jedes Löschen neu an) | die eine höfliche Live-Region je Wechsel; nach dem Leeren geht der Fokus an „Zurück in den Raum“ (A11Y-07) |
 | Gruppen | „Heute · 17 min“, „Gestern · 10 min“, „Letzte 7 Tage · 5 Sitzungen · 38 min“; „Früher“ mit je Monat einem Aufklapper „November“ und „11 Sitzungen · 96 min“ (der neueste offen, Seitenzustand; ein Monat eines anderen Jahrs mit Jahr) | `SectionHeader` mit Summe rechts (`count`); `Disclosure(meta, metaSpoken)`; Summen gesprochen ausgeschrieben („5 Sitzungen, 38 Minuten“) |
 | Zeile | Name („Resonanz-Atmung, dann Stille“, „Stille“, „Abendwelle · gelöscht“) Regular, darunter eine Meta-Zeile: Zeit je Gruppe („21:41“, „So 07:15“, „24. Nov. 21:40“), Dauer und „danach ruhiger“ (das Wort nicht fett) bzw. „noch ohne Befinden“; ohne Kurve vorn (RN-29, RN-6, Entscheidung 2026-12-01 „Meins = schlichte Punkte“) | `ListRow`, ein Stopp, alles ausgeschrieben („Resonanz-Atmung, danach Stille, heute, 21 Uhr 41, 15 Minuten, danach ruhiger“) |

@@ -17,8 +17,8 @@
     <string name="einst_form_standard">Standard</string>
     <!-- Führung (seit 2026-12-05 ohne Frage unter dem Kopf: höchstens 5 Gruppen à 4 Zeilen). „Beim Atmen dunkel“ steht auf der Unterseite „Beim Atmen“. -->
     <string name="einst_dark">Beim Atmen dunkel</string>
-    <string name="einst_dark_meta">Nach 5 s schwarz, dann führen nur Welle, Ton, Stimme.</string>
-    <string name="einst_dark_none">Ohne Welle, Ton oder Stimme siehst du den Atem nicht mehr. Dann bleibt der Bildschirm hell.</string>
+    <string name="einst_dark_meta">Nach 5 s schwarz, dann führen nur Vibration, Ton, Stimme.</string>
+    <string name="einst_dark_none">Ohne Vibration, Ton oder Stimme siehst du den Atem nicht mehr. Dann bleibt der Bildschirm hell.</string>
     <string name="einst_lead_title">Führen mit</string>
     <!-- E14: Die Vibration läuft als Alarm-Vibration (HapticPlayer, USAGE_ALARM), damit sie auch bei lautlosem Telefon führt. Ein Satz, damit das nicht überrascht. -->
     <string name="einst_lead_alarm">Die Vibration gilt für Android als Wecker: Du spürst sie auch bei lautlosem Telefon und meist auch bei „Bitte nicht stören“.</string>
@@ -311,7 +311,7 @@
     <string name="ueber_authorship">Die Texte stellt eine Person aus den genannten Quellen zusammen, Stand Dezember 2026. Fachlich geprüft hat sie niemand, und die App selbst wurde nicht in Studien untersucht.</string>
     <string name="ueber_liability_title">Haftung und Quellen</string>
     <string name="ueber_liability">Du nutzt die App auf eigene Verantwortung; sie wird ohne Gewähr bereitgestellt (MIT-Lizenz).</string>
-    <string name="ueber_sources">Mit Quellen, aber keine ärztliche Empfehlung: Quellen stehen je Übung auf ihrer Tafel, Fachbegriffe unter „Begriffe“.</string>
+    <string name="ueber_sources">Mit Quellen, aber keine ärztliche Empfehlung: Quellen stehen je Übung auf ihrer Seite, Fachbegriffe unter „Begriffe“.</string>
     <string name="ueber_terms">Begriffe</string>
     <string name="ueber_links">Quellcode und Rechtliches</string>
     <string name="ueber_source">Quellcode</string>

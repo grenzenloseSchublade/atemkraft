@@ -80,7 +80,7 @@ Alle offenen Fragen an einer Stelle (gesammelt 2026-12-04 aus der [Abnahme der A
 | EF-54 | E-8 Rest: durchgehend „Stille“ statt „Meditation“, auch in Store und Feature-Grafik (IDs bleiben)? | Ja; der Store-Entwurf sagt schon „Stille“. | ist-ziel E-8 |
 | EF-55 | E-7: ◉ und „In Meins“ am Ende auch für Muster des Tages und Entwurf? | Nicht vor 3.0; am Ende gibt es beim Muster des Tages nur „Nochmal“. | ist-ziel E-7 |
 | EF-56 | E-9 Rest: neue gespeicherte Felder für Befinden vorher, Körperzone, Gesten und „Bewegung reduzieren“ in der App? | Nicht vor 3.0 (je Feld SECURITY.md und PRIVACY.md im selben Commit). | ist-ziel E-9 |
-| EF-57 | S-71 und S-72: Wörter mit Entscheidungsbezug, Tonfall; Pillen immer fett. | Siehe S-71, S-72; nichts geändert. | S-71, S-72 |
+| EF-57 | S-71 und S-72: Wörter mit Entscheidungsbezug, Tonfall; Pillen immer fett. | Siehe S-71, S-72; nichts geändert. Auf `build/v3-empfehlungen` Namen deutsch vorn, „Tafel“ ersetzt, „Welle“ der Vibration „Gleitend“ (Vorschlag E6, Eigentümer-Entscheid offen). | S-71, S-72 |
 | EF-58 | S-75: „Alle Übungen“ auf 360 × 640 zeigt nur zwei Übungen im ersten Bild. Sätze erst ab der zweiten Zeile oder kürzer? | Siehe S-75; so lassen bis zum Gerätetest. | S-75 |
 | EF-59 | DataStore-Singleton im `UpgradeFromV211Test` per Reflexion vergessen – so lassen oder eigene Robolectric-Sandbox? A-27 (Upgrade-Fixture mit Schema 6) bauen? | Reflexion lassen (scheitert laut); A-27 bauen, klein. | Abnahme 3.0 §9, A-27 |
 | EF-60 | AUDIO-04 nennt den Ablauf-Kern statt der alten Klassen – als Verweis-Korrektur recht? Die fünf `phase_*`-Strings nur als Quelle für `PhaseNames` behalten? | Beides ja, wie gebaut. | Abnahme 3.0 §9 |

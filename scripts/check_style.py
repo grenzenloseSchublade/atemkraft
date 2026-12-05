@@ -880,9 +880,11 @@ CHECKS: list[Check] = [
     # Begriffsliste v3 (STYLEGUIDE §11.1, UX-Prüfung 2026-12-02): nur eindeutige Wörter in den Texten der Oberfläche –
     # „verkleinern“ statt „minimieren“, „merken“ statt „markieren“, „Das lässt sich nicht rückgängig machen.“ als einziger
     # Satz dafür, kein „Register“ (die Liste heißt „Alle Übungen“), kein „Tafel:“ vor dem Namen einer Zeile für TalkBack.
+    # Vorschlag E6 (Branch build/v3-empfehlungen): „Tafel“ nie im sichtbaren Text (die Seite einer Übung), „Welle“ nie
+    # allein als Wort der Vibration (sie heißt „gleitend“; „Glut-Welle“ ist die Figur).
     Check("wortliste-v3", "TEXT-02", res("values*/strings.xml"),
           [r"(?i)minimier", r"(?i)markier", r"\bRegister\b", r"(?i)(?:geht|kann|lässt sich)\s+nicht\s+(?:mehr\s+)?rückgängig(?!\s+machen\.)",
-           r"(?i)rückgängig\s+gemacht", r">\s*Tafel:"]),
+           r"(?i)rückgängig\s+gemacht", r">\s*Tafel:", r">[^<]*\bTafel\b", r">\s*Welle\s*<", r"(?<![-\w])Welle(?:,| und| oder)"]),
     # „~“ nur innerhalb eines String-Literals (gerade Zahl von " davor, dann ein offenes "):
     # Code-Kommentare hinter einer Anweisung („repeat = 60, // ~10 min“) bleiben erlaubt.
     Check("typo-chars-content", "TEXT-10", src("data/*.kt", "domain/*.kt"),

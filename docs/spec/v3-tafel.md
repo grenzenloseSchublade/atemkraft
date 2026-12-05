@@ -18,7 +18,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle)
 | Zone | Inhalt | Regel |
 |---|---|---|
 | Kopf | Zurück („Zurück in den Raum“ bzw. „Zurück zu Alle Übungen“), ◉ „Tut mir gut“ | `PageHeader(showTitle = false)`, `paneTitle` = ganzer Name, auch beim Laden (`TafelRoute.title`, SA-28); ◉ Kontrollkästchen mit Zustand |
-| Name | Kicker „Tafel · Ausgleichen“ (Familie als Wort, E-2; seit 2026-12-05 leise `bodyMedium` statt Versalien), Name groß, kleine Atemfigur im Takt | Name `headlineMedium` als Überschrift; passt ein Wort nicht, die nächste M3-Rolle (nie ein eigener Faktor, LAYOUT-03); Figur nur mit ehrlicher Zeitachse, steht unter dem Vollbild, ab Schrift 1,5 weg |
+| Name | Kicker „Übung · Ausgleichen“ (Familie als Wort, E-2; seit 2026-12-05 leise `bodyMedium` statt Versalien), Name groß, kleine Atemfigur im Takt | Name `headlineMedium` als Überschrift; passt ein Wort nicht, die nächste M3-Rolle (nie ein eigener Faktor, LAYOUT-03); Figur nur mit ehrlicher Zeitachse, steht unter dem Vollbild, ab Schrift 1,5 weg |
 | Meta | Yoga-Technik: „*nāḍī śodhana* · Wechselatmung“ (Name ohne Klammer); sonst aus der Mechanik: „etwa 6 Atemzüge pro Minute · ohne Halten“, „4-4-4-4 · mit Halten“, „3 Runden · Halten offen“; Gewohnheit „zum Lesen · ohne Takt“; „angepasst“ in Glut; Warnmarke „intensiv“ | bricht nur an den Punkten um |
 | Kurzbeschreibung | `shortDescription` | `bodyLarge` |
 | Intensiv (RN-17) | „Intensiv: bitte vor dem ersten Mal lesen“ mit allen Hinweisen | `CautionSection` ganz oben; keine zweite Liste, kein ⚠-Sprung (SA-04) |
@@ -38,7 +38,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle)
 
 Fließtext aus den Inhalten bindet jeden Trennpunkt an beide Nachbarwörter (`PlateText`, `glued`): Keine Zeile beginnt oder endet mit „·“. Passt eine so gebundene Kette nicht in die Zeile (die Musterzeile „Einatmen 4 s · Ausatmen 8 s.“ hat nur geschützte Leerzeichen), beginnt nach jedem ihrer Punkte eine neue Zeile, wie bei `DotText`. Sanskrit steht kursiv (`italicSanskrit`).
 
-**Gewohnheiten (RN-47):** Kicker „Tafel · Gewohnheit“, Satz oben „Eine Gewohnheit für den Alltag, kein getakteter Ablauf in der App.“, „So geht’s“, Hinweise, Studienlage, Lehre, Begriffe, Quellen, Siehe auch, am Ende „Ende der Tafel. Ohne Takt gibt es hier kein „Beginnen“.“ – keine Mechanik, keine Startleiste, keine Figur.
+**Gewohnheiten (RN-47):** Kicker „Gewohnheit“, Satz oben „Eine Gewohnheit für den Alltag, kein getakteter Ablauf in der App.“, „So geht’s“, Hinweise, Studienlage, Lehre, Begriffe, Quellen, Siehe auch, am Ende „Ende der Tafel. Ohne Takt gibt es hier kein „Beginnen“.“ – keine Mechanik, keine Startleiste, keine Figur.
 
 **Quer (RN-40):** links Kopf, Name, Meta und Mechanik (bei intensiven auch die Hinweise), rechts die übrigen Abschnitte und die Startleiste (Anteil links 42 %); beide Spalten scrollen für sich, damit bei Schrift 2,0 nichts abgeschnitten wird.
 
@@ -48,9 +48,9 @@ Eigene Muster (`muster-<id>`, aus dem Editor oder gespeichert aus dem Muster des
 
 | Zone | Inhalt | Regel |
 |---|---|---|
-| Kopf | Zurück, ◉ „Tut mir gut“, ✎ „Abendwelle im Editor bearbeiten“, Eimer „Muster Abendwelle löschen“ (wie 2.11, ohne eigenen Zustand: Die Frage sagt sich selbst an, eine Ansage je Tipp) | drei Icon-Aktionen im `PageHeader`; ✎ öffnet den Muster-Editor (Scheibe 5, [v3-editor.md](v3-editor.md), Zurück „Zurück zur Tafel von Abendwelle“) |
+| Kopf | Zurück, ◉ „Tut mir gut“, ✎ „Abendwelle im Editor bearbeiten“, Eimer „Muster Abendwelle löschen“ (wie 2.11, ohne eigenen Zustand: Die Frage sagt sich selbst an, eine Ansage je Tipp) | drei Icon-Aktionen im `PageHeader`; ✎ öffnet den Muster-Editor (Scheibe 5, [v3-editor.md](v3-editor.md), Zurück „Zurück zu Abendwelle“) |
 | Nachfrage | „Abendwelle löschen?“ (Warnzeile, höfliche Live-Region), „Das Muster verschwindet aus „Meins“ und aus „Tut mir gut“. Im Logbuch bleibt „Abendwelle“ als Eintrag stehen.“, „Behalten“ / „Löschen“ (Name „Abendwelle endgültig löschen“) | `InlineConfirm` oben im Scrollbereich, in Lesebreite (quer oben in der linken Spalte); beim Öffnen springt der Bereich nach oben (ohne Animation bei „Bewegung reduzieren“), damit die Frage sichtbar ist und bei Schrift 2,0 auf 360 × 640 dp die Startleiste ganz bleibt; ein zweiter Tipp auf den Eimer schließt sie; nach „Behalten“ geht der Fokus zurück an den Eimer (A11Y-07); Seitenzustand, nichts gespeichert |
-| Kicker, Meta | „Tafel · Eigenes Muster“; „von dir gestaltet“ bzw. „aus dem Muster des Tages“, angepasst „· angepasst auf 15 min“ (nur Dauer, sonst „· angepasst“) in Glut; keine Kurzbeschreibung (RN-31: Sie wiederholte nur den Takt der Mechanik) | `TafelMeta.Own`; die Sekunden stehen in der Mechanik (KL-6) |
+| Kicker, Meta | „Eigenes Muster“; „von dir gestaltet“ bzw. „aus dem Muster des Tages“, angepasst „· angepasst auf 15 min“ (nur Dauer, sonst „· angepasst“) in Glut; keine Kurzbeschreibung (RN-31: Sie wiederholte nur den Takt der Mechanik) | `TafelMeta.Own`; die Sekunden stehen in der Mechanik (KL-6) |
 | Studienlage | „Zu genau diesem Muster gibt es keine Studien.“ (Seitentext), darunter der Mustertext (`effect`, „Mehr dazu“ `effectDetail`), ohne Marke und ohne „Was heißt …?“; bei intensiven Mustern ohne `effect` (sein Schwindel-Satz steht oben in den Hinweisen) | TEXT-07, RN-31 |
 | Lehre | aus dem Muster (`PatternLore`) | wie jede Lehre (◇, nie Studienfarbe) |
 | Begriffe | die Pille zeigt die Schreibweise aus dem Text („*laṅghana*“, nicht das erste Wort des Eintrags „*bṛṃhaṇa* · *laṅghana* · *samāna*“; Abkürzungen wie „HRV“ bleiben kurz) | gilt für jede Tafel (`TafelTerm`) |
@@ -60,7 +60,7 @@ Eigene Muster (`muster-<id>`, aus dem Editor oder gespeichert aus dem Muster des
 
 **Schreiben (App-Scope, wie 2.11):** Löschen (`SavedPatternsRepository.delete`) räumt Anpassung (`iv_muster-*`), Sicherheits-Bestätigung und Markierung mit weg (SEC-PRIV-04); eine noch ausstehende eigene Eingabe verfällt vorher, damit nach dem Löschen kein `iv_muster-*` liegen bleibt. Danach fehlt das Muster, die Tafel geht zurück. Duplizieren legt „Abendwelle (Kopie)“ mit der gezeigten Dauer an (`duplicate`, Name gekürzt vor dem Zusatz) und öffnet die Kopie an Stelle der Tafel. Wiederherstellen (`restorePrevious`) nimmt die angepasste Dauer in die abgelegte Fassung mit; die Anpassung der Dauer fällt danach (wie 2.11).
 
-**Muster des Tages (nur vorbereitet, E-7):** Das reine Modell kennt es (`TafelKind.DAILY`, Kicker „Tafel · Muster des Tages“, Meta „heute erzeugt“, kein ◉, kein „Zuletzt geübt“, statt ✎ und Fassungen „Als eigenes Muster anpassen ›“ zum Editor, Anpassung nicht gespeichert); einen Einstieg gibt es erst mit Scheibe 5.
+**Muster des Tages (nur vorbereitet, E-7):** Das reine Modell kennt es (`TafelKind.DAILY`, Kicker „Muster des Tages“, Meta „heute erzeugt“, kein ◉, kein „Zuletzt geübt“, statt ✎ und Fassungen „Als eigenes Muster anpassen ›“ zum Editor, Anpassung nicht gespeichert); einen Einstieg gibt es erst mit Scheibe 5.
 
 **Zurück-Wege (Scheibe 5):** `TafelBack` kennt neben Raum und Liste auch Meins („Zurück zu Meins“, aus „Tut mir gut“, „Eigene Muster“, „Erste Übung“ und dem Tagesmuster-Blatt über Meins) und das Logbuch („Zurück zum Logbuch“, aus „Übung öffnen ›“ im Eintrag). Die Tafel des Tagesmusters öffnet „Unter der Form ›“ im Blatt „Muster des Tages“ ([v3-meins.md](v3-meins.md)); „Als eigenes Muster anpassen ›“ führt bis Paket P3 zum Platzhalter des Editors.
 
@@ -108,13 +108,13 @@ bleibt“ im `RaumNavigationTest`.
 |---|---|---|
 | Lasche „Unter der Form“, „Unter der Form“ in RN-2 und RN-44 | Tafel (Ebene 1, `TafelBack.ROOM`); aus RN-2 und RN-44 bleibt das Blatt gewählt und steht beim Rückweg wieder da; läuft eine Übung minimiert, öffnet die Lasche deren Tafel (UX-Prüfung 2026-12-02, Befunde 8, 9) | 1 ab Raum (K5) |
 | Zeile in „Alle Übungen“ (auch Anlass, Suche) | Tafel (Ebene 2, `TafelBack.LIST`); Zurück: Filter, Anlass, Suche und Stelle bleiben | 3 ab Raum; Beginnen im 4. (K7) |
-| Übung in der Yoga-Lehre, im Körper, im Zonen-Blatt und in den Begriffen | **Kurz-Tafel** als Blatt über der Seite (§ Kurz-Tafel, N2, gebaut 2026-12-03); Zurück schließt es, die Lesestelle bleibt. „Ganze Tafel ›“ darin: Tafel ersetzt die Lese-Seite, Zurück nennt die Seite darunter (`TafelBack.KNOWLEDGE` „Zurück zu Wissen“, `LIST`, `MINE` …); kam sie von einer Tafel, ersetzt die neue jene | 1 bis zum Blatt, „Beginnen“ im 2. |
+| Übung in der Yoga-Lehre, im Körper, im Zonen-Blatt und in den Begriffen | **Kurz-Tafel** als Blatt über der Seite (§ Kurz-Tafel, N2, gebaut 2026-12-03); Zurück schließt es, die Lesestelle bleibt. „Alles zur Übung ›“ darin: Tafel ersetzt die Lese-Seite, Zurück nennt die Seite darunter (`TafelBack.KNOWLEDGE` „Zurück zu Wissen“, `LIST`, `MINE` …); kam sie von einer Tafel, ersetzt die neue jene | 1 bis zum Blatt, „Beginnen“ im 2. |
 | „Beginnen · …“ | Countdown im Vollbild über der Tafel; intensiv erst die Sicherheitsfrage über der Tafel; Abbrechen im Countdown führt zur Tafel zurück; „Zurück in den Raum“ am Ende in den Raum | – |
 | „Mehr in der Yoga-Lehre ›“ | Yoga-Lehre (RN-38, `LehreRoute(focus)`) mit der Karte aufgeklappt und oben; liegt die Tafel auf Ebene 2, tritt die Lehre an ihre Stelle (`openReading`, Scheibe 6 P2/P3) | – |
 | „Am Körper: <Zone> ›“ | Körper bei dieser Zone (`KoerperRoute`, [v3-wissen.md](v3-wissen.md)): aus dem Raum obenauf (Zurück zur Tafel), auf Ebene 2 an Stelle der Tafel | – |
 | Blatt Studienlage → „Wie sicher ist das Wissen? ›“ | Wissen (`WissenRoute`, RN-48 → RN-7), nach dem Schließen des Blatts; wie „Am Körper“ obenauf oder an Stelle der Tafel | – |
 | Begriff-Pille, „Was heißt …?“ | Blatt | – |
-| „Siehe auch“: Übung | **Kurz-Tafel** als Blatt über der Tafel (NF1 entschieden 2026-12-02, gebaut 2026-12-03); „Ganze Tafel ›“ ersetzt die Tafel (keine Tafel-Ketten, AB-18) und übernimmt ihren Zurück-Weg | – |
+| „Siehe auch“: Übung | **Kurz-Tafel** als Blatt über der Tafel (NF1 entschieden 2026-12-02, gebaut 2026-12-03); „Alles zur Übung ›“ ersetzt die Tafel (keine Tafel-Ketten, AB-18) und übernimmt ihren Zurück-Weg | – |
 | „Siehe auch“: Anlass, Atemform | „Alle Übungen“ mit diesem Anlass bzw. nach Atemform; liegt die Liste schon im Stapel, ersetzt die neue sie, sonst ersetzt sie die Tafel (Tiefe ≤ 2) | – |
 | „Anpassen · … ›“ | Blatt „Anpassen“; „Beginnen“ darin schließt es und beginnt | Beginnen im Blatt: 2 ab der Tafel |
 | Ende einer Übung → „Anpassen“ | Tafel mit offenem Blatt (Ebene 1 bzw. an der Stelle der vorhandenen Tafel) | 1 |
@@ -136,8 +136,8 @@ bleibt“ im `RaumNavigationTest`.
 ## Abweichungen und Offenes
 
 - **Familie nur als Wort** (E-2/F6 offen), Charakter „ruhig“ nicht gezeigt, nur „intensiv“ als Warnmarke.
-- **NF1 gebaut (2026-12-03):** Eine Übung aus „Siehe auch“ öffnet die Kurz-Tafel; erst „Ganze Tafel ›“ ersetzt die Tafel. Aus einer
-  Lese-Seite kommt „Ganze Tafel ›“ seit 2026-12-04 obenauf, Zurück führt an die Lesestelle (Lese-Pfad, Vorgabe nach
+- **NF1 gebaut (2026-12-03):** Eine Übung aus „Siehe auch“ öffnet die Kurz-Tafel; erst „Alles zur Übung ›“ ersetzt die Tafel. Aus einer
+  Lese-Seite kommt „Alles zur Übung ›“ seit 2026-12-04 obenauf, Zurück führt an die Lesestelle (Lese-Pfad, Vorgabe nach
   Empfehlung, S-70; Bestätigung EF-27 im Backlog).
 - **Gewohnheiten:** Der Satz oben ist für alle drei gleich (RN-47 formuliert ihn je Gewohnheit; das bräuchte neue Inhalte in `:core:content`).
 - **Studienlage-Zeile:** Die Tafeln zeigen neben der Kurzquelle die Größe der Studie („6 Studien, 525 Personen“); diese Angabe gibt es nicht als Daten. Die Tafel zeigt die Kurzformen; das ganze Zitat steht unter „Quellen“.

@@ -13,7 +13,7 @@
     <string name="meins_log">Logbuch</string>
     <string name="meins_log_all">Ganzes Logbuch ›</string>
     <string name="meins_marked">Tut mir gut</string>
-    <string name="meins_marked_empty">Noch nichts gemerkt. Wähle nach dem Atmen oder auf einer Tafel „Tut mir gut“, dann steht es hier.</string>
+    <string name="meins_marked_empty">Noch nichts gemerkt. Wähle nach dem Atmen oder auf der Seite einer Übung „Tut mir gut“, dann steht es hier.</string>
     <plurals name="meins_marked_all">
         <item quantity="one">Den einen zeigen</item>
         <item quantity="other">Alle %1$d zeigen</item>
@@ -23,7 +23,7 @@
     <string name="meins_new">Neues Muster</string>
     <string name="meins_patterns_empty">Noch keine eigenen Muster. Gespeicherte Muster des Tages stehen auch hier.</string>
     <string name="meins_pattern_daily">aus dem Muster des Tages</string>
-    <string name="meins_pattern_spoken">%1$s: Tafel öffnen. %2$s, %3$s</string>
+    <string name="meins_pattern_spoken">%1$s öffnen. %2$s, %3$s</string>
     <string name="meins_daily">Muster des Tages</string>
     <string name="meins_daily_calm">heute ruhig</string>
     <string name="meins_daily_active">heute sanft aktivierend</string>
@@ -34,7 +34,7 @@
     <!-- Logbuch (RN-29, RN-42 lf3, RN-57): Gruppen, Zeilen, Leeren in zwei Stufen. -->
     <string name="logbuch_title">Logbuch</string>
     <string name="logbuch_back_mine">Zurück zu Meins</string>
-    <string name="logbuch_back_plate">Zurück zur Tafel</string>
+    <string name="logbuch_back_plate">Zurück zur Übung</string>
     <string name="logbuch_device">Nur auf diesem Gerät. Tippe einen Eintrag zum Ändern.</string>
     <string name="logbuch_today">Heute</string>
     <string name="logbuch_yesterday">Gestern</string>
@@ -87,7 +87,6 @@
     <string name="entry_feeling_hint">Ein Tipp setzt es; ändern kannst du es jederzeit.</string>
     <string name="entry_feeling_clear">Befinden entfernen</string>
     <string name="entry_open">Übung öffnen</string>
-    <string name="entry_open_meta">Tafel zu %1$s</string>
     <string name="entry_stillness">Stille einrichten</string>
     <string name="entry_delete">Eintrag löschen</string>
     <string name="entry_delete_question">Eintrag wirklich löschen?</string>
@@ -108,7 +107,7 @@
     <string name="daily_belly">Bauchatmung, wenn es angenehm ist</string>
     <string name="daily_study">Zufällig erzeugt, in den Grenzen langsamen Atmens. Zu genau diesem Muster gibt es keine Studien.</string>
     <string name="daily_under">Unter der Form ›</string>
-    <string name="daily_under_spoken">Unter der Form: Tafel zu %1$s</string>
+    <string name="daily_under_spoken">Unter der Form: Seite zu %1$s</string>
     <string name="daily_reroll">Neu würfeln</string>
     <string name="daily_reroll_spoken">Muster neu würfeln</string>
     <string name="daily_save">In „Meins“</string>
