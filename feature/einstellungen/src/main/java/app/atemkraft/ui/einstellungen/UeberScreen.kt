@@ -67,7 +67,8 @@ class UeberActions(
 
 /**
  * Über (RN-36, Seitentyp Lesen): „Atemkraft“, die Version ([version], aus `BuildConfig` der Schale) mit der Herkunft, die
- * Beschreibung (Zahl der Übungen aus dem Katalog), „Gesundheit und Haftung“ mit dem vollen Gesundheitshinweis, der Haftung
+ * Beschreibung (Zahl der Übungen aus dem Katalog), „Gesundheit und Haftung“ mit dem vollen Gesundheitshinweis, dem Satz zu
+ * Herkunft und Stand der Texte (E13: eine Person, nicht fachlich geprüft, die App nicht in Studien untersucht), der Haftung
  * und „Begriffe“; Quellcode und Datenschutzerklärung öffnen im Browser, „Lizenzen“ klappt auf: die Bausteine aus
  * [ThirdParty] (mit der Schrift Atkinson Hyperlegible, OFL-1.1), der eSpeak-Satz, die Stimmen aus dem Katalog und die
  * vollständige Liste. Ohne Browser steht „Kein Browser gefunden …“ unter genau dem angetippten Link (RN-42). [lastError]: Art
@@ -114,6 +115,8 @@ fun UeberScreen(
                     verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
                 ) {
                     Text(stringResource(R.string.ueber_health), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+                    // Wer die Texte zusammenstellt, Stand, nicht geprüft (E13): sichtbar, nicht hinter „Haftung und Quellen“.
+                    Hint(stringResource(R.string.ueber_authorship))
                     // Haftung und Quellen eine Ebene tiefer (Entscheid 3: „Mehr/Über ohne Textwände“); der Hinweis zur Gesundheit bleibt.
                     Disclosure(stringResource(R.string.ueber_liability_title), expanded = liabilityOpen, onExpandedChange = { liabilityOpen = it })
                     DisclosureBody(liabilityOpen) { Hint(stringResource(R.string.ueber_liability) + " " + stringResource(R.string.ueber_sources)) }
