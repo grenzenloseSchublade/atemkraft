@@ -40,7 +40,7 @@ Vorschläge (`RaumContent`, nie intensiv): Morgen Box-Atmung, Tag Cyclic Sighing
 | Zustand | A Kopf | B Mitte | C, D | E |
 |---|---|---|---|---|
 | Countdown RN-18 | Verkleinern · Name · Ton | Form (0,8), Zahl, „Gleich geht’s los“, „Erst ein, …“; Tippen beginnt sofort | Führung; Stelle der Kacheln leer | „Abbrechen“ (kein Eintrag) |
-| Atmen RN-4 | Verkleinern · Name · ∿ (zeigt „Welle · Ton · Stimme“, je Lauf ab Werk zu, Entscheid 2026-12-05) | Form, Phasenwort, Hinweis der Phase, „danach Stille“; keine Sekunden (E-5); der Block steht etwas über der Mitte | Wort-Schalter erst nach ∿; Pause · Wo bin ich? · In die Stille | „Beenden“ |
+| Atmen RN-4 | Verkleinern · Name · ∿ „Führen“ (öffnet das Blatt „Führen mit“, die Sitzung pausiert; 2026-12-05) | Form, Phasenwort, Hinweis der Phase, „danach Stille“; keine Sekunden (E-5); der Block steht etwas über der Mitte | Zeile fester Höhe; Pause · Wo bin ich? · In die Stille | „Beenden“ |
 | Pause RN-45c | gleich | „Pausiert“, „4:10 von 10:00 min“, „Als Nächstes: …“; Schalter „Danach in die Stille“ | Weiter (Glut) · Wo bin ich? · In die Stille | „Beenden“ |
 | Halten offen RN-20 | gleich | „halten“, Hinweis, „Wartet auf dich“, „Letzte Runde. Danach: …“ | großer „Weiter“ (Glut), Warnsatz | „Beenden“ ([v3-ablauf.md](v3-ablauf.md)) |
 | Stille | Verkleinern · „Stille nach <Übung>“ bzw. „Stille · 20 min“ · Ton | Form flach, Zeit groß, „verbleibend · Gong am Ende“ | Pause · Wo bin ich? | „Beenden“ (Link wie beim Atmen, seit 2026-12-05; vorher Kachel „nur hier“) |

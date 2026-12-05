@@ -27,11 +27,13 @@ import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.FocusMove
+import app.atemkraft.ui.components.v3.LeadActions
+import app.atemkraft.ui.components.v3.LeadControls
+import app.atemkraft.ui.components.v3.LeadState
 import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.TileChoice
-import app.atemkraft.ui.components.v3.ToggleChipRow
 import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.rememberAssistiveTool
 import app.atemkraft.ui.components.v3.rememberBreathLoop
@@ -52,7 +54,7 @@ enum class EinstellungenTeil { ATMEN, STILLE }
 fun einstellungenTeilOf(name: String?): EinstellungenTeil = EinstellungenTeil.entries.firstOrNull { it.name == name } ?: EinstellungenTeil.ATMEN
 
 /**
- * Die fünf Gruppen untereinander: Atemfigur, Führen mit, Beim Üben, Logbuch und Befinden, Daten. [onTone] öffnet „Ton und Welle“,
+ * Die fünf Gruppen untereinander: Atemfigur, Führen mit, Beim Üben, Logbuch und Befinden, Daten. [onTone] öffnet „Klang fein einstellen“,
  * [onClear] die Nachfrage „Logbuch leeren?“; [cleared] zeigt „Logbuch geleert.“ (eine Ansage) unter „Daten“. [afterClear] ist das
  * Fokus-Ziel, wenn die Zeile „Logbuch leeren …“ mit dem Leeren geht („Über Atemkraft“), [afterReset] das nach „Verstanden“ (die
  * Atemfigur).
@@ -116,69 +118,46 @@ private fun FormPicture(style: BreathFormStyle, chosen: Boolean, rhythm: BreathR
 }
 
 /**
- * „Führen mit“: Vibration · Ton · Stimme als Wort-Schalter ([ToggleChipRow], Zustand „an“/„aus“; ohne Vibrationsmotor nur Ton und
- * Stimme). Ohne deutsche Sprachausgabe bleibt „Stimme“ wählbar, darunter der Satz RN-42 (Welle und Ton führen weiter). Darunter
- * „Ton und Welle ›“ (Schicht RN-50, Meta „Dauerton · als Welle“) und „Stimmen ›“ mit der gewählten Stimme.
+ * „Führen mit“ (Eigentümer 2026-12-05: „Führen mit“ und „Ton und Welle“ in einer Gruppe): je Sinn der Schalter und direkt darunter
+ * seine Art – Vibration als Welle oder Impuls, Ton als Töne oder Dauerton mit ▷, Stimme mit „Stimmen ›“ ([LeadControls], dieselbe
+ * Komponente wie das Blatt „Führen mit“ der Sitzung). Eine Zeile tiefer „Klang fein einstellen ›“ ([onTone]: Lautstärke,
+ * Gong-Nachhall, Wechsel betonen; Meta „Lautstärke mittel · Nachhall kurz“).
  */
 @Composable
 private fun ColumnScope.LeadGroup(state: EinstellungenUiState, actions: EinstellungenActions, onTone: () -> Unit) {
-    val title = stringResource(R.string.einst_lead_title)
-    SectionHeader(title)
-    val vibration = stringResource(R.string.einst_lead_vibration)
-    val tone = stringResource(R.string.einst_lead_tone)
-    val voice = stringResource(R.string.einst_lead_voice)
-    val senses = buildList {
-        if (state.hasVibrator) add(Sense.VIBRATION)
-        add(Sense.TONE)
-        add(Sense.VOICE)
-    }
-    val on = stringResource(R.string.einst_on)
-    val off = stringResource(R.string.einst_off)
-    Column(Modifier.padding(horizontal = AtemSpace.TextEdge), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
-        ToggleChipRow(
-            options = senses,
-            isOn = {
-                when (it) {
-                    Sense.VIBRATION -> state.cues.haptics
-                    Sense.TONE -> state.cues.soundMode != SoundMode.OFF
-                    Sense.VOICE -> state.cues.speakPhases
-                }
-            },
-            onToggle = { sense, value ->
-                when (sense) {
-                    Sense.VIBRATION -> actions.onHaptics(value)
-                    Sense.TONE -> actions.onTone(value)
-                    Sense.VOICE -> actions.onVoice(value)
-                }
-            },
-            label = {
-                when (it) {
-                    Sense.VIBRATION -> vibration
-                    Sense.TONE -> tone
-                    Sense.VOICE -> voice
-                }
-            },
-            groupName = null,
-            stateDescription = { _, value -> if (value) on else off },
-        )
-        if (!state.speechAvailable) Hint(R.string.einst_lead_voice_none)
-    }
-    val spoken = stringResource(R.string.einst_tone_row_spoken, toneMeta(state))
-    ListRow(
-        title = stringResource(R.string.einst_tone_row),
-        meta = toneMeta(state),
-        onClick = onTone,
-        modifier = Modifier.semantics { contentDescription = spoken },
+    SectionHeader(stringResource(R.string.einst_lead_title))
+    LeadControls(
+        state = LeadState(
+            vibration = state.cues.haptics,
+            wave = state.cues.hapticWave,
+            tone = state.cues.soundMode != SoundMode.OFF,
+            toneKind = state.cues.soundMode.takeIf { it != SoundMode.OFF },
+            voice = state.cues.speakPhases,
+            canVibrate = state.hasVibrator,
+            waveSupported = state.waveSupported,
+            // Solange eine Übung läuft, bleibt das Anhören still (eigener Fokus neben dem Kern).
+            canPreview = !state.busy,
+            voiceName = state.voiceName,
+            speechAvailable = state.speechAvailable,
+        ),
+        actions = LeadActions(
+            onVibration = actions.onHaptics,
+            onWave = actions.onHapticWave,
+            onTone = actions.onTone,
+            onToneKind = actions.onSoundMode,
+            onPreviewTone = actions.onPreviewTone,
+            onVoice = actions.onVoice,
+            onVoices = actions.onVoices,
+        ),
     )
+    val meta = fineMeta(state)
     ListRow(
-        title = stringResource(R.string.einst_voices),
-        meta = state.voiceName ?: stringResource(R.string.einst_voices_device),
-        onClick = actions.onVoices,
+        title = stringResource(R.string.einst_fine_row),
+        meta = meta,
+        onClick = onTone,
+        spoken = stringResource(R.string.einst_fine_row_spoken, meta.replace("\u00A0· ", ", ")),
     )
 }
-
-/** Ein Sinn in „Führen mit“. */
-private enum class Sense { VIBRATION, TONE, VOICE }
 
 /**
  * „Beim Üben“: „Beim Atmen ›“ und „In der Stille ›“ (Unterseiten, Ebene 2: was du dort siehst), der Hinweis zur Sicherheit jedes

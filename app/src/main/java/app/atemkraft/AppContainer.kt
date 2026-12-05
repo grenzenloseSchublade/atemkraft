@@ -30,6 +30,7 @@ import app.atemkraft.playback.EngineNotificationTexts
 import app.atemkraft.playback.GongPreview
 import app.atemkraft.playback.PlaybackResources
 import app.atemkraft.playback.PlaybackServiceLinks
+import app.atemkraft.playback.PlayerSoundPreview
 import app.atemkraft.playback.PreviewCuePlayer
 import app.atemkraft.playback.ReminderScheduler
 import app.atemkraft.playback.engine.EngineState
@@ -45,7 +46,6 @@ import app.atemkraft.ui.editor.EditorViewModel
 import app.atemkraft.ui.einstellungen.BackupFiles
 import app.atemkraft.ui.einstellungen.EinstellungenViewModel
 import app.atemkraft.ui.einstellungen.ErinnerungViewModel
-import app.atemkraft.ui.einstellungen.PlayerSoundPreview
 import app.atemkraft.ui.einstellungen.SicherungViewModel
 import app.atemkraft.ui.einstellungen.StimmenViewModel
 import app.atemkraft.ui.einstellungen.VoiceControls
@@ -359,6 +359,8 @@ class AppContainer(context: Context) {
                 nowMs = SystemClock::elapsedRealtime,
                 undoWindowMs = ::undoWindowMs,
                 whereShownMs = ::whereShownMs,
+                voiceName = installedVoiceName(),
+                preview = PlayerSoundPreview(PreviewCuePlayer(AppPreviewSoundOutput(appContext)), gongPreview),
                 sound = object : FlowSound {
                     override val soundLoss = runtime.soundLoss
                     override val voiceLoading = runtime.voiceLoading

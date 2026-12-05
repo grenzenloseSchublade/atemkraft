@@ -36,11 +36,14 @@
     <string name="ablauf_guide_vibration">Vibration</string>
     <string name="ablauf_guide_tone">Ton</string>
     <string name="ablauf_guide_voice">Stimme</string>
-    <!-- Zeichen im Kopf beim Atmen: zeigt die Wort-Schalter erst nach einem Tipp (Entscheid des Eigentümers 2026-12-05). -->
-    <string name="ablauf_senses_show">Welle, Ton und Stimme zeigen</string>
-    <!-- Nach dem ersten Umschalten eines Sinns je Lauf: was gilt (UX-Prüfung 2026-12-02; Welle und Stimme bleiben, Ton nur dieser Lauf). -->
+    <!-- Name von ∿ „Führen“ im Kopf beim Atmen (TalkBack). -->
+    <string name="ablauf_senses_show">Führen mit: Welle, Ton, Stimme</string>
+    <!-- ∿ „Führen“ im Kopf öffnet das Blatt „Führen mit“ (Eigentümer 2026-12-05); die Sitzung pausiert dabei. -->
+    <string name="ablauf_lead_word">Führen</string>
+    <string name="ablauf_lead_title">Führen mit</string>
+    <string name="ablauf_lead_continue">Weiter atmen</string>
+    <!-- Unter den Zeilen im Blatt „Führen mit“: Alles dort ist eine Einstellung (seit 2026-12-05 auch „Ton“). -->
     <string name="ablauf_sense_keeps">Bleibt so, bis du es änderst.</string>
-    <string name="ablauf_sense_once">Nur für diese Übung.</string>
     <string name="ablauf_guide_voice_off">Stimme aus</string>
     <string name="ablauf_guide_gong_ends">Gong Start &amp; Ende</string>
     <string name="ablauf_guide_gong_start">Gong am Anfang</string>

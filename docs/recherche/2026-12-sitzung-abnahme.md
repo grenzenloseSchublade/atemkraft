@@ -22,7 +22,7 @@ zum Ankreuzen; erst nach deiner Wahl werden sie fest und der Prüfstand verschwi
 Phase (Bewegungstest in `RaumNavigationTest`: 100 ms Abstand, der Füllstand ändert sich; `PhaseAnchorTest`); nichts schneidet
 die Figur (Gate FIGUR-FREI in allen laufenden Szenen); die Figur ist in jeder Phase gleich groß (`v3FigurFest`); kein Weg
 beendet mit einem Tipp (Verhaltenstest „Beenden mit Netz“, `EinstiegeTest` mit echter Benachrichtigung); ein Tipp zeigt und
-verbirgt die Knöpfe (Verhaltenstest „Ruhe-Zyklus“); die Wort-Schalter (Verhaltenstest „Sinne-Schalter“); die Führung im
+verbirgt die Knöpfe (Verhaltenstest „Ruhe-Zyklus“); das Blatt „Führen mit“ bei Schrift 1,0 bis 2,0 ohne Scrollen bis 1,3 (Szenen `v3_fuehren_mit*`); die Führung im
 Dunkeln (Tabelle „dunkel“ in `SessionEngineTest`); das Upgrade von 2.11 (`UpgradeFromV211Test`); Schrift 2,0 ohne
 WORTBRUCH und ABGESCHNITTEN (Szenen `v3_werk_*`, `v3_frage_beenden*`).
 
@@ -135,24 +135,36 @@ Bewusst ohne Frage: „Abbrechen“ im Countdown (noch nichts begonnen, kein Ein
 - **Soll:**
   - Ab Werk: in der Mitte nur Figur und Phasenwort, der Hinweis verblasst nach 2 s.
   - Fortschritt an: eine feine Linie unter der Bühne, nie ein Ring auf der Figur. (Die Stille behält ihren Ring.)
-  - Sekunden und „Als Nächstes“ stehen nur in der Bedienschicht über den Wort-Schaltern, nie auf der Figur; ab Schrift 1,5
-    gar nicht.
+  - Sekunden und „Als Nächstes“ stehen nur in der Bedienschicht (Zeile fester Höhe über den Kacheln), nie auf der Figur; ab
+    Schrift 1,5 gar nicht.
   - Die Figur ist in jeder Phase gleich groß; bei Schrift 2,0 kleiner, das Wort nie gebrochen.
 - **Aufnahme:** `A6-werk.mp4`, `A6-an.mp4`, `A6-schrift2.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
-### A7 Die Stimme ist in der Sitzung findbar und einschaltbar
+### A7 Führen mit: Ton, Welle und Stimme in der Sitzung finden und einstellen (neu 2026-12-05)
 
-- **So:** Übung starten, Knöpfe zeigen. Die Wort-Schalter über den Kacheln lesen und „Stimme“ antippen. Dann „Ton“ ausschalten.
+Eigentümer 2026-12-05: „Der dauerhafte Ton ist nicht hinter Welle verborgen, sondern die Einstellung, was als Ton abgespielt
+wird, ist ganz tief versteckt … der Weg von Welle zu Einstellungen erschließt sich mir nicht.“ Seitdem steht im Kopf ∿ „Führen“
+und öffnet das Blatt „Führen mit“ mit denselben Zeilen wie Mehr › Einstellungen › Führen mit.
+
+- **So:** Übung starten, Knöpfe zeigen, oben rechts ∿ „Führen“ tippen. Ton auf „Dauerton“ stellen und ▷ antippen; „Weiter
+  atmen“. Danach Mehr › Einstellungen ansehen. Noch einmal öffnen, „Stimme“ antippen (mit und ohne geladene Stimme), „Ton“
+  ausschalten, mit ✕ schließen.
 - **Soll:**
-  - Die Schalter zeigen, was wirklich klingt und vibriert: ab Werk „Vibration · Ton · Stimme“ („Welle“ nur, wenn die Welle an
-    ist und das Gerät sie kann).
-  - Spricht eine Stimme (gewählte Stimme, sonst die des Geräts): „Stimme“ geht an, ab der nächsten Phase spricht sie.
-  - Spricht keine: „Auf diesem Gerät spricht noch keine deutsche Stimme.“ und „Stimme laden“. Das führt zu „Stimmen“, die Übung
-    läuft unten klein weiter; eine dort geladene Stimme ist gleich gewählt; „Zurück zur Übung“ und die Zurück-Geste öffnen sie
-    wieder, und die Stimme ist dann an (der Tipp von vorhin gilt).
-  - Der Satz „keine Stimme“ bleibt stehen, solange man ihn liest: Die Knöpfe ruhen nicht nach 5 s.
+  - Das Wort „Führen“ steht neben dem Zeichen; TalkBack sagt „Führen mit: Welle, Ton, Stimme“. Die Figur verschiebt sich
+    beim Öffnen nicht (vorher schoben die Wort-Schalter sie um 19 dp nach oben).
+  - Öffnen pausiert die Übung (Pause-Bild hinter dem Blatt); im Countdown pausiert sie, sobald das Atmen beginnt. ✕, Zurück und
+    Wegtippen lassen sie pausiert; „Weiter atmen“ setzt genau dort fort.
+  - Das Blatt wackelt nicht: Es bleibt ruhig stehen, auch nach 5 s, auch beim Schalten (nichts erscheint oder verschwindet).
+  - Je Sinn der Schalter und direkt darunter seine Art: Vibration Welle · Impuls, Ton Töne · Dauerton mit ▷, Stimme mit
+    „Stimmen ›“. Eine Art wählen schaltet den Sinn ein. ▷ spielt einen Atemzug mit dem gewählten Ton (nur in der Pause).
+  - Alles ist dieselbe Einstellung wie in Mehr › Einstellungen › Führen mit (gleich dort zu sehen); „Ton aus“ bleibt aus, bis
+    du es änderst (vorher galt es nur für diese Übung).
+  - Spricht eine Stimme: „Stimme“ geht an, ab der nächsten Phase spricht sie. Spricht keine: der Satz zur Sprachausgabe im
+    Blatt, „Stimmen ›“ führt zu „Stimmen“, die Übung wartet pausiert unten in der Leiste; Zurück öffnet sie wieder.
   - „Ton“ aus nimmt nur die Töne; die Stimme spricht weiter.
+  - In den Einstellungen: eine Gruppe „Führen mit“ (Vibration, Ton, Stimme je mit Art) und eine Zeile tiefer „Klang fein
+    einstellen ›“ (Lautstärke, Gong-Nachhall, Wechsel betonen).
   - Am S24 notieren: Gibt es eine deutsche Sprachausgabe des Geräts (Samsung oder Google)? ☐ ja ☐ nein
 - **Aufnahme:** `A7.mp4` (mit Medientönen)
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
@@ -182,7 +194,8 @@ Bewusst ohne Frage: „Abbrechen“ im Countdown (noch nichts begonnen, kein Ein
     „Beenden“ zu sehen; die Figur wird kleiner, das Wort nie.
   - TalkBack: Mit Bedienhilfe gibt es keine Ruhe-Ansicht und nie „dunkel“, die Knöpfe bleiben. Jeder Wechsel der Phase wird
     einmal angesagt.
-  - Pause/Weiter, „Wo bin ich?“ und „In die Stille“ sind Knöpfe mit Namen; die Wort-Schalter sagen „Schalter, an/aus“.
+  - Pause/Weiter, „Wo bin ich?“ und „In die Stille“ sind Knöpfe mit Namen; im Blatt „Führen mit“ sagen die Schalter
+    „Schalter, an/aus“, die Arten „Art des Tons“ als Gruppe.
   - Beenden → „Wirklich beenden?“ wird mit Titel angesagt, der Fokus steht auf „Weiter atmen“; Doppeltipp führt weiter, der
     Fokus geht zurück an „Pause“.
 - **Aufnahme:** `A9-schrift2.mp4`, `A9-talkback.mp4` (mit Medientönen, damit die Ansagen drauf sind)
@@ -429,7 +442,7 @@ EF-4 bis EF-12 im [Backlog](../BACKLOG.md#fragen-an-den-eigentümer)):
 |---|---|---|
 | F1 | Darf eine 2.11-Installation ohne jede gespeicherte Einstellung als neu gelten (Anzeigen aus)? | ja, bewusst hingenommen |
 | F2 | Soll das Wählen einer Stimme auf „Stimmen“ sie gleich einschalten (auch außerhalb der Übung)? | nein; aus der Übung heraus ist eine geladene Stimme nur gewählt |
-| F3 | Soll der erste Wort-Schalter nur die Welle schalten statt die ganze Vibration? | ganze Vibration, Wort „Vibration“, solange die Welle aus ist |
+| F3 | Soll der erste Wort-Schalter nur die Welle schalten statt die ganze Vibration? | **überholt 2026-12-05:** Im Blatt „Führen mit“ schaltet „Vibration“ die Vibration, ihre Art (Welle · Impuls) steht darunter |
 | F4 | Soll „Ton“ in der Stille nur den Gong stumm machen (die Sätze sprechen weiter)? | nein, Gong und Sätze |
 | F5 | Sollen auch sehr kurze Phasen (unter 2 s, etwa „noch ein“ und Feueratmung) im Dunkeln vorangekündigt werden? | nein |
 | F6 | Soll „Von vorne“ in der Pause erst fragen wie „Beenden“ (es schreibt ab 1 min das Begonnene ins Logbuch, der Fortschritt ist weg; 5.12)? | nein, ein Tipp (wie 2.11) |

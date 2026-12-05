@@ -326,7 +326,11 @@ internal fun AtemraumApp(
                 }
             },
             onVibration = ablaufViewModel::setVibration,
-            onTone = ablaufViewModel::toggleTone,
+            onTone = ablaufViewModel::setTone,
+            onToneKind = ablaufViewModel::setToneKind,
+            onWave = ablaufViewModel::setWave,
+            onPreviewTone = ablaufViewModel::previewTone,
+            onStopPreview = ablaufViewModel::stopPreview,
             onVoice = ablaufViewModel::setVoice,
             // „Stimme laden“ (G6): Das Vollbild geht zur Leiste, die Übung läuft weiter; Zurück öffnet sie wieder.
             onVoices = {

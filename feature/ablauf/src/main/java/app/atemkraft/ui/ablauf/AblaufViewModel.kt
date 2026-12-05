@@ -22,6 +22,8 @@ import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.aims
 import app.atemkraft.domain.announcedAgo
 import app.atemkraft.domain.stepIndexIn
+import app.atemkraft.playback.SoundPreview
+import app.atemkraft.playback.breath
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.GongKind
@@ -48,12 +50,14 @@ import app.atemkraft.ui.components.v3.breathFormStyleOf
 import app.atemkraft.ui.theme.v3.AtemMotion
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -78,9 +82,12 @@ data class EndInfo(
 )
 
 /**
- * Die Führung: beim Atmen die Wort-Schalter „Welle · Ton · Stimme“ (G6) – [haptics] Vibration an, [wave] sie folgt als Welle
- * (das Gerät kann es), [tone] Töne an und nicht stumm, [voice] die Stimme spricht wirklich (an und auf dem Gerät da) –, in der
- * Stille die Statuszeile Gong und Stimme. [canVibrate]: Das Gerät hat einen Vibrationsmotor (sonst fehlt der Schalter).
+ * Die Führung: beim Atmen das Blatt „Führen mit“ (G6, seit 2026-12-05 hinter ∿ „Führen“) – [haptics] Vibration an, [wave] sie
+ * folgt als Welle (das Gerät kann es), [tone] Töne an und nicht stumm, [voice] die Stimme spricht wirklich (an und auf dem Gerät
+ * da) –, in der Stille die Statuszeile Gong und Stimme. [canVibrate]: Das Gerät hat einen Vibrationsmotor (sonst fehlt der Schalter).
+ * Für das Blatt dieselben Werte wie die Einstellungen: [toneMode] die gespeicherte Art des Tons, [waveWanted] die gespeicherte Art
+ * der Vibration, [waveSupported] ob das Gerät die Welle kann, [speechAvailable] ob eine Stimme spricht, [voiceName] die gewählte
+ * geladene Stimme (null = die des Geräts).
  */
 @Immutable
 data class Guidance(
@@ -92,6 +99,11 @@ data class Guidance(
     val gongEveryMin: Int?,
     val gongStartOnly: Boolean = false,
     val canVibrate: Boolean = true,
+    val toneMode: SoundMode = if (tone) SoundMode.CUES else SoundMode.OFF,
+    val waveWanted: Boolean = wave,
+    val waveSupported: Boolean = true,
+    val speechAvailable: Boolean = true,
+    val voiceName: String? = null,
 )
 
 /**
@@ -311,6 +323,8 @@ class AblaufViewModel(
     private val sound: FlowSound = FlowSound.None,
     private val undoWindowMs: () -> Long = { UNDO_WINDOW_MS },
     private val whereShownMs: () -> Long = { WHERE_SHOWN_MS },
+    voiceName: Flow<String?> = flowOf(null),
+    private val preview: SoundPreview = SoundPreview.None,
 ) : ViewModel() {
 
     private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
@@ -386,10 +400,10 @@ class AblaufViewModel(
         notes.moodBefore,
         combine(afterglow, endAwake, ::Pair),
         combine(sound.soundLoss, sound.quiet, ::Pair),
-        sound.voiceLoading,
+        combine(sound.voiceLoading, voiceName, ::Pair),
         sound.speechAvailable,
-    ) { mood, (glow, awake), (loss, quiet), loading, voice ->
-        Extras(mood, glow, awake, loss, loading, voice, quiet)
+    ) { mood, (glow, awake), (loss, quiet), (loading, name), voice ->
+        Extras(mood, glow, awake, loss, loading, voice, quiet, name)
     }
 
     val state: StateFlow<AblaufUiState> = combine(
@@ -403,7 +417,7 @@ class AblaufViewModel(
         val running = base.stage == Stage.BREATH || base.stage == Stage.SILENCE
         // Sätze der Stille zählen nur, wenn eine Stimme spricht (sie sind nach der Wahl geplant).
         val voiced = x.speech || base.silenceGuide == SilenceGuide.NONE
-        val guidance = guidanceOf(p.cues, base, x.speech)
+        val guidance = guidanceOf(p.cues, base, x.speech, x.voiceName)
         base.copy(
             guidance = guidance,
             // Lautstärke null, während etwas klingen soll (Befund 8): beim Atmen Ton oder Stimme, in der Stille ein Gong oder Sätze.
@@ -555,8 +569,9 @@ class AblaufViewModel(
         if (!s.paused && !s.waiting) engine.pause()
     }
 
-    /** „Weiter atmen“ im Blatt „Führen mit“: Der pausierte Lauf setzt genau dort fort. */
+    /** „Weiter atmen“ im Blatt „Führen mit“: Das Vorhören endet, der pausierte Lauf setzt genau dort fort. */
     fun resumeAfterSheet() {
+        stopPreview()
         if ((engine.state.value as? EngineState.Active)?.paused == true) engine.resume()
     }
 
@@ -634,32 +649,69 @@ class AblaufViewModel(
 
     fun toggleMute() = engine.toggleMute()
 
-    /** Wort-Schalter „Welle“ bzw. „Vibration“ (G6): die Einstellung „Vibration“ (`haptics`), wirkt sofort und bleibt. */
+    /** „Vibration“ im Blatt „Führen mit“ (G6): die Einstellung „Vibration“ (`haptics`), wirkt sofort und bleibt. */
     fun setVibration(on: Boolean) {
         viewModelScope.launch { settings.setHaptics(on) }
     }
 
     /**
-     * Wort-Schalter „Ton“ (G6): Töne an oder aus, nie die Stimme. Stumm geschaltet: wieder laut (nur dieser Lauf, wie der
-     * Ton-Knopf im Kopf); stehen die Töne in den Einstellungen auf aus: „Töne“ einschalten (bleibt); sonst stumm.
+     * „Ton“ im Blatt „Führen mit“ (G6; Eigentümer 2026-12-05: „Gleiche Wirkung wie die Einstellungen, ein Zustand“): an holt die Art
+     * von vorhin zurück (sonst Töne) und hebt ein Stummschalten dieses Laufs auf; aus schaltet die Töne in den Einstellungen aus – es
+     * bleibt so, bis du es änderst. Nie die Stimme.
      */
-    fun toggleTone() {
-        val off = cues.value.soundMode == SoundMode.OFF
-        when {
-            // Ein Tipp stellt den Zielzustand her: stumm und Töne aus heißt beides aufheben, sonst bliebe der Schalter aus.
-            state.value.muted -> {
-                engine.toggleMute()
-                if (off) viewModelScope.launch { settings.setSoundMode(SoundMode.CUES) }
+    fun setTone(on: Boolean) {
+        val mode = cues.value.soundMode
+        if (on) {
+            if (state.value.muted) engine.toggleMute()
+            if (mode == SoundMode.OFF) viewModelScope.launch { settings.setSoundMode(toneBeforeOff) }
+        } else {
+            stopPreview()
+            if (mode != SoundMode.OFF) {
+                toneBeforeOff = mode
+                viewModelScope.launch { settings.setSoundMode(SoundMode.OFF) }
             }
-
-            off -> viewModelScope.launch { settings.setSoundMode(SoundMode.CUES) }
-
-            else -> engine.toggleMute()
         }
     }
 
+    /** Art des Tons im Blatt „Führen mit“ (Töne oder Dauerton): wählt sie und schaltet den Ton damit ein (wie die Einstellungen). */
+    fun setToneKind(mode: SoundMode) {
+        if (mode == SoundMode.OFF) return setTone(false)
+        if (state.value.muted) engine.toggleMute()
+        stopPreview()
+        viewModelScope.launch { settings.setSoundMode(mode) }
+    }
+
+    /** Art der Vibration im Blatt „Führen mit“: als Welle oder als Impuls (`haptic_wave`, wie die Einstellungen). */
+    fun setWave(wave: Boolean) {
+        viewModelScope.launch { settings.setHapticWave(wave) }
+    }
+
     /**
-     * Wort-Schalter „Stimme“ (G6): ein- und ausschalten (`speak_phases`, bleibt; die gewählte Stimme bzw. die des Geräts). Spricht
+     * ▷ „Ton anhören“ im Blatt „Führen mit“: ein Atemzug mit dem eingestellten Ton – nur in der Pause, wenn der Kern keinen Ton und
+     * keinen Fokus hält (das Blatt pausiert ihn). Läuft der Lauf, hört man den Ton ohnehin.
+     */
+    fun previewTone() {
+        val s = engine.state.value as? EngineState.Active ?: return
+        val cue = cues.value
+        if (!s.paused || cue.soundMode == SoundMode.OFF) return
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch { preview.breath(cue) }
+    }
+
+    /** Blatt geschlossen oder Ton geändert: Vorhören endet. */
+    fun stopPreview() {
+        previewJob?.cancel()
+        previewJob = null
+        preview.stop()
+    }
+
+    /** Art des Tons vor dem letzten „aus“ im Blatt – nur im Speicher, kein neuer Schlüssel (wie die Einstellungen). */
+    private var toneBeforeOff: SoundMode = SoundMode.CUES
+
+    private var previewJob: Job? = null
+
+    /**
+     * „Stimme“ im Blatt „Führen mit“ (G6): ein- und ausschalten (`speak_phases`, bleibt; die gewählte Stimme bzw. die des Geräts). Spricht
      * auf dem Gerät keine, schaltet es nicht vorgeblich ein, sondern zeigt den Satz mit dem Weg zu „Stimmen“ ([AblaufUiState.voiceHint]).
      */
     fun setVoice(on: Boolean) {
@@ -883,7 +935,7 @@ class AblaufViewModel(
      * einer Stimme ([speech]); Gong „Start & Ende“ nur mit End-Gong (nicht „Zum Einschlafen“), sonst
      * „Gong am Anfang“ ([Guidance.gongStartOnly]).
      */
-    private fun guidanceOf(cue: CueSettings, s: AblaufUiState, speech: Boolean): Guidance {
+    private fun guidanceOf(cue: CueSettings, s: AblaufUiState, speech: Boolean, voiceName: String?): Guidance {
         val silence = (planOf(engine.state.value)?.segments?.getOrNull(if (s.stage == Stage.SILENCE && !s.silenceOnly) 1 else 0) as? Segment.Silence)
         val endGong = silence?.let { it.endGong && !it.sleepEnding } ?: true
         return Guidance(
@@ -896,6 +948,11 @@ class AblaufViewModel(
             gongEnds = (silence?.startGong ?: true) && endGong,
             gongEveryMin = silence?.gongEveryMs?.let { (it / MINUTE_MS).toInt() },
             gongStartOnly = silence?.startGong == true && !endGong,
+            toneMode = cue.soundMode,
+            waveWanted = cue.hapticWave,
+            waveSupported = sound.waveSupported,
+            speechAvailable = speech,
+            voiceName = voiceName,
         )
     }
 
@@ -915,6 +972,8 @@ class AblaufViewModel(
     override fun onCleared() {
         // Ohne Oberfläche braucht niemand Sekunden: Ein Lauf im Dienst meldet nur noch Ereignisse und volle Minuten.
         engine.setTickNeed(false)
+        previewJob?.cancel()
+        preview.release()
     }
 
     /** Minuten, mit denen der Lauf beim Beenden ins Logbuch käme (wie die Nachfrage im Raum); null = unter 1 min. */
@@ -1025,6 +1084,7 @@ class AblaufViewModel(
         val voiceLoading: Boolean,
         val speech: Boolean,
         val quiet: Boolean,
+        val voiceName: String?,
     )
 
     companion object {

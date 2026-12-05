@@ -31,7 +31,7 @@ allem. Richtungen haben eine Bedeutung: **nach oben ziehen = darunter schauen** 
 | 1 Schicht im Raum | „Wie ist dir gerade?“ entfaltet sich im Raum (Vorschläge zum Wort); „Tut mir gut“ zeigt die gemerkten Übungen, ein Tipp beginnt | RN-2, RN-44 | Wort bzw. „Tut mir gut“ tippen; zu: ✕, Zurück oder Wort erneut |
 | 1 Schicht über dem Raum | **Mehr** (Meins, Wissen, Alle Übungen, Einstellungen), Erststart einmalig | RN-12, RN-32 | „Mehr“ oben; zu: nach unten, Griff, Zurück |
 | 2 Seiten | Ebene 1 und 2 (§3) | RN-3, RN-6, RN-7, … | „Unter der Form“ ziehen oder tippen; Bänder |
-| 3 Blätter, Dialoge | Stille einrichten, Anpassen, Klang & Stimme, Ton und Welle, Eintrag, Muster des Tages, Startpunkt, Begriff, Studienlage, Kurz-Tafel, Zonen-Blatt, Uhrzeit; Dialog Sicherheit, Ersetzen, Speichern, Logbuch leeren | RN-23, -16, -24, -50, -30, -26, -28, -52, -48, -54, -17, -51, -57 | zu: ✕, nach unten, Zurück |
+| 3 Blätter, Dialoge | Stille einrichten, Anpassen, Klang & Stimme, Ton und Welle (Stille), Klang fein einstellen (Einstellungen), Führen mit (Sitzung, über dem Vollbild; pausiert sie), Eintrag, Muster des Tages, Startpunkt, Begriff, Studienlage, Kurz-Tafel, Zonen-Blatt, Uhrzeit; Dialog Sicherheit, Ersetzen, Speichern, Logbuch leeren | RN-23, -16, -24, -50, -30, -26, -28, -52, -48, -54, -17, -51, -57 | zu: ✕, nach unten, Zurück |
 | 4 Vollbild | Sitzung (Countdown, Atmen, Pause, Halten offen, Ton fehlt, Stille nach dem Atmen, Stille, Nachspüren, vorzeitig beendet, Ende aktivierend); Editor als Werkzeug | RN-18, -4, -45c, -19, -20, -43, -45a, -25, -5, -45b, -21 (Gesamtbild RN-45); RN-27 | Sitzung: Zurück minimiert, „Beenden“ immer als Kachel |
 | 5 Rand | Mini-Leiste der laufenden Sitzung über Schicht 0–3 | RN-22 | tippen öffnet, nach oben öffnet |
 | außen | Benachrichtigung, Sperrbildschirm, Shortcuts, Kopfhörertaste | RN-39 | §6 |
@@ -65,6 +65,7 @@ beim Rückweg wieder da (erst, wenn der Raum wieder oben liegt; Beginnen oder Sc
 | Sicherheit | RN-17 | Dialog | – | Beginnen einer intensiven Übung | Dialog |
 | Editor | RN-27 | Vollbild-Werkzeug | – | Startpunkt, Muster-Tafel, Muster des Tages | Tool |
 | Sitzung | RN-18, RN-4, RN-45c, RN-19, RN-20, RN-43, RN-45a, RN-25, RN-5, RN-5b, RN-45b, RN-21 | Vollbild | – | Beginnen, „Zuletzt“, Shortcut „Zuletzt“; Benachrichtigung | Flow |
+| Führen mit (Sitzung) | RN-4 (seit 2026-12-05 statt der Wort-Schalter) | Blatt über dem Vollbild | – | ∿ „Führen“ im Kopf beim Atmen und im Countdown; „Stimmen ›“ schließt, die Sitzung geht zur Leiste, „Stimmen“ öffnet (Zurück öffnet sie wieder); „Weiter atmen“ setzt fort, ✕ und Zurück lassen sie pausiert | Dialog |
 | Mini-Leiste | RN-22 | Rand | – | Zurück in der Sitzung | – |
 
 Längster Weg in einem Bereich: Raum → Mehr → Meins (1) → Logbuch (2). Auf dem Lese-Pfad liegt jede Lese-Seite höchstens

@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -26,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -175,6 +178,36 @@ fun AtemIconButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = contentDescription, tint = if (enabled) tint else AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconDefault))
+    }
+}
+
+/**
+ * Knopf aus Zeichen und Wort (Kopf des Vollbilds: ∿ „Führen“; Eigentümer 2026-12-05: „der Weg von Welle zu Einstellungen
+ * erschließt sich mir nicht“ – ein Zeichen allein sagte nicht, wohin es führt): [icon] 24 dp und [word] `bodyMedium` in
+ * [AtemColors.Text2] nebeneinander, ohne Fläche und Rand, mindestens 48 × 48 dp. Rolle Knopf; [contentDescription] ist der
+ * ganze Name (etwa „Führen mit: Welle, Ton, Stimme“) und ersetzt das sichtbare Wort für TalkBack.
+ */
+@Composable
+fun IconWordButton(
+    icon: ImageVector,
+    word: String,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .heightIn(min = AtemDimens.MinTouchTarget)
+            .widthIn(min = AtemDimens.MinTouchTarget)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
+            .padding(horizontal = AtemSpace.Inner),
+        horizontalArrangement = Arrangement.spacedBy(AtemSpace.Tight, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: der Knopf trägt den Namen
+        Text(word, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2, modifier = Modifier.clearAndSetSemantics {}) // Abweichung A11Y-02: das Wort sagt der Name des Knopfs
     }
 }
 

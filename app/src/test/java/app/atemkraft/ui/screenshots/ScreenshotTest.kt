@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithText
@@ -85,6 +86,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.roundToInt
+import app.atemkraft.feature.ablauf.R as AblaufR
 import app.atemkraft.feature.uebungen.R as UebungenR
 
 /**
@@ -734,6 +736,14 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
     /** Das Blatt „Anlässe“ der Werkzeugzeile öffnen, wenn es zu ist. */
     private fun openAnlassSheet() = openSheet(UebungenR.string.uebungen_anlaesse)
 
+    /** Das Blatt „Führen mit“ über ∿ „Führen“ im Kopf öffnen, wenn es zu ist. */
+    private fun openLead() {
+        if (compose.onAllNodes(hasText(app.getString(AblaufR.string.ablauf_lead_title)) and isHeading()).fetchSemanticsNodes().isEmpty()) {
+            compose.onNode(hasContentDescription(app.getString(AblaufR.string.ablauf_senses_show))).performClick()
+        }
+        compose.waitForIdle()
+    }
+
     /** Das Blatt mit dem Titel [titleRes] über den gleichnamigen Knopf öffnen, wenn es zu ist. */
     private fun openSheet(titleRes: Int) {
         val title = app.getString(titleRes)
@@ -751,7 +761,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
      * Ohne Scrollen bis Schrift 1,3 (`noScroll`, Entscheid 6): Raum, jeder Zustand von Ablauf und Stille, „Stille einrichten“ und
      * die kleinen Blätter – Fragen und Wahlen (Schicht, Mehr, Wie ist dir, Tut mir gut, Nachfragen, Sicherheitsfrage, Anlässe,
      * Filtern, Begriff, Logbuch leeren, Speichern und Namen im Editor). Blätter mit eigenem Lese- oder Einstellinhalt (Anpassen,
-     * Kurz-Tafel, Klang & Stimme, Ton und Welle, Uhrzeit, Studienlage, Zonen, Lehre, Eintrag, Muster des Tages, Startpunkt,
+     * Kurz-Tafel, Klang & Stimme, Ton und Welle, Klang fein einstellen, Uhrzeit, Studienlage, Zonen, Lehre, Eintrag, Muster des Tages, Startpunkt,
      * Vorschau der Sicherung) dürfen scrollen; ihr Kern – meist die Hauptaktion – steht im ersten Bild (`kern`).
      */
     private fun szenen(): List<Szene> {
@@ -798,6 +808,10 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_frage_beenden_stille", geraet, noScroll = true, breit = true, running = true) { V3FlowScene(V3Raum.askStopSilence) },
             Szene("v3_frage_beenden_quer", Fenster.QUER_BLATT, running = true) { V3FlowScene(V3Raum.askStop) },
             Szene("v3_frage_beenden_stille_quer", Fenster.QUER_BLATT, running = true) { V3FlowScene(V3Raum.askStopSilence) },
+            // „Führen mit“ hinter ∿ „Führen“ (Eigentümer 2026-12-05): ohne Scrollen bis 1,3 („Weiter atmen“ steht fest unten); dazu ohne
+            // Welle und ohne Sprachausgabe (die Sätze darunter).
+            Szene("v3_fuehren_mit", geraet, noScroll = true, prepare = ::openLead) { V3FlowScene(V3Werk.breathing, V3Werk.breathingAnchor) },
+            Szene("v3_fuehren_mit_ohne", geraet, prepare = ::openLead) { V3FlowScene(V3Raum.leadWithout, V3Werk.breathingAnchor) },
             // Prüfstand (nur Debug-Build): je Figur höchstens fünf Regler mit Satz; die Glut-Welle ganz aufgeklappt.
             Szene("v3_pruefstand", geraet) { V3PruefstandScene(BreathFormStyle.EMBER_WAVE, unfolded = true) },
             Szene("v3_pruefstand_kugel", geraet) { V3PruefstandScene(BreathFormStyle.EMBER_BALL) },
@@ -825,7 +839,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_einstellungen_ohne_sprache", breit = true) { V3SettingsScene(V3Raum.settingsNoSpeech) },
             Szene("v3_einstellungen_atmen", kern = kern("Beim Atmen dunkel"), schriften = MITTEL, breit = true) { V3SettingsTeilScene(EinstellungenTeil.ATMEN) },
             Szene("v3_einstellungen_stille", kern = kern("Danach in die Stille"), breit = true) { V3SettingsTeilScene(EinstellungenTeil.STILLE) },
-            Szene("v3_ton_und_welle", geraet) { V3SettingsScene(initial = EinstellungenInitial(toneOpen = true)) },
+            Szene("v3_klang_fein", geraet) { V3SettingsScene(initial = EinstellungenInitial(toneOpen = true)) },
             Szene("v3_einstellungen_leeren", geraet, noScroll = true) { V3SettingsScene(initial = EinstellungenInitial(clearAsk = true)) },
             Szene("v3_stimmen", kern = kern("Stimme des Geräts"), breit = true) { V3StimmenScene(V3Stimmen.tafel) },
             Szene("v3_stimmen_fehler", breit = true) { V3StimmenScene(V3Stimmen.fehler) },

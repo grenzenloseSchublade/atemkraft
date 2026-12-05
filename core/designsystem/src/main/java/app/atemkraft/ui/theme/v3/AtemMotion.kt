@@ -71,9 +71,6 @@ object AtemMotion {
     /** Wecken aus dem Dunkel: Schleier und Helligkeit kommen zurück, zuerst nur bis zu einer gedämpften Stufe (mit [EaseExit]). */
     val DarkFadeOut = 500
 
-    /** Sitzung: So lange steht der Satz, was ein Sinn-Schalter bewirkt („Bleibt so, bis du es änderst.“), dann verblasst er. */
-    val SenseNote = 3_000
-
     /** Atmen (G7): So lange steht der Hinweis der Phase („durch die Nase“), dann verblasst er; mit Bedienhilfe bleibt er. */
     val PhaseHint = 2_000
 

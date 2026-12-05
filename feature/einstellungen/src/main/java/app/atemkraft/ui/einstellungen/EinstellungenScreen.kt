@@ -89,13 +89,13 @@ class EinstellungenActions(
     val onPart: (EinstellungenTeil) -> Unit = {},
 )
 
-/** Was die Seite beim Öffnen zeigt (Szenen): offene Schicht „Ton und Welle“ bzw. Nachfrage „Logbuch leeren?“. */
+/** Was die Seite beim Öffnen zeigt (Szenen): offene Schicht „Klang fein einstellen“ bzw. Nachfrage „Logbuch leeren?“. */
 @Immutable
 data class EinstellungenInitial(val toneOpen: Boolean = false, val clearAsk: Boolean = false)
 
 /**
  * Einstellungen (Mehr › Einstellungen, RN-11), seit dem Entscheid des Eigentümers 2026-12-05 in fünf Gruppen
- * ([EinstellungenSections]): Atemfigur (Bildkacheln), Führen mit (Vibration · Ton · Stimme, „Ton und Welle ›“, „Stimmen ›“),
+ * ([EinstellungenSections]): Atemfigur (Bildkacheln), Führen mit (je Sinn Schalter und Art, „Stimmen ›“, „Klang fein einstellen ›“),
  * Beim Üben („Beim Atmen ›“, „In der Stille ›“, Hinweis zur Sicherheit, „Erinnerung ›“), Logbuch und Befinden, Daten (Sicherung,
  * „Logbuch leeren …“ mit der Nachfrage RN-57, Über). Oben, nur nach einer beschädigten Einstellungsdatei, der Hinweis RN-42 mit
  * „Verstanden“. [version] steht an „Über Atemkraft“. Unten die Mini-Leiste einer laufenden Übung.
@@ -150,7 +150,7 @@ fun EinstellungenScreen(
         miniBar()
     }
     if (toneOpen) {
-        ToneSheet(state, actions) {
+        FineSoundSheet(state, actions) {
             actions.onStopPreview()
             toneOpen = false
         }
@@ -246,64 +246,39 @@ private fun ClearLogSheet(count: Int, onDismiss: () -> Unit, onBackup: () -> Uni
     }
 }
 
-/** „Dauerton · als Welle“: was die Zeile „Ton und Welle“ zusammenfasst. */
+/** „Lautstärke mittel · Nachhall kurz“: was die Zeile „Klang fein einstellen“ zusammenfasst. */
 @Composable
-internal fun toneMeta(state: EinstellungenUiState): String {
-    val tone = soundModeName(state.cues.soundMode)
-    if (!state.hasVibrator) return tone
-    val vibration = stringResource(if (state.cues.hapticWave && state.waveSupported) R.string.einst_vibration_wave else R.string.einst_vibration_pulse)
-    return "$tone · $vibration"
+internal fun fineMeta(state: EinstellungenUiState): String {
+    val volume = stringResource(
+        when (state.cues.volume) {
+            ToneVolume.QUIET -> R.string.einst_fine_quiet
+            ToneVolume.MEDIUM -> R.string.einst_fine_medium
+            ToneVolume.LOUD -> R.string.einst_fine_loud
+        },
+    )
+    val gong = stringResource(if (state.cues.gongLong) R.string.einst_fine_long else R.string.einst_fine_short)
+    return stringResource(R.string.einst_fine_meta, volume, gong)
 }
 
-@Composable
-internal fun soundModeName(mode: SoundMode): String = stringResource(
-    when (mode) {
-        SoundMode.OFF -> R.string.einst_tone_off
-        SoundMode.CUES -> R.string.einst_tone_cues
-        SoundMode.CONTINUOUS -> R.string.einst_tone_continuous
-    },
-)
-
 /**
- * Schicht „Ton und Welle“ (RN-50): wie der Ton klingt (Töne oder Dauerton, Wechsel betonen nur beim
- * Dauerton, Lautstärke), wie der Gong nachhallt und ob die Vibration als Welle oder Impuls läuft – mit
- * Vorhören. Ob überhaupt, steht in „Führen mit“. Schließen beendet das Vorhören.
+ * Schicht „Klang fein einstellen“ (RN-50; seit 2026-12-05 eine Zeile unter „Führen mit“, Eigentümer: „Führen mit“ und „Ton und
+ * Welle“ zu einer Gruppe): wie deutlich der Dauerton den Wechsel betont (nur beim Dauerton), Lautstärke und Gong-Nachhall mit
+ * Vorhören, „Wie funktioniert das?“. Ob und welcher Ton, ob und welche Vibration, steht in „Führen mit“. Schließen beendet das
+ * Vorhören.
  */
 @Composable
-fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDismiss: () -> Unit) {
+fun FineSoundSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDismiss: () -> Unit) {
     var howOpen by rememberSaveable { mutableStateOf(false) }
-    AtemSheet(title = stringResource(R.string.einst_tone_row), onDismiss = onDismiss) {
+    AtemSheet(title = stringResource(R.string.einst_fine_row), onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             Text(stringResource(R.string.einst_tone_intro), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
             if (state.busy) Text(stringResource(R.string.einst_busy), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
-            val tone = stringResource(R.string.einst_tone)
-            SectionHeader(tone, actions = {
-                if (state.cues.soundMode != SoundMode.OFF) {
-                    AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.einst_tone_listen), onClick = actions.onPreviewTone)
-                }
-            })
-            val modes = mapOf(SoundMode.CUES to stringResource(R.string.einst_tone_cues), SoundMode.CONTINUOUS to stringResource(R.string.einst_tone_continuous))
-            ChoiceRow(
-                modes.keys.toList(),
-                state.cues.soundMode.takeIf { it != SoundMode.OFF },
-                actions.onSoundMode,
-                label = { modes.getValue(it) },
-                groupName = null,
-            )
-            Hint(
-                when (state.cues.soundMode) {
-                    SoundMode.OFF -> R.string.einst_tone_off_text
-                    SoundMode.CUES -> R.string.einst_tone_cues_text
-                    SoundMode.CONTINUOUS -> R.string.einst_tone_continuous_text
-                },
-            )
             // Aufklapper (Tafel `details/summary`): Zustand für TalkBack (A11Y-01).
             val howState = stringResource(if (howOpen) R.string.einst_expanded else R.string.einst_collapsed)
             TextLink(stringResource(R.string.einst_tone_how), onClick = { howOpen = !howOpen }, modifier = Modifier.semantics { stateDescription = howState })
             if (howOpen) Hint(R.string.einst_tone_how_text)
             if (state.cues.soundMode == SoundMode.CONTINUOUS) {
-                val transition = stringResource(R.string.einst_transition)
-                SectionHeader(transition)
+                SectionHeader(stringResource(R.string.einst_transition))
                 val words = mapOf(
                     TransitionEmphasis.SOFT to stringResource(R.string.einst_transition_soft),
                     TransitionEmphasis.MEDIUM to stringResource(R.string.einst_transition_medium),
@@ -312,8 +287,11 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
                 ChoiceRow(TransitionEmphasis.entries, state.cues.transition, actions.onTransition, label = { words.getValue(it) }, groupName = null)
                 Hint(R.string.einst_transition_text)
             }
-            val volume = stringResource(R.string.einst_volume)
-            SectionHeader(volume)
+            SectionHeader(stringResource(R.string.einst_volume), actions = {
+                if (state.cues.soundMode != SoundMode.OFF) {
+                    AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.einst_tone_listen), onClick = actions.onPreviewTone)
+                }
+            })
             val loud = mapOf(
                 ToneVolume.QUIET to stringResource(R.string.einst_volume_quiet),
                 ToneVolume.MEDIUM to stringResource(R.string.einst_volume_medium),
@@ -321,24 +299,12 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
             )
             ChoiceRow(ToneVolume.entries, state.cues.volume, actions.onVolume, label = { loud.getValue(it) }, groupName = null)
             Hint(R.string.einst_volume_text)
-            val gong = stringResource(R.string.einst_gong)
-            SectionHeader(gong, actions = {
+            SectionHeader(stringResource(R.string.einst_gong), actions = {
                 AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.einst_gong_listen), onClick = actions.onPreviewGong)
             })
             val gongWords = mapOf(false to stringResource(R.string.einst_gong_short), true to stringResource(R.string.einst_gong_long))
             ChoiceRow(listOf(false, true), state.cues.gongLong, actions.onGongLong, label = { gongWords.getValue(it) }, groupName = null)
             Hint(R.string.einst_gong_text)
-            if (state.hasVibrator) {
-                val vibration = stringResource(R.string.einst_vibration)
-                SectionHeader(vibration)
-                if (state.waveSupported) {
-                    val waveWords = mapOf(true to stringResource(R.string.einst_vibration_wave), false to stringResource(R.string.einst_vibration_pulse))
-                    ChoiceRow(listOf(true, false), state.cues.hapticWave, actions.onHapticWave, label = { waveWords.getValue(it) }, groupName = null)
-                    Hint(if (state.cues.hapticWave) R.string.einst_vibration_wave_text else R.string.einst_vibration_pulse_text)
-                } else {
-                    Hint(R.string.einst_vibration_no_wave)
-                }
-            }
         }
     }
 }

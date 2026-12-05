@@ -3,27 +3,23 @@ package app.atemkraft.ui.einstellungen
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.atemkraft.cue.PhaseAudio
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.MeditationDisplay
 import app.atemkraft.data.ReminderSettings
 import app.atemkraft.data.SessionDisplay
 import app.atemkraft.data.SettingsRepository
-import app.atemkraft.domain.BreathLevel
 import app.atemkraft.domain.FeelingPrompt
-import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.domain.TransitionEmphasis
-import app.atemkraft.playback.GongPreview
-import app.atemkraft.playback.PreviewCuePlayer
+import app.atemkraft.playback.SoundPreview
+import app.atemkraft.playback.breath
 import app.atemkraft.playback.engine.darkAllowed
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.breathFormStyleOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -69,30 +65,6 @@ data class EinstellungenUiState(
 ) {
     /** „Beim Atmen dunkel“ wirkt nur, wenn Welle, Ton oder Stimme führen (sinne §7). */
     val darkWorks: Boolean get() = darkAllowed(cues)
-}
-
-/**
- * Vorhören in „Ton und Welle“: ein Atemzug mit dem eingestellten Ton, der Gong mit Lautstärke und
- * Nachhall. In der App eigene Instanzen (`PreviewCuePlayer`, `GongPreview`), unabhängig vom Ablauf.
- */
-interface SoundPreview {
-    /** Übernimmt die Einstellungen und beginnt eine Phase (Wechselton bzw. Dauerton). */
-    fun phase(cues: CueSettings, phase: PhaseAudio)
-
-    /** Ton ausblenden, Fokus abgeben. */
-    fun stop()
-
-    fun gong(volume: ToneVolume, long: Boolean)
-
-    fun release()
-
-    /** Ohne Klang (Tests, Szenen). */
-    object None : SoundPreview {
-        override fun phase(cues: CueSettings, phase: PhaseAudio) = Unit
-        override fun stop() = Unit
-        override fun gong(volume: ToneVolume, long: Boolean) = Unit
-        override fun release() = Unit
-    }
 }
 
 /**
@@ -232,13 +204,7 @@ class EinstellungenViewModel(
         val s = state.value
         if (s.busy || s.cues.soundMode == SoundMode.OFF) return
         toneJob?.cancel()
-        toneJob = viewModelScope.launch {
-            preview.phase(s.cues, PhaseAudio(PhaseType.INHALE, PREVIEW_PHASE_MS, open = false, level = BreathLevel(0f, 1f)))
-            delay(PREVIEW_PHASE_MS)
-            preview.phase(s.cues, PhaseAudio(PhaseType.EXHALE, PREVIEW_PHASE_MS, open = false, level = BreathLevel(1f, 0f)))
-            delay(PREVIEW_PHASE_MS)
-            preview.stop()
-        }
+        toneJob = viewModelScope.launch { preview.breath(s.cues) }
     }
 
     /** „Gong anhören“ mit Lautstärke und Nachhall (nicht, solange eine Übung läuft). */
@@ -265,25 +231,4 @@ class EinstellungenViewModel(
     private data class Rules(val display: SessionDisplay, val showSafety: Boolean, val askFeeling: Boolean, val showStreak: Boolean, val reminder: ReminderSettings)
 
     private data class Device(val logCount: Int, val resetPending: Boolean, val voiceName: String?, val speechAvailable: Boolean)
-
-    private companion object {
-        const val PREVIEW_PHASE_MS = 4_000L
-    }
-}
-
-/**
- * Vorhören mit den Klängen der Übung: Wechselton bzw. Dauerton über [PreviewCuePlayer] (eigener Fokus,
- * wie im Muster-Editor), der Gong über [GongPreview] (wie die Einstellungen von 2.11).
- */
-class PlayerSoundPreview(private val player: PreviewCuePlayer, private val gongPreview: GongPreview) : SoundPreview {
-    override fun phase(cues: CueSettings, phase: PhaseAudio) {
-        player.updateSettings(cues)
-        player.onPhase(phase)
-    }
-
-    override fun stop() = player.stop()
-
-    override fun gong(volume: ToneVolume, long: Boolean) = gongPreview.play(volume, long)
-
-    override fun release() = player.release()
 }

@@ -280,6 +280,11 @@ internal object V3Raum {
         moodBefore = null,
     )
 
+    /** „Führen mit“ ohne Welle (das Gerät regelt die Stärke nicht), Ton aus, ohne deutsche Sprachausgabe: die Sätze im Blatt. */
+    val leadWithout = V3Werk.breathing.copy(
+        guidance = V3Werk.breathing.guidance.copy(tone = false, toneMode = SoundMode.OFF, waveSupported = false, wave = false, speechAvailable = false, voice = false),
+    )
+
     val flowActions = AblaufActions(
         onMinimize = {},
         onTogglePause = {},

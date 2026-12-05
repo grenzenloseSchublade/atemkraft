@@ -115,6 +115,7 @@ import app.atemkraft.domain.Feeling
 import app.atemkraft.domain.FeelingPrompt
 import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.SoundMode
 import app.atemkraft.feature.ablauf.R
 import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.Position
@@ -124,6 +125,7 @@ import app.atemkraft.playback.engine.adapter.SoundLossNotice
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIconToggle
 import app.atemkraft.ui.components.v3.AtemIcons
+import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BREATH_STAGE_RATIO
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
@@ -136,11 +138,13 @@ import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.FlowTile
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
+import app.atemkraft.ui.components.v3.IconWordButton
+import app.atemkraft.ui.components.v3.LeadActions
+import app.atemkraft.ui.components.v3.LeadControls
+import app.atemkraft.ui.components.v3.LeadState
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.ProgressHairline
 import app.atemkraft.ui.components.v3.SecondaryButton
-import app.atemkraft.ui.components.v3.SenseSwitch
-import app.atemkraft.ui.components.v3.SenseSwitchRow
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.TutMirGutToggle
@@ -192,7 +196,11 @@ class AblaufActions(
     val onCancelStop: () -> Unit = {},
     val onContinueStop: () -> Unit = onCancelStop,
     val onVibration: (Boolean) -> Unit = {},
-    val onTone: () -> Unit = {},
+    val onTone: (Boolean) -> Unit = {},
+    val onToneKind: (SoundMode) -> Unit = {},
+    val onWave: (Boolean) -> Unit = {},
+    val onPreviewTone: () -> Unit = {},
+    val onStopPreview: () -> Unit = {},
     val onVoice: (Boolean) -> Unit = {},
     val onVoices: () -> Unit = {},
     val onUndo: () -> Unit = {},
@@ -490,10 +498,10 @@ private fun ColumnScope.RunningContent(
     }
     TickNeed(secondsShown, actions.onTickNeed)
     val hidden by animateFloatAsState(if (veiled) 0f else 1f, tween(AtemMotion.CalmFade), label = "calm")
-    // Die Wort-Schalter „Welle · Ton · Stimme“ erst nach einem Tipp auf ihr Zeichen im Kopf (Entscheid des Eigentümers 2026-12-05:
-    // außer dem Phasenwort höchstens eine Textzeile; der Schalter bleibt in der Sitzung, nur leiser). Je Lauf, ab Werk zu.
-    var sensesOpen by rememberSaveable { mutableStateOf(false) }
-    val senses = SensesToggle(sensesOpen) { sensesOpen = it }
+    // „Führen mit“ als Blatt hinter ∿ „Führen“ im Kopf (Eigentümer 2026-12-05: „der Weg von Welle zu Einstellungen erschließt sich
+    // mir nicht“); vorher klappten Wort-Schalter in Zone C auf und schoben die Figur um 19 dp nach oben.
+    var leadOpen by rememberSaveable { mutableStateOf(false) }
+    val openLead: () -> Unit = { leadOpen = true }
     Box(
         Modifier
             .weight(1f)
@@ -510,24 +518,24 @@ private fun ColumnScope.RunningContent(
     ) {
         if (landscape) {
             Column(Modifier.fillMaxSize()) {
-                FlowHeader(state, actions, senses, Modifier.alpha(hidden), bench)
+                FlowHeader(state, actions, openLead, Modifier.alpha(hidden), bench)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Middle(state, figureAnchor, actions, MiddleGestures(!exploring, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = true, covered = covered, modifier = Modifier.weight(1f - SIDE_WEIGHT).fillMaxHeight())
                     Column(
                         Modifier.weight(SIDE_WEIGHT).fillMaxHeight().alpha(hidden).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
                     ) {
-                        GuidanceZone(state, actions, senses.open)
+                        GuidanceZone(state, actions)
                         Tiles(state, actions, TileOptions(vertical = true, veiled = veiled, assistance = exploring, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
                     }
                 }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                FlowHeader(state, actions, senses, Modifier.alpha(hidden), bench)
+                FlowHeader(state, actions, openLead, Modifier.alpha(hidden), bench)
                 Middle(state, figureAnchor, actions, MiddleGestures(!exploring, onFreeTap, darkMode, onWhereUnspoken = wakeUp), landscape = false, covered = covered, modifier = Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.alpha(hidden)) {
-                    GuidanceZone(state, actions, senses.open)
+                    GuidanceZone(state, actions)
                     Tiles(state, actions, TileOptions(vertical = false, veiled = veiled, assistance = exploring, pauseFocus = pauseFocus, onContinue = onContinue, darkMode = darkMode))
                 }
             }
@@ -566,6 +574,67 @@ private fun ColumnScope.RunningContent(
         }
     }
     if (state.askStop) StopQuestion(state, onContinue = actions.onContinueStop, onDismiss = actions.onCancelStop, onStop = actions.onConfirmStop)
+    if (leadOpen) {
+        // Das Blatt ändert Einstellungen der Sitzung: Sie pausiert, solange es offen ist (Eigentümer 2026-12-05: „Einstellungen öffnen
+        // pausiert Session nicht“); beginnt das Atmen erst nach dem Countdown, pausiert sie dann. Schließen lässt sie pausiert.
+        val breathing = state.stage == Stage.BREATH && !state.paused && !state.waiting
+        val pause by rememberUpdatedState(actions.onSheetPause)
+        LaunchedEffect(breathing) { if (breathing) pause() }
+        LeadSheet(state, actions, onDismiss = {
+            actions.onStopPreview()
+            leadOpen = false
+        })
+    }
+}
+
+/**
+ * Blatt „Führen mit“ (G6; Eigentümer 2026-12-05: „Der dauerhafte Ton ist nicht hinter Welle verborgen, sondern die Einstellung, was
+ * als Ton abgespielt wird, ist ganz tief versteckt“): dieselben Zeilen wie die Einstellungen ([LeadControls], ein Zustand) – je Sinn
+ * Schalter und Art, ▷ „Ton anhören“ (nur in der Pause), „Stimmen ›“ –, darunter „Bleibt so, bis du es änderst.“ und unten fest die
+ * Hauptaktion „Weiter atmen“ (setzt fort). Die Sitzung pausiert, solange das Blatt offen ist; ✕, Zurück und Wegtippen lassen sie
+ * pausiert. „Stimmen ›“ schließt erst, dann geht die Sitzung zur Leiste (wie „Stimme laden“).
+ */
+@Composable
+private fun LeadSheet(state: AblaufUiState, actions: AblaufActions, onDismiss: () -> Unit) {
+    val g = state.guidance
+    AtemSheet(
+        title = stringResource(R.string.ablauf_lead_title),
+        onDismiss = onDismiss,
+        footer = {
+            PrimaryButton(stringResource(R.string.ablauf_lead_continue), onClick = { closeThen(actions.onSheetResume) }, full = true)
+        },
+    ) {
+        LeadControls(
+            state = LeadState(
+                vibration = g.haptics,
+                wave = g.waveWanted,
+                tone = g.tone,
+                toneKind = g.toneMode.takeIf { it != SoundMode.OFF },
+                voice = g.voice,
+                canVibrate = g.canVibrate,
+                waveSupported = g.waveSupported,
+                // Vorhören nur in der Pause: Dann hält der Kern weder Ton noch Fokus.
+                canPreview = state.paused,
+                voiceName = g.voiceName,
+                speechAvailable = g.speechAvailable,
+            ),
+            actions = LeadActions(
+                onVibration = actions.onVibration,
+                onWave = actions.onWave,
+                onTone = actions.onTone,
+                onToneKind = actions.onToneKind,
+                onPreviewTone = actions.onPreviewTone,
+                onVoice = actions.onVoice,
+                onVoices = { closeThen(actions.onVoices) },
+            ),
+        )
+        Text(
+            stringResource(R.string.ablauf_sense_keeps),
+            style = MaterialTheme.typography.bodyMedium,
+            color = AtemColors.Text2,
+            modifier = Modifier.padding(top = AtemSpace.Row),
+        )
+    }
 }
 
 /**
@@ -963,40 +1032,6 @@ private fun HideSystemBars(hidden: Boolean) {
  */
 private fun sensesShown(state: AblaufUiState, large: Boolean): Boolean = (state.stage == Stage.BREATH || state.stage == Stage.COUNTDOWN) && !(state.waiting && large)
 
-/**
- * Die Wort-Schalter beim Atmen (G6): Welle bzw. Vibration, Ton, Stimme – so, wie es wirklich vibriert und klingt. [explain] sagt nach
- * dem ersten Umschalten, was gilt: Welle und Stimme bleiben (Einstellung), „Ton“ macht diesen Lauf stumm bzw. wieder laut – außer die
- * Töne standen in den Einstellungen auf aus, dann schaltet er sie ein (bleibt).
- */
-@Composable
-private fun senseSwitches(state: AblaufUiState, actions: AblaufActions, explain: (Int, SenseNote) -> Unit): List<SenseSwitch> {
-    val g = state.guidance
-    val toneKeeps = !state.muted && !g.tone
-    return listOfNotNull(
-        // Ohne Vibrationsmotor (Tablet) fehlt der Schalter: Er stünde auf „an“, obwohl nichts vibriert.
-        if (g.canVibrate) {
-            SenseSwitch(AtemIcons.Wave, stringResource(if (g.wave) R.string.ablauf_guide_wave else R.string.ablauf_guide_vibration), g.haptics, {
-                actions.onVibration(it)
-                explain(SENSE_VIBRATION, SenseNote.KEEPS)
-            }, offIcon = AtemIcons.WaveOff)
-        } else {
-            null
-        },
-        SenseSwitch(AtemIcons.Tone, stringResource(R.string.ablauf_guide_tone), g.tone, {
-            actions.onTone()
-            explain(SENSE_TONE, if (toneKeeps) SenseNote.KEEPS else SenseNote.ONCE)
-        }, offIcon = AtemIcons.ToneOff),
-        SenseSwitch(AtemIcons.Voice, stringResource(R.string.ablauf_guide_voice), g.voice, {
-            actions.onVoice(it)
-            explain(SENSE_VOICE, SenseNote.KEEPS)
-        }, offIcon = AtemIcons.VoiceOff),
-    )
-}
-
-private const val SENSE_VIBRATION = 0
-private const val SENSE_TONE = 1
-private const val SENSE_VOICE = 2
-
 /** „Stimme“ angetippt, aber auf dem Gerät spricht keine (G6): ein ehrlicher Satz und der Weg zu „Stimmen“. */
 @Composable
 private fun VoiceMissing(onVoices: () -> Unit) {
@@ -1017,35 +1052,16 @@ internal tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 /**
- * Zone C: beim Atmen die Wort-Schalter „Welle · Ton · Stimme“ (G6; zeigen, was wirklich vibriert und klingt), in der Stille die
- * Statuszeile (nur Anzeige); bei Tonverlust die Hinweiszeile, solange die Stimme lädt ihr Satz. Tippt man „Stimme“ an und auf
- * dem Gerät spricht keine, steht darunter der ehrliche Satz mit dem Weg zu „Stimmen“. Was wechselt, blendet über bzw. ein und
- * aus (Befund 3).
- *
- * Über den Wort-Schaltern steht beim Atmen und im Countdown eine Zeile fester Höhe ([InfoSlot]): Sekunden, „Als Nächstes“, „danach
- * Stille“ – und nach dem ersten Umschalten eines Sinns in diesem Lauf kurz, was gilt ([SenseNote]: Welle und Stimme bleiben,
- * „Ton“ gilt nur für diese Übung). Ihre Höhe steht schon im Countdown, damit die Form beim Beginnen und beim Satz nicht springt.
+ * Zone C: beim Atmen und im Countdown eine Zeile fester Höhe ([InfoSlot]: Sekunden, „Als Nächstes“, „danach Stille“), der Satz, solange
+ * die Stimme lädt, und – tippt man im Blatt „Führen mit“ „Stimme“ an und auf dem Gerät spricht keine – der ehrliche Satz mit dem Weg
+ * zu „Stimmen“; in der Stille die Statuszeile (nur Anzeige); bei Tonverlust die Hinweiszeile. Was Welle, Ton und Stimme tun, steht
+ * im Blatt hinter ∿ „Führen“ im Kopf (seit 2026-12-05; vorher klappten hier Wort-Schalter auf und schoben die Figur). Was wechselt,
+ * blendet über bzw. ein und aus (Befund 3).
  */
 @Composable
-private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions, sensesOpen: Boolean) {
+private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions) {
     val reduced = rememberReduceMotion()
-    // Was ein Sinn-Schalter bedeutet, sagt ein verblassender Satz – einmal je Sinn und Lauf (das Verhalten bleibt, Plan §4 Nr. 1).
-    var note by remember { mutableStateOf<SenseNote?>(null) }
-    var noteSeq by remember { mutableIntStateOf(0) }
-    val explained = remember { mutableSetOf<Int>() }
-    val explain: (Int, SenseNote) -> Unit = { sense, what ->
-        if (explained.add(sense)) {
-            note = what
-            noteSeq++
-        }
-    }
     val large = LocalDensity.current.fontScale >= LARGE_FONT
-    LaunchedEffect(noteSeq) {
-        if (note != null) {
-            delay(AtemMotion.SenseNote.toLong())
-            note = null
-        }
-    }
     AnimatedContent(
         targetState = state,
         modifier = Modifier.fillMaxWidth(),
@@ -1065,10 +1081,7 @@ private fun GuidanceZone(state: AblaufUiState, actions: AblaufActions, sensesOpe
             GuidanceKind.NONE -> Unit
 
             GuidanceKind.SENSES -> Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
-                InfoSlot(shown, note.takeIf { !shown.voiceHint }, reduced)
-                AnimatedVisibility(visible = sensesOpen, enter = AtemMotion.stageIn(reduced), exit = AtemMotion.stageOut(reduced)) {
-                    SenseSwitchRow(senseSwitches(shown, actions, explain), Modifier.fillMaxWidth())
-                }
+                InfoSlot(shown)
                 AnimatedVisibility(visible = shown.voiceLoading, enter = AtemMotion.stageIn(reduced), exit = AtemMotion.stageOut(reduced)) {
                     Text(
                         stringResource(if (shown.guidance.tone) R.string.ablauf_voice_loading else R.string.ablauf_voice_loading_silent),
@@ -1119,40 +1132,15 @@ private fun AblaufUiState.guidanceKind(large: Boolean): GuidanceKind = when {
     else -> GuidanceKind.STATUS
 }
 
-/** Was nach dem ersten Umschalten eines Sinns gilt (UX-Prüfung 2026-12-02: die Schalter merken sich Verschiedenes). */
-private enum class SenseNote(val text: Int) {
-    /** Welle bzw. Vibration, Stimme, „Ton“ aus den Einstellungen eingeschaltet: Es bleibt für jede Übung. */
-    KEEPS(R.string.ablauf_sense_keeps),
-
-    /** „Ton“ stumm bzw. wieder laut: nur für diesen Lauf. */
-    ONCE(R.string.ablauf_sense_once),
-}
-
 /**
- * Zeile fester Höhe über den Wort-Schaltern (eine Zeile `bodyMedium`, im Countdown wie beim Atmen): der Satz eines Sinns ([note],
- * eine höfliche Live-Region, verblasst nach [AtemMotion.SenseNote]) oder beim Atmen [FlowInfoLine]. Wechsel blenden über.
+ * Zeile fester Höhe in Zone C (eine Zeile `bodyMedium`, im Countdown wie beim Atmen): beim Atmen [FlowInfoLine] (Sekunden, „Als
+ * Nächstes“, „danach Stille“). Ihre Höhe steht schon im Countdown, damit die Form beim Beginnen nicht springt.
  */
 @Composable
-private fun InfoSlot(state: AblaufUiState, note: SenseNote?, reduced: Boolean) {
+private fun InfoSlot(state: AblaufUiState) {
     val line = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() } + AtemSpace.Tight
-    Crossfade(
-        targetState = note,
-        modifier = Modifier.fillMaxWidth().heightIn(min = line),
-        animationSpec = AtemMotion.enter(reduced, AtemMotion.StageFade),
-        label = "senseNote",
-    ) { shown ->
-        if (shown != null) {
-            val text = stringResource(shown.text)
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = AtemColors.Text2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = AtemSpace.Tight).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        } else if (state.stage == Stage.BREATH && !state.paused) {
-            FlowInfoLine(state)
-        }
+    Box(Modifier.fillMaxWidth().heightIn(min = line)) {
+        if (state.stage == Stage.BREATH && !state.paused) FlowInfoLine(state)
     }
 }
 
@@ -1195,18 +1183,16 @@ private fun SoundLossLine(loss: SoundLossNotice, onReclaim: () -> Unit, modifier
     }
 }
 
-/** Ob die Wort-Schalter beim Atmen stehen ([open]) und wie das Zeichen im Kopf das ändert ([onChange]). */
-private class SensesToggle(val open: Boolean, val onChange: (Boolean) -> Unit)
-
 /**
- * Zone A: Minimieren · Name · Ton (RN-4 `.atm-kopf`). Beim Atmen und im Countdown steht rechts das Zeichen der Führung: Es zeigt
- * und verbirgt die Wort-Schalter „Welle · Ton · Stimme“ ([SensesToggle], Entscheid 2026-12-05). Der Ton-Knopf steht nur in der Stille – dort ist er der einzige Weg, Gong und
- * Sätze leise zu machen; beim Atmen und im Countdown schaltet der Wort-Schalter „Ton“ (G6, UX-Prüfung 2026-12-02: kein zweiter „Ton“,
- * der anderes sagen könnte). Bei Tonverlust zeigt der Knopf „pausiert“ (RN-43), ∿ bleibt daneben. Der Name läuft als Laufschrift statt umzubrechen
- * ([CenteredMarqueeTitle]). Im Debug-Build steht vor dem Ton der Prüfstand ([bench]).
+ * Zone A: Minimieren · Name · Ton (RN-4 `.atm-kopf`). Beim Atmen und im Countdown steht rechts ∿ „Führen“ ([IconWordButton],
+ * Eigentümer 2026-12-05: das Zeichen allein erschloss den Weg nicht; TalkBack „Führen mit: Welle, Ton, Stimme“): Es öffnet das
+ * Blatt „Führen mit“ ([onLead]). Der Ton-Knopf steht nur in der Stille – dort ist er der einzige Weg, Gong und Sätze leise zu
+ * machen; beim Atmen schaltet „Ton“ im Blatt (G6, UX-Prüfung 2026-12-02: kein zweiter „Ton“, der anderes sagen könnte). Bei
+ * Tonverlust zeigt der Knopf „pausiert“ (RN-43), ∿ „Führen“ bleibt daneben. Der Name läuft als Laufschrift statt umzubrechen
+ * ([CenteredMarqueeTitle]). Im Debug-Build steht davor der Prüfstand ([bench]).
  */
 @Composable
-private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, senses: SensesToggle, modifier: Modifier = Modifier, bench: (@Composable (FlowBench) -> Unit)? = null) {
+private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, onLead: () -> Unit, modifier: Modifier = Modifier, bench: (@Composable (FlowBench) -> Unit)? = null) {
     Row(
         modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemSpace.Tight),
         verticalAlignment = Alignment.CenterVertically,
@@ -1234,14 +1220,14 @@ private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, senses: Sen
                 tint = AtemColors.Ember,
             )
         }
-        // Bei Tonverlust bleibt ∿ daneben: Welle, Ton und Stimme lassen sich sonst nicht mehr schalten (Prüfung 2026-12-05).
+        // Bei Tonverlust bleibt ∿ „Führen“ daneben: Welle, Ton und Stimme lassen sich sonst nicht mehr schalten (Prüfung 2026-12-05).
         val sensesHere = state.stage != Stage.SILENCE && sensesShown(state, LocalDensity.current.fontScale >= LARGE_FONT)
         when {
-            sensesHere -> AtemIconToggle(
-                checked = senses.open,
-                onCheckedChange = senses.onChange,
+            sensesHere -> IconWordButton(
                 icon = AtemIcons.Wave,
+                word = stringResource(R.string.ablauf_lead_word),
                 contentDescription = stringResource(R.string.ablauf_senses_show),
+                onClick = onLead,
             )
 
             lost -> Unit
