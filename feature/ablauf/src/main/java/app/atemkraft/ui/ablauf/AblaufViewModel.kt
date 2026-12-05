@@ -942,6 +942,7 @@ class AblaufViewModel(
                     cycleMs = if (k != null) cycle.cycleMillis else 0L,
                     announcedAgoMs = ago,
                     aimBefore = aimBefore,
+                    beforeRose = before != null && before.circle.to > before.circle.from,
                 )
             }
         }

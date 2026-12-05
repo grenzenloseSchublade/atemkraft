@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.YogaLehre
 import app.atemkraft.domain.LoreIds
+import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.Vayu
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.ui.TestMatrix
@@ -305,13 +306,30 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
     /**
      * `FIGUR-GANZ` (Entscheid des Eigentümers 2026-12-05: „Mini-Figuren nie abgeschnitten“): jede Atemfigur in den kleinen
      * Größen (klein 5 : 4 in Einstellungen und Tafel, Ausschnitt in der Mini-Leiste) leer, voll und in der Stille auf dem Grund
-     * – kein sichtbares Pixel am Rand ihres Kastens. Unten darf die Glut-Welle in den Grund auslaufen. Dazu die Gegenprobe.
+     * – kein sichtbares Pixel am Rand ihres Kastens. Unten darf die Glut-Welle in den Grund auslaufen. Dazu der Ziel-Schein, wo er
+     * am weitesten reicht: voll angekommen, am Anfang des Ausatmens (der Schein von „voll“ verblasst) und leer gelandet. Dazu die
+     * Gegenprobe.
      */
     @Test
     fun figurGanz() {
         assumeTrue(fall.fenster == Fenster.HOCH && fontScale == 1.0f)
         val rhythm = BuiltInExercises.all.first { it.id == "resonanz" }.breathRhythm()
-        val states = mapOf("leer" to BreathFormState(fraction = 0f), "voll" to BreathFormState(fraction = 1f), "still" to BreathFormState(fraction = 0f, still = true))
+        val states = mapOf(
+            "leer" to BreathFormState(fraction = 0f),
+            "voll" to BreathFormState(fraction = 1f),
+            "still" to BreathFormState(fraction = 0f, still = true),
+            "ziel_voll" to BreathFormState(fraction = 1f, phase = PhaseType.INHALE, from = 0f, target = 1f, phaseLengthMs = 4_000, phaseMs = 4_000),
+            "ziel_aus" to BreathFormState(
+                fraction = 1f,
+                phase = PhaseType.EXHALE,
+                from = 1f,
+                target = 0f,
+                phaseLengthMs = 4_000,
+                aimBefore = true,
+                beforeRose = true,
+            ),
+            "ziel_leer" to BreathFormState(fraction = 0f, phase = PhaseType.EXHALE, from = 1f, target = 0f, phaseLengthMs = 4_000, phaseMs = 4_000),
+        )
         val problems = BreathFormStyle.entries.flatMap { style ->
             listOf(BreathFormSize.SMALL, BreathFormSize.EXCERPT).flatMap { size ->
                 states.mapNotNull { (state, form) ->

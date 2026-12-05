@@ -375,7 +375,8 @@ Eigentümer am S24: „Generell kann der Übergang schöner/besser von dem Highl
 
 Eigentümer: „Start und Ende einer jeden Visualisierung des Atems muss erkennbar sein. Wenn es keine Marker gibt, die das Ziel
 (Start, Ende) anzeigen, ist es schwer abzuschätzen.“ Entscheid: Variante „Ziel der Phase“. Gerendert und angesehen 2026-12-05
-(alle vier Figuren über Resonanz, 4-7-8, Physiological Sigh, Viloma I); am Gerät noch offen.
+(alle vier Figuren über Resonanz, 4-7-8, Physiological Sigh, Viloma I); nach der Prüfung nachgebessert (Glutkugel ohne Blitz beim
+Ankommen und mit dem Ziel „voll“ in voller Größe, Seufzer-Ziel wandert voraus, Bogen der Welle weicher); am Gerät noch offen.
 
 - **So:** Resonanz 2 Atemzüge, 4-7-8 einer, Physiological Sigh 3, Viloma I 2 – mit allen vier Figuren; im dunklen Zimmer am S24,
   einmal mit „Bewegung reduzieren“; dazu Raum, Mini-Leiste, Tafel-Vorschau und die Kacheln „Atemfigur“ in den Einstellungen.

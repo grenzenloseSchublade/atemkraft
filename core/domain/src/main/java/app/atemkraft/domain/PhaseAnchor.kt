@@ -17,7 +17,9 @@ import kotlin.math.cos
  * [cycleMs] (0 = die Phase liegt außerhalb des Rhythmus, etwa das Halten bei Wim Hof). [still]: die Stille (die Figur
  * liegt). [announcedAgoMs]: Vor so vielen ms endete die letzte Phase, die sich angekündigt hat ([announcedAgo]); ihr Licht klingt
  * am Anfang dieser Phase aus ([endingAt]). null: keine, deren Licht noch nachklingt. [aimBefore]: Die Phase davor zeigte ihr Ziel
- * ([aims]) – ihr Ziel-Schein verblasst am Anfang dieser Phase, statt abzureißen.
+ * ([aims]) – ihr Ziel-Schein verblasst am Anfang dieser Phase, statt abzureißen; [beforeRose]: Sie hob den Füllstand (ihr Ziel
+ * lag über ihrem Anfang). Daran zeichnet die Glutkugel den verblassenden Schein auf derselben Seite wie zuvor, und eine Phase, die
+ * in derselben Richtung weiterführt (Nachatmen des Seufzers), lässt das Ziel weiterwandern statt überzublenden.
  */
 data class PhaseAnchor(
     val type: PhaseType? = null,
@@ -33,6 +35,7 @@ data class PhaseAnchor(
     val still: Boolean = false,
     val announcedAgoMs: Long? = null,
     val aimBefore: Boolean = false,
+    val beforeRose: Boolean = false,
 ) {
     /** Vorbei in der Phase zur Zeit [nowMs] der Uhr des Kerns, höchstens die ganze Phase. */
     fun elapsedAt(nowMs: Long): Long {

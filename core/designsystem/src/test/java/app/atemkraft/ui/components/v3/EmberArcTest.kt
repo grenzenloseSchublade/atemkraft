@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 /**
  * Die Glut-Welle trägt (Recherche 2026-12-05, Eigentümer am S24): reine Geometrie des tragenden Bogens ([emberArc]) für jede
  * Wahl des Prüfstands (Krümmung × Ruhelage × Hub) auf der Bühne und klein, dazu wann der Bogen nachsetzt ([settles]) und wann und wie
- * stetig der Ziel-Schein steht ([aims], [aimFadeIn], [aimGlow]). Der Fall steht in der Fehlermeldung.
+ * stetig der Ziel-Schein steht ([aims], [aimFadeIn], [aimGlow], [aimGlideAt]). Der Fall steht in der Fehlermeldung.
  */
 class EmberArcTest {
 
@@ -45,6 +45,8 @@ class EmberArcTest {
         assertTrue("Schein am Wechsel stetig: $end / $start", kotlin.math.abs(end - start) < 1e-4f && aimFadeIn(0L, 6_000L) == 0f)
         assertTrue("Einblenden in AimFade", aimFadeIn(AtemMotion.AimFade.toLong(), 6_000L) == 1f && aimFadeIn(500L, 1_000L) == 1f)
         assertTrue("Geht beim Ankommen auf, fern nicht", aimGlow(1f, 1f) == 1f + AtemAlpha.AimArrive && aimGlow(0f, 1f) == 1f)
+        // Nachatmen des Seufzers: Das Ziel wandert von der ersten Spitze stetig weiter (beginnt dort) und steht nach einem Drittel voll.
+        assertTrue("Wandern stetig und rasch: ${aimGlideAt(0L, 1_000L)} / ${aimGlideAt(334L, 1_000L)}", aimGlideAt(0L, 1_000L) == 0f && aimGlideAt(334L, 1_000L) == 1f)
         val looks = WaveCurve.entries.flatMap { curve -> WaveRest.entries.flatMap { rest -> BreathHub.entries.map { SessionLook(curve = curve, rest = rest, hub = it) } } }
         for (look in looks) {
             for ((w, h) in listOf(390f to 220f, 200f to 160f)) {

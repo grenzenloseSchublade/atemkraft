@@ -115,7 +115,8 @@ enum class BreathFormSize {
  * zeigt dann ein Plateau auf dem Füllstand statt des Bands. [clockMs]: die laufende Uhr (ms), an der das langsame Schimmern hängt;
  * sie springt an keinem Phasenwechsel. [phaseLengthMs]: Dauer der Phase (0 ohne feste Dauer), [target]: Füllstand an ihrem Ende –
  * daran erkennt die Glut-Welle ein Ausatmen, das lang genug ist und leer landet (Nachsetzen, [settles]). [from]: Füllstand am
- * Anfang der Phase, [aimBefore]: Die Phase davor zeigte ihr Ziel – beides für den Ziel-Schein ([aims]).
+ * Anfang der Phase, [aimBefore]: Die Phase davor zeigte ihr Ziel, [beforeRose]: Sie hob den Füllstand – alles für den Ziel-Schein
+ * ([aims], [PhaseAnchor.beforeRose]).
  */
 @Immutable
 data class BreathFormState(
@@ -133,6 +134,7 @@ data class BreathFormState(
     val target: Float = fraction,
     val from: Float = fraction,
     val aimBefore: Boolean = false,
+    val beforeRose: Boolean = false,
 )
 
 /**
@@ -284,6 +286,7 @@ fun PhaseAnchor.formStateAt(nowMs: Long): BreathFormState = BreathFormState(
     target = to,
     from = from,
     aimBefore = aimBefore,
+    beforeRose = beforeRose,
 )
 
 /** Gehört die Phase zum Atemzug der Kurve mit Stift? Stehende Anker und „keine Phase“ immer. */
@@ -468,6 +471,7 @@ fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
         target = step?.level?.to ?: level,
         from = step?.level?.from ?: level,
         aimBefore = if (steps.isEmpty()) false else steps[(index - 1).mod(steps.size)].let { aims(it.type, it.level.from, it.level.to, it.millis) },
+        beforeRose = if (steps.isEmpty()) false else steps[(index - 1).mod(steps.size)].level.let { it.to > it.from },
     )
 }
 
@@ -575,15 +579,42 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
     val aimTo = state.target.coerceIn(0f, 1f)
     val aimFrom = state.from.coerceIn(0f, 1f)
 
+    /** Die Phase hebt den Füllstand: Ihr Ziel liegt außen (Glutkugel: Hof hinter der Scheibe), sonst innen (Schimmer darüber). */
+    val aimRises = aimTo > aimFrom
+
+    /** Die Phase davor hob den Füllstand: Auf dieser Seite verblasst ihr Schein (an [aimFrom]) – wie sie ihn zeigte, nichts springt. */
+    val aimFromRose = state.beforeRose
+
+    private val aimShows = aims(state.phase, state.from, state.target, state.phaseLengthMs)
+
+    /**
+     * Führt die Phase in derselben Richtung weiter als die davor, die ihr Ziel zeigte (Nachatmen des Seufzers über die erste Spitze),
+     * wandert das Ziel von dort weiter, in voller Stärke und der Figur voraus ([aimGlideAt]), statt überzublenden: Ein neuer Schein,
+     * der erst einblendet, stünde erst, wenn die Figur schon fast da ist (Prüfung 2026-12-05: beim Seufzer nie vor ihr zu sehen).
+     */
+    private val aimGlides = aimShows && state.aimBefore && !reduceMotion && state.beforeRose == aimRises
+
     /** Einblenden des neuen Ziels 0…1 am Anfang der Phase ([aimFadeIn]); reduziert steht es (der Wechsel blendet als Ganzes über). */
-    private val aimIn = if (reduceMotion) 1f else aimFadeIn(state.phaseMs, state.phaseLengthMs)
+    private val aimIn = if (reduceMotion || aimGlides) 1f else aimFadeIn(state.phaseMs, state.phaseLengthMs)
     private val aimBase = look.aim * (1f - still)
 
-    /** Stärke des Scheins am Ziel (Alpha): blendet ein, geht beim Ankommen auf ([aimGlow]); 0, wo die Phase kein Ziel zeigt ([aims]). */
-    val aimToAlpha = if (aims(state.phase, state.from, state.target, state.phaseLengthMs)) aimBase * aimIn * aimGlow(fraction, aimTo) else 0f
+    /** So weit ist das Ziel vom Anfang der Phase zu ihrem Ende gewandert 0…1: 1, außer es wandert ([aimGlides]). */
+    val aimShift = if (aimGlides) aimGlideAt(state.phaseMs, state.phaseLengthMs) else 1f
 
-    /** Stärke des verblassenden Scheins am Ziel der Phase davor (am Anfang dieser, also an [aimFrom]). */
-    val aimFromAlpha = if (state.aimBefore && !reduceMotion) aimBase * (1f - aimIn) * aimGlow(fraction, aimFrom) else 0f
+    /** Wo der Schein am Ziel gerade steht: am Ziel der Phase, beim Wandern auf dem Weg dorthin. */
+    val aimAt = lerp(aimFrom, aimTo, aimShift)
+
+    /**
+     * Aufgehen beim Ankommen ([aimGlow]); reduziert keines – dort steht ein Bild der Phase, nicht die Figur am Ziel (die Glut-Welle
+     * steht dann auf halber Höhe, ein aufgegangener Schein meldete ein Ankommen, das es nicht gibt).
+     */
+    private fun arrive(level: Float) = if (reduceMotion) 1f else aimGlow(fraction, level)
+
+    /** Stärke des Scheins am Ziel (Alpha): blendet ein, geht beim Ankommen auf ([aimGlow]); 0, wo die Phase kein Ziel zeigt ([aims]). */
+    val aimToAlpha = if (aimShows) aimBase * aimIn * arrive(aimAt) else 0f
+
+    /** Stärke des verblassenden Scheins am Ziel der Phase davor (am Anfang dieser, also an [aimFrom]); beim Wandern keiner. */
+    val aimFromAlpha = if (state.aimBefore && !reduceMotion && !aimGlides) aimBase * (1f - aimIn) * arrive(aimFrom) else 0f
 
     /** „Start und Ziel immer“ (Prüfstand): leer und voll glimmen ständig mit ([AIM_ENDS_SHARE]). */
     val aimEndsAlpha = if (look.aimEnds) aimBase * AIM_ENDS_SHARE else 0f
@@ -597,6 +628,19 @@ internal fun aimFadeIn(phaseMs: Long, lengthMs: Long): Float {
     val window = (if (lengthMs > 0L) minOf(AtemMotion.AimFade.toLong(), lengthMs / 2) else AtemMotion.AimFade.toLong()).coerceAtLeast(1L)
     return HALF - HALF * cos(PI * (phaseMs.toFloat() / window).coerceIn(0f, 1f)).toFloat()
 }
+
+/**
+ * Wandern des Ziels 0…1 nach [phaseMs] in einer Phase von [lengthMs], die in derselben Richtung weiterführt: rasch am Anfang, weich
+ * am Ende (Sinus), über ein Drittel der Phase, höchstens [AtemMotion.AimFade] – so bleibt es der Figur voraus, die beim Nachatmen
+ * ebenfalls rasch anzieht. Am Anfang 0 (das Ziel steht, wo die Phase davor es zeigte), danach 1.
+ */
+internal fun aimGlideAt(phaseMs: Long, lengthMs: Long): Float {
+    val window = (if (lengthMs > 0L) minOf(AtemMotion.AimFade.toLong(), lengthMs / AIM_GLIDE_SHARE) else AtemMotion.AimFade.toLong()).coerceAtLeast(1L)
+    return sin(PI / 2 * (phaseMs.toFloat() / window).coerceIn(0f, 1f)).toFloat()
+}
+
+/** Das Ziel wandert über diesen Teil der Phase (ein Drittel). */
+private const val AIM_GLIDE_SHARE = 3L
 
 /**
  * Aufgehen des Ziel-Scheins: 1, solange die Figur ([fraction]) fern ist, bis 1 + [AtemAlpha.AimArrive], wenn sie in ihm steht ([level]);
@@ -615,18 +659,19 @@ private const val AIM_ENDS_SHARE = 0.5f
 
 /**
  * Verlauf des Ziel-Scheins im Einheitskreis ([UNIT_RADIUS]), einmal je Figur angelegt: eine Kosinus-Glocke in [color] um den Rand des
- * Ziels, [width] (Anteil seines Radius) nach innen und außen – ohne Kante, kein Strich. Gezeichnet mit dem Radius des Ziels mal
- * (1 + [width]) ([drawAim]).
+ * Ziels, [width] (Anteil seines Radius) nach außen und [inner] nach innen – ohne Kante, kein Strich. Gezeichnet mit dem Radius des
+ * Ziels mal (1 + [width]) ([drawAim]).
  */
-private fun aimRing(width: Float, color: Color = AtemColors.Ember): Brush {
+private fun aimRing(width: Float, inner: Float = width, color: Color = AtemColors.Ember): Brush {
     val reach = 1f + width
     val peak = 1f / reach
     val half = width / reach
+    val halfIn = inner / reach
     return Brush.radialGradient(
         0f to color.copy(alpha = 0f),
-        peak - half to color.copy(alpha = 0f),
-        peak - half * 2f / 3f to color.copy(alpha = AIM_BELL_LOW),
-        peak - half / 3f to color.copy(alpha = AIM_BELL_HIGH),
+        peak - halfIn to color.copy(alpha = 0f),
+        peak - halfIn * 2f / 3f to color.copy(alpha = AIM_BELL_LOW),
+        peak - halfIn / 3f to color.copy(alpha = AIM_BELL_HIGH),
         peak to color,
         peak + half / 3f to color.copy(alpha = AIM_BELL_HIGH),
         peak + half * 2f / 3f to color.copy(alpha = AIM_BELL_LOW),
@@ -727,7 +772,10 @@ private class WaveStrokes(
     val arcWarm: Brush,
     val arcCool: Brush,
     val aim: Brush,
-)
+) {
+    /** Lage des Bogens 2.12 in diesem Bild, je Bild neu beschrieben ([waveFrame]). */
+    val frame = WaveFrame()
+}
 
 /** Radius, in dem die Verläufe der Glut-Welle einmal angelegt werden; gezeichnet wird mit Maßstab. */
 private const val UNIT_RADIUS = 1_000f
@@ -758,12 +806,18 @@ private fun CacheDrawScope.waveStrokes(size: BreathFormSize): WaveStrokes {
         ),
         arcWarm = fillOf(AtemColors.Ember, ARC_FILL_IN, ARC_FILL_MID),
         arcCool = fillOf(AtemColors.FigureMantleMid, ARC_FILL_IN, ARC_FILL_MID),
-        aim = aimRing(AIM_ARC_WIDTH),
+        aim = aimRing(AIM_ARC_WIDTH, inner = AIM_ARC_INNER),
     )
 }
 
-/** Breite des Ziel-Scheins der Glut-Welle (Anteil des Radius): ein weicher Bogen über und unter dem Scheitel des Ziels. */
-private const val AIM_ARC_WIDTH = 0.09f
+/**
+ * Breite des Ziel-Scheins der Glut-Welle (Anteil des Radius): ein weicher Bogen über und unter dem Scheitel des Ziels. Nach außen
+ * [AIM_ARC_WIDTH], damit er über dem vollen Scheitel im Bild bleibt (Schein, Mini-Leiste: FIGUR-GANZ), nach innen breiter
+ * ([AIM_ARC_INNER]), damit er als Schimmer liest, nicht als zweiter Bogen (Prüfung 2026-12-05: symmetrisch 0,09 war eine klar
+ * begrenzte Kopie des Bogens).
+ */
+private const val AIM_ARC_WIDTH = 0.08f
+private const val AIM_ARC_INNER = 0.16f
 
 /** Verlauf der Glutmasse unter dem Bogen in [color] (RN-NOTIZEN, Gradient rnA): innen bis [inner] leer, zum Rand hin dichter. */
 private fun fillOf(color: Color, inner: Float, mid: Float): Brush = Brush.radialGradient(
@@ -870,12 +924,18 @@ private class DiscBrushes {
     val aim = aimRing(AIM_DISC_WIDTH)
 
     // Hof für ein größeres Ziel: innen halb so hell, am Rand des Ziels voll, außen weich aus; liegt hinter der Scheibe.
-    val aimHof = Brush.radialGradient(
+    val aimHof = hofOf(DISC_HOF_PEAK)
+
+    // Hof für das Ziel „voll“ (gezeichnet mit dem Radius des Bilds): Sein Gipfel liegt am Rand der vollen Scheibe, der Ausklang endet
+    // vor dem Bildrand ([DISC_HOF_FULL_END]) – sonst trügen kleine Figuren an ihrem Rand Licht (FIGUR-GANZ).
+    val aimHofFull = hofOf(DISC_HOF_FULL_PEAK, DISC_HOF_FULL_END)
+
+    private fun hofOf(peak: Float, end: Float = 1f) = Brush.radialGradient(
         0f to AtemColors.Ember.copy(alpha = AIM_HOF_INNER),
-        DISC_HOF_PEAK * AIM_HOF_INNER to AtemColors.Ember.copy(alpha = AIM_HOF_INNER),
-        DISC_HOF_PEAK to AtemColors.Ember,
-        DISC_HOF_PEAK + (1f - DISC_HOF_PEAK) * 2f / 3f to AtemColors.Ember.copy(alpha = AIM_BELL_LOW),
-        1f to AtemColors.Ember.copy(alpha = 0f),
+        peak * AIM_HOF_INNER to AtemColors.Ember.copy(alpha = AIM_HOF_INNER),
+        peak to AtemColors.Ember,
+        peak + (end - peak) * 2f / 3f to AtemColors.Ember.copy(alpha = AIM_BELL_LOW),
+        end to AtemColors.Ember.copy(alpha = 0f),
         center = Offset.Zero,
         radius = UNIT_RADIUS,
     )
@@ -924,10 +984,8 @@ private fun DrawScope.drawEmberDisc(b: DiscBrushes, pose: Pose) {
     // Schein: am Rand der Scheibe, wächst mit dem Atem, schimmert langsam; endet am Rand des Bilds statt an einer Kante.
     val haloAlpha = AtemAlpha.DiscHalo * lerp(DISC_HALO_EMPTY, 1f, level) * pose.shimmer * awake
     drawUnitCircle(b.halo, center, minOf(radius * DISC_HALO_REACH, maxRadius), alpha = haloAlpha)
-    // Ziel-Schein, wenn sie wachsen wird: ein weicher Hof in der Größe des Ziels hinter der Scheibe – sie wächst in ihn hinein.
-    drawDiscAim(b, maxRadius, core, level, pose.aimTo, pose.aimToAlpha, behind = true)
-    drawDiscAim(b, maxRadius, core, level, pose.aimFrom, pose.aimFromAlpha, behind = true)
-    if (pose.aimEndsAlpha > 0f) drawDiscAim(b, maxRadius, core, level, 1f, pose.aimEndsAlpha, behind = true)
+    // Ziel-Schein, wenn sie wächst: ein weicher Hof in der Größe des Ziels hinter der Scheibe – sie wächst in ihn hinein.
+    drawDiscAims(b, maxRadius, core, pose, behind = true)
     drawUnitCircle(b.cool, center, radius, alpha = light)
     drawUnitCircle(b.warm, center, radius, alpha = light * warmth)
     if (pose.holdColor > 0f) drawUnitCircle(b.hold, center, radius, alpha = AtemAlpha.FormHoldGlow * pose.holdColor * awake)
@@ -935,26 +993,42 @@ private fun DrawScope.drawEmberDisc(b: DiscBrushes, pose: Pose) {
     drawUnitCircle(b.light, center, kernel, alpha = AtemAlpha.DiscCore * pose.shimmer * awake)
     // Nachatmen, Vorankündigung, Schimmern des Haltens: Licht legt sich über die Scheibe.
     if (pose.accent > 0f) drawUnitCircle(b.light, center, radius, alpha = AtemAlpha.DiscBloom * pose.accent)
-    // Ziel-Schein, wenn sie sinken wird: ein weiter, weicher Schimmer um den Kern über der Scheibe, damit er in ihr zu sehen ist.
-    drawDiscAim(b, maxRadius, core, level, pose.aimTo, pose.aimToAlpha, behind = false)
-    drawDiscAim(b, maxRadius, core, level, pose.aimFrom, pose.aimFromAlpha, behind = false)
-    if (pose.aimEndsAlpha > 0f) drawDiscAim(b, maxRadius, core, level, 0f, pose.aimEndsAlpha, behind = false)
+    // Ziel-Schein, wenn sie sinkt: ein weiter, weicher Schimmer um den Kern über der Scheibe, damit er in ihr zu sehen ist.
+    drawDiscAims(b, maxRadius, core, pose, behind = false)
     if (pose.still > 0f) drawUnitCircle(b.still, center, radius, alpha = AtemAlpha.FormStillFill * pose.still)
 }
 
 /**
- * Ziel-Schein der Glutkugel beim Füllstand [level], die gerade bei [now] steht: Liegt das Ziel außen ([behind], vor der Scheibe
- * gezeichnet), ist er ein Hof in seiner Größe, der nie über das Bild hinausreicht (keine Kante); liegt es innen (darüber
- * gezeichnet), ein weiter Schimmer um seinen Rand. Jeder Aufruf zeichnet nur, was auf seine Seite gehört.
+ * Die Ziel-Scheine der Glutkugel auf einer Seite: hinter der Scheibe ([behind], vor ihr gezeichnet) oder über ihr. Die Seite folgt
+ * der Richtung der Phase, die das Ziel zeigt ([Pose.aimRises], [Pose.aimFromRose]) – nicht dem laufenden Füllstand: Am Ziel
+ * angekommen (Füllstand gleich Ziel) wechselte sonst die Darstellung in einem Bild (Prüfung 2026-12-05: Blitz beim Ankommen).
  */
-private fun DrawScope.drawDiscAim(b: DiscBrushes, maxRadius: Float, core: Float, now: Float, level: Float, alpha: Float, behind: Boolean) {
-    if (alpha <= 0f || (level > now) != behind) return
+private fun DrawScope.drawDiscAims(b: DiscBrushes, maxRadius: Float, core: Float, pose: Pose, behind: Boolean) {
+    if (pose.aimRises == behind) drawDiscAim(b, maxRadius, core, pose.aimAt, pose.aimToAlpha, behind)
+    if (pose.aimFromRose == behind) drawDiscAim(b, maxRadius, core, pose.aimFrom, pose.aimFromAlpha, behind)
+    if (pose.aimEndsAlpha > 0f) drawDiscAim(b, maxRadius, core, if (behind) 1f else 0f, pose.aimEndsAlpha, behind)
+}
+
+/**
+ * Ziel-Schein der Glutkugel beim Füllstand [level]: außen ([behind]) ein Hof, dessen hellste Stelle genau auf dem Rand des Ziels
+ * liegt und der nie über das Bild hinausreicht (keine Kante) – nahe „voll“ geht er stetig in den Hof des vollen Ziels über, dessen
+ * Ausklang zwischen voller Scheibe und Bildrand liegt; innen ein weiter Schimmer um den Rand des Ziels, ebenfalls im Bild.
+ */
+private fun DrawScope.drawDiscAim(b: DiscBrushes, maxRadius: Float, core: Float, level: Float, alpha: Float, behind: Boolean) {
+    if (alpha <= 0f) return
     val r = emberDiscRadius(level, maxRadius, core)
-    if (behind) {
-        drawUnitCircle(b.aimHof, center, minOf(r / DISC_HOF_PEAK, maxRadius), alpha.coerceAtMost(1f))
-    } else {
-        drawAim(b.aim, center, r, r, AIM_DISC_WIDTH, alpha)
+    val a = alpha.coerceAtMost(1f)
+    if (!behind) {
+        // Nie über das Bild hinaus: Reicht der Schimmer weiter, rückt er so weit nach innen, wie nötig.
+        val ring = minOf(r, maxRadius / (1f + AIM_DISC_WIDTH))
+        drawAim(b.aim, center, ring, ring, AIM_DISC_WIDTH, alpha)
+        return
     }
+    // Anteil des vollen Hofs: 0, solange der gewöhnliche Hof (Rand bei [DISC_HOF_PEAK]) ins Bild passt, 1 bei „voll“ – er wächst
+    // mit der Scheibe und reicht bei „voll“ genau bis an den Bildrand.
+    val full = ((r / maxRadius - DISC_HOF_PEAK) / (DISC_FULL - DISC_HOF_PEAK)).coerceIn(0f, 1f)
+    if (full < 1f) drawUnitCircle(b.aimHof, center, minOf(r / DISC_HOF_PEAK, maxRadius), a * (1f - full))
+    if (full > 0f) drawUnitCircle(b.aimHofFull, center, r / DISC_FULL, a * full)
 }
 
 /** Breite des Schimmers um ein kleineres Ziel der Glutkugel (Anteil seines Radius, nach innen und außen). */
@@ -966,13 +1040,33 @@ private const val AIM_HOF_INNER = 0.6f
 /** Der Rand des Ziels liegt bei diesem Anteil des Hofs; dahinter läuft er weich aus. */
 private const val DISC_HOF_PEAK = 0.88f
 
+/**
+ * Hof des vollen Ziels (Anteil des Bildradius): Gipfel knapp innerhalb der vollen Scheibe ([DISC_FULL]) – durch ihren halb
+ * durchsichtigen Rand zu sehen –, Ausklang bis hier, eine Bildpunktreihe vor dem Rand auch der kleinsten Mini-Leiste (FIGUR-GANZ).
+ */
+private const val DISC_HOF_FULL_PEAK = 0.95f
+private const val DISC_HOF_FULL_END = 0.975f
+
 /** Der helle Rand ist so viel breiter als der Rand. */
 private const val ACCENT_WIDTH = 2.5f
 
-/** Lage des Bogens in diesem Bild: Mittelpunkt und Radius (Pixel). */
-private class WaveFrame(val center: Offset, val radius: Float)
+/**
+ * Lage des Bogens in diesem Bild: Mittelpunkt und Radius (Pixel). Einmal je Figur angelegt ([WaveStrokes.frame]) und je Bild neu
+ * beschrieben ([waveFrame]) – keine Allokation je Bildtakt, auch nicht für die Ziel-Scheine.
+ */
+private class WaveFrame {
+    var center = Offset.Zero
+    var radius = 0f
+}
 
-private fun DrawScope.waveFrame(geo: WaveGeometry, pose: Pose, size: BreathFormSize, level: Float = pose.fraction, still: Float = pose.still): WaveFrame {
+private fun DrawScope.waveFrame(
+    out: WaveFrame,
+    geo: WaveGeometry,
+    pose: Pose,
+    size: BreathFormSize,
+    level: Float = pose.fraction,
+    still: Float = pose.still,
+): WaveFrame {
     // Ausschnitt: so groß, dass das Bild gefüllt ist, oben bündig (xMidYMin slice) – nie gestaucht. Das
     // Band zeigt wie die Tafeln des Endes (RN-5, RN-45b `viewBox="0 136 390 110"`) den unteren Teil der
     // Bühne, wo die ruhende Form („aus“, Stille) liegt.
@@ -987,14 +1081,13 @@ private fun DrawScope.waveFrame(geo: WaveGeometry, pose: Pose, size: BreathFormS
     val cy = hub?.let { it.fullTop + geo.radius } ?: geo.cy
     val empty = hub?.let { (cy - it.emptyTop) / geo.radius } ?: WAVE_EMPTY
     val scale = lerp(empty, 1f, level)
-    return WaveFrame(
-        center = Offset(offX + geo.cx * k, (lerp(cy, geo.cy + geo.stillDrop, still) - top) * k),
-        radius = lerp(geo.radius * scale, geo.radius * WAVE_STILL_SCALE, still) * k,
-    )
+    out.center = Offset(offX + geo.cx * k, (lerp(cy, geo.cy + geo.stillDrop, still) - top) * k)
+    out.radius = lerp(geo.radius * scale, geo.radius * WAVE_STILL_SCALE, still) * k
+    return out
 }
 
 private fun DrawScope.drawEmberWave(geo: WaveGeometry, pose: Pose, size: BreathFormSize, strokes: WaveStrokes) {
-    val f = waveFrame(geo, pose, size)
+    val f = waveFrame(strokes.frame, geo, pose, size)
     val center = f.center
     val radius = f.radius
     drawUnitCircle(strokes.halo, center, radius * HALO_SCALE)
@@ -1004,18 +1097,18 @@ private fun DrawScope.drawEmberWave(geo: WaveGeometry, pose: Pose, size: BreathF
     // Nachatmen, Vorankündigung, Glimmen: ein heller, breiterer Rand darüber.
     if (pose.accent > 0f) drawCircle(color = AtemColors.FigureLight, radius = radius, center = center, style = strokes.accent, alpha = pose.accent)
     // Ziel-Schein wie beim tragenden Bogen (Vergleich im Prüfstand).
-    drawWaveAim(geo, pose, size, strokes.aim, pose.aimTo, pose.aimToAlpha)
-    drawWaveAim(geo, pose, size, strokes.aim, pose.aimFrom, pose.aimFromAlpha)
+    drawWaveAim(geo, pose, size, strokes, pose.aimAt, pose.aimToAlpha)
+    drawWaveAim(geo, pose, size, strokes, pose.aimFrom, pose.aimFromAlpha)
     if (pose.aimEndsAlpha > 0f) {
-        drawWaveAim(geo, pose, size, strokes.aim, 0f, pose.aimEndsAlpha)
-        drawWaveAim(geo, pose, size, strokes.aim, 1f, pose.aimEndsAlpha)
+        drawWaveAim(geo, pose, size, strokes, 0f, pose.aimEndsAlpha)
+        drawWaveAim(geo, pose, size, strokes, 1f, pose.aimEndsAlpha)
     }
 }
 
-private fun DrawScope.drawWaveAim(geo: WaveGeometry, pose: Pose, size: BreathFormSize, brush: Brush, level: Float, alpha: Float) {
+private fun DrawScope.drawWaveAim(geo: WaveGeometry, pose: Pose, size: BreathFormSize, strokes: WaveStrokes, level: Float, alpha: Float) {
     if (alpha <= 0f) return
-    val f = waveFrame(geo, pose, size, level, still = 0f)
-    drawAim(brush, f.center, f.radius, f.radius, AIM_ARC_WIDTH, alpha)
+    val f = waveFrame(strokes.frame, geo, pose, size, level, still = 0f)
+    drawAim(strokes.aim, f.center, f.radius, f.radius, AIM_ARC_WIDTH, alpha)
 }
 
 /**
@@ -1217,7 +1310,7 @@ private fun DrawScope.drawEmberArc(arc: EmberArc, pose: Pose, size: BreathFormSi
     if (accent > 0f) drawCircle(color = AtemColors.FigureLight, radius = r, center = center, style = strokes.accent, alpha = accent)
     // Ziel-Schein: ein weicher Bogen am vollen bzw. am Ruhe-Scheitel, die Schultern mit – über der Glutmasse, damit er auch beim
     // Ausatmen in ihr zu sehen ist. Er steht auch reduziert dort, wohin die Phase führt (der Bogen selbst steht in der Mitte).
-    drawArcAim(arc, geo.w, strokes.aim, pose.aimTo, pose.aimToAlpha, k, offX, viewTop)
+    drawArcAim(arc, geo.w, strokes.aim, pose.aimAt, pose.aimToAlpha, k, offX, viewTop)
     drawArcAim(arc, geo.w, strokes.aim, pose.aimFrom, pose.aimFromAlpha, k, offX, viewTop)
     if (pose.aimEndsAlpha > 0f) {
         drawArcAim(arc, geo.w, strokes.aim, 0f, pose.aimEndsAlpha, k, offX, viewTop)
@@ -1315,7 +1408,7 @@ private fun DrawScope.drawPebble(cache: PebbleCache, pose: Pose) {
         }
     }
     // Ziel-Schein: ein weicher Schimmer um seine volle (höher, runder) bzw. leere Gestalt (breiter, flacher).
-    drawPebbleAim(cache, k, origin, amp, pose.aimTo, pose.aimToAlpha)
+    drawPebbleAim(cache, k, origin, amp, pose.aimAt, pose.aimToAlpha)
     drawPebbleAim(cache, k, origin, amp, pose.aimFrom, pose.aimFromAlpha)
     if (pose.aimEndsAlpha > 0f) {
         drawPebbleAim(cache, k, origin, amp, 0f, pose.aimEndsAlpha)
@@ -1566,7 +1659,8 @@ private fun DrawScope.drawPenPlateau(pen: PenCache, pose: Pose, curve: Float) {
 /**
  * Ziel-Schein der Kurve mit Stift: Das Band zeigt den Weg voraus schon; leise betont ist nur sein Zielpunkt – ein weicher Schimmer
  * am Ende des Abschnitts der Phase, keine Hilfslinie. Er zieht mit dem Band zum Lichtpunkt und geht dort auf. Der Anfang des
- * Abschnitts trägt den verblassenden Schein des alten Ziels (und bei „Start und Ziel immer“ den leisen Start).
+ * Abschnitts trägt den verblassenden Schein des alten Ziels (und bei „Start und Ziel immer“ den leisen Start). Wandert das Ziel
+ * ([Pose.aimShift], Nachatmen des Seufzers), gleitet der Punkt vom Anfang des Abschnitts an sein Ende.
  */
 private fun DrawScope.drawPenAim(pen: PenCache, pose: Pose, start: Float, t: Float) {
     val fromAlpha = maxOf(pose.aimFromAlpha, pose.aimEndsAlpha)
@@ -1576,10 +1670,12 @@ private fun DrawScope.drawPenAim(pen: PenCache, pose: Pose, start: Float, t: Flo
     val seg = pen.segments.getOrNull(i) ?: return
     val k = pen.k
     val radius = PEN_AIM * k
-    val toY = pen.origin.y + lerp(PEN_EMPTY, PEN_FULL, pose.aimTo) * k
+    val toY = pen.origin.y + lerp(PEN_EMPTY, PEN_FULL, pose.aimAt) * k
     val fromY = pen.origin.y + lerp(PEN_EMPTY, PEN_FULL, pose.aimFrom) * k
-    drawUnitCircle(pen.aim, Offset(start + pen.cycleW * seg.end / pen.cycleMs, toY), radius, (pose.aimToAlpha * PEN_AIM_GAIN).coerceAtMost(1f))
-    drawUnitCircle(pen.aim, Offset(start + pen.cycleW * seg.start / pen.cycleMs, fromY), radius, (fromAlpha * PEN_AIM_GAIN).coerceAtMost(1f))
+    val fromX = start + pen.cycleW * seg.start / pen.cycleMs
+    val toX = lerp(fromX, start + pen.cycleW * seg.end / pen.cycleMs, pose.aimShift)
+    drawUnitCircle(pen.aim, Offset(toX, toY), radius, (pose.aimToAlpha * PEN_AIM_GAIN).coerceAtMost(1f))
+    drawUnitCircle(pen.aim, Offset(fromX, fromY), radius, (fromAlpha * PEN_AIM_GAIN).coerceAtMost(1f))
 }
 
 /** Radius des Zielpunkts der Kurve im Raster 200 × 160 (der Schein des Lichtpunkts misst 12). */
