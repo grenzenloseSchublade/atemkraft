@@ -145,7 +145,7 @@ data class Guidance(
  *
  * Rückweg (Entscheidung 2026-12-02): [undo] – „In die Stille“ bzw. „Von vorne“ lässt sich noch zurücknehmen (die leise Zeile
  * „Zurück zum Atmen“ bzw. „Zurück zur vorigen Stelle“). [interrupted]: Der Lauf wurde nach einem Prozesstod pausiert wieder
- * angeboten (E-9), bis „Weiter“.
+ * angeboten (E-9), bis „Weiter“. [pausedForCall]: Ein Telefonat hat pausiert (Vorschlag E3); der Satz unter „Pausiert“ sagt es.
  *
  * [caution]: Die Übung gilt, so wie sie läuft, als intensiv (auch erst durch die Anpassung, SI-06); „Wirklich beenden?“ nennt dann
  * den Satz zum Schwindel (SI-05).
@@ -221,6 +221,7 @@ data class AblaufUiState(
     val voiceHint: Boolean = false,
     val undo: UndoOffer? = null,
     val interrupted: Boolean = false,
+    val pausedForCall: Boolean = false,
     val deviceQuiet: Boolean = false,
     val firstLead: Boolean = false,
 ) {
@@ -885,7 +886,7 @@ class AblaufViewModel(
     private fun active(s: EngineState.Active, base0: AblaufUiState, breath: Segment.Breath?, shown: SessionDisplay): AblaufUiState {
         val position = positionOf(s)
         val minutesLeft = position?.let { ((it.remainingMs + MINUTE_MS - 1) / MINUTE_MS).toInt() } ?: 0
-        val base = base0.copy(undo = s.undo, interrupted = s.interrupted)
+        val base = base0.copy(undo = s.undo, interrupted = s.interrupted, pausedForCall = s.pausedForCall)
         return when (val seg = s.current) {
             is Segment.Breath -> {
                 val total = seg.timeline.takeIf { t -> t.all { it.duration is PhaseDuration.Fixed } }?.sumOf { (it.duration as PhaseDuration.Fixed).millis }

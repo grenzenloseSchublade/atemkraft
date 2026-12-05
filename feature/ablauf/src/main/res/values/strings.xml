@@ -126,6 +126,8 @@
     <string name="ablauf_interrupted">Die App wurde zwischendurch beendet. Du kannst an derselben Stelle weiteratmen.</string>
     <string name="ablauf_interrupted_silence">Die App wurde zwischendurch beendet. Du kannst an derselben Stelle weitermachen.</string>
     <string name="ablauf_interrupted_spoken">Pausiert. %1$s</string>
+    <string name="ablauf_paused_call">Ein Telefonat hat angehalten. Mit „Weiter“ atmest du an derselben Stelle weiter.</string>
+    <string name="ablauf_paused_call_silence">Ein Telefonat hat angehalten. Mit „Weiter“ geht die Stille an derselben Stelle weiter.</string>
     <string name="ablauf_paused_time">%1$s von %2$s min</string>
     <string name="ablauf_paused_time_open">%1$s min</string>
     <string name="ablauf_paused_time_spoken">%1$s von %2$s</string>

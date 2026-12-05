@@ -793,6 +793,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_wo_bin_ich", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.where) },
             Szene("v3_pause", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.paused) },
             Szene("v3_pause_unterbrochen", noScroll = true, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.pausedInterrupted) },
+            Szene("v3_pause_telefonat", noScroll = true, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.pausedCall) },
             Szene("v3_halten_offen", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.waiting) },
             Szene("v3_ton_fehlt_anruf", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.soundLostCall) },
             Szene("v3_dunkel", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, breit = true, running = true, prepare = {

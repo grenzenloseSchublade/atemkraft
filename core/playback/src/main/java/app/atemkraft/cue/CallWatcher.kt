@@ -14,8 +14,9 @@ import androidx.core.content.getSystemService
  * Beobachtet wird nur während eines Laufs ([watch] bis [stop]). Ab API 31 meldet Android jeden Moduswechsel
  * (`OnModeChangedListener`); davor fragt der Adapter bei jedem Zustand des Kerns einmal nach ([check]) – Phasenwechsel, Fokusverlust,
  * volle Minute. [onCall] kommt je Telefonat höchstens einmal mit Erfolg: Antwortet er `true` (pausiert oder schon pausiert), meldet der
- * Wächter erst nach dem Auflegen wieder. Wer im Gespräch bewusst weitermacht, wird nicht erneut angehalten. Aufrufe und Rückrufe auf
- * dem Main-Thread.
+ * Wächter erst nach dem Auflegen wieder. Wer im Gespräch bewusst weitermacht, wird nicht erneut angehalten – und wer während eines
+ * Gesprächs beginnt (auch bei einer Internet-Telefonie, die den Modus hält), auch nicht: Das laufende Telefonat gilt beim ersten
+ * [watch] als schon gemeldet. Aufrufe und Rückrufe auf dem Main-Thread.
  */
 class CallWatcher(context: Context) {
     private val appContext = context.applicationContext
@@ -30,21 +31,25 @@ class CallWatcher(context: Context) {
     fun watch(onCall: () -> Boolean) {
         val registered = this.onCall != null
         this.onCall = onCall
-        if (!registered && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listener = register()
+        if (!registered) {
+            // Bewusst im Gespräch begonnen: Dieses Telefonat hält den Lauf nicht an, erst das nächste.
+            handled = calling()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listener = register()
+        }
         check()
     }
 
     /** Audio-Modus jetzt lesen (nur während [watch]). */
     fun check() {
         val report = onCall ?: return
-        val a = audio ?: return
-        val calling = runCatching { a.mode }.getOrNull() in PHONE_MODES
-        if (!calling) {
+        if (!calling()) {
             handled = false
             return
         }
         if (!handled) handled = report()
     }
+
+    private fun calling(): Boolean = audio?.let { a -> runCatching { a.mode }.getOrNull() in PHONE_MODES } == true
 
     /** Nicht mehr beobachten (mehrfach aufrufbar). */
     fun stop() {

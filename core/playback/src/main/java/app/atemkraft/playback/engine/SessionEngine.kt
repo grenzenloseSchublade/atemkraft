@@ -194,7 +194,10 @@ class SessionEngine(
     }
 
     /** Regel 7: nicht in [EngineState.Preparing] und nicht im offenen Halten; Restzeit exakt aus der Uhr. */
-    fun pause() {
+    fun pause() = pauseWith(forCall = false)
+
+    /** Pausieren; [forCall]: wegen eines Telefonats ([pauseForCall]) – der Grund steht in der Pause, eine andere Pause löscht ihn. */
+    private fun pauseWith(forCall: Boolean) {
         confined()
         val r = run ?: return
         val s = _state.value as? EngineState.Active ?: return
@@ -202,6 +205,7 @@ class SessionEngine(
         runner?.cancel()
         r.bank(clock.nowMs())
         r.paused = true
+        r.pausedForCall = forCall
         emit(EngineEvent.StopSpeech)
         publish(r)
         saveCheckpoint(r)
@@ -215,6 +219,7 @@ class SessionEngine(
         // Nach einem Prozesstod (E-9) beginnt erst hier der Dienst: Die Person hat „Weiter“ getippt, die App ist offen.
         hold()
         r.interrupted = false
+        r.pausedForCall = false
         r.paused = false
         r.runningSince = clock.nowMs()
         // Nach dem Weiter nie sofort eine Ansage (wie bisher in der Meditation).
@@ -345,6 +350,7 @@ class SessionEngine(
         // bei „Weiter“, sonst liefe die Stille ohne Benachrichtigung und fiele mit gesperrtem Bildschirm wieder.
         hold()
         r.interrupted = false
+        r.pausedForCall = false
         r.paused = false
         r.waiting = false
         r.signal = null
@@ -389,6 +395,7 @@ class SessionEngine(
                 r.waiting = false
                 r.signal = null
                 r.paused = m.paused
+                r.pausedForCall = false
                 r
             }
 
@@ -431,7 +438,8 @@ class SessionEngine(
         val s = _state.value as? EngineState.Active ?: return false
         if (s.paused) return true
         if (s.waiting) return false
-        pause()
+        // Der Grund steht in der Pause ([EngineState.Active.pausedForCall]), sonst stünde nach dem Gespräch nur „Pausiert“.
+        pauseWith(forCall = true)
         return true
     }
 
@@ -1033,6 +1041,7 @@ class SessionEngine(
                     soundLoss = soundLoss(),
                     undo = undoOffer(),
                     interrupted = r.interrupted,
+                    pausedForCall = r.pausedForCall && r.paused,
                 )
             }
 
@@ -1055,6 +1064,7 @@ class SessionEngine(
                     spoken = r.speechIndex,
                     undo = undoOffer(),
                     interrupted = r.interrupted,
+                    pausedForCall = r.pausedForCall && r.paused,
                 )
             }
         }
@@ -1309,6 +1319,9 @@ class SessionEngine(
 
         /** Nach einem Prozesstod pausiert angeboten (E-9), bis „Weiter“. */
         var interrupted = false
+
+        /** Von einem Telefonat pausiert (Vorschlag E3), bis „Weiter“; nur im Speicher, nicht im Zwischenstand. */
+        var pausedForCall = false
 
         fun activeNow(nowMs: Long): Long = bankedMs + (runningSince?.let { nowMs - it } ?: 0L)
 

@@ -254,7 +254,7 @@ internal fun announcementText(announcement: Announcement, state: AblaufUiState):
     announcement.soundLoss != null -> soundLossTexts(announcement.soundLoss).let { (title, text) -> stringResource(R.string.ablauf_lost_spoken, title, text) }
     announcement.afterglow -> stringResource(R.string.ablauf_afterglow_spoken)
     announcement.undo != null -> undoSpoken(announcement.undo, announcement.undoSeconds)
-    announcement.paused && state.interrupted -> stringResource(R.string.ablauf_interrupted_spoken, interruptedText(state))
+    announcement.paused && (state.interrupted || state.pausedForCall) -> stringResource(R.string.ablauf_interrupted_spoken, interruptedText(state))
     announcement.paused -> stringResource(R.string.ablauf_paused)
     announcement.stage == Stage.COUNTDOWN -> stringResource(R.string.ablauf_get_ready)
     announcement.stage == Stage.BREATH && announcement.beat -> stringResource(R.string.ablauf_beat)
@@ -274,9 +274,20 @@ private fun undoSpoken(kind: UndoKind, seconds: Int): String {
     }
 }
 
-/** Nach einem Prozesstod pausiert wieder angeboten (E-9): der Satz unter „Pausiert“, beim Atmen bzw. in der Stille. */
+/**
+ * Warum pausiert ist, als Satz unter „Pausiert“, beim Atmen bzw. in der Stille: nach einem Prozesstod wieder angeboten (E-9) oder
+ * von einem Telefonat angehalten (Vorschlag E3).
+ */
 @Composable
-internal fun interruptedText(state: AblaufUiState): String = stringResource(if (state.stage == Stage.SILENCE) R.string.ablauf_interrupted_silence else R.string.ablauf_interrupted)
+internal fun interruptedText(state: AblaufUiState): String {
+    val silence = state.stage == Stage.SILENCE
+    return stringResource(
+        when {
+            state.interrupted -> if (silence) R.string.ablauf_interrupted_silence else R.string.ablauf_interrupted
+            else -> if (silence) R.string.ablauf_paused_call_silence else R.string.ablauf_paused_call
+        },
+    )
+}
 
 /**
  * Tonverlust (RN-43): Überschrift und Satz. Beim Atmen „Ton pausiert“, in der Stille „Gong stumm“;

@@ -1463,7 +1463,7 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
                 val next = stringResource(R.string.ablauf_next, word)
                 Text(next, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = next })
             }
-            if (state.interrupted) InterruptedLine(state)
+            if (state.interrupted || state.pausedForCall) InterruptedLine(state)
         }
         // Nicht in der eingerichteten Stille mit „Vorher atmen“: Die Stille danach ist dort die gewählte (RN-23).
         if (state.silenceAllowed && state.origin != PlanOrigin.STILLNESS) {
@@ -1481,7 +1481,8 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
 }
 
 /**
- * Nach einem Prozesstod (E-9): Der Lauf steht pausiert an derselben Stelle; der Satz sagt, warum, und dass es dort weitergeht.
+ * Nach einem Prozesstod (E-9) oder einem Telefonat (Vorschlag E3): Der Lauf steht pausiert an derselben Stelle; der Satz sagt, warum,
+ * und dass es dort weitergeht.
  * „Weiter“ und „Beenden“ sind die gewohnten Knöpfe (Beenden fragt und schreibt den Eintrag).
  */
 @Composable
@@ -1533,7 +1534,7 @@ private fun SilenceMiddle(state: AblaufUiState, actions: AblaufActions) {
             pausedQuiet(state)?.let { quiet ->
                 Text(quiet, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = quiet })
             }
-            if (state.interrupted) InterruptedLine(state)
+            if (state.interrupted || state.pausedForCall) InterruptedLine(state)
             RestartLink(state, actions)
             return@MiddleColumn
         }

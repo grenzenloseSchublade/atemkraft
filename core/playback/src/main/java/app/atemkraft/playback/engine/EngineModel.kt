@@ -103,7 +103,8 @@ sealed interface EngineState {
      * nichts klingt (null = Ton frei); Unfreiwilliges geht vor dem Stummschalter. [spoken]: so viele
      * Sätze der laufenden Stille sind gesagt (0 beim Atmen; für [silenceInfoOf]). [undo]: der letzte Wechsel („In die
      * Stille“, „Von vorne“) lässt sich noch zurücknehmen ([SessionEngine.undo]). [interrupted]: Der Lauf wurde nach einem
-     * Prozesstod pausiert wieder angeboten (E-9) und seither nicht fortgesetzt.
+     * Prozesstod pausiert wieder angeboten (E-9) und seither nicht fortgesetzt. [pausedForCall]: Ein Telefonat hat den Lauf
+     * pausiert (Vorschlag E3, [SessionEngine.pauseForCall]), bis „Weiter“.
      */
     data class Active(
         val plan: SessionPlan,
@@ -121,6 +122,7 @@ sealed interface EngineState {
         val spoken: Int = 0,
         val undo: UndoOffer? = null,
         val interrupted: Boolean = false,
+        val pausedForCall: Boolean = false,
     ) : EngineState {
         val current: Segment get() = plan.segments[segment]
     }
