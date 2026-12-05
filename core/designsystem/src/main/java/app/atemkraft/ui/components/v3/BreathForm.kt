@@ -54,7 +54,7 @@ import app.atemkraft.domain.BreathLevel
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseType
-import app.atemkraft.domain.announcedAgo
+import app.atemkraft.domain.announcedAgoInCycle
 import app.atemkraft.domain.cycleAt
 import app.atemkraft.domain.endingAt
 import app.atemkraft.domain.levelAt
@@ -427,16 +427,18 @@ fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
     // Abschnitt und Zeit darin: wie [BreathRhythm.stepAt], dazu der Rest.
     var rest = if (cycle > 0L) millis.mod(cycle) else 0L
     var index = steps.lastIndex
-    for ((i, s) in steps.withIndex()) {
-        if (rest < s.millis) {
+    for (i in steps.indices) {
+        val ms = steps[i].millis
+        if (rest < ms) {
             index = i
             break
         }
-        rest -= s.millis
+        rest -= ms
     }
     val step = steps.getOrNull(index)
-    // Das Licht der Ankündigung klingt über den Wechsel hinweg aus, auch vom Ende des Atemzugs in den nächsten (läuft im Kreis).
-    val ago = if (steps.isEmpty()) null else announcedAgo(index) { i -> steps[i.mod(steps.size)].let { it.type to it.millis } }
+    // Das Licht der Ankündigung klingt über den Wechsel hinweg aus, auch vom Ende des Atemzugs in den nächsten (läuft im Kreis);
+    // je Bild ohne Iterator, Lambda und Paar.
+    val ago = announcedAgoInCycle(index)
     val inPhase = PhaseAnchor(step?.type, durationMs = step?.millis ?: 0L, elapsedMs = rest.coerceIn(0L, step?.millis ?: 0L), announcedAgoMs = ago)
     val level = levelAt(millis)
     return BreathFormState(
@@ -543,7 +545,8 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
      */
     val holdColor = if (look.hold == HoldShape.COLOR && hold > 0f) {
         val left = if (state.phaseLengthMs > 0L) (state.phaseLengthMs - state.phaseMs).coerceAtLeast(0L) else Long.MAX_VALUE
-        hold * edgeIn(state.phaseMs) * edgeIn(left)
+        // Bei „Bewegung reduzieren“ steht je Phase ein Bild ohne Zeit darin (`standingFormState`): ganz in der Farbe des Haltens.
+        if (reduceMotion) hold else hold * edgeIn(state.phaseMs) * edgeIn(left)
     } else {
         0f
     }

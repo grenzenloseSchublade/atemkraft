@@ -334,8 +334,9 @@ Eigentümer am S24: „Generell kann der Übergang schöner/besser von dem Highl
 „bei dem Seufzer-Atem … was nicht stimmt ist das schnelle Wechseln der Ansagen … und die Schnelligkeit, mit der sich die Worte
 ändern. Das wirkt abgehackt.“ Gerendert und angesehen 2026-12-05 (Bildfolgen und Zeitplan beim Auftrag); am Gerät noch offen.
 
-- **So:** Physiological Sigh und Cyclic Sighing je 3 Atemzüge, Resonanz und Viloma I je 2, Feueratmung eine Runde – mit allen
-  vier Figuren; einmal mit Stimme, einmal mit TalkBack, einmal mit „Bewegung reduzieren“.
+- **So:** Physiological Sigh und Cyclic Sighing je 3 Atemzüge, Resonanz und Viloma I je 2, Feueratmung eine Runde, Wim Hof
+  10 Atemzüge, ein eigenes Muster „1 s ein, 4 s aus“ – mit allen vier Figuren; einmal mit Stimme, einmal mit TalkBack, einmal
+  mit „Bewegung reduzieren“.
 - **Soll (Umkehr):**
   - In der letzten Sekunde einer Phase hellt sich der Rand weich auf (langsam beginnend), nach dem Wechsel klingt er in etwa
     0,7 s weich aus – kein Aufblitzen, kein Abreißen genau in der Umkehr (`endingAt`, `ANNOUNCE_FADE_MS`).
@@ -347,11 +348,17 @@ Eigentümer am S24: „Generell kann der Übergang schöner/besser von dem Highl
   - „Bewegung reduzieren“: je Phase ein stehendes Bild, kein Licht-Puls.
 - **Soll (Worte):**
   - Seufzer: „ein“ bleibt über das Nachatmen stehen, darunter blendet leise „… und noch etwas nach“ ein; dann „aus“. Jedes
-    Wort wechselt als Überblendung (etwa 0,35 s), nichts schiebt.
+    Wort wechselt als Überblendung (etwa 0,35 s) an derselben Stelle, mittig – nichts schiebt, nichts springt am Ende der Blende
+    zur Seite (Viloma „ein“ ↔ „Halten“, Hinweis „durch die Nase“ → „lang, durch den Mund“).
   - Der Hinweis („durch die Nase“) kommt nur, wenn sich sein Text ändert, steht 2 s und verblasst; während der Ergänzung tritt er
-    zurück.
+    zurück. Ein schon verblasster Hinweis leuchtet beim Wechsel nicht noch einmal auf (Nadi Shodhana „links“ → „rechts“, 4-7-8,
+    auch mit „Bewegung reduzieren“).
   - Feueratmung: ein ruhiges „im Takt“ für die 30 Stöße (Hinweis „Stoß, durch die Nase“), dann „locker“.
   - Box, 4-7-8, Resonanz: wie bisher, nur weich überblendet. Viloma I: „ein“ und „Halten“ wechseln alle 2 s (echte Pausen).
+  - Wim Hof: „ein“ und „aus“ wechseln weiter alle 1,5 s (die Grenze für kurz liegt darunter), die Hinweise „tief“ und „locker,
+    durch den Mund“ ebenso – sie verblassen nicht. Das ist das kürzeste Wort der App (nicht 1,8 s, wie zuerst gemeldet).
+  - Eigenes Muster „1 s ein, 4 s aus“: beim Einatmen steht in jeder Runde groß „ein“ (vor der Prüfung stand ab der zweiten
+    Runde „aus“).
   - TalkBack: je Atemzug höchstens „ein“ und „aus“ beim Seufzer, einmal „im Takt“ bei der Feueratmung – keine Ansage-Flut.
   - Stimme: nie zwei Ansagen enger als 1,5 s; beim Physiological Sigh nur „ein“ und „aus“, bei Cyclic Sighing (1,5 s
     Nachatmen) zusätzlich „noch ein“.
@@ -359,6 +366,7 @@ Eigentümer am S24: „Generell kann der Übergang schöner/besser von dem Highl
   - Wirkt „… und noch etwas nach“ unter „ein“ richtig? ☐ ja ☐ anders: …
   - Feueratmung: „im Takt“ als Sammelwort? ☐ ja ☐ anders: …
   - Viloma: sollen die 2-s-Stufen auch gebündelt werden („ein“ mit „1. Stufe … Pause …“ darunter)? ☐ nein, so lassen ☐ ja
+  - Wim Hof: „ein“/„aus“ alle 1,5 s (auch die Stimme) – abgehackt wie beim Seufzer? ☐ so lassen ☐ bündeln („im Takt“)
   - Viloma, Seufzer: Licht vor jedem Wechsel (alle 2 s) – zu viel? ☐ passt ☐ nur vor der Umkehr ein ↔ aus
 - **Aufnahme:** `A16-ps.mp4`, `A16-cs.mp4`, `A16-feuer.mp4`, `A16-talkback.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …

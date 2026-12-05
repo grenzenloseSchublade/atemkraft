@@ -11,7 +11,8 @@ import app.atemkraft.domain.RuntimePhase
  * der Ansagen … und die Schnelligkeit, mit der sich die Worte ändern. Das wirkt abgehackt.“). Das große Wort steht mindestens so lange
  * wie eine ganze Phase ab [BRIEF_PHASE_MS]; kürzere Phasen bündelt die Mitte:
  *
- * - **Teilphase** (das Nachatmen des Seufzers immer, sonst eine kurze Phase nach einer langen): Das Wort davor bleibt stehen ([type],
+ * - **Teilphase** (das Nachatmen des Seufzers immer, sonst eine kurze Phase nach einer langen, die ihre Richtung fortsetzt – Halten,
+ *   Ruhe, dieselbe Art; ein kurzes Umkehren ein ↔ aus hat sein eigenes Wort): Das Wort davor bleibt stehen ([type],
  *   [label]), darunter blendet leise eine Ergänzung ein ([addition], „… und noch etwas nach“).
  * - **Schnelle Folge** (mehrere kurze Phasen hintereinander, Feueratmung): ein ruhiges Sammelwort für die ganze Folge ([beat], „im Takt“)
  *   statt zweimal je Sekunde „aus“ und „ein“.
@@ -59,8 +60,18 @@ private fun List<RuntimePhase>.brief(i: Int): Boolean = getOrNull(i)?.fixedMs()?
 /** Teil einer schnellen Folge: kurz, und davor oder danach steht noch eine kurze Phase. */
 private fun List<RuntimePhase>.inBeat(i: Int): Boolean = brief(i) && (brief(i - 1) || brief(i + 1))
 
-/** Teilphase: das Nachatmen oder eine kurze Phase, die nicht zu einer schnellen Folge gehört – nie die erste. */
+/**
+ * Teilphase: das Nachatmen oder eine kurze Phase, die die Richtung davor fortsetzt und nicht zu einer schnellen Folge gehört – nie
+ * die erste. Ein kurzes Umkehren (eigenes Muster „1 s ein, 4 s aus“) ist keine Teilphase: Es bekommt sein eigenes Wort, sonst stünde
+ * beim Einatmen groß „aus“.
+ */
 private fun List<RuntimePhase>.partial(i: Int): Boolean {
     val phase = getOrNull(i) ?: return false
-    return i > 0 && !inBeat(i) && !inBeat(i - 1) && (phase.type == PhaseType.INHALE_TOP_UP || brief(i))
+    return i > 0 && !inBeat(i) && !inBeat(i - 1) && (phase.type == PhaseType.INHALE_TOP_UP || (brief(i) && continues(i)))
+}
+
+/** Setzt die Phase [i] die Richtung davor fort? Halten und Ruhe immer, ein und aus nur nach ihresgleichen. */
+private fun List<RuntimePhase>.continues(i: Int): Boolean = when (this[i].type) {
+    PhaseType.INHALE, PhaseType.EXHALE -> this[i - 1].type == this[i].type
+    else -> true
 }

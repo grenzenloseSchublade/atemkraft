@@ -1287,47 +1287,42 @@ private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
     val assistance = rememberAssistiveTool()
     val reduceMotion = rememberReduceMotion()
     val wording = state.wording
+    val word = breathWord(wording)
     val note = wording.note
-    // Je neuem Hinweis: Er steht 2 s, dann verblasst er; sein Platz bleibt (feste Höhe der Worte). Derselbe Text in der nächsten Phase
-    // steht still, statt neu aufzublenden.
-    var hintShown by remember(note) { mutableStateOf(true) }
-    LaunchedEffect(note, assistance) {
-        if (!assistance) {
-            delay(AtemMotion.PhaseHint.toLong())
-            hintShown = false
-        }
-    }
-    val hintAlpha by animateFloatAsState(
-        targetValue = if (hintShown || assistance) 1f else 0f,
-        animationSpec = if (reduceMotion) snap() else tween(AtemMotion.CalmFade),
-        label = "phaseHint",
-    )
-    // Die Ergänzung behält ihren Text, solange sie ausblendet.
+    // Die Ergänzung behält ihren Text, solange sie ausblendet; ausgeblendet verlässt sie den Baum (TalkBack liest nichts Unsichtbares).
     val addition = wording.addition
     var lastAddition by remember { mutableStateOf(addition) }
     SideEffect { if (addition != null) lastAddition = addition }
     val additionAlpha by animateFloatAsState(if (addition != null) 1f else 0f, AtemMotion.word(), label = "phaseAddition")
     MiddleColumn {
-        Crossfade(breathWord(wording), animationSpec = AtemMotion.word(), label = "phaseWord") { word ->
-            Text(
-                word,
-                style = if (landscape) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
-                // Im Debug-Prüfstand wählbar: das Phasenwort gedämpft (Dunkeladaptation, UX-Prüfung 2026-12-02 §4); ab Werk Text.
-                color = if (LocalSessionLook.current.dimWord) AtemColors.Text2 else AtemColors.Text,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag(FLOW_KEY_TAG),
-            )
+        // Breite Bühne der Überblendung, Worte mittig: `Crossfade` legt seine Kinder sonst oben links übereinander, und das schmalere
+        // Wort spränge am Ende der Blende in die Mitte. Das ausblendende Wort ist nur noch Bild (eine Semantik, ein Phasenwort).
+        Crossfade(word, modifier = Modifier.fillMaxWidth(), animationSpec = AtemMotion.word(), label = "phaseWord") { shown ->
+            Box(Modifier.fillMaxWidth().outgoing(shown != word), contentAlignment = Alignment.TopCenter) {
+                Text(
+                    shown,
+                    style = if (landscape) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
+                    // Im Debug-Prüfstand wählbar: das Phasenwort gedämpft (Dunkeladaptation, UX-Prüfung 2026-12-02 §4); ab Werk Text.
+                    color = if (LocalSessionLook.current.dimWord) AtemColors.Text2 else AtemColors.Text,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag(FLOW_KEY_TAG),
+                )
+            }
         }
-        val shownAddition = addition ?: lastAddition
+        val shownAddition = addition ?: lastAddition?.takeIf { additionAlpha > 0f }
         if (note != null || shownAddition != null) {
-            Box(contentAlignment = Alignment.TopCenter) {
-                Crossfade(note, animationSpec = AtemMotion.word(), label = "phaseNote") { text ->
-                    text?.let {
-                        Text(it, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.alpha(hintAlpha * (1f - additionAlpha)))
-                    }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Crossfade(note, modifier = Modifier.fillMaxWidth(), animationSpec = AtemMotion.word(), label = "phaseNote") { text ->
+                    text?.let { PhaseNote(it, outgoing = it != note || addition != null, assistance = assistance, reduceMotion = reduceMotion, dimmed = additionAlpha) }
                 }
                 shownAddition?.let {
-                    Text(additionWord(it), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.alpha(additionAlpha))
+                    Text(
+                        additionWord(it),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = AtemColors.Text2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.outgoing(addition == null).alpha(additionAlpha),
+                    )
                 }
             }
         }
@@ -1337,6 +1332,36 @@ private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
             waitingNext(state)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center, modifier = Modifier.testTag(FLOW_DETAIL_TAG)) }
         }
     }
+}
+
+/**
+ * Ein Hinweis der Phase („durch die Nase“): Er steht 2 s, dann verblasst er ([AtemMotion.PhaseHint]; mit Bedienhilfe bleibt er, bei
+ * „Bewegung reduzieren“ ohne Blende). Seine Deckkraft gehört zu seinem Text: Blendet er bei einem Wechsel aus, dann von dort, wo er
+ * stand – ein schon verblasster Hinweis leuchtet nicht noch einmal auf. [outgoing]: blendet aus oder tritt hinter die Ergänzung
+ * zurück, dann nur Bild; [dimmed]: so weit steht die Ergänzung davor.
+ */
+@Composable
+private fun PhaseNote(text: String, outgoing: Boolean, assistance: Boolean, reduceMotion: Boolean, dimmed: Float) {
+    var shown by remember { mutableStateOf(true) }
+    LaunchedEffect(assistance) {
+        if (!assistance) {
+            delay(AtemMotion.PhaseHint.toLong())
+            shown = false
+        }
+    }
+    val alpha by animateFloatAsState(
+        targetValue = if (shown || assistance) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(AtemMotion.CalmFade),
+        label = "phaseHint",
+    )
+    Box(Modifier.fillMaxWidth().outgoing(outgoing), contentAlignment = Alignment.TopCenter) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.alpha(alpha * (1f - dimmed)))
+    }
+}
+
+/** Was nur noch ausblendet, ist Bild: keine Semantik, kein Tag – TalkBack liest nichts Unsichtbares (A11Y, Leitplanke 6). */
+private fun Modifier.outgoing(outgoing: Boolean): Modifier {
+    return if (outgoing) clearAndSetSemantics {} else this // Abweichung A11Y-02: blendet nur noch aus, das gültige Wort trägt die Semantik
 }
 
 /**

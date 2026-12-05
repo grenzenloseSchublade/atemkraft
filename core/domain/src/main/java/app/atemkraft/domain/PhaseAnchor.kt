@@ -115,6 +115,24 @@ fun announcedAgo(index: Int, phaseAt: (Int) -> Pair<PhaseType?, Long>?): Long? {
 }
 
 /**
+ * [announcedAgo] im Atemzug, der im Kreis läuft (Raum, Vorschau: vom Ende des Atemzugs in den nächsten), für den Abschnitt [index].
+ * Je Bild gerufen, darum ohne Lambda, Paar und Iterator.
+ */
+fun BreathRhythm.announcedAgoInCycle(index: Int): Long? {
+    if (steps.isEmpty()) return null
+    var ago = 0L
+    var i = index - 1
+    while (ago < ANNOUNCE_FADE_MS) {
+        val step = steps[i.mod(steps.size)]
+        if (announcesChange(step.type, step.millis)) return ago
+        if (step.millis <= 0L) return null
+        ago += step.millis
+        i--
+    }
+    return null
+}
+
+/**
  * Vorankündigung des Wechsels (G8, Bericht zum Test am S24): 0 bis zur letzten Sekunde der Phase, dann baut sich das Licht weich
  * auf (langsam beginnend, oben ohne Knick) bis 1 am Ende – die Figur hellt sich auf, bevor die Bewegung umkehrt. Phasen unter 2 s
  * kündigen sich in ihrer zweiten Hälfte an; Teilphasen gar nicht ([announcesChange]). Ohne feste Dauer (offenes Halten, stehend): 0.

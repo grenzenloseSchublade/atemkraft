@@ -1,8 +1,10 @@
 package app.atemkraft.ui.ablauf
 
 import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.domain.BreathSide
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.RuntimePhase
 import app.atemkraft.domain.buildTimeline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -19,31 +21,28 @@ class AblaufViewModelTest {
      * Physiological Sigh mit TalkBack und ohne Stimme (UX-Prüfung 2026-12-02, Befund 7): Mit dem alten Abstand von 2 s zur letzten
      * Ansage fiel „aus“ – die längste Phase – jede Runde weg, eine Sekunde nach „noch ein“. Jetzt schweigt der kurze Nachschub, und
      * „ein“ und „aus“ kommen in jeder Runde durch. Die Phasen und Längen kommen aus der echten Übung.
+     *
+     * Worte ruhig (Eigentümer 2026-12-05 am S24 zum Seufzer: „die Schnelligkeit, mit der sich die Worte ändern … wirkt abgehackt“): Kein
+     * großes Wort steht kürzer als 1 s, in keiner Übung der App. Beim Seufzer bleibt „ein“ über das Nachatmen stehen (leise Ergänzung
+     * darunter), die Feueratmung ist ein Sammelwort statt 60 Wechseln; angesagt wird nur, was groß steht – je Atemzug „ein“ und „aus“.
+     * Ein kurzes Umkehren in einem eigenen Muster (1 s ein, 4 s aus) behält sein eigenes Wort – groß „aus“ beim Einatmen wäre falsch.
      */
     @Test
-    fun `Drossel - Seufzer sagt ein und aus, den Nachschub nicht, Zustand immer, still bei Stimme`() {
-        val sigh = BuiltInExercises.all.single { it.id == "physiological-sigh" }
+    fun `Drossel und Worte - Seufzer sagt ein und aus, Wort steht mindestens 1 s, Feueratmung im Takt, kurzes Umkehren eigenes Wort`() {
+        val sighExercise = BuiltInExercises.all.single { it.id == "physiological-sigh" }
         val throttle = LiveRegionThrottle(minPhaseMs = 2_000L)
-        val phases = List(sigh.rounds) { sigh.segments.single().phases }.flatten()
+        val phases = List(sighExercise.rounds) { sighExercise.segments.single().phases }.flatten()
         // Die erste Phase kommt mit dem Zustandswechsel Countdown → Atmen.
-        val said = phases.filterIndexed { i, phase ->
+        val saidPhases = phases.filterIndexed { i, phase ->
             throttle.offer(important = i == 0, quiet = false, phaseMs = (phase.duration as? PhaseDuration.Fixed)?.millis)
         }.map { it.type }
-        assertEquals(List(sigh.rounds) { listOf(PhaseType.INHALE, PhaseType.EXHALE) }.flatten(), said)
+        assertEquals(List(sighExercise.rounds) { listOf(PhaseType.INHALE, PhaseType.EXHALE) }.flatten(), saidPhases)
         // Ein Zustandswechsel (Pause, Stille) kommt immer durch, auch bei Stimme; eine offene Phase (Halten bis „Weiter“) auch.
         assertEquals(true, throttle.offer(important = true, quiet = true))
         assertEquals(true, throttle.offer(important = false, quiet = false, phaseMs = null))
         // Spricht die Stimme die Phasen, schweigt die Live-Region bei jeder Phase.
         assertEquals(false, throttle.offer(important = false, quiet = true, phaseMs = 5_000L))
-    }
 
-    /**
-     * Worte ruhig (Eigentümer 2026-12-05 am S24 zum Seufzer: „die Schnelligkeit, mit der sich die Worte ändern … wirkt abgehackt“): Kein
-     * großes Wort steht kürzer als 1 s, in keiner Übung der App. Beim Seufzer bleibt „ein“ über das Nachatmen stehen (leise Ergänzung
-     * darunter), die Feueratmung ist ein Sammelwort statt 60 Wechseln; angesagt wird nur, was groß steht – je Atemzug „ein“ und „aus“.
-     */
-    @Test
-    fun `Worte - jedes Wort steht mindestens 1 s, Seufzer behaelt ein, Feueratmung im Takt, Ansage je Wort`() {
         for (exercise in BuiltInExercises.all) {
             val timeline = exercise.buildTimeline()
             var start = 0
@@ -55,21 +54,27 @@ class AblaufViewModelTest {
                 start = i
             }
         }
-        val sigh = BuiltInExercises.all.single { it.id == "physiological-sigh" }.buildTimeline()
+        val sigh = sighExercise.buildTimeline()
         val words = sigh.indices.map { phaseWording(sigh, it) }
         assertEquals(List(3) { listOf(PhaseType.INHALE, PhaseType.INHALE, PhaseType.EXHALE) }.flatten(), words.map { it.type })
         assertEquals(List(3) { listOf(null, PhaseType.INHALE_TOP_UP, null) }.flatten(), words.map { it.addition })
         assertEquals("durch die Nase", words[1].note) // der Hinweis steht still
         // Angesagt wird, wenn sich das große Wort ändert, und nur, was lange genug steht.
-        val throttle = LiveRegionThrottle(minPhaseMs = 2_000L)
+        val wordThrottle = LiveRegionThrottle(minPhaseMs = 2_000L)
         fun said(w: List<PhaseWording>) = w.filterIndexed { i, it ->
-            (i == 0 || w[i - 1].key() != it.key()) && throttle.offer(important = i == 0, quiet = false, phaseMs = it.wordMs)
+            (i == 0 || w[i - 1].key() != it.key()) && wordThrottle.offer(important = i == 0, quiet = false, phaseMs = it.wordMs)
         }.map { it.type to it.beat }
         assertEquals(List(3) { listOf(PhaseType.INHALE to false, PhaseType.EXHALE to false) }.flatten(), said(words))
         val fire = BuiltInExercises.all.single { it.id == "feueratmung" }.buildTimeline()
         val fireWords = fire.indices.map { phaseWording(fire, it) }
         assertTrue(fireWords.take(60).all { it.beat && it.note == "Stoß, durch die Nase" })
         assertEquals(List(3) { listOf(null to true, PhaseType.REST to false) }.flatten(), said(fireWords))
+        // Eigenes Muster „1 s ein, 4 s aus“: jede Runde zeigt beim Einatmen „ein“, ohne Ergänzung.
+        val own = List(3) { listOf(PhaseType.INHALE to 1_000L, PhaseType.EXHALE to 4_000L) }.flatten()
+            .map { (type, ms) -> RuntimePhase(type, PhaseDuration.Fixed(ms), label = null, note = null, side = BreathSide.NONE, roundIndex = 0, roundCount = 1) }
+        val ownWords = own.indices.map { phaseWording(own, it) }
+        assertEquals(own.map { it.type }, ownWords.map { it.type })
+        assertTrue(ownWords.all { it.addition == null })
     }
 
     private fun PhaseWording.key() = Triple(type, label, beat)
