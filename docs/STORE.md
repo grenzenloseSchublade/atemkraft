@@ -22,7 +22,7 @@ Vor dem Start muss der Nutzer entscheiden:
 1. **Release-Politik wieder öffnen** – entschieden 2026-10-24: Releases sind wieder öffentlich. v1.7.0 bis v2.5.0 blieben lokal und ungetaggt; v2.6.0 ist das erste öffentliche Release mit allen Änderungen seither (Push, annotierter Tag, GitHub-Release mit APKs). F-Droid baut ausschließlich aus öffentlichen Tags.
 2. **IzzyOnDroid.** Die Aufnahmeregeln lehnen Apps ab, deren Code ganz oder teilweise mit generativer KI entstanden ist („Vibe-coded apps will be rejected“, [Inclusion Policy, Abschnitt AI](https://izzyondroid.org/docs/general/AppInclusionPolicy/)). Atemkraft wird offen mit Claude entwickelt (Co-Authored-By in den Commits). Verschweigen widerspräche deren Regeln. Empfehlung: IzzyOnDroid nicht einreichen; wer die GitHub-APKs automatisch aktualisieren will, nutzt [Obtainium](https://obtainium.imranr.dev/).
 3. **Lizenzangabe – entschieden 2026-10-24.** Quelltext MIT, APK als Ganzes GPL-3.0-or-later, weil sie über sherpa-onnx statisch gelinktes eSpeak NG enthält ([THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md#gpl), SEC-LEGAL-03). So steht es in Store-Angaben und F-Droid-Rezept. GPL-3-Apps in Play sind verbreitet (Signal, Termux), juristisch aber nicht unumstritten; das ist bewusst in Kauf genommen.
-4. **Nicht-freie Stimmen – entschieden.** Miro und Dii (CC BY-NC-ND 4.0) bleiben samt Hörproben in der APK (Nutzerentscheidung 2026-10-08, bestätigt 2026-10-24); in F-Droid führt das zum Warnhinweis *NonFreeAssets*. Dazu kommt *NonFreeNet* (Vorschlag E21 vom 2026-12-05, Eigentümer-Entscheid offen): Der Stimm-Download holt die Modelle von GitHub, einem nicht freien Dienst, und darunter sind die beiden NC-Stimmen. Wir geben beides von uns aus an, statt auf die Rückfrage der Prüfer zu warten. Kerstin beruht auf einem Basismodell mit CC-BY-NC-SA-Trainingsdaten, Thorsten auf einem mit Forschungslizenz; App und Lizenzliste nennen das seit 2026-10-24 in der Kurzlizenz. Offen bleibt, ob man die beiden vorsorglich als „nur nicht kommerziell“ kennzeichnet.
+4. **Nicht-freie Stimmen – entschieden.** Miro und Dii (CC BY-NC-ND 4.0) bleiben samt Hörproben in der APK (Nutzerentscheidung 2026-10-08, bestätigt 2026-10-24); in F-Droid führt das zum Warnhinweis *NonFreeAssets*. Ob *NonFreeNet* dazukommt, ist eine echte Abwägung (Vorschlag E21 vom 2026-12-05, Eigentümer-Entscheid offen): Das Anti-Feature gilt der Abhängigkeit von einem nicht freien Netzdienst, nicht der Lizenz der geladenen Daten – die NC-Lizenz von Miro und Dii deckt schon *NonFreeAssets*. Übrig bleibt der freiwillige Stimm-Download von GitHub; er trägt *NonFreeNet* nur, wenn man GitHub als nicht freien Dienst wertet. Das Rezept unten schlägt die Angabe vor, Abwägung im Schlusssatz. Kerstin beruht auf einem Basismodell mit CC-BY-NC-SA-Trainingsdaten, Thorsten auf einem mit Forschungslizenz; App und Lizenzliste nennen das seit 2026-10-24 in der Kurzlizenz. Offen bleibt, ob man die beiden vorsorglich als „nur nicht kommerziell“ kennzeichnet.
 5. **Öffentliche Kontaktdaten.** Ein privates Play-Konto zeigt **gesetzlichen Namen, Land und Entwickler-E-Mail** öffentlich an ([Hilfe 13628312](https://support.google.com/googleplay/android-developer/answer/13628312)). Für Store und Datenschutzerklärung eine eigene E-Mail-Adresse oder einen Alias nur für die App anlegen, nicht die Uni- oder Privatadresse. Die Datenschutzerklärung nennt bisher nur GitHub als Kontaktweg; die Adresse kommt dort dazu, sobald es sie gibt.
 
 ## Im Repo vorbereiten
@@ -156,8 +156,8 @@ Changelog: https://github.com/grenzenloseSchublade/atemkraft/releases
 AntiFeatures:
   NonFreeAssets:
     de: Die Hörproben zweier Stimmen (Miro, Dii) in der App stehen unter CC BY-NC-ND 4.0; beide Stimmen sind nur nicht kommerziell nutzbar.
-  NonFreeNet:
-    de: Lädt auf Wunsch Stimmen von GitHub herunter; zwei davon (Miro, Dii) stehen unter CC BY-NC-ND 4.0.
+  NonFreeNet:   # Vorschlag E21, Abwägung offen (siehe unten)
+    de: Lädt auf Wunsch Stimmen von GitHub herunter, einem nicht freien Dienst.
 
 RepoType: git
 Repo: https://github.com/grenzenloseSchublade/atemkraft.git
@@ -182,7 +182,7 @@ CurrentVersion: 2.10.0
 CurrentVersionCode: 43
 ```
 
-*NonFreeNet* geben wir von uns aus an (Vorschlag E21): Der Download ist freiwillig, kommt aber von GitHub und kann Stimmen mit NC-Lizenz holen. Die TTS-App SherpaTTS trägt es aus demselben Grund für ihren Download von Hugging Face. Hält der Prüfer es für unnötig, streicht er es; eine fehlende Angabe dagegen führt zur Rückfrage oder Ablehnung. Die Alternative wäre eine F-Droid-Fassung ohne die NC-Stimmen – eine eigene Variante mit mehr Pflege.
+*NonFreeNet* schlägt das Rezept vor (Vorschlag E21, Abwägung offen). Es gilt dem Download-Host, nicht der NC-Lizenz der Stimmen (die deckt *NonFreeAssets*). Dafür: Die TTS-App SherpaTTS trägt es für ihren Download von Hugging Face; eine überzählige Angabe streicht der Prüfer, eine fehlende führt zur Rückfrage. Dagegen: Der Download ist freiwillig, die App läuft ohne ihn ganz, und GitHub als nicht freien Dienst zu werten ist eine Auslegung. Die Alternative wäre eine F-Droid-Fassung ohne die NC-Stimmen – eine eigene Variante mit mehr Pflege.
 
 ## Android-Entwicklerverifizierung
 
