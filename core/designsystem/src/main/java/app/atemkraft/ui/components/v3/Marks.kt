@@ -58,8 +58,9 @@ fun TutMirGutMark(
 }
 
 /**
- * Warnzeile (Tafel `.rn-warn-zeile`): Zeichen (Dreieck mit !) und ein ganzer Satz in
- * [AtemColors.Caution], `bodyMedium`; Farbe nie allein, nie Glut. Der Satz bricht zwischen Wörtern
+ * Warnzeile (Tafel `.rn-warn-zeile`): Zeichen (Dreieck mit !) in [AtemColors.Caution] und ein ganzer Satz in
+ * [AtemColors.Text], `bodyMedium`; Farbe nie allein, nie Glut. Nur das Zeichen trägt die Warnfarbe: Lange Absätze in Rosa
+ * lesen sich schwer (Ä-1d, Leitplanke 2; Empfehlung E9 2026-12-05). Der Satz bricht zwischen Wörtern
  * um, das Zeichen steht auf der ersten Zeile. Mit [onClick] führt die Zeile weiter (zu „Hinweise &
  * Sicherheit“) und ist mindestens 48 dp hoch.
  */
@@ -83,7 +84,7 @@ fun CautionLine(
             Box(Modifier.size(AtemDimens.IconInButton, line), contentAlignment = Alignment.Center) {
                 Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution) // dekorativ: der Satz trägt die Warnung
             }
-            Text(text, style = style, color = AtemColors.Caution)
+            Text(text, style = style, color = AtemColors.Text)
         }
     }
 }
