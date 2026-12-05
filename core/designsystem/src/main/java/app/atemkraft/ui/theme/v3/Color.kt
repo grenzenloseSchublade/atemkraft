@@ -80,9 +80,6 @@ object AtemColors {
 
     /** Mittlerer Kiesel, Rand des Verlaufs. */
     val FigureMantleEdge = Color(0xFF5A3222) // dekorativ: Atemfigur
-
-    /** Halten in der Gestalt „Farbe“ (G8, Prüfstand): der Rand der Figur wie das Gold des Haltens in 2.11. */
-    val FigureHold = Color(0xFFF2CF7A) // dekorativ: Atemfigur
 }
 
 /**

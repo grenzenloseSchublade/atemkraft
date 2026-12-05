@@ -12,6 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import app.atemkraft.BenchState
+import app.atemkraft.SessionBenchSheet
+import app.atemkraft.Trial
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.data.CueSettings
 import app.atemkraft.data.MeditationDisplay
@@ -31,6 +34,7 @@ import app.atemkraft.domain.breathRhythm
 import app.atemkraft.domain.buildTimeline
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
+import app.atemkraft.playback.engine.DarkGuide
 import app.atemkraft.playback.engine.EndReason
 import app.atemkraft.playback.engine.Next
 import app.atemkraft.playback.engine.Position
@@ -48,6 +52,8 @@ import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.phaseWording
 import app.atemkraft.ui.ablauf.shownWith
+import app.atemkraft.ui.components.v3.BreathFormStyle
+import app.atemkraft.ui.components.v3.SessionLook
 import app.atemkraft.ui.einstellungen.EinstellungenActions
 import app.atemkraft.ui.einstellungen.EinstellungenInitial
 import app.atemkraft.ui.einstellungen.EinstellungenScreen
@@ -434,6 +440,17 @@ internal fun V3SettingsTeilScene(teil: EinstellungenTeil, state: EinstellungenUi
 internal fun V3FlowScene(state: AblaufUiState, anchor: PhaseAnchor = V3Raum.formFor(state)) {
     AtemraumTheme {
         AblaufOverlay(state = state, anchor = { anchor }, announcement = null, actions = V3Raum.flowActions)
+    }
+}
+
+/**
+ * Prüfstand der Atemfigur (nur Debug-Build, Eigentümer 2026-12-05 „nicht erklärend und total überladen“): das Blatt mit den Reglern
+ * von [figure], mit [unfolded] auch „Weitere Vergleiche“ und „Technik“ – so laufen alle seine Texte durch die Gates.
+ */
+@Composable
+internal fun V3PruefstandScene(figure: BreathFormStyle, unfolded: Boolean = false) {
+    AtemraumTheme {
+        SessionBenchSheet(BenchState(figure, Trial.RESONANZ, SessionLook(), DarkGuide()), {}, {}, {}, {}, {}, unfolded = unfolded)
     }
 }
 

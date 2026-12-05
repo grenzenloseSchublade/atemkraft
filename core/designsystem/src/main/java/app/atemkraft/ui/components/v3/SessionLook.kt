@@ -15,14 +15,6 @@ import app.atemkraft.ui.theme.v3.AtemAlpha
 enum class BreathHub { SMALL, MEDIUM, LARGE }
 
 /**
- * Gestalt des Haltens (G8): Ein Stillstand allein ist von „App hängt“ nicht zu unterscheiden. [GLOW]: die Figur schimmert
- * langsam auf und ab; [COLOR]: sie nimmt die Farbe des Haltens an ([app.atemkraft.ui.theme.v3.AtemColors.FigureHold]).
- * Der Lichtpunkt, der über die Dauer des Haltens wanderte, ist weg (Eigentümer 2026-12-03: keine Marke zeigt Anteile, das
- * Halten wird gefühlt).
- */
-enum class HoldShape { GLOW, COLOR }
-
-/**
  * Gestalt der Glut-Welle (Eigentümer 2026-12-05: „Die Glut, der Verlauf und die anderen Darstellungen müssen trotzdem stimmen“):
  * [ARC] der Bogen eines großen Glutkreises, der trägt – feste Ruhelage über dem Ausblenden, Schultern im Bild, Größe, Lage und
  * Licht gekoppelt (Vorgabe); [ARC_BEFORE] der Bogen von 2.12 (Stand 64b0df39, ohne gestrichelte Linie und Lichtpunkt), nur zum
@@ -41,12 +33,11 @@ enum class WaveCurve { BEFORE, MEDIUM, STRONG }
 enum class WaveRest { HIGH, MEDIUM, LOW }
 
 /**
- * Wie die Atemfigur einer Übung aussieht (R1, Paket 3): [hub], Gestalt des Haltens [hold], Zwischenstand des Seufzers
- * [sighPartial] im Bild (Glut-Welle und Kiesel; die Übungsdaten und Ton und Welle bleiben bei
- * [CircleFractions.PARTIAL_FULL]) und die sichtbare Vorankündigung des Wechsels [announce] (letzte Sekunde der Phase). [dimWord]:
- * das Phasenwort gedämpft (`Text2` statt `Text`) – im dunklen Zimmer zu prüfen (UX-Prüfung 2026-12-02 §4 „Dunkeladaptation“),
- * ab Werk aus. Die volle Glutkugel ist die größte helle Fläche; ihre Mitte bleibt unter dem Ton des Texts (Prüfung 2026-12-04),
- * ob sie im Dunkeln blendet, prüft die Abnahme A12.
+ * Wie die Atemfigur einer Übung aussieht (R1, Paket 3): [hub] und die sichtbare Vorankündigung des Wechsels [announce] (letzte
+ * Sekunde der Phase). Entschieden und deshalb nicht mehr wählbar (Eigentümer 2026-12-05, Prüfstand neu): Halten glimmt (die
+ * Gestalt „Farbe“ ist weg), der Seufzer zeigt sein erstes Einatmen bis [CircleFractions.PARTIAL_FULL] wie die Übungsdaten (0,8
+ * ist weg), das Phasenwort ist hell. Die volle Glutkugel ist die größte helle Fläche; ihre Mitte bleibt unter dem Ton des Texts
+ * (Prüfung 2026-12-04), ob sie im Dunkeln blendet, prüft die Abnahme A12.
  *
  * Glut-Welle (2026-12-05): [ember] tragender Bogen oder Bogen 2.12, [curve] Krümmung, [rest] Höhe der Ruhelage, [settle] das
  * leichte Nachsetzen, wenn das Ausatmen landet (an), [anticipate] der Vorschein etwa 200 ms vor jedem Wechsel (aus: ungetestet,
@@ -62,10 +53,7 @@ enum class WaveRest { HIGH, MEDIUM, LOW }
 @Immutable
 data class SessionLook(
     val hub: BreathHub = BreathHub.MEDIUM,
-    val hold: HoldShape = HoldShape.GLOW,
-    val sighPartial: Float = CircleFractions.PARTIAL_FULL,
     val announce: Boolean = true,
-    val dimWord: Boolean = false,
     val ember: EmberShape = EmberShape.ARC,
     val curve: WaveCurve = WaveCurve.MEDIUM,
     val rest: WaveRest = WaveRest.MEDIUM,
@@ -77,13 +65,7 @@ data class SessionLook(
     val aim: Float = AtemAlpha.AimQuiet,
     val aimEnds: Boolean = false,
 ) {
-    /** Füllstand im Bild: der Zwischenstand des Seufzers nach [sighPartial], alles andere unverändert. */
-    fun shown(level: Float): Float = if (level == CircleFractions.PARTIAL_FULL) sighPartial else level
-
     companion object {
-        /** Zwischenstand des Seufzers bis 2.12 (zum Vergleich im Prüfstand). */
-        const val SIGH_BEFORE = 0.8f
-
         /** Kern der Glutkugel: leer ist sie so groß wie voll mal diesem Wert – das Verhältnis des Kreises von 2.x. */
         const val CORE = 0.42f
 

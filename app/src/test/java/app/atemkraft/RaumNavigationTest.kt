@@ -125,7 +125,6 @@ import app.atemkraft.ui.ablauf.StilleViewModel
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.EmberShape
-import app.atemkraft.ui.components.v3.HoldShape
 import app.atemkraft.ui.components.v3.LocalFormProbe
 import app.atemkraft.ui.components.v3.SessionLook
 import app.atemkraft.ui.editor.EditorDraftSaver

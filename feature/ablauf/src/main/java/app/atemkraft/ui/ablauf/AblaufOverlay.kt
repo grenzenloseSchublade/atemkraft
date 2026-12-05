@@ -128,6 +128,7 @@ import app.atemkraft.ui.components.v3.BREATH_STAGE_RATIO
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormState
+import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.CenteredMarqueeTitle
 import app.atemkraft.ui.components.v3.ChoiceRow
@@ -135,7 +136,6 @@ import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.FlowTile
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
-import app.atemkraft.ui.components.v3.LocalSessionLook
 import app.atemkraft.ui.components.v3.PrimaryButton
 import app.atemkraft.ui.components.v3.ProgressHairline
 import app.atemkraft.ui.components.v3.SecondaryButton
@@ -198,7 +198,16 @@ class AblaufActions(
     val onUndo: () -> Unit = {},
     val onWhereDismiss: () -> Unit = {},
     val onTickNeed: (Boolean) -> Unit = {},
+    val onSheetPause: () -> Unit = {},
+    val onSheetResume: () -> Unit = {},
 )
+
+/**
+ * Was der Prüfstand des Debug-Builds im Kopf des Vollbilds braucht ([AblaufOverlay] `bench`): die Atemfigur der Übung ([form]) als
+ * erste Wahl, ob gerade geatmet wird ([breathing]: dann pausiert das Öffnen) und den Weg, den Lauf anzuhalten ([pause]).
+ */
+@Immutable
+class FlowBench(val form: BreathFormStyle, val breathing: Boolean, val pause: () -> Unit)
 
 /** Testkennung der Haarlinie „Fortschritt“ beim Atmen: Sie liegt nie auf der Figur (G3, Gate `FIGUR-FREI`). */
 const val FLOW_PROGRESS_TAG = "ablauf-fortschritt"
@@ -242,7 +251,7 @@ fun AblaufOverlay(
     announcement: Announcement?,
     actions: AblaufActions,
     modifier: Modifier = Modifier,
-    bench: (@Composable () -> Unit)? = null,
+    bench: (@Composable (FlowBench) -> Unit)? = null,
 ) {
     var shrink by remember { mutableFloatStateOf(0f) }
     // A11Y-07: Verschwindet der Nachklang (fokussiert), geht der Fokus an den Kopf des Endes.
@@ -385,7 +394,7 @@ private fun ColumnScope.RunningContent(
     anchor: () -> PhaseAnchor,
     actions: AblaufActions,
     landscape: Boolean,
-    bench: (@Composable () -> Unit)?,
+    bench: (@Composable (FlowBench) -> Unit)?,
     onDark: (Boolean) -> Unit,
 ) {
     val assistive = rememberAssistiveTool()
@@ -1197,7 +1206,7 @@ private class SensesToggle(val open: Boolean, val onChange: (Boolean) -> Unit)
  * ([CenteredMarqueeTitle]). Im Debug-Build steht vor dem Ton der Prüfstand ([bench]).
  */
 @Composable
-private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, senses: SensesToggle, modifier: Modifier = Modifier, bench: (@Composable () -> Unit)? = null) {
+private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, senses: SensesToggle, modifier: Modifier = Modifier, bench: (@Composable (FlowBench) -> Unit)? = null) {
     Row(
         modifier.fillMaxWidth().heightIn(min = AtemDimens.HeaderHeight).padding(horizontal = AtemSpace.Tight),
         verticalAlignment = Alignment.CenterVertically,
@@ -1213,7 +1222,9 @@ private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, senses: Sen
             color = AtemColors.Text2,
             modifier = Modifier.weight(1f).padding(horizontal = AtemSpace.Inner),
         )
-        bench?.invoke()
+        bench?.invoke(
+            FlowBench(state.formStyle, breathing = state.stage == Stage.BREATH && !state.paused && !state.waiting, pause = actions.onSheetPause),
+        )
         val lost = state.soundLoss != null
         if (lost) {
             AtemIconButton(
@@ -1302,8 +1313,8 @@ private fun BreathMiddle(state: AblaufUiState, landscape: Boolean) {
                 Text(
                     shown,
                     style = if (landscape) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
-                    // Im Debug-Prüfstand wählbar: das Phasenwort gedämpft (Dunkeladaptation, UX-Prüfung 2026-12-02 §4); ab Werk Text.
-                    color = if (LocalSessionLook.current.dimWord) AtemColors.Text2 else AtemColors.Text,
+                    // Hell entschieden (Eigentümer 2026-12-05, Prüfstand neu); „gedämpft“ war nur im Debug-Prüfstand wählbar.
+                    color = AtemColors.Text,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.testTag(FLOW_KEY_TAG),
                 )

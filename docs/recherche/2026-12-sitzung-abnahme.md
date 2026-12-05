@@ -35,7 +35,7 @@ WORTBRUCH und ABGESCHNITTEN (Szenen `v3_werk_*`, `v3_frage_beenden*`).
 | 0.3 | **120 Hz:** Einstellungen › Anzeige › Bewegungsglättung „Adaptiv“. Akku über 50 %, Energiesparmodus aus (er begrenzt auf 60 Hz). | ☐ |
 | 0.4 | **Aufnahme:** Schnelleinstellungen › Bildschirmaufnahme mit „Medientöne“ (dann ist auch der Ton drauf), oder ohne Ton `adb shell screenrecord --bit-rate 12000000 /sdcard/Movies/A1.mp4` (höchstens 3 min, Strg+C beendet) und `adb pull /sdcard/Movies/A1.mp4`. Eine Aufnahme hat meist weniger Bilder je Sekunde als der Bildschirm: Ob etwas ruckelt, beurteilst du mit dem Auge, die Aufnahme ist nur der Beleg. Vibration zeigt keine Aufnahme; dafür ein Satz im Ergebnis. | ☐ |
 | 0.5 | **Aufnahmen nicht ins Repo** (Größe; Benachrichtigungen anderer Apps können darauf sein). Sie bleiben auf dem Rechner, hier steht nur der Dateiname (`A1.mp4` …). | ☐ |
-| 0.6 | **Prüfstand:** Im Vollbild einer laufenden Übung oben im Kopf der Knopf „Prüfstand der Atemfigur öffnen“. Jede Wahl wirkt sofort, gilt bis die App beendet wird und wird nie gespeichert. Für A1–A10 die Vorgaben lassen (Abschnitt 2, Spalte „Vorgabe“); die Varianten erst in Abschnitt 2. | ☐ |
+| 0.6 | **Prüfstand:** Im Vollbild einer laufenden Übung oben im Kopf der Knopf „Prüfstand der Atemfigur öffnen“. Öffnen pausiert die Übung; oben steht, was du prüfst, darunter die Figur und eine kleine Vorschau, die mit deiner Wahl atmet (Probe-Übung wählbar: Resonanz, 4-7-8, Seufzer, Viloma I). Es folgen nur die Regler der gewählten Figur (höchstens fünf, je mit einem Satz; die Vorgabe trägt „· Vorgabe“), „Alles auf Vorgabe“, zugeklappt „Weitere Vergleiche“ und „Technik“ (Führung dunkel, verspätete Bilder). Schließen lässt die Übung pausiert; „Weiter“ setzt sie mit der Wahl fort. Jede Wahl gilt, bis die App beendet wird, und wird nie gespeichert. Für A1–A10 die Vorgaben lassen; die Varianten erst in Abschnitt 2. | ☐ |
 | 0.7 | **Übungen:** Cyclic Sighing, Physiological Sigh, Box-Atmung, 4-7-8-Atmung, für A2 auch Wim Hof (alle unter „Alle Übungen“). **Figur** wechseln: Mehr › Einstellungen › Atemfigur (Glut-Welle, Lichtkiesel, Kurve mit Stift, Glutkugel). | ☐ |
 | 0.8 | **Bedienungshilfen aus (außer für A9):** Einstellungen › Bedienungshilfen › Installierte Apps. Läuft ein Werkzeug der Bedienhilfe (TalkBack, Braille, Schalter- oder Sprachsteuerung), gibt es keine Ruhe, nie „dunkel“, und der Hinweis verblasst nicht: A4, A6 und A10 prüften etwas anderes. Passwortmanager, Automatisierung und die Bedienungshilfen-Menüs zählen seit 2026-12-03 nicht mehr (UX-Paket 3; am Gerät prüft das Abnahme 3.0 11.20). Notieren, welche Dienste an waren: … | ☐ |
 
@@ -343,8 +343,7 @@ Eigentümer am S24: „Generell kann der Übergang schöner/besser von dem Highl
   - Seufzer: Beim Übergang „noch ein“ → „aus“ oben blitzt nichts mehr auf (vorher leuchtete der Rand dort von 0 auf voll und
     erlosch in 0,25 s); das Nachatmen leuchtet weich an und ab.
   - Feueratmung: kein Flackern des Rands zweimal je Sekunde; nur die Bewegung trägt den Takt.
-  - Der Schein der Glut-Welle zieht träge nach, auch über den Wechsel (kein Ruck am Wendepunkt). Halten in Farbe (Prüfstand)
-    blendet am Anfang und Ende weich.
+  - Der Schein der Glut-Welle zieht träge nach, auch über den Wechsel (kein Ruck am Wendepunkt).
   - „Bewegung reduzieren“: je Phase ein stehendes Bild, kein Licht-Puls.
 - **Soll (Worte):**
   - Seufzer: „ein“ bleibt über das Nachatmen stehen, darunter blendet leise „… und noch etwas nach“ ein; dann „aus“. Jedes
@@ -390,7 +389,7 @@ Ankommen und mit dem Ziel „voll“ in voller Größe, Seufzer-Ziel wandert vor
   - Seufzer: erst das Ziel der ersten Spitze, beim Nachatmen darüber bis voll. Viloma: je Stufe die nächste Stufe.
   - Im Dunkeln erkennbar, aber nicht blendend. „Bewegung reduzieren“: der Schein steht.
 - **Fragen:**
-  - Stärke (Prüfstand „Ziel-Schein“): ☐ leise (Vorgabe) ☐ mittel ☐ deutlich ☐ aus
+  - Stärke (Prüfstand „Licht am Ziel“): ☐ leise (Vorgabe) ☐ mittel ☐ deutlich ☐ aus
   - Zeigt der Schein das Ziel klar, ohne als Linie zu wirken? ☐ ja ☐ Befund: …
   - Vergleich „Start und Ziel immer“ (leer und voll glimmen ständig mit): ☐ nur das Ziel ☐ beide immer
   - Lichtkiesel: Der Unterschied voll ↔ leer ist klein, sein Schein liegt nah am Rand – reicht das? ☐ ja ☐ deutlicher
@@ -399,27 +398,29 @@ Ankommen und mit dem Ziel „voll“ in voller Größe, Seufzer-Ziel wandert vor
 
 ## 2. Varianten zum Ankreuzen
 
-Im Prüfstand (nur Vorschau-App) umschalten, während eine Übung läuft. Je Frage genau ein Kreuz; „Vorgabe“ ist, was ohne
-Wahl fest wird.
+Im Prüfstand (nur Vorschau-App) umschalten; die Übung pausiert, die kleine Vorschau atmet mit der Wahl, „Weiter“ zeigt sie an
+der Übung. Je Frage genau ein Kreuz; „Vorgabe“ ist, was ohne Wahl fest wird. Seit 2026-12-05 (Eigentümer: „nicht erklärend und
+total überladen“) zeigt der Prüfstand nur die Regler der gewählten Figur, mit Namen in Laiensprache (in Klammern hinter der
+Frage); V2, V3 und V12 sind entschieden und nicht mehr wählbar.
 
 | # | Frage | Varianten | Vorgabe | Worauf achten |
 |---|---|---|---|---|
-| V1 | Hub (wie weit sich die Glut-Welle bzw. der Lichtkiesel hebt; für die Glutkugel gilt V9) | ☐ klein (46 %, etwa 93 dp) ☐ mittel (55 %, etwa 112 dp) ☐ groß (62 %, etwa 126 dp) | mittel | Ist der Atem auf einen Blick lesbar? Jede Viloma-Stufe hebt mindestens 15 % der Bühne. Beim Bogen 2.12: 85/118/150 dp. |
-| V2 | Gestalt des Haltens | ☐ Glimmen ☐ Farbe | Glimmen | A2 und A13 in allen drei Figuren. Den Lichtpunkt gibt es seit 2026-12-04 nicht mehr (Eigentümer: keine Marken). Bei der Kurve färbt „Farbe“ alle Plateaus, nicht nur das laufende. |
-| V3 | Seufzer: erstes Einatmen bis (nur das Bild; Ton und Welle bleiben bei 0,65) | ☐ 0,65 ☐ 0,8 (bisher) | 0,65 | A3. Nachgerechnet bei Hub mittel: Mit 0,8 hebt „noch ein“ nur etwa 24 dp und beginnt beim Physiological Sigh mit etwa 47 dp/s – langsamer als das erste Einatmen (bis etwa 74 dp/s). Mit 0,65 sind es 41 dp und 83 dp/s. |
-| V4 | Wechsel ankündigen (Rand hellt sich in der letzten Sekunde auf) | ☐ an ☐ aus | an | Hilft es oder zappelt es? Besonders bei Box mit vier Wechseln je Atemzug. |
-| V5 | Dunkel: Halten beginnt mit | ☐ Impuls ☐ Impuls und Ton | Impuls | A10. Der Ton kommt nur, wo sonst keiner klänge (Dauerton); bei „Töne“ klingt am Halten ohnehin ein Wechselton. |
-| V6 | Dunkel: 1 s vor dem Wechsel | ☐ aus ☐ Impuls ☐ Impuls und Ton (leise Quinte) | Impuls | A10 mit geschlossenen Augen. Ist der kurze Impuls zu leicht, wäre „Impuls und Ton“ die Alternative. |
-| V7 | Dunkel: ankündigen vor dem Ende von | ☐ Halten ☐ jeder Phase | Halten | „jeder Phase“ kündigt auch Ein- und Ausatmen an; mitten in einer Welle kommt trotzdem nie ein Impuls. |
-| V8 | Glut-Welle | ☐ tragend ☐ Bogen 2.12 | tragend | A12. „Bogen 2.12“ zeigt Form und Bewegung von 64b0df39, ohne gestrichelte Linie und Lichtpunkt (die gibt es nirgends mehr). Die Scheibe ist seit 2026-12-05 die Figur „Glutkugel“. |
-| V9 | Glutkugel: Kern (leer, Anteil von voll) | ☐ klein (0,3) ☐ mittel (0,42, wie 2.x) ☐ groß (0,55) | mittel | A12: Ist das Ende unten spürbar? Klein gibt mehr Hub, der Kern wird aber winzig; groß ist ruhiger, mit weniger Hub. |
+| V1 | Hub (wie weit sich die Glut-Welle bzw. der Lichtkiesel hebt; für die Glutkugel gilt V9; „Wie weit sie steigt“, beim Kiesel „Wie stark er sich verändert“: wenig, mittel, viel) | ☐ klein (46 %, etwa 93 dp) ☐ mittel (55 %, etwa 112 dp) ☐ groß (62 %, etwa 126 dp) | mittel | Ist der Atem auf einen Blick lesbar? Jede Viloma-Stufe hebt mindestens 15 % der Bühne. Beim Bogen 2.12: 85/118/150 dp. |
+| V2 | Gestalt des Haltens | **entschieden 2026-12-05: Glimmen** (Farbe samt `HoldShape` und `AtemColors.FigureHold` gelöscht) | Glimmen | – |
+| V3 | Seufzer: erstes Einatmen bis | **entschieden: 0,65** (Entscheidung 2026-12-02 (6); 0,8 samt `SIGH_BEFORE` gelöscht) | 0,65 | – |
+| V4 | Wechsel ankündigen (Rand hellt sich in der letzten Sekunde auf; „Licht kündigt den Wechsel an“) | ☐ an ☐ aus | an | Hilft es oder zappelt es? Besonders bei Box mit vier Wechseln je Atemzug. |
+| V5 | Dunkel: Halten beginnt mit (unter „Technik“) | ☐ Impuls ☐ Impuls und Ton | Impuls | A10. Der Ton kommt nur, wo sonst keiner klänge (Dauerton); bei „Töne“ klingt am Halten ohnehin ein Wechselton. |
+| V6 | Dunkel: 1 s vor dem Wechsel (unter „Technik“) | ☐ aus ☐ Impuls ☐ Impuls und Ton (leise Quinte) | Impuls | A10 mit geschlossenen Augen. Ist der kurze Impuls zu leicht, wäre „Impuls und Ton“ die Alternative. |
+| V7 | Dunkel: ankündigen vor dem Ende von (unter „Technik“) | ☐ Halten ☐ jeder Phase | Halten | „jeder Phase“ kündigt auch Ein- und Ausatmen an; mitten in einer Welle kommt trotzdem nie ein Impuls. |
+| V8 | Glut-Welle („Bogen von 2.12“ unter „Weitere Vergleiche“) | ☐ neu (tragend) ☐ wie 2.12 | neu | A12. „Bogen 2.12“ zeigt Form und Bewegung von 64b0df39, ohne gestrichelte Linie und Lichtpunkt (die gibt es nirgends mehr). Die Scheibe ist seit 2026-12-05 die Figur „Glutkugel“. |
+| V9 | Glutkugel: Kern (leer, Anteil von voll; „Wie klein sie leer wird“) | ☐ klein (0,3) ☐ mittel (0,42, wie 2.x) ☐ groß (0,55) | mittel | A12: Ist das Ende unten spürbar? Klein gibt mehr Hub, der Kern wird aber winzig; groß ist ruhiger, mit weniger Hub. |
 | V10 | Glutkugel: Schimmern (etwa 8 s) | ☐ an ☐ aus | an | Lebendig oder unruhig? Bei „Animationen entfernen“ immer aus. |
-| V11 | Seufzer: Nachschub | ☐ aus ☐ leicht ☐ deutlich | deutlich | A13. „deutlich“ nimmt auf dem Gipfel 60 % des Rests bis voll vorweg (etwa 9 dp Durchmesser), „leicht“ 30 %; nie über voll (Prüfung 2026-12-04). |
-| V12 | Phasenwort | ☐ hell ☐ gedämpft | hell | Im dunklen Zimmer nach einigen Minuten (Abnahme 3.0 §6.5, S-73): blendet das helle Wort? |
-| V13 | Glut-Welle: Krümmung (Radius voll) | ☐ bisher (420 von 390) ☐ mittel (zwei Drittel der Breite) ☐ stark (halbe Breite) | mittel | A12: Bleibt der Kreis lesbar, ohne dass der Bogen zur Kugel wird? „bisher“ kippt leicht in einen Wasserstand. |
-| V14 | Glut-Welle: Ruhelage (Scheitel leer) | ☐ hoch (62 %) ☐ mittel (68 %) ☐ tief (74 %) | mittel | A12: Das Ausblenden beginnt immer 10 % darunter. Hoch lässt mehr Glutmasse sehen, tief mehr dunklen Raum über dem Bogen. |
-| V15 | Glut-Welle: Nachsetzen beim Landen | ☐ an ☐ aus | an | A12: höchstens 2 % des Hubs unter die Ruhelage, dann ruhig. |
-| V16 | Glut-Welle: Vorschein vor dem Wechsel | ☐ aus ☐ an | aus | Ungetestet (Recherche Regel 9): Der Schein zieht in den letzten 200 ms leicht an. Hilft es neben „Wechsel ankündigen“ (V4)? |
+| V11 | Seufzer: Nachschub („Seufzer: der zweite Atemzug“) | ☐ aus ☐ leicht ☐ deutlich | deutlich | A13. „deutlich“ nimmt auf dem Gipfel 60 % des Rests bis voll vorweg (etwa 9 dp Durchmesser), „leicht“ 30 %; nie über voll (Prüfung 2026-12-04). |
+| V12 | Phasenwort | **entschieden 2026-12-05: hell** („gedämpft“ samt `SessionLook.dimWord` gelöscht) | hell | – |
+| V13 | Glut-Welle: Krümmung (Radius voll; „Wie rund der Bogen ist“) | ☐ flach wie 2.12 (420 von 390) ☐ mittel (zwei Drittel der Breite) ☐ rund (halbe Breite) | mittel | A12: Bleibt der Kreis lesbar, ohne dass der Bogen zur Kugel wird? „bisher“ kippt leicht in einen Wasserstand. |
+| V14 | Glut-Welle: Ruhelage (Scheitel leer; „Wo die Welle ruht“) | ☐ höher (62 %) ☐ mittel (68 %) ☐ tiefer (74 %) | mittel | A12: Das Ausblenden beginnt immer 10 % darunter. Hoch lässt mehr Glutmasse sehen, tief mehr dunklen Raum über dem Bogen. |
+| V15 | Glut-Welle: Nachsetzen beim Landen („Weiches Landen“) | ☐ an ☐ aus | an | A12: höchstens 2 % des Hubs unter die Ruhelage, dann ruhig. |
+| V16 | Glut-Welle: Vorschein vor dem Wechsel („Schein zieht vorher an“, unter „Weitere Vergleiche“) | ☐ aus ☐ an | aus | Ungetestet (Recherche Regel 9): Der Schein zieht in den letzten 200 ms leicht an. Hilft es neben „Wechsel ankündigen“ (V4)? |
 
 **Ohne Prüfstand, aber vor dem Festlegen zu entscheiden** (offen aus den Paketen 1–4, je ☐ ja ☐ nein; mit Empfehlung als
 EF-4 bis EF-12 im [Backlog](../BACKLOG.md#fragen-an-den-eigentümer)):
@@ -442,12 +443,11 @@ EF-4 bis EF-12 im [Backlog](../BACKLOG.md#fragen-an-den-eigentümer)):
 1. Die angekreuzten Varianten werden die Vorgabe; `SessionLook` und `DarkGuide` werden zu festen Werten, die übrigen
    Varianten verschwinden aus dem Code: `EmberShape` samt `ARC_BEFORE` (Bogen 2.12), `WaveCurve`, `WaveRest`,
    `SessionLook.settle` und `SessionLook.anticipate` samt `AtemAlpha.ArcPre`, die Varianten von Kern, Schimmern und Nachschub in
-   `SessionLook`, `BreathHub`, `HoldShape`, `SessionLook.SIGH_BEFORE`, `EndingCue` samt Zweigen in
-   `BreathForm.kt`, `AudioIntent.kt`, `EngineAudioAdapter.kt`, `EngineRuntime.kt`; `AtemColors.FigureHold` nur, wenn „Farbe“
-   nicht gewählt ist.
+   `SessionLook`, `BreathHub`, `EndingCue` samt Zweigen in `BreathForm.kt`, `AudioIntent.kt`, `EngineAudioAdapter.kt`,
+   `EngineRuntime.kt` (`HoldShape`, `SIGH_BEFORE`, `dimWord` und `AtemColors.FigureHold` sind seit 2026-12-05 schon weg).
 2. Der Prüfstand wird gelöscht: `app/src/debug/java/…/SessionBench.kt`, das leere Gegenstück in `app/src/release`, die
-   `bench_*`-Texte in `app/src/debug/res`, die Verdrahtung in `AtemraumApp.kt` und `AppContainer.kt`, der Test „Prüfstand“ in
-   `RaumNavigationTest`, die Einträge für `LocalSessionLook` in `.editorconfig`, sofern nicht mehr gebraucht.
+   `bench_*`-Texte in `app/src/debug/res`, die Verdrahtung in `AtemraumApp.kt` und `AppContainer.kt`, `FlowBench` im Kopf des
+   Vollbilds, die Szenen `v3_pruefstand*`, die Einträge für `LocalSessionLook` in `.editorconfig`, sofern nicht mehr gebraucht.
 3. Tests auf die Wahl: Tabelle „dunkel“ in `SessionEngineTest`, Szenen `v3_werk_*` (Referenzbilder neu, falls sich das Bild
    ändert).
 4. Doku im selben Push: STYLEGUIDE §5.3 (PROZ-02), v3-ablauf.md, designsystem-v3.md, sinne.md §12, eine Zeile in DECISIONS

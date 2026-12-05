@@ -342,6 +342,8 @@ internal fun AtemraumApp(
             onUndo = ablaufViewModel::undo,
             onWhereDismiss = ablaufViewModel::dismissWhere,
             onTickNeed = ablaufViewModel::setTickNeed,
+            onSheetPause = ablaufViewModel::pauseForSheet,
+            onSheetResume = ablaufViewModel::resumeAfterSheet,
             onMute = ablaufViewModel::toggleMute,
             onSilenceAfter = ablaufViewModel::setSilenceAfter,
             onToSilence = ablaufViewModel::toSilence,

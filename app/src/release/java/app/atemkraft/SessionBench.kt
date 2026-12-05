@@ -2,6 +2,7 @@ package app.atemkraft
 
 import androidx.compose.runtime.Composable
 import app.atemkraft.playback.engine.DarkGuide
+import app.atemkraft.ui.ablauf.FlowBench
 import app.atemkraft.ui.components.v3.SessionLook
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,7 @@ internal val benchLook: SessionLook = SessionLook()
 internal val benchDarkGuide: StateFlow<DarkGuide> = MutableStateFlow(DarkGuide())
 
 /** Release: kein Eintrag in der Bedienschicht. */
-internal val sessionBench: (@Composable () -> Unit)? = null
+internal val sessionBench: (@Composable (FlowBench) -> Unit)? = null
 
 /** Release: nichts zurückzusetzen. */
 internal fun resetBench() = Unit

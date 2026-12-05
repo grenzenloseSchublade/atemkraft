@@ -544,6 +544,22 @@ class AblaufViewModel(
         if (s.paused) engine.resume() else engine.pause()
     }
 
+    /**
+     * Ein Blatt, das Einstellungen der Sitzung ändert, ist offen („Führen mit“, im Debug-Build der Prüfstand; Eigentümer 2026-12-05:
+     * „Einstellungen öffnen pausiert Session nicht“): Der Lauf pausiert, solange er atmet – nicht im offenen Halten (es wartet ohnehin)
+     * und nicht im Countdown (dort hat noch nichts begonnen; die Oberfläche pausiert, sobald das Atmen beginnt). Schließen lässt ihn
+     * pausiert; „Weiter atmen“ im Blatt setzt fort ([resumeAfterSheet]).
+     */
+    fun pauseForSheet() {
+        val s = engine.state.value as? EngineState.Active ?: return
+        if (!s.paused && !s.waiting) engine.pause()
+    }
+
+    /** „Weiter atmen“ im Blatt „Führen mit“: Der pausierte Lauf setzt genau dort fort. */
+    fun resumeAfterSheet() {
+        if ((engine.state.value as? EngineState.Active)?.paused == true) engine.resume()
+    }
+
     /** Countdown: „Tippen beginnt sofort“ (RN-18). */
     fun skipCountdown() = engine.skipCountdown()
 

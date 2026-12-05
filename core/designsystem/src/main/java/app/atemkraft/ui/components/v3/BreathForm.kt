@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.util.lerp
 import app.atemkraft.domain.BreathEase
-import app.atemkraft.domain.BreathLevel
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseType
@@ -164,8 +163,8 @@ data class BreathFormState(
  *   [BreathFormState.cycleProgress] von rechts nach links durch einen festen Lichtpunkt; Halten ist ein Plateau, das Nachatmen
  *   eine Stufe – ohne Grund- oder Hilfslinie. Ohne [rhythm] zeigt sie die Glut-Welle.
  *
- * Halten und Nachatmen haben in jeder Figur eine eigene Gestalt (G8, [SessionLook.hold]): Die Figur schimmert langsam auf und ab
- * (lebendig, nicht eingefroren) oder nimmt die Farbe des Haltens an; das Nachatmen des Seufzers ist ein kurzer zweiter Schwall nach
+ * Halten und Nachatmen haben in jeder Figur eine eigene Gestalt (G8): Die Figur schimmert beim Halten langsam auf und ab
+ * (lebendig, nicht eingefroren; Gestalt „Farbe“ seit 2026-12-05 entschieden weg); das Nachatmen des Seufzers ist ein kurzer zweiter Schwall nach
  * oben ([SessionLook.sighSurge]) und leuchtet am Anfang hell auf. In der letzten Sekunde jeder Phase hellt sich die Figur auf
  * (Vorankündigung, [SessionLook.announce]).
  *
@@ -218,14 +217,12 @@ fun BreathForm(
     size: BreathFormSize = BreathFormSize.STAGE,
     rhythm: BreathRhythm? = null,
 ) {
-    val look = LocalSessionLook.current
-    val shown = remember(anchor, look) { anchor.copy(from = look.shown(anchor.from), to = look.shown(anchor.to)) }
     if (rememberReduceMotion()) {
-        Crossfade(shown.standingFormState(), modifier, tween(AtemMotion.CalmFade), label = "formPhase") { standing ->
+        Crossfade(anchor.standingFormState(), modifier, tween(AtemMotion.CalmFade), label = "formPhase") { standing ->
             BreathFormFrame(style, standing.still, size, rhythm, Modifier) { standing }
         }
     } else {
-        val pose = rememberAnchoredLevel(shown)
+        val pose = rememberAnchoredLevel(anchor)
         BreathFormFrame(style, anchor.still, size, rhythm, modifier) { pose.value }
     }
 }
@@ -333,8 +330,7 @@ private fun BreathFormFrame(
         animationSpec = if (reduceMotion) snap() else tween(AtemMotion.FormSettle),
         label = "formStill",
     )
-    val shownRhythm = remember(rhythm, look) { rhythm?.shownBy(look) }
-    val penShown = style == BreathFormStyle.CURVE_PEN && shownRhythm != null
+    val penShown = style == BreathFormStyle.CURVE_PEN && rhythm != null
     // Glutkugel: mittig und ganz zu sehen – „leer“ ist der Kern, unten wie oben; nichts blendet in den Grund aus.
     val disc = style == BreathFormStyle.EMBER_BALL
     // Glut-Welle (auch die Kurve ohne Rhythmus): der tragende Bogen oder zum Vergleich der Bogen 2.12.
@@ -379,7 +375,7 @@ private fun BreathFormFrame(
             .clearAndSetSemantics {} // Abweichung A11Y-02: reine Zeichnung ohne Klick; die Phase sagt das Phasenwort
             .drawWithCache {
                 val pebble = if (style == BreathFormStyle.LIGHT_PEBBLE) PebbleCache() else null
-                val pen = if (style == BreathFormStyle.CURVE_PEN && shownRhythm != null) penCache(shownRhythm, edgeFade = edge) else null
+                val pen = if (style == BreathFormStyle.CURVE_PEN && rhythm != null) penCache(rhythm, edgeFade = edge) else null
                 val glow = if (disc) DiscBrushes() else null
                 val strokes = if (wave) waveStrokes(size) else null
                 // Maße des Bogens je Größe und Aussehen einmal, nicht je Bild.
@@ -422,14 +418,12 @@ const val BREATH_STAGE_RATIO = 390f / 220f
 @Composable
 fun rememberBreathLoop(rhythm: BreathRhythm): State<BreathFormState> {
     val reduceMotion = rememberReduceMotion()
-    val look = LocalSessionLook.current
-    val shown = remember(rhythm, look) { rhythm.shownBy(look) }
-    val current = remember(shown, reduceMotion) { mutableStateOf(if (reduceMotion) RESTING else shown.formStateAt(0L)) }
+    val current = remember(rhythm, reduceMotion) { mutableStateOf(if (reduceMotion) RESTING else rhythm.formStateAt(0L)) }
     if (reduceMotion) return current
-    LaunchedEffect(shown) {
+    LaunchedEffect(rhythm) {
         val start = withInfiniteAnimationFrameMillis { it }
         while (true) {
-            withInfiniteAnimationFrameMillis { now -> current.value = shown.formStateAt(now - start) }
+            withInfiniteAnimationFrameMillis { now -> current.value = rhythm.formStateAt(now - start) }
         }
     }
     return current
@@ -475,13 +469,6 @@ fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
     )
 }
 
-/** Der Rhythmus, wie das Bild ihn zeigt: Zwischenstand des Seufzers nach [look] ([SessionLook.shown]). */
-private fun BreathRhythm.shownBy(look: SessionLook): BreathRhythm = if (look.sighPartial == SessionLook().sighPartial) {
-    this
-} else {
-    copy(steps = steps.map { it.copy(level = BreathLevel(look.shown(it.level.from), look.shown(it.level.to))) })
-}
-
 /** Lage der Figur in diesem Bild: Zustand, Stille 0…1, Bewegung reduziert, Aussehen ([SessionLook]). */
 private class Pose(state: BreathFormState, val still: Float, val reduceMotion: Boolean, val look: SessionLook) {
     val fraction = state.fraction.coerceIn(0f, 1f)
@@ -518,10 +505,10 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
     val glow = if (reduceMotion) HALF else (HALF - HALF * cos(2.0 * PI * state.phaseMs / GLOW_PERIOD_MS).toFloat())
 
     /**
-     * Hülle des Glimmens beim Halten 0…1 (Gestalt „Glimmen“): am Anfang und am Ende des Haltens 0 (Sinusbogen über die Phase;
+     * Hülle des Glimmens beim Halten 0…1: am Anfang und am Ende des Haltens 0 (Sinusbogen über die Phase;
      * offenes Halten blendet über die erste Periode ein) – nichts springt.
      */
-    private val holdEnvelope = if (look.hold == HoldShape.GLOW && hold > 0f) {
+    private val holdEnvelope = if (hold > 0f) {
         hold * if (state.open) (state.phaseMs / GLOW_PERIOD_MS).toFloat().coerceIn(0f, 1f) else sin(PI.toFloat() * phaseProgress)
     } else {
         0f
@@ -559,18 +546,6 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
         if (look.announce) state.ending * AtemAlpha.FormAnnounce else 0f,
         holdPeak * AtemAlpha.FormHoldGlow,
     ) * (1f - still)
-
-    /**
-     * Farbe des Haltens 0…1 (Gestalt „Farbe“): blendet am Anfang und am Ende des Haltens in [HOLD_EDGE_MS] weich ein und aus (offenes
-     * Halten nur ein) – vorher schlug die Farbe an jedem Wechsel um.
-     */
-    val holdColor = if (look.hold == HoldShape.COLOR && hold > 0f) {
-        val left = if (state.phaseLengthMs > 0L) (state.phaseLengthMs - state.phaseMs).coerceAtLeast(0L) else Long.MAX_VALUE
-        // Bei „Bewegung reduzieren“ steht je Phase ein Bild ohne Zeit darin (`standingFormState`): ganz in der Farbe des Haltens.
-        if (reduceMotion) hold else hold * edgeIn(state.phaseMs) * edgeIn(left)
-    } else {
-        0f
-    }
 
     /** Außerhalb des Atemzugs der Kurve mit Stift (Wim Hof nach den Atemzügen). */
     val inRhythm = state.inRhythm
@@ -696,12 +671,6 @@ private fun DrawScope.drawAim(brush: Brush, center: Offset, rx: Float, ry: Float
         drawCircle(brush, radius = UNIT_RADIUS, center = Offset.Zero, alpha = alpha.coerceAtMost(1f))
     }
 }
-
-/** Weicher Rand des Haltens in Farbe: 0 am Wechsel, 1 nach [HOLD_EDGE_MS] (Kosinus, ohne Knick). */
-private fun edgeIn(ms: Long): Float = if (ms >= HOLD_EDGE_MS) 1f else HALF - HALF * cos(PI * ms / HOLD_EDGE_MS).toFloat()
-
-/** So lange blendet die Farbe des Haltens an seinem Anfang und Ende ein bzw. aus. */
-private const val HOLD_EDGE_MS = 600L
 
 /** Glimmen beim Halten: ein ruhiges Auf und Ab in dieser Zeit (bis 2026-12-03 2,4 s). */
 private const val GLOW_PERIOD_MS = 4_000.0
@@ -919,7 +888,6 @@ private class DiscBrushes {
         center = Offset.Zero,
         radius = UNIT_RADIUS,
     )
-    val hold = disc(AtemColors.FigureHold, AtemColors.FigureHold)
     val still = disc(AtemColors.Still, AtemColors.Still)
     val aim = aimRing(AIM_DISC_WIDTH)
 
@@ -988,7 +956,6 @@ private fun DrawScope.drawEmberDisc(b: DiscBrushes, pose: Pose) {
     drawDiscAims(b, maxRadius, core, pose, behind = true)
     drawUnitCircle(b.cool, center, radius, alpha = light)
     drawUnitCircle(b.warm, center, radius, alpha = light * warmth)
-    if (pose.holdColor > 0f) drawUnitCircle(b.hold, center, radius, alpha = AtemAlpha.FormHoldGlow * pose.holdColor * awake)
     // Der Kern: immer gleich groß und glimmend – hier kommt das Ausatmen zur Ruhe.
     drawUnitCircle(b.light, center, kernel, alpha = AtemAlpha.DiscCore * pose.shimmer * awake)
     // Nachatmen, Vorankündigung, Schimmern des Haltens: Licht legt sich über die Scheibe.
@@ -1092,7 +1059,7 @@ private fun DrawScope.drawEmberWave(geo: WaveGeometry, pose: Pose, size: BreathF
     val radius = f.radius
     drawUnitCircle(strokes.halo, center, radius * HALO_SCALE)
     drawUnitCircle(strokes.fill, center, radius, alpha = lerp(1f, AtemAlpha.FormStillFill, pose.still))
-    val rim = lerp(lerp(AtemColors.Ember, AtemColors.FigureHold, pose.holdColor), AtemColors.Still, pose.still)
+    val rim = lerp(AtemColors.Ember, AtemColors.Still, pose.still)
     drawCircle(color = rim, radius = radius, center = center, style = strokes.rim)
     // Nachatmen, Vorankündigung, Glimmen: ein heller, breiterer Rand darüber.
     if (pose.accent > 0f) drawCircle(color = AtemColors.FigureLight, radius = radius, center = center, style = strokes.accent, alpha = pose.accent)
@@ -1281,9 +1248,9 @@ private fun DrawScope.drawEmberArc(arc: EmberArc, pose: Pose, size: BreathFormSi
     val awake = 1f - pose.still
     val flash = if (pose.topUp) surgeAt(pose.phaseProgress) else 0f
     val light = lerp(AtemAlpha.ArcRest, 1f, level.coerceIn(0f, 1f)) * (1f + AtemAlpha.ArcFlash * flash * awake)
-    // Farbe: leer kupfern, voll Glut; ein wärmt, aus kühlt (Regel 3). Halten in Farbe, Stille entsättigt.
+    // Farbe: leer kupfern, voll Glut; ein wärmt, aus kühlt (Regel 3).
     val warm = (level + ARC_WARMTH * pose.warmth).coerceIn(0f, 1f)
-    val glowColor = lerp(lerp(AtemColors.FigureMantleMid, AtemColors.Ember, warm), AtemColors.FigureHold, pose.holdColor)
+    val glowColor = lerp(AtemColors.FigureMantleMid, AtemColors.Ember, warm)
     // Schein: folgt träger, glimmt beim Halten (oben heller), zieht mit dem Vorschein kurz vor dem Wechsel an.
     val glimmer = pose.holdPeak * lerp(ARC_GLIMMER_LOW, 1f, level.coerceIn(0f, 1f))
     // Vorschein nur vor dem Wechsel, aus der Restzeit der Phase – nicht aus dem Ausklingen der Ankündigung danach.
@@ -1398,8 +1365,6 @@ private fun DrawScope.drawPebble(cache: PebbleCache, pose: Pose) {
         drawPath(PEBBLE_HALO, cache.halo, colorFilter = filter)
         rotate(PEBBLE_MANTLE_TURN, pivot = Offset.Zero) {
             drawPath(PEBBLE_MANTLE, cache.mantle, alpha = AtemAlpha.PebbleMantle, colorFilter = filter)
-            // Halten in Farbe: der mittlere Kiesel nimmt das Gold des Haltens an.
-            if (pose.holdColor > 0f) drawPath(PEBBLE_MANTLE, AtemColors.FigureHold, alpha = AtemAlpha.FormHoldGlow * pose.holdColor)
         }
         rotate(PEBBLE_CORE_TURN, pivot = Offset.Zero) {
             drawPath(PEBBLE_CORE, cache.core, colorFilter = filter)
@@ -1494,7 +1459,7 @@ private const val PEN_EDGE = 0.12f
 private const val PEN_SAMPLES = 24
 
 /** Ein Abschnitt des Bands: Weg eines Atemzugs ab x 0, Lage im Atemzug [start] … [end] (ms), [hold] beim Halten. */
-private class PenSegment(val path: Path, val start: Long, val end: Long, val hold: Boolean)
+private class PenSegment(val path: Path, val start: Long, val end: Long)
 
 /**
  * Was das laufende Band je Größe und Rhythmus braucht (einmal angelegt, W10): Abschnitte eines Atemzugs, [cycleW] Pixel je
@@ -1541,7 +1506,7 @@ private fun CacheDrawScope.penCache(rhythm: BreathRhythm, edgeFade: Boolean): Pe
                 }
             }
         }
-        PenSegment(path, start, t, step.hold)
+        PenSegment(path, start, t)
     }
     val stroke = PEN_STROKE * k
     val edge = if (edgeFade) {
@@ -1594,8 +1559,6 @@ private fun DrawScope.drawCurvePen(pen: PenCache, pose: Pose) {
     }
     val t = pose.progress.coerceIn(0f, 1f) * pen.cycleMs
     val start = penCycleStart(pen.dotX, pen.cycleW, pose.progress, pose.reduceMotion)
-    // Halten in Farbe: die Plateaus im Gold des Haltens.
-    val holdTint = if (pose.look.hold == HoldShape.COLOR) AtemColors.FigureHold else AtemColors.Ember
     if (curve > 0f) {
         // Die ganze Breite mit Atemzügen füllen: der laufende, die davor und die danach.
         val before = ceil((start - pen.left) / pen.cycleW).toInt()
@@ -1607,7 +1570,7 @@ private fun DrawScope.drawCurvePen(pen: PenCache, pose: Pose) {
                     translate(left = start + (i - before) * pen.cycleW) {
                         pen.segments.forEach { seg ->
                             if (only == null || seg === only) {
-                                drawPath(seg.path, if (seg.hold) holdTint else AtemColors.Ember, alpha = alpha, style = pen.solid)
+                                drawPath(seg.path, AtemColors.Ember, alpha = alpha, style = pen.solid)
                             }
                         }
                     }
@@ -1647,9 +1610,7 @@ private fun DrawScope.drawPenPlateau(pen: PenCache, pose: Pose, curve: Float) {
     val k = pen.k
     if (curve <= 0f) return
     val y = pen.origin.y + lerp(PEN_EMPTY, PEN_FULL, pose.fraction) * k
-    val holding = pose.hold > 0f
-    val tint = if (holding && pose.look.hold == HoldShape.COLOR) AtemColors.FigureHold else AtemColors.Ember
-    fun plateau(alpha: Float) = drawLine(tint, Offset(pen.left, y), Offset(pen.right, y), pen.solid.width, StrokeCap.Round, alpha = alpha)
+    fun plateau(alpha: Float) = drawLine(AtemColors.Ember, Offset(pen.left, y), Offset(pen.right, y), pen.solid.width, StrokeCap.Round, alpha = alpha)
     plateau(AtemAlpha.CurveTrack * curve)
     clipRect(left = pen.left, right = pen.dotX) { plateau(curve) }
     pen.edge?.let { drawRect(it, topLeft = Offset(pen.left, 0f), size = Size(pen.right - pen.left, size.height), blendMode = BlendMode.DstIn) }

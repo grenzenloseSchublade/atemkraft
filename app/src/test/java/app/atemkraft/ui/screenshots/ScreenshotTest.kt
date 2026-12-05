@@ -798,6 +798,9 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_frage_beenden_stille", geraet, noScroll = true, breit = true, running = true) { V3FlowScene(V3Raum.askStopSilence) },
             Szene("v3_frage_beenden_quer", Fenster.QUER_BLATT, running = true) { V3FlowScene(V3Raum.askStop) },
             Szene("v3_frage_beenden_stille_quer", Fenster.QUER_BLATT, running = true) { V3FlowScene(V3Raum.askStopSilence) },
+            // Prüfstand (nur Debug-Build): je Figur höchstens fünf Regler mit Satz; die Glut-Welle ganz aufgeklappt.
+            Szene("v3_pruefstand", geraet) { V3PruefstandScene(BreathFormStyle.EMBER_WAVE, unfolded = true) },
+            Szene("v3_pruefstand_kugel", geraet) { V3PruefstandScene(BreathFormStyle.EMBER_BALL) },
             // Stille (RN-23 bis RN-25): einrichten ohne Scrollen bis 1,3, „Klang & Stimme“, laufend und beendet.
             // Fünf Größen (Abweichung TYPO-05, offene Frage an den Eigentümer): Seitenkopf 20, die große Zahl 45, Band „Klang & Stimme“
             // (Zeile 16 mit Meta 14) und Knopf 15 sind feste Bausteine – mit der Zahl als Figur der Seite geht es nicht in vier.
