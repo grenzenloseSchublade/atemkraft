@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.BreathingFamily
 import app.atemkraft.domain.DOT_SEPARATOR
+import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.domain.ExerciseFilter
 import app.atemkraft.domain.Situation
 import app.atemkraft.feature.uebungen.R
@@ -65,6 +66,7 @@ import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.DotText
+import app.atemkraft.ui.components.v3.EvidenceMark
 import app.atemkraft.ui.components.v3.ExerciseRow
 import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.PageHeader
@@ -331,7 +333,8 @@ private sealed interface Entry {
         override val key = "own-more"
     }
 
-    data object Legend : Entry {
+    /** Legende am Fuß: immer die Studienpunkte, ◉ nur, wenn etwas gemerkt ist ([marked]). */
+    data class Legend(val marked: Boolean) : Entry {
         override val key = "legend"
     }
 
@@ -466,7 +469,7 @@ private fun entriesOf(state: UebungenUiState): List<Entry> = buildList {
             // „Muster des Tages ›“ und der Weg in die Yoga-Lehre stehen am Ende: erst der Inhalt, dann, was weiterführt.
             if (!view.filtering) add(Entry.Daily("daily"))
             add(Entry.YogaLink)
-            if (view.anyMarked) add(Entry.Legend)
+            add(Entry.Legend(marked = view.anyMarked))
         }
     }
     add(Entry.End)
@@ -647,7 +650,7 @@ private fun Scope.EntryContent(entry: Entry) {
 
         Entry.OwnMore -> StartLink(stringResource(R.string.uebungen_own_more), onClick = actions.onMine, modifier = Inset)
 
-        Entry.Legend -> Legend()
+        is Entry.Legend -> Legend(entry.marked)
 
         Entry.End -> Spacer(Modifier.height(AtemSpace.Group))
 
@@ -976,13 +979,24 @@ private fun NoHitsPart(live: LiveStatus) {
 }
 
 /**
- * Fuß (Tafel `.au-fuss`): „◉ hinter dem Namen: Tut mir gut – deine Markierung, keine Bewertung“. Das Zeichen ist
- * stumm, also sagt TalkBack einen eigenen Satz, der es nennt.
+ * Fuß (Tafel `.au-fuss`): zuerst die Studienpunkte (Vorschlag E5, NN/g 6 „Erkennen statt Erinnern“): In der Liste stehen nur die
+ * Punkte, das Wort erst auf der Tafel – hier stehen alle drei Stufen mit ihrem Wort ([EvidenceMark] mit Wort), TalkBack sagt sie als
+ * einen Satz. Dann, wenn etwas gemerkt ist ([marked]), „◉ hinter dem Namen: Tut mir gut – deine Markierung, keine Bewertung“. Das
+ * Zeichen ist stumm, also sagt TalkBack einen eigenen Satz, der es nennt.
  */
 @Composable
-private fun Legend() {
+private fun Legend(marked: Boolean) {
+    val evidenceSpoken = stringResource(R.string.uebungen_evidence_legend_spoken)
     val spoken = stringResource(R.string.uebungen_legend_spoken)
     Band(Content.padding(top = AtemSpace.Group)) {
+        Column(
+            Modifier.clearAndSetSemantics { contentDescription = evidenceSpoken }, // Abweichung A11Y-02: der Satz nennt die stummen Punkte
+            verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
+        ) {
+            Text(stringResource(R.string.uebungen_evidence_legend), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+            EvidenceLevel.entries.forEach { EvidenceMark(it, withWord = true) }
+        }
+        if (!marked) return@Band
         Row(
             Modifier.clearAndSetSemantics { contentDescription = spoken }, // Abweichung A11Y-02: der Satz nennt das stumme Zeichen ◉
             verticalAlignment = Alignment.CenterVertically,

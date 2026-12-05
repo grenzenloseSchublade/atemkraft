@@ -330,7 +330,7 @@ internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
 }
 
 /**
- * Schicht „Mehr“ (RN-12): Meins, Wissen, Alle Übungen, Einstellungen, Über – je eine Zeile ohne Erklärsatz (Entscheid des
+ * Schicht „Mehr“ (RN-12): Stille, Meins, Wissen, Alle Übungen, Einstellungen, Über – je eine Zeile ohne Erklärsatz (Entscheid des
  * Eigentümers 2026-12-05: „Mehr ohne Textwände“; die Seite sagt selbst, was sie ist) – und unten
  * „Alles bleibt auf diesem Gerät. Kein Konto.“ Ein Tipp schließt erst, dann geht es weiter ([onOpen]). [animateIn] false: Mehr
  * steht beim Rückweg aus einer Seite sofort wieder da (NF6), ohne nach dem Hinausgleiten der Seite noch hereinzugleiten.
@@ -338,7 +338,9 @@ internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
 @Composable
 fun MehrSheet(onDismiss: () -> Unit, onOpen: (PlaceholderTarget) -> Unit, modifier: Modifier = Modifier, animateIn: Boolean = true) {
     AtemSheet(title = stringResource(R.string.raum_more_title), onDismiss = onDismiss, modifier = modifier, animateIn = animateIn) {
+        // „Stille“ zuerst (Vorschlag E5, Säule „Atmen mündet in Stille“): sonst nur hinter „Wie ist dir gerade?“ und in der Lasche.
         val targets = listOf(
+            R.string.raum_silence to PlaceholderTarget.STILLNESS,
             R.string.raum_more_mine to PlaceholderTarget.MINE,
             R.string.raum_more_knowledge to PlaceholderTarget.KNOWLEDGE,
             R.string.raum_more_all to PlaceholderTarget.ALL_EXERCISES,

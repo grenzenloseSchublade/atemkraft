@@ -58,6 +58,9 @@
     <string name="uebungen_legend">hinter dem Namen: Tut mir gut – von dir gemerkt, keine Bewertung</string>
     <!-- Für TalkBack: Das Zeichen ◉ ist stumm, der Satz nennt es. -->
     <string name="uebungen_legend_spoken">Zeichen Tut mir gut hinter dem Namen: von dir gemerkt, keine Bewertung</string>
+    <!-- Legende der Studienpunkte (Vorschlag E5): In der Liste stehen nur die Punkte, das Wort erst auf der Tafel. -->
+    <string name="uebungen_evidence_legend">Punkte hinter dem Namen: wie sicher das Wissen ist, nicht wie stark die Übung wirkt</string>
+    <string name="uebungen_evidence_legend_spoken">Punkte hinter dem Namen: wie sicher das Wissen ist, nicht wie stark die Übung wirkt. Drei Punkte: gut belegt. Zwei: in Studien geprüft. Einer: kaum untersucht.</string>
 
     <!-- Suche und Anlässe (RN-14, RN-46): Zustände derselben Seite; der Suchtext wird nie gespeichert (SEC-PRIV-06). -->
     <string name="uebungen_back_all">Zurück zu Alle Übungen</string>

@@ -408,6 +408,9 @@ internal fun AtemraumApp(
 
                 PlaceholderTarget.ALL_EXERCISES -> navController.navigate(UebungenRoute(fromMore))
 
+                // „Stille einrichten“ (RN-23) aus „Mehr“ (Vorschlag E5): Zurück öffnet Mehr wieder (NF6).
+                PlaceholderTarget.STILLNESS -> navController.navigate(StilleRoute(fromMore = fromMore)) { launchSingleTop = true }
+
                 // „Meins“ (RN-6): aus „Mehr“ öffnet Zurück Mehr wieder (NF6), aus „Tut mir gut“ im Raum führt es dorthin.
                 PlaceholderTarget.MINE -> navController.navigate(MeinsRoute((if (fromMore) MeinsBack.MORE else MeinsBack.ROOM).name))
 
@@ -584,6 +587,8 @@ internal fun AtemraumApp(
                     // Nur im aktiven Ziel: Ein zweiter Tipp in der Animation startet nichts doppelt und fragt nicht nach.
                     val begin: () -> Unit = dropUnlessResumed {
                         stille.chosen()?.let { config ->
+                            // Aus „Mehr“ geöffnet (E5): Nach dem Beginnen öffnet der Raum Mehr nicht wieder, auch nicht nach dem Ende.
+                            moreOnReturn = false
                             navController.popBackStack(RaumRoute, inclusive = false)
                             raumViewModel.startStillness(config)
                         }

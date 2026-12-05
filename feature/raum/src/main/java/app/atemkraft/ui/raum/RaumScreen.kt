@@ -86,10 +86,10 @@ const val RAUM_CONTENT_TAG = "raum-inhalt"
 
 /**
  * Wohin ein Weg aus dem Raum führt: Die Schale führt jedes Ziel auf seine Seite (Meins, Wissen, „Alle Übungen“,
- * Einstellungen, „Über“, bei [PLATE] die Tafel der Übung). Platzhalter-Seiten gibt es seit Scheibe 7 nicht mehr; der Name
+ * Einstellungen, „Über“, bei [PLATE] die Tafel der Übung, bei [STILLNESS] „Stille einrichten“). Platzhalter-Seiten gibt es seit Scheibe 7 nicht mehr; der Name
  * bleibt als Kennung.
  */
-enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE }
+enum class PlaceholderTarget { MINE, KNOWLEDGE, ALL_EXERCISES, SETTINGS, ABOUT, PLATE, STILLNESS }
 
 /**
  * Woher „Stille einrichten“ kam, wenn nicht aus dem Raum: aus Meins oder dem Logbuch; Zurück heißt dann „Zurück zu
