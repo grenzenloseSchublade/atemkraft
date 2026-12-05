@@ -54,8 +54,8 @@ import app.atemkraft.core.designsystem.R as DesignR
  *   ändern ihre Phasen im Editor): zugeklappt die Phasen in einer Zeile, aufgeklappt Einatmen, Halten, Ausatmen mit
  *   „angepasst“, darunter „Etwa … Atemzüge pro Minute · …“ (ohne eigene Ansage) und die kleine Atemfigur im neuen
  *   Takt (ab Schrift 1,5 weg);
- * - unten „Beginnen · …“ wie in der Startleiste – schließt erst das Blatt, dann beginnt es (intensiv über die
- *   Sicherheitsfrage der Schale) – und „Bleibt für diese Übung gespeichert.“
+ * - „Bleibt für diese Übung gespeichert.“ und fest unten (Fuß des Blatts) „Beginnen · …“ wie in der Startleiste – schließt
+ *   erst das Blatt, dann beginnt es (intensiv über die Sicherheitsfrage der Schale).
  *
  * Eine Ansage je Tipp (A11Y-04): Nur die zuletzt bediente Zeile spricht ihren Wert; nach ↺ spricht der Satz
  * „Anpassungen zurückgesetzt: …“ allein.
@@ -79,10 +79,16 @@ internal fun AdjustSheet(
         spoken = field
         adjust.onStep(field, delta)
     }
+    val (startShown, startSpoken) = startTexts(start, name)
     AtemSheet(
         title = stringResource(R.string.tafel_adjust_title),
         subtitle = stringResource(if (pattern) R.string.tafel_adjust_subtitle_pattern else R.string.tafel_adjust_subtitle, name),
         onDismiss = onDismiss,
+        // „Beginnen“ fest unten: im ersten Bild, auch mit aufgeklappten Phasen (Entscheid 6).
+        footer = {
+            val sheet = this
+            PlateStartButton(text = startShown, spoken = startSpoken, onClick = { sheet.closeThen(adjust.onStart) })
+        },
         headerAction = {
             AtemIconButton(
                 icon = AtemIcons.Reset,
@@ -95,7 +101,6 @@ internal fun AdjustSheet(
             )
         },
     ) {
-        val sheet = this
         Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             if (resetNote) {
                 resetText(ready)?.let {
@@ -137,13 +142,6 @@ internal fun AdjustSheet(
                 }
                 mechanics?.let { PhasesLine(it, ready, perMinute = expanded) }
             }
-            val (startShown, startSpoken) = startTexts(start, name)
-            PlateStartButton(
-                text = startShown,
-                spoken = startSpoken,
-                onClick = { sheet.closeThen(adjust.onStart) },
-                modifier = Modifier.padding(top = AtemSpace.Row),
-            )
             Text(footnote(ready, pattern), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
         }
     }

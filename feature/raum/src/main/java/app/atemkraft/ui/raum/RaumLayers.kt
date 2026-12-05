@@ -1,5 +1,6 @@
 package app.atemkraft.ui.raum
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,6 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -116,8 +121,8 @@ private fun SheetFoot(onStillness: () -> Unit, onAll: () -> Unit) {
 /**
  * „Unter der Form“ (Lasche; Entscheid des Eigentümers 2026-12-05, Raum mit 3 Zielen – Variante a): was unter der Form liegt,
  * eine Ebene tiefer als vorher. „Was hier passiert“ öffnet die Tafel der Übung in der Form (läuft etwas, die der laufenden
- * Übung bzw. „Stille einrichten“, Befund 8; ein Probelauf aus dem Editor hat keine); „Zuletzt“ beginnt die zuletzt geübte Übung
- * gleich (Countdown); „Tut mir gut“ öffnet die gemerkten (RN-44); „Lieber nur Stille“ öffnet „Stille einrichten“ (RN-23). Jede
+ * Übung bzw. „Stille einrichten“, Befund 8; ein Probelauf aus dem Editor hat keine); „Zuletzt“ öffnet die Tafel der zuletzt geübten
+ * Übung, ihr ▶ beginnt sie gleich (Countdown); „Tut mir gut“ öffnet die gemerkten (RN-44); „Lieber nur Stille“ öffnet „Stille einrichten“ (RN-23). Jede
  * Zeile nur, wenn es sie gibt. Die Tafel lässt das Blatt offen ([onAway], Befund 9).
  */
 @Composable
@@ -145,13 +150,23 @@ internal fun UnderSheet(state: RaumUiState, actions: RaumActions, onAway: () -> 
                 spoken = stringResource(R.string.raum_under_plate_spoken, name),
             )
         }
+        // Wie „Tut mir gut“ und „Alle Übungen“: Die Zeile öffnet die Tafel (die Stille „Stille einrichten“), ▶ beginnt gleich
+        // (Prüfung 2026-12-05: Wiederverwendung = gleiches Verhalten, kein Start aus Versehen über die ganze Zeile).
         state.last?.let { last ->
+            val lastId = last.exercise?.let { last.key }
             ListRow(
                 title = last.name,
                 meta = stringResource(R.string.raum_last_meta, durationLabel(last)),
-                onClick = { sheet.closeThen { actions.onStart(last, null) } },
-                spoken = stringResource(R.string.raum_last_spoken, last.name, durationSpoken(last)),
-                trailing = AtemIcons.Play,
+                onClick = if (lastId == null) ({ sheet.closeThen(actions.onStillness) }) else ({ toTafel(lastId) }),
+                spoken = stringResource(R.string.raum_last_row_spoken, last.name, durationSpoken(last)),
+                action = {
+                    AtemIconButton(
+                        AtemIcons.Play,
+                        contentDescription = stringResource(R.string.raum_last_spoken, last.name, durationSpoken(last)),
+                        onClick = { sheet.closeThen { actions.onStart(last, null) } },
+                        tint = AtemColors.Text,
+                    )
+                },
             )
         }
         val count = state.marked.size
@@ -239,23 +254,31 @@ private fun StartRow(option: StartOption, onStart: () -> Unit, onOpen: () -> Uni
 
 /**
  * Sicherheitsfrage vor einer intensiven Übung (MUSTER-06 mit den Texten aus 2.11; RN-17 kommt in
- * Scheibe 3): Warnzeichen, Titel, Hinweise als Warnzeilen (scrollen), „Abbrechen“ und „Verstanden,
- * starten“; außen tippen schließt nicht.
+ * Scheibe 3): Titel mit Warnzeichen in einer Zeile (`titleLarge` wie die anderen Dialoge), der Name der Übung, die Hinweise als
+ * Warnzeilen dicht untereinander, „Verstanden, starten“ und „Abbrechen“ als Link (Zweitknopf als Text, Entscheid 2026-12-05);
+ * außen tippen schließt nicht. Kompakt, damit alle Hinweise auf einem kleinen Telefon ohne Scrollen dastehen (Entscheid 6);
+ * reicht es bei großer Schrift nicht, läuft die Liste unten sichtbar aus ([scrollFadeBottom]) – kein Hinweis endet so, als käme
+ * nichts mehr (Prüfung 2026-12-05).
  */
 @Composable
 internal fun SafetyQuestion(ask: SafetyAsk, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution) }, // dekorativ: der Titel sagt es
-        title = { Text(stringResource(R.string.raum_safety_title), textAlign = TextAlign.Center) },
+        title = {
+            Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner), verticalAlignment = Alignment.CenterVertically) {
+                Icon(AtemIcons.Caution, contentDescription = null, tint = AtemColors.Caution) // dekorativ: der Titel sagt es
+                Text(stringResource(R.string.raum_safety_title), style = MaterialTheme.typography.titleLarge)
+            }
+        },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+            val scroll = rememberScrollState()
+            Column(Modifier.scrollFadeBottom(scroll).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
                 Text(ask.name, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
                 ask.cautions.forEach { CautionLine(it) }
             }
         },
         confirmButton = { OnSurface { PrimaryButton(stringResource(R.string.raum_safety_confirm), onClick = onConfirm) } },
-        dismissButton = { OnSurface { SecondaryButton(stringResource(R.string.raum_safety_dismiss), onClick = onDismiss) } },
+        dismissButton = { OnSurface { TextLink(stringResource(R.string.raum_safety_dismiss), onClick = onDismiss) } },
         containerColor = AtemColors.Surface1,
         iconContentColor = AtemColors.Caution,
         titleContentColor = AtemColors.Text,
@@ -279,7 +302,7 @@ internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
     val goOn = if (ask.running.isEmpty()) stringResource(R.string.raum_conflict_continue_silence) else stringResource(R.string.raum_conflict_continue, running)
     AlertDialog(
         onDismissRequest = actions.onDismissConflict,
-        title = { Text(title, textAlign = TextAlign.Center) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center) },
         text = {
             Text(
                 if (ask.loggedMinutes != null) {
@@ -337,5 +360,20 @@ fun MehrSheet(onDismiss: () -> Unit, onOpen: (PlaceholderTarget) -> Unit, modifi
             Icon(AtemIcons.Device, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: der Satz trägt es
             Text(stringResource(R.string.raum_more_device), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center)
         }
+    }
+}
+
+/**
+ * Läuft unten in die Fläche aus ([AtemColors.Surface1]), solange [scroll] noch weiter kann: Eine scrollende Liste in einem Dialog
+ * endet sonst sauber nach einem Absatz, und man übersieht, dass noch etwas kommt (Sicherheitsfrage bei großer Schrift).
+ */
+private fun Modifier.scrollFadeBottom(scroll: ScrollState): Modifier = drawWithContent {
+    drawContent()
+    if (scroll.canScrollForward) {
+        val fade = AtemSpace.Group.toPx()
+        drawRect(
+            brush = Brush.verticalGradient(0f to Color.Transparent, 1f to AtemColors.Surface1, startY = size.height - fade, endY = size.height),
+            topLeft = Offset(0f, size.height - fade),
+        )
     }
 }

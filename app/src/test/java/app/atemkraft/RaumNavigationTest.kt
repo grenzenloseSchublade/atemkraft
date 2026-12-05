@@ -1123,7 +1123,8 @@ class RaumNavigationTest {
             rule.runOnUiThread { nav.navigate(TafelRoute("wim-hof", adjust = true)) }
             idle()
             rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(TafelR.string.tafel_adjust_subtitle, "Wim Hof"))).fetchSemanticsNodes().isNotEmpty() }
-            rule.onAllNodes(hasContentDescription("Wim Hof beginnen", substring = true) and hasClickAction()).onLast().performScrollTo().performClick()
+            // „Beginnen“ steht fest im Fuß des Blatts (`AtemSheet.footer`), ohne Scrollen.
+            rule.onAllNodes(hasContentDescription("Wim Hof beginnen", substring = true) and hasClickAction()).onLast().performClick()
             idle()
             rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }
             node(hasText(text(RaumR.string.raum_safety_title))).assertExists()

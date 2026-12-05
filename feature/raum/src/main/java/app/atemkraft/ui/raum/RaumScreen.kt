@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -63,6 +64,7 @@ import app.atemkraft.ui.components.v3.BREATH_STAGE_RATIO
 import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormState
+import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.DotText
 import app.atemkraft.ui.components.v3.EvenRow
 import app.atemkraft.ui.components.v3.RaumHeader
@@ -133,8 +135,8 @@ class RaumActions(
  * Überschrift, in der Mitte – etwas über der Mitte – die Form mit dem Vorschlag zur Tageszeit (ein Tipp beginnt) und dicht
  * darunter, was sie beginnt; unten ruhig „Wie ist dir gerade?“ (ein Tipp öffnet die vier Wörter, RN-2) und die Lasche „Unter der
  * Form“ (tippen oder hochziehen: „Was hier passiert“, „Zuletzt“, „Tut mir gut“, „Lieber nur Stille“ – Variante a, eine Ebene
- * tiefer). Die Form wächst und schrumpft mit dem Platz ([RaumStage]); erst wenn sie bei großer Schrift ganz wegfällt und es
- * trotzdem nicht passt, scrollt der Raum – die Reihenfolge bleibt, abgeschnitten wird nie.
+ * tiefer). Die Form wächst und schrumpft mit dem Platz ([RaumStage]) und fällt nie weg; erst wenn sie bei großer Schrift ihre
+ * kleinste Größe erreicht und es trotzdem nicht passt, scrollt der Raum – die Reihenfolge bleibt, abgeschnitten wird nie.
  *
  * Läuft eine Übung minimiert ([liveForm], Anker ihrer Phase), atmet die Form mit ihr – im Takt der laufenden Übung ([liveRhythm],
  * W3) – und ist kein Knopf (RN-22); die Mini-Leiste ([miniBar]) steht dann über der Lasche. Quer (Fenster unter
@@ -212,11 +214,12 @@ fun RaumScreen(
                         }
                     },
                     bottom = { RaumFoot(state, actions, dismissWelcome, notify) },
+                    opticalTop = if (state.formStyle == BreathFormStyle.EMBER_WAVE) WAVE_OPTICAL_TOP else 0f,
                 )
             }
             // Sichtbar über der Lasche, für TalkBack nach ihr (navigation §8: … „Unter der Form“ → Mini-Leiste).
             Box(Modifier.semantics { traversalIndex = 1f }) { miniBar() }
-            UnderFormTab(onOpen = actions.onOpenUnder)
+            UnderFormTab(onOpen = actions.onOpenUnder, last = state.last != null, marked = state.marked.isNotEmpty())
         }
     }
     // Nur über dem aktiven Raum (nicht im Übergang, nicht in der Vorschau der Zurück-Geste); „away“: eben zur Tafel gegangen.
@@ -251,18 +254,28 @@ fun RaumQuestions(state: RaumUiState, actions: RaumActions) {
 private const val FORM_SHARE = 0.4f
 
 /**
- * So viel des freien Platzes steht über der Form, der Rest darunter: Die Form steht etwas über der Mitte (Entscheid 6) – ihr
- * Bogen liegt in der unteren Hälfte ihrer Bühne, die Bühne also höher als die Mitte.
+ * So viel des freien Platzes steht über dem sichtbaren Teil der Form in Ruhe, der Rest unter ihrem Satz: zu gleichen Teilen, damit
+ * keine Lücke größer als ein Drittel des Bildes wird (Entscheid 6; Prüfung 2026-12-05: vorher 35 % leer unter dem Satz). Beim
+ * Einatmen steigt der Bogen – im Mittel steht die Form so etwas über der Mitte.
  */
-private const val FORM_BIAS = 0.25f
+private const val FORM_BIAS = 0.5f
+
+/**
+ * Wo der sichtbare Teil der Glut-Welle in Ruhe in ihrer Bühne beginnt (Anteil der Höhe von oben, mit dem Schein über dem
+ * Scheitel): Der Bogen steigt beim Einatmen von gut zwei Dritteln bis nahe an den oberen Rand. Die anderen Figuren füllen ihre
+ * Bühne.
+ */
+private const val WAVE_OPTICAL_TOP = 0.6f
 
 /**
  * Bühne des Raums hochkant (Entscheid des Eigentümers 2026-12-05, „erstes Bild ohne Scrollen, bewusst platziert“): oben [top]
  * (Gruß), unten [bottom] (die Nebenziele), dazwischen die Form mit ihrem Satz ([form], Breite der Form) – sie bekommt, was
- * Gruß, Satz ([text], nur gemessen) und Fuß übrig lassen, höchstens die volle Bühne, und steht etwas über der Mitte des freien
- * Platzes ([FORM_BIAS]). Ist es eng, rücken die Teile von [AtemSpace.Group] auf [AtemSpace.Row] und zuletzt [AtemSpace.Inner] zusammen; bleibt weniger als
- * [AtemDimens.FormStageMinHeight], entfällt die Form (wie im Ablauf). Erst dann, und nur bei großer Schrift, scrollt die Bühne.
- * Der Leerraum liegt so gewollt verteilt über und unter der Form, statt als eine Lücke zwischen Form und Fuß.
+ * Gruß, Satz ([text], nur gemessen) und Fuß übrig lassen, höchstens die volle Bühne. Gemessen wird an dem, was man sieht: Der
+ * sichtbare Teil der Form beginnt [opticalTop] ihrer Höhe unter ihrem Kasten (Glut-Welle, [WAVE_OPTICAL_TOP]), und über ihm
+ * steht [FORM_BIAS] des freien Platzes, unter dem Satz der Rest (Prüfung 2026-12-05: am Kasten gemessen stand der Bogen in der
+ * unteren Hälfte, darüber und darunter je ein Drittel Leere). Ist es eng, rücken die Teile von [AtemSpace.Group] auf
+ * [AtemSpace.Row] und zuletzt [AtemSpace.Inner] zusammen. Die Form bleibt immer, mindestens [AtemDimens.FormStageMinHeight] hoch
+ * (sie ist der Mittelpunkt und die Hauptaktion); passt dann nicht alles, scrollt die Bühne – nur bei großer Schrift.
  */
 @Composable
 private fun RaumStage(
@@ -271,6 +284,7 @@ private fun RaumStage(
     form: @Composable (Dp) -> Unit,
     bottom: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    opticalTop: Float = 0f,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val viewport = maxHeight
@@ -293,22 +307,34 @@ private fun RaumStage(
                 room(AtemSpace.Row.roundToPx()) >= minForm -> AtemSpace.Row.roundToPx()
                 else -> AtemSpace.Inner.roundToPx()
             }
-            val formHeight = minOf(room(gap).toFloat(), maxForm).takeIf { it >= minForm } ?: 0f
+            val formHeight = minOf(room(gap).toFloat(), maxForm).coerceAtLeast(minForm.toFloat())
             val formWidth = (formHeight * BREATH_STAGE_RATIO).toInt()
             val blockPlaced = subcompose(RaumSlot.FORM) { Box { form(formWidth.toDp()) } }.single().measure(loose)
             val needed = topPlaced.height + gap + blockPlaced.height + gap + bottomPlaced.height
             val total = maxOf(height, needed)
+            // Der unsichtbare obere Teil des Kastens darf in die Luft über der Form ragen, nie in den Gruß.
+            val hidden = (formHeight * opticalTop).toInt()
+            val free = (total - needed + hidden).coerceAtLeast(0)
+            // Keine Lücke über ihr Maß (hohe Fenster, Tablet): Was darüber hinaus frei ist, steht als Rand über dem Gruß und unter
+            // dem Fuß – die drei Teile bleiben eine Gruppe in der Mitte, statt dass zwischen ihnen je ein Drittel leer bleibt.
+            val maxGap = (height * MAX_GAP_SHARE).toInt()
+            val margin = ((free - 2 * maxGap) / 2).coerceAtLeast(0)
             layout(width, total) {
-                topPlaced.placeRelative(0, 0)
-                bottomPlaced.placeRelative(0, total - bottomPlaced.height)
-                val zoneTop = topPlaced.height + gap
-                val zoneBottom = total - bottomPlaced.height - gap
-                val free = (zoneBottom - zoneTop - blockPlaced.height).coerceAtLeast(0)
-                blockPlaced.placeRelative((width - blockPlaced.width) / 2, zoneTop + (free * FORM_BIAS).toInt())
+                topPlaced.placeRelative(0, margin)
+                bottomPlaced.placeRelative(0, total - bottomPlaced.height - margin)
+                val zoneTop = margin + topPlaced.height + gap
+                val zoneBottom = total - margin - bottomPlaced.height - gap
+                val inner = (free - 2 * margin).coerceAtLeast(0)
+                val y = (zoneTop + (inner * FORM_BIAS).toInt() - hidden)
+                    .coerceIn(margin + topPlaced.height + AtemSpace.Tight.roundToPx(), maxOf(zoneTop, zoneBottom - blockPlaced.height))
+                blockPlaced.placeRelative((width - blockPlaced.width) / 2, y)
             }
         }
     }
 }
+
+/** Höchstens dieser Anteil der Bühne liegt leer zwischen Gruß und Form bzw. Satz und Fuß (unter einem Drittel des Bildes). */
+private const val MAX_GAP_SHARE = 0.3f
 
 /** Plätze der [RaumStage]. */
 private enum class RaumSlot { TOP, TEXT, FORM, BOTTOM }
@@ -360,8 +386,8 @@ private fun Greeting(state: RaumUiState, status: String?) {
 /**
  * Die Form (RN-1 `.raum-form`): ohne laufende Übung atmet sie im Takt des Vorschlags und ist ein Knopf
  * („Resonanz-Atmung beginnen, 10 Minuten, danach Stille. Am Abend schlagen wir Ruhiges vor.“); mit
- * [withText] steht dicht darunter, was sie beginnt ([FormText], hochkant). [formWidth]: Breite der Form auf der Bühne (0: keine
- * Form, große Schrift); ohne Angabe so breit wie ihr Platz (quer). Läuft eine Übung, atmet sie mit ([liveForm]) im Takt der
+ * [withText] steht dicht darunter, was sie beginnt ([FormText], hochkant). [formWidth]: Breite der Form auf der Bühne; ohne
+ * Angabe so breit wie ihr Platz (quer). Läuft eine Übung, atmet sie mit ([liveForm]) im Takt der
  * laufenden Übung ([liveRhythm], nicht des Vorschlags); dass die Übung unten weiterläuft, sagt die Mini-Leiste. Liegt das
  * Vollbild darüber ([covered]), steht sie (wie die Tafel, AB-26): Sonst zeichneten während einer Sitzung zwei Figuren, eine
  * davon ungesehen (UX-Prüfung 2026-12-02, Akku).
@@ -479,45 +505,78 @@ private fun NotifyBand(notify: NotifyAnswers) {
 /**
  * Erststart (RN-32 `.erst-willk`): Band mit Fläche, „Neu hier?“ als Überschrift, der Gesundheitshinweis (Wortlaut wie
  * „Über“), „Nur auf diesem Gerät. Kein Konto, keine Cloud, kein Tracking.“ und „Verstanden“ als Link (die Hauptaktion des Raums
- * bleibt die Form). Der Link steht unter dem Text: So bricht bei Schrift 2,0 nichts um, und gelesen wird vor dem Bestätigen.
+ * bleibt die Form). Der Link steht rechts in der Zeile der Überschrift, solange beide hineinpassen (Prüfung 2026-12-05: so bleibt
+ * auf 360 × 640 bei Schrift 1,3 Platz für die Form); sonst, bei großer Schrift, unter dem Text, damit nichts umbricht.
+ * TalkBack liest ihn immer zuletzt: gelesen wird vor dem Bestätigen.
  */
 @Composable
 private fun WelcomeBand(onDismiss: () -> Unit) {
     Band(filled = true) {
-        Text(
-            stringResource(R.string.raum_welcome_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = AtemColors.Text,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(stringResource(R.string.raum_welcome_health), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
-            Icon(AtemIcons.Device, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: der Satz trägt es
-            // Fett wie die Rolle titleSmall (TYPO-01: kein eigenes Gewicht), wie die Regeln der Yoga-Lehre.
-            val strong = SpanStyle(fontWeight = MaterialTheme.typography.titleSmall.fontWeight, color = AtemColors.Text)
-            Text(
-                buildAnnotatedString {
-                    withStyle(strong) { append(stringResource(R.string.raum_welcome_device_strong)) }
-                    append(" ")
-                    append(stringResource(R.string.raum_welcome_device))
+        Layout(
+            contents = listOf(
+                {
+                    Text(
+                        stringResource(R.string.raum_welcome_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = AtemColors.Text,
+                        modifier = Modifier.semantics { heading() },
+                    )
                 },
-                style = MaterialTheme.typography.bodyMedium,
-                color = AtemColors.Text2,
-            )
+                {
+                    Column(verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+                        Text(stringResource(R.string.raum_welcome_health), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text)
+                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+                            Icon(AtemIcons.Device, contentDescription = null, tint = AtemColors.Text2, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: der Satz trägt es
+                            // Fett wie die Rolle titleSmall (TYPO-01: kein eigenes Gewicht), wie die Regeln der Yoga-Lehre.
+                            val strong = SpanStyle(fontWeight = MaterialTheme.typography.titleSmall.fontWeight, color = AtemColors.Text)
+                            Text(
+                                buildAnnotatedString {
+                                    withStyle(strong) { append(stringResource(R.string.raum_welcome_device_strong)) }
+                                    append(" ")
+                                    append(stringResource(R.string.raum_welcome_device))
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = AtemColors.Text2,
+                            )
+                        }
+                    }
+                },
+                { TextLink(stringResource(R.string.raum_welcome_ok), onClick = onDismiss) },
+            ),
+        ) { (titlePart, bodyPart, linkPart), constraints ->
+            val width = constraints.maxWidth
+            val loose = Constraints(maxWidth = width)
+            val gap = AtemSpace.Inner.roundToPx()
+            val title = titlePart.first().measure(loose)
+            val body = bodyPart.first().measure(loose)
+            val link = linkPart.first().measure(loose)
+            val inline = title.width + AtemSpace.Row.roundToPx() + link.width <= width
+            val height = title.height + gap + body.height + if (inline) 0 else gap + link.height
+            layout(width, height) {
+                title.placeRelative(0, 0)
+                body.placeRelative(0, title.height + gap)
+                // In der Titelzeile ragt die 48-dp-Tippfläche oben ins Polster des Bands (unsichtbar erweitert).
+                if (inline) link.placeRelative(width - link.width, (title.height - link.height) / 2) else link.placeRelative(0, height - link.height)
+            }
         }
-        TextLink(stringResource(R.string.raum_welcome_ok), onClick = onDismiss)
     }
 }
 
 /**
  * Lasche „Unter der Form“ (RN-1 `.raum-unter`): unten, Fläche mit Griff; Tippen oder Hochziehen öffnen das Blatt „Unter der Form“
- * (N5: jede Geste hat einen Knopf) – „Was hier passiert“ (die Tafel), „Zuletzt“, „Tut mir gut“, „Lieber nur Stille“.
+ * (N5: jede Geste hat einen Knopf) – „Was hier passiert“ (die Tafel), „Zuletzt“, „Tut mir gut“, „Lieber nur Stille“. Gesprochen
+ * nennt sie nur, was das Blatt gerade zeigt: „Zuletzt“ mit [last], „Tut mir gut“ mit [marked] (Prüfung 2026-12-05: sonst
+ * versprach TalkBack beim Erststart Zeilen, die es nicht gibt).
  */
 @Composable
-private fun UnderFormTab(onOpen: () -> Unit) {
+private fun UnderFormTab(onOpen: () -> Unit, last: Boolean, marked: Boolean) {
     val threshold = with(LocalDensity.current) { AtemDimens.SwipeThreshold.toPx() }
     val actionLabel = stringResource(R.string.raum_under_form_action)
-    val spoken = stringResource(R.string.raum_under_form_spoken)
+    val items = listOfNotNull(
+        stringResource(R.string.raum_under_form_spoken_last).takeIf { last },
+        stringResource(R.string.raum_marked).takeIf { marked },
+    ).map { stringResource(R.string.raum_under_form_spoken_item, it) }
+    val spoken = stringResource(R.string.raum_under_form_spoken, items.joinToString(""))
     Column(
         Modifier
             .fillMaxWidth()

@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainWidth
 import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -60,34 +61,50 @@ fun FlowTile(
     gesture: String? = null,
     primary: Boolean = false,
 ) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-        val container = if (primary) AtemColors.Ember else quietFill
-        val content = if (primary) AtemColors.OnEmber else AtemColors.Text
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = AtemDimens.FlowTileHeight)
-                .clip(FlowTileShape)
-                .background(container)
-                .then(if (primary) Modifier.emberFill() else Modifier)
-                .clickable(role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = spoken }
-                .padding(horizontal = AtemSpace.Tight, vertical = AtemSpace.Inner),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight, Alignment.CenterVertically),
-        ) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
-            // 14 sp wie die Meta (Entscheid 2026-12-05: Atmen trägt drei Größen – Phasenwort, Text, Meta); die Kachel trägt das Zeichen.
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = content, textAlign = TextAlign.Center)
-        }
-        if (gesture != null) {
-            Text(
-                gesture,
-                style = MaterialTheme.typography.bodySmall,
-                color = AtemColors.Text3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: die Geste steht schon im Namen der Kachel
-            )
+    val container = if (primary) AtemColors.Ember else quietFill
+    val content = if (primary) AtemColors.OnEmber else AtemColors.Text
+    // Die Kachel füllt die Höhe, die ihr die Reihe gibt ([EvenRow]: alle gleich hoch, Prüfung 2026-12-05 – bei Schrift 1,3 war
+    // „Pause“ einzeilig niedriger als „Wo bin / ich?“); die Geste steht darunter.
+    Layout(
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = AtemDimens.FlowTileHeight)
+                    .clip(FlowTileShape)
+                    .background(container)
+                    .then(if (primary) Modifier.emberFill() else Modifier)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .semantics { contentDescription = spoken }
+                    .padding(horizontal = AtemSpace.Tight, vertical = AtemSpace.Inner),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight, Alignment.CenterVertically),
+            ) {
+                Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(AtemDimens.IconDefault)) // dekorativ: das Wort ist der Name
+                // 14 sp wie die Meta (Entscheid 2026-12-05: Atmen trägt drei Größen – Phasenwort, Text, Meta); die Kachel trägt das Zeichen.
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = content, textAlign = TextAlign.Center)
+            }
+            if (gesture != null) {
+                Text(
+                    gesture,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AtemColors.Text3,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.clearAndSetSemantics {}, // Abweichung A11Y-02: die Geste steht schon im Namen der Kachel
+                )
+            }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val gap = AtemSpace.Tight.roundToPx()
+        val hint = measurables.getOrNull(1)?.measure(Constraints(maxWidth = width))
+        val below = hint?.let { it.height + gap } ?: 0
+        val maxTile = if (constraints.hasBoundedHeight) (constraints.maxHeight - below).coerceAtLeast(0) else Constraints.Infinity
+        val tile = measurables[0].measure(Constraints(maxWidth = width, minHeight = (constraints.minHeight - below).coerceIn(0, maxTile), maxHeight = maxTile))
+        layout(constraints.constrainWidth(tile.width), tile.height + below) {
+            tile.placeRelative(0, 0)
+            hint?.placeRelative((tile.width - hint.width) / 2, tile.height + gap)
         }
     }
 }

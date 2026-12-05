@@ -89,9 +89,10 @@ val AtemTypography = Typography(
     titleLarge = style(20, 28, FontWeight.Bold).asHeading(),
     // Abschnittskopf (eine Art für alle Seiten: `SectionHeader`, `BandHeader`).
     titleMedium = style(16, 24, FontWeight.Bold).asHeading(),
-    // Zeilentitel einer Liste (`ListRow`) und Zwischenkopf in Lese-Seiten.
+    // Zwischenkopf in Lese-Seiten und hervorgehobener Name (Kurzform einer Studie). Zeilentitel einer Liste (`ListRow`, `ExerciseRow`,
+    // `AdjustStepRow`, `Disclosure`) stehen seit 2026-12-05 in `bodyLarge` Regular (Gate `FETT`).
     titleSmall = style(16, 24, FontWeight.Bold).asHeading(),
-    // Fließtext, Satz unter der Form, Titel einer Schalter- oder Verweiszeile.
+    // Fließtext, Satz unter der Form, Titel einer Listen-, Schalter- oder Verweiszeile und eines Aufklappers.
     bodyLarge = style(16, 24, FontWeight.Normal),
     // Meta, Frage, Teaser, Marken (Studienlage, Lehre, Warnzeile), Hinweis unter einer Zeile.
     bodyMedium = style(14, 20, FontWeight.Normal),

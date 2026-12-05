@@ -308,11 +308,12 @@
     <string name="ueber_version">Version %1$s\u00A0· von grenzenloseSchublade</string>
     <!-- Die Zahl kommt aus dem Übungskatalog (BuiltInExercises.all), nie fest im Text. -->
     <plurals name="ueber_body">
-        <item quantity="one">%1$d Atemtechnik mit Quellen und Einordnung der Studienlage, Logbuch und konfigurierbaren Tönen. Läuft offline – ohne Konto, ohne Werbung, ohne Tracking. Nur Stimmen lädst du auf Wunsch aus dem Netz.</item>
-        <item quantity="other">%1$d Atemtechniken mit Quellen und Einordnung der Studienlage, Logbuch und konfigurierbaren Tönen. Läuft offline – ohne Konto, ohne Werbung, ohne Tracking. Nur Stimmen lädst du auf Wunsch aus dem Netz.</item>
+        <item quantity="one">%1$d Atemtechnik mit Quellen – ohne Konto und Tracking, offline bis auf Stimmen, die du auf Wunsch lädst.</item>
+        <item quantity="other">%1$d Atemtechniken mit Quellen – ohne Konto und Tracking, offline bis auf Stimmen, die du auf Wunsch lädst.</item>
     </plurals>
     <string name="ueber_health_title">Gesundheit und Haftung</string>
     <string name="ueber_health">Atemkraft ist kein Medizinprodukt. Bei Erkrankungen kläre vorher ärztlich ab, ob eine Übung für dich passt. Wird dir schwindlig, hör auf und atme normal weiter.</string>
+    <string name="ueber_liability_title">Haftung und Quellen</string>
     <string name="ueber_liability">Du nutzt die App auf eigene Verantwortung; sie wird ohne Gewähr bereitgestellt (MIT-Lizenz).</string>
     <string name="ueber_sources">Mit Quellen, aber keine ärztliche Empfehlung: Quellen stehen je Übung auf ihrer Tafel, Fachbegriffe unter „Begriffe“.</string>
     <string name="ueber_terms">Begriffe</string>

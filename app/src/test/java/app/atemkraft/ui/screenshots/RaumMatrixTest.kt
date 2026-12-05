@@ -18,8 +18,9 @@ import org.robolectric.annotation.GraphicsMode
  * - **Erstes Bild ohne Scrollen** (Entscheid des Eigentümers 2026-12-05, LAYOUT-08): Raum, Atmen und die laufende Stille scrollen
  *   bis Schrift 1,3 auf keinem Gerät der Matrix hochkant (360 × 640 bis Tablet); erst ab 1,5 dürfen sie, abgeschnitten wird
  *   nie. Quer gilt SEITE-03.
- * - **„Stille einrichten“ ohne Scrollen** (LAYOUT-08): „Klang & Stimme“ und der Knopf stehen fest unten, die Form nimmt, was
- *   bleibt; auf dem A54 scrollt die Seite bis Schrift 1,3 nicht, auf 360 × 640 bei 1,3 darf die Dauer darüber scrollen.
+ * - **„Stille einrichten“ ohne Scrollen** (LAYOUT-08): „Klang & Stimme“ und der Knopf stehen unten, die Form nimmt, was
+ *   bleibt; die Seite scrollt bis Schrift 1,3 auf keinem dieser Geräte, auch auf 360 × 640 nicht (Prüfung 2026-12-05: vorher
+ *   scrollte dort die Dauer unsichtbar unter dem festen Band).
  *
  * Referenzbilder im Repo gibt es seit dem 2026-12-05 nicht mehr (Eigentümer): Sie wurden ohne Ansehen neu aufgenommen und
  * brachen bei jeder Figur- oder Skia-Änderung. Optische Änderungen ohne Gate fallen bei der Abnahme am Gerät auf.
@@ -56,7 +57,7 @@ class RaumMatrixTest(device: Device, fontScale: Float) : ScreenshotHarness(devic
             snap("raum_lasche_minimiert", heightDp = h) { V3RaumScene(V3Raum.withQuick, minimized = true) }
         }
         if (device == TestMatrix.COMPACT || (a54 && fontScale in setOf(TestMatrix.A54_FONT_SCALE, 1.3f))) {
-            snap("v3_stille_einrichten_geraet", heightDp = h, noScroll = device != TestMatrix.COMPACT) { V3StilleScene(V3Stille.chosen) }
+            snap("v3_stille_einrichten_geraet", heightDp = h, noScroll = true) { V3StilleScene(V3Stille.chosen) }
         }
     }
 }

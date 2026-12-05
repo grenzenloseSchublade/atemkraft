@@ -36,7 +36,7 @@ Der Inhalt zwischen Kopf und Band scrollt nur als Notlösung: Auf 360 × 640 scr
 
 „Ton und Welle“ aus der Stille: Lautstärke (Leise · Mittel · Laut), Gong-Nachhall (Kurz · Lang, mit „Gong anhören“), „Ton und Vibration“ gesperrt mit Grund („Die Stille hat keinen Atemtakt …“). Lautstärke und Nachhall gelten sofort und für Atmen und Stille (dieselben Schlüssel wie die Einstellungen). Vorhören schweigt, solange ein Lauf da ist („Solange etwas läuft, bleibt das Vorhören still.“); „Gong anhören“ ist dann gesperrt und heißt „Gong anhören, still, solange etwas läuft“. Das Blatt schließt mit ✕ und Griff wie jede `AtemSheet` (die Tafeln zeigen „Fertig“; F5 hat für alle Blätter ✕ entschieden).
 
-Gesperrte Wahlen (`ChoiceRow(enabled = …)`) bleiben sichtbar: Rand `Surface2`, Wort `Text3`, nie gewählt, für TalkBack „deaktiviert“; der Grund steht als Satz darunter in `Text`.
+Gesperrte Wahlen (`ChoiceRow(enabled = …)`) bleiben sichtbar: ohne Fläche und ohne Rand, Wort `Text3`, nie gewählt, für TalkBack „deaktiviert“; der Grund steht als Satz darunter in `Text`.
 
 ## Speichern
 

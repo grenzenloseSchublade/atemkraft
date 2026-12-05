@@ -149,10 +149,10 @@ fun StilleScreen(
                     actions = actions,
                     withForm = true,
                     sentence = { if (!sentenceFixed) LogbookSentence() },
+                    // „Klang & Stimme“ steht unten über dem Knopf (RN-23): der einzige Weg zu Gong, Anleitung und Ende.
+                    band = { SoundBand(state) { sheet = StilleSheet.SOUND } },
                     modifier = Modifier.weight(1f),
                 )
-                // „Klang & Stimme“ steht fest über dem Knopf (RN-23): der einzige Weg zu Gong, Anleitung und Ende.
-                SoundBand(state) { sheet = StilleSheet.SOUND }
                 StartBar(state, actions.onBegin, sentence = sentenceFixed)
             }
             miniBar()
@@ -178,12 +178,14 @@ fun StilleScreen(
 }
 
 /**
- * Der Inhalt über dem Band „Klang & Stimme“ (RN-23): Satz, Form, Dauer. Den Satz zum Raster des Lineals gibt es seit dem
- * Entscheid des Eigentümers 2026-12-05 nicht mehr (drei Zeilen Erklärung unter einer Zahl, die sich selbst erklärt). Die Form bekommt, was
- * die anderen übrig lassen (höchstens [AtemDimens.FormBandHeight]); bleibt weniger als
- * [AtemDimens.FormStageMinHeight], entfällt sie – wie die Form im Ablauf. Erst wenn auch ohne Form nicht
- * alles passt, scrollt die Spalte (Notlösung, große Schrift); Band und Knopf bleiben fest. [sentence]
- * (der Satz zum Logbuch bei großer Schrift) steht unten in der Spalte.
+ * Der Inhalt über dem Knopf (RN-23): Satz, Form, Dauer und ganz unten [band] („Klang & Stimme“, quer leer). Den Satz zum Raster
+ * des Lineals gibt es seit dem Entscheid des Eigentümers 2026-12-05 nicht mehr (drei Zeilen Erklärung unter einer Zahl, die sich
+ * selbst erklärt). Die Form bekommt, was die anderen übrig lassen (höchstens [AtemDimens.FormBandHeight]); bleibt weniger als
+ * [AtemDimens.FormStageMinHeight], entfällt sie – wie die Form im Ablauf. Was dann noch frei ist, steht über und unter Form und
+ * Dauer ([DURATION_BIAS]), statt als eine Lücke über dem Band (Prüfung 2026-12-05: 296 dp leer auf 412 × 915). Erst wenn auch
+ * ohne Form nicht alles passt, scrollt die Spalte (Notlösung, große Schrift) – dann mit dem Band, damit sichtbar ist, dass es
+ * weitergeht (vorher scrollte die Dauer unsichtbar unter dem festen Band). [sentence] (der Satz zum Logbuch bei großer
+ * Schrift) steht über dem Band.
  */
 @Composable
 private fun SetupContent(
@@ -192,6 +194,7 @@ private fun SetupContent(
     withForm: Boolean,
     sentence: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    band: @Composable () -> Unit = {},
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val viewport = maxHeight
@@ -217,6 +220,7 @@ private fun SetupContent(
                     modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
                 )
                 Box(Modifier.fillMaxWidth()) { sentence() }
+                Box(Modifier.fillMaxWidth()) { band() }
             },
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         ) { measurables, constraints ->
@@ -227,23 +231,28 @@ private fun SetupContent(
             val intro = measurables[0].measure(loose)
             val duration = measurables[2].measure(loose)
             val tail = measurables[3].measure(loose)
+            val bandPlaced = measurables[4].measure(loose)
             val tailBlock = if (tail.height > 0) gap + tail.height else 0
-            val fixed = top + intro.height + gap + duration.height + tailBlock
+            // Über dem Band immer Luft (Prüfung 2026-12-05: auf 360 dp klebte die Skala am Band).
+            val bandBlock = if (bandPlaced.height > 0) gap + bandPlaced.height else 0
+            val fixed = top + intro.height + gap + duration.height + tailBlock + bandBlock
             val room = viewport.roundToPx() - fixed - gap
             val formHeight = room.coerceAtMost(AtemDimens.FormBandHeight.roundToPx()).takeIf { withForm && it >= AtemDimens.FormStageMinHeight.roundToPx() } ?: 0
             val form = measurables[1].measure(Constraints.fixed(width, formHeight))
             val formBlock = if (formHeight > 0) formHeight + gap else 0
             val height = maxOf(viewport.roundToPx(), fixed + formBlock)
+            val free = height - fixed - formBlock
             layout(width, height) {
                 var y = top
                 intro.placeRelative(0, y)
-                y += intro.height + gap
+                y += intro.height + gap + (free * DURATION_BIAS).toInt()
                 if (formHeight > 0) {
                     form.placeRelative(0, y)
                     y += formBlock
                 }
                 duration.placeRelative(0, y)
-                tail.placeRelative(0, height - tail.height)
+                bandPlaced.placeRelative(0, height - bandPlaced.height)
+                tail.placeRelative(0, height - bandBlock - tail.height)
             }
         }
     }
@@ -291,7 +300,8 @@ private fun StartBar(state: StilleUiState, onBegin: () -> Unit, sentence: Boolea
         Modifier
             .fillMaxWidth()
             .padding(horizontal = AtemSpace.TextEdge)
-            .padding(top = AtemSpace.Group, bottom = AtemSpace.Row),
+            // Zeilenabstand unter dem Band: Band und Knopf gehören zusammen (wie Startleiste und Wahl, LAYOUT-09).
+            .padding(top = AtemSpace.Row, bottom = AtemSpace.Row),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight),
     ) {
@@ -329,3 +339,6 @@ private fun LogbookSentence() {
 
 /** Anteil der Form an der Breite quer (RN-40, wie der Raum quer: etwa 40 %). */
 private const val QUER_FORM_SHARE = 0.4f
+
+/** So viel des freien Platzes steht über Form und Dauer, der Rest darunter: der Block etwas über der Mitte. */
+private const val DURATION_BIAS = 0.4f

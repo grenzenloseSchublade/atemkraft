@@ -166,8 +166,9 @@ fun <T> LinkRows(
                 verticalAlignment = Alignment.Top,
             ) {
                 Text(label(item), style = style, color = AtemColors.Text, modifier = Modifier.weight(1f))
-                Box(Modifier.size(AtemDimens.IconMark, line), contentAlignment = Alignment.Center) {
-                    Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconMark)) // dekorativ: den Namen trägt die Zeile
+                // Chevron so groß wie in jeder Listenzeile ([ListRow], 24 dp; Prüfung 2026-12-05: vorher 18 dp, zwei Größen für dieselbe Art Zeile).
+                Box(Modifier.size(AtemDimens.IconDefault, line), contentAlignment = Alignment.Center) {
+                    Icon(AtemIcons.Chevron, contentDescription = null, tint = AtemColors.Text3) // dekorativ: den Namen trägt die Zeile
                 }
             }
         }

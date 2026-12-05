@@ -1193,7 +1193,7 @@ private class SensesToggle(val open: Boolean, val onChange: (Boolean) -> Unit)
  * Zone A: Minimieren · Name · Ton (RN-4 `.atm-kopf`). Beim Atmen und im Countdown steht rechts das Zeichen der Führung: Es zeigt
  * und verbirgt die Wort-Schalter „Welle · Ton · Stimme“ ([SensesToggle], Entscheid 2026-12-05). Der Ton-Knopf steht nur in der Stille – dort ist er der einzige Weg, Gong und
  * Sätze leise zu machen; beim Atmen und im Countdown schaltet der Wort-Schalter „Ton“ (G6, UX-Prüfung 2026-12-02: kein zweiter „Ton“,
- * der anderes sagen könnte). Bei Tonverlust zeigt der Knopf „pausiert“ (RN-43). Der Name läuft als Laufschrift statt umzubrechen
+ * der anderes sagen könnte). Bei Tonverlust zeigt der Knopf „pausiert“ (RN-43), ∿ bleibt daneben. Der Name läuft als Laufschrift statt umzubrechen
  * ([CenteredMarqueeTitle]). Im Debug-Build steht vor dem Ton der Prüfstand ([bench]).
  */
 @Composable
@@ -1214,29 +1214,35 @@ private fun FlowHeader(state: AblaufUiState, actions: AblaufActions, senses: Sen
             modifier = Modifier.weight(1f).padding(horizontal = AtemSpace.Inner),
         )
         bench?.invoke()
-        if (state.soundLoss != null) {
+        val lost = state.soundLoss != null
+        if (lost) {
             AtemIconButton(
                 icon = AtemIcons.SoundOff,
                 contentDescription = stringResource(R.string.ablauf_sound_paused_spoken),
                 onClick = actions.onReclaimSound,
                 tint = AtemColors.Ember,
             )
-        } else if (state.stage == Stage.SILENCE) {
-            AtemIconToggle(
-                checked = !state.muted,
-                onCheckedChange = { actions.onMute() },
-                icon = if (state.muted) AtemIcons.SoundOff else AtemIcons.Sound,
-                contentDescription = stringResource(R.string.ablauf_sound),
-            )
-        } else if (sensesShown(state, LocalDensity.current.fontScale >= LARGE_FONT)) {
-            AtemIconToggle(
+        }
+        // Bei Tonverlust bleibt ∿ daneben: Welle, Ton und Stimme lassen sich sonst nicht mehr schalten (Prüfung 2026-12-05).
+        val sensesHere = state.stage != Stage.SILENCE && sensesShown(state, LocalDensity.current.fontScale >= LARGE_FONT)
+        when {
+            sensesHere -> AtemIconToggle(
                 checked = senses.open,
                 onCheckedChange = senses.onChange,
                 icon = AtemIcons.Wave,
                 contentDescription = stringResource(R.string.ablauf_senses_show),
             )
-        } else {
-            Spacer(Modifier.size(AtemDimens.MinTouchTarget))
+
+            lost -> Unit
+
+            state.stage == Stage.SILENCE -> AtemIconToggle(
+                checked = !state.muted,
+                onCheckedChange = { actions.onMute() },
+                icon = if (state.muted) AtemIcons.SoundOff else AtemIcons.Sound,
+                contentDescription = stringResource(R.string.ablauf_sound),
+            )
+
+            else -> Spacer(Modifier.size(AtemDimens.MinTouchTarget))
         }
     }
 }

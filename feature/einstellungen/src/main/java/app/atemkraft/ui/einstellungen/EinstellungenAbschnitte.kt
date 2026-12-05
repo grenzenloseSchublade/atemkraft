@@ -97,7 +97,7 @@ private fun ColumnScope.FormGroup(state: EinstellungenUiState, actions: Einstell
         selected = state.form,
         onSelect = actions.onForm,
         label = { names.getValue(it) },
-        groupName = title,
+        groupName = null,
         note = { if (it == BreathFormStyle.EMBER_WAVE) standard else null },
         picture = { style -> FormPicture(style, chosen = style == state.form, rhythm = rhythm) },
         modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
@@ -158,7 +158,7 @@ private fun ColumnScope.LeadGroup(state: EinstellungenUiState, actions: Einstell
                     Sense.VOICE -> voice
                 }
             },
-            groupName = title,
+            groupName = null,
             stateDescription = { _, value -> if (value) on else off },
         )
         if (!state.speechAvailable) Hint(R.string.einst_lead_voice_none)

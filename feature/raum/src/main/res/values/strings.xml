@@ -34,6 +34,7 @@
     <!-- Wiederkehrer im Blatt „Unter der Form“ (RN-1 „Schnell wieder“, seit 2026-12-05 eine Ebene tiefer). -->
     <string name="raum_last_meta">Zuletzt · %1$s</string>
     <string name="raum_last_spoken">Zuletzt geübt: %1$s, gleich beginnen, %2$s</string>
+    <string name="raum_last_row_spoken">Zuletzt geübt: %1$s, %2$s</string>
     <string name="raum_marked">Tut mir gut</string>
     <plurals name="raum_marked_count">
         <item quantity="one">%1$d gemerkt</item>
@@ -46,7 +47,10 @@
     <string name="raum_only_silence">Lieber nur Stille</string>
     <string name="raum_how_are_you">Wie ist dir gerade?</string>
     <string name="raum_under_form">Unter der Form: was hier passiert</string>
-    <string name="raum_under_form_spoken">Unter der Form: was hier passiert, Zuletzt, Tut mir gut und Stille</string>
+    <!-- Gesprochen: nur die Zeilen, die das Blatt gerade zeigt (%1$s: „, Zuletzt“, „, Tut mir gut“ – oder leer). -->
+    <string name="raum_under_form_spoken">Unter der Form: was hier passiert%1$s und Stille</string>
+    <string name="raum_under_form_spoken_item">, %1$s</string>
+    <string name="raum_under_form_spoken_last">Zuletzt</string>
     <!-- Blatt „Unter der Form“: die Tafel der Übung in der Form; läuft eine eingerichtete Stille, „Stille einrichten“ (Befund 8). -->
     <string name="raum_under_plate">Was hier passiert</string>
     <string name="raum_under_plate_spoken">Was hier passiert: %1$s</string>

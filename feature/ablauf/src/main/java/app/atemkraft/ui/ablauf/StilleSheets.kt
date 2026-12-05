@@ -82,7 +82,7 @@ private fun GongPart(state: StilleUiState, actions: StilleActions) {
             StilleGong.START_END to stringResource(R.string.stille_gong_ends),
             StilleGong.INTERVAL to stringResource(R.string.stille_gong_interval),
         )
-        ChoiceRow(StilleGong.entries, state.gong, actions.onGong, label = { words.getValue(it) }, groupName = gong)
+        ChoiceRow(StilleGong.entries, state.gong, actions.onGong, label = { words.getValue(it) }, groupName = null)
         val interval = state.gong == StilleGong.INTERVAL
         val distance = stringResource(if (interval) R.string.stille_interval else R.string.stille_interval_only)
         Text(distance, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
@@ -113,7 +113,7 @@ private fun GuidePart(state: StilleUiState, actions: StilleActions) {
             state.guide,
             actions.onGuide,
             label = { words.getValue(it) },
-            groupName = guide,
+            groupName = null,
             enabled = { it == StilleGuide.OFF || state.speechAvailable },
         )
         when {
@@ -165,7 +165,7 @@ private fun EndPart(state: StilleUiState, actions: StilleActions) {
             state.sleepEnding,
             actions.onSleepEnding,
             label = { words.getValue(it) },
-            groupName = end,
+            groupName = null,
             enabled = { sleep -> if (sleep) state.sleepAllowed else state.endGongAllowed },
         )
         when {
@@ -213,14 +213,14 @@ internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDis
                 ToneVolume.MEDIUM to stringResource(R.string.stille_volume_medium),
                 ToneVolume.LOUD to stringResource(R.string.stille_volume_loud),
             )
-            ChoiceRow(ToneVolume.entries, state.volume, actions.onVolume, label = { loud.getValue(it) }, groupName = volume)
+            ChoiceRow(ToneVolume.entries, state.volume, actions.onVolume, label = { loud.getValue(it) }, groupName = null)
             Hint(R.string.stille_volume_hint)
             val reverb = stringResource(R.string.stille_reverb)
             SectionHeader(reverb) {
                 ListenButton(state.busy, actions.onPreviewGong)
             }
             val reverbWords = mapOf(false to stringResource(R.string.stille_reverb_short), true to stringResource(R.string.stille_reverb_long))
-            ChoiceRow(listOf(false, true), state.gongLong, actions.onGongLong, label = { reverbWords.getValue(it) }, groupName = reverb)
+            ChoiceRow(listOf(false, true), state.gongLong, actions.onGongLong, label = { reverbWords.getValue(it) }, groupName = null)
             Hint(R.string.stille_reverb_hint)
             val tone = stringResource(R.string.stille_tone_vibration)
             SectionHeader(tone)
@@ -229,7 +229,7 @@ internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDis
                 stringResource(R.string.stille_tone_continuous),
                 stringResource(R.string.stille_tone_wave),
             )
-            ChoiceRow(toneWords, selected = null, onSelect = {}, label = { it }, groupName = tone, enabled = { false })
+            ChoiceRow(toneWords, selected = null, onSelect = {}, label = { it }, groupName = null, enabled = { false })
             Reason(R.string.stille_tone_vibration_reason)
         }
     }

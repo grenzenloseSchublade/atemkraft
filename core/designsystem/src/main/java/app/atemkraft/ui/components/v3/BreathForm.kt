@@ -338,9 +338,10 @@ private fun BreathFormFrame(
     // Bühne, nur auch dort, wo der Kasten den Kreis sonst schnitte.
     val mini = size == BreathFormSize.SMALL || size == BreathFormSize.EXCERPT
     val fade = wave && (wide || (mini && !before))
-    // Auf der Bühne ebenso, nur schmaler: Sie ist oft schmaler als das Fenster (die Form wächst und schrumpft mit dem Platz,
-    // Entscheid 2026-12-05), und ein harter senkrechter Schnitt mitten im Bild wirkte kaputt.
-    val sides = wave && (mini || size == BreathFormSize.STAGE)
+    // Auf der Bühne und im Band ebenso, nur schmaler: Sie ist oft schmaler als das Fenster (die Form wächst und schrumpft mit dem
+    // Platz, Entscheid 2026-12-05), und ein harter senkrechter Schnitt mitten im Bild wirkte kaputt; im Band (Stille einrichten,
+    // Ende) lief der ruhende Bogen sonst hart in den Bildschirmrand (Prüfung 2026-12-05).
+    val sides = wave && (mini || size == BreathFormSize.STAGE || size == BreathFormSize.BAND)
     val sideFade = if (mini) MINI_SIDE_FADE else STAGE_SIDE_FADE
     val edge = penShown
     val fadeStart = when {

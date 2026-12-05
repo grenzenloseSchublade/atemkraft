@@ -174,12 +174,15 @@ fun DurationChooser(
     }
 }
 
-/** Lineal und „∞ offen“ nebeneinander (Umschalter oben bündig), sonst untereinander, der Umschalter mittig. */
+/**
+ * Lineal und „∞ offen“ nebeneinander (Umschalter oben bündig), sonst untereinander, der Umschalter mittig. Der Abstand ist
+ * [AtemSpace.Row]: So stehen beide auf 360 dp bis Schrift 1,3 nebeneinander, und „Stille einrichten“ scrollt nicht (LAYOUT-08).
+ */
 @Composable
 private fun RulerRow(ruler: @Composable () -> Unit, toggle: @Composable () -> Unit) {
     Layout(contents = listOf(ruler, toggle), modifier = Modifier.fillMaxWidth()) { (rulerPart, togglePart), constraints ->
         val width = constraints.maxWidth
-        val gap = AtemSpace.Group.roundToPx()
+        val gap = AtemSpace.Row.roundToPx()
         val t = togglePart.first().measure(Constraints(maxWidth = width))
         if (width - t.width - gap >= AtemDimens.RulerMinWidth.roundToPx()) {
             val r = rulerPart.first().measure(Constraints.fixedWidth(width - t.width - gap))

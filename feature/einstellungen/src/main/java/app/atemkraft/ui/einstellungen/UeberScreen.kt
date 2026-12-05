@@ -85,6 +85,7 @@ fun UeberScreen(
     failedLinkInitially: String? = null,
 ) {
     var licensesOpen by rememberSaveable { mutableStateOf(licensesOpenInitially) }
+    var liabilityOpen by rememberSaveable { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(failedLinkInitially) }
     val open: (String) -> Unit = { url -> failed = if (actions.onOpen(url)) null else url }
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
@@ -113,7 +114,9 @@ fun UeberScreen(
                     verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
                 ) {
                     Text(stringResource(R.string.ueber_health), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
-                    Hint(stringResource(R.string.ueber_liability) + " " + stringResource(R.string.ueber_sources))
+                    // Haftung und Quellen eine Ebene tiefer (Entscheid 3: „Mehr/Über ohne Textwände“); der Hinweis zur Gesundheit bleibt.
+                    Disclosure(stringResource(R.string.ueber_liability_title), expanded = liabilityOpen, onExpandedChange = { liabilityOpen = it })
+                    DisclosureBody(liabilityOpen) { Hint(stringResource(R.string.ueber_liability) + " " + stringResource(R.string.ueber_sources)) }
                     TextLink(stringResource(R.string.ueber_terms), onClick = actions.onTerms)
                 }
                 SectionHeader(stringResource(R.string.ueber_links))
@@ -161,7 +164,7 @@ private fun Brand(version: String) {
         DotText(stringResource(R.string.ueber_version, version), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         // Zahl aus dem Katalog: Eine neue Übung zählt mit, ohne dass der Text veraltet.
         val count = BuiltInExercises.all.size
-        // Leise wie eine Meta (14 sp): Die Seite liest sich von der Marke zum Gesundheitshinweis, keine Textwand davor.
+        // Ein Satz, leise wie eine Meta (14 sp): Die Seite liest sich von der Marke zum Gesundheitshinweis, keine Textwand davor.
         Text(
             pluralStringResource(R.plurals.ueber_body, count, count),
             style = MaterialTheme.typography.bodyMedium,

@@ -470,11 +470,12 @@ internal fun V3SchichtScene() {
     AtemraumTheme {
         Box(Modifier.fillMaxSize().background(AtemColors.Night))
         AtemSheet(title = "Mehr", onDismiss = {}) {
-            BandRow("Meins", meta = "Was du geatmet hast, was dir guttut und deine eigenen Muster.", onClick = {})
-            BandRow("Wissen", meta = "Wie Atmen geht: Körper, Atemformen, Studienlage und Lehre.", onClick = {})
-            BandRow("Alle Übungen", meta = "Jede Übung, nach Anlass, Atemform oder von A bis Z.", onClick = {})
-            BandRow("Einstellungen", meta = "Atemfigur, Führung, Gesten, Erinnerung und Sicherung.", onClick = {})
-            BandRow("Über Atemkraft", meta = "Alles bleibt auf diesem Gerät. Kein Konto.", onClick = {})
+            // Je eine kurze Meta (Entscheid 2026-12-05: Titel und eine Meta-Zeile, keine Erklärsätze; das Blatt scrollt bis 1,3 nicht).
+            BandRow("Meins", meta = "Logbuch und Muster", onClick = {})
+            BandRow("Wissen", meta = "Körper und Lehre", onClick = {})
+            BandRow("Alle Übungen", meta = "nach Anlass und Atemform", onClick = {})
+            BandRow("Einstellungen", meta = "Atemfigur und Führung", onClick = {})
+            BandRow("Über Atemkraft", meta = "nur auf diesem Gerät", onClick = {})
         }
     }
 }

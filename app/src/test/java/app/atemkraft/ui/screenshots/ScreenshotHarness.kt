@@ -269,10 +269,13 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         }
     }
 
-    /** Je Fenster `GROESSEN`, `FETT` und `GRUPPENABSTAND` im ersten Bild (Gerätehöhe). */
+    /**
+     * Je Fenster `GROESSEN`, `FETT` und `GRUPPENABSTAND` im ersten Bild (Gerätehöhe). Liegt ein Blatt oder eine Frage darüber,
+     * zählt nur sie: Die Seite darunter misst ihre eigene Szene (vorher zählte ein Blatt die Größen der Seite mit).
+     */
     private fun designFindings(screen: String, sizes: Int): List<String> {
         val height = device.heightDp * compose.density.density
-        return windows().flatMap { window ->
+        return layers().flatMap { window ->
             val first = DesignFindings.firstImage(window.first(), height)
             DesignFindings.typeFindings(window, first, screen, sizes) + DesignFindings.gapFindings(window, first, compose.density.density, screen)
         }.map { "${device.name}\tfs${(fontScale * 100).toInt()}\t$it" }
@@ -282,6 +285,13 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     private fun designMeasure(screen: String): List<String> {
         val height = device.heightDp * compose.density.density
         return windows().map { window -> DesignFindings.typeMeasure(window, DesignFindings.firstImage(window.first(), height), screen) }
+    }
+
+    /** Die Fenster, die eine Szene zeigt: ohne Blatt die Seite, mit Blatt oder Frage nur diese (je Fenster die Wurzel zuerst). */
+    private fun layers(): List<List<SemanticsNode>> {
+        val page = generateSequence(compose.onNodeWithTag(SHOT).fetchSemanticsNode()) { it.parent }.last().id
+        val all = windows()
+        return all.filter { it.first().id != page }.ifEmpty { all }
     }
 
     /** Alle Knoten je Fenster, die Wurzel des Fensters zuerst. */
@@ -304,7 +314,10 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         val density = compose.density.density
         val bottom = device.heightDp * density
         val tolerance = density
-        val nodes = compose.onAllNodes(kern, useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced }
+        // Liegt ein Blatt über der Seite, zählt sein Kern, nicht der gleichnamige der Seite darunter.
+        val top = layers().map { it.first().id }.toSet()
+        val nodes = compose.onAllNodes(kern, useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { it.layoutInfo.isPlaced && generateSequence(it) { node -> node.parent }.last().id in top }
         val kernProblems = if (nodes.isEmpty()) {
             listOf("$prefix\tKern „${kern.description}“ fehlt im Bild")
         } else {
@@ -350,10 +363,15 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         }
     }
 
-    /** Jede senkrechte Scroll-Fläche im Bild mit Scroll-Weg > 0 (Befund `SCROLLT`, Weg in dp). */
+    /**
+     * Jede senkrechte Scroll-Fläche im Bild mit Scroll-Weg > 0 (Befund `SCROLLT`, Weg in dp). Liegt ein Blatt oder eine Frage in
+     * eigenem Fenster darüber, zählt nur dieses Fenster: Die Seite darunter darf scrollen (sie ist nicht das kleine Blatt).
+     */
     private fun scrollFindings(screen: String): List<String> {
+        val top = layers().map { it.first().id }.toSet()
         val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .fetchSemanticsNodes()
+            .filter { node -> generateSequence(node) { it.parent }.last().id in top }
         return nodes.mapNotNull { node ->
             val max = node.config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
             if (max <= 0f) null else "${device.name}\tfs${(fontScale * 100).toInt()}\tSCROLLT\t$screen\t${(max / compose.density.density).toInt()} dp"

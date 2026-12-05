@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -81,6 +83,10 @@ private const val SHEET_MAX_HEIGHT = 0.9f
  * („Mehr“ nach Zurück aus einer Seite, NF6) – ein Übergang je Wechsel, nicht zwei nacheinander (UX-Prüfung 2026-12-02).
  * Schließen gleitet immer. [scrollState] hält die Seite, wenn die Schicht beim Rückweg an derselben Stelle wiederkommen soll
  * (Zonen-Blatt nach der Kurz-Tafel, Lesestelle); sonst beginnt sie oben.
+ *
+ * [footer] steht fest unter dem scrollenden Inhalt, am Innenrand (etwa „Beginnen · …“ im Blatt „Anpassen“): Die Hauptaktion bleibt
+ * im ersten Bild, auch wenn der Inhalt aufgeklappt länger wird (Entscheid 6, Prüfung 2026-12-05: vorher stand sie angeschnitten
+ * am unteren Rand). TalkBack liest sie nach dem Inhalt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,6 +98,7 @@ fun AtemSheet(
     headerAction: (@Composable () -> Unit)? = null,
     animateIn: Boolean = true,
     scrollState: ScrollState = rememberScrollState(),
+    footer: (@Composable AtemSheetScope.() -> Unit)? = null,
     content: @Composable AtemSheetScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -153,26 +160,50 @@ fun AtemSheet(
                 .sheetTopLine()
                 .semantics { paneTitle = title },
         ) {
-            // Titel und Inhalt zuerst (TalkBack beginnt beim Titel), der Griff danach.
-            Column(
+            // Titel und Inhalt zuerst (TalkBack beginnt beim Titel), der feste Fuß danach, der Griff zuletzt.
+            Layout(
+                contents = listOf(
+                    {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(scrollState)
+                                .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = if (footer == null) AtemSpace.Group else AtemSpace.Row),
+                        ) {
+                            val sheetScope = remember(this, closeThen) { SheetScope(this, closeThen) }
+                            TitleRow(title = title, style = MaterialTheme.typography.titleLarge, subtitle = subtitle) {
+                                headerAction?.invoke()
+                                AtemIconButton(icon = AtemIcons.Close, contentDescription = closeLabel, onClick = { closeThen {} })
+                            }
+                            Spacer(Modifier.height(AtemSpace.Row))
+                            // Titel und freie Elemente stehen am Innenrand (20 dp wie auf Seiten), Bänder laufen randlos darüber hinaus.
+                            CompositionLocalProvider(LocalBandBleed provides AtemSpace.TextEdge, LocalOnSurface provides true) { sheetScope.content() }
+                        }
+                    },
+                    {
+                        if (footer != null) {
+                            Column(Modifier.fillMaxWidth().padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Group)) {
+                                val footScope = remember(this, closeThen) { SheetScope(this, closeThen) }
+                                CompositionLocalProvider(LocalOnSurface provides true) { footScope.footer() }
+                            }
+                        }
+                    },
+                ),
                 modifier = Modifier
-                    .fillMaxWidth()
                     .padding(top = AtemDimens.MinTouchTarget) // Abweichung LAYOUT-09: unter der Tippfläche des Griffs
                     .semantics {
                         isTraversalGroup = true
                         traversalIndex = -1f
-                    }
-                    .verticalScroll(scrollState)
-                    .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Group),
-            ) {
-                val sheetScope = remember(this, closeThen) { SheetScope(this, closeThen) }
-                TitleRow(title = title, style = MaterialTheme.typography.titleLarge, subtitle = subtitle) {
-                    headerAction?.invoke()
-                    AtemIconButton(icon = AtemIcons.Close, contentDescription = closeLabel, onClick = { closeThen {} })
+                    },
+            ) { (bodyPart, footPart), constraints ->
+                val width = constraints.maxWidth
+                val foot = footPart.firstOrNull()?.measure(Constraints(maxWidth = width))
+                val footHeight = foot?.height ?: 0
+                val body = bodyPart.first().measure(Constraints(maxWidth = width, maxHeight = (constraints.maxHeight - footHeight).coerceAtLeast(0)))
+                layout(width, body.height + footHeight) {
+                    body.placeRelative(0, 0)
+                    foot?.placeRelative(0, body.height)
                 }
-                Spacer(Modifier.height(AtemSpace.Row))
-                // Titel und freie Elemente stehen am Innenrand (20 dp wie auf Seiten), Bänder laufen randlos darüber hinaus.
-                CompositionLocalProvider(LocalBandBleed provides AtemSpace.TextEdge, LocalOnSurface provides true) { sheetScope.content() }
             }
             Grip(label = closeLabel, onClick = { closeThen {} }, modifier = Modifier.align(Alignment.TopCenter))
         }

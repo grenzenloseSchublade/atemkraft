@@ -116,7 +116,7 @@ class UebungenActions(
  * von drei Zuständen derselben Seite (entweder–oder, wie 2.11):
  *
  * - **Liste:** eine Werkzeugzeile mit zwei leisen Knöpfen (Entscheid des Eigentümers 2026-12-05: „Anlässe/Filter zugeklappt in
- *   einer Werkzeugzeile“): „Anlass wählen“ öffnet das Blatt mit den sieben Anlässen ([AnlassSheet]), „Filtern und ordnen“ das
+ *   einer Werkzeugzeile“): „Anlässe“ öffnet das Blatt mit den sieben Anlässen ([AnlassSheet]), „Filtern und ordnen“ das
  *   Blatt mit „Filter“ – drei Chips, UND – und, ohne Filter, „Ordnen nach“; gilt etwas anderes als „Nach Familie“, sagt eine
  *   leise Zeile darunter, was gilt, mit der Trefferzahl. Dann die Gruppen ([UebungenView]): je Zeile Titel und eine Meta-Zeile,
  *   den Warnsatz einmal je Gruppe; am Ende, ohne Filter, „Muster des Tages ›“, dann „Mehr in der Yoga-Lehre ›“ und die Legende ◉.

@@ -291,7 +291,7 @@ fun <T> SegmentedChoice(
  * Bildkacheln (Tafel RN-11 `.es-figur`; Entscheid des Eigentümers 2026-12-05: „Atemfigur-Wahl als Bildkacheln wie im Konzept“):
  * eine Antwort aus [options], je Kachel ein Bild ([picture], etwa die kleine Atemfigur) und darunter das Wort [label]
  * (`labelMedium`, immer Regular), optional eine leise zweite Zeile [note] (`bodyMedium`, [AtemColors.Text3], etwa „Standard“).
- * [columns] Kacheln je Reihe, alle gleich breit, je Reihe gleich hoch; passt ein Wort nicht in seine Kachel (große Schrift),
+ * [columns] Kacheln je Reihe, alle gleich breit und gleich hoch; passt ein Wort nicht in seine Kachel (große Schrift),
  * stehen alle Kacheln untereinander über die volle Breite – kein Wort bricht (LAYOUT-03, wie [EvenRow]). Jede Kachel leise
  * Fläche ([quietFill]) ohne Rand, mindestens 48 dp; gewählt wie jede Wahl der Glut-Rand ([AtemDimens.BorderChosen], E-11),
  * kein Häkchen. TalkBack: Gruppe [groupName], jede Kachel ein Optionsfeld mit Zustand, Name aus Wort und Zeile (das Bild ist
@@ -323,7 +323,7 @@ fun <T> TileChoice(
                         .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(option) })
                         .padding(AtemSpace.Row),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
+                    verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner, Alignment.CenterVertically),
                 ) {
                     Box(Modifier.clearAndSetSemantics {}) { picture(option) } // Abweichung A11Y-02: Zeichnung; das Wort nennt die Kachel
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -343,10 +343,9 @@ fun <T> TileChoice(
         val wide = (width - gap * (columns - 1)) / columns
         val perRow = if (measurables.any { it.minIntrinsicWidth(Constraints.Infinity) > wide }) 1 else columns
         val cell = (width - gap * (perRow - 1)) / perRow
-        val rows = measurables.chunked(perRow).map { row ->
-            val height = row.maxOf { it.maxIntrinsicHeight(cell) }
-            row.map { it.measure(Constraints.fixed(cell, height)) }
-        }
+        // Alle Kacheln gleich hoch (Prüfung 2026-12-05: trug nur eine die Zeile darunter, war das Raster zeilenweise schief).
+        val height = measurables.maxOf { it.maxIntrinsicHeight(cell) }
+        val rows = measurables.chunked(perRow).map { row -> row.map { it.measure(Constraints.fixed(cell, height)) } }
         val total = rows.sumOf { row -> row.first().height } + gap * (rows.size - 1)
         layout(width, total) {
             var y = 0

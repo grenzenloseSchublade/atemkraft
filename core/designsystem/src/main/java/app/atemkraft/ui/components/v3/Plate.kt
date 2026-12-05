@@ -218,7 +218,7 @@ private fun startLines(text: String, style: TextStyle, maxWidth: Int, measurer: 
 
 /**
  * Zeile mit Stepper im Blatt „Anpassen“ (`.an-zeile`, RN-16), mindestens [AtemDimens.AdjustRowHeight]: links
- * [label] (`titleMedium`), darunter optional [hint] (`bodyMedium` [AtemColors.Text2], etwa „eine Runde: 19 s“)
+ * [label] (`bodyLarge` Regular wie der Titel einer Listenzeile, Prüfung 2026-12-05), darunter optional [hint] (`bodyMedium` [AtemColors.Text2], etwa „eine Runde: 19 s“)
  * und mit [modified] das Wort „angepasst“ (`labelMedium` in Glut, Tafel `.an-geaendert`); rechts der [Stepper]
  * (− Wert +). Passt das längste Wort links nicht neben den Stepper (Schrift 2,0), steht der Stepper darunter,
  * rechts bündig – so bricht kein Wort. Der Wert sagt sich als höfliche Live-Region an, mit „angepasst“, wenn er
@@ -243,15 +243,24 @@ fun AdjustStepRow(
 ) {
     val spoken = if (modified) stringResource(R.string.v3_adjusted_spoken, valueSpoken) else valueSpoken
     val gap = AtemSpace.Row
+    // Längstes Wort links, an Leerzeichen gemessen: Die Mindestbreite der Spalte trennt auch an „–“ und übersieht das geschützte
+    // Leerzeichen („1–60 min“), dann bräche bei Schrift 2,0 „min“ (seit der Titel Regular und damit schmaler ist).
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.bodyLarge
+    val hintStyle = MaterialTheme.typography.bodyMedium
+    val longest = remember(label, hint, labelStyle, hintStyle, measurer) {
+        fun widest(text: String, style: TextStyle) = text.split(' ', '\n').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+        maxOf(widest(label, labelStyle), hint?.let { widest(it, hintStyle) } ?: 0)
+    }
     Layout(
         contents = listOf(
             {
                 Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(AtemSpace.Tight)) {
-                    Text(label, style = MaterialTheme.typography.titleMedium, color = AtemColors.Text)
+                    Text(label, style = labelStyle, color = AtemColors.Text)
                     if (hint != null) {
                         Text(
                             hint,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = hintStyle,
                             color = AtemColors.Text2,
                             modifier = if (hintSpoken != null) Modifier.semantics { contentDescription = hintSpoken } else Modifier,
                         )
@@ -269,7 +278,7 @@ fun AdjustStepRow(
         val labelMeasurable = labelPart.first()
         val beside = width - stepper.width - gapPx
         val minHeight = constraints.minHeight
-        if (labelMeasurable.minIntrinsicWidth(Constraints.Infinity) <= beside) {
+        if (maxOf(labelMeasurable.minIntrinsicWidth(Constraints.Infinity), longest) <= beside) {
             val text = labelMeasurable.measure(Constraints(maxWidth = beside.coerceAtLeast(0)))
             val height = maxOf(text.height, stepper.height, minHeight)
             layout(width, height) {
@@ -289,7 +298,8 @@ fun AdjustStepRow(
 
 /**
  * Aufklapper (`.an-auf`, RN-16 „Phasen anpassen“, „Mehr dazu“): Zeile über die volle Breite, mindestens 48 dp,
- * [title] `labelLarge` in [AtemColors.Text], am Ende der Pfeil ([AtemColors.Text3]), aufgeklappt nach oben
+ * [title] `bodyLarge` Regular in [AtemColors.Text] wie eine Listenzeile (Prüfung 2026-12-05: vorher `labelLarge` 15 fett, die
+ * Rolle der Hauptaktion und eine zweite Art Kopf neben [SectionHeader]), am Ende der Pfeil ([AtemColors.Text3]), aufgeklappt nach oben
  * gedreht. Rolle Knopf mit Zustand „aufgeklappt“/„zugeklappt“; den Inhalt zeigt der Aufrufer darunter in [DisclosureBody]. Optional
  * unter dem Titel [meta] (`bodyMedium` [AtemColors.Text2], bricht nur an ihren Punkten um), etwa „11 Sitzungen ·
  * 96 min“ unter einem Monat im Logbuch (RN-29); der Pfeil bleibt auf der ersten Titelzeile. Mit [metaSpoken] (dieselbe
@@ -311,7 +321,7 @@ fun Disclosure(
         animationSpec = if (reduceMotion) snap() else tween(AtemMotion.Disclosure),
         label = "disclosure",
     )
-    val style = MaterialTheme.typography.labelLarge
+    val style = MaterialTheme.typography.bodyLarge
     val line = rememberLineHeight(style)
     Row(
         modifier = modifier

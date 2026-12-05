@@ -288,7 +288,7 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
                 state.cues.soundMode.takeIf { it != SoundMode.OFF },
                 actions.onSoundMode,
                 label = { modes.getValue(it) },
-                groupName = tone,
+                groupName = null,
             )
             Hint(
                 when (state.cues.soundMode) {
@@ -309,7 +309,7 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
                     TransitionEmphasis.MEDIUM to stringResource(R.string.einst_transition_medium),
                     TransitionEmphasis.STRONG to stringResource(R.string.einst_transition_strong),
                 )
-                ChoiceRow(TransitionEmphasis.entries, state.cues.transition, actions.onTransition, label = { words.getValue(it) }, groupName = transition)
+                ChoiceRow(TransitionEmphasis.entries, state.cues.transition, actions.onTransition, label = { words.getValue(it) }, groupName = null)
                 Hint(R.string.einst_transition_text)
             }
             val volume = stringResource(R.string.einst_volume)
@@ -319,21 +319,21 @@ fun ToneSheet(state: EinstellungenUiState, actions: EinstellungenActions, onDism
                 ToneVolume.MEDIUM to stringResource(R.string.einst_volume_medium),
                 ToneVolume.LOUD to stringResource(R.string.einst_volume_loud),
             )
-            ChoiceRow(ToneVolume.entries, state.cues.volume, actions.onVolume, label = { loud.getValue(it) }, groupName = volume)
+            ChoiceRow(ToneVolume.entries, state.cues.volume, actions.onVolume, label = { loud.getValue(it) }, groupName = null)
             Hint(R.string.einst_volume_text)
             val gong = stringResource(R.string.einst_gong)
             SectionHeader(gong, actions = {
                 AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.einst_gong_listen), onClick = actions.onPreviewGong)
             })
             val gongWords = mapOf(false to stringResource(R.string.einst_gong_short), true to stringResource(R.string.einst_gong_long))
-            ChoiceRow(listOf(false, true), state.cues.gongLong, actions.onGongLong, label = { gongWords.getValue(it) }, groupName = gong)
+            ChoiceRow(listOf(false, true), state.cues.gongLong, actions.onGongLong, label = { gongWords.getValue(it) }, groupName = null)
             Hint(R.string.einst_gong_text)
             if (state.hasVibrator) {
                 val vibration = stringResource(R.string.einst_vibration)
                 SectionHeader(vibration)
                 if (state.waveSupported) {
                     val waveWords = mapOf(true to stringResource(R.string.einst_vibration_wave), false to stringResource(R.string.einst_vibration_pulse))
-                    ChoiceRow(listOf(true, false), state.cues.hapticWave, actions.onHapticWave, label = { waveWords.getValue(it) }, groupName = vibration)
+                    ChoiceRow(listOf(true, false), state.cues.hapticWave, actions.onHapticWave, label = { waveWords.getValue(it) }, groupName = null)
                     Hint(if (state.cues.hapticWave) R.string.einst_vibration_wave_text else R.string.einst_vibration_pulse_text)
                 } else {
                     Hint(R.string.einst_vibration_no_wave)

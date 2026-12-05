@@ -134,7 +134,9 @@ fun SearchPill(
                             text = placeholder,
                             style = textStyle,
                             color = AtemColors.Text3,
+                            // Bricht er um (Schrift 1,3 auf 360 dp), hält er Luft zum Rand der Pille (Prüfung 2026-12-05).
                             modifier = Modifier
+                                .padding(vertical = AtemSpace.Tight)
                                 .drawWithContent { if (empty) drawContent() }
                                 .then(if (label != placeholder) Modifier.clearAndSetSemantics { text = AnnotatedString(label) } else Modifier), // Abweichung A11Y-02: der Name des Felds statt des gezeichneten Platzhalters, kein verdeckter Kind-Text
                         )
