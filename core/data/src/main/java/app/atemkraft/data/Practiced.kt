@@ -13,12 +13,6 @@ import app.atemkraft.domain.SessionLogEntry
  */
 fun lastPracticed(entries: List<SessionLogEntry>, saved: List<SavedPattern>): Exercise? = entries.firstNotNullOfOrNull { openable(it, saved) }
 
-/**
- * Die zuletzt geübten Übungen nach derselben Regel wie [lastPracticed], jede einmal, neueste zuerst,
- * höchstens [limit] – für „Zuletzt geübt“ im Tab „Eigene“ (Nutzer 2026-10-31).
- */
-fun recentlyPracticed(entries: List<SessionLogEntry>, saved: List<SavedPattern>, limit: Int): List<Exercise> = entries.asSequence().mapNotNull { openable(it, saved) }.distinctBy { it.id }.take(limit).toList()
-
 private fun openable(entry: SessionLogEntry, saved: List<SavedPattern>): Exercise? {
     val id = entry.exerciseId
     val savedId = ExerciseIds.savedIdOf(id)

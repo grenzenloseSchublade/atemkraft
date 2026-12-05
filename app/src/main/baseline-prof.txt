@@ -9,8 +9,8 @@
 # (SEC-BUILD-06). Ganze Pakete der heißen Wege, keine einzelnen Methoden – die Wege ändern sich mit
 # jedem Release, die Pakete nicht. Stand 3.0 (Atemraum, S-65): die Pakete von 2.11 (ui/home, ui/detail,
 # ui/own, ui/patterns, ui/session, ui/navigation) sind gelöscht und stehen hier nicht mehr. Nicht enthalten:
-# Stimmen (cue/tts), Wissen und Lehre, Meins, Logbuch, Einstellungen, der Parkplatz der Lese-Seiten von
-# 2.11 (ui/theme, ui/components ohne v3, ui/atemlehre) – selten, oder ihr Schwerpunkt liegt in nativem Code.
+# Stimmen (cue/tts), Wissen und Lehre, Meins, Logbuch, Einstellungen, die Bausteine ohne Nutzer von
+# 2.11 (ui/theme, ui/components ohne v3) – selten, oder ihr Schwerpunkt liegt in nativem Code.
 #
 # H = heiß (vorab übersetzt), S = Start, P = nach dem Start; L… = Klasse ins App-Image (nur Start).
 

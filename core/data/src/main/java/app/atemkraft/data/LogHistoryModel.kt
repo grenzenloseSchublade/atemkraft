@@ -81,24 +81,6 @@ fun periodOf(day: LocalDate, today: LocalDate): LogPeriod = when {
     else -> LogPeriod.Month(YearMonth.from(day))
 }
 
-/**
- * Tageszeit in Laiensprache („gestern Abend“), nach der Stunde des Sitzungsbeginns: Morgen 5–10,
- * Mittag 11–13, Nachmittag 14–17, Abend 18–22, Nacht 23–4 Uhr. Reihenfolge = `own_day_parts`.
- */
-enum class DayPart { MORNING, MIDDAY, AFTERNOON, EVENING, NIGHT }
-
-/** Erste Stunde des Morgens: Die Stunden davor (0–4) sind die Nacht des Vortags. */
-const val NIGHT_END_HOUR = 5
-
-/** Tageszeit ([DayPart]) zur Stunde [hour] (0–23). */
-fun dayPartOf(hour: Int): DayPart = when (hour) {
-    in NIGHT_END_HOUR..10 -> DayPart.MORNING
-    in 11..13 -> DayPart.MIDDAY
-    in 14..17 -> DayPart.AFTERNOON
-    in 18..22 -> DayPart.EVENING
-    else -> DayPart.NIGHT
-}
-
 /** Ein Tag der Wochenpunkte: wie oft geübt wurde und wie lange zusammen (Atmen und Stille). */
 data class PracticeDay(val date: LocalDate, val sessions: Int, val durationMs: Long) {
     val practiced: Boolean get() = sessions > 0

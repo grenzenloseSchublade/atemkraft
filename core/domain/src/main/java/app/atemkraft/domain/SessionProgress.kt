@@ -1,13 +1,6 @@
 package app.atemkraft.domain
 
 /**
- * Bilanz einer abgeschlossenen Sitzung – nur echte Werte. [durationMs] ist die aktive Atemzeit
- * (Pausen zählen nicht, wie im Logbuch); [breaths] und [rounds] sind null, wenn die Übung sie
- * nicht sinnvoll hergibt (keine Runden bzw. keine gezählten Atemzüge).
- */
-data class SessionSummary(val durationMs: Long, val breaths: Int?, val rounds: Int?)
-
-/**
  * Fortschritt der Gesamtsitzung (0..1) aus der Position im Ablauf. Rundenbasiert zählt jede Runde
  * gleich viel (passt zu „Runde x von y“), innerhalb der Runde gewichtet nach festen Phasen-Dauern.
  * Bei einer Runde ist das genau verstrichene ÷ gesamte Zeit. Offene Phasen (Wim-Hof-Halt) haben
@@ -46,37 +39,4 @@ class SessionProgress(timeline: List<RuntimePhase>) {
         }
         return ((r + inRound) / roundCount).coerceIn(0f, 1f)
     }
-}
-
-/**
- * Gezählte Atemzüge: jedes Einatmen, das auf ein Ausatmen folgt (oder den Ablauf beginnt). Gestufte
- * Einatmung (Viloma I) und der Nachschub beim Seufzer bleiben so ein Atemzug; Halten und freies
- * Atmen ([PhaseType.REST]) zählen nicht.
- */
-internal fun List<RuntimePhase>.breathCount(): Int {
-    var count = 0
-    var lastWasInhale = false
-    for (phase in this) {
-        when (phase.type) {
-            PhaseType.INHALE -> {
-                if (!lastWasInhale) count++
-                lastWasInhale = true
-            }
-
-            PhaseType.EXHALE -> lastWasInhale = false
-
-            else -> Unit
-        }
-    }
-    return count
-}
-
-/** Bilanz eines vollständig durchlaufenen Ablaufs; Runden nur bei rundenbasierten Übungen. */
-fun sessionSummary(timeline: List<RuntimePhase>, durationMs: Long): SessionSummary {
-    val rounds = timeline.firstOrNull()?.roundCount ?: 0
-    return SessionSummary(
-        durationMs = durationMs.coerceAtLeast(0L),
-        breaths = timeline.breathCount().takeIf { it > 0 },
-        rounds = rounds.takeIf { it > 1 },
-    )
 }

@@ -33,7 +33,7 @@ enum class Situation {
  * der Übungsliste (Konzept 2026-11-26, 3.0-C), kein Weg in einen anderen Tab.
  *
  * [strongExerciseIds] (E5, 2026-11-25): Eine Empfehlung kann sanft beginnen und die kräftigen
- * Übungen getrennt danach zeigen – unter „Kräftig“ ([STRONG_LABEL]) mit dem Sicherheitssatz
+ * Übungen getrennt danach zeigen – unter „Kräftig“ mit dem Sicherheitssatz
  * [warning] direkt darüber statt über allen Übungen. [exerciseIds] sind dann die sanften; sie
  * bestimmen den Bereich ([area]). Die Empfehlung bleibt [intense]: Sie enthält intensive Übungen,
  * trifft in der Suche nur über ihren Titel und bekommt keine Begriffe.
@@ -77,9 +77,6 @@ data class BreathingArea(
 ) {
     val warn: Boolean get() = warning != null
 }
-
-/** Kopf der kräftigen Übungen einer Empfehlung ([SituationRecommendation.strongExerciseIds]). */
-const val STRONG_LABEL = "Kräftig"
 
 /**
  * Bereich einer Empfehlung: die häufigste Familie unter ihren Übungen, bei Gleichstand die der

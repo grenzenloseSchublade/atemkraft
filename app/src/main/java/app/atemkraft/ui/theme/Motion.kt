@@ -76,15 +76,6 @@ object Motion {
      */
     val AutoSaveSettle = 800L
 
-    /** vāyu-Bild: Strömungslinien rücken in dieser Zeit um zwei Strich-Abstände weiter (ruhig). */
-    val VayuFlow = 2400
-
-    /** vāyu-Bild: Linien der gewählten Strömung fließen schneller. */
-    val VayuFlowSelected = 1100
-
-    /** vāyu-Bild: ein Pulsieren der gewählten Fläche, hin und zurück. */
-    val VayuPulse = 2600
-
     /**
      * Auf- und Zuklappen: Höhe bzw. Breite von Expandern und Abschnitten
      * (`animateContentSize`) und von aufgedeckten Teilen (`expand…`/`shrink…`). Die Default-Spring

@@ -71,7 +71,7 @@ Alle offenen Fragen an einer Stelle (gesammelt 2026-12-04 aus der [Abnahme der A
 |---|---|---|---|
 | EF-46 | Q2: Store-Texte und -Bilder für 3.0. | Entwurf [store-3.0-entwurf.md](konzept/store-3.0-entwurf.md) annehmen (Titel bleibt, Kurzbeschreibung A), dann `fastlane/` und Store-Bilder neu (S-67). | Abnahme 3.0 §9 |
 | EF-47 | Q5: Leitplanken für 3.0 (E-2 Rest, F13, F6): Glut statt Neon, Atkinson statt Material-Schrift, Familie und Charakter nur als Wort. | Entwurf [leitplanken-v3-entwurf.md](konzept/leitplanken-v3-entwurf.md) als eigener Schritt vor dem Release übernehmen; bis dahin `// Abweichung PRIN-01`. | Abnahme 3.0 §9 |
-| EF-48 | Q1: Atemlehre und Pranayama von 2.11 (geparkt in `ui/atemlehre`, in keinem Build erreichbar) löschen oder als eigene Kapitel umbauen (F11)? | Löschen nach Zusage: Die Inhalte stehen als Kapitel in der Yoga-Lehre und bleiben in `:core:content`. | Abnahme 3.0 §9 |
+| EF-48 | Q1: Atemlehre und Pranayama von 2.11 (geparkt in `ui/atemlehre`, in keinem Build erreichbar) löschen oder als eigene Kapitel umbauen (F11)? | Löschen nach Zusage: Die Inhalte stehen als Kapitel in der Yoga-Lehre und bleiben in `:core:content`. Auf `build/v3-empfehlungen` schon gelöscht (Vorschlag E18, Eigentümer-Entscheid offen); die Bausteine und das Theme von 2.11 bleiben ohne Nutzer bis zur Neufassung des STYLEGUIDE (E16). | Abnahme 3.0 §9 |
 | EF-49 | Q3: Darf Robolectric das SDK für API 26 aus Maven Central laden, auch im CI? | Nein (außerhalb der Gradle-Prüfsummen); einmal Smoke-Test im Emulator mit Android 8 (Abnahme 3.0 §7, S-56). | Abnahme 3.0 §9 |
 | EF-50 | Q4: Name des Debug-Builds „Atemkraft 3 (Vorschau)“. | Lassen bis nach dem Release. | Abnahme 3.0 §9 |
 | EF-51 | E-1: Vision und Erfolgsmaße bestätigen (K1 = 1 Tipp, Erststart ≤ 2; „Unter der Form“ und Meins werden gefunden). | Ja; gemessen im Klicktest des Eigentümers (Abnahme 3.0 §8, 11.16). | ist-ziel E-1 |
@@ -84,7 +84,7 @@ Alle offenen Fragen an einer Stelle (gesammelt 2026-12-04 aus der [Abnahme der A
 | EF-58 | S-75: „Alle Übungen“ auf 360 × 640 zeigt nur zwei Übungen im ersten Bild. Sätze erst ab der zweiten Zeile oder kürzer? | Siehe S-75; so lassen bis zum Gerätetest. | S-75 |
 | EF-59 | DataStore-Singleton im `UpgradeFromV211Test` per Reflexion vergessen – so lassen oder eigene Robolectric-Sandbox? A-27 (Upgrade-Fixture mit Schema 6) bauen? | Reflexion lassen (scheitert laut); A-27 bauen, klein. | Abnahme 3.0 §9, A-27 |
 | EF-60 | AUDIO-04 nennt den Ablauf-Kern statt der alten Klassen – als Verweis-Korrektur recht? Die fünf `phase_*`-Strings nur als Quelle für `PhaseNames` behalten? | Beides ja, wie gebaut. | Abnahme 3.0 §9 |
-| EF-61 | S-68: Domain-Code ohne Nutzer seit 3.0 entfernen? | Ja, nach Zusage, je Kandidat mit dem Compiler bestätigt. | S-68 |
+| EF-61 | S-68: Domain-Code ohne Nutzer seit 3.0 entfernen? | Ja, nach Zusage, je Kandidat mit dem Compiler bestätigt. Auf `build/v3-empfehlungen` schon entfernt (Vorschlag E18, Eigentümer-Entscheid offen). | S-68 |
 
 ### Qualität (Maßnahmen aus den Qualitätsberichten [2026-10-30](recherche/2026-10-30-iso25010.md) und [3.0, 2026-12-02](recherche/2026-12-02-iso25010-v3.md), [ISO-Zuordnung](PROCESS.md#iso25010); Abnahme 3.0: [Checkliste](recherche/2026-12-02-abnahme-v3.md))
 
@@ -135,6 +135,6 @@ Kleinere Punkte ohne ID (Gong-Import auf wählbare Werte, `withinCreationRules` 
 |---|---|---|---|
 | S-41 | CODE-01, -02 | Bewusst offen (Architektur-Review), Rest: lange Composables aufteilen (S-55); `javaClass` als expect/actual für KMP. Der gemeinsame Ablauf-Kern ist mit 3.0 gebaut (`SessionEngine`), `SectionHeader` hängt nur noch am Parkplatz (Q1). | L |
 | S-62 | MUSTER-09 | nur auf Zuruf: Embeddings für die Befindens-Suche (erst bei Hunderten freier Inhalte sinnvoll) | L |
-| S-68 | CODE-01 | nur nach Zusage: Domain-Code ohne Nutzer seit 3.0 entfernen – `DayPart`, `dayPartOf`, `NIGHT_END_HOUR`, `recentlyPracticed` (`Practiced.kt`), `approxMinutes`, `STRONG_LABEL`, `SessionClock`, `SessionSummary`/`sessionSummary`. Nicht `LogGroup` (Meins nutzt es abgeleitet); je Kandidat mit dem Compiler bestätigen. | S |
+| S-68 | CODE-01 | nur nach Zusage: Domain-Code ohne Nutzer seit 3.0 entfernen – `DayPart`, `dayPartOf`, `NIGHT_END_HOUR`, `recentlyPracticed` (`Practiced.kt`), `approxMinutes`, `STRONG_LABEL`, `SessionClock`, `SessionSummary`/`sessionSummary`. Nicht `LogGroup` (Meins nutzt es abgeleitet); je Kandidat mit dem Compiler bestätigen. Auf `build/v3-empfehlungen` entfernt (E18). | S |
 | S-79 | PERF-01, R-PERF | Atemfigur: je Bild entstehen zwei kleine Objekte (`Pose`, `BreathFormState`), bei 120 Hz etwa 240 je Sekunde (Prüfung 2026-12-04; schon vor der Scheibe so). Nur angehen, wenn der Prüfstand am Gerät verspätete Bilder zählt: `Pose` als veränderlichen Halter im `drawWithCache`, den Zustand ohne neue data class lesen. | S |
-| S-63 | FARBE-02 | Freie Alpha-Konstanten außerhalb von `ui/theme/` (`AURA_LAYER` in `VayuFigure`, Glow-Alpha in `BreathingCircle`) als Tokens in `Color.kt` und §2.2 führen; `alpha-literal` findet benannte Konstanten nicht. | S |
+| S-63 | FARBE-02 | Freie Alpha-Konstanten außerhalb von `ui/theme/` (`AURA_LAYER` in `VayuFigure` – auf `build/v3-empfehlungen` mit der Seite gelöscht, E18 –, Glow-Alpha in `BreathingCircle`) als Tokens in `Color.kt` und §2.2 führen; `alpha-literal` findet benannte Konstanten nicht. | S |
