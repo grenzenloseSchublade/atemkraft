@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Einziger Einstieg für alle Prüfungen, lokal und im CI (docs/STYLEGUIDE.md §13.1).
 #
-#   scripts/check.sh          # Stil-Checks, Sicherheits-Checks, ktlint, Unit-Tests samt Vergleich
-#                             # der Referenzbilder, Android Lint, Release-Build (unsigniert) samt verify-apk
+#   scripts/check.sh          # Stil-Checks, Sicherheits-Checks, ktlint, Unit-Tests samt Gates der
+#                             # Screenshot-Szenen, Android Lint, Release-Build (unsigniert) samt verify-apk
 #   scripts/check.sh --fast   # ohne Android Lint und Release-Build
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,13 +23,13 @@ scripts/check-style.sh
 # lintVitalRelease und das Paketieren. Ob die neuronale Stimme über JNI zur Laufzeit geht, prüft
 # er nicht (das bleibt die Gerätesprobe der Release-Checkliste). Er bleibt immer unsigniert,
 # auch wenn lokal ein Release-Keystore liegt, und lässt eine signierte APK liegen (siehe unten).
-# verifyRoborazziDebug ist testDebugUnitTest mit Vergleich der Referenzbilder unter
-# app/src/test/screenshots/ (A-12); gewollte Änderungen nimmt `scripts/build.sh recordRoborazziDebug` neu auf.
+# :app:testDebugUnitTest führt alle Tests der App samt der Gates über den Szenen-Katalog (A-12); Referenzbilder gibt es
+# seit 2026-12-05 nicht mehr (Eigentümer). Bilder zum Ansehen: `scripts/build.sh recordRoborazziDebug`.
 # Unit-Tests der Module ohne Referenzbilder (Neubau v3.0, docs/spec/v3-migration.md §2): reine
 # Kotlin-Module mit `test`, Android-Bibliotheken mit `testDebugUnitTest`. Nur Module mit Tests stehen hier
 # (Tests verschlankt 2026-12-05, docs/CHECKS.md); bekommt ein Modul Tests, kommt es dazu.
 MODULE_TESTS=(:core:domain:test :core:content:test :core:data:testDebugUnitTest :core:playback:testDebugUnitTest :core:designsystem:testDebugUnitTest :feature:ablauf:testDebugUnitTest :feature:einstellungen:testDebugUnitTest)
-TASKS=(ktlintCheck verifyRoborazziDebug "${MODULE_TESTS[@]}")
+TASKS=(ktlintCheck :app:testDebugUnitTest "${MODULE_TESTS[@]}")
 $FAST || TASKS+=(lintDebug assembleRelease -PunsignedRelease=true)
 
 # Das Paketieren räumt das Ausgabeverzeichnis des Release-Builds; dort liegende signierte APKs

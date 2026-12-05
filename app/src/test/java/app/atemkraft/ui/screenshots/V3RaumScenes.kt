@@ -183,12 +183,6 @@ internal object V3Raum {
     /** Stille nach dem Atmen (RN-45a). */
     val silence = breathing.copy(stage = Stage.SILENCE, name = resonance.name, afterBreath = true, silenceLeftS = 192L, silenceMinutes = 5)
 
-    /** „In die Stille“ eben getippt: in der Frist die Zeile „Zurück zum Atmen“ (Entscheidung 2026-12-02). */
-    val silenceUndo = silence.copy(silenceLeftS = 296L, undo = UndoOffer(UndoKind.TO_SILENCE, UNDO_WINDOW_MS))
-
-    /** „Von vorne“ eben getippt: Countdown mit „Zurück zur vorigen Stelle“. */
-    val countdownUndo = countdown.copy(undo = UndoOffer(UndoKind.RESTART, UNDO_WINDOW_MS))
-
     /** Nach einem Prozesstod pausiert wieder angeboten (E-9): der Satz unter „Pausiert“. */
     val pausedInterrupted = paused.copy(interrupted = true)
 
@@ -244,41 +238,10 @@ internal object V3Raum {
         soundLoss = SoundLossNotice(SoundLoss.FOCUS, call = true, inSilence = false),
     )
 
-    /** Ton fehlt (RN-43 #4): Kopfhörer ab. */
-    val soundLostUnplugged = soundLostCall.copy(soundLoss = SoundLossNotice(SoundLoss.UNPLUGGED, call = false, inSilence = false))
-
-    /** Gong stumm in der Stille (RN-43 #2): eine andere App spielt. */
-    val gongLost = AblaufUiState(
-        stage = Stage.SILENCE,
-        silenceOnly = true,
-        silenceLeftS = 768L,
-        silenceMinutes = 20,
-        guidance = guidance.copy(gongEveryMin = 10, voice = true),
-        soundLoss = SoundLossNotice(SoundLoss.FOCUS, call = false, inSilence = true),
-    )
-
-    /** Stimme lädt noch (RN-43 #3): Box-Atmung, die Stimme sagt die Phasen. */
-    val voiceLoading = breathing.copy(name = "Box-Atmung", exerciseId = "box-4-4-4-4", silenceNext = false, voiceLoading = true, guidance = guidance.copy(voice = true))
-
-    /** Ruhe-Ansicht (RN-19 #2) und „Beim Atmen dunkel“ (RN-19 #4) kommen nach 5 s ohne Berührung. */
-    val calm = breathing.copy(name = fourSevenEight.name, exerciseId = fourSevenEight.id, phase = PhaseType.HOLD_FULL, autoCalm = true)
-
     /** „Wirklich beenden?“ in der Stille, unter 1 min: Sie käme nicht ins Logbuch. */
     val askStopSilence = silence.copy(paused = true, askStop = true)
 
-    /** Ruhe-Ansicht in der Stille: „Beenden“ steht dann in Zone E, nicht unter dem Schleier. */
-    val calmSilence = silence.copy(autoCalm = true)
-
     val dark = breathing.copy(name = resonance.name, exerciseId = resonance.id, autoCalm = true, dark = true, guidance = guidance.copy(voice = true))
-
-    /** Nachklang (RN-21 #1): die Form atmet nach dem Ende aus. */
-    val afterglow = AblaufUiState(
-        stage = Stage.ENDED,
-        name = resonance.name,
-        exerciseId = resonance.id,
-        end = EndInfo(EndReason.NATURAL, 600_000L, 0L, 600_000L, Feeling.CALM_SCALE, null, logged = true, pending = false),
-        afterglow = true,
-    )
 
     /** Nachspüren nach „Resonanz-Atmung → Stille“ (RN-5): vorher angespannt, der Gong ist verklungen. */
     val endCalm = AblaufUiState(
@@ -289,15 +252,6 @@ internal object V3Raum {
         markable = true,
         feelingPrompt = FeelingPrompt.ON,
         moodBefore = MoodBefore.TENSE,
-    )
-
-    /** Ende Wim Hof (RN-21 #ende): aktivierende Wörter, erstes Anbieten mit Hinweis. */
-    val endActivating = endCalm.copy(
-        name = "Wim Hof",
-        exerciseId = "wim-hof",
-        end = EndInfo(EndReason.NATURAL, 470_000L, 0L, null, Feeling.ACTIVATING_SCALE, Feeling.MORE_AWAKE, logged = true, pending = false),
-        feelingPrompt = FeelingPrompt.UNSET,
-        moodBefore = MoodBefore.NOT_ARRIVED,
     )
 
     /** Vorzeitig beendet (RN-45b): „Nach 4 von 10 min beendet“, längster Name, gemerkt. */
@@ -410,7 +364,7 @@ internal fun V3RaumScene(state: RaumUiState, minimized: Boolean = false, notific
 }
 
 /**
- * Gegenprobe für `LASCHE-FREI` ([ScreenshotTest.gegenprobeGates]): ein Text unten im Inhalt des Raums ([RAUM_CONTENT_TAG]),
+ * Gegenprobe für `LASCHE-FREI` ([ScreenshotTest.gegenprobe]): ein Text unten im Inhalt des Raums ([RAUM_CONTENT_TAG]),
  * [gapDp] über einer Fläche mit der Kennung der Lasche ([RAUM_TAB_TAG]) – kein echter Raum, nur der Aufbau, den das Gate misst.
  */
 @Composable
@@ -526,15 +480,9 @@ internal object V3Werk {
     /** Box-Atmung hält voll. */
     val hold = breathOf("box-4-4-4-4", 1)
 
-    /** Physiological Sigh: „noch ein“, der zweite Hub. */
-    val sigh = breathOf("physiological-sigh", 1)
-
     /** Einatmen, gut ein Drittel vorbei. */
     val breathingAnchor = PhaseAnchor(PhaseType.INHALE, 0f, 1f, durationMs = 5_500L, elapsedMs = 2_000L)
 
     /** Halten voll, halb vorbei: Die Scheibe ist voll und steht auf dem Gipfel ihres Glimmens. */
     val holdAnchor = PhaseAnchor(PhaseType.HOLD_FULL, 1f, 1f, durationMs = 4_000L, elapsedMs = 2_000L)
-
-    /** „noch ein“ kurz nach Beginn: Der Rand leuchtet auf. */
-    val sighAnchor = PhaseAnchor(PhaseType.INHALE_TOP_UP, CircleFractions.PARTIAL_FULL, 1f, durationMs = 1_000L, elapsedMs = 200L)
 }

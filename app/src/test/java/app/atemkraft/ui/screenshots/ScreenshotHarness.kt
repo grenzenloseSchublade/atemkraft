@@ -51,14 +51,12 @@ import org.junit.After
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.TestName
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 
 /**
- * Gemeinsamer Rahmen der Screenshot-Gates ([ScreenshotTest] über die Breiten, [RaumMatrixTest] über
- * die Gerätegrößen mit den Referenzbildern): Aufnahme und die Prüfungen, die bei jedem Befund
- * fehlschlagen.
+ * Gemeinsamer Rahmen der Screenshot-Gates ([ScreenshotTest] mit dem Szenen-Katalog, [RaumMatrixTest] über
+ * die Gerätegrößen): Aufnahme und die Prüfungen, die bei jedem Befund fehlschlagen.
  *
  * Screenshots aller Screens auf typischen Gerätebreiten und Schriftgrößen (A-12, LAYOUT-03).
  * Läuft auf der JVM (Robolectric), kein Gerät nötig. Listen-Screens werden mit großer Höhe
@@ -73,10 +71,9 @@ import java.io.File
  *
  * Endlos-Animationen stehen still (FrozenInfiniteAnimations).
  *
- * Bilder erzeugen: `scripts/build.sh recordRoborazziDebug` → `app/build/outputs/roborazzi/`.
- * Referenzbilder ([snap] mit `reference`) liegen dagegen im Repo unter `app/src/test/screenshots/`
- * und werden bei jedem Testlauf aus `scripts/check.sh` verglichen (`verifyRoborazziDebug`, A-12);
- * alle anderen Bilder nimmt Roborazzi nur beim Aufnehmen auf und vergleicht sie nie.
+ * Bilder zum Ansehen: `scripts/build.sh recordRoborazziDebug` → `app/build/outputs/roborazzi/` (samt `.tsv` der Befunde).
+ * Referenzbilder im Repo gibt es nicht mehr (Eigentümer 2026-12-05): Die Bilder wurden ohnehin blind neu aufgenommen und
+ * brachen bei jeder Figur- oder Skia-Änderung; im normalen Testlauf (`testDebugUnitTest`) prüfen nur die Gates.
  */
 abstract class ScreenshotHarness(protected val device: Device, protected val fontScale: Float) {
 
@@ -92,14 +89,6 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         /** Höhe für Listen-Screens bei fontScale 1,0; wächst mit der Schrift. */
         private const val TALL_DP = 4000
 
-        /** Bottom Sheets (Vorlagen, Klang & Stimme, Muster des Tages, Anpassen, v3 Schicht): eigenes Fenster, also Fenster in Gerätegröße wie die Dialoge ([setUp]). */
-        private val SHEET_TESTS = listOf("v3Schicht", "v3RaumWie", "v3Mehr", "v3TutMirGut", "v3Konflikt", "v3TonUndWelle", "v3EinstellungenLeeren", "v3Uhrzeit", "v3KlangStimme", "v3TafelBlaetter", "v3Anpassen", "v3Eintrag", "v3MusterDesTages", "v3EditorSpeichern", "v3WissenBlaetter", "v3SicherungVorschau", "v3FrageBeenden", "v3AbWerkFrage", "v3FilterBlatt", "mittelBlaetter")
-
-        /** Blätter im breitesten Fenster der Matrix (412 dp, Gerätehöhe): Tests, deren Name so beginnt (v3 Anpassen bei Schrift 2,0). */
-        private const val WIDE_SHEET_TEST = "wideSheet"
-        private const val LAND_SHEET_TEST = "querSheet"
-        internal const val WIDE_SHEET_DP = 412
-
         /** Bis zu dieser Schriftgröße scrollt eine Seite mit `noScroll` nicht; bei 2,0 darf sie (Notlösung). */
         private const val NO_SCROLL_MAX_FONT_SCALE = 1.3f
 
@@ -110,18 +99,9 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         private const val MARQUEE_MIN_CHARS = 6
         private const val DOT_SEPARATOR = '·'
 
-        /** Ordner der Referenzbilder im Repo, relativ zum Arbeitsordner des Tests (app/). */
-        private const val REFERENCE_DIR = "src/test/screenshots"
-
-        /**
-         * Referenzbilder in halber Auflösung: Ein verschobenes Element oder eine andere Farbe fällt
-         * genauso auf, das Repo wächst bei jeder Neuaufnahme aber nur um ein Viertel.
-         */
+        /** Bilder nur beim Aufnehmen schreiben, nie vergleichen (keine Referenz im Repo). */
         // Lazy: Der Runner liest die Parameter außerhalb der Robolectric-Umgebung, dort ließe sich
         // RoborazziOptions nicht anlegen.
-        private val referenceOptions by lazy { RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)) }
-
-        /** Alle anderen Bilder nur beim Aufnehmen schreiben, nie vergleichen (keine Referenz im Repo). */
         @OptIn(ExperimentalRoborazziApi::class)
         private val gateOptions by lazy {
             RoborazziOptions(taskType = if (roborazziSystemPropertyTaskType().isRecording()) RoborazziTaskType.Record else RoborazziTaskType.None)
@@ -145,24 +125,19 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     private var currentHeightDp by mutableIntStateOf(0)
     private var currentWidthDp by mutableIntStateOf(0)
 
-    @get:Rule
-    val testName = TestName()
-
     /** Fenster (Breite, Höhe in dp) der Dialog-Aufnahmen: Gerätegröße. */
     protected val windowDp get() = device.widthDp to device.heightDp
 
+    /**
+     * Fenster dieses Laufs als Robolectric-Qualifier, null = das Fenster aus `@Config` der Klasse. Blätter und Dialoge messen
+     * sich am Fenster, nicht am Testknoten: Für sie Gerätegröße statt des hohen Testfensters ([ScreenshotTest.Fenster]).
+     */
+    protected open fun windowQualifiers(): String? = null
+
     @Before
     fun setUp() {
-        // Dialoge messen sich am Fenster, nicht am Testknoten: Für sie Gerätegröße statt des
-        // hohen Testfensters. Vor setContent, weil der Wechsel die Activity neu erzeugt.
-        if (testName.methodName.startsWith(WIDE_SHEET_TEST)) {
-            RuntimeEnvironment.setQualifiers("w${WIDE_SHEET_DP}dp-h${windowDp.second}dp-xhdpi")
-        } else if (testName.methodName.startsWith(LAND_SHEET_TEST)) {
-            // Schicht quer: das Gerät gedreht (Breite und Höhe getauscht).
-            RuntimeEnvironment.setQualifiers("w${windowDp.second}dp-h${windowDp.first}dp-land-xhdpi")
-        } else if (testName.methodName.startsWith("safetyDialog") || SHEET_TESTS.any(testName.methodName::startsWith)) {
-            RuntimeEnvironment.setQualifiers("w${windowDp.first}dp-h${windowDp.second}dp-xhdpi")
-        }
+        // Vor setContent, weil der Wechsel die Activity neu erzeugt.
+        windowQualifiers()?.let(RuntimeEnvironment::setQualifiers)
         // Schriftgröße wie in den Android-Einstellungen, über die echte Konfiguration: Ab
         // Android 14 skaliert das System nichtlinear (große Schrift wächst weniger), das bildet
         // nur der FontScaleConverter der Plattform ab, nicht ein linearer Density-Override.
@@ -187,9 +162,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
      * [screen] nimmt den ganzen Bildschirm samt eigener Fenster auf (Dialoge); das Fenster muss
      * dafür Gerätegröße haben ([deviceWindow]).
      * [export] bekommt das Bild des Testknotens unabhängig vom Roborazzi-Modus (Store-Bilder,
-     * [StoreScreenshotTest]).
-     * Mit [reference] ist das Bild ein Referenzbild im Repo: `verifyRoborazziDebug` schlägt fehl,
-     * wenn es fehlt oder sich ein Pixel ändert; `recordRoborazziDebug` nimmt es neu auf.
+     * [StoreScreenshotTest]). Mit [running] laufen auch `BEENDEN`, `SICHTBAR` und `FIGUR-FREI`.
      */
     @OptIn(ExperimentalRoborazziApi::class)
     protected fun snap(
@@ -201,7 +174,6 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         prepare: () -> Unit = {},
         measure: () -> List<String> = { emptyList() },
         export: ((ImageBitmap) -> Unit)? = null,
-        reference: Boolean = false,
         running: Boolean = false,
         content: @Composable () -> Unit,
     ) {
@@ -211,13 +183,12 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
         prepare()
         val scale = (fontScale * 100).toInt()
         val dir = "${roborazziSystemPropertyOutputDirectory()}/${device.name}/fs$scale"
-        val image = "${if (reference) REFERENCE_DIR else roborazziSystemPropertyOutputDirectory()}/${device.name}/fs$scale/$name.png"
-        val options = if (reference) referenceOptions else gateOptions
+        val image = "$dir/$name.png"
         if (screen) {
             compose.waitForIdle()
-            captureScreenRoboImage(image, options)
+            captureScreenRoboImage(image, gateOptions)
         } else {
-            compose.onNodeWithTag(SHOT).captureRoboImage(image, options)
+            compose.onNodeWithTag(SHOT).captureRoboImage(image, gateOptions)
         }
         export?.invoke(compose.onNodeWithTag(SHOT).captureToImage())
         // Befunde neben dem Bild ablegen (überschreibt den letzten Lauf); Übersicht per
@@ -300,15 +271,19 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     }
 
     /**
-     * Gegenprobe eines Gates: [content] in Gerätegröße einsetzen und nur die Befunde von `EINE-GLUT` und `LASCHE-FREI`
-     * zurückgeben – ohne sie als Fehler zu zählen. So zeigt ein Test, dass das Gate einen bewusst falschen Aufbau meldet.
+     * Gegenprobe der Gates (G4): [content] in Gerätegröße einsetzen und die Befunde aller Gates zurückgeben – ohne sie als Fehler
+     * zu zählen. So zeigt ein Test, dass jedes Gate einen bewusst falschen Aufbau meldet; hört eines still auf zu finden
+     * (geänderte Semantik, anderer Knoten-Typ), fällt es dort auf. `SCROLLT` gilt hier bei jeder Schrift, `BEENDEN`, `SICHTBAR`
+     * und `FIGUR-FREI` immer (wie mit `running`).
      */
-    protected fun probe(heightDp: Int = device.heightDp, content: @Composable () -> Unit): List<String> {
+    protected fun probe(content: @Composable () -> Unit): List<String> {
         currentWidthDp = device.widthDp
-        currentHeightDp = heightDp
+        currentHeightDp = device.heightDp
         current = content
         compose.waitForIdle()
-        val found = emberFindings("gegenprobe") + tabFindings("gegenprobe")
+        val screen = "gegenprobe"
+        val found = textBreaks(screen) + controlFindings(screen) + stopFindings(screen) + figureFindings(screen) + anatomyFindings(screen) +
+            coverFindings(screen) + emberFindings(screen) + tabFindings(screen) + scrollFindings(screen)
         current = null
         return found
     }

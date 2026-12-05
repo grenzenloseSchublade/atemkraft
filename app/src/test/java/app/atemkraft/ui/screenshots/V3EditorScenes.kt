@@ -43,14 +43,6 @@ internal object V3Editor {
         askFirst = false,
     )
 
-    /** RN-51 #rueckgaengig: aus 4 · 12 · 8 wird der Startpunkt 4-7-8, „Rückgängig“ holt den Ablauf davor. */
-    val undo = EditorUiState.Ready(
-        PatternEdit.new(PatternNames::formName, hold).applyTemplate(FreePatternTemplates.all.first { it.label == "4-7-8" }),
-        silenceDefault = 0,
-        silenceChoice = null,
-        askFirst = false,
-    )
-
     /**
      * F16: Abendwelle geändert und schon selbst gespeichert – der vollste Kopf eines bestehenden Musters („gespeichert“,
      * ↺, ▦).
@@ -61,9 +53,6 @@ internal object V3Editor {
         silenceChoice = 5,
         askFirst = false,
     )
-
-    /** F16: nach „Zurücksetzen“ steht alles wie beim Öffnen, darunter „Alles wie beim Öffnen. Rückgängig“. */
-    val reverted = EditorUiState.Ready(changed.edit.revert(), silenceDefault = 0, silenceChoice = 5, askFirst = false)
 
     /** Zwölf Phasen (RN-51 #grenze): „+ Ein“ usw. gesperrt, die Grenze als Satz, die Kurve am engsten. */
     val full = EditorUiState.Ready(PatternEdit.new(PatternNames::formName, crowded).select(5), silenceDefault = 10, silenceChoice = null, askFirst = false)

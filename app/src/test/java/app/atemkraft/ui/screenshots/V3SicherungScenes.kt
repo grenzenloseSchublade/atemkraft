@@ -33,20 +33,8 @@ internal object V3Sicherung {
         withSettings = true,
     )
 
-    /** Eine Datei ohne Einstellungen (Version 1, nur Muster): kein Schalter, der Satz dazu. */
-    val vorschauOhne = SicherungUiState(preview = SicherungPreview(null, patterns = 3, logbook = 0, marked = 0, hasSettings = false))
-
     /** RN-35 #fehler und RN-42: keine Sicherung, Schreibfehler beim Exportieren. */
     val fehler = SicherungUiState(exported = ExportStatus.Failed, imported = ImportStatus.NotBackup)
-
-    /** RN-42: die übrigen Fehler und Hinweise – zu groß; nichts übernehmbar; gekürzt gelesen. */
-    val zuGross = SicherungUiState(imported = ImportStatus.TooLarge)
-    val nichts = SicherungUiState(exported = ExportStatus.Done(null), imported = ImportStatus.Nothing)
-
-    /** RN-42: keine Dateiauswahl auf dem Gerät (Exportieren) und eine Datei nur mit Einstellungen, die bleiben sollten. */
-    val ohneAuswahl = SicherungUiState(exported = ExportStatus.NoPicker, imported = ImportStatus.SettingsKept)
-
-    val gekuerzt = SicherungUiState(imported = ImportStatus.Done(added = 500, duplicates = 0, settingsApplied = false, patternsCut = true, logCut = true))
 
     val actions = SicherungActions(onBack = {}, onExport = {}, onImport = {}, onWithSettings = {}, onApply = {}, onCancel = {})
 

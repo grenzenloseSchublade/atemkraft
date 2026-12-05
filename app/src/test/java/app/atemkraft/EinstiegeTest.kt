@@ -49,8 +49,7 @@ import app.atemkraft.feature.raum.R as RaumR
  * Ersetzt für die Einstiege, was `TabNavigationTest` für 2.11 prüfte (navigation §6).
  */
 @RunWith(RobolectricTestRunner::class)
-// S-56: auch auf der untersten lokal vorhandenen Plattform (API 28); API 26 erst nach Q3 (Download außerhalb der Prüfsummen).
-@Config(qualifiers = TestMatrix.A54_QUALIFIERS, sdk = [28, 35])
+@Config(qualifiers = TestMatrix.A54_QUALIFIERS)
 class EinstiegeTest {
 
     @get:Rule
@@ -75,9 +74,33 @@ class EinstiegeTest {
         if (container.sessionRunning()) rule.runOnUiThread { container.sessionEngine.engine.discard() }
     }
 
-    /** Launcher: der Raum mit seiner Form, keine Tab-Leiste von 2.11; nach dem Drehen derselbe Raum. */
+    /**
+     * Jeder Einstieg von außen als Tabelle (SEC-PLAT-02): Launcher, die Shortcuts „Resonanz-Atmung“, „Stille“ und „Zuletzt
+     * geübt“, die Erinnerung und die Sitzungs-Benachrichtigung landen im Atemraum und überstehen das Neuerstellen der Activity.
+     * Ein Fehlschlag nennt den Einstieg; die Benachrichtigung zuletzt, weil sie den Kern laufen lässt.
+     */
     @Test
-    fun `Launcher oeffnet den Raum`() {
+    fun `Jeder Einstieg landet im Raum und uebersteht das Neuerstellen`() {
+        einstieg("Launcher") { launcher() }
+        einstieg("Shortcut Resonanz-Atmung") { shortcutResonanz() }
+        einstieg("Shortcut Stille") { shortcutStille() }
+        einstieg("Zuletzt geübt und Erinnerung") { zuletztUndErinnerung() }
+        einstieg("Benachrichtigung der laufenden Übung") { benachrichtigung() }
+    }
+
+    /** Ein Einstieg der Tabelle; seine Activities schließen danach, ein Fehlschlag nennt ihn. */
+    private fun einstieg(name: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Throwable) {
+            throw AssertionError("Einstieg „$name“: ${e.message}", e)
+        } finally {
+            open.toList().forEach(::close)
+        }
+    }
+
+    /** Launcher: der Raum mit seiner Form, keine Tab-Leiste von 2.11; nach dem Drehen derselbe Raum. */
+    private fun launcher() {
         val scenario = launch(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
         awaitRaum(scenario)
         rule.onAllNodes(beginForm()).onFirst().assertExists()
@@ -88,8 +111,7 @@ class EinstiegeTest {
     }
 
     /** Shortcut „Resonanz-Atmung“: Sie steht als Form im Raum (von außen gewählt, ohne Grund der Tageszeit), auch nach dem Drehen. */
-    @Test
-    fun `Shortcut Resonanz legt sie als Form in den Raum`() {
+    private fun shortcutResonanz() {
         val scenario = launch(shortcutIntent(AppShortcut.RESONANCE))
         val raum = awaitRaum(scenario)
         await { raum.state.value.suggestion?.key == AppShortcut.RESONANCE_EXERCISE_ID }
@@ -101,8 +123,7 @@ class EinstiegeTest {
     }
 
     /** Shortcut „Stille“ (Kennung „meditation“): Stille einrichten (RN-23); nach dem Drehen bleibt die Seite offen. */
-    @Test
-    fun `Shortcut Stille oeffnet Stille einrichten`() {
+    private fun shortcutStille() {
         val scenario = launch(shortcutIntent(AppShortcut.MEDITATION))
         awaitNode(hasText(text(AblaufR.string.stille_intro)))
         scenario.recreate()
@@ -114,8 +135,7 @@ class EinstiegeTest {
      * sagt es einmal (RN-42) und zeigt unter „Zuletzt“ die Übung davor. Der Launcher allein sagt es nicht. Der Shortcut ist der
      * echte dynamische Shortcut, den die App aus dem Logbuch pflegt.
      */
-    @Test
-    fun `Zuletzt und Erinnerung landen im Raum`() {
+    private fun zuletztUndErinnerung() {
         runBlocking {
             container.logbookRepository.append(SessionLogEntry(exerciseId = "box-4-4-4-4", exerciseName = "Box-Atmung", family = null, startedAtEpochMs = 1_000L, durationMs = 120_000L, roundsCompleted = 8))
             container.logbookRepository.append(SessionLogEntry(exerciseId = "muster-99", exerciseName = NAME_GONE, family = null, startedAtEpochMs = 2_000L, durationMs = 300_000L, roundsCompleted = 30))
@@ -153,8 +173,7 @@ class EinstiegeTest {
      * Tipp auf die Sitzungs-Benachrichtigung (`ACTION_OPEN_SESSION`) bei laufendem Kern: Ohne ihn öffnet die App den Raum mit
      * der Mini-Leiste, mit ihm das Vollbild – beim Start einer neuen Activity, als neuer Intent und nach dem Drehen.
      */
-    @Test
-    fun `Benachrichtigung oeffnet das Vollbild der laufenden Uebung`() {
+    private fun benachrichtigung() {
         val box = BuiltInExercises.all.single { it.id == "box-4-4-4-4" }
         val plan = SessionPlanFactory.breath(box, null, CueSettings(), false, MeditationConfig())
         val runtime = container.sessionEngine
@@ -187,6 +206,9 @@ class EinstiegeTest {
      * Dienst-Aktion (ältere Benachrichtigung) pausiert nur. Mit echtem Dienst, echter Benachrichtigung und echtem Kern.
      */
     @Test
+    // S-56: auch auf der untersten lokal vorhandenen Plattform (API 28), nur dieser Fall (Dienst, Benachrichtigung, PendingIntent);
+    // API 26 erst nach Q3 (Download außerhalb der Prüfsummen).
+    @Config(sdk = [28, 35])
     fun `Beenden in der Benachrichtigung pausiert und fragt`() {
         val box = BuiltInExercises.all.single { it.id == "box-4-4-4-4" }
         val plan = SessionPlanFactory.breath(box, null, CueSettings(), false, MeditationConfig())

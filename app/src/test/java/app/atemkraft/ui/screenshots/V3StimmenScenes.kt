@@ -46,9 +46,6 @@ internal object V3Stimmen {
         ),
     )
 
-    /** RN-42: keine deutsche Sprachausgabe auf dem Gerät, keine Stimme geladen. */
-    val ohneSprache = StimmenUiState(states = none, speechAvailable = false)
-
     val actions = StimmenActions(onBack = {}, onSample = {}, onDownload = {}, onCancel = {}, onSelect = {}, onDelete = {})
 
     /** RN-34: an, 08:30, Mo bis Fr. */

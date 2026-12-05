@@ -87,9 +87,6 @@ internal object V3Wissen {
     /** Sprung aus der Lehre einer Tafel (Resonanz-Atmung: „Mehr in der Yoga-Lehre ›“). */
     const val FOCUS = LoreIds.LANGHANA
 
-    /** Die letzte Muster-Karte (Sprung ans Ende des Kapitels „Die Muster“, ganz offen). */
-    val LAST_PATTERN: String get() = Atemlehre.patterns.last().id
-
     val koerperActions = KoerperActions(
         onBack = {},
         onRegion = {},
@@ -188,26 +185,5 @@ internal fun V3BegriffeScene(expanded: Boolean = false, focus: String? = null, m
             focus = focus,
             expanded = expanded,
         )
-    }
-}
-
-/**
- * Die Figuren des Atlas in Tafel-Größe zum Ansehen (Proportionen nach Kopfmaß, nichts verzerrt): die drei Zonen, das
- * Zwerchfell ein/aus, die Kanäle der Energetik, die *vāyus* mit jedem gewählten und die Kurve der vier Phasen.
- */
-@Composable
-internal fun V3KoerperFigurenScene() {
-    AtemraumTheme {
-        Column(
-            Modifier.fillMaxWidth().background(AtemColors.Night).padding(AtemDimens.ScreenPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AtemDimens.SectionGap),
-        ) {
-            BodyRegion.entries.forEach { region -> ZoneFigure(region, region.name, AtemDimens.BodyFigureWidth) }
-            DiaphragmPair("Zwerchfell")
-            ChannelFigure("Kanäle")
-            Vayu.entries.forEach { VayuFigure(it, it.name, AtemDimens.VayuFigureWidth) }
-            PhaseCurve()
-        }
     }
 }

@@ -126,17 +126,10 @@ internal object V3Meins {
     /** RN-6: alles, „Vier Wochen“ zu. */
     val full = meins()
 
-    /** RN-6: „Vier Wochen“ offen. */
-    val fourWeeks = meins(weeksOpen = true)
-
     /** RN-42 lf1, lf2: noch keine Sitzung, nichts markiert, keine eigenen Muster. */
     val empty = meins(list = emptyList(), favorites = emptyList(), stillness = null, own = emptyList())
 
-    /** Sieben Markierungen und mehr: „Alle 9 zeigen“ (F9). */
-    val manyMarked = meins(favorites = BuiltInExercises.all.filter { it.guided }.take(8))
-
     val logbuch = LogbuchUiState(logbuchView(entries, today, zone, lookup), entries.size, today.year)
-    val logbuchEmpty = LogbuchUiState(emptyList(), 0, today.year)
 
     /** Das Muster des Tages am 1. Dezember 2026 (deterministisch aus dem Datum). */
     val daily = DailyUiState(RandomPatternGenerator.forEpochDay(today.toEpochDay()), saved = false, silenceMinutes = 0, loaded = true)

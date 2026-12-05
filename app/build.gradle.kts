@@ -219,17 +219,12 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
-// Referenzbilder der Screenshot-Tests (A-12, STYLEGUIDE §13.1): eingecheckt unter
-// src/test/screenshots/, pixelgenau verglichen von verifyRoborazziDebug (scripts/check.sh), neu
-// aufgenommen von recordRoborazziDebug. Als Eingabe registriert, damit eine neue Referenz den
-// Vergleich neu auslöst; der Test liest den Ordner relativ zu seinem Arbeitsordner (app/).
-// Beim Aufnehmen läuft der Test immer neu: Die Bilder im Repo sind keine Task-Ausgabe, ein Treffer
-// aus dem Build-Cache schriebe sie nicht.
+// Bilder der Screenshot-Tests zum Ansehen (STYLEGUIDE §13.1): `recordRoborazziDebug` schreibt sie samt `.tsv` der Befunde nach
+// build/outputs/roborazzi/. Referenzbilder im Repo gibt es seit 2026-12-05 nicht mehr (Eigentümer); scripts/check.sh führt
+// testDebugUnitTest, die Gates laufen dort über alle Szenen. Beim Aufnehmen läuft der Test immer neu: Ein Treffer aus dem
+// Build-Cache schriebe keine Bilder.
 val recordScreenshots = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("recordRoborazzi") }
 tasks.withType<Test>().configureEach {
-    inputs.files(fileTree("src/test/screenshots"))
-        .withPropertyName("referenzbilder")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
     if (recordScreenshots) {
         outputs.upToDateWhen { false }
         outputs.cacheIf { false }
