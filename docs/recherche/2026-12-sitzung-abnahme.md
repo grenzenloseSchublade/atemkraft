@@ -244,7 +244,8 @@ müssen ja trotzdem stimmen.“ Seitdem ist die Glut-Welle wieder ein Bogen, der
   - Auf der Figur steht nur sie selbst: keine gestrichelte Linie, keine Marke, kein Ring, kein Punkt, keine Zahl.
   - Glut, Verlauf, Schein und Rand wie in 2.12: ein Glutbogen mit Glutmasse darunter, die nach unten in den Grund ausläuft.
   - Leer ist eine dunkel glühende Kuppe, immer gleich hoch (am S24 etwa 138 dp unter der Oberkante der Bühne), ganz über dem
-    Ausblenden – sie verschwindet nie. Ausatmen landet dort mit einem kaum merklichen Nachsetzen (unter 2 dp) und ruht.
+    Ausblenden – sie verschwindet nie. Ausatmen landet dort mit einem kaum merklichen Nachsetzen (unter 2 dp) und ruht;
+    nachgesetzt wird nur ein Ausatmen ab 2 s, das leer landet (nicht bei Feueratmung, nicht auf den Viloma-Stufen).
   - Einatmen: Der Bogen steigt (etwa 112 dp), wird breiter, heller und wärmer; seine Schultern fallen links und rechts im Bild
     sichtbar ab, man sieht einen großen Kreis. Der Schein folgt etwas träger. Ausatmen: kühler, dunkler, kupfern.
   - Viloma I: drei Stufen von je etwa 37 dp, dazwischen steht der Bogen wirklich still und nur sein Schein glimmt.
@@ -370,7 +371,8 @@ EF-4 bis EF-12 im [Backlog](../BACKLOG.md#fragen-an-den-eigentümer)):
 ## 3. Nach der Wahl (eigene Scheibe, erst nach deiner Rückmeldung)
 
 1. Die angekreuzten Varianten werden die Vorgabe; `SessionLook` und `DarkGuide` werden zu festen Werten, die übrigen
-   Varianten verschwinden aus dem Code: `EmberShape` (Bogen), die Varianten von Kern, Schimmern und Nachschub in
+   Varianten verschwinden aus dem Code: `EmberShape` samt `ARC_BEFORE` (Bogen 2.12), `WaveCurve`, `WaveRest`,
+   `SessionLook.settle` und `SessionLook.anticipate` samt `AtemAlpha.ArcPre`, die Varianten von Kern, Schimmern und Nachschub in
    `SessionLook`, `BreathHub`, `HoldShape`, `SessionLook.SIGH_BEFORE`, `EndingCue` samt Zweigen in
    `BreathForm.kt`, `AudioIntent.kt`, `EngineAudioAdapter.kt`, `EngineRuntime.kt`; `AtemColors.FigureHold` nur, wenn „Farbe“
    nicht gewählt ist.

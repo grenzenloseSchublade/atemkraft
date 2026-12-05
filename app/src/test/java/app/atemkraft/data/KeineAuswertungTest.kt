@@ -45,9 +45,9 @@ class KeineAuswertungTest {
         feeling = feeling,
     )
 
-    /** Sitzungen über drei Wochen mit jedem Befinden, auch ohne. */
+    /** Sitzungen über drei Wochen mit jedem Befinden, auch ohne; die neueste Resonanz unruhig, die älteste ruhiger. */
     private val entries = listOf(
-        entry("resonanz", today, 21, Feeling.CALMER),
+        entry("resonanz", today, 21, Feeling.RESTLESS),
         entry("box-4-4-4-4", today, 7, Feeling.RESTLESS),
         entry("resonanz", today.minusDays(1), 21, null),
         entry("feueratmung", today.minusDays(2), 7, Feeling.MORE_AWAKE),
@@ -87,13 +87,14 @@ class KeineAuswertungTest {
         fun log(entries: List<SessionLogEntry>) = logbuchView(entries, today, zone, lookup).map { it.copy(lines = it.lines.map { line -> line.plain() }) }
         assertEquals("Logbuch", log(withoutFeeling), log(entries))
 
-        // Tafel: „Zuletzt geübt“ ist die neueste Sitzung mit ihrem Wort; die Tafel hat mit und ohne Befinden dieselben Abschnitte.
+        // Tafel: „Zuletzt geübt“ ist die neueste Sitzung mit ihrem Wort (unruhig), nicht die ältere „ruhiger“; die Tafel hat mit
+        // und ohne Befinden dieselben Abschnitte.
         val resonanz = builtIn.getValue("resonanz")
         val newest = latestOf(entries, "resonanz")
         assertEquals(entries.first(), newest)
         val adjustment = ExerciseAdjustment.of(resonanz, null, 0)
         val view = tafelView(resonanz, adjustment, newest)
-        assertEquals(TafelSection.Last(newest!!.startedAtEpochMs, Feeling.CALMER, newest.id), view.sections.filterIsInstance<TafelSection.Last>().single())
+        assertEquals(TafelSection.Last(newest!!.startedAtEpochMs, Feeling.RESTLESS, newest.id), view.sections.filterIsInstance<TafelSection.Last>().single())
         val plain = tafelView(resonanz, adjustment, newest.copy(feeling = null))
         assertEquals("Tafel", plain.sections.map { it.key }, view.sections.map { it.key })
     }

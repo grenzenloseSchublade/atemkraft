@@ -94,9 +94,10 @@ class UpgradeFromV211Test {
     @Test
     fun `Daten von 2_11 kommen in 3_0 vollstaendig an`() {
         writeDatabase()
-        // Die Anzeige beim Atmen hat in 2.11 nie jemand umgestellt (die Schlüssel fehlen, 2.11 zeigte sie an): Seit 3.0 ist sie
-        // ab Werk aus, wer von 2.11 kommt, sieht sie weiter (Entscheidung 2026-12-02); die übrigen Schlüssel tragen eine Wahl.
-        writeSettings(without = DISPLAY_KEYS)
+        // Anzeige beim Atmen (Entscheidung 2026-12-02): Seit 3.0 ab Werk aus. Den Fortschritt hat in 2.11 nie jemand umgestellt
+        // (der Schlüssel fehlt, 2.11 zeigte ihn an): Wer von 2.11 kommt, sieht ihn weiter. Sekunden und „Als Nächstes“ hat diese
+        // Installation in 2.11 ausgeschaltet: Die Wahl bleibt (beide Zweige der Umstellung in einem Stand).
+        writeSettings(without = setOf("show_session_progress"))
         val voiceDir = writeVoice()
 
         forgetAppDataStore()
@@ -172,10 +173,10 @@ class UpgradeFromV211Test {
         }
         assertEquals(BreathFormStyle.EMBER_WAVE to false, settings.form to settings.dark)
         assertEquals(listOf(false, true, true), listOf(settings.showSafety, settings.askFeeling, settings.showStreak))
-        assertEquals(listOf(true, true, false), listOf(settings.display.silenceAfter, settings.display.showSeconds, settings.display.afterglow))
-        // Anzeige während Atmen und Stille: Sekunden, „Als Nächstes“ und Fortschritt wie in 2.11 an (nie umgestellt); die übrigen,
+        assertEquals(listOf(true, false, false), listOf(settings.display.silenceAfter, settings.display.showSeconds, settings.display.afterglow))
+        // Anzeige während Atmen und Stille: Fortschritt wie in 2.11 an (nie umgestellt); Sekunden, „Als Nächstes“ und die übrigen,
         // in 2.11 ausgeschaltet, bleiben aus.
-        assertEquals(listOf(true, true, false), listOf(settings.display.showNextPhase, settings.display.showProgress, settings.display.autoCalm))
+        assertEquals(listOf(false, true, false), listOf(settings.display.showNextPhase, settings.display.showProgress, settings.display.autoCalm))
         assertEquals(listOf(false, false, false), listOf(settings.stillness.showTime, settings.stillness.autoCalm, settings.stillness.showProgress))
         with(settings.reminder) { assertEquals(Triple(true, 1230, setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)), Triple(enabled, minuteOfDay, days)) }
         assertEquals("Thorsten", settings.voiceName)
@@ -350,9 +351,6 @@ class UpgradeFromV211Test {
 
     private companion object {
         val BACKUP_NAME = Regex("v\\d-[0-9.]+\\.json")
-
-        /** Die Schalter „Was siehst du beim Atmen?“ von 2.11 (Sekunden, „Als Nächstes“, Fortschritt als Ring). */
-        val DISPLAY_KEYS = setOf("show_session_seconds", "show_next_phase", "show_session_progress")
         const val TIMEOUT_MS = 10_000L
         const val POLL_MS = 10L
         const val OFF_MAIN_TIMEOUT_MS = 60_000L

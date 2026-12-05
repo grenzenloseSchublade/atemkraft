@@ -147,7 +147,7 @@ class PatternBackupTest {
                 assertFalse(plain.contains("breathForm"))
                 assertFalse(plain.contains("sessionDark"))
 
-                source.setBreathFormName("CURVE_PEN")
+                source.setBreathFormName("EMBER_BALL")
                 source.setSessionDark(true)
                 val chosen = exported(source).toByteArray()
                 val target = settings("ziel")
@@ -157,14 +157,14 @@ class PatternBackupTest {
                 assertFalse(target.sessionDark.first())
                 // Mit „Einstellungen ersetzen“ kommen beide an.
                 service(target).apply(read.decoded, withSettings = true)
-                assertEquals("CURVE_PEN", target.breathFormName.first())
+                assertEquals("EMBER_BALL", target.breathFormName.first())
                 assertTrue(target.sessionDark.first())
 
                 // Eine Datei der 2.12 (ohne die Felder) und ein unbekannter Name lassen die Wahl stehen.
                 val older = service(target).read { ByteArrayInputStream(v2120.toByteArray()) } as PatternTransferService.ReadOutcome.Preview
                 service(target).apply(older.decoded, withSettings = true)
                 service(target).apply(PatternBackup.decode(unknown)!!, withSettings = true)
-                assertEquals("CURVE_PEN", target.breathFormName.first())
+                assertEquals("EMBER_BALL", target.breathFormName.first())
                 assertTrue(target.sessionDark.first())
             } finally {
                 scope.cancel()

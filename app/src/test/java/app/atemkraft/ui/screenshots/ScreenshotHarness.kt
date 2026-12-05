@@ -274,18 +274,27 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
      * Gegenprobe der Gates (G4): [content] in Gerätegröße einsetzen und die Befunde aller Gates zurückgeben – ohne sie als Fehler
      * zu zählen. So zeigt ein Test, dass jedes Gate einen bewusst falschen Aufbau meldet; hört eines still auf zu finden
      * (geänderte Semantik, anderer Knoten-Typ), fällt es dort auf. `SCROLLT` gilt hier bei jeder Schrift, `BEENDEN`, `SICHTBAR`
-     * und `FIGUR-FREI` immer (wie mit `running`).
+     * und `FIGUR-FREI` immer (wie mit `running`). [screen] wie in den Szenen (`v3_…` prüft auch „·“ am Zeilenende), [measure] misst
+     * zusätzlich, solange die Szene steht (wie `snap(measure = …)`).
      */
-    protected fun probe(content: @Composable () -> Unit): List<String> {
+    protected fun probe(screen: String = "gegenprobe", measure: (String) -> List<String> = { emptyList() }, content: @Composable () -> Unit): List<String> {
         currentWidthDp = device.widthDp
         currentHeightDp = device.heightDp
         current = content
         compose.waitForIdle()
-        val screen = "gegenprobe"
         val found = textBreaks(screen) + controlFindings(screen) + stopFindings(screen) + figureFindings(screen) + anatomyFindings(screen) +
-            coverFindings(screen) + emberFindings(screen) + tabFindings(screen) + scrollFindings(screen)
+            coverFindings(screen) + emberFindings(screen) + tabFindings(screen) + scrollFindings(screen) + measure(screen)
         current = null
         return found
+    }
+
+    /**
+     * Gegenprobe der Verdrahtung (G4): was [snap] bisher als Fehler gesammelt hat – die Listen, an denen die `@After`-Prüfungen
+     * scheitern. Danach sind sie leer, damit eine absichtlich fehlerhafte Szene den Test nicht selbst scheitern lässt.
+     */
+    protected fun takeFindings(): List<String> {
+        val lists = listOf(wordBreaks, controlProblems, anatomyProblems, coverProblems, scrollProblems)
+        return lists.flatMap { it.toList() }.also { lists.forEach { it.clear() } }
     }
 
     /**

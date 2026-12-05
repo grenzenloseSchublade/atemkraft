@@ -42,7 +42,7 @@ private fun TextStyle.asHeading() = copy(lineBreak = LineBreak.Heading, hyphens 
  * OpenType-Merkmal „tnum“ (gleich breite Ziffern). Atkinson Hyperlegible setzt Ziffern sonst proportional (Regular 402–648
  * von 1000 Einheiten, die 1 am schmalsten): Eine laufende Zahl („3:19“ → „3:18“) springt dann in der Breite und mit ihr
  * die zentrierte Zeile. Mit „tnum“ ist jede Ziffer gleich breit (Regular 639, Bold 632) und nicht unterschnitten;
- * `TabularFiguresTest` prüft das an den gebündelten Dateien.
+ * geprüft an den gebündelten Dateien (2026-12-04); nach einem Update der Schrift erneut prüfen (TYPO-04, manuell).
  */
 private const val TABULAR_FIGURES = "tnum"
 

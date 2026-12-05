@@ -26,9 +26,10 @@ scripts/check-style.sh
 # :app:testDebugUnitTest führt alle Tests der App samt der Gates über den Szenen-Katalog (A-12); Referenzbilder gibt es
 # seit 2026-12-05 nicht mehr (Eigentümer). Bilder zum Ansehen: `scripts/build.sh recordRoborazziDebug`.
 # Unit-Tests der Module ohne Referenzbilder (Neubau v3.0, docs/spec/v3-migration.md §2): reine
-# Kotlin-Module mit `test`, Android-Bibliotheken mit `testDebugUnitTest`. Nur Module mit Tests stehen hier
-# (Tests verschlankt 2026-12-05, docs/CHECKS.md); bekommt ein Modul Tests, kommt es dazu.
-MODULE_TESTS=(:core:domain:test :core:content:test :core:data:testDebugUnitTest :core:playback:testDebugUnitTest :core:designsystem:testDebugUnitTest :feature:ablauf:testDebugUnitTest :feature:einstellungen:testDebugUnitTest)
+# Kotlin-Module mit `test`, Android-Bibliotheken mit `testDebugUnitTest`. Alle Module stehen hier, auch die ohne Tests
+# (Tests verschlankt 2026-12-05, docs/CHECKS.md): Ohne Quellen ist die Aufgabe NO-SOURCE und kostet nichts, und ein später
+# dort angelegter Test läuft sicher mit, statt still nur in der IDE.
+MODULE_TESTS=(:core:domain:test :core:content:test :core:data:testDebugUnitTest :core:playback:testDebugUnitTest :core:designsystem:testDebugUnitTest :feature:raum:testDebugUnitTest :feature:ablauf:testDebugUnitTest :feature:einstellungen:testDebugUnitTest :feature:uebungen:testDebugUnitTest :feature:tafel:testDebugUnitTest :feature:meins:testDebugUnitTest :feature:editor:testDebugUnitTest :feature:wissen:testDebugUnitTest)
 TASKS=(ktlintCheck :app:testDebugUnitTest "${MODULE_TESTS[@]}")
 $FAST || TASKS+=(lintDebug assembleRelease -PunsignedRelease=true)
 

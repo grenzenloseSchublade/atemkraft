@@ -38,7 +38,7 @@ ruhigere Fassung. C nennt Anlässe und bleibt möglich, beschreibt aber 2.x.
 Der Text ersetzt `full_description.txt` ganz. Der letzte Absatz ist der Disclaimer aus SEC-LEGAL-02, wörtlich.
 
 ```text
-Atemkraft ist ein ruhiger Raum zum Atmen. Die App öffnet mit einer Atemform und der Frage „Wie ist dir gerade?“. Ein Tipp auf die Form, und du atmest: Eine Glut-Scheibe wächst beim Einatmen, wird heller und wärmer und sinkt beim Ausatmen zurück in einen kleinen, glimmenden Kern. Auf Wunsch führen Töne, Vibration und eine Stimme, auch mit geschlossenen Augen.
+Atemkraft ist ein ruhiger Raum zum Atmen. Die App öffnet mit einer Atemform und der Frage „Wie ist dir gerade?“. Ein Tipp auf die Form, und du atmest: Ein Glutbogen steigt beim Einatmen, wird heller und wärmer und sinkt beim Ausatmen zurück in eine ruhig glimmende Lage. Auf Wunsch führen Töne, Vibration und eine Stimme, auch mit geschlossenen Augen.
 
 Was Atemkraft anders macht
 
@@ -83,7 +83,7 @@ Für `fastlane/metadata/android/de-DE/changelogs/45.txt` (versionCode nach dem B
 
 ```text
 • Neu gebaut: ein ruhiger Atemraum statt Tabs. Ein Tipp auf die Form, und du atmest.
-• Die Atemform wird gefühlt: Eine Glut-Scheibe wächst, leuchtet und sinkt, ohne Zahlen.
+• Die Atemform wird gefühlt: Ein Glutbogen steigt, leuchtet und sinkt, ohne Zahlen.
 • Atmen mündet auf Wunsch in die Stille, danach spürst du kurz nach.
 • Zu jeder Übung eine Tafel: wie sie geht, worauf du achtest, Studienlage mit Quellen.
 • Wissen mit Atem-Atlas, Yoga-Lehre in Kapiteln und Begriffen.
@@ -100,7 +100,7 @@ Die Sätze stehen im Test (`Caption`); sie zu ändern ist Code und erst nach Zus
 |---|---|---|---|
 | `icon.png` (512 × 512) | Launcher-Icon | – | bleibt (drei Ringe) |
 | `featureGraphic.png` (1024 × 500, ohne Alpha) | Atemringe, Name | „Atemübungen und Meditation“ | „Atemübungen und Stille“ / „Breathing exercises and stillness“ (E-8) |
-| `phoneScreenshots/1.png` | `V3FlowScene(V3Raum.breathing)` | „Ein Kreis atmet mit dir“ | „Eine Glut-Scheibe atmet mit dir“ / „An ember breathes with you“ – der Kreis ist seit 3.0 die Scheibe |
+| `phoneScreenshots/1.png` | `V3FlowScene(V3Raum.breathing)` | „Ein Kreis atmet mit dir“ | „Ein Glutbogen atmet mit dir“ / „An ember arc breathes with you“ – der Kreis ist seit 3.0 der tragende Bogen der Glut-Welle (seit 2026-12-05; die Scheibe der Nacht heißt jetzt Glutkugel) |
 | `phoneScreenshots/2.png` | `V3UebungenScene(V3Uebungen.stress)` | „Sag, wie es dir geht – die App schlägt vor“ | bleibt; besser die Szene „Wie ist dir gerade?“ im Raum (RN-2), weil die Frage dort steht |
 | `phoneScreenshots/3.png` | `V3TafelScene(V3Tafel.resonanz)` | „Zu jeder Übung die Studienlage“ | bleibt |
 | `phoneScreenshots/4.png` | `V3StilleScene(V3Stille.chosen)` | „Stille Meditation mit Gong“ | „Stille mit Gong, so lange du magst“ / „Stillness with a gong, as long as you like“ |
@@ -125,7 +125,7 @@ Ohne Konto, ohne Werbung, ohne Tracking; offline bis auf das optionale Laden ein
 
 <p>
   <img src="docs/screenshot-raum.png" width="200" alt="Atemraum: die Atemform mit der Frage „Wie ist dir gerade?“, darunter „Zuletzt“ und „Tut mir gut“">
-  <img src="docs/screenshot-atmen.png" width="200" alt="Laufende Übung: eine Glut-Scheibe mit dem Wort „Einatmen“, sonst nichts auf der Form">
+  <img src="docs/screenshot-atmen.png" width="200" alt="Laufende Übung: ein Glutbogen mit dem Wort „Einatmen“, sonst nichts auf der Form">
 </p>
 
 ## Funktionen

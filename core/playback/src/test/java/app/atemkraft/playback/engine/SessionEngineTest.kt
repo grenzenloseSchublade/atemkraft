@@ -51,7 +51,7 @@ class SessionEngineTest {
 
     /**
      * Mehrere Fälle in einem Test (Tests verschlankt 2026-12-05): je Fall frische Attrappen und eigene virtuelle Zeit; ein
-     * Fehlschlag nennt den Fall.
+     * Fehlschlag (auch eine Ausnahme) nennt den Fall.
      */
     private fun faelle(vararg faelle: Pair<String, suspend TestScope.() -> Unit>) {
         faelle.forEach { (name, fall) ->
@@ -59,8 +59,9 @@ class SessionEngineTest {
             foreground = FakeForeground()
             try {
                 runTest { fall() }
-            } catch (e: AssertionError) {
-                throw AssertionError("Fall „$name“: ${e.message}", e)
+            } catch (e: Throwable) {
+                // Auch ein ClassCastException auf den Zustand oder eine Zeitüberschreitung von runTest nennen den Fall.
+                throw AssertionError("Fall „$name“: $e", e)
             }
         }
     }

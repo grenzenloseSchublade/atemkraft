@@ -111,7 +111,8 @@ enum class BreathFormSize {
  * (Glimmen) und [ending] 0…1 in ihrer letzten Sekunde (Vorankündigung des Wechsels). [open]: offenes Halten, das auf den Tipp
  * wartet. [inRhythm] false: Die Phase liegt außerhalb des Atemzugs der Kurve mit Stift (Wim Hof nach den Atemzügen) – die Kurve
  * zeigt dann ein Plateau auf dem Füllstand statt des Bands. [clockMs]: die laufende Uhr (ms), an der das langsame Schimmern hängt;
- * sie springt an keinem Phasenwechsel.
+ * sie springt an keinem Phasenwechsel. [phaseLengthMs]: Dauer der Phase (0 ohne feste Dauer), [target]: Füllstand an ihrem Ende –
+ * daran erkennt die Glut-Welle ein Ausatmen, das lang genug ist und leer landet (Nachsetzen, [settles]).
  */
 @Immutable
 data class BreathFormState(
@@ -125,6 +126,8 @@ data class BreathFormState(
     val open: Boolean = false,
     val inRhythm: Boolean = true,
     val clockMs: Long = 0L,
+    val phaseLengthMs: Long = 0L,
+    val target: Float = fraction,
 )
 
 /**
@@ -267,6 +270,8 @@ fun PhaseAnchor.formStateAt(nowMs: Long): BreathFormState = BreathFormState(
     open = open,
     inRhythm = inRhythm,
     clockMs = nowMs,
+    phaseLengthMs = durationMs,
+    target = to,
 )
 
 /** Gehört die Phase zum Atemzug der Kurve mit Stift? Stehende Anker und „keine Phase“ immer. */
@@ -326,8 +331,9 @@ private fun BreathFormFrame(
     // der tiefer liegt. Das Ausblenden beginnt immer unter ihrer Ruhelage ([EmberArc.fadeStart]). Kiesel und Kurve bleiben ganz
     // zu sehen – gerade unten, wo „leer“ ist (Eigentümer 2026-12-03: „wo unten das Ende ist“). Die Kurve blendet nur links und
     // rechts aus ([edge]).
+    // Klein blendet der tragende Bogen ebenso aus: Sein Kreis trifft dort den unteren Rand im Bild, Rand und Glut enden sonst hart.
     val wide = size == BreathFormSize.STAGE || size == BreathFormSize.BAND
-    val fade = wave && wide
+    val fade = wave && (wide || (size == BreathFormSize.SMALL && !before))
     val edge = penShown && wide
     val fadeStart = when {
         before -> if (size == BreathFormSize.STAGE) hubShape(look.hub).fadeStart else FADE_START
@@ -345,6 +351,8 @@ private fun BreathFormFrame(
                 val pen = if (style == BreathFormStyle.CURVE_PEN && shownRhythm != null) penCache(shownRhythm, edgeFade = edge) else null
                 val glow = if (disc) DiscBrushes() else null
                 val strokes = if (wave) waveStrokes(size) else null
+                // Maße des Bogens je Größe und Aussehen einmal, nicht je Bild.
+                val arc = if (wave && !before) (if (size == BreathFormSize.SMALL) SMALL else STAGE).let { emberArc(it.w, it.h, look) } else null
                 val halo = Lagging()
                 val fadeBrush = Brush.verticalGradient(fadeStart to Color.Black, 1f to Color.Transparent)
                 onDrawBehind {
@@ -356,7 +364,7 @@ private fun BreathFormFrame(
                         pen != null -> drawCurvePen(pen, pose)
                         glow != null -> drawEmberDisc(glow, pose)
                         strokes != null && before -> drawEmberWave(if (size == BreathFormSize.SMALL) SMALL else STAGE, pose, size, strokes)
-                        strokes != null -> drawEmberArc(pose, size, strokes, halo.follow(pose, now.clockMs))
+                        strokes != null && arc != null -> drawEmberArc(arc, pose, size, strokes, halo.follow(pose, now.clockMs))
                     }
                     if (fade) drawRect(brush = fadeBrush, blendMode = BlendMode.DstIn)
                 }
@@ -407,14 +415,17 @@ fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
         rest -= s.millis
     }
     val inPhase = PhaseAnchor(step?.type, durationMs = step?.millis ?: 0L, elapsedMs = rest.coerceIn(0L, step?.millis ?: 0L))
+    val level = levelAt(millis)
     return BreathFormState(
-        fraction = levelAt(millis),
+        fraction = level,
         phase = step?.type,
         cycleProgress = progress,
         phaseProgress = inPhase.progressAt(0L),
         phaseMs = inPhase.elapsedMs,
         ending = endingAt(inPhase, 0L),
         clockMs = millis,
+        phaseLengthMs = step?.millis ?: 0L,
+        target = step?.level?.to ?: level,
     )
 }
 
@@ -479,8 +490,14 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
     /** Nachatmen des Seufzers (Glut-Welle: kleines Aufleuchten, [surgeAt]). */
     val topUp = state.phase == PhaseType.INHALE_TOP_UP
 
-    /** Ausatmen (Glut-Welle: Landung mit Nachsetzen, [settleAt]). */
-    val exhale = state.phase == PhaseType.EXHALE
+    /** Ein Ausatmen, das leer landet und lang genug für ein ruhiges Nachsetzen ist (Glut-Welle, [settles], [settleAt]). */
+    val lands = settles(state.phase, state.target, state.phaseLengthMs)
+
+    /** Noch vorbei bis zum Wechsel (ms); ohne feste Dauer keiner (Vorschein der Glut-Welle). */
+    val leftMs = if (state.phaseLengthMs > 0L) (state.phaseLengthMs - state.phaseMs).coerceAtLeast(0L) else Long.MAX_VALUE
+
+    /** Dauer der Phase (ms), 0 ohne feste Dauer. */
+    val lengthMs = state.phaseLengthMs
 
     /** Letzte Sekunde der Phase 0…1 (Vorankündigung, Vorschein). */
     val ending = state.ending
@@ -868,7 +885,7 @@ private const val ARC_REDUCED_LEVEL = 0.5f
 /**
  * Nachsetzen beim Landen (Regel 5): Im letzten Fünftel eines Ausatmens sinkt der Bogen um höchstens [ARC_SETTLE] unter seinen Weg
  * und kommt weich zurück (sin², ohne Knick am Wechsel). Mit der Kosinus-Kurve der Phase bleibt das Unterschwingen unter der Ruhelage
- * unter 2 % des Hubs (`EmberArcTest`).
+ * unter 2 % des Hubs (`EmberArcTest`). Nur wo es landet ([settles]).
  */
 internal fun settleAt(progress: Float): Float {
     val q = ((progress - ARC_SETTLE_FROM) / (1f - ARC_SETTLE_FROM)).coerceIn(0f, 1f)
@@ -879,8 +896,20 @@ internal fun settleAt(progress: Float): Float {
 private const val ARC_SETTLE_FROM = 0.8f
 private const val ARC_SETTLE = 0.035f
 
-/** Ab hier (Anteil der letzten Sekunde) zieht der Vorschein an: etwa die letzten 200 ms vor dem Wechsel (Regel 9). */
-private const val ARC_PRE_FROM = 0.8f
+/**
+ * Setzt dieses Ausatmen nach ([settleAt])? Nur wenn es leer landet (nicht die Stufen des Viloma) und mindestens [ARC_SETTLE_MIN_MS]
+ * dauert: Dann dauert das Nachsetzen im letzten Fünftel mindestens 400 ms. Kurzes, schnelles Ausatmen (Feueratmung, 0,5 s) ruckte
+ * sonst jede Sekunde – Bewegung bleibt unter 3 Hz.
+ */
+internal fun settles(phase: PhaseType?, target: Float, lengthMs: Long): Boolean = phase == PhaseType.EXHALE && target <= ARC_LANDS_BELOW &&
+    lengthMs >= ARC_SETTLE_MIN_MS
+
+private const val ARC_SETTLE_MIN_MS = 2_000L
+private const val ARC_LANDS_BELOW = 0.01f
+
+/** So lange vor dem Wechsel zieht der Vorschein an (Regel 9), bei kurzen Phasen höchstens ihr letztes Zehntel. */
+private const val ARC_PRE_MS = 200L
+private const val ARC_PRE_SHARE = 10L
 
 /** So weit wärmt (ein) oder kühlt (aus) die Richtung des Atems die Farbe des Bogens. */
 private const val ARC_WARMTH = 0.35f
@@ -894,10 +923,14 @@ private const val ARC_GLIMMER_RIM = 0.5f
 /** Der Schein folgt dem Füllstand mit dieser Zeitkonstante (ms), träger als der Bogen (Regel 10). */
 private const val ARC_HALO_LAG_MS = 450f
 
-/** Längere Lücken zwischen zwei Bildern (Pause, neue Figur) holt der Schein nicht nach, er steht sofort. */
-private const val ARC_LAG_RESET_MS = 1_000L
+/** Längere Lücken zwischen zwei Bildern (Pause, Hintergrund) holt der Schein nicht nach: Er geht dort weiter, wo er stand. */
+private const val ARC_LAG_GAP_MS = 1_000L
 
-/** Füllstand, dem der Schein folgt: träge (Tiefpass über die Uhr der Figur); ohne laufende Uhr sofort. */
+/**
+ * Füllstand, dem der Schein folgt: träge (Tiefpass über die Uhr der Figur); ohne laufende Uhr und bei reduzierter Bewegung sofort.
+ * Nach einer Lücke (Pause mitten in der Phase: Die Uhr springt beim Weiter) geht er vom alten Stand aus weiter, statt in einem Bild
+ * auf den Füllstand zu springen.
+ */
 private class Lagging {
     private var value = Float.NaN
     private var at = 0L
@@ -906,7 +939,8 @@ private class Lagging {
         val target = pose.fraction
         val dt = clockMs - at
         value = when {
-            value.isNaN() || pose.reduceMotion || clockMs == 0L || dt < 0L || dt > ARC_LAG_RESET_MS -> target
+            value.isNaN() || pose.reduceMotion || clockMs == 0L || dt < 0L -> target
+            dt > ARC_LAG_GAP_MS -> value
             else -> value + (target - value) * (1f - exp(-dt / ARC_HALO_LAG_MS))
         }
         at = clockMs
@@ -927,13 +961,11 @@ private fun bandFadeStart(look: SessionLook): Float {
  * glühenden Kuppe über dem Ausblenden. Der Schein folgt träger ([haloLevel]). Halten: Lage fest, nur der Schein glimmt (oben
  * heller, unten dunkler); der Seufzer schießt kurz voraus und leuchtet leise auf. Reduziert steht der Bogen, sein Licht atmet.
  */
-private fun DrawScope.drawEmberArc(pose: Pose, size: BreathFormSize, strokes: WaveStrokes, haloLevel: Float) {
-    val small = size == BreathFormSize.SMALL
-    val geo = if (small) SMALL else STAGE
-    val arc = emberArc(geo.w, geo.h, pose.look)
+private fun DrawScope.drawEmberArc(arc: EmberArc, pose: Pose, size: BreathFormSize, strokes: WaveStrokes, haloLevel: Float) {
+    val geo = if (size == BreathFormSize.SMALL) SMALL else STAGE
     // Füllstand im Bild: der Schwall des Seufzers, das Nachsetzen beim Landen; reduziert steht die Lage.
     val level = surgedLevel(pose.fraction, pose.surge)
-    val landing = if (pose.exhale && pose.look.settle && !pose.reduceMotion) settleAt(pose.phaseProgress) else 0f
+    val landing = if (pose.lands && pose.look.settle && !pose.reduceMotion) settleAt(pose.phaseProgress) else 0f
     val placed = if (pose.reduceMotion) ARC_REDUCED_LEVEL else level - landing
     // Lage im Raster: wach auf dem Weg zwischen Ruhelage und voll, in der Stille tief und flach.
     val stillTop = arc.restTop + ARC_STILL_DROP * geo.h
@@ -957,7 +989,9 @@ private fun DrawScope.drawEmberArc(pose: Pose, size: BreathFormSize, strokes: Wa
     val glowColor = lerp(lerp(AtemColors.FigureMantleMid, AtemColors.Ember, warm), AtemColors.FigureHold, pose.holdColor)
     // Schein: folgt träger, glimmt beim Halten (oben heller), zieht mit dem Vorschein kurz vor dem Wechsel an.
     val glimmer = pose.holdPeak * lerp(ARC_GLIMMER_LOW, 1f, level.coerceIn(0f, 1f))
-    val pre = if (pose.look.anticipate && !pose.reduceMotion) ((pose.ending - ARC_PRE_FROM) / (1f - ARC_PRE_FROM)).coerceIn(0f, 1f) else 0f
+    // Vorschein nur vor dem Wechsel, aus der Restzeit der Phase – nicht aus dem Ausklingen der Ankündigung danach.
+    val preMs = minOf(ARC_PRE_MS, pose.lengthMs / ARC_PRE_SHARE).coerceAtLeast(1L)
+    val pre = if (pose.look.anticipate && !pose.reduceMotion) (1f - pose.leftMs.toFloat() / preMs).coerceIn(0f, 1f) else 0f
     val haloLight = lerp(AtemAlpha.ArcRest, 1f, haloLevel.coerceIn(0f, 1f)) * awake
     drawUnitCircle(strokes.arcHalo, center, r * ARC_HALO_SCALE, alpha = haloLight)
     // Glimmen und Vorschein legen einen zweiten Schein darüber: Der erste steht voll schon auf 1.
@@ -967,7 +1001,9 @@ private fun DrawScope.drawEmberArc(pose: Pose, size: BreathFormSize, strokes: Wa
     val fill = lerp(light.coerceIn(0f, 1f), AtemAlpha.FormStillFill, pose.still)
     drawUnitCircle(strokes.arcCool, center, r, alpha = fill * (1f - warm))
     drawUnitCircle(strokes.arcWarm, center, r, alpha = fill * warm)
-    drawCircle(color = lerp(glowColor, AtemColors.Still, pose.still), radius = r, center = center, style = strokes.rim, alpha = lerp(light.coerceIn(0f, 1f), 1f, pose.still))
+    // Rand in der Stille so gedämpft wie die Ruhelage: Er liegt über dem Ausblenden, das ihn bis 2.12 dimmte (dort etwa 0,6).
+    val rimAlpha = lerp(light.coerceIn(0f, 1f), AtemAlpha.ArcRest, pose.still)
+    drawCircle(color = lerp(glowColor, AtemColors.Still, pose.still), radius = r, center = center, style = strokes.rim, alpha = rimAlpha)
     // Heller Rand: Vorankündigung (letzte Sekunde), Glimmen des Haltens, Aufleuchten des Nachatmens.
     val accent = maxOf(
         if (pose.look.announce) pose.ending * AtemAlpha.FormAnnounce else 0f,

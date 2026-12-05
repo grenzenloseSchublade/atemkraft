@@ -61,6 +61,9 @@ class EingefroreneNamenTest {
             ),
             BuiltInExercises.all.map { it.id }.toSet(),
         )
+        // Keine Kennung doppelt: Logbuch, Anpassungen (`iv_<id>_…`) und Bestätigungen hängen an ihr.
+        val ids = BuiltInExercises.all.map { it.id }
+        assertEquals("doppelte Kennung: ${ids.groupBy { it }.filterValues { it.size > 1 }.keys}", ids.toSet().size, ids.size)
         assertEquals(
             listOf("muster-des-tages", "muster-entwurf", "meditation", "muster-"),
             listOf(ExerciseIds.DAILY, ExerciseIds.DRAFT, ExerciseIds.MEDITATION, ExerciseIds.SAVED_PREFIX),

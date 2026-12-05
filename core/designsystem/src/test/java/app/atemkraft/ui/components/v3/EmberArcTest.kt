@@ -1,5 +1,7 @@
 package app.atemkraft.ui.components.v3
 
+import app.atemkraft.domain.PhaseType
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
@@ -8,7 +10,8 @@ import kotlin.math.sqrt
 
 /**
  * Die Glut-Welle trägt (Recherche 2026-12-05, Eigentümer am S24): reine Geometrie des tragenden Bogens ([emberArc]) für jede
- * Wahl des Prüfstands (Krümmung × Ruhelage × Hub) auf der Bühne und klein. Der Fall steht in der Fehlermeldung.
+ * Wahl des Prüfstands (Krümmung × Ruhelage × Hub) auf der Bühne und klein, dazu wann der Bogen nachsetzt ([settles]). Der Fall steht in der
+ * Fehlermeldung.
  */
 class EmberArcTest {
 
@@ -21,6 +24,11 @@ class EmberArcTest {
         }
         assertTrue("Nachsetzen höchstens 2 % des Hubs unter der Ruhelage: $landing", landing >= -0.02f)
         assertTrue("Nachsetzen sichtbar (unter der Ruhelage): $landing", landing < 0f)
+        // Nachsetzen nur beim Landen auf leer und nie kürzer als 400 ms (unter 3 Hz): nicht bei Feueratmung, nicht auf Viloma-Stufen.
+        assertTrue("Ausatmen 4 s auf leer setzt nach", settles(PhaseType.EXHALE, 0f, 4_000L))
+        assertFalse("Feueratmung (Ausatmen 0,5 s) setzt nicht nach", settles(PhaseType.EXHALE, 0f, 500L))
+        assertFalse("Viloma-Stufe (Ausatmen auf 1/3) setzt nicht nach", settles(PhaseType.EXHALE, 1f / 3f, 4_000L))
+        assertFalse("Einatmen setzt nicht nach", settles(PhaseType.INHALE, 0f, 4_000L))
         val looks = WaveCurve.entries.flatMap { curve -> WaveRest.entries.flatMap { rest -> BreathHub.entries.map { SessionLook(curve = curve, rest = rest, hub = it) } } }
         for (look in looks) {
             for ((w, h) in listOf(390f to 220f, 200f to 160f)) {

@@ -7,7 +7,7 @@ package app.atemkraft.data
  * direkt auf die einzelnen Objekte zu, die deshalb öffentlich bleiben.
  */
 object Content {
-    /** Die eingebauten Übungen und ihre Kennungen (eingefroren, BuiltInIdsTest). */
+    /** Die eingebauten Übungen und ihre Kennungen (eingefroren, `EingefroreneNamenTest`). */
     val exercises: BuiltInExercises get() = BuiltInExercises
 
     /** Anlässe der Suche und der Chips im Tab „Atmen“. */

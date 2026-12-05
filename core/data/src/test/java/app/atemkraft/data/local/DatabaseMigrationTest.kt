@@ -167,17 +167,18 @@ class DatabaseMigrationTest {
         },
     )
 
-    /** Je Schema-Version ein Stand; ein Fehlschlag nennt die Version. */
+    /** Je Schema-Version ein Stand; ein Fehlschlag (auch eine Ausnahme) nennt die Version. */
     @Test
     fun `jeder alte Stand uebersteht alle Migrationen bis heute`() = runBlocking {
         faelle.forEach { fall ->
             val name = "migration-v${fall.version}.db"
-            helper.createDatabase(name, fall.version).use { db -> fall.rows.forEach(db::execSQL) }
-            helper.runMigrationsAndValidate(name, LATEST, true, *AtemkraftDatabase.MIGRATIONS).close()
+            // Auch eine gescheiterte Migration (Room wirft IllegalStateException) und ein Absturz im Lesen nennen die Version.
             try {
+                helper.createDatabase(name, fall.version).use { db -> fall.rows.forEach(db::execSQL) }
+                helper.runMigrationsAndValidate(name, LATEST, true, *AtemkraftDatabase.MIGRATIONS).close()
                 withApp(name, fall.check)
-            } catch (e: AssertionError) {
-                throw AssertionError("Schema-Version ${fall.version} (${fall.label}): ${e.message}", e)
+            } catch (e: Throwable) {
+                throw AssertionError("Schema-Version ${fall.version} (${fall.label}): $e", e)
             }
         }
     }

@@ -120,16 +120,19 @@ internal fun V3BausteineScene() {
                 BreathForm(BreathFormStyle.EMBER_WAVE, inhale, size = BreathFormSize.SMALL)
                 BreathForm(BreathFormStyle.LIGHT_PEBBLE, inhale, size = BreathFormSize.SMALL)
                 BreathForm(BreathFormStyle.CURVE_PEN, inhale, size = BreathFormSize.SMALL, rhythm = box.breathRhythm())
+                BreathForm(BreathFormStyle.EMBER_BALL, inhale, size = BreathFormSize.SMALL)
             }
             FormRow {
                 BreathForm(BreathFormStyle.EMBER_WAVE, still, size = BreathFormSize.SMALL)
                 BreathForm(BreathFormStyle.LIGHT_PEBBLE, still, size = BreathFormSize.SMALL)
                 BreathForm(BreathFormStyle.CURVE_PEN, still, size = BreathFormSize.SMALL, rhythm = box.breathRhythm())
+                BreathForm(BreathFormStyle.EMBER_BALL, still, size = BreathFormSize.SMALL)
             }
             FormRow {
                 BreathForm(BreathFormStyle.EMBER_WAVE, inhale, size = BreathFormSize.EXCERPT)
                 BreathForm(BreathFormStyle.LIGHT_PEBBLE, inhale, size = BreathFormSize.EXCERPT)
                 BreathForm(BreathFormStyle.CURVE_PEN, inhale, size = BreathFormSize.EXCERPT, rhythm = resonance.breathRhythm())
+                BreathForm(BreathFormStyle.EMBER_BALL, inhale, size = BreathFormSize.EXCERPT)
             }
             ChoiceRow(
                 options = listOf("angespannt", "erschöpft", "zerstreut", "noch nicht da"),

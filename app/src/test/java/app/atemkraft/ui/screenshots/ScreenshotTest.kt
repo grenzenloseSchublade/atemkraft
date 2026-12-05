@@ -6,16 +6,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -29,6 +34,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.atemkraft.data.BuiltInExercises
@@ -38,6 +44,7 @@ import app.atemkraft.domain.Vayu
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.TestMatrix.Device
 import app.atemkraft.ui.ablauf.FLOW_FIGURE_TAG
+import app.atemkraft.ui.ablauf.FLOW_KEY_TAG
 import app.atemkraft.ui.ablauf.FLOW_STOP_TAG
 import app.atemkraft.ui.ablauf.StilleSheet
 import app.atemkraft.ui.components.v3.ADJUST_ROW_TAG
@@ -280,52 +287,83 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
     @Test
     fun gegenprobe() {
         assumeTrue(fall.fenster == Fenster.HOCH && fontScale == 1.0f)
-        val problems = gegenproben().flatMap { (gate, falsch, richtig) ->
-            val wrong = probe(falsch)
-            val right = probe(richtig)
+        val problems = gegenproben().flatMap { g ->
+            val wrong = probe(g.screen, g.measure, g.falsch)
+            val right = probe(g.screen, g.measure, g.richtig)
+            val gate = g.gate
             listOfNotNull(
-                "$gate: die fehlerhafte Szene wird nicht gemeldet (gefunden: $wrong)".takeIf { wrong.none { "\t$gate\t" in it } },
-                "$gate: die richtige Szene wird gemeldet: ${right.filter { "\t$gate\t" in it }}".takeIf { right.any { "\t$gate\t" in it } },
+                "$gate (${g.screen}): die fehlerhafte Szene wird nicht gemeldet (gefunden: $wrong)".takeIf { wrong.none { "\t$gate\t" in it } },
+                "$gate (${g.screen}): die richtige Szene wird gemeldet: ${right.filter { "\t$gate\t" in it }}".takeIf { right.any { "\t$gate\t" in it } },
             )
         }
-        if (problems.isNotEmpty()) fail("Gate ohne Gegenprobe (G4):\n" + problems.joinToString("\n"))
+        // Verdrahtung: Eine fehlerhafte Szene durch [snap] (laufend, ohne Scrollen) landet in den Listen, an denen `@After` scheitert.
+        snap("gegenprobe_verdrahtung", noScroll = true, running = true) {
+            Probe {
+                Text("Atemkraftübungen", Modifier.width(48.dp))
+                Box(Modifier.size(24.dp).clickable(onClickLabel = "Weiter") {}.semantics { contentDescription = "Weiter" })
+                Box(Modifier.fillMaxWidth().height(24.dp).testTag(ADJUST_ROW_TAG))
+                PrimaryButton("Beginnen", onClick = {})
+                PrimaryButton("Weiter", onClick = {})
+                Column(Modifier.height(100.dp).verticalScroll(rememberScrollState())) { Spacer(Modifier.height(400.dp)) }
+            }
+        }
+        val wired = takeFindings()
+        val missing = listOf("WORTBRUCH", "TIPPFLAECHE", "BEENDEN", "ANATOMIE", "EINE-GLUT", "SCROLLT").filter { gate -> wired.none { "\t$gate\t" in it } }
+        val unwired = missing.map { "$it: über snap() nicht gesammelt (gefunden: $wired)" }
+        if (problems.isNotEmpty() || unwired.isNotEmpty()) fail("Gate ohne Gegenprobe (G4):\n" + (problems + unwired).joinToString("\n"))
     }
 
-    /** Je Gate: Name, fehlerhafte und richtige Mini-Szene. */
-    private fun gegenproben(): List<Triple<String, @Composable () -> Unit, @Composable () -> Unit>> = listOf(
-        Triple("WORTBRUCH", { Probe { Text("Atemkraftübungen", Modifier.width(48.dp)) } }, { Probe { Text("Atem und Kraft") } }),
-        Triple(
+    /** Gegenprobe eines Gates: fehlerhafte und richtige Mini-Szene, Name der Szene ([probe]) und was zusätzlich gemessen wird. */
+    private class Gegenprobe(
+        val gate: String,
+        val falsch: @Composable () -> Unit,
+        val richtig: @Composable () -> Unit,
+        val screen: String = "gegenprobe",
+        val measure: (String) -> List<String> = { emptyList() },
+    )
+
+    /** Je Gate eine [Gegenprobe]. */
+    private fun gegenproben(): List<Gegenprobe> = listOf(
+        Gegenprobe("WORTBRUCH", { Probe { Text("Atemkraftübungen", Modifier.width(48.dp)) } }, { Probe { Text("Atem und Kraft") } }),
+        // Szenen v3: Auch eine Zeile, die mit „·“ endet, ist ein falscher Umbruch.
+        Gegenprobe("WORTBRUCH", { Probe { Text("Atem ·\nKraft") } }, { Probe { Text("Atem · Kraft") } }, screen = "v3_gegenprobe"),
+        Gegenprobe(
+            "GETRENNT",
+            { Probe { Text("Atemkraftübungen", Modifier.width(48.dp), style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto)) } },
+            { Probe { Text("Atem und Kraft", style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto)) } },
+        ),
+        Gegenprobe(
             "ABGESCHNITTEN",
             { Probe { Text("Ein Satz, der nicht in eine Zeile passt", Modifier.width(96.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) } },
             { Probe { Text("Ein Satz", maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         ),
-        Triple(
+        Gegenprobe(
             "ZUGESCHNITTEN",
             { Probe { Box(Modifier.size(56.dp, 24.dp).clip(RoundedCornerShape(50))) { Text("Minuten") } } },
             { Probe { Box(Modifier.size(160.dp, 48.dp).clip(RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("Minuten") } } },
         ),
-        Triple(
+        Gegenprobe(
             "TIPPFLAECHE",
             { Probe { Box(Modifier.size(24.dp).clickable(onClickLabel = "Weiter") {}.semantics { contentDescription = "Weiter" }) } },
             { Probe { Box(Modifier.size(48.dp).clickable(onClickLabel = "Weiter") {}.semantics { contentDescription = "Weiter" }) } },
         ),
-        Triple(
+        Gegenprobe(
             "OHNE_KLICK",
             // Die geleerte Semantik liegt außen: Die Klick-Aktion des inneren `clickable` kommt nicht mehr an.
             { Probe { Box(Modifier.clearAndSetSemantics { contentDescription = "Weiter" }.size(48.dp).clickable {}) } },
             { Probe { Box(Modifier.size(48.dp).clickable {}.semantics { contentDescription = "Weiter" }) } },
         ),
-        Triple(
+        Gegenprobe(
             "ANATOMIE",
             { Probe { Box(Modifier.fillMaxWidth().height(24.dp).testTag(ADJUST_ROW_TAG)) } },
             { Probe { Box(Modifier.fillMaxWidth().height(48.dp).testTag(ADJUST_ROW_TAG)) } },
         ),
-        Triple(
+        Gegenprobe(
             "SCROLLT",
             { Probe { Column(Modifier.height(100.dp).verticalScroll(rememberScrollState())) { Spacer(Modifier.height(400.dp)) } } },
             { Probe { Column(Modifier.height(100.dp).verticalScroll(rememberScrollState())) { Spacer(Modifier.height(80.dp)) } } },
         ),
-        Triple(
+        Gegenprobe(
             "UEBERDECKT",
             {
                 Probe {
@@ -354,7 +392,7 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 }
             },
         ),
-        Triple(
+        Gegenprobe(
             "FIGUR-FREI",
             {
                 Probe(stop = true) {
@@ -373,8 +411,8 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 }
             },
         ),
-        Triple("BEENDEN", { Probe { Text("Atmen") } }, { Probe(stop = true) { Text("Atmen") } }),
-        Triple(
+        Gegenprobe("BEENDEN", { Probe { Text("Atmen") } }, { Probe(stop = true) { Text("Atmen") } }),
+        Gegenprobe(
             "EINE-GLUT",
             {
                 Probe {
@@ -393,7 +431,37 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
                 }
             },
         ),
-        Triple("LASCHE-FREI", { TabProbe(gapDp = 0) }, { TabProbe(gapDp = 8) }),
+        Gegenprobe("LASCHE-FREI", { TabProbe(gapDp = 0) }, { TabProbe(gapDp = 8) }),
+        Gegenprobe(
+            "BESCHNITTEN",
+            // Ein Elternteil schneidet den Knopf ab: 48 dp in einer 24-dp-Box mit clip.
+            { Probe { Box(Modifier.padding(start = 48.dp).size(24.dp).clipToBounds()) { Box(Modifier.requiredSize(48.dp).clickable(onClickLabel = "Weiter") {}.semantics { contentDescription = "Weiter" }) } } },
+            { Probe { Box(Modifier.padding(start = 48.dp).size(48.dp).clipToBounds()) { Box(Modifier.requiredSize(48.dp).clickable(onClickLabel = "Weiter") {}.semantics { contentDescription = "Weiter" }) } } },
+        ),
+        Gegenprobe(
+            "AUSSERHALB",
+            { Probe { Box(Modifier.offset(x = (-40).dp).size(48.dp).clickable(onClickLabel = "Weiter") {}.semantics { contentDescription = "Weiter" }) } },
+            { Probe { Box(Modifier.size(48.dp).clickable(onClickLabel = "Weiter") {}.semantics { contentDescription = "Weiter" }) } },
+        ),
+        Gegenprobe(
+            "SICHTBAR",
+            // Der Kern der Mitte liegt in einer scrollenden Spalte unter einem Abstand: weggescrollt.
+            {
+                Probe(stop = true) {
+                    Column(Modifier.height(40.dp).verticalScroll(rememberScrollState())) {
+                        Spacer(Modifier.height(200.dp))
+                        Text("ein", Modifier.testTag(FLOW_KEY_TAG))
+                    }
+                }
+            },
+            { Probe(stop = true) { Text("ein", Modifier.testTag(FLOW_KEY_TAG)) } },
+        ),
+        Gegenprobe(
+            "SICHT",
+            { Probe { Column(Modifier.fillMaxWidth().height(40.dp).verticalScroll(rememberScrollState())) { Spacer(Modifier.height(400.dp)) } } },
+            { Probe { Column(Modifier.fillMaxWidth().height(200.dp).verticalScroll(rememberScrollState())) { Spacer(Modifier.height(400.dp)) } } },
+            measure = ::pageProblems,
+        ),
     )
 
     /** Rahmen einer Mini-Szene: das Theme des Atemraums, mit [stop] ein „Beenden“ in 48 × 48 dp ([FLOW_STOP_TAG]). */
@@ -412,11 +480,22 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
      * Inhalt sichtbar (`SICHT`); der größte scrollende Bereich zählt. Szenen ohne scrollenden Bereich (Atmen) messen nichts.
      */
     private fun pageView(screen: String): List<String> {
+        val problems = pageProblems(screen)
+        assertTrue("SEITE-03: quer zu wenig Inhalt sichtbar (mindestens $MIN_VISIBLE_DP dp):\n" + problems.joinToString("\n"), problems.isEmpty())
+        return visibleDp()?.let { listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tSICHT\t$screen\t$it dp") }.orEmpty()
+    }
+
+    /** Befund `SICHT` (SEITE-03): Der größte scrollende Bereich zeigt weniger als [MIN_VISIBLE_DP]; ohne scrollenden Bereich keiner. */
+    private fun pageProblems(screen: String): List<String> {
+        val visible = visibleDp() ?: return emptyList()
+        return if (visible >= MIN_VISIBLE_DP) emptyList() else listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tSICHT\t$screen\t$visible dp")
+    }
+
+    /** Höhe des größten senkrecht scrollenden Bereichs in dp, null ohne einen. */
+    private fun visibleDp(): Int? {
         val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes()
-        if (nodes.isEmpty()) return emptyList()
-        val visible = (nodes.maxOf { it.boundsInRoot.height } / compose.density.density).roundToInt()
-        assertTrue("SEITE-03: $screen zeigt quer nur $visible dp Inhalt (mindestens $MIN_VISIBLE_DP)", visible >= MIN_VISIBLE_DP)
-        return listOf("${device.name}\tfs${(fontScale * 100).toInt()}\tSICHT\t$screen\t$visible dp")
+        if (nodes.isEmpty()) return null
+        return (nodes.maxOf { it.boundsInRoot.height } / compose.density.density).roundToInt()
     }
 
     /** Ruhe-Ansicht und „Beim Atmen dunkel“: 5 s ohne Berührung vergehen lassen, dann steht [hint] da. */
