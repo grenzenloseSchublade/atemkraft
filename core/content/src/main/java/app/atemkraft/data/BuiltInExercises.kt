@@ -291,7 +291,9 @@ object BuiltInExercises {
         id = "ujjayi",
         name = "Ujjayi (Siegesatem)",
         family = BreathingFamily.DOWNREGULATE,
-        evidence = EvidenceLevel.STUDIED,
+        // „kaum untersucht“ (Empfehlung E12): nur zwei kleine Studien, keine prüft Ujjayi als Anwendung gegen eine
+        // Kontrolle (Mason 2013: 17 Personen, Ujjayi ohne Gewinn; Mazur 2024: 12 Personen, explorativ).
+        evidence = EvidenceLevel.LITTLE_STUDIED,
         lore = Pranayama.lore("ujjayi", patternId = "langhana", appNote = "In der App ohne Halten und durch beide Nasenlöcher."),
         shortDescription = "Langsam durch die Nase atmen, die Kehle leicht verengt, sodass ein leises Rauschen entsteht.",
         effect = "Langsames Atmen mit leisem Rauschen; das Rauschen brachte in einer Studie keinen Vorteil.",
@@ -678,8 +680,8 @@ object BuiltInExercises {
         family = BreathingFamily.FUNCTIONAL,
         evidence = EvidenceLevel.STUDIED,
         shortDescription = "Gegen leicht gespitzte Lippen langsam ausatmen, wenn der Atem hektisch wird.",
-        effect = "Verlangsamt den Ausatem; eine Meta-Analyse zeigt bei COPD ruhigeres, " +
-            "langsameres Atmen.",
+        effect = "Verlangsamt den Ausatem; in einer Meta-Analyse wurde das Atmen ruhiger und " +
+            "langsamer.",
         effectDetail = "Wie sie wirkt: Der Gegendruck der gespitzten Lippen hält " +
             "die kleinen Atemwege beim " +
             "Ausatmen offen und verlängert den Ausatem – das senkt die Atemfrequenz, " +
@@ -752,7 +754,7 @@ object BuiltInExercises {
         evidence = EvidenceLevel.STUDIED,
         guided = false,
         shortDescription = "Leiser und weniger durch die Nase atmen – ein Training über Wochen, kein Akut-Trick.",
-        effect = "In Asthma-Studien besserte sich vor allem die Lebensqualität; die Studienlage " +
+        effect = "In Studien besserte sich vor allem die Lebensqualität; die Studienlage " +
             "ist schwach.",
         effectDetail = "Buteyko übt bewusst sparsames, ruhiges Nasenatmen samt kurzer Atempausen („Control Pause“), " +
             "um die CO₂-Toleranz zu erhöhen. Die Cochrane-Übersicht (2020, Atemübungen bei Asthma, nur 2 " +
