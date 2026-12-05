@@ -97,6 +97,7 @@ import app.atemkraft.domain.SessionLogEntry
 import app.atemkraft.domain.Vayu
 import app.atemkraft.domain.VoiceCatalog
 import app.atemkraft.domain.VoiceSpec
+import app.atemkraft.domain.levelAt
 import app.atemkraft.domain.splitAtDots
 import app.atemkraft.domain.withoutMarks
 import app.atemkraft.playback.engine.Checkpoint
@@ -353,8 +354,23 @@ class RaumNavigationTest {
             idle()
             val plan = (engine.state.value as EngineState.Preparing).plan
             val total = (plan.segments.single() as Segment.Breath).timeline.sumOf { (it.duration as PhaseDuration.Fixed).millis }
-            advance(COUNTDOWN_MS + total + SLACK_MS)
+
+            // Ende ohne Sprung (AT-07): Die Figur des Nachklangs ist die des Laufs – derselbe Knoten an derselben Stelle –, und sie
+            // beginnt, wo der Lauf sie ließ (Box endet leer); vorher sprang sie auf voll und rutschte etwa 75 dp tiefer.
+            fun figure() = rule.onAllNodes(hasTestTag(FLOW_FIGURE_TAG), useUnmergedTree = true).fetchSemanticsNodes().single()
+            advance(COUNTDOWN_MS + total - END_STEP_MS)
+            val running = figure()
+            advance(END_STEP_MS - 1L)
+            val lastLevel = levelAt(ablauf.anchor.value, ablauf.clock())
+            advance(SLACK_MS)
             assertTrue(engine.state.value is EngineState.Finished)
+            assertTrue("Nachklang", ablauf.state.value.afterglow)
+            rule.mainClock.advanceTimeBy(AtemMotion.StageFade.toLong())
+            idle()
+            val afterglow = figure()
+            assertEquals("dieselbe Figur", running.id, afterglow.id)
+            assertEquals("an derselben Stelle", running.boundsInRoot, afterglow.boundsInRoot)
+            assertEquals("vom letzten Füllstand aus", lastLevel, levelAt(ablauf.anchor.value, ablauf.clock()), LEVEL_SLACK)
             assertEquals(1, log.entries.size)
             assertEquals("box-4-4-4-4", log.entries.single().exerciseId)
             // Am Ende bleibt der Bildschirm noch wach (Nachklang, Nachspüren), aber nicht beliebig lange.
@@ -2214,6 +2230,12 @@ class RaumNavigationTest {
         const val POLL_MS = 10L
 
         const val SLACK_MS = 2_000L
+
+        /** So lange vor dem Ende steht der Lauf zuletzt, bevor das Ende kommt (Prüfung „Ende ohne Sprung“). */
+        const val END_STEP_MS = 500L
+
+        /** Abweichung des Füllstands über das Ende, die noch „ohne Sprung“ heißt. */
+        const val LEVEL_SLACK = 0.02f
 
         const val MINUTE_MS = 60_000L
 

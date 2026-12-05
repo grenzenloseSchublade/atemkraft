@@ -9,6 +9,8 @@ import app.atemkraft.data.ExerciseRepository
 import app.atemkraft.data.MeditationDisplay
 import app.atemkraft.data.SessionDisplay
 import app.atemkraft.data.SettingsRepository
+import app.atemkraft.domain.ANNOUNCE_FADE_MS
+import app.atemkraft.domain.ANNOUNCE_MS
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
@@ -21,6 +23,9 @@ import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.aims
 import app.atemkraft.domain.announcedAgo
+import app.atemkraft.domain.announcesChange
+import app.atemkraft.domain.cycleAt
+import app.atemkraft.domain.levelAt
 import app.atemkraft.domain.stepIndexIn
 import app.atemkraft.playback.SoundPreview
 import app.atemkraft.playback.breath
@@ -381,6 +386,9 @@ class AblaufViewModel(
 
     private val _anchor = MutableStateFlow(PhaseAnchor())
 
+    /** Anker nach dem Ende, einmal je Ende aus dem letzten des Laufs gerechnet ([endAnchorOf]); null, solange nichts zu Ende ist. */
+    private var endAnchor: PhaseAnchor? = null
+
     /**
      * Anker der laufenden Phase für die Atemfigur (G1): wechselt nur mit der Phase, mit Pause und Weiter – nicht mit
      * jedem Takt des Kerns. Den Füllstand rechnet die Figur in jedem Bild selbst (`BreathForm` mit Anker); Vollbild,
@@ -467,7 +475,9 @@ class AblaufViewModel(
         viewModelScope.launch { engine.state.collect(::watchEndAwake) }
         viewModelScope.launch {
             engine.state.collect { s ->
-                val next = anchorOf(s, nowMs())
+                val ended = s is EngineState.Finishing || s is EngineState.Finished
+                if (!ended) endAnchor = null
+                val next = if (ended) endAnchor ?: endAnchorOf(_anchor.value, nowMs()).also { endAnchor = it } else anchorOf(s, nowMs())
                 if (!_anchor.value.continuedBy(next, ANCHOR_SLACK_MS)) _anchor.value = next
                 // Läuft der Lauf von anderswo weiter (Kopfhörertaste, Benachrichtigung) oder endet er, ist die Frage erledigt.
                 if (stopAsked.value && (s !is EngineState.Active || (!s.paused && !s.waiting))) stopAsked.value = false
@@ -819,7 +829,7 @@ class AblaufViewModel(
         val breath = p?.segments?.firstOrNull() as? Segment.Breath
         val silence = p?.segments?.lastOrNull() as? Segment.Silence
         val base = AblaufUiState(
-            name = breath?.name.orEmpty(),
+            name = breath?.let { flowName(it.name, it.exerciseId) }.orEmpty(),
             exerciseId = breath?.exerciseId,
             caution = breath?.caution == true,
             silenceOnly = breath == null,
@@ -1031,6 +1041,43 @@ class AblaufViewModel(
     }
 
     /**
+     * Anker nach dem Ende (Nachklang ohne Sprung, AT-07; Eigentümer „Übergänge abgehackt“): Die Figur bleibt, wo der Lauf sie
+     * zuletzt hatte ([last] zur Zeit [now]), und sinkt von dort weich nach leer – über die Zeit des Nachklangs, und nur, wenn sie
+     * nicht schon leer ist (fast jede Übung endet leer: Resonanz, Seufzer nach dem Ausatmen, Box nach dem Halten unten). Vorher
+     * begann der Nachklang immer bei voll. Licht, Ziel-Schein und Lage im Atemzug klingen aus, statt abzureißen; eine Stille
+     * bleibt liegen. Ein Ende mit Wechsel-Ankündigung gibt es nicht: Der leere Anker ist kürzer als eine Teilphase, der sinkende
+     * reicht über den Nachklang hinaus.
+     */
+    private fun endAnchorOf(last: PhaseAnchor, now: Long): PhaseAnchor {
+        if (last.still || last.type == null) return last.copy(elapsedMs = last.elapsedAt(now), atMs = now, running = false)
+        val level = levelAt(last, now)
+        return PhaseAnchor(
+            type = PhaseType.EXHALE,
+            from = level,
+            to = 0f,
+            durationMs = if (level > 0f) AtemMotion.Afterglow + ANNOUNCE_MS else ANNOUNCE_FADE_MS,
+            atMs = now,
+            running = true,
+            cycleStartMs = (cycleAt(last, now) * last.cycleMs).toLong(),
+            cycleMs = last.cycleMs,
+            announcedAgoMs = endedAgo(last, now),
+            aimBefore = aims(last.type, last.from, last.to, last.durationMs),
+            beforeRose = last.to > last.from,
+        )
+    }
+
+    /**
+     * Wie lange vor [now] das Licht der Ankündigung zu klingen begann, das am Ende noch nachklingt ([PhaseAnchor.announcedAgoMs]):
+     * 0, wenn die letzte Phase sich angekündigt hat und ganz gelaufen ist (ihr Licht stand voll); ihr eigenes Ausklingen läuft weiter;
+     * sonst keines. Wer mitten in der Phase beendet, sah kein volles Licht – es leuchtet am Ende nicht noch einmal auf.
+     */
+    private fun endedAgo(last: PhaseAnchor, now: Long): Long? {
+        val elapsed = last.elapsedAt(now)
+        if (announcesChange(last.type, last.durationMs) && elapsed >= last.durationMs) return 0L
+        return last.announcedAgoMs?.let { it + elapsed }
+    }
+
+    /**
      * Eine Live-Region je Zustandswechsel; Phasen gedrosselt und still, wenn die Stimme spricht. Ein
      * neuer Tonverlust wird einmal angesagt (RN-43), der Nachklang beim Ende (RN-21).
      */
@@ -1116,6 +1163,18 @@ class AblaufViewModel(
 class LiveRegionThrottle(private val minPhaseMs: Long) {
     /** true, wenn jetzt angesagt werden darf. */
     fun offer(important: Boolean, quiet: Boolean, phaseMs: Long? = null): Boolean = important || (!quiet && (phaseMs == null || phaseMs >= minPhaseMs))
+}
+
+/**
+ * Name im Ablauf (S-p, Leitplanke 3 „nichts wird gekürzt oder beschnitten“): eingebaute Übungen ohne die Erklärung in Klammern
+ * („Nadi Shodhana (Wechselatmung)“ → „Nadi Shodhana“, „Feueratmung (Kapalabhati)“ → „Feueratmung“). Der volle Name passte im Kopf
+ * des Vollbilds neben ∿ „Führen“ nicht und stand im Countdown als angeschnittene Laufschrift; die Tafel nennt ihn ganz. Eigene
+ * Muster und das Muster des Tages ([ExerciseIds.SAVED_PREFIX]) behalten ihren Namen, wie er gegeben wurde.
+ */
+internal fun flowName(name: String, exerciseId: String): String {
+    if (exerciseId.startsWith(ExerciseIds.SAVED_PREFIX) || !name.endsWith(")")) return name
+    val open = name.lastIndexOf(" (")
+    return if (open > 0) name.substring(0, open) else name
 }
 
 /** So weit darf ein Takt des Kerns von der Rechnung des Ankers abweichen, ohne dass ein neuer Anker kommt. */
