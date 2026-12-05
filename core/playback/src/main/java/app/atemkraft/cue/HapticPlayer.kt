@@ -14,7 +14,8 @@ import androidx.annotation.RequiresApi
 import app.atemkraft.domain.BreathEase
 
 /**
- * Echte Geräte-Vibration (Vibrator-API, benötigt VIBRATE-Permission): Impuls je Phasenwechsel,
+ * Echte Geräte-Vibration (Vibrator-API, benötigt VIBRATE-Permission): Impuls je Phasenwechsel (ein, aus und halten
+ * verschieden),
  * Doppel-Muster am Ende, ein sanfter Tick beim Tippen auf den Kreis und die Rasten des Dauer-Reglers.
  *
  * Session-Vibration (Phasen, Ende, Tipp-Tick am Kreis) folgt dem App-Schalter „Vibration“
@@ -77,14 +78,27 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
         vibrate(tickEffect(tickKind, strong), touch)
     }
 
-    /** Phasen- und End-Haptik; nur bei eingeschaltetem App-Schalter „Vibration“. */
+    /**
+     * Phasen- und End-Haptik; nur bei eingeschaltetem App-Schalter „Vibration“.
+     *
+     * Ein und aus sind ohne Hinsehen unterscheidbar (AT-03, B-7; Vorschlag E2): „ein“ ist ein langer Impuls, „aus“
+     * zwei kurze, leisere, „halten“ ein kurzer. Vorher waren ein und aus gleich (110 ms), mit Vibration allein ließ
+     * sich die Phase nur an der Reihenfolge erkennen – nach Pause oder einem verpassten Impuls gar nicht mehr. Ohne
+     * Stärkeregelung sind beide Impulse von „aus“ voll stark; Länge und Anzahl tragen den Unterschied allein.
+     */
     fun play(event: CueEvent, enabled: Boolean) {
         if (!enabled) return
         val effect = when (event) {
-            // Volle Amplitude + längere Impulse → deutlich spürbar (auch ohne Amplituden-Steuerung).
-            CueEvent.INHALE, CueEvent.EXHALE -> VibrationEffect.createOneShot(110, 255)
+            // Volle Amplitude → deutlich spürbar, auch ohne Amplituden-Steuerung.
+            CueEvent.INHALE -> VibrationEffect.createOneShot(INHALE_MS, FULL_AMPLITUDE)
 
-            CueEvent.HOLD -> VibrationEffect.createOneShot(70, 255)
+            CueEvent.EXHALE -> VibrationEffect.createWaveform(
+                longArrayOf(0, EXHALE_PULSE_MS, EXHALE_GAP_MS, EXHALE_PULSE_MS),
+                intArrayOf(0, EXHALE_AMPLITUDE, 0, EXHALE_AMPLITUDE),
+                -1,
+            )
+
+            CueEvent.HOLD -> VibrationEffect.createOneShot(HOLD_MS, FULL_AMPLITUDE)
 
             CueEvent.FINISH -> VibrationEffect.createWaveform(longArrayOf(0, 200, 120, 280), intArrayOf(0, 255, 0, 255), -1)
         }
@@ -110,12 +124,13 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
     }
 
     /**
-     * Tonverlust spürbar machen (RN-43, Entscheidung 2026-12-01): zweimal kurz, deutlich anders als die
-     * Phasen-Impulse und das Doppel-Muster am Ende. Nur bei eingeschaltetem App-Schalter „Vibration“.
+     * Tonverlust spürbar machen (RN-43, Entscheidung 2026-12-01): dreimal kurz, voll stark – deutlich anders als die
+     * Phasen-Impulse und das Doppel-Muster am Ende. Bis zum Vorschlag E2 war es zweimal kurz; seit „aus“ zwei kurze
+     * Impulse sind, wäre das von einem Ausatmen nicht zu unterscheiden. Nur bei eingeschaltetem App-Schalter „Vibration“.
      */
     fun soundLossNotice(enabled: Boolean) {
         if (!enabled) return
-        vibrate(VibrationEffect.createWaveform(longArrayOf(0, 60, 110, 60), intArrayOf(0, 255, 0, 255), -1), touch = false)
+        vibrate(VibrationEffect.createWaveform(longArrayOf(0, 60, 90, 60, 90, 60), intArrayOf(0, 255, 0, 255, 0, 255), -1), touch = false)
     }
 
     /**
@@ -242,6 +257,13 @@ private fun primitiveTick(strong: Boolean): VibrationEffect {
 
 @RequiresApi(Build.VERSION_CODES.Q)
 private fun predefinedTick(strong: Boolean): VibrationEffect = VibrationEffect.createPredefined(if (strong) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_TICK)
+
+// Phasen-Impulse (E2): ein = ein langer, aus = zwei kurze, leisere, halten = ein kurzer.
+private const val INHALE_MS = 160L
+private const val EXHALE_PULSE_MS = 55L
+private const val EXHALE_GAP_MS = 75L
+private const val EXHALE_AMPLITUDE = 190
+private const val HOLD_MS = 70L
 
 // Stufe des Nachatmens und Vorankündigung (R2): leiser erster Schritt, kurzer leichter Hinweis.
 private const val STEP_LOW_AMPLITUDE = 120

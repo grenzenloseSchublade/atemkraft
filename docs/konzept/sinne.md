@@ -19,7 +19,7 @@ Zeichen in der Spalte **Abgleich**: = wie heute · **Δ** Abweichung zum Ist (Vo
 | Kanal | Ziel v3.0 | Ist v2.11 (Quelle) | Abgleich |
 |---|---|---|---|
 | Vibration als Welle | Stärke folgt dem Füllstand der Form; Standard, wo der Motor die Stärke regeln kann | Option „Vibration als Welle“, aus ab Werk (`BreathWave`, `HapticPlayer.wave`; session.md) | **Δ** Standard |
-| Vibration als Impuls | Rückfall ohne Stärkeregelung, und Wahl für alle, die Impulse lieber mögen | Impuls je Wechsel, immer wenn „Vibration“ an (`HapticPlayer.play`) | = |
+| Vibration als Impuls | Rückfall ohne Stärkeregelung, und Wahl für alle, die Impulse lieber mögen | Impuls je Wechsel, immer wenn „Vibration“ an (`HapticPlayer.play`); ein lang, aus zwei kurz, halten kurz (Vorschlag E2) | = |
 | Ton | Wechselton oder Dauerton, wie heute | „Ton aus / Töne / Dauerton“, Zäsur, Lautstärke (`ToneCuePlayer`, `ContinuousTonePlayer`) | = |
 | Stimme | sagt die Phase an; zusätzlich Antwort auf „Wo bin ich?“ | „Phasen ansagen“, aus ab Werk (`PhaseVoice`, `PhaseWord`) | = / **neu** (Antwort) |
 | Gesten | tippen = Pause/Weiter, lang drücken = „Wo bin ich?“, nach unten wischen = verkleinern (seit 2026-12-02; vorher „In die Stille“) – je mit Knopf | Kreis-Tipp = Pause/Weiter, Tipp daneben = Ruhe-Ansicht; keine weiteren Gesten | **neu** (2 Gesten) |

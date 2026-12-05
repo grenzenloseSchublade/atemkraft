@@ -91,7 +91,7 @@ Im Kopf beim Atmen und im Countdown steht ∿ „Führen“ (`IconWordButton`: Z
 
 ## Tonverlust (RN-43)
 
-Der Adapter des Kerns meldet `SoundLossNotice` (Anruf am Audio-Modus erkannt, andere App, Kopfhörer ab; in der Stille „Gong stumm“) und vibriert einmal zweimal kurz (folgt dem Schalter „Vibration“, AUDIO-05). Die Oberfläche zeigt die Hinweiszeile statt der Führung und den Ton-Knopf als „pausiert“; ein Tipp auf beide fragt den Ton neu an (`reclaim`). Eine Ansage je neuem Verlust. „Stimme lädt noch“: Solange das Modell der gewählten Stimme lädt, gilt sie als nicht bereit, und der Wechselton führt (`AudioCapabilities.voiceReady`).
+Der Adapter des Kerns meldet `SoundLossNotice` (Anruf am Audio-Modus erkannt, andere App, Kopfhörer ab; in der Stille „Gong stumm“) und vibriert einmal dreimal kurz (folgt dem Schalter „Vibration“, AUDIO-05). Die Oberfläche zeigt die Hinweiszeile statt der Führung und den Ton-Knopf als „pausiert“; ein Tipp auf beide fragt den Ton neu an (`reclaim`). Eine Ansage je neuem Verlust. „Stimme lädt noch“: Solange das Modell der gewählten Stimme lädt, gilt sie als nicht bereit, und der Wechselton führt (`AudioCapabilities.voiceReady`).
 
 ## Mini-Leiste und Nachfrage (RN-22)
 

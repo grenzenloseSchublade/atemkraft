@@ -77,7 +77,7 @@ data class SoundLossNotice(val loss: SoundLoss, val call: Boolean, val inSilence
  *   den Halter nach dem Ausklang loslässt. In der Stille nur für den einzelnen Klang ([FocusIntent.PER_SOUND]).
  * - **B13:** [open] und [close] hängen am Halter des Kerns ([ServiceForegroundPort]); [close] beendet den
  *   Dauerton-Thread, gibt das Stimmenmodell frei und meldet den Kopfhörer-Wächter ab.
- * - **Tonverlust** (Entscheidung 2026-12-01): [notice] und einmal zweimal kurz vibrieren
+ * - **Tonverlust** (Entscheidung 2026-12-01): [notice] und einmal dreimal kurz vibrieren
  *   ([HapticPlayer.soundLossNotice]); [reclaim] fragt den Ton neu an.
  *
  * Thread-Vertrag des Kerns: Alles läuft auf [dispatcher] (Main); auch die Rückrufe von Fokus und
@@ -460,7 +460,7 @@ class EngineAudioAdapter(
         if (word != null) voice.say(word) else tonePlayer.play(audio.type.toCueEvent())
     }
 
-    /** Hinweis und einmal zweimal kurz vibrieren, wenn der Ton verloren geht (auch nach Wechsel der Ursache). */
+    /** Hinweis und einmal dreimal kurz vibrieren, wenn der Ton verloren geht (auch nach Wechsel der Ursache). */
     private fun updateNotice(state: EngineState, cfg: CueSettings) {
         val loss = noticeableSoundLoss(state, cfg)
         if (loss == null) {
