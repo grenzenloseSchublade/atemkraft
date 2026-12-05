@@ -18,7 +18,7 @@ Die Form in Zone B schrumpft mit dem Platz (Seitenverhältnis der Bühne); bleib
 
 | Zustand | A Kopf | B Mitte | C Führung | D Kacheln | E | Tafel |
 |---|---|---|---|---|---|---|
-| Countdown | Verkleinern · Name · ∿ „Führen“ (kein Ton-Knopf: den Ton schaltet das Blatt „Führen mit“) | Form (0,8), Zahl, „Gleich geht’s los“; Tippen beginnt sofort | Führung | leer | „Abbrechen“, kein Eintrag | RN-18 |
+| Countdown | Verkleinern · Name · ∿ „Führen“ (kein Ton-Knopf: den Ton schaltet das Blatt „Führen mit“) | Form (0,8), Zahl, „Gleich geht’s los“; Tippen beginnt sofort | Führung; in der ersten Sitzung (Logbuch leer, ON-2, nach Empfehlung) in der Zeile fester Höhe „Ton und Vibration führen dich.“ bzw. nur „Der Ton …“ / „Die Vibration führt dich.“ – nur, was wirklich führt, nicht vor einer Stille | leer | „Abbrechen“, kein Eintrag | RN-18 |
 | Atmen | gleich | Form, Phasenwort, Hinweis (verblasst nach 2 s) | „noch 4 s · Als Nächstes: aus · danach Stille“ (nur, was an ist); Welle, Ton und Stimme im Blatt „Führen mit“ hinter ∿ „Führen“ (G6; das Blatt pausiert) | Pause · Wo bin ich? · In die Stille (nur mit erlaubter Stille danach, sonst zwei Kacheln) | „Beenden“ | RN-4 |
 | Wo bin ich? | gleich | Zeile 4 s über den Worten (mit Bedienhilfe so lange, wie das System zum Lesen empfiehlt; ein Tipp schließt früher; blendet ein und aus, die Form behält ihre Größe): „Runde 2 von 4 · noch gut 1 min“, „als Nächstes: aus“ (gesprochen „noch gut 1 Minute“) | gleich | gleich | gleich | RN-19 #1 |
 | Pause | gleich | „Pausiert“, „4:10 von 10:00 min“, „Als Nächstes“, Schalter „Danach in die Stille“, Link „Von vorne“ (wie 2.11; F7/E-6 offen, der Entwurf RN-19 lässt es entfallen) | gleich | Weiter (Glut) · Wo bin ich? · In die Stille | gleich | RN-45c |

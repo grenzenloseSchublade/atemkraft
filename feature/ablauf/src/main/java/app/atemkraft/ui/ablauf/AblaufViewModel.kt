@@ -148,6 +148,9 @@ data class Guidance(
  *
  * [caution]: Die Übung gilt, so wie sie läuft, als intensiv (auch erst durch die Anpassung, SI-06); „Wirklich beenden?“ nennt dann
  * den Satz zum Schwindel (SI-05).
+ *
+ * [firstLead]: Countdown der ersten Sitzung (das Logbuch ist leer; ON-2, erste Sitzung nach Empfehlung): Ein Satz sagt, dass Ton bzw. Vibration führen
+ * – wer im Bett oder im Büro beginnt, wird sonst vom Ton überrascht oder weiß nicht, dass es ihn gibt. Kein gespeicherter Wert.
  */
 @Immutable
 data class AblaufUiState(
@@ -218,6 +221,7 @@ data class AblaufUiState(
     val undo: UndoOffer? = null,
     val interrupted: Boolean = false,
     val deviceQuiet: Boolean = false,
+    val firstLead: Boolean = false,
 ) {
     /** Die Stille gehört zur eingerichteten Stille (RN-23), auch nach „Vorher atmen“; nicht die feste Stille nach einer Übung (KL-3). */
     val ownStillness: Boolean get() = silenceOnly || origin == PlanOrigin.STILLNESS
@@ -334,6 +338,7 @@ class AblaufViewModel(
     private val whereShownMs: () -> Long = { WHERE_SHOWN_MS },
     voiceName: Flow<String?> = flowOf(null),
     private val preview: SoundPreview = SoundPreview.None,
+    firstSession: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
 
     private val cues: StateFlow<CueSettings> = settings.cueSettings.stateIn(viewModelScope, SharingStarted.Eagerly, CueSettings())
@@ -421,10 +426,10 @@ class AblaufViewModel(
     val state: StateFlow<AblaufUiState> = combine(
         combine(engine.state, display) { s, shown -> coarse(s, shown) }.distinctUntilChanged(),
         prefs,
-        combine(settings.markedExercises, settings.feelingPrompt) { m, f -> m to f },
+        combine(settings.markedExercises, settings.feelingPrompt, firstSession) { m, f, first -> Triple(m, f, first) },
         extras,
         combine(where, whereSeq, whereSince, stopAsked, voiceHint) { w, n, since, ask, hint -> Asked(w, n, since, ask, hint) },
-    ) { base, p, (marked, prompt), x, (position, asked, since, ask, hint) ->
+    ) { base, p, (marked, prompt, first), x, (position, asked, since, ask, hint) ->
         val id = base.exerciseId ?: if (base.silenceOnly) ExerciseIds.MEDITATION else null
         val running = base.stage == Stage.BREATH || base.stage == Stage.SILENCE
         // Sätze der Stille zählen nur, wenn eine Stimme spricht (sie sind nach der Wahl geplant).
@@ -452,6 +457,8 @@ class AblaufViewModel(
             endAwake = x.endAwake && base.stage == Stage.ENDED,
             formStyle = p.form,
             askStop = ask && running,
+            // Nur, wenn Ton oder Vibration wirklich führen; sonst stimmte der Satz nicht.
+            firstLead = first && base.stage == Stage.COUNTDOWN && !base.silenceOnly && (guidance.tone || guidance.haptics),
         ).shownWith(p.display, p.stillnessDisplay)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AblaufUiState())
 

@@ -361,6 +361,7 @@ class AppContainer(context: Context) {
                 whereShownMs = ::whereShownMs,
                 voiceName = installedVoiceName(),
                 preview = PlayerSoundPreview(PreviewCuePlayer(AppPreviewSoundOutput(appContext)), gongPreview),
+                firstSession = logbookRepository.count.map { it == 0 },
                 sound = object : FlowSound {
                     override val soundLoss = runtime.soundLoss
                     override val voiceLoading = runtime.voiceLoading

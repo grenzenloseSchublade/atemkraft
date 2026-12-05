@@ -1175,13 +1175,24 @@ private fun AblaufUiState.guidanceKind(large: Boolean): GuidanceKind = when {
 
 /**
  * Zeile fester Höhe in Zone C (eine Zeile `bodyMedium`, im Countdown wie beim Atmen): beim Atmen [FlowInfoLine] (Sekunden, „Als
- * Nächstes“, „danach Stille“). Ihre Höhe steht schon im Countdown, damit die Form beim Beginnen nicht springt.
+ * Nächstes“, „danach Stille“). Ihre Höhe steht schon im Countdown, damit die Form beim Beginnen nicht springt. Im Countdown der
+ * ersten Sitzung ([AblaufUiState.firstLead], ON-2) steht hier, was führt: „Ton und Vibration führen dich.“
  */
 @Composable
 private fun InfoSlot(state: AblaufUiState) {
     val line = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() } + AtemSpace.Tight
     Box(Modifier.fillMaxWidth().heightIn(min = line)) {
-        if (state.stage == Stage.BREATH && !state.paused) FlowInfoLine(state)
+        when {
+            state.stage == Stage.BREATH && !state.paused -> FlowInfoLine(state)
+
+            state.firstLead -> Text(
+                firstLeadText(state.guidance),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text3,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

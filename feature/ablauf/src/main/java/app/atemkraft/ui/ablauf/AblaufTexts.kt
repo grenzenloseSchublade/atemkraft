@@ -57,6 +57,16 @@ internal fun breathWord(wording: PhaseWording): String = if (wording.beat) strin
 @Composable
 internal fun additionWord(type: PhaseType): String = if (type == PhaseType.INHALE_TOP_UP) stringResource(R.string.ablauf_top_up_more) else stringResource(R.string.ablauf_brief_then, phaseWord(type))
 
+/** Was in der ersten Sitzung führt (ON-2): nur, was wirklich klingt oder vibriert. */
+@Composable
+internal fun firstLeadText(g: Guidance): String = stringResource(
+    when {
+        g.tone && g.haptics -> R.string.ablauf_first_lead_both
+        g.tone -> R.string.ablauf_first_lead_tone
+        else -> R.string.ablauf_first_lead_vibration
+    },
+)
+
 /** „Erst ein, durch die Nase“ im Countdown. */
 @Composable
 internal fun firstHint(state: AblaufUiState): String? {

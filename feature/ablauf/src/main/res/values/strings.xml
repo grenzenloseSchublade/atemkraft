@@ -14,6 +14,10 @@
     <string name="ablauf_get_ready">Gleich geht’s los</string>
     <string name="ablauf_first">Erst %1$s</string>
     <string name="ablauf_first_note">Erst %1$s, %2$s</string>
+    <!-- Countdown der ersten Sitzung (ON-2): was führt, damit Ton oder Vibration nicht überraschen. -->
+    <string name="ablauf_first_lead_both">Ton und Vibration führen dich.</string>
+    <string name="ablauf_first_lead_tone">Der Ton führt dich.</string>
+    <string name="ablauf_first_lead_vibration">Die Vibration führt dich.</string>
     <string name="ablauf_countdown_spoken">Gleich geht’s los, noch %1$d. Tippen beginnt sofort</string>
     <string name="ablauf_countdown_begin">sofort beginnen</string>
     <string name="ablauf_cancel">Abbrechen</string>

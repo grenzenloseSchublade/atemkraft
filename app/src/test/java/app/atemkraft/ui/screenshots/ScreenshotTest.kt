@@ -787,6 +787,8 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_sicherheit", geraet, noScroll = true) { V3RaumScene(V3Raum.safety) },
             // Ablauf (RN-45, RN-5, RN-21): je Zustand mit eigenem Text; „Beenden“ und die Mitte stehen in jedem laufenden.
             Szene("v3_countdown", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.countdown) },
+            // Erste Sitzung (ON-2, nach Empfehlung): der Führungssatz in der Zeile fester Höhe.
+            Szene("v3_countdown_erste", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.countdown.copy(firstLead = true)) },
             Szene("v3_atmen_zahlen", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.breathingNumbers) },
             Szene("v3_wo_bin_ich", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.where) },
             Szene("v3_pause", noScroll = true, geraetHoch = true, breit = true, running = true) { V3FlowScene(V3Raum.paused) },
