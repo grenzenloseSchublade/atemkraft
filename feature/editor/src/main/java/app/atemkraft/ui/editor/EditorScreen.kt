@@ -437,7 +437,7 @@ fun LeaveDialog(name: String, onSave: () -> Unit, onContinue: () -> Unit, onDisc
     AlertDialog(
         onDismissRequest = onContinue,
         modifier = Modifier.semantics { paneTitle = title },
-        title = { Text(title, textAlign = TextAlign.Center) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center) },
         text = { Text(stringResource(R.string.editor_leave_text, name), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2) },
         confirmButton = {
             OnSurface {
@@ -471,7 +471,7 @@ internal fun RevertDialog(saved: Boolean, keepsPrevious: Boolean, onRevert: () -
     AlertDialog(
         onDismissRequest = onKeep,
         modifier = Modifier.semantics { paneTitle = title },
-        title = { Text(title, textAlign = TextAlign.Center) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center) },
         text = {
             Text(
                 stringResource(

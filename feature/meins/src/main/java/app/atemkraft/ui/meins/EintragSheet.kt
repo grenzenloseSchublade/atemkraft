@@ -23,11 +23,11 @@ import androidx.compose.ui.unit.Constraints
 import app.atemkraft.domain.Feeling
 import app.atemkraft.feature.meins.R
 import app.atemkraft.ui.components.v3.AtemSheet
-import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.CautionButton
 import app.atemkraft.ui.components.v3.ChoiceRow
-import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.InlineConfirm
+import app.atemkraft.ui.components.v3.ListRow
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
@@ -77,7 +77,7 @@ internal fun EintragSheet(
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = whenSpoken },
         )
         val spokenTitle = lineTitleSpoken(line)
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = AtemSpace.Row)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
             Text(
                 title,
                 style = fittingTitle(title, constraints.maxWidth),
@@ -88,7 +88,8 @@ internal fun EintragSheet(
                 },
             )
         }
-        GroupLabel(stringResource(if (feeling != null) R.string.entry_feeling_after else R.string.entry_feeling_set))
+        // Der eine Abschnittskopf (Entscheid des Eigentümers 2026-12-05): kein Versalien-Label – das Blatt trüge sonst fünf Größen.
+        SectionHeader(stringResource(if (feeling != null) R.string.entry_feeling_after else R.string.entry_feeling_set))
         // A11Y-07: „Befinden entfernen“ verschwindet mit dem Tipp; der Fokus geht an die Wort-Reihe (dort hört man „nicht
         // ausgewählt“).
         val cleared = rememberFocusMove()
@@ -98,7 +99,7 @@ internal fun EintragSheet(
             onSelect = { choice -> if (choice != feeling) onSetFeeling(choice) },
             label = { words.getValue(it) },
             groupName = null,
-            modifier = Modifier.padding(top = AtemSpace.Inner).focusMoveTarget(cleared),
+            modifier = Modifier.focusMoveTarget(cleared),
         )
         if (feeling == null) {
             Text(
@@ -117,14 +118,14 @@ internal fun EintragSheet(
             )
         }
         when (line.open) {
-            LogOpen.PLATE -> BandRow(
+            LogOpen.PLATE -> ListRow(
                 title = stringResource(R.string.entry_open),
                 meta = stringResource(R.string.entry_open_meta, line.entry.exerciseName),
                 onClick = { sheet.closeThen(onOpen) },
                 modifier = Modifier.padding(top = AtemSpace.Row),
             )
 
-            LogOpen.STILLNESS -> BandRow(
+            LogOpen.STILLNESS -> ListRow(
                 title = stringResource(R.string.entry_stillness),
                 onClick = { sheet.closeThen(onOpen) },
                 modifier = Modifier.padding(top = AtemSpace.Row),

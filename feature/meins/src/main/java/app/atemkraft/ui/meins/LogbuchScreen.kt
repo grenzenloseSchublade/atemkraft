@@ -37,14 +37,13 @@ import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.InlineConfirm
 import app.atemkraft.ui.components.v3.PageHeader
-import app.atemkraft.ui.components.v3.PlateSection
+import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.focusMoveTarget
 import app.atemkraft.ui.components.v3.rememberFocusMove
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemSpace
-import app.atemkraft.ui.theme.v3.tabularFigures
 import java.time.ZoneId
 import app.atemkraft.core.designsystem.R as DesignR
 
@@ -141,7 +140,7 @@ fun LogbuchScreen(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Content.padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Row), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+            Column(Content.padding(horizontal = AtemSpace.TextEdge), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
                 Text(
                     stringResource(if (sections.isNullOrEmpty()) R.string.meins_device else R.string.logbuch_device),
                     style = MaterialTheme.typography.bodyMedium,
@@ -167,7 +166,7 @@ fun LogbuchScreen(
                     val period = section.period
                     if (period is LogPeriod.Month) {
                         if (!earlierShown) {
-                            PlateSection(stringResource(R.string.logbuch_earlier)) {}
+                            SectionHeader(stringResource(R.string.logbuch_earlier))
                             earlierShown = true
                         }
                         val expanded = isOpen(period)
@@ -181,7 +180,12 @@ fun LogbuchScreen(
                         )
                         DisclosureBody(expanded, arrangement = Arrangement.Top) { Lines(section, zone, open) }
                     } else {
-                        PlateSection(stringResource(periodLabel(period)), trailing = { Totals(totalsText(period, section.totals), totalsSpoken(period, section.totals)) }) {}
+                        val spoken = totalsSpoken(period, section.totals)
+                        SectionHeader(
+                            stringResource(periodLabel(period)),
+                            count = totalsText(period, section.totals),
+                            countModifier = Modifier.semantics { contentDescription = spoken },
+                        )
                         Lines(section, zone, open)
                     }
                 }
@@ -236,12 +240,6 @@ private fun Lines(section: LogSection, zone: ZoneId, onOpen: (Long) -> Unit) {
             onOpen(line.id)
         })
     }
-}
-
-/** Die Summe rechts im Kopf einer Gruppe („17 min“, „5 Sitzungen · 38 min“); gesprochen ausgeschrieben ([spoken]). */
-@Composable
-private fun Totals(text: String, spoken: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium.tabularFigures(), color = AtemColors.Text3, modifier = Modifier.semantics { contentDescription = spoken })
 }
 
 /**

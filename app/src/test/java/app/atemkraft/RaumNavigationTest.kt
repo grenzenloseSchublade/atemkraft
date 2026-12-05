@@ -1225,7 +1225,7 @@ class RaumNavigationTest {
         weg("Activity endet mit dem Entwurf") {
             openMeins()
             // RN-52: Schließen des Blatts „Startpunkt“ legt nichts an.
-            node(hasText(text(MeinsR.string.meins_new)) and hasClickAction()).performScrollTo().performClick()
+            node(hasContentDescription(text(MeinsR.string.meins_new)) and hasClickAction()).performScrollTo().performClick()
             idle()
             node(hasText(text(EditorR.string.editor_start_now, text(EditorR.string.editor_start_now_none)))).assertExists()
             closeSheet()
@@ -1533,11 +1533,11 @@ class RaumNavigationTest {
             assertTrue(nav.currentDestination?.route.orEmpty().contains("LogbuchRoute"))
             assertTrue("Tiefe ≤ 2", depth() <= 2)
             // Befinden setzen, ändern, entfernen (RN-30 #ohne, #start).
-            node(hasContentDescription(text(MeinsR.string.entry_feeling_set))).assertExists()
+            node(hasText(text(MeinsR.string.entry_feeling_set))).assertExists()
             node(hasText(text(MeinsR.string.entry_feeling_hint))).assertExists()
             chooseFeeling(DesignR.string.v3_feeling_calmer)
             rule.waitUntil(WAIT_MS) { feelingOf(id) == Feeling.CALMER.name }
-            rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasContentDescription(text(MeinsR.string.entry_feeling_after))).fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText(text(MeinsR.string.entry_feeling_after))).fetchSemanticsNodes().isNotEmpty() }
             chooseFeeling(DesignR.string.v3_feeling_same)
             rule.waitUntil(WAIT_MS) { feelingOf(id) == Feeling.SAME.name }
             node(hasText(text(MeinsR.string.entry_feeling_clear)) and hasClickAction()).performScrollTo().performClick()
@@ -1744,7 +1744,7 @@ class RaumNavigationTest {
 
     /** „+ Neues Muster“ in Meins öffnet den Editor mit dem Blatt „Startpunkt“ (RN-52); gewählt wird Resonanz (4·6). */
     private fun openNewPattern() {
-        node(hasText(text(MeinsR.string.meins_new)) and hasClickAction()).performScrollTo().performClick()
+        node(hasContentDescription(text(MeinsR.string.meins_new)) and hasClickAction()).performScrollTo().performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("EditorRoute"))
         startRow(text(EditorR.string.editor_template_resonance)).performScrollTo().performClick()

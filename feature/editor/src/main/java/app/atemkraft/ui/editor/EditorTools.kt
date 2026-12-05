@@ -55,8 +55,8 @@ import app.atemkraft.ui.components.v3.AdjustStepRow
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.Band
+import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.CautionMark
-import app.atemkraft.ui.components.v3.CautionSection
 import app.atemkraft.ui.components.v3.Disclosure
 import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
@@ -269,9 +269,11 @@ private class ToolNotices {
 }
 
 /**
- * Hinweis „intensiv“ (Tafel RN-27 `.ed-warn`, Regeln RN-17): Linie links in Warnfarbe, „Intensiv“ als Überschrift, darunter
- * die Gründe ([FreePattern.intensityReasons]: Halten voll über 10 s, leer über 8 s, über 20 Atemzüge pro Minute), ob vor
- * dem Start der Sicherheitshinweis kommt, und der Satz zu Schwindel. Nie Glut.
+ * Hinweis „intensiv“ (Tafel RN-27 `.ed-warn`, Regeln RN-17), leise (Entscheid des Eigentümers 2026-12-05: „Warnblock
+ * leiser/kleiner“): die Warnzeile „Intensiv“ als Überschrift ([CautionLine]), darunter **ein** Absatz in `bodyMedium`
+ * [AtemColors.Text2] mit den Gründen ([FreePattern.intensityReasons]: Halten voll über 10 s, leer über 8 s, über 20 Atemzüge pro
+ * Minute), ob vor dem Start der Sicherheitshinweis kommt, und dem Satz zu Schwindel – ohne Linie und ohne Aufzählung; die
+ * Marke „intensiv“ der Infozeile steht schon oben. Nie Glut.
  */
 @Composable
 internal fun IntenseSection(ready: EditorUiState.Ready) {
@@ -280,18 +282,21 @@ internal fun IntenseSection(ready: EditorUiState.Ready) {
     if (reasons.isEmpty()) return
     val lines = reasons.map { stringResource(R.string.editor_intense_reason, it.text.replaceFirstChar { c -> c.uppercase() }) } +
         listOfNotNull(stringResource(R.string.editor_intense_ask).takeIf { ready.askFirst }, FreePattern.DIZZINESS_SENTENCE)
-    Band { CautionSection(stringResource(R.string.editor_intense_title), lines) }
+    Band {
+        CautionLine(stringResource(R.string.editor_intense_title), modifier = Modifier.semantics { heading() })
+        Text(lines.joinToString(" "), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+    }
 }
 
 /**
- * Ablauf (Tafel RN-27 `.ed-ablauf`): Aufklapper „Ablauf · 3 von 12 Phasen · je 1 bis 30 s“ (ab Werk offen, übersteht
- * Drehen), darin je Phase eine Zeile (Nummer, Name, Sekunden) – ein Tipp wählt sie, synchron mit Kurve und Werkzeug; die
+ * Ablauf (Tafel RN-27 `.ed-ablauf`): Aufklapper „Ablauf · 3 von 12 Phasen · je 1 bis 30 s“ (ab Werk zu – Entscheid des
+ * Eigentümers 2026-12-05: Kurve und Werkzeug zeigen die Phasen schon; übersteht Drehen), darin je Phase eine Zeile (Nummer, Name, Sekunden) – ein Tipp wählt sie, synchron mit Kurve und Werkzeug; die
  * gewählte mit Fläche und Glut-Rand, ohne Häkchen (A11Y-03). Darunter, was mit neuen Phasen geschieht bzw. dass ein
  * bestehendes Muster selbst speichert.
  */
 @Composable
 internal fun SequenceSection(edit: PatternEdit, onSelect: (Int) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(true) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val pattern = edit.pattern
     Band {
         Disclosure(

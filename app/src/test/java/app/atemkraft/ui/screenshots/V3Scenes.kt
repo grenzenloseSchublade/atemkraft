@@ -62,7 +62,7 @@ import app.atemkraft.ui.components.v3.GroupLabel
 import app.atemkraft.ui.components.v3.GuidancePart
 import app.atemkraft.ui.components.v3.GuidanceStatusRow
 import app.atemkraft.ui.components.v3.InlineConfirm
-import app.atemkraft.ui.components.v3.LogRow
+import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.LoreSection
 import app.atemkraft.ui.components.v3.MechanicsCurve
 import app.atemkraft.ui.components.v3.PageHeader
@@ -320,7 +320,6 @@ private fun V3PracticeBausteine() {
     val week = recentDays(entries, today, zone)
     val (summary, summarySpoken) = with(recentSummary(week)) { weekSummary(activeDays, minutes) }
     val byId = BuiltInExercises.all.associateBy { it.id }
-    val resonance = checkNotNull(byId["resonanz"])
     val fire = checkNotNull(byId["feueratmung"])
     Column(Modifier.fillMaxWidth()) {
         Column(
@@ -335,35 +334,28 @@ private fun V3PracticeBausteine() {
             }
         }
         SectionHeader("Heute", count = "17 min")
-        LogRow(
-            title = "Resonanz-Atmung → Stille",
-            duration = "15 min",
-            time = "21:41",
-            feeling = feelingWord(Feeling.CALMER),
+        ListRow(
+            title = "Resonanz-Atmung, dann Stille",
+            meta = "21:41\u00A0· 15 min\u00A0· danach ${feelingWord(Feeling.CALMER)}",
             spoken = "Resonanz-Atmung, danach Stille, heute 21:41, 15 Minuten, danach ruhiger",
             onClick = {},
-            leading = { RhythmLine(checkNotNull(resonance.listRhythm())) },
         )
         SectionHeader("Letzte 7 Tage", count = "5 Sitzungen · 38 min")
-        LogRow(
+        ListRow(
             title = fire.name,
-            duration = "3 min",
-            time = "Do 07:05",
-            feeling = feelingWord(Feeling.MORE_AWAKE),
+            meta = "Do 07:05\u00A0· 3 min\u00A0· danach ${feelingWord(Feeling.MORE_AWAKE)}",
             spoken = "Feueratmung, Donnerstag 07:05, 3 Minuten, danach wacher",
             onClick = {},
             leading = { RhythmLine(checkNotNull(fire.listRhythm())) },
         )
-        LogRow(
+        ListRow(
             title = "Stille mit Gong",
-            duration = "15 min",
-            time = "Sa 07:40",
-            note = "noch ohne Befinden",
+            meta = "Sa 07:40\u00A0· 15 min\u00A0· noch ohne Befinden",
             spoken = "Stille mit Gong, Samstag 07:40, 15 Minuten, noch ohne Befinden",
             onClick = {},
             leading = { StillnessLine() },
         )
-        LogRow(title = "Box-Atmung", duration = "4 min", time = "30. Okt. 18:05", spoken = "Box-Atmung, 30. Oktober 18:05, 4 Minuten", onClick = {})
+        ListRow(title = "Box-Atmung", meta = "30. Okt. 18:05\u00A0· 4 min", spoken = "Box-Atmung, 30. Oktober 18:05, 4 Minuten", onClick = {})
     }
 }
 

@@ -7,8 +7,9 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import app.atemkraft.data.LogPeriod
 import app.atemkraft.data.LogTotals
+import app.atemkraft.domain.DOT_SEPARATOR
 import app.atemkraft.feature.meins.R
-import app.atemkraft.ui.components.v3.LogRow
+import app.atemkraft.ui.components.v3.ListRow
 import app.atemkraft.ui.components.v3.durationLabel
 import app.atemkraft.ui.components.v3.durationSpoken
 import app.atemkraft.ui.components.v3.feelingWord
@@ -94,24 +95,24 @@ private fun clockSpoken(at: ZonedDateTime): String = if (at.minute == 0) {
 internal val LogLine.seconds: Int get() = (entry.durationMs / MILLIS_PER_SECOND).toInt()
 
 /**
- * Eine Zeile des Logbuchs ([LogRow]): Name, darunter die Zeit ([time], sonst nach der Gruppe) und „danach
- * <b>ruhiger</b>“ bzw. „noch ohne Befinden“; ohne Kurve vorn (RN-29, RN-6). Ein Stopp, alles ausgeschrieben.
+ * Eine Zeile des Logbuchs, auch unter „Logbuch“ in „Meins“ (RN-29, RN-6): die [ListRow] – Name, darunter **eine** Meta-Zeile
+ * mit Zeit ([time], sonst nach der Gruppe), Dauer und „danach ruhiger“ bzw. „noch ohne Befinden“ (Entscheid des Eigentümers
+ * 2026-12-05: Titel + 1 Meta-Zeile, das Befinden-Wort nicht fett); ohne Kurve vorn (RN-29, RN-6). Passt die Meta nicht in
+ * eine Zeile, bricht sie nur an ihren Punkten um. Ein Stopp, alles ausgeschrieben; der Tipp öffnet den Eintrag.
  */
 @Composable
 internal fun LogLineRow(line: LogLine, zone: ZoneId, onClick: () -> Unit, modifier: Modifier = Modifier, time: Pair<String, String>? = null) {
     val (shown, spokenTime) = time ?: lineTime(line, zone)
     val word = line.entry.feeling?.let { feelingWord(it) }
     val feelingSpoken = word?.let { stringResource(R.string.log_after_spoken, it) } ?: stringResource(R.string.log_no_feeling)
+    val feelingShown = word?.let { stringResource(DesignR.string.v3_log_after, it) } ?: stringResource(R.string.log_no_feeling)
     val spoken = listOf(lineTitleSpoken(line), spokenTime, durationSpoken(line.seconds), feelingSpoken).joinToString(", ")
-    LogRow(
+    ListRow(
         title = lineTitle(line),
-        duration = durationLabel(line.seconds),
-        time = shown,
-        spoken = spoken,
         onClick = onClick,
         modifier = modifier,
-        feeling = word,
-        note = if (word == null) stringResource(R.string.log_no_feeling) else null,
+        meta = listOf(shown, durationLabel(line.seconds), feelingShown).joinToString(DOT_SEPARATOR),
+        spoken = spoken,
     )
 }
 

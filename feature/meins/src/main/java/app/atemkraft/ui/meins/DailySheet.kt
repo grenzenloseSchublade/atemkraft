@@ -75,15 +75,15 @@ enum class DailyStatus { SAVED, REMOVED, REROLLED }
 
 /**
  * Blatt „Muster des Tages“ (RN-26) über Meins oder „Alle Übungen“ – Schließen führt dorthin zurück, nie in den Raum:
- * - Satz „Jeden Tag ein neues Muster …“; Karte mit grauer Rhythmuskurve (keine Atemfigur, KOMP-04), Titel nach Stil und
- *   Form („Ruhig ausklingen“, ohne Ziffern) und „heute ruhig“ bzw. „heute sanft aktivierend“; die Werte („12 s je
+ * - Satz „Jeden Tag ein neues Muster …“ (leise); Karte mit grauer Rhythmuskurve (keine Atemfigur, KOMP-04), Titel nach Stil
+ *   und Form („Ruhig ausklingen“, ohne Ziffern) und „heute ruhig“ bzw. „heute sanft aktivierend“; die Werte („12 s je
  *   Atemzug · 5 Atemzüge pro Minute · Bauchatmung, wenn es angenehm ist“) und die Studienlage als Satz.
- * - „Unter der Form ›“ zur Tafel des Musters; Lehre mit ◇ (zuschreibend, nie Studienfarbe).
+ * - Gleich darunter „Ausprobieren · 5 min“ in Glut (mit der Stille danach, wenn sie gilt – was dasteht, ist, was läuft): Die
+ *   Hauptaktion liegt im ersten Bild, auch auf 360 × 640 (Entscheid des Eigentümers 2026-12-05).
  * - ↻ „Neu würfeln“ und „In „Meins““ (Diskette). Gespeichert ist es eine Anzeige „in „Meins““; ein Tipp darauf fragt
- *   „Entfernen?“ in Warnfarbe, erst der zweite nimmt es heraus (F-03, MUSTER-05).
- * - „Ausprobieren · 5 min“ in Glut (mit der Stille danach, wenn sie gilt – was dasteht, ist, was läuft); darunter die
- *   Bestätigung („In „Meins“ gespeichert“, Live-Region) bzw. ungespeichert „Morgen kommt ein neues.“ und „Selbst
- *   gestalten ›“.
+ *   „Entfernen?“ in Warnfarbe, erst der zweite nimmt es heraus (F-03, MUSTER-05). Darunter die Bestätigung („In „Meins“
+ *   gespeichert“, Live-Region) bzw. ungespeichert „Morgen kommt ein neues.“ und „Selbst gestalten ›“.
+ * - Zuletzt „Unter der Form ›“ zur Tafel des Musters und die Lehre mit ◇ (zuschreibend, nie Studienfarbe).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -105,7 +105,7 @@ fun DailySheet(
     val seconds = daily.exercise.estimatedTotalSeconds()
     AtemSheet(title = stringResource(R.string.daily_title), onDismiss = actions.onDismiss, modifier = modifier) {
         val sheet = this
-        Text(stringResource(R.string.daily_intro), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
+        Text(stringResource(R.string.daily_intro), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         Column(Modifier.fillMaxWidth().padding(top = AtemSpace.Row), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
             Row(horizontalArrangement = Arrangement.spacedBy(AtemSpace.Row), verticalAlignment = Alignment.CenterVertically) {
                 RhythmLine(pattern.freeRhythm())
@@ -141,21 +141,21 @@ fun DailySheet(
                 )
             }
             Text(stringResource(R.string.daily_study), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
-            val underSpoken = stringResource(R.string.daily_under_spoken, title)
-            TextLink(
-                stringResource(R.string.daily_under),
-                onClick = { sheet.closeThen(actions.onUnder) },
-                modifier = Modifier.semantics { contentDescription = underSpoken },
-            )
-            val lore = PatternLore.loreFor(spec, PatternOrigin.TODAY)
-            LoreMark()
-            LoreSection {
-                Text(italicSanskrit(lore.teaser), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
-            }
         }
+        val silence = state.silenceMinutes
+        PlateStartButton(
+            text = if (silence > 0) stringResource(R.string.daily_try_silence, durationLabel(seconds), silence) else stringResource(R.string.daily_try, durationLabel(seconds)),
+            spoken = if (silence > 0) {
+                pluralStringResource(R.plurals.daily_try_silence_spoken, silence, silence, title, durationSpoken(seconds))
+            } else {
+                stringResource(R.string.daily_try_spoken, title, durationSpoken(seconds))
+            },
+            onClick = { sheet.closeThen(actions.onTry) },
+            modifier = Modifier.padding(top = AtemSpace.Row),
+        )
         // Nebeneinander, solange beide ganz in eine Zeile passen, sonst untereinander – kein Wort im Knopf auf zwei Zeilen.
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(top = AtemSpace.Row),
+            modifier = Modifier.fillMaxWidth().padding(top = AtemSpace.Inner),
             horizontalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
             verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner),
         ) {
@@ -192,17 +192,6 @@ fun DailySheet(
                 },
             )
         }
-        val silence = state.silenceMinutes
-        PlateStartButton(
-            text = if (silence > 0) stringResource(R.string.daily_try_silence, durationLabel(seconds), silence) else stringResource(R.string.daily_try, durationLabel(seconds)),
-            spoken = if (silence > 0) {
-                pluralStringResource(R.plurals.daily_try_silence_spoken, silence, silence, title, durationSpoken(seconds))
-            } else {
-                stringResource(R.string.daily_try_spoken, title, durationSpoken(seconds))
-            },
-            onClick = { sheet.closeThen(actions.onTry) },
-            modifier = Modifier.padding(top = AtemSpace.Row),
-        )
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(top = AtemSpace.Inner),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -227,6 +216,20 @@ fun DailySheet(
                 modifier = Modifier.padding(end = AtemSpace.Row).semantics { liveRegion = LiveRegionMode.Polite },
             )
             TextLink(stringResource(R.string.daily_own), onClick = { sheet.closeThen(actions.onOwn) })
+        }
+        // Was hinter dem Muster steht, nach den Aktionen: Die Hauptaktion liegt im ersten Bild (Entscheid des Eigentümers 2026-12-05).
+        Column(Modifier.fillMaxWidth().padding(top = AtemSpace.Row), verticalArrangement = Arrangement.spacedBy(AtemSpace.Inner)) {
+            val underSpoken = stringResource(R.string.daily_under_spoken, title)
+            TextLink(
+                stringResource(R.string.daily_under),
+                onClick = { sheet.closeThen(actions.onUnder) },
+                modifier = Modifier.semantics { contentDescription = underSpoken },
+            )
+            val lore = PatternLore.loreFor(spec, PatternOrigin.TODAY)
+            LoreMark()
+            LoreSection {
+                Text(italicSanskrit(lore.teaser), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+            }
         }
     }
 }

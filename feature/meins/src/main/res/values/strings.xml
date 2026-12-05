@@ -29,10 +29,11 @@
     <string name="meins_pattern_daily">aus dem Muster des Tages</string>
     <string name="meins_pattern_spoken">%1$s: Tafel öffnen. %2$s, %3$s</string>
     <string name="meins_daily">Muster des Tages</string>
-    <string name="meins_daily_calm">Heute ruhig. Jeden Tag ein neues zum Ausprobieren.</string>
-    <string name="meins_daily_active">Heute sanft aktivierend. Jeden Tag ein neues zum Ausprobieren.</string>
+    <string name="meins_daily_calm">heute ruhig</string>
+    <string name="meins_daily_active">heute sanft aktivierend</string>
     <string name="meins_backup">Als Datei sichern</string>
-    <string name="meins_backup_meta">Logbuch, Muster und „Tut mir gut“ als Datei, an einem Ort, den du wählst.</string>
+    <string name="meins_backup_meta">Logbuch, Muster und „Tut mir gut“ als Datei</string>
+    <string name="meins_backup_section">Sicherung</string>
 
     <!-- Logbuch (RN-29, RN-42 lf3, RN-57): Gruppen, Zeilen, Leeren in zwei Stufen. -->
     <string name="logbuch_title">Logbuch</string>
