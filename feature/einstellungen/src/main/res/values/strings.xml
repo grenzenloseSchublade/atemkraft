@@ -20,6 +20,8 @@
     <string name="einst_dark_meta">Nach 5 s schwarz, dann führen nur Welle, Ton, Stimme.</string>
     <string name="einst_dark_none">Ohne Welle, Ton oder Stimme siehst du den Atem nicht mehr. Dann bleibt der Bildschirm hell.</string>
     <string name="einst_lead_title">Führen mit</string>
+    <!-- E14: Die Vibration läuft als Alarm-Vibration (HapticPlayer, USAGE_ALARM), damit sie auch bei lautlosem Telefon führt. Ein Satz, damit das nicht überrascht. -->
+    <string name="einst_lead_alarm">Die Vibration gilt für Android als Wecker: Du spürst sie auch bei lautlosem Telefon und meist auch bei „Bitte nicht stören“.</string>
     <string name="einst_voices">Stimmen</string>
     <string name="einst_fine_row">Klang fein einstellen</string>
     <string name="einst_fine_row_spoken">Klang fein einstellen: %1$s. Lautstärke, Gong-Nachhall, Wechsel betonen</string>

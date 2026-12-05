@@ -120,7 +120,8 @@ private fun FormPicture(style: BreathFormStyle, chosen: Boolean, rhythm: BreathR
 /**
  * „Führen mit“ (Eigentümer 2026-12-05: „Führen mit“ und „Ton und Welle“ in einer Gruppe): je Sinn der Schalter und direkt darunter
  * seine Art – Vibration als Welle oder Impuls, Ton als Töne oder Dauerton mit ▷, Stimme mit „Stimmen ›“ ([LeadControls], dieselbe
- * Komponente wie das Blatt „Führen mit“ der Sitzung). Eine Zeile tiefer „Klang fein einstellen ›“ ([onTone]: Lautstärke,
+ * Komponente wie das Blatt „Führen mit“ der Sitzung). Darunter, wenn das Gerät vibrieren kann, ein Satz: Die Vibration gilt als
+ * Wecker (E14). Eine Zeile tiefer „Klang fein einstellen ›“ ([onTone]: Lautstärke,
  * Gong-Nachhall, Wechsel betonen; Meta „Lautstärke mittel · Nachhall kurz“).
  */
 @Composable
@@ -150,6 +151,8 @@ private fun ColumnScope.LeadGroup(state: EinstellungenUiState, actions: Einstell
             onVoices = actions.onVoices,
         ),
     )
+    // E14: Die Vibration führt als Alarm-Vibration, auch bei lautlosem Telefon – ein Satz, damit das nicht überrascht.
+    if (state.hasVibrator) PartHint(R.string.einst_lead_alarm)
     val meta = fineMeta(state)
     ListRow(
         title = stringResource(R.string.einst_fine_row),
