@@ -57,7 +57,7 @@ scripts/build.sh "${TASKS[@]}"
 # nur das Zertifikat fehlt ihnen, das prüft die Release-Checkliste an der signierten APK.
 if ! $FAST; then
   step "verify-apk (Prüf-Build)"
-  scripts/verify-apk.sh --allow-unsigned "${RELEASE_OUT}"/*-release-unsigned.apk
+  scripts/verify-apk.sh --allow-unsigned --mapping app/build/outputs/mapping/release/mapping.txt "${RELEASE_OUT}"/*-release-unsigned.apk
 fi
 
 printf '\ncheck.sh: alles grün\n'

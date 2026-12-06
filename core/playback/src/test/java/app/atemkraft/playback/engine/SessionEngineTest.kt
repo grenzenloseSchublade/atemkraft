@@ -109,9 +109,11 @@ class SessionEngineTest {
     )
 
     /**
-     * Takt über 30 min (PLAN N11, virtuell): Jeder Phasenwechsel einer 30-min-Resonanz und einer 30-min-Box fällt auf die Summe
-     * der Phasen davor – kein Wechsel weicht ab (Grenze < 1 ms), auch nicht nach Pausen, im Sekundentakt der Oberfläche und nach
-     * einem Prozesstod mit Zwischenstand. Am Gerät bleibt die Messung mit echter Uhr (Bildschirm an und aus).
+     * Takt über 30 min (PLAN N11, virtuell): Die Uhr weckt den Kern nach jedem Warten 0–8 ms zu spät ([SpaeteUhr]), wie ein Gerät.
+     * Jeder Phasenwechsel einer 30-min-Resonanz und einer 30-min-Box liegt trotzdem höchstens ein spätes Aufwachen hinter der
+     * Summe der Phasen davor – die Verspätung sammelt sich nicht an, auch nicht nach Pausen, im Sekundentakt der Oberfläche und nach
+     * einem Prozesstod mit Zwischenstand. Ein Anker auf „jetzt“ statt auf das Soll-Ende scheitert hier. Am Gerät bleibt die
+     * Messung mit echter Uhr (Bildschirm an und aus).
      */
     @Test
     fun `Takt über 30 min ohne Drift`() = faelle(
@@ -844,11 +846,33 @@ class SessionEngineTest {
     /** Soll-Beginn jeder Phase in aktiver Zeit: die Summe der Phasen davor. */
     private fun sollBeginne(seg: Segment.Breath): List<Long> = seg.timeline.runningFold(0L) { acc, p -> acc + (p.duration as PhaseDuration.Fixed).millis }
 
-    /** Zeitpunkte (Testuhr) der frischen Phasenbeginne; Fortsetzungen nach Pause oder Zwischenstand zählen nicht. */
-    private fun TestScope.wechsel(engine: SessionEngine): MutableList<Long> {
+    /**
+     * Uhr mit spätem Aufwachen: Ist die Testzeit seit dem letzten Lesen weitergelaufen, zeigt sie zusätzlich 0–[SPAET_MAX] ms
+     * (fest gestreut) – wie ein Gerät, das nach `delay` oder dem Schlaf des Kerns zu spät weckt. Mehrfaches Lesen im selben
+     * Augenblick zählt einmal.
+     */
+    private class SpaeteUhr(private val scheduler: TestCoroutineScheduler) : MonotonicClock {
+        private var gesehen = Long.MIN_VALUE
+        private var wecker = 0L
+        private var verspaetung = 0L
+
+        override fun nowMs(): Long {
+            if (scheduler.currentTime != gesehen) {
+                gesehen = scheduler.currentTime
+                verspaetung += (wecker++ * 7L) % (SPAET_MAX + 1)
+            }
+            return stand()
+        }
+
+        /** Was die Uhr zeigt, ohne als Aufwachen zu zählen. */
+        fun stand(): Long = scheduler.currentTime + verspaetung
+    }
+
+    /** Stand der [uhr] bei jedem frischen Phasenbeginn; Fortsetzungen nach Pause oder Zwischenstand zählen nicht. */
+    private fun TestScope.wechsel(engine: SessionEngine, uhr: SpaeteUhr): MutableList<Long> {
         val at = mutableListOf<Long>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            engine.events.collect { if (it is EngineEvent.PhaseStarted && it.fresh) at += testScheduler.currentTime }
+            engine.events.collect { if (it is EngineEvent.PhaseStarted && it.fresh) at += uhr.stand() }
         }
         return at
     }
@@ -861,36 +885,46 @@ class SessionEngineTest {
         }
     }
 
-    /** [pausen]: (aktive Zeit, Dauer); Soll = Countdown + Summe der Phasen davor + alle Pausen davor. */
+    /** Wechsel [i] fand bei [aktiv] ms aktiver Zeit statt: nie vor dem Soll, höchstens ein spätes Aufwachen danach. */
+    private fun pruefeWechsel(i: Int, soll: Long, aktiv: Long) = assertTrue("Wechsel $i: Soll $soll ms, Ist $aktiv ms", aktiv - soll in 0L..SPAET_MAX)
+
+    /** [pausen]: (Testzeit seit dem Start ohne Pausen, Dauer der Pause in Testzeit); die aktive Zeit misst die späte Uhr selbst. */
     private suspend fun TestScope.takt30(seg: Segment.Breath, takt: Takt, pausen: List<Pair<Long, Long>> = emptyList()) {
-        val engine = engine()
-        val ist = wechsel(engine)
+        val uhr = SpaeteUhr(testScheduler)
+        val engine = engine(clock = uhr)
+        val ist = wechsel(engine, uhr)
         val soll = sollBeginne(seg)
         val total = soll.last()
         assertTrue("mindestens 30 min", total >= 30 * MIN)
         engine.start(SessionPlan(listOf(seg)))
         takt(engine, takt)
-        val start = testScheduler.currentTime + SessionTiming.COUNTDOWN_SECONDS * SessionTiming.COUNTDOWN_STEP_MS
-        advanceTimeBy(start - testScheduler.currentTime)
-        var aktiv = 0L
+        advanceTimeBy(SessionTiming.COUNTDOWN_SECONDS * SessionTiming.COUNTDOWN_STEP_MS)
+        runCurrent()
+        var gelaufen = 0L
+        // (Stand der Uhr beim Pausieren, Stand beim Weiter): Was dazwischen liegt, ist keine aktive Zeit.
+        val gestanden = mutableListOf<Pair<Long, Long>>()
         pausen.forEach { (bei, dauer) ->
-            advanceTimeBy(bei - aktiv)
+            advanceTimeBy(bei - gelaufen)
             engine.pause()
-            assertEquals("Pause bei $bei ms", bei, (engine.state.value as EngineState.Active).activeMs)
+            assertTrue("Pause bei $bei ms", (engine.state.value as EngineState.Active).paused)
+            val von = uhr.stand()
             advanceTimeBy(dauer)
             engine.resume()
-            aktiv = bei
+            gestanden += von to uhr.stand()
+            gelaufen = bei
         }
-        advanceTimeBy(total - aktiv + 1)
+        advanceTimeBy(total - gelaufen + 1)
         runCurrent()
 
         assertEquals(seg.timeline.size, ist.size)
+        val start = ist.first()
         ist.forEachIndexed { i, t ->
-            val gestanden = pausen.filter { (bei, _) -> bei < soll[i] }.sumOf { it.second }
-            assertEquals("Wechsel $i", start + soll[i] + gestanden, t)
+            val pause = gestanden.filter { (von, _) -> von < t }.sumOf { (von, bis) -> bis - von }
+            pruefeWechsel(i, soll[i], t - start - pause)
         }
-        assertEquals(total, (engine.state.value as EngineState.Finished).activeMs)
-        assertEquals(total, log.entries.single().durationMs)
+        val fertig = engine.state.value as EngineState.Finished
+        assertTrue("aktive Zeit ${fertig.activeMs} ms", fertig.activeMs - total in 0L..SPAET_MAX)
+        assertEquals(fertig.activeMs, log.entries.single().durationMs)
     }
 
     /**
@@ -916,21 +950,23 @@ class SessionEngineTest {
         val punkt = port.saved?.resume!!
         assertTrue("Zwischenstand höchstens 30 s alt", todNachMs - punkt.activeMs in 0L..30_000L)
 
-        val engine = engine(checkpoint = port)
-        val ist = wechsel(engine)
+        val uhr = SpaeteUhr(testScheduler)
+        val engine = engine(checkpoint = port, clock = uhr)
+        val ist = wechsel(engine, uhr)
         val angeboten = engine.recover()
         runCurrent()
         assertEquals(Recovery.OFFERED, angeboten.getCompleted())
         engine.setTickNeed(false)
-        val weiter = testScheduler.currentTime
         engine.resume()
+        val weiter = uhr.stand()
         advanceTimeBy(total - punkt.activeMs + 1)
         runCurrent()
 
         val offen = soll.dropLast(1).withIndex().filter { (_, s) -> s > punkt.activeMs }
         assertEquals(offen.size, ist.size)
-        offen.zip(ist).forEach { (s, t) -> assertEquals("Wechsel ${s.index}", weiter + s.value - punkt.activeMs, t) }
-        assertEquals(total, (engine.state.value as EngineState.Finished).activeMs)
+        offen.zip(ist).forEach { (s, t) -> pruefeWechsel(s.index, s.value, punkt.activeMs + t - weiter) }
+        val fertig = engine.state.value as EngineState.Finished
+        assertTrue("aktive Zeit ${fertig.activeMs} ms", fertig.activeMs - total in 0L..SPAET_MAX)
     }
 
     private fun TestScope.engine(
@@ -960,6 +996,9 @@ class SessionEngineTest {
     private companion object {
         const val TAIL_MS = 3_000L
         const val MIN = 60_000L
+
+        /** Höchste Verspätung je Aufwachen der [SpaeteUhr]. */
+        const val SPAET_MAX = 8L
 
         /** Wim Hof: 30 Atemzüge zu je 1,5 s ein und aus. */
         const val WIM_HOF_BREATHS_MS = 30 * 3_000L

@@ -8,9 +8,12 @@ kein Ersatz für Dependabot-Alerts. Regeln: [SECURITY.md](../SECURITY.md#lieferk
 
 ## Ergebnis
 
-- **Tracker:** keiner. Unter 25 398 Klassen der APK ist kein Paket eines bekannten Tracker-, Werbe-, Analyse- oder Absturz-SDKs
-  (Liste wie `DEX_TRACKERS` in `scripts/verify_apk.py`, angelehnt an die Code-Signaturen von Exodus Privacy). Neu: Diese Liste
-  prüft jetzt jede Release-APK (`apk-dex-deny`); bisher kannte der Check nur Play-Dienste, Firebase, Crashlytics und `…/analytics/`.
+- **Tracker:** keiner. Unter 25 398 Klassen der unverkleinerten Debug-APK (einmal von Hand) und unter den 5 428 Originalnamen der
+  Release-APK im R8-Mapping ist kein Paket eines bekannten Tracker-, Werbe-, Analyse- oder Absturz-SDKs (Liste wie `DEX_TRACKERS`
+  in `scripts/verify_apk.py`, angelehnt an die Code-Signaturen von Exodus Privacy). Neu: `apk-dex-deny` kennt diese Liste und
+  prüft sie bei jedem `check.sh` und im Nachbau von `release-verify` an den Originalnamen aus dem Mapping (`--mapping`), denn in
+  der verkleinerten Release-APK tragen nur rund 50 von 4 468 Klassen noch einen Paketnamen. Bisher kannte der Check nur
+  Play-Dienste, Firebase, Crashlytics und `…/analytics/` und sah nur die Typnamen im Dex.
 - **Manifest:** wie erlaubt, siehe unten.
 - **Schwachstellen:** In keiner Bibliothek der App ist eine bekannte Schwachstelle offen, die die App erreicht. Unklar bleibt nur der
   Stand von eSpeak NG in sherpa-onnx (Frage L1).

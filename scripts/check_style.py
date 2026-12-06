@@ -543,13 +543,15 @@ def code_lines(path: str) -> list[str]:
 
 
 def sec_privacy_link(_: Check) -> dict[str, list[int]]:
-    """SEC-PRIV-05: Datenschutzerklärung existiert und ist auf der Über-Seite verlinkt, auf `main` oder ein Release-Tag (`ui/einstellungen/UeberScreen.kt`
-    über `AppLinks.PRIVACY` aus `data/AppLinks.kt`; die Seite „Über“ von 2.11 ist mit 3.0 entfallen). Fehlt die Seite, ist
-    das ein Fund."""
+    """SEC-PRIV-05: Datenschutzerklärung existiert und ist auf der Über-Seite verlinkt, auf `main` oder das Tag der eigenen
+    Version (`ui/einstellungen/UeberScreen.kt` über `AppLinks.PRIVACY` aus `data/AppLinks.kt`; die Seite „Über“ von 2.11 ist
+    mit 3.0 entfallen). `AppLinks.LICENSES` ebenso. Fehlt die Seite oder zeigt ein Link auf das Tag einer anderen Version (etwa
+    3.1.0 noch auf `v3.0.0`), ist das ein Fund."""
     if not (ROOT / "docs/PRIVACY.md").is_file():
         return {"docs/PRIVACY.md": [0]}
-    # Je Release-Tag (E20, Release-Checkliste Schritt 2) oder `main` zwischen zwei Releases.
-    link = re.compile(r"blob/(main|v\d+\.\d+\.\d+)/docs/PRIVACY\.md")
+    # Je Release-Tag (E20, Release-Checkliste Schritt 2) oder `main` zwischen zwei Releases; das Tag muss zur versionName passen.
+    name = re.search(r'versionName\s*=\s*"([^"]+)"', read("app/build.gradle.kts"))
+    ref = "main" + (f"|v{re.escape(name.group(1))}" if name else "")
     hits: dict[str, list[int]] = {}
     ueber = src_file("ui/einstellungen/UeberScreen.kt")
     links = src_file("data/AppLinks.kt")
@@ -557,8 +559,10 @@ def sec_privacy_link(_: Check) -> dict[str, list[int]]:
         return {ueber: [0]}
     if "AppLinks.PRIVACY" not in read(ueber):
         hits[ueber] = [0]
-    if not link.search(read(links)):
-        hits[links] = [0]
+    code = read(links)
+    for const, target in (("PRIVACY", "docs/PRIVACY\\.md"), ("LICENSES", "THIRD_PARTY_LICENSES\\.md")):
+        if not re.search(rf'val {const}\s*=\s*"https://github\.com/[^"]+/blob/(?:{ref})/{target}"', code):
+            hits[links] = [0]
     return hits
 
 
@@ -934,7 +938,7 @@ CHECKS: list[Check] = [
     Check("sec-device-leaks", "SEC-PRIV-03", SEC_JAVA,
           [r"ANDROID_ID|AdvertisingIdClient|getDeviceId|getImei|Build\.SERIAL",
            r"\bLog\.[vdiwe]\(|\bprintln\(|printStackTrace\(|\bTimber\.", r"ClipboardManager|setPrimaryClip"], baseline=False),
-    Check("sec-privacy-link", "SEC-PRIV-05", [], custom=sec_privacy_link, baseline=False, scope="`docs/PRIVACY.md`, `ui/einstellungen/UeberScreen.kt`, `data/AppLinks.kt`"),
+    Check("sec-privacy-link", "SEC-PRIV-05", [], custom=sec_privacy_link, baseline=False, scope="`docs/PRIVACY.md`, `ui/einstellungen/UeberScreen.kt`, `data/AppLinks.kt`, versionName in `app/build.gradle.kts`"),
     Check("sec-wakelock", "SEC-PERM-02", SEC_JAVA,
           [r"newWakeLock\((?!\s*(PowerManager\.)?PARTIAL_WAKE_LOCK)", r"\bacquire\(\s*\)"], baseline=False),
     Check("sec-tls", "SEC-NET-01", main("*.kt", "*.java", "*.xml"),

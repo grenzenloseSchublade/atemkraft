@@ -2,11 +2,13 @@
 """Prüft fertige APKs gegen docs/SECURITY.md (Automatische Prüfung, Werkzeug ``verify-apk``).
 
 Checks: apk-cert, apk-permissions, apk-exported, apk-hardening, apk-16kb, apk-provenance (mit
-``--tag``), apk-licenses, apk-dex-deny. Allowlists liegen unter config/security/.
+``--tag``), apk-licenses, apk-dex-deny (mit ``--mapping`` auch an den Originalnamen vor R8). Allowlists liegen unter
+config/security/.
 
 Aufrufe (über scripts/verify-apk.sh):
   scripts/verify-apk.sh atemkraft-v2.5.0.apk [weitere.apk …] [--tag v2.5.0]
-  scripts/verify-apk.sh app-universal-release-unsigned.apk --allow-unsigned   # Prüf-Build
+  scripts/verify-apk.sh app-universal-release-unsigned.apk --allow-unsigned \
+      --mapping app/build/outputs/mapping/release/mapping.txt                  # Prüf-Build (check.sh)
 
 Werkzeuge: apksigner, aapt2 und zipalign aus den Android-Build-Tools (neueste Version unter
 ANDROID_HOME, ANDROID_SDK_ROOT oder sdk.dir aus local.properties; sonst ``--build-tools DIR``).
@@ -30,8 +32,9 @@ RELEASE_CERT_SHA256 = "75022defe65aa24e223f3e79880f09f423456757002ff0b33ba2ae29b
 DEPENDENCY_INFO_BLOCK_ID = 0x504B4453
 PAGE_16K = 16384
 # Paketpräfixe bekannter Tracker-, Werbe-, Analyse- und Absturz-SDKs, angelehnt an die Code-Signaturen von Exodus Privacy
-# (Stand 2026-12, ohne Netz gepflegt; docs/store/lieferkette-3.0.md). Geprüft werden die Typnamen in der fertigen APK, also auch
-# transitive Abhängigkeiten.
+# (Stand 2026-12, ohne Netz gepflegt; docs/store/lieferkette-3.0.md). Die Release-APK ist mit R8 verkleinert: Fast alle Klassen
+# landen dort ohne Paketnamen, die Typnamen im Dex treffen nur, was seinen Namen behält. Deshalb prüft ``--mapping`` dieselben
+# Präfixe an den Originalnamen aller Klassen der APK (linke Seite der R8-Mapping-Datei), also auch transitive Abhängigkeiten.
 DEX_TRACKERS = (
     "com/google/android/datatransport", "com/google/ads", "com/android/installreferrer",
     "io/sentry", "com/bugsnag", "com/microsoft/appcenter", "io/fabric", "org/acra", "net/hockeyapp", "com/instabug", "io/embrace",
@@ -48,6 +51,14 @@ DEX_DENY = [
     re.compile(rb"crashlytics", re.I),
     re.compile(rb"L[\w/$]*/analytics/"),
     re.compile(rb"L(?:" + b"|".join(re.escape(p.encode()) for p in DEX_TRACKERS) + rb")/"),
+]
+# Dieselben Regeln für die Originalnamen (Punkt statt Schrägstrich) einer Zeile ``a.b.C -> x:`` der Mapping-Datei.
+MAPPING_DENY = [
+    re.compile(r"^com\.google\.android\.gms\."),
+    re.compile(r"^com\.google\.firebase\."),
+    re.compile(r"crashlytics", re.I),
+    re.compile(r"\.analytics\."),
+    re.compile(r"^(?:" + "|".join(re.escape(p.replace("/", ".")) for p in DEX_TRACKERS) + r")\."),
 ]
 
 
@@ -237,6 +248,31 @@ def check_contents(apk: str, tools: Path, errors: list[str]) -> None:
         fail(errors, "apk-16kb", "zipalign -c -P 16 4 schlägt fehl: " + (res.stdout + res.stderr).strip()[-300:])
 
 
+def check_mapping(mapping: str, errors: list[str]) -> None:
+    """apk-dex-deny an den Originalnamen: jede Klasse der Mapping-Datei gegen [MAPPING_DENY]."""
+    path = Path(mapping)
+    if not path.is_file():
+        fail(errors, "apk-dex-deny", f"Mapping-Datei fehlt: {mapping}")
+        return
+    classes = 0
+    hits: dict[str, list[str]] = {}
+    with path.open(encoding="utf-8") as f:
+        for line in f:
+            if line[:1] in ("", " ", "\t", "#", "\n") or " -> " not in line:
+                continue
+            classes += 1
+            name = line.split(" -> ", 1)[0]
+            for pat in MAPPING_DENY:
+                if pat.search(name):
+                    label = "DEX_TRACKERS" if pat is MAPPING_DENY[-1] else pat.pattern
+                    hits.setdefault(label, []).append(name)
+    if classes == 0:
+        fail(errors, "apk-dex-deny", f"keine Klassen in {mapping}")
+    for pat, names in hits.items():
+        fail(errors, "apk-dex-deny", f"{len(names)} Klassen vor R8 treffen {pat}, etwa {', '.join(names[:3])}")
+    print(f"  apk-dex-deny: {classes} Originalnamen aus {path.name} geprüft")
+
+
 def check_provenance(apk: str, tools: Path, tag: str, errors: list[str]) -> None:
     res = run([str(tools / "aapt2"), "dump", "badging", apk])
     m = re.search(r"versionName='([^']*)'", res.stdout)
@@ -268,6 +304,7 @@ def main() -> int:
     ap.add_argument("--allow-debug-cert", action="store_true", help="Debug-Zertifikat dulden (CI-Testbuilds)")
     ap.add_argument("--allow-unsigned", action="store_true", help="unsignierte APK dulden (Prüf-Build, nie Release)")
     ap.add_argument("--build-tools", help="Ordner der Android-Build-Tools")
+    ap.add_argument("--mapping", help="R8-Mapping derselben Build (mapping.txt): apk-dex-deny auch an den Originalnamen")
     args = ap.parse_args()
     tools = find_build_tools(args.build_tools)
     print(f"verify-apk: Build-Tools {tools}")
@@ -278,6 +315,8 @@ def main() -> int:
         check_cert(apk, tools, args, errors)
         check_manifest(apk, tools, errors)
         check_contents(apk, tools, errors)
+        if args.mapping:
+            check_mapping(args.mapping, errors)
         if args.tag:
             check_provenance(apk, tools, args.tag, errors)
         for e in errors:

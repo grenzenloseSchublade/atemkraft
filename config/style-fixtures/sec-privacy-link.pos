@@ -1,8 +1,11 @@
 # Dateibaum für den Self-Test (check_style.fixture_tree): je Datei „=== pfad“, darunter der Inhalt.
-# Die Über-Seite nutzt AppLinks, dort fehlt der Link auf die Datenschutzerklärung.
+# Version 3.1.0, die Links zeigen noch auf das Tag v3.0.0 der vorigen Version (E20: je Release-Tag der eigenen Version).
 === docs/PRIVACY.md
 # Datenschutzerklärung
+=== app/build.gradle.kts
+        versionName = "3.1.0"
 === app/src/main/java/app/atemkraft/ui/einstellungen/UeberScreen.kt
 val privacy = AppLinks.PRIVACY
 === app/src/main/java/app/atemkraft/data/AppLinks.kt
-const val SOURCE = "https://github.com/x/atemkraft"
+const val PRIVACY = "https://github.com/x/atemkraft/blob/v3.0.0/docs/PRIVACY.md"
+const val LICENSES = "https://github.com/x/atemkraft/blob/v3.0.0/THIRD_PARTY_LICENSES.md"
