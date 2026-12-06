@@ -188,7 +188,8 @@ private fun logLine(entry: SessionLogEntry, period: LogPeriod, lookup: ExerciseL
     val exercise = if (stillness || transient) null else lookup.byId(id)
     return LogLine(
         entry = entry,
-        // Eingebaute Übungen zeigen ihren heutigen Namen (E6, Eigentümer 2026-12-06); gespeichert bleibt der Name von damals.
+        // Eingebaute Übungen zeigen ihren heutigen Namen (Entscheid des Agenten, offen als Frage 11 in BACKLOG.md); gespeichert bleibt
+        // der Name von damals.
         name = if (exercise != null && !savedPattern) exercise.name else entry.exerciseName,
         stillness = stillness,
         toSilence = !stillness && (entry.silenceMs ?: 0L) > 0L,

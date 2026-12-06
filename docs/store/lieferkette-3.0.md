@@ -8,8 +8,8 @@ kein Ersatz für Dependabot-Alerts. Regeln: [SECURITY.md](../SECURITY.md#lieferk
 
 ## Ergebnis
 
-- **Tracker:** keiner. Unter 25 398 Klassen der unverkleinerten Debug-APK (einmal von Hand) und unter den 5 428 Originalnamen der
-  Release-APK im R8-Mapping ist kein Paket eines bekannten Tracker-, Werbe-, Analyse- oder Absturz-SDKs (Liste wie `DEX_TRACKERS`
+- **Tracker:** keiner. Unter 25 398 Klassen der unverkleinerten Debug-APK (einmal von Hand) und unter den Originalnamen der
+  Release-APK im R8-Mapping (5 429 nach den Korrekturen vom 2026-12-06) ist kein Paket eines bekannten Tracker-, Werbe-, Analyse- oder Absturz-SDKs (Liste wie `DEX_TRACKERS`
   in `scripts/verify_apk.py`, angelehnt an die Code-Signaturen von Exodus Privacy). Neu: `apk-dex-deny` kennt diese Liste und
   prüft sie bei jedem `check.sh` und im Nachbau von `release-verify` an den Originalnamen aus dem Mapping (`--mapping`), denn in
   der verkleinerten Release-APK tragen nur rund 50 von 4 468 Klassen noch einen Paketnamen. Bisher kannte der Check nur

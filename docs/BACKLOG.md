@@ -8,8 +8,8 @@ Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefund
 
 Stand 2026-12-06. Die Entscheidungen E1–E27 des Plans 3.0 sind nach Empfehlung entschieden (Eigentümer 2026-12-06, [DECISIONS.md](DECISIONS.md) 2026-12-05 und 2026-12-06). Damit sind auch die Sammelfragen EF-1 bis EF-63 vom 2026-12-04 beantwortet und fallen hier heraus; ihre Nummern bleiben als Verweis gültig (nächste freie EF-64, nicht mehr vergeben):
 
-- **wie gebaut bestätigt (E26):** EF-3 bis EF-5, EF-7 bis EF-9, EF-11, EF-13, EF-14, EF-16, EF-19, EF-20, EF-23, EF-25, EF-27 bis EF-45, EF-50, EF-53, EF-55, EF-58 bis EF-60, EF-62, EF-63;
-- **überholt:** EF-6, EF-22; **später:** EF-21, EF-24, EF-56; **nicht bauen:** EF-31, EF-34;
+- **wie gebaut bestätigt (E26):** EF-3 bis EF-5, EF-7 bis EF-9, EF-11, EF-13, EF-14, EF-16, EF-19, EF-20, EF-23, EF-25, EF-27 bis EF-30, EF-32, EF-33, EF-35 bis EF-45, EF-50, EF-53, EF-55, EF-58 bis EF-60, EF-62, EF-63;
+- **überholt:** EF-6, EF-22; **später:** EF-21, EF-24, EF-56, EF-34 (erst entscheiden, dann bauen: S-64); **nicht bauen:** EF-31;
 - **mit einer E-Entscheidung erledigt:** EF-10, EF-12 (E7), EF-17, EF-57 (E6), EF-18 (E9), EF-46, EF-54 (E17), EF-47 (E16), EF-48, EF-61 (E18), EF-52 (E8);
 - **als Handlung bei dir, Liste unten:** EF-1, EF-2, EF-26 (E1), EF-15 (E23), EF-49 (E19), EF-51 (E15).
 
@@ -27,6 +27,7 @@ Offen sind nur noch diese Fragen. Gebaut ist überall die Empfehlung; ohne Antwo
 | 8 | Sollen die Stimmen Kerstin und Thorsten vorsorglich „nur nicht kommerziell“ heißen (Basismodell mit CC-BY-NC-SA-Trainingsdaten bzw. Forschungslizenz)? | Ja, vorsorglich: ehrlich und ohne Nachteil für Nutzer; nicht gebaut. | [STORE.md](STORE.md) Entscheidung 4 |
 | 9 | Wakelock in der offenen Stille: freigeben, solange nichts Hörbares aussteht? Er zählt bei Android vitals ab 2 h am Tag. | Nein, so lassen, bis die Android vitals echte Zahlen zeigen; das Risiko ist klein. | E23, [store/play-pruefung.md](store/play-pruefung.md) Frage W |
 | 10 | Welchen Stand hat das eSpeak NG in sherpa-onnx v1.13.6 (Pufferüberläufe von 2023)? | Beim nächsten Update von sherpa-onnx im Fork nachsehen; die Stimme spricht nur Texte der App und eigene Musternamen. | SEC-SUP-03, [store/lieferkette-3.0.md](store/lieferkette-3.0.md) Frage L1 |
+| 11 | Soll das Logbuch bei eingebauten Übungen den heutigen Namen zeigen (etwa „Seufzer-Atmung“ statt des Namens beim Üben)? Das hat der Agent entschieden, nicht die Empfehlung. | Ja, so lassen: Die gespeicherten Einträge bleiben unverändert, nur die Anzeige folgt dem heutigen Namen (`LogLine.name`); zurück ist eine Zeile in `MeinsContent.kt`. | Plan 3.0, Fragen aus der Umsetzung |
 
 **Nur du (Handlungen, keine Fragen):** heute `git bundle --all` auf ein externes Medium (E24); Geräteabnahme am S24 und A54 mit der Liste aus der Umsetzung (Nachklang, Countdown, Box auf 20 s, Impulse blind, Telefonat, Mehr › Stille, Legende und „Über“ bei Schrift 2,0, Gesten-Sätze, `show_streak` weg, „Bitte nicht stören“, Upgrade 2.11 → 3.0, Sperre, Doze, Kopfhörer, Prozess-Tod, Bluetooth); R-PERF am S24 und A54, Takt über 30 min am Gerät (virtuell mit spät weckender Uhr geprüft im `SessionEngineTest`), TalkBack (S-44); Android 8 im Emulator, das Image lädst du (E19, S-56; statisch geprüft 2026-12-06: Lint `NewApi` als Fehler, native Bibliotheken ohne Symbole über API 26, [store/lieferkette-3.0.md](store/lieferkette-3.0.md)); Nutzertest mit 3–5 Personen (E15, S-60); Rulesets vor dem ersten Push (E25, S-43); Play-Konto und geschlossener Test ([STORE.md](STORE.md)); Freigabe von Push, Tag und Release 3.0.0 (PROZ-04).
 
