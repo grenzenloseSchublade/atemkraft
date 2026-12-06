@@ -109,6 +109,8 @@ Der Upload-Schlüssel liegt wie der Release-Schlüssel außerhalb des Repos (SEC
 
 Kategorie im Store: *Gesundheit & Fitness*.
 
+Geprüft am 2026-12-06: die Play-Regeln zu Vordergrunddienst, Wakelock, Vibration, exakten Alarmen, Gesundheits-Apps, Ziel-API und 16 KB in [store/play-pruefung.md](store/play-pruefung.md); Tracker, Manifest und bekannte Schwachstellen in [store/lieferkette-3.0.md](store/lieferkette-3.0.md).
+
 ### 4. Geschlossener Test (Pflicht für neue private Konten)
 
 - Mindestens **12 Tester**, die **14 Tage am Stück** im geschlossenen Test angemeldet sind ([14151465](https://support.google.com/googleplay/android-developer/answer/14151465)). Interner Test zählt nicht.

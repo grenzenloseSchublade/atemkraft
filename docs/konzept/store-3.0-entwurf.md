@@ -119,7 +119,9 @@ Atemfigur auf Bild 1 und 7 davon abhängt; die Sätze im Test ändert derselbe C
 
 Englische Store-Texte (`en-US/`): erster Satz „The app is in German only.“ wie bisher; Titel „Atemkraft – breathing“ bleibt, die
 übrigen Texte übersetzt der Release-Commit aus Abschnitt 2–4 (Kurzfassung, kein eigener Inhalt, dieselben Grenzen: kein
-„safe“, keine Krankheit, „never in or near water“).
+„safe“, keine Krankheit, „never in or near water“). Der letzte Absatz ist der Disclaimer der Play-Richtlinie „Health Content
+and Services“ wörtlich ([play-pruefung.md](../store/play-pruefung.md)): „Not a medical device; it does not diagnose, treat, cure
+or prevent any medical condition. Consult a healthcare professional for medical advice, diagnosis or treatment.“
 
 ## 6. README-Abschnitt für 3.0
 

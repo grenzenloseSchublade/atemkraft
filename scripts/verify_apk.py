@@ -29,11 +29,25 @@ RELEASE_CERT_SHA256 = "75022defe65aa24e223f3e79880f09f423456757002ff0b33ba2ae29b
 # ID des verschlüsselten Abhängigkeits-Blocks im APK Signing Block (SEC-BUILD-03).
 DEPENDENCY_INFO_BLOCK_ID = 0x504B4453
 PAGE_16K = 16384
+# Paketpräfixe bekannter Tracker-, Werbe-, Analyse- und Absturz-SDKs, angelehnt an die Code-Signaturen von Exodus Privacy
+# (Stand 2026-12, ohne Netz gepflegt; docs/store/lieferkette-3.0.md). Geprüft werden die Typnamen in der fertigen APK, also auch
+# transitive Abhängigkeiten.
+DEX_TRACKERS = (
+    "com/google/android/datatransport", "com/google/ads", "com/android/installreferrer",
+    "io/sentry", "com/bugsnag", "com/microsoft/appcenter", "io/fabric", "org/acra", "net/hockeyapp", "com/instabug", "io/embrace",
+    "com/facebook", "com/appsflyer", "com/adjust/sdk", "com/mixpanel", "com/amplitude", "com/segment", "com/flurry", "com/onesignal",
+    "io/branch", "com/applovin", "com/unity3d/ads", "com/ironsource", "com/yandex/metrica", "com/newrelic", "com/datadog",
+    "com/huawei/hms", "com/clevertap", "com/braze", "com/appboy", "com/urbanairship", "com/localytics", "com/kochava",
+    "com/startapp", "com/inmobi", "com/vungle", "com/chartboost", "com/mopub", "com/tapjoy", "ly/count", "org/matomo",
+    "org/piwik", "com/posthog", "com/heapanalytics", "com/smartlook", "com/uxcam", "com/umeng", "com/tencent/bugly",
+    "com/bytedance", "com/batch/android", "com/pushwoosh", "com/leanplum",
+)
 DEX_DENY = [
     re.compile(rb"Lcom/google/android/gms/"),
     re.compile(rb"Lcom/google/firebase/"),
     re.compile(rb"crashlytics", re.I),
     re.compile(rb"L[\w/$]*/analytics/"),
+    re.compile(rb"L(?:" + b"|".join(re.escape(p.encode()) for p in DEX_TRACKERS) + rb")/"),
 ]
 
 
