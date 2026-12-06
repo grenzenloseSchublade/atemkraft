@@ -212,6 +212,15 @@ object PatternTexts {
         }
     }
 
+    /**
+     * Sagt [sentence] dasselbe wie ein Satz aus [freeCautions] (ärztliche Abklärung, nur im Sitzen oder Liegen)? Dann entfällt er,
+     * wenn eine eingebaute Übung erst durch die Anpassung intensiv wird (4-7-8 mit langem Halten): sonst stünde die Abklärung in
+     * der Sicherheitsfrage zweimal.
+     */
+    internal fun coveredByFreeCautions(sentence: String): Boolean = FREE_CAUTION_TOPICS.any { it in sentence }
+
+    private val FREE_CAUTION_TOPICS = listOf("ärztlich abklären", "Nur im Sitzen oder Liegen")
+
     /** „4“ bzw. „4,5“ (deutsches Komma, ohne unnötige Null, [formatDecimal]). */
     private fun Double.fmt(): String = formatDecimal()
 

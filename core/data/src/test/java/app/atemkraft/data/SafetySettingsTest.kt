@@ -51,5 +51,11 @@ class SafetySettingsTest {
         val boxConfirmed = SafetySettings(showWarning = false, acknowledgedIds = setOf(SafetySettings.keyOf(box12)))
         assertFalse(boxConfirmed.requiresConfirm(box12))
         assertTrue(boxConfirmed.requiresConfirm(box.adjusted(SessionConfig(holdSeconds = 20.0))))
+
+        // 4-7-8 mit 20 s Halten: die Hinweise des intensiven Musters, ohne zweiten Satz zur Abklärung oder zum Sitzen.
+        val sigh20 = BuiltInExercises.all.single { it.id == "4-7-8" }.adjusted(SessionConfig(holdSeconds = 20.0))
+        assertTrue(sigh20.caution)
+        assertEquals(1, sigh20.cautions.count { "ärztlich" in it })
+        assertEquals(1, sigh20.cautions.count { it.startsWith("Nur im Sitzen") })
     }
 }

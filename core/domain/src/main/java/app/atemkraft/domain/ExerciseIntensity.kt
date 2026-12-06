@@ -25,7 +25,9 @@ internal fun Exercise.classifiedAfter(original: Exercise): Exercise {
     if (caution || original.caution) return this
     val reasons = intensityReasons() - original.intensityReasons().toSet()
     if (reasons.isEmpty()) return this
-    return copy(caution = true, cautions = (cautions + PatternTexts.freeCautions(reasons)).distinct())
+    // Was die Hinweise des intensiven Musters schon sagen (Arzt, nur im Sitzen oder Liegen), sagt die Übung nicht noch einmal.
+    val own = cautions.filterNot(PatternTexts::coveredByFreeCautions)
+    return copy(caution = true, cautions = (own + PatternTexts.freeCautions(reasons)).distinct())
 }
 
 /** Die Phasen des Abschnitts als freie Folge (Ein, Halten, Aus in ganzen Sekunden); null, wenn sie keine ergeben. */
