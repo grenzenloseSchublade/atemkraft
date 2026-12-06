@@ -9,7 +9,7 @@ import androidx.core.content.getSystemService
 
 /**
  * Erkennt ein laufendes Telefonat am Audio-Modus des Geräts (`MODE_IN_CALL`, `MODE_IN_COMMUNICATION` – auch Internet-Telefonie),
- * ohne Recht und ohne Zugriff auf Nummern oder Anrufstatus (Vorschlag E3). Klingeln allein zählt nicht: Erst wer abnimmt, telefoniert.
+ * ohne Recht und ohne Zugriff auf Nummern oder Anrufstatus (E3). Klingeln allein zählt nicht: Erst wer abnimmt, telefoniert.
  *
  * Beobachtet wird nur während eines Laufs ([watch] bis [stop]). Ab API 31 meldet Android jeden Moduswechsel
  * (`OnModeChangedListener`); davor fragt der Adapter bei jedem Zustand des Kerns einmal nach ([check]) – Phasenwechsel, Fokusverlust,

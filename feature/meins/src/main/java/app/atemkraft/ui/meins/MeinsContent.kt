@@ -50,7 +50,8 @@ enum class MeinsSection {
 enum class LogOpen { PLATE, STILLNESS }
 
 /**
- * Eine Zeile im Logbuch und unter „Logbuch“ in „Meins“ (RN-29 `.lb-e`, RN-6). [stillness]: Eintrag einer Stille;
+ * Eine Zeile im Logbuch und unter „Logbuch“ in „Meins“ (RN-29 `.lb-e`, RN-6). [name]: bei eingebauten Übungen der heutige
+ * Name, sonst der gespeicherte; [stillness]: Eintrag einer Stille;
  * [toSilence]: Atmen mit Stille danach in einem Eintrag („Resonanz-Atmung, dann Stille“, Abdeckung 109); [deleted]: ein
  * gespeichertes Muster, das es nicht mehr gibt („Abendwelle · gelöscht“, ohne Weg, RN-42 lf6). [open] null: kein
  * „Übung öffnen ›“ (gelöscht, Muster des Tages – heute ein anderes –, Entwurf). Keine Kurve vorn: RN-29, RN-6 und
@@ -60,6 +61,7 @@ enum class LogOpen { PLATE, STILLNESS }
 @Immutable
 data class LogLine(
     val entry: SessionLogEntry,
+    val name: String,
     val stillness: Boolean,
     val toSilence: Boolean,
     val deleted: Boolean,
@@ -100,7 +102,7 @@ data class PatternItem(
 )
 
 /**
- * „Meins“ (RN-6): [week] die sieben Tage bis heute, [summary] der Bilanzsatz (keine Serie „N Tage in Folge“ mehr, Vorschlag
+ * „Meins“ (RN-6): [week] die sieben Tage bis heute, [summary] der Bilanzsatz (keine Serie „N Tage in Folge“ mehr,
  * E8: die App zählt, sie bewertet nicht), [earlier] die drei Wochen davor („Vier Wochen“), [recent] die zwei neuesten Einträge, [marked] alle Markierungen (Übungen und Muster in der Reihenfolge
  * von „Tut mir gut“, dann die Stille), [patterns] die eigenen Muster (neueste zuerst). [sections] in fester
  * Reihenfolge; [practiced] false: noch keine Sitzung (RN-42 lf1).
@@ -186,6 +188,8 @@ private fun logLine(entry: SessionLogEntry, period: LogPeriod, lookup: ExerciseL
     val exercise = if (stillness || transient) null else lookup.byId(id)
     return LogLine(
         entry = entry,
+        // Eingebaute Übungen zeigen ihren heutigen Namen (E6, Eigentümer 2026-12-06); gespeichert bleibt der Name von damals.
+        name = if (exercise != null && !savedPattern) exercise.name else entry.exerciseName,
         stillness = stillness,
         toSilence = !stillness && (entry.silenceMs ?: 0L) > 0L,
         deleted = savedPattern && exercise == null,

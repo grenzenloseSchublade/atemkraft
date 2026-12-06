@@ -222,7 +222,7 @@ fun LogbuchScreen(
             onOpen = {
                 when (line.open) {
                     LogOpen.STILLNESS -> actions.onStillness()
-                    LogOpen.PLATE -> actions.onOpenExercise(line.entry.exerciseId, line.entry.exerciseName)
+                    LogOpen.PLATE -> actions.onOpenExercise(line.entry.exerciseId, line.name)
                     null -> Unit
                 }
             },

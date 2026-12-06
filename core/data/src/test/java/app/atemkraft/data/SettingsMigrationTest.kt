@@ -88,7 +88,7 @@ class SettingsMigrationTest {
         val defaults = SettingsRepository(store).exportSettings(builtInIds = emptyList())
         assertEquals(FROZEN_DEFAULTS, PatternBackup.encode(PatternBackupFile(exportedAtEpochMs = 0, patterns = emptyList(), settings = defaults)))
 
-        // Serie gestrichen (Vorschlag E8): Ein gespeichertes „Serie zeigen“ wird beim Öffnen gelöscht, der Rest bleibt.
+        // Serie gestrichen (E8): Ein gespeichertes „Serie zeigen“ wird beim Öffnen gelöscht, der Rest bleibt.
         val old = preferencesOf(booleanPreferencesKey("show_streak") to true, booleanPreferencesKey("show_safety_warning") to false)
         assertTrue(SettingsRepository.DropStreak.shouldMigrate(old))
         val migrated = SettingsRepository.DropStreak.migrate(old)

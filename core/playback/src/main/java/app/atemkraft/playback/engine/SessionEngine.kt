@@ -428,7 +428,7 @@ class SessionEngine(
     }
 
     /**
-     * Ein Telefonat hat begonnen (Vorschlag E3, `CallWatcher`): Der Lauf pausiert wie mit dem Pause-Knopf – ein Anruf ist kein
+     * Ein Telefonat hat begonnen (E3, `CallWatcher`): Der Lauf pausiert wie mit dem Pause-Knopf – ein Anruf ist kein
      * Atem-Ereignis, und Telefonminuten gehören nicht ins Logbuch. Andere Apps nehmen weiter nur den Ton ([onFocusLost]). Weiter geht
      * es erst mit „Weiter“. true = pausiert oder schon pausiert; false = gerade nicht möglich (kein Lauf, Countdown, offenes Halten),
      * dann fragt der Wächter beim nächsten Zustand erneut.
@@ -1320,7 +1320,7 @@ class SessionEngine(
         /** Nach einem Prozesstod pausiert angeboten (E-9), bis „Weiter“. */
         var interrupted = false
 
-        /** Von einem Telefonat pausiert (Vorschlag E3), bis „Weiter“; nur im Speicher, nicht im Zwischenstand. */
+        /** Von einem Telefonat pausiert (E3), bis „Weiter“; nur im Speicher, nicht im Zwischenstand. */
         var pausedForCall = false
 
         fun activeNow(nowMs: Long): Long = bankedMs + (runningSince?.let { nowMs - it } ?: 0L)

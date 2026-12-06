@@ -979,7 +979,7 @@ private fun NoHitsPart(live: LiveStatus) {
 }
 
 /**
- * Fuß (Tafel `.au-fuss`): zuerst die Studienpunkte (Vorschlag E5, NN/g 6 „Erkennen statt Erinnern“): In der Liste stehen nur die
+ * Fuß (Tafel `.au-fuss`): zuerst die Studienpunkte (E5, NN/g 6 „Erkennen statt Erinnern“): In der Liste stehen nur die
  * Punkte, das Wort erst auf der Tafel – hier stehen alle drei Stufen mit ihrem Wort ([EvidenceMark] mit Wort), TalkBack sagt sie als
  * einen Satz. Dann, wenn etwas gemerkt ist ([marked]), „◉ hinter dem Namen: Tut mir gut – deine Markierung, keine Bewertung“. Das
  * Zeichen ist stumm, also sagt TalkBack einen eigenen Satz, der es nennt.

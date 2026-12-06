@@ -118,7 +118,7 @@ class PatternBackupTest {
 
         // Atemfigur und „Beim Atmen dunkel“ (Fixture `v2-3.0.0`): in der Datei nur, wenn sie auf dem Gerät gesetzt sind – sonst
         // schreibt der Export kein neues Feld, und die Datei der 2.12 bleibt Zeichen für Zeichen, was `encode` schreibt. „showStreak“
-        // schreibt 3.0 nicht mehr (Vorschlag E8, Serie gestrichen); die 2.12 trägt es, es wird gelesen und nicht angewandt. Hin- und
+        // schreibt 3.0 nicht mehr (E8, Serie gestrichen); die 2.12 trägt es, es wird gelesen und nicht angewandt. Hin- und
         // Rückweg nur mit „Einstellungen ersetzen“; ein unbekannter Figur-Name wird verworfen, eine ältere Datei lässt beides stehen.
         run {
             val v2120 = fixture("v2-2.12.0.json").decodeToString()

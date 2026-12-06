@@ -78,7 +78,7 @@
     <string name="einst_calm_assist">Solange eine Bedienhilfe wie TalkBack läuft, bleiben die Knöpfe sichtbar.</string>
     <string name="einst_dark_assist">Solange eine Bedienhilfe wie TalkBack läuft, bleibt der Bildschirm hell.</string>
     <string name="einst_where">Auch ohne Zahlen sagt dir „Wo bin ich?“, wo du gerade bist.</string>
-    <!-- Gesten beim Atmen (Vorschlag E7, NN/g 10): jede hat auch einen Knopf; sichtbar stand bisher nur „Tippen zeigt und verbirgt
+    <!-- Gesten beim Atmen (E7, NN/g 10): jede hat auch einen Knopf; sichtbar stand bisher nur „Tippen zeigt und verbirgt
          die Knöpfe“. -->
     <string name="einst_part_gestures">Gesten</string>
     <string name="einst_gesture_figure">Tippen auf die Figur: Pause oder weiter.</string>
@@ -91,7 +91,7 @@
     <!-- RN-11 „Sicherheitshinweis jedes Mal“: Das lange Wort bricht bei Schrift 2,0 und 360 dp neben dem Schalter (WORTBRUCH). -->
     <string name="einst_safety">Hinweis zur Sicherheit jedes Mal</string>
     <string name="einst_safety_meta">Sonst nur beim ersten Mal je Übung.</string>
-    <!-- Logbuch und Befinden (feeling_prompt; „Serie zeigen“ gestrichen, Vorschlag E8). -->
+    <!-- Logbuch und Befinden (feeling_prompt; „Serie zeigen“ gestrichen, E8). -->
     <string name="einst_practice_head">Beim Üben</string>
     <string name="einst_part_breath">Beim Atmen</string>
     <string name="einst_part_breath_meta">Knöpfe\u00A0· dunkel\u00A0· Nachklang\u00A0· Zeit\u00A0· Gesten</string>

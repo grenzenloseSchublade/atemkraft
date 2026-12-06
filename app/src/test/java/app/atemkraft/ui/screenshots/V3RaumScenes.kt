@@ -199,7 +199,7 @@ internal object V3Raum {
     /** Nach einem Prozesstod pausiert wieder angeboten (E-9): der Satz unter „Pausiert“. */
     val pausedInterrupted = paused.copy(interrupted = true)
 
-    /** Von einem Telefonat pausiert (Vorschlag E3): der Grund unter „Pausiert“. */
+    /** Von einem Telefonat pausiert (E3): der Grund unter „Pausiert“. */
     val pausedCall = paused.copy(pausedForCall = true)
 
     private val fourSevenEight = BuiltInExercises.all.first { it.id == "4-7-8" }

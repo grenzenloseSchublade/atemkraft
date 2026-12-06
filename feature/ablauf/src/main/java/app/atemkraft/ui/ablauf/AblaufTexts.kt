@@ -276,7 +276,7 @@ private fun undoSpoken(kind: UndoKind, seconds: Int): String {
 
 /**
  * Warum pausiert ist, als Satz unter „Pausiert“, beim Atmen bzw. in der Stille: nach einem Prozesstod wieder angeboten (E-9) oder
- * von einem Telefonat angehalten (Vorschlag E3).
+ * von einem Telefonat angehalten (E3).
  */
 @Composable
 internal fun interruptedText(state: AblaufUiState): String {

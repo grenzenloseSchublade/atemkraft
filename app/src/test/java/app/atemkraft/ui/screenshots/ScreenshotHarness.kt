@@ -230,7 +230,7 @@ abstract class ScreenshotHarness(protected val device: Device, protected val fon
     private val designMeasured get() = device == TestMatrix.COMPACT && fontScale == 1.0f
 
     /**
-     * Szenen, deren Seite ein Gate der Ruhe oder `SCROLLT` noch nicht erfüllt, bis das Seiten-Paket sie umbaut (Gate → Szenen).
+     * Szenen, deren Seite ein Gate der Ruhe oder `SCROLLT` noch nicht erfüllt oder begründet nicht erfüllen muss (Gate → Szenen).
      * Gates der Ruhe nennen die Szene, `SCROLLT` die Szene samt Lauf (`raum@kompakt360_fs130`). Wie eine Baseline darf die Liste
      * nur schrumpfen: Ein Eintrag, dessen Szene in diesem Lauf gemessen wurde und nichts mehr meldet, lässt den Test scheitern
      * („streichen“).

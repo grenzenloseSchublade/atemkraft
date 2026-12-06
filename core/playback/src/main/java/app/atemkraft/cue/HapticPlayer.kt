@@ -81,7 +81,7 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
     /**
      * Phasen- und End-Haptik; nur bei eingeschaltetem App-Schalter „Vibration“.
      *
-     * Ein und aus sind ohne Hinsehen unterscheidbar (AT-03, B-7; Vorschlag E2): „ein“ ist ein langer Impuls, „aus“
+     * Ein und aus sind ohne Hinsehen unterscheidbar (AT-03, B-7; E2): „ein“ ist ein langer Impuls, „aus“
      * zwei kurze, leisere, „halten“ ein kurzer. Vorher waren ein und aus gleich (110 ms), mit Vibration allein ließ
      * sich die Phase nur an der Reihenfolge erkennen – nach Pause oder einem verpassten Impuls gar nicht mehr. Ohne
      * Stärkeregelung sind beide Impulse von „aus“ voll stark; Länge und Anzahl tragen den Unterschied allein.
@@ -107,7 +107,7 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
 
     /**
      * Stufe des Nachatmens bei „Beim Atmen dunkel“ (R2, W7: „noch ein“ ist zu kurz für ein Wort): ein kurzer, leiser Anstoß,
-     * dann der lange Einatem-Impuls – „noch einmal ein“. Er endet wie „ein“ und nie wie „aus“ (zwei gleich kurze, Vorschlag E2);
+     * dann der lange Einatem-Impuls – „noch einmal ein“. Er endet wie „ein“ und nie wie „aus“ (zwei gleich kurze, E2);
      * vorher waren es zwei kurze Impulse, die sich wie ein Ausatmen anfühlten. Ohne Stärkeregelung trägt die Länge allein.
      */
     fun topUpStep(enabled: Boolean) {
@@ -133,7 +133,7 @@ class HapticPlayer(context: Context, private val clock: () -> Long = SystemClock
 
     /**
      * Tonverlust spürbar machen (RN-43, Entscheidung 2026-12-01): dreimal kurz, voll stark – deutlich anders als die
-     * Phasen-Impulse und das Doppel-Muster am Ende. Bis zum Vorschlag E2 war es zweimal kurz; seit „aus“ zwei kurze
+     * Phasen-Impulse und das Doppel-Muster am Ende. Vor E2 war es zweimal kurz; seit „aus“ zwei kurze
      * Impulse sind, wäre das von einem Ausatmen nicht zu unterscheiden. Nur bei eingeschaltetem App-Schalter „Vibration“.
      */
     fun soundLossNotice(enabled: Boolean) {

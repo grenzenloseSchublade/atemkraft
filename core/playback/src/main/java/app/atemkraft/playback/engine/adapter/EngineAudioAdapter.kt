@@ -78,7 +78,7 @@ data class SoundLossNotice(val loss: SoundLoss, val call: Boolean, val inSilence
  *   den Halter nach dem Ausklang loslässt. In der Stille nur für den einzelnen Klang ([FocusIntent.PER_SOUND]).
  * - **B13:** [open] und [close] hängen am Halter des Kerns ([ServiceForegroundPort]); [close] beendet den
  *   Dauerton-Thread, gibt das Stimmenmodell frei und meldet den Kopfhörer-Wächter ab.
- * - **Telefonat** (Vorschlag E3): [CallWatcher] erkennt es am Audio-Modus und pausiert den Lauf ([SessionEngine.pauseForCall]);
+ * - **Telefonat** (E3): [CallWatcher] erkennt es am Audio-Modus und pausiert den Lauf ([SessionEngine.pauseForCall]);
  *   eine andere App nimmt weiter nur den Ton.
  * - **Tonverlust** (Entscheidung 2026-12-01): [notice] und einmal dreimal kurz vibrieren
  *   ([HapticPlayer.soundLossNotice]); [reclaim] fragt den Ton neu an.
@@ -279,7 +279,7 @@ class EngineAudioAdapter(
         preparing = nowPreparing
         // Welle anhalten in Pause, Countdown und ohne Lauf; am Ende nicht (dort spielt das Doppel-Muster).
         // Lautstärke nur während eines Laufs beobachten; bei jedem Zustand einmal nachfragen (falls ein Gerät die Einstellung nicht schreibt).
-        // Ein Telefonat pausiert die Übung (Vorschlag E3); bei jedem Zustand einmal nachfragen, falls Android den Modus nicht meldet (vor API 31).
+        // Ein Telefonat pausiert die Übung (E3); bei jedem Zustand einmal nachfragen, falls Android den Modus nicht meldet (vor API 31).
         if (state is EngineState.Preparing || state is EngineState.Active) {
             volume.watch()
             volume.check()

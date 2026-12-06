@@ -145,7 +145,7 @@ data class Guidance(
  *
  * Rückweg (Entscheidung 2026-12-02): [undo] – „In die Stille“ bzw. „Von vorne“ lässt sich noch zurücknehmen (die leise Zeile
  * „Zurück zum Atmen“ bzw. „Zurück zur vorigen Stelle“). [interrupted]: Der Lauf wurde nach einem Prozesstod pausiert wieder
- * angeboten (E-9), bis „Weiter“. [pausedForCall]: Ein Telefonat hat pausiert (Vorschlag E3); der Satz unter „Pausiert“ sagt es.
+ * angeboten (E-9), bis „Weiter“. [pausedForCall]: Ein Telefonat hat pausiert (E3); der Satz unter „Pausiert“ sagt es.
  *
  * [caution]: Die Übung gilt, so wie sie läuft, als intensiv (auch erst durch die Anpassung, SI-06); „Wirklich beenden?“ nennt dann
  * den Satz zum Schwindel (SI-05).

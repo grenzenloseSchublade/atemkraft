@@ -65,7 +65,7 @@ object AtemIcons {
     val TutMirGutSmall: ImageVector by lazy { markIcon("v3.tutMirGutSmall", ringStroke = MARK_SMALL_STROKE) }
 
     /**
-     * „Wo bin ich?“: Ortsmarke mit offenem Kreis (Vorschlag E7, NN/g 4 „ein Zeichen, eine Bedeutung“). Bis dahin derselbe Ring
+     * „Wo bin ich?“: Ortsmarke mit offenem Kreis (E7, NN/g 4 „ein Zeichen, eine Bedeutung“). Bis dahin derselbe Ring
      * mit Punkt wie ◉ „Tut mir gut“ – am Ende heißt ◉ Merken, in der Sitzung hieß es Ansage.
      */
     val WhereAmI: ImageVector by lazy {

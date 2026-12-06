@@ -408,7 +408,7 @@ internal fun AtemraumApp(
 
                 PlaceholderTarget.ALL_EXERCISES -> navController.navigate(UebungenRoute(fromMore))
 
-                // „Stille einrichten“ (RN-23) aus „Mehr“ (Vorschlag E5): Zurück öffnet Mehr wieder (NF6).
+                // „Stille einrichten“ (RN-23) aus „Mehr“ (E5): Zurück öffnet Mehr wieder (NF6).
                 PlaceholderTarget.STILLNESS -> navController.navigate(StilleRoute(fromMore = fromMore)) { launchSingleTop = true }
 
                 // „Meins“ (RN-6): aus „Mehr“ öffnet Zurück Mehr wieder (NF6), aus „Tut mir gut“ im Raum führt es dorthin.

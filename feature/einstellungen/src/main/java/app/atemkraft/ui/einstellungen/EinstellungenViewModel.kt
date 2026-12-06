@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
  * „Was siehst du beim Atmen?“ [display] (`session_auto_calm`, `show_session_seconds`, `show_next_phase`,
  * `show_session_progress`, `session_afterglow`, dazu „Danach in die Stille“ `session_silence_after`); [showSafety]
  * „Sicherheitshinweis jedes Mal“ (`show_safety_warning`); [askFeeling] „Nach dem Befinden fragen“ (`feeling_prompt`,
- * noch nie angeboten zählt wie 2.11 als an); „Serie zeigen“ gibt es nicht mehr (Vorschlag E8). [logCount]
+ * noch nie angeboten zählt wie 2.11 als an); „Serie zeigen“ gibt es nicht mehr (E8). [logCount]
  * Einträge im Logbuch (für „Logbuch leeren …“ und die Nachfrage RN-57). [resetPending]: Die Einstellungsdatei war
  * beschädigt und ist zurückgesetzt; der Hinweis steht, bis „Verstanden“ (RN-42). [voiceName] die gewählte, geladene
  * Stimme (null = Stimme des Geräts); [speechAvailable]: Eine deutsche Sprachausgabe spricht (sonst RN-42 „Keine

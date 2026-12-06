@@ -72,7 +72,7 @@ class KeineAuswertungTest {
 
     @Test
     fun `Befinden steht nur an seiner Sitzung, nichts wird danach gewaehlt, sortiert oder gezaehlt`() {
-        // Meins: dieselbe Seite mit und ohne Befinden (eine Serie gibt es nicht mehr, Vorschlag E8).
+        // Meins: dieselbe Seite mit und ohne Befinden (eine Serie gibt es nicht mehr, E8).
         val with = meinsView(input(entries))
         val without = meinsView(input(withoutFeeling))
         assertEquals("Meins", without.copy(recent = without.recent.map { it.plain() }), with.copy(recent = with.recent.map { it.plain() }))

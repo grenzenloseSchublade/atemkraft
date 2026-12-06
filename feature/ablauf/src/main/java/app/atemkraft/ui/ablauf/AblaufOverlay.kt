@@ -1481,7 +1481,7 @@ private fun PausedMiddle(state: AblaufUiState, actions: AblaufActions) {
 }
 
 /**
- * Nach einem Prozesstod (E-9) oder einem Telefonat (Vorschlag E3): Der Lauf steht pausiert an derselben Stelle; der Satz sagt, warum,
+ * Nach einem Prozesstod (E-9) oder einem Telefonat (E3): Der Lauf steht pausiert an derselben Stelle; der Satz sagt, warum,
  * und dass es dort weitergeht.
  * „Weiter“ und „Beenden“ sind die gewohnten Knöpfe (Beenden fragt und schreibt den Eintrag).
  */

@@ -159,6 +159,7 @@ object BuiltInExercises {
         cautions = listOf(
             "Nur im Sitzen oder Liegen – das lange Halten kann schwindelig machen.",
             "Wenige Runden genügen; zu viele können durch den CO₂-Anstieg unangenehm werden.",
+            "Bei Herzerkrankung, Bluthochdruck und in der Schwangerschaft vorher ärztlich abklären.",
         ),
         references = listOf(Refs.vierra2022, Refs.compare2025),
         rounds = 4,

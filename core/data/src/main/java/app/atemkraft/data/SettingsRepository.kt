@@ -181,7 +181,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     /**
-     * „Serie zeigen“ ist gestrichen (Vorschlag E8, Leitplanke 8: die App zählt, sie bewertet nicht): Der gespeicherte Schlüssel
+     * „Serie zeigen“ ist gestrichen (E8, Leitplanke 8: die App zählt, sie bewertet nicht): Der gespeicherte Schlüssel
      * `show_streak` (bis 3.0) wird beim Öffnen der Datei einmal gelöscht, damit kein Wert ohne Zweck liegen bleibt
      * (SEC-PRIV-04). Läuft nur, solange er da ist.
      */
@@ -408,7 +408,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             backup.meditationBodyScan?.let { prefs[Keys.MED_BODY_SCAN] = it }
             backup.meditationSleepEnding?.let { prefs[Keys.MED_SLEEP_ENDING] = it }
             backup.gongIntervalMinutes?.let { prefs[Keys.MED_GONG_INTERVAL] = it.coerceIn(GONG_INTERVAL_MIN_MINUTES, GONG_INTERVAL_MAX_MINUTES) }
-            // „showStreak“ alter Dateien bleibt ungelesen: Die Serie gibt es nicht mehr (Vorschlag E8).
+            // „showStreak“ alter Dateien bleibt ungelesen: Die Serie gibt es nicht mehr (E8).
             backup.askFeeling?.let { prefs[Keys.FEELING_PROMPT] = it }
             backup.breathForm?.takeIf { it in BreathFormNames.all }?.let { prefs[Keys.BREATH_FORM] = it }
             backup.sessionDark?.let { prefs[Keys.SESSION_DARK] = it }

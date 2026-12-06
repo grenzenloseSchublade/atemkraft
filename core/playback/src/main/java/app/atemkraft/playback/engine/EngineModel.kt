@@ -104,7 +104,7 @@ sealed interface EngineState {
      * Sätze der laufenden Stille sind gesagt (0 beim Atmen; für [silenceInfoOf]). [undo]: der letzte Wechsel („In die
      * Stille“, „Von vorne“) lässt sich noch zurücknehmen ([SessionEngine.undo]). [interrupted]: Der Lauf wurde nach einem
      * Prozesstod pausiert wieder angeboten (E-9) und seither nicht fortgesetzt. [pausedForCall]: Ein Telefonat hat den Lauf
-     * pausiert (Vorschlag E3, [SessionEngine.pauseForCall]), bis „Weiter“.
+     * pausiert (E3, [SessionEngine.pauseForCall]), bis „Weiter“.
      */
     data class Active(
         val plan: SessionPlan,

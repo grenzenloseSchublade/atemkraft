@@ -21,7 +21,7 @@ import app.atemkraft.core.designsystem.R as DesignR
 /** Name einer Zeile: „Resonanz-Atmung, dann Stille“ (RN-6; den Pfeil der Tafel RN-29 kennt die Schrift nicht), „Stille“, „Abendwelle · gelöscht“ (RN-29, RN-42 lf6). */
 @Composable
 internal fun lineTitle(line: LogLine): String {
-    val name = if (line.stillness) stringResource(R.string.log_stillness) else line.entry.exerciseName
+    val name = if (line.stillness) stringResource(R.string.log_stillness) else line.name
     return when {
         line.deleted -> stringResource(R.string.log_deleted, name)
         line.toSilence -> stringResource(R.string.log_to_silence, name)
@@ -32,7 +32,7 @@ internal fun lineTitle(line: LogLine): String {
 /** Derselbe Name für TalkBack: „Resonanz-Atmung, danach Stille“ (der Pfeil wird nicht vorgelesen). */
 @Composable
 internal fun lineTitleSpoken(line: LogLine): String {
-    val name = if (line.stillness) stringResource(R.string.log_stillness) else line.entry.exerciseName
+    val name = if (line.stillness) stringResource(R.string.log_stillness) else line.name
     return when {
         line.deleted -> stringResource(R.string.log_deleted_spoken, name)
         line.toSilence -> stringResource(R.string.log_to_silence_spoken, name)

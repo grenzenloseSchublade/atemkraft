@@ -171,7 +171,7 @@ data class SettingsBackup(
     val meditationSleepEnding: Boolean? = null,
     @SerialName("gongIntervalMinutes")
     val gongIntervalMinutes: Int? = null,
-    // Nur noch lesbar, nie geschrieben: „Serie zeigen“ ist gestrichen (Vorschlag E8); alte Dateien tragen den Wert, er bleibt ungenutzt.
+    // Nur noch lesbar, nie geschrieben: „Serie zeigen“ ist gestrichen (E8); alte Dateien tragen den Wert, er bleibt ungenutzt.
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("showStreak")
     val showStreak: Boolean? = null,

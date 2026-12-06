@@ -161,7 +161,7 @@ Beschrieben ist der Stand von `main`; die veröffentlichte Version kann Einzelne
 - E-8 (EF-54): „Stille“ statt „Meditation“ auch in Feature-Grafik und Store; die App sagt schon „Stille“.
 - Bedienhilfen (TalkBack, Schrift bis 2,0, „Animationen entfernen“) nennt der Text bewusst nicht: erst nach R-A11Y am Gerät
   (S-44, Abnahme 3.0 §3) als eigene Zeile ergänzen, wenn der Platz reicht.
-- Vorschlag E6 (Branch `build/v3-empfehlungen`): „Seite“ statt „Tafel“ und „Doppel-Seufzer“ statt „Physiological Sigh“ in Abschnitt 3, 4 und 6; gilt nur, wenn E6 so entschieden wird.
+- E6 (Eigentümer 2026-12-06): „Seite“ statt „Tafel“ und „Doppel-Seufzer“ statt „Physiological Sigh“ in Abschnitt 3, 4 und 6; gilt nur, wenn E6 so entschieden wird.
 - [release-notes/v3.0.0.md](../release-notes/v3.0.0.md) abgleichen: Dort steht noch „den Ring“ (seit 2026-12-02 eine feine
   Linie unter der Bühne, ab Werk aus), „ein Register“ (die Liste heißt „Alle Übungen“, Wortliste v3) und nichts zur
   fühlbaren Atemfigur, zu den Zahlen und zur Yoga-Lehre in Kapiteln (Nacht 2026-12-04).

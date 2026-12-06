@@ -338,7 +338,7 @@ internal fun ConflictQuestion(ask: ConflictAsk, actions: RaumActions) {
 @Composable
 fun MehrSheet(onDismiss: () -> Unit, onOpen: (PlaceholderTarget) -> Unit, modifier: Modifier = Modifier, animateIn: Boolean = true) {
     AtemSheet(title = stringResource(R.string.raum_more_title), onDismiss = onDismiss, modifier = modifier, animateIn = animateIn) {
-        // „Stille“ zuerst (Vorschlag E5, Säule „Atmen mündet in Stille“): sonst nur hinter „Wie ist dir gerade?“ und in der Lasche.
+        // „Stille“ zuerst (E5, Säule „Atmen mündet in Stille“): sonst nur hinter „Wie ist dir gerade?“ und in der Lasche.
         val targets = listOf(
             R.string.raum_silence to PlaceholderTarget.STILLNESS,
             R.string.raum_more_mine to PlaceholderTarget.MINE,

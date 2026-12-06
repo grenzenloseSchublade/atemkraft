@@ -180,15 +180,13 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
         private fun kern(text: String) = hasText(text, substring = true)
 
         /**
-         * Seiten, die ein Gate der Ruhe noch nicht erfüllen (Gate → Szenen; `SCROLLT` mit Lauf), bis die Seiten-Pakete sie umbauen
-         * (Fundament 2026-12-05: Schrift, Abstände, Flächen, Bausteine; die Seiten folgen). Nur streichen – ein Eintrag, der nichts
-         * mehr findet, lässt den Test scheitern.
+         * Begründete Ausnahmen der Gates (Gate → Szenen; `SCROLLT` mit Lauf), keine offenen Fälle: Jede steht mit Grund in
+         * DECISIONS. Nur streichen – ein Eintrag, der nichts mehr findet, lässt den Test scheitern.
          */
-        private val OFFEN: Map<String, Set<String>> = mapOf(
-            // Prüfung 2026-12-05, offene Fragen an den Eigentümer: Die Sicherheitsfrage vor Wim Hof trägt vier lange Warnungen; auf
-            // 360 × 640 bei Schrift 1,3 passen sie auch kompakt nicht (der Wortlaut wird nicht gekürzt) – die Liste läuft dort sichtbar
-            // aus. „Stille einrichten“ mit laufender Übung (Mini-Leiste) passt dort bei 1,3 ebenso nicht; die Seite scrollt dann
-            // sichtbar samt Band.
+        private val AUSNAHMEN: Map<String, Set<String>> = mapOf(
+            // Eigentümer 2026-12-06 (E9, DECISIONS): Die Sicherheitsfrage vor Wim Hof trägt vier lange Warnungen; auf 360 × 640
+            // bei Schrift 1,3 passen sie auch kompakt nicht, und der Wortlaut wird nicht gekürzt – die Liste läuft dort sichtbar
+            // aus und scrollt. „Stille einrichten“ mit laufender Übung (Mini-Leiste) darf dort bei 1,3 ebenso scrollen, samt Band.
             "SCROLLT" to setOf(
                 "v3_sicherheit@kompakt360_fs130",
                 "v3_sicherheit_liste@kompakt360_fs130",
@@ -299,11 +297,8 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
         }
     }
 
-    /**
-     * Szenen, deren Seite ein Gate der Ruhe noch nicht erfüllt (Gate → Szenen): Das Fundament (2026-12-05) hat Schrift, Abstände,
-     * Flächen und Bausteine umgestellt, die Seiten baut das nächste Paket. Darf nur schrumpfen ([ScreenshotHarness.pendingDesign]).
-     */
-    override val pendingDesign: Map<String, Set<String>> = OFFEN
+    /** Die begründeten Ausnahmen [AUSNAHMEN]; darf nur schrumpfen ([ScreenshotHarness.pendingDesign]). */
+    override val pendingDesign: Map<String, Set<String>> = AUSNAHMEN
 
     /**
      * `FIGUR-GANZ` (Entscheid des Eigentümers 2026-12-05: „Mini-Figuren nie abgeschnitten“): jede Atemfigur in den kleinen
