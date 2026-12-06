@@ -58,7 +58,7 @@ fun durationSpoken(seconds: Int, openEnded: Boolean = false, stillness: Boolean 
     }
 }
 
-/** Das Wort einer Familie („Beruhigen“, „Aktivieren“, „Ausgleichen“, „Atem schulen“), ohne Farbe (E-2 offen). */
+/** Das Wort einer Familie („Beruhigen“, „Aktivieren“, „Ausgleichen“, „Atem schulen“), ohne Farbe (Leitplanke 2, Fassung 3.0). */
 @Composable
 fun familyName(family: BreathingFamily): String = stringResource(
     when (family) {

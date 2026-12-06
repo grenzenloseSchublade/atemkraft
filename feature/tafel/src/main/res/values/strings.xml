@@ -13,7 +13,7 @@
     <string name="tafel_back_body">Zurück zum Körper</string>
     <string name="tafel_back_terms">Zurück zu den Begriffen</string>
 
-    <!-- Kopf: Familie als Wort (E-2 offen), Zeile unter dem Namen. -->
+    <!-- Kopf: Familie als Wort (Leitplanke 2), Zeile unter dem Namen. -->
     <string name="tafel_kicker">Übung · %1$s</string>
     <string name="tafel_kicker_own">Eigenes Muster</string>
     <string name="tafel_kicker_habit">Gewohnheit</string>

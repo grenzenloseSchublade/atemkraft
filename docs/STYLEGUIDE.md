@@ -8,7 +8,7 @@ Normativer Design-, Text- und Code-Leitfaden für Maintainer und Claude: Jede Re
 
 **Einstieg nach Aufgabe:** erst die Leitplanken (§1), dann die Zeile unten, dazu immer der Katalog (§5.1) und die Spec des Features ([docs/spec/](spec/)).
 
-*Seit 3.0 (Phase 5, P5-5):* Gebaut wird mit den Bausteinen v3 aus §5.3 und den Specs `docs/spec/v3-*.md`; die Spalte „baue mit“ nennt noch Bausteine von 2.11, die entfallen sind oder ohne Nutzer noch im Code liegen (seit den gelöschten Lese-Seiten, E18). Die Neufassung der Tabelle gehört zu den Leitplanken v3 (E-2, Entwurf [leitplanken-v3-entwurf.md](konzept/leitplanken-v3-entwurf.md)).
+*Seit 3.0 (Phase 5, P5-5):* Gebaut wird mit den Bausteinen v3 aus §5.3 und den Specs `docs/spec/v3-*.md`; die Spalte „baue mit“ nennt noch Bausteine von 2.11, die entfallen sind oder ohne Nutzer noch im Code liegen (seit den gelöschten Lese-Seiten, E18). Die Leitplanken §1 tragen seit 2026-12-06 die Fassung 3.0 (E16); die Neufassung dieser Tabelle, von §2–§4.5 und der Checks steht als S-80 im Backlog ([leitplanken-v3-entwurf.md](konzept/leitplanken-v3-entwurf.md), Abschnitte 2–4).
 
 | Du baust … | lies | baue mit |
 |---|---|---|
@@ -36,12 +36,12 @@ Normativer Design-, Text- und Code-Leitfaden für Maintainer und Claude: Jede Re
 
 ## <a id="leitplanken"></a>1 Leitplanken
 
-Zwölf Sätze, die jeder Beitrag einhält; dieser Abschnitt ist maßgeblich, [CLAUDE.md](../CLAUDE.md) führt dieselben zwölf Punkte in Kurzform und gleicher Nummerierung. Die Regeln dahinter stehen in Klammern.
+Zwölf Sätze, die jeder Beitrag einhält; dieser Abschnitt ist maßgeblich, [CLAUDE.md](../CLAUDE.md) führt dieselben zwölf Punkte in Kurzform und gleicher Nummerierung. Die Regeln dahinter stehen in Klammern. Fassung 3.0 („Nacht und Glut“, Leitplanken v3) seit dem Entscheid des Eigentümers 2026-12-06 (E16, [DECISIONS](DECISIONS.md)); Regeln und Checks von §2–§5, die noch 2.11 beschreiben, zieht S-80 nach.
 
-1. **Nur dunkel, ruhig, minimal:** ein `darkColorScheme`, pro Screen eine gefüllte Neon-Fläche, Aktionen Icon-only mit `contentDescription`, nichts schwebt (kein FAB, Toast, Snackbar). (PRIN-01…03)
-2. **Köpfe weiß, Farbe trägt Bedeutung:** Abschnitts-, Expander- und Kartentitel in `onSurface`; Farbe nur bei Gruppenlabel, Kartenrand, Familie, Studienlage, Warnung, Atemphase, eigenem Muster. (FARBE-04, -07)
+1. **Nur dunkel, ruhig, minimal – Nacht und Glut:** ein `darkColorScheme`, je Bild höchstens eine gefüllte Glut-Fläche (die Hauptaktion; die gewählte Wahl trägt nur einen Glut-Rand); Zeilen und Bänder statt Karten; Aktionen im Kopf als Zeichen mit Namen (`contentDescription`), Hauptaktionen mit Wort; nichts schwebt (kein FAB, Toast, Snackbar). (PRIN-01…03)
+2. **Köpfe hell, Farbe trägt Bedeutung:** Seiten- und Abschnittsköpfe in `Text`; Farbe nur für Glut (Hauptaktion, gewählte Wahl, Atemfigur), Studienlage (Punkte mit Wort), Yoga-Lehre (`Lore`, nur mit Raute) und Vorsicht (`Caution`, nur das Warnzeichen, der Satz in Textfarbe). Familie, Atemphase und eigenes Muster zeigen Wort oder Form, keine Farbe. (FARBE-04, -07; designsystem-v3 §1)
 3. **Kein Wort bricht um, nichts wird gekürzt, nichts beschnitten** – auf 360–412 dp bei fontScale 1,0–2,0; Tippflächen 48 dp als Layoutplatz. (LAYOUT-03, -05, A11Y-05)
-4. **Tokens statt Literale, Komponenten statt Nachbau:** Farbe, Alpha, Schrift, Maß, Form, Dauer aus `ui/theme/`; M3-Steuerelemente nur über die Wrapper in `ui/components/`; jedes Layout folgt seiner Anatomie (§4.5); Auswahl ohne Häkchen. (FARBE-01/-02, TYPO-01, LAYOUT-01/-04, KOMP-01, A11Y-03)
+4. **Tokens statt Literale, Bausteine statt Nachbau:** Farbe, Alpha, Schrift, Maß, Form, Dauer aus `ui/theme/v3`; M3-Steuerelemente nur über die Bausteine in `ui/components/v3` (§5.3); jede Seite folgt ihrem Seitentyp (§4.6) und ihrer Spec; Auswahl ohne Häkchen. (FARBE-01/-02, TYPO-01, LAYOUT-01/-04, KOMP-01, A11Y-03)
 5. **Material-nahe Schrift ohne eigenen Skalierfaktor:** Atkinson Hyperlegible auf den M3-Rollen in M3-nahen Größen, nie unter 12 sp; höchstens vier Größen je Bild; fett nur Seitenkopf, Abschnittskopf, Zeilentitel und Hauptaktion; Rahmen nur für die gewählte Wahl (Glut-Rand) und Eingabefelder (Entscheid des Eigentümers 2026-12-05). (§3.1, §4.1, TYPO-01, -05)
 6. **Barrierefrei nach WCAG 2.2 AA:** Name, Rolle, Zustand, Überschrift, `paneTitle`, eine Live-Region je Zustandswechsel. (A11Y-01…07)
 7. **Evidenz-ehrlich, Laiensprache, „du“:** kein Heil-, Therapie- oder Präventionsversprechen in irgendeinem Text; Teaser ist ein ganzer Satz; jede Studie in `Refs.kt`. (TEXT-04…08, -12, SEC-LEGAL-01/-02)
@@ -56,7 +56,7 @@ Leitplanke 1 hat keine eigene Fachregel weiter unten; sie gilt als:
 | ID | Stufe | Regel | Warum | Prüfung |
 |---|---|---|---|---|
 | PRIN-01 | MUSS | **Nur dunkel:** ein `darkColorScheme`, kein helles, `DayNight`- oder dynamisches Schema, kein Ordner `values-night*`; `enableEdgeToEdge` nur mit ausdrücklich dunklen Leisten. | Ein Farbsystem, auf dem die Kontrasttabelle (§2.1) beruht. | auto: `dark-only`, `dark-only-dirs` |
-| PRIN-02 | MUSS | **Eine Neon-Fläche je Screen:** höchstens eine gefüllte Fläche in `primary`, `secondary`, `tertiary` oder `Neon*` (die Hauptaktion); alles andere tonal, umrandet oder als Text. Gefüllte Neon-Container setzen nur die Komponenten in `ui/components/`. | Eine Fläche führt den Blick, zwei konkurrieren. | auto: `neon-fill`; manuell: R-VISUAL |
+| PRIN-02 | MUSS | **Eine Glut-Fläche je Bild:** höchstens eine gefüllte Fläche in Glut (`AtemColors.Ember`, Merker `EmberFill`), die Hauptaktion; die gewählte Wahl trägt nur einen Glut-Rand, alles andere ist Text, Linie oder leiser Grund. Gefüllte Glut setzen nur die Bausteine in `ui/components/v3` (Fassung 3.0, E16). | Eine Fläche führt den Blick, zwei konkurrieren. | auto: Gate `EINE-GLUT`, `ember-fill` (`neon-fill` prüft noch die Namen von 2.11, S-80); manuell: R-VISUAL |
 | PRIN-03 | MUSS | **Nichts schwebt:** kein FAB, Toast oder Snackbar; Bestätigung und Fehler stehen im auslösenden Element (MUSTER-01, -04). Aktionen ohne Text tragen ihren Namen als `contentDescription` am Icon (ICON-02). | Schwebendes verdeckt Inhalt und ist weg, bevor TalkBack es liest. | auto: `no-fab-toast`, `cd-style` |
 
 ## <a id="farbe"></a>2 Farbe

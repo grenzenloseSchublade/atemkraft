@@ -2,9 +2,6 @@ package app.atemkraft.ui.theme.v3
 
 import androidx.compose.ui.graphics.Color
 
-// Abweichung PRIN-01: Nacht und Glut statt Neon/Indigo (designsystem-v3 §1, Oberfläche seit 3.0; Leitplanken v3 offen, E-2).
-// Abweichung PRIN-02: eine Glut-Fläche je Bildschirm statt einer Neon-Fläche (designsystem-v3 FARBE-04, E-2 offen).
-
 /**
  * Farben des Designsystems „Atemraum“ (Look D, `docs/konzept/designsystem-v3.md` §1.1): ein dunkles Schema, **eine** Akzentfarbe (Glut), feste Textstufen statt Alpha. Die
  * Kontrastwerte der Tabelle rechnet `ThemeV3ContrastTest` nach; ändert sich ein Wert hier, ändert

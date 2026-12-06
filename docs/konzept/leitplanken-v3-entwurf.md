@@ -1,6 +1,6 @@
 # Atemkraft 3 – Leitplanken v3 (Entwurf)
 
-Stand: 2026-12-02 · Status: **Entwurf, nicht eingepflegt** (Eigentümer-Frage Q5 = E-2 in [ist-ziel.md](ist-ziel.md),
+Stand: 2026-12-02 · Status: **§1 angenommen und eingepflegt am 2026-12-06** (Eigentümer, E16 des Plans 3.0; STYLEGUIDE §1, PRIN-02, DECISIONS 2026-12-06, mit Korrekturen: die gewählte Wahl trägt nur einen Glut-Rand, keine Fläche – so prüft es `EINE-GLUT`; Vorsicht nur als Zeichen in Warnfarbe, der Satz in Textfarbe – E9; „Zeilen und Bänder statt Karten“ nach der Ruhe 2026-12-05). Abschnitte 2–4 sind Backlog S-80. Vorher: **Entwurf, nicht eingepflegt** (Eigentümer-Frage Q5 = E-2 in [ist-ziel.md](ist-ziel.md),
 F13 in [abdeckung.md](abdeckung.md)). „Entschieden“ setzt nur der Eigentümer (GEST-05). Bis dahin gelten
 [STYLEGUIDE §1](../STYLEGUIDE.md#leitplanken) und [CLAUDE.md](../../CLAUDE.md) unverändert, und der Code von v3 trägt
 `// Abweichung PRIN-01/PRIN-02/TYPO-01`.
