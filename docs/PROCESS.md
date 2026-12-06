@@ -27,7 +27,7 @@ Regeln für Commit, Push, Release, Qualitätszyklus und die Arbeitsweise von Mai
 
 Einziger Einstieg in ein Release; die Schritte im Einzelnen stehen in der [Release-Checkliste](SECURITY.md#release-checkliste).
 
-1. `scripts/bump-version.sh X.Y.Z`, Release-Notes und Changelog füllen (Laiensprache, TEXT-11), `scripts/check.sh` grün.
+1. `scripts/bump-version.sh X.Y.Z`, Release-Notes und Changelog füllen (Laiensprache, TEXT-11), Datenschutz- und Lizenz-Link auf das neue Tag setzen und „Stand“ in „Über“ prüfen (Release-Checkliste Schritt 2, E20), `scripts/check.sh` grün.
 2. Qualitätszyklus (PROZ-09): Kurzcheck mit den neun Fragen, R-PERF und die Gerätelisten „Vor Release“ (STYLEGUIDE §13.4); vor einer Major-Version der ausführliche Bericht.
 3. Commit `vX.Y.Z: …`; dann die Release-Checkliste ab Schritt 3 – Tag, Nachbau, `verify-apk`, Gerätetest, Release.
 4. Bestätigung des Eigentümers für Push, Tag und Release; Store-Upload nach [STORE.md](STORE.md).

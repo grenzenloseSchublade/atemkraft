@@ -543,12 +543,13 @@ def code_lines(path: str) -> list[str]:
 
 
 def sec_privacy_link(_: Check) -> dict[str, list[int]]:
-    """SEC-PRIV-05: Datenschutzerklärung existiert und ist auf der Über-Seite verlinkt (`ui/einstellungen/UeberScreen.kt`
+    """SEC-PRIV-05: Datenschutzerklärung existiert und ist auf der Über-Seite verlinkt, auf `main` oder ein Release-Tag (`ui/einstellungen/UeberScreen.kt`
     über `AppLinks.PRIVACY` aus `data/AppLinks.kt`; die Seite „Über“ von 2.11 ist mit 3.0 entfallen). Fehlt die Seite, ist
     das ein Fund."""
     if not (ROOT / "docs/PRIVACY.md").is_file():
         return {"docs/PRIVACY.md": [0]}
-    link = "blob/main/docs/PRIVACY.md"
+    # Je Release-Tag (E20, Release-Checkliste Schritt 2) oder `main` zwischen zwei Releases.
+    link = re.compile(r"blob/(main|v\d+\.\d+\.\d+)/docs/PRIVACY\.md")
     hits: dict[str, list[int]] = {}
     ueber = src_file("ui/einstellungen/UeberScreen.kt")
     links = src_file("data/AppLinks.kt")
@@ -556,7 +557,7 @@ def sec_privacy_link(_: Check) -> dict[str, list[int]]:
         return {ueber: [0]}
     if "AppLinks.PRIVACY" not in read(ueber):
         hits[ueber] = [0]
-    if link not in read(links):
+    if not link.search(read(links)):
         hits[links] = [0]
     return hits
 

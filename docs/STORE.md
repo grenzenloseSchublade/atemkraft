@@ -35,7 +35,7 @@ Alles, was beide Stores aus dem Repo lesen, liegt unter `fastlane/metadata/andro
 |---|---|---|
 | `de-DE/title.txt` | 30 Zeichen (Play) | „Atemkraft – Atemübungen“ (23) |
 | `de-DE/short_description.txt` | 80 Zeichen | Nutzen statt Funktionsliste (75) |
-| `de-DE/full_description.txt` | 4000 Zeichen | Nutzen, „Was Atemkraft anders macht“, „Was drin ist“, Datenschutz, Lizenzen (3224); enthält den Disclaimer aus SEC-LEGAL-02 wörtlich. Zahlen wie in den Daten: 17 angeleitete Übungen in vier Bereichen, drei Programme, sechs Anlässe |
+| `de-DE/full_description.txt` | 4000 Zeichen | Für 3.0 release-fertig in [store-3.0-entwurf.md](konzept/store-3.0-entwurf.md) (E17), übernommen im Release-Commit. Heute (2.x): Nutzen, „Was Atemkraft anders macht“, „Was drin ist“, Datenschutz, Lizenzen (3224); enthält den Disclaimer aus SEC-LEGAL-02 wörtlich. Zahlen wie in den Daten: 17 angeleitete Übungen in vier Bereichen, drei Programme, sechs Anlässe |
 | `de-DE/changelogs/<versionCode>.txt` | 500 Zeichen | je Release |
 | `en-US/title.txt`, `short_description.txt`, `full_description.txt` | wie oben | kurz, erster Satz: App nur auf Deutsch. F-Droid fällt für alle anderen Sprachen auf en-US zurück |
 
@@ -65,7 +65,7 @@ Ohne `-PstoreScreenshots` schließt Gradle den Test aus; `scripts/check.sh` schr
 
 ### Dokumente
 
-- **Datenschutzerklärung** (`docs/PRIVACY.md`): Play verlangt eine öffentliche, nicht geofence-geschützte URL (kein PDF), die auch in der App verlinkt ist. Die GitHub-Ansicht genügt; besser ein stabiler Link (GitHub Pages oder Tag statt `main`). Seit 2026-10-24 erledigt: gilt ab 2.5.0, Altversionen im Anhang, Bezugsquellen GitHub, Play und F-Droid mit Hinweis auf die eigene Verarbeitung der Store-Betreiber. Offen: Kontakt-E-Mail (siehe Entscheidung 5), Anbietername wie im Store.
+- **Datenschutzerklärung** (`docs/PRIVACY.md`): Play verlangt eine öffentliche, nicht geofence-geschützte URL (kein PDF), die auch in der App verlinkt ist. Die GitHub-Ansicht genügt; verlinkt wird sie je Release-Tag statt `main` (E20, Eigentümer 2026-12-06): App und Store zeigen so genau die Fassung, die zur Version gehört; neue Infrastruktur braucht es nicht (GitHub Pages bleibt die Alternative). Seit 2026-10-24 erledigt: gilt ab 2.5.0, Altversionen im Anhang, Bezugsquellen GitHub, Play und F-Droid mit Hinweis auf die eigene Verarbeitung der Store-Betreiber. Offen: Kontakt-E-Mail und Impressum (siehe Entscheidung 5, Frage 7 im [Backlog](BACKLOG.md#fragen-an-den-eigentümer)), Anbietername wie im Store.
 - **README**, Abschnitt *Installieren*: Bezugsquellen (Play und F-Droid „folgen“, GitHub-Releases, Obtainium) und Hinweis auf dieselbe Signatur stehen; die Store-Links nachtragen, sobald die App dort erscheint.
 - **SECURITY.md** – erledigt 2026-10-24: SEC-DIST-01 präzisiert (F-Droid baut selbst, `Binaries:` allein reicht nicht); `scripts/verify-apk.sh` und die Allowlists unter `config/security/` gibt es, `check.sh` und der Tag-Nachbau rufen sie auf.
 
@@ -95,8 +95,8 @@ Der Upload-Schlüssel liegt wie der Release-Schlüssel außerhalb des Repos (SEC
 
 | Formular | Angabe für Atemkraft |
 |---|---|
-| Datenschutzerklärung | URL der PRIVACY.md (siehe oben) |
-| Datensicherheit | „Keine Daten erhoben, keine Daten geteilt.“ Daten, die das Gerät nicht verlassen, zählen nicht – auch nicht das Befinden am Ende (nur am Logbuch-Eintrag), die lokale Erinnerung und die Sicherungsdatei (Ort wählt der Nutzer über das Storage Access Framework). Der freiwillige Stimmen-Download geht an GitHub; wir erhalten nichts, er ist in der Datenschutzerklärung offengelegt (SEC-DIST-03) |
+| Datenschutzerklärung | URL der PRIVACY.md **im Release-Tag** (`…/blob/vX.Y.Z/docs/PRIVACY.md`), dieselbe wie in der App (`AppLinks.PRIVACY`, Release-Checkliste Schritt 2; E20) |
+| Datensicherheit | „Keine Daten erhoben, keine Daten geteilt.“ Antworten je Frage mit Beleg aus dem Code und die Einordnung der IP-Adresse beim Stimm-Download: [store/data-safety.md](store/data-safety.md). Daten, die das Gerät nicht verlassen, zählen nicht – auch nicht das Befinden am Ende (nur am Logbuch-Eintrag), die lokale Erinnerung und die Sicherungsdatei (Ort wählt der Nutzer über das Storage Access Framework). Der freiwillige Stimmen-Download geht an GitHub; wir erhalten nichts, er ist in der Datenschutzerklärung offengelegt (SEC-DIST-03) |
 | Werbe-ID | Nein |
 | Werbung | Keine Werbung |
 | App-Zugriff | Alle Funktionen ohne Anmeldung |
@@ -163,7 +163,7 @@ RepoType: git
 Repo: https://github.com/grenzenloseSchublade/atemkraft.git
 Binaries: https://github.com/grenzenloseSchublade/atemkraft/releases/download/v%v/atemkraft-v%v.apk
 
-# Vor dem Einreichen auf das dann neueste öffentliche Tag setzen (Stand: Kandidat 2.10.0).
+# Vor dem Einreichen auf das erste öffentliche Tag der 3.0 setzen (versionCode aus bump-version.sh); Stand der Skizze: 2.10.0.
 Builds:
   - versionName: 2.10.0
     versionCode: 43
