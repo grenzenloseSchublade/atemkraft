@@ -16,15 +16,19 @@ import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.RuntimePhase
+import app.atemkraft.domain.SessionConfig
 import app.atemkraft.domain.SessionKind
 import app.atemkraft.domain.SessionTiming
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.UncaughtErrors
+import app.atemkraft.domain.adjusted
+import app.atemkraft.domain.buildTimeline
 import app.atemkraft.playback.SpeechCue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -102,6 +106,21 @@ class SessionEngineTest {
         "Dunkel: Stimme ruht nach drei Atemzügen" to { dunkel_stimmeRuhtNachDreiAtemzuegen_halteImpulsUndVorankuendigung_alsTabelle() },
         "Phasenwort" to { phaseWord() },
         "Welle folgt dem Kreis" to { breathWave() },
+    )
+
+    /**
+     * Takt über 30 min (PLAN N11, virtuell): Jeder Phasenwechsel einer 30-min-Resonanz und einer 30-min-Box fällt auf die Summe
+     * der Phasen davor – kein Wechsel weicht ab (Grenze < 1 ms), auch nicht nach Pausen, im Sekundentakt der Oberfläche und nach
+     * einem Prozesstod mit Zwischenstand. Am Gerät bleibt die Messung mit echter Uhr (Bildschirm an und aus).
+     */
+    @Test
+    fun `Takt über 30 min ohne Drift`() = faelle(
+        "Resonanz 5,5/5,5, Takt nach Ereignis" to { takt30(resonanz30(), Takt.EREIGNIS) },
+        "Box 4-4-4-4, Takt je Bild" to { takt30(box30(), Takt.BILD) },
+        "Resonanz mit drei Pausen, Sekundentakt" to {
+            takt30(resonanz30(), Takt.SEKUNDE, pausen = listOf(61_234L to 5_000L, 9 * MIN + 777L to 120_001L, 25 * MIN + 5_499L to 33L))
+        },
+        "Box nach Prozesstod" to { takt30NachProzesstod(box30(), todNachMs = 17 * MIN + 2_345L) },
     )
 
     private suspend fun TestScope.atmenDannStille_istEinLaufMitEinemGongUndEinemEintrag() {
@@ -810,6 +829,110 @@ class SessionEngineTest {
         assertEquals(BreathWave.amplitudeAt(1f).toDouble(), resumed.amplitudes.last().toDouble(), 3.0)
     }
 
+    private enum class Takt { BILD, EREIGNIS, SEKUNDE }
+
+    /** Resonanz aus dem Bestand, angepasst auf 30 min und 5,5 s je Richtung (ungerade Zahl je Wechsel). */
+    private fun resonanz30(): Segment.Breath {
+        val adjusted = BuiltInExercises.all.single { it.id == ExerciseIds.BREATH_BEFORE }
+            .adjusted(SessionConfig(minutes = 30, inhaleSeconds = 5.5, exhaleSeconds = 5.5))
+        return Segment.Breath(ExerciseIds.BREATH_BEFORE, adjusted.name, adjusted.family, adjusted.buildTimeline(), adjusted.rounds)
+    }
+
+    /** Box 4-4-4-4 mit 113 Runden (30 min 8 s); so lang nur im Editor, für den Kern gleich. */
+    private fun box30() = breath(phase(PhaseType.INHALE, 4_000), phase(PhaseType.HOLD_FULL, 4_000), phase(PhaseType.EXHALE, 4_000), phase(PhaseType.HOLD_EMPTY, 4_000), rounds = 113)
+
+    /** Soll-Beginn jeder Phase in aktiver Zeit: die Summe der Phasen davor. */
+    private fun sollBeginne(seg: Segment.Breath): List<Long> = seg.timeline.runningFold(0L) { acc, p -> acc + (p.duration as PhaseDuration.Fixed).millis }
+
+    /** Zeitpunkte (Testuhr) der frischen Phasenbeginne; Fortsetzungen nach Pause oder Zwischenstand zählen nicht. */
+    private fun TestScope.wechsel(engine: SessionEngine): MutableList<Long> {
+        val at = mutableListOf<Long>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            engine.events.collect { if (it is EngineEvent.PhaseStarted && it.fresh) at += testScheduler.currentTime }
+        }
+        return at
+    }
+
+    private fun takt(engine: SessionEngine, takt: Takt) {
+        when (takt) {
+            Takt.BILD -> Unit
+            Takt.EREIGNIS -> engine.setTickNeed(false)
+            Takt.SEKUNDE -> engine.setTickNeed(true)
+        }
+    }
+
+    /** [pausen]: (aktive Zeit, Dauer); Soll = Countdown + Summe der Phasen davor + alle Pausen davor. */
+    private suspend fun TestScope.takt30(seg: Segment.Breath, takt: Takt, pausen: List<Pair<Long, Long>> = emptyList()) {
+        val engine = engine()
+        val ist = wechsel(engine)
+        val soll = sollBeginne(seg)
+        val total = soll.last()
+        assertTrue("mindestens 30 min", total >= 30 * MIN)
+        engine.start(SessionPlan(listOf(seg)))
+        takt(engine, takt)
+        val start = testScheduler.currentTime + SessionTiming.COUNTDOWN_SECONDS * SessionTiming.COUNTDOWN_STEP_MS
+        advanceTimeBy(start - testScheduler.currentTime)
+        var aktiv = 0L
+        pausen.forEach { (bei, dauer) ->
+            advanceTimeBy(bei - aktiv)
+            engine.pause()
+            assertEquals("Pause bei $bei ms", bei, (engine.state.value as EngineState.Active).activeMs)
+            advanceTimeBy(dauer)
+            engine.resume()
+            aktiv = bei
+        }
+        advanceTimeBy(total - aktiv + 1)
+        runCurrent()
+
+        assertEquals(seg.timeline.size, ist.size)
+        ist.forEachIndexed { i, t ->
+            val gestanden = pausen.filter { (bei, _) -> bei < soll[i] }.sumOf { it.second }
+            assertEquals("Wechsel $i", start + soll[i] + gestanden, t)
+        }
+        assertEquals(total, (engine.state.value as EngineState.Finished).activeMs)
+        assertEquals(total, log.entries.single().durationMs)
+    }
+
+    /**
+     * Der Prozess stirbt nach [todNachMs] aktiver Zeit; ein neuer Kern nimmt den Zwischenstand und setzt fort. Ab dort fällt jeder
+     * Wechsel auf die Summe der Phasen davor, gezählt von der aktiven Zeit des Zwischenstands (was danach lief, ist verloren).
+     */
+    private suspend fun TestScope.takt30NachProzesstod(seg: Segment.Breath, todNachMs: Long) {
+        val port = object : CheckpointPort {
+            var saved: Checkpoint? = null
+            override suspend fun save(checkpoint: Checkpoint?) {
+                saved = checkpoint
+            }
+            override suspend fun load(): Checkpoint? = saved
+        }
+        val soll = sollBeginne(seg)
+        val total = soll.last()
+        val tot = TestCoroutineScheduler()
+        val erster = SessionEngine({ tot.currentTime }, StandardTestDispatcher(tot), log, foreground, { TAIL_MS }, { 0L }, port)
+        erster.start(SessionPlan(listOf(seg), countdown = false))
+        erster.setTickNeed(false)
+        tot.advanceTimeBy(todNachMs)
+        tot.runCurrent()
+        val punkt = port.saved?.resume!!
+        assertTrue("Zwischenstand höchstens 30 s alt", todNachMs - punkt.activeMs in 0L..30_000L)
+
+        val engine = engine(checkpoint = port)
+        val ist = wechsel(engine)
+        val angeboten = engine.recover()
+        runCurrent()
+        assertEquals(Recovery.OFFERED, angeboten.getCompleted())
+        engine.setTickNeed(false)
+        val weiter = testScheduler.currentTime
+        engine.resume()
+        advanceTimeBy(total - punkt.activeMs + 1)
+        runCurrent()
+
+        val offen = soll.dropLast(1).withIndex().filter { (_, s) -> s > punkt.activeMs }
+        assertEquals(offen.size, ist.size)
+        offen.zip(ist).forEach { (s, t) -> assertEquals("Wechsel ${s.index}", weiter + s.value - punkt.activeMs, t) }
+        assertEquals(total, (engine.state.value as EngineState.Finished).activeMs)
+    }
+
     private fun TestScope.engine(
         checkpoint: CheckpointPort? = null,
         clock: MonotonicClock = MonotonicClock { testScheduler.currentTime },
@@ -836,6 +959,7 @@ class SessionEngineTest {
 
     private companion object {
         const val TAIL_MS = 3_000L
+        const val MIN = 60_000L
 
         /** Wim Hof: 30 Atemzüge zu je 1,5 s ein und aus. */
         const val WIM_HOF_BREATHS_MS = 30 * 3_000L

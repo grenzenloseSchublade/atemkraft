@@ -126,7 +126,7 @@ fun audioIntent(state: EngineState, cues: CueSettings, muted: Boolean, focusLost
 ## Tests
 
 - Alle Fälle in reinem Kotlin mit virtueller Zeit (`runTest`, `StandardTestDispatcher`, Uhr = `testScheduler.currentTime`), ohne Android und ohne DataStore; Fakes `FakeLogbook`, `FakeForeground` in `:core:testing`.
-- Pflichtfälle: Atmen → Stille (ein Gong, ein Eintrag mit `silenceMs`, Halter fällt nie auf 0), Fehler ab 60 s schreibt, Abbruch in `Finishing`, Pause in `Preparing`/Warten abgelehnt, „Nochmal“, „Vorher atmen“, `audioIntent` als Tabelle (Fokusverlust, stumm, End-Gong, Einschlafen).
+- Pflichtfälle: Atmen → Stille (ein Gong, ein Eintrag mit `silenceMs`, Halter fällt nie auf 0), Fehler ab 60 s schreibt, Abbruch in `Finishing`, Pause in `Preparing`/Warten abgelehnt, „Nochmal“, „Vorher atmen“, `audioIntent` als Tabelle (Fokusverlust, stumm, End-Gong, Einschlafen). Takt über 30 min (Resonanz und Box, mit Pausen, Sekundentakt und Prozesstod): jeder Phasenwechsel genau auf der Summe der Phasen davor, kein Drift.
 - `PlaybackFlowTest` wandert auf den Kern; der Teil von R-AUDIO, der sich heute nicht automatisch prüfen lässt, wird zur Tabelle. **Erledigt mit P5-6** (Abschnitt „Abläufe von 2.11 entfernt“).
 
 ## Umsetzung (Phase 2, 2026-12-01)
