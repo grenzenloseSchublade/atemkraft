@@ -17,12 +17,8 @@ ij_kotlin_allow_trailing_comma_on_call_site = true
 ktlint_standard_no-wildcard-imports = enabled
 # Composables heißen groß (Compose-Konvention).
 ktlint_function_naming_ignore_when_annotated_with = Composable
-# Eigene CompositionLocals, nur noch im Parkplatz der Lese-Seiten von 2.11 (Q1; die Tab-Leiste mit
-# LocalTabBarState ist mit 3.0 entfallen): Die Gerüste reichen den Zustand der klebenden Überschriften an
-# Modifier.stickyHeader durch (ui/components/StickyHeaders.kt); die Schicht oben sagt dem Kopf, dass er die
-# Kopie ist (LocalStickyCopy: Zuklappen rückt erst das Original an ihre Stelle) – derselbe Inhalt wie das
-# Original, anders unterscheidbar ist er nicht. Gerüste fragen, ob das Fenster niedrig ist
-# (LocalCompactHeight, ui/components/CompactHeight.kt). Die Atemfigur hängt ihre Anker an die Uhr des Kerns
+# Eigene CompositionLocals des Atemraums (die von 2.11 – LocalTabBarState, LocalStickyHeaders, LocalStickyCopy,
+# LocalCompactHeight – sind mit dem Altbestand gelöscht, E12 2026-12-07). Die Atemfigur hängt ihre Anker an die Uhr des Kerns
 # (LocalBreathClock: die Schale gibt die Uhr des Ablaufs hinein, sonst müsste jede Seite mit Figur sie durchreichen);
 # LocalFormProbe ist die Testsonde des Bewegungstests (ab Werk null, ui/components/v3/BreathForm.kt); LocalSessionLook das
 # Aussehen der Atemfigur (ab Werk die Vorgabe, nur der Prüfstand des Debug-Builds stellt um, ui/components/v3/SessionLook.kt).
@@ -31,7 +27,7 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 # LocalOnSurface: Schicht, Dialog und Band mit Fläche sagen Wahl und Zweitknopf, dass ihre leise Fläche die Nacht ist (nie Fläche
 # in Fläche, Entscheid 2026-12-05; ui/components/v3/Surfaces.kt). LocalSheetCloseLog: Empfänger der Log-Zeile, wenn eine Schicht
 # schließt (ab Werk null, nur der Debug-Build gibt einen an der Wurzel; ui/components/v3/SheetCloseLog.kt; geht mit dem Prüfstand).
-compose_allowed_composition_locals = LocalStickyHeaders,LocalStickyCopy,LocalCompactHeight,LocalBreathClock,LocalFormProbe,LocalSessionLook,LocalBandBleed,LocalOnSurface,LocalSheetCloseLog
+compose_allowed_composition_locals = LocalBreathClock,LocalFormProbe,LocalSessionLook,LocalBandBleed,LocalOnSurface,LocalSheetCloseLog
 
 # Screens sind Wurzeln, kein wiederverwendbares Layout-Element: kein modifier-Parameter nötig.
 [**/*Screen.kt]

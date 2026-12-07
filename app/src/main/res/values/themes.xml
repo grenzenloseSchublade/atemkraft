@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Schlanke Basis-Theme nur für das Start-Fenster; die eigentlichen Farben
-         setzt das Compose-Theme (AtemkraftTheme). Die App ist dark-only: dunkles Parent
+         setzt das Compose-Theme (AtemraumTheme). Die App ist dark-only: dunkles Parent
          unabhängig vom System-Modus (helle Systemleisten-Icons, kein helles Aufblitzen beim
          Start). Daher keine values-night-Variante. -->
     <style name="Theme.Atemkraft" parent="android:Theme.Material.NoActionBar">

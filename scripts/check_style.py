@@ -199,8 +199,8 @@ def count_text(text: str, check: Check) -> list[int]:
 # Sonder-Checks, die sich nicht als Zeilenmuster ausdrücken lassen
 # ---------------------------------------------------------------------------
 
-# Theme und Token-Dateien des Atemraums (seit 3.0, Phase 5 P5-5; die Dateien von 2.11 unter ui/theme/ liegen nur
-# noch im Parkplatz der Lese-Seiten, Q1, und werden nicht mehr geprüft).
+# Theme und Token-Dateien des Atemraums (seit 3.0, Phase 5 P5-5; das Theme von 2.11 unter ui/theme/ ist mit dem
+# Altbestand gelöscht, E12 2026-12-07).
 THEME_FILE = "ui/theme/v3/Theme.kt"
 TOKEN_FILES = ("ui/theme/v3/Color.kt", "ui/theme/v3/AtemDimens.kt", "ui/theme/v3/AtemMotion.kt")
 
@@ -852,20 +852,19 @@ CHECKS: list[Check] = [
     Check("switch-unlabeled", "A11Y-03", src("ui/*.kt"),
           [r"\bSwitch\((?:[^()]|\([^()]*\))*?onCheckedChange\s*=(?!\s*null)"], multiline=True),
     Check("ui-literal", "TEXT-01", src("ui/*.kt"), custom=ui_literal),
-    # Köpfe weiß (FARBE-07): Kopf- und Kartentitel bekommen keine Farbe. Das Muster kennt nur die Köpfe von 2.11;
-    # seit 3.0 trifft es nur noch den Parkplatz der Lese-Seiten (Q1), die Köpfe v3 regelt E-2 (Q5).
+    # Köpfe ohne Farbe (FARBE-07): Kopf- und Kartentitel bekommen keine Farbe. Die Köpfe v3 (`SectionHeader`, `GroupLabel`,
+    # `BandHeader`) nehmen gar keine Farbe an; das Muster hält die Tür zu, falls ein Kopf sie wieder bekommt. Die Namen von 2.11
+    # (`CardTitle`, `CardHeader`, `ExpanderSection` …) bleiben im Muster, ihre Dateien sind mit dem Altbestand gelöscht (E12).
     Check("head-color", "FARBE-07", src("ui/*.kt"),
-          [r"(?<![\w.])(SectionHeader|CollapsibleSection|GroupLabel|CardTitle|CardHeader|ExpanderSection|ExpanderCard)\((?:[^()]|\([^()]*\))*?\b(color|titleColor)\s*=(?!\s*titleColor\b)"],
-          exclude=src("ui/components/SectionHeader.kt", "ui/components/TextBlocks.kt", "ui/components/CardHeader.kt", "ui/components/ExpanderSection.kt"),
+          [r"(?<![\w.])(SectionHeader|BandHeader|CollapsibleSection|GroupLabel|CardTitle|CardHeader|ExpanderSection|ExpanderCard)\((?:[^()]|\([^()]*\))*?\b(color|titleColor)\s*=(?!\s*titleColor\b)"],
           multiline=True),
     # Auswahl ohne Häkchen (A11Y-03): kein Icon an Segment oder Chip, kein Check-Icon.
     Check("no-check-icon", "A11Y-03", src("ui/*.kt"),
           [r"(?<![\w.])(SegmentedButton|FilterChip|SuggestionChip|InputChip)\((?:[^()]|\([^()]*\))*?\bicon\s*=(?!\s*(?:\{\s*\}|null))",
            r"Icons\.(Filled|Default)\.Check\b"],
           multiline=True, skip_imports=True),
-    # Layout-Grammatik (§4.5): Overlays nur in der Titelzeile einer Karte (CardHeader).
-    Check("anatomy-overlay", "KOMP-02", src("ui/*.kt"), [r"\.align\(\s*Alignment\.(TopEnd|TopStart|BottomEnd|BottomStart)\s*\)"],
-          exclude=src("ui/components/CardHeader.kt")),
+    # Layout-Grammatik (§4.5): Overlays nur in der Titelzeile (`TitleRow` von `BandHeader`/`SectionHeader`), nie über Ecken.
+    Check("anatomy-overlay", "KOMP-02", src("ui/*.kt"), [r"\.align\(\s*Alignment\.(TopEnd|TopStart|BottomEnd|BottomStart)\s*\)"]),
     # Bottom Sheet (MUSTER-11): Gerüst nur über AtemSheet (bis 2.11 AppBottomSheet), damit die Anatomie an einer Stelle
     # lebt; auch der Zustand.
     Check("sheet-direct", "MUSTER-11", src("ui/*.kt"), [r"(?<![\w.])ModalBottomSheet\(", r"(?<![\w.])rememberModalBottomSheetState\("],

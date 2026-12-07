@@ -53,8 +53,8 @@ object GeneratedExercises {
         val targetSeconds = minutes?.let { it * 60.0 } ?: TARGET_SECONDS
         val repeat = (targetSeconds / cycleSeconds).roundToInt().coerceAtLeast(1)
         val hint = PatternTexts.hintFor(spec)
-        // Gleichlautend mit dem Charakter-Chip (strings.xml daily_pattern_gentle_up / detail_calm);
-        // domain/ kennt keine Ressourcen.
+        // Wort für den Charakter des Musters (bis 2.11 gleichlautend mit dem Charakter-Chip, der mit dem Altbestand
+        // gelöscht ist, E12); domain/ kennt keine Ressourcen.
         val character = if (spec.activating) "sanft aktivierend" else "ruhig"
         // Atemort: ruhige Muster EMPFEHLEN konstant die Bauchatmung (fachlicher Standard);
         // bewusst NICHT randomisiert – und als Einladung formuliert, nicht als Muss.

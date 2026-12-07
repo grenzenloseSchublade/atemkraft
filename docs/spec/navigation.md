@@ -1,5 +1,7 @@
 # Spezifikation: Tabs, Zurück und Tab-Leiste
 
+**Stand 2.11, abgelöst mit 3.0.** Tabs, Tab-Leiste, Rail, `AppNavGraph` und `ui/navigation/Routes.kt` gibt es nicht mehr (Phase 5, P5-5; der Rest des Designsystems von 2.11 ist seit 2026-12-07 gelöscht, E12). Der Atemraum hat einen NavHost ohne Tabs: Routen in `app/…/AtemraumRoutes.kt`, Wege in `AtemraumWege.kt`, `WissenWege.kt`, `EinstellungenWege.kt`, Schale `AtemraumApp` ([v3-raum.md](v3-raum.md), Wege des Atlas in [konzept/navigation.md](../konzept/navigation.md)). Der Text unten bleibt zur Herleitung.
+
 Regel: [STYLEGUIDE MUSTER-08](../STYLEGUIDE.md#muster); Anatomie der Tab-Leiste in [§4.5](../STYLEGUIDE.md#anatomie). Entscheidungen in [DECISIONS.md](../DECISIONS.md). Code: `ui/navigation/`, `MainActivity`, `AppNavGraph.kt`.
 
 ## Tabs und Stapel

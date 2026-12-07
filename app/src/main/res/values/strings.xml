@@ -21,50 +21,6 @@
     <string name="phase_hold_full" tools:ignore="UnusedResources">Halten voll</string>
     <string name="phase_hold_empty" tools:ignore="UnusedResources">Halten leer</string>
 
-    <!-- Familien (Kategorien): Laienwörter ohne die Buchstaben A–D der Entwurfsmatrix (Nutzer
-         2026-10-24); dieselben Namen stehen als Suchwörter in Areas. -->
-    <string name="family_downregulate">Beruhigen</string>
-    <string name="family_upregulate">Aktivieren</string>
-    <string name="family_balance">Ausgleichen</string>
-    <string name="family_functional">Atem schulen</string>
-
-    <!-- Tags: Studienlage (EvidenceLevel, TEXT-07), Vorsicht, Programm („zum Nachlesen“: Infoseite ohne Start) -->
-    <string name="tag_well_supported">gut belegt</string>
-    <string name="tag_studied">in Studien geprüft</string>
-    <string name="tag_little_studied">kaum untersucht</string>
-    <string name="cd_evidence">Studienlage: %1$s</string>
-    <string name="tag_caution">nur gesund &amp; ausgeruht</string>
-    <string name="tag_info">zum Nachlesen</string>
-
-    <!-- Detailseite -->
-    <string name="detail_intense">intensiv</string>
-    <string name="detail_calm">ruhig</string>
-
-    <!-- Tabs -->
-    <string name="tab_breathe">Atmen</string>
-
-    <string name="action_show_all">Alle zeigen</string>
-
-    <string name="daily_pattern_gentle_up">sanft aktivierend</string>
-    <string name="cd_pattern_save">In „Meins“ speichern</string>
-    <string name="state_saved">In „Meins“ gespeichert</string>
-    <string name="state_expanded">Ausgeklappt</string>
-    <string name="state_collapsed">Eingeklappt</string>
-    <!-- Gespeicherte Tagesmuster und selbst zusammengestellte Muster im Tab „Meins“ (Nutzer 2026-10-23). -->
-    <string name="own_creations">Eigene Kreationen</string>
-    <!-- Anzahl als Status-Suffix an einem Kopf (Abschnitte im Tab „Meins“, Vorschau des SectionHeader). -->
-    <string name="situations_my_patterns_count">· %1$d</string>
-
-    <!-- „Neues Muster“: die erste Kachel im Regal „Eigene Kreationen“ (öffnet den Muster-Editor). -->
-    <string name="own_new_pattern">Neues Muster</string>
-    <!-- Leerzustand (MUSTER-04): „Noch keine …“ plus sanfte Einladung über dem Regal, das dann nur die
-         Kachel „Neues Muster“ zeigt. -->
-    <string name="own_empty">Noch keine eigenen Kreationen. Gespeicherte Tagesmuster aus dem Tab „Atmen“ erscheinen auch hier.</string>
-
-    <!-- Erweiterte Einstellungen -->
-    <string name="glossary_title">Begriffe</string>
-    <string name="atemlehre_daily_pattern">Muster des Tages</string>
-
     <!-- Session -->
     <!-- „Runde 3 von 8“ ist eine Ordnungsangabe, kein Mengenwort: kein plurals nötig. -->
     <string name="session_round" tools:ignore="PluralsCandidate">Runde %1$d von %2$d</string>
@@ -74,12 +30,7 @@
     <string name="action_pause">Pause</string>
     <string name="action_resume">Weiter</string>
     <string name="action_stop">Beenden</string>
-    <string name="action_back">Zurück</string>
 
-    <!-- Einstellungen / Cues -->
-    <string name="settings_title">Einstellungen</string>
-    <!-- Satz unter „Ton“ zur gewählten Option (Einstellungs-Muster, TEXT-15). -->
-    <string name="volume_hint">Im Verhältnis zur Medienlautstärke deines Geräts.</string>
     <!-- Ansage der Phasen in der Atemübung (PhaseWord): kurz, ruhig, ohne Satzzeichen gesprochen. -->
     <string name="say_inhale">ein</string>
     <string name="say_inhale_more">noch ein</string>
@@ -87,20 +38,6 @@
     <string name="say_hold">halten</string>
     <string name="say_rest">locker</string>
 
-    <!-- Einstellungen · Abschnitts-Titel -->
-    <string name="settings_data_export">Exportieren</string>
-    <string name="cd_gong_preview">Gong anhören</string>
-
-    <!-- Stimmen-Katalog -->
-    <string name="settings_voice_download">Laden</string>
-
-    <!-- Herkunft, Lizenzen, Datenschutz (Über-Screen) -->
-    <string name="about_licenses_title">Lizenzen</string>
-    <string name="about_licenses_teaser">Atemkraft steht unter MIT-Lizenz und nutzt freie Bausteine; Stimmen haben eigene Lizenzen.</string>
-
-    <!-- Meditation -->
-    <string name="meditation_speech_label">Sprachanleitung</string>
-    <string name="meditation_speech_hint">Kurze Sätze zum Ankommen, sparsam in der Mitte und einer zum Ausklang.</string>
     <!-- Ein Kanal für beide Sitzungsarten (Stille und Atemübung, PlaybackService). -->
     <string name="session_notification_channel">Laufende Sitzung</string>
     <!-- Beschreibung des Kanals in den Systemeinstellungen: wofür die Erlaubnis gebraucht wird (ARC-6). -->

@@ -4,7 +4,7 @@ Stand: 2026-12-01 · Status: **Entwurf** (Ebene E4 nach [GESTALTUNG.md](../GESTA
 Eigentümer, GEST-05). Grundlage: Richtung „Atemraum“ ([DECISIONS 2026-11-30](../DECISIONS.md), [vision.md](vision.md)),
 Konzept-Tafeln RN-1…RN-42 mit gemeinsamem Stil `RN-stil.css` und `RN-NOTIZEN.md` (Canvas „Atemkraft 3 – Gestaltung“,
 derzeit im Scratchpad, siehe Offen F1), Entscheidungen 2026-12-01: v3.0 = alles von heute + Atlas, zweigleisig, Klicktest
-durch den Eigentümer. Ersetzt nach Freigabe STYLEGUIDE §2–§4.6 (Vorschlag in Abschnitt 7); bis dahin gilt der Styleguide.
+durch den Eigentümer. Ersetzt nach Freigabe STYLEGUIDE §2–§4.6 (Vorschlag in Abschnitt 7); bis dahin gilt der Styleguide. **Seit 2026-12-07 (Zielgerade 3.0, P6, E12) tragen STYLEGUIDE §2–§5 die Werte und Regeln von v3**; dieses Dokument bleibt die Herleitung samt Kontrastzahlen (Tabelle 1.1, `ThemeV3ContrastTest`).
 
 Maße: Die Tafeln zeichnen 390 px breit; 1 px der Tafel = 1 dp, Schriftgrößen = sp.
 

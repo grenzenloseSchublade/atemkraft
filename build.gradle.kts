@@ -9,9 +9,10 @@ plugins {
     alias(libs.plugins.ktlint) apply false
 }
 
-// Gemeinsame Einstellungen der Android-Bibliotheken des Neubaus v3.0 (:core:data, :core:playback,
-// :core:testing): dieselben SDK-Stände, dasselbe JVM-Ziel und dasselbe Lint-Gate wie :app
-// (app/build.gradle.kts), damit ein Umzug in ein Modul keine Prüfung abschwächt.
+// Gemeinsame Einstellungen aller Android-Bibliotheken des Neubaus v3.0 (jedes Modul mit `com.android.library`:
+// :core:data, :core:designsystem, :core:playback, :core:testing und die acht :feature:*): dieselben SDK-Stände,
+// dasselbe JVM-Ziel und dasselbe Lint-Gate wie :app (app/build.gradle.kts), damit ein Umzug in ein Modul keine Prüfung
+// abschwächt.
 subprojects {
     pluginManager.withPlugin("com.android.library") {
         extensions.configure<com.android.build.api.dsl.LibraryExtension> {

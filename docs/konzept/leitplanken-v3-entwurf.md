@@ -1,6 +1,6 @@
 # Atemkraft 3 – Leitplanken v3 (Entwurf)
 
-Stand: 2026-12-02 · Status: **§1 angenommen und eingepflegt am 2026-12-06** (Eigentümer, E16 des Plans 3.0; STYLEGUIDE §1, PRIN-02, DECISIONS 2026-12-06, mit Korrekturen: die gewählte Wahl trägt nur einen Glut-Rand, keine Fläche – so prüft es `EINE-GLUT`; Vorsicht nur als Zeichen in Warnfarbe, der Satz in Textfarbe – E9; „Zeilen und Bänder statt Karten“ nach der Ruhe 2026-12-05). Abschnitte 2–4 sind Backlog S-80. Vorher: **Entwurf, nicht eingepflegt** (Eigentümer-Frage Q5 = E-2 in [ist-ziel.md](ist-ziel.md),
+Stand: 2026-12-02 · Status: **§1 angenommen und eingepflegt am 2026-12-06** (Eigentümer, E16 des Plans 3.0; STYLEGUIDE §1, PRIN-02, DECISIONS 2026-12-06, mit Korrekturen: die gewählte Wahl trägt nur einen Glut-Rand, keine Fläche – so prüft es `EINE-GLUT`; Vorsicht nur als Zeichen in Warnfarbe, der Satz in Textfarbe – E9; „Zeilen und Bänder statt Karten“ nach der Ruhe 2026-12-05). Abschnitte 2–4 sind Backlog S-80; **seit 2026-12-07 (P6, E12) sind STYLEGUIDE §2–§5 auf v3 neu gefasst und der Parkplatz von 2.11 gelöscht** – offen bleiben aus Abschnitt 2 MUSTER-09, -10, -12, -13 und aus Abschnitt 3 `neon-fill`, `card-style`, `color-source`. Vorher: **Entwurf, nicht eingepflegt** (Eigentümer-Frage Q5 = E-2 in [ist-ziel.md](ist-ziel.md),
 F13 in [abdeckung.md](abdeckung.md)). „Entschieden“ setzt nur der Eigentümer (GEST-05). Bis dahin gelten
 [STYLEGUIDE §1](../STYLEGUIDE.md#leitplanken) und [CLAUDE.md](../../CLAUDE.md) unverändert, und der Code von v3 trägt
 `// Abweichung PRIN-01/PRIN-02/TYPO-01`.
@@ -55,11 +55,11 @@ aber nur Namen von 2.11 und finden in v3 nichts – sie wirken nur noch auf den 
 
 | Check | Regel | Muster | Vorschlag mit den Leitplanken v3 |
 |---|---|---|---|
-| `head-color` | FARBE-07 | `SectionHeader`, `CollapsibleSection`, `GroupLabel`, `CardTitle`, `CardHeader`, `ExpanderSection`, `ExpanderCard` | auf `BandHeader`, `SectionLabel`, `GroupHeader`, `PlateSection` |
+| `head-color` | FARBE-07 | `SectionHeader`, `CollapsibleSection`, `GroupLabel`, `CardTitle`, `CardHeader`, `ExpanderSection`, `ExpanderCard` | **erledigt 2026-12-07:** kennt `BandHeader`, Ausnahmen der gelöschten Dateien entfallen; die Köpfe v3 nehmen keine Farbe an |
 | `neon-fill` | PRIN-02 | `containerColor = primary/secondary/tertiary` oder `Neon*` | auf `AtemColors.Ember` (designsystem-v3 §6) |
 | `card-style` | KOMP-02 | `HorizontalDivider` ohne `DividerSubtle` | auf `topLine` der Bänder |
 | `color-source` | FARBE-01 | zweites Muster: Namen `NeonMagenta`, `NeonCyan`, `DarkSurface`, … | `Color(0x…)` außerhalb `ui/theme` bleibt; Namensliste entfällt |
-| `anatomy-overlay` | KOMP-02 | Ausnahme `CardHeader.kt` | Ausnahme entfällt mit dem Parkplatz |
+| `anatomy-overlay` | KOMP-02 | Ausnahme `CardHeader.kt` | **erledigt 2026-12-07:** Ausnahme entfallen |
 | Gate `ANATOMIE` | §4.5 | nur noch Band-Tags v3 | unverändert |
 
 `theme-tokens`, `semantics-heading` und `pane-title` stehen seit P5-5 auf v3 (`ui/theme/v3`; `Headers`, `Band`, `Plate`;
@@ -71,5 +71,5 @@ aber nur Namen von 2.11 und finden in v3 nichts – sie wirken nur noch auf den 
 2. Ein Commit: STYLEGUIDE §1 und CLAUDE.md, DECISIONS, Marker im Code entfernen.
 3. STYLEGUIDE §2–§4.6 nach designsystem-v3 §7, Regeln aus Abschnitt 2 umschreiben, Checks aus Abschnitt 3 umstellen
    (mit Fixtures, `--self-test`, Check-Tabelle).
-4. Nach Q1: Parkplatz (`ui/atemlehre`, Rest von `ui/components` und `ui/theme` von 2.11) löschen oder auf v3 umbauen;
+4. **Erledigt 2026-12-07 (P6, E12):** Nach Q1: Parkplatz (`ui/atemlehre`, Rest von `ui/components` und `ui/theme` von 2.11) löschen oder auf v3 umbauen;
    dann entfallen §5.1 und die Ausnahmen in `.editorconfig` (`LocalStickyHeaders`, `LocalStickyCopy`, `LocalCompactHeight`).
