@@ -1,5 +1,6 @@
 package app.atemkraft
 
+import android.util.Log
 import android.view.Choreographer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,8 @@ import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.EmberShape
 import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.SessionLook
+import app.atemkraft.ui.components.v3.SheetClose
+import app.atemkraft.ui.components.v3.SheetCloseCause
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.WaveCurve
 import app.atemkraft.ui.components.v3.WaveRest
@@ -55,6 +58,7 @@ import app.atemkraft.ui.theme.v3.AtemSpace
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.roundToInt
 
 /**
  * Prüfstand der Atem-Sitzung (Paket 3, R1 „Ein Atemzug, ein Bild“; nur Debug-Build). Neu gebaut nach dem Eigentümer 2026-12-05
@@ -136,6 +140,24 @@ private object LateFrames : Choreographer.FrameCallback {
     /** Verspätet ab 1,5 Bildzeiten (in Zehnteln, ganzzahlig gerechnet). */
     private const val LATE_FACTOR_TENTHS = 15L
 }
+
+/**
+ * Log-Zeile, wenn eine Schicht schließt (E3, Eigentümer 2026-12-07): Grund und die letzte Geste auf ihr, damit sich am S24 klärt, was
+ * „schließt, sobald ich ins Feld drücke“ war, und welches Tempo ein bewusster Wischer hat (Feinwert von `SheetDragVelocity`). Ohne
+ * Titel und Inhalt der Schicht (ein Titel kann der Name eines eigenen Musters sein). Nur Debug-Build, mit `adb logcat -s AtemSheet`.
+ */
+internal val sheetCloseLog: ((SheetClose) -> Unit)? = { close ->
+    val cause = when (close.cause) {
+        SheetCloseCause.Drag -> "Ziehen"
+        SheetCloseCause.Grip -> "Griff"
+        SheetCloseCause.CloseButton -> "✕"
+        SheetCloseCause.Action -> "Aktion im Blatt"
+        SheetCloseCause.ScrimOrBack -> "Tipp daneben oder Zurück"
+    }
+    Log.d(SHEET_LOG_TAG, "schließt: $cause · letzte Geste ${close.fingerDp.roundToInt()} dp nach unten, ${close.speedDps.roundToInt()} dp/s")
+}
+
+private const val SHEET_LOG_TAG = "AtemSheet"
 
 /** Eintrag in der Bedienschicht des Vollbilds (Kopf, vor der Führung). */
 internal val sessionBench: (@Composable (FlowBench) -> Unit)? = { SessionBenchEntry(it) }

@@ -85,6 +85,12 @@ object AtemDimens {
     /** Griff der Schicht und der Lasche: Höhe. */
     val GripHeight = 4.dp
 
+    /**
+     * Griff der Schicht: Breite der Tippfläche „Schließen“ mittig um den Strich (Höhe [MinTouchTarget]). Bis 2026-12-07 lief sie über
+     * die ganze Breite, ein Tipp links oben im Blatt schloss es (E2, Eigentümer 2026-12-07); gezogen wird weiter über die ganze Breite.
+     */
+    val GripTouchWidth = 144.dp
+
     /** Radius der Schicht oben (wie `extraLarge`). */
     val SheetCornerRadius = 24.dp
 
@@ -185,11 +191,19 @@ object AtemDimens {
     val SwipeDown = 96.dp
 
     /**
-     * Schicht von unten, die schon steht (`AtemSheet(animateIn = false)`): ab diesem Weg bzw. dieser Geschwindigkeit (je Sekunde)
-     * schließt ein Wischen nach unten – dieselben Werte wie `rememberModalBottomSheetState` von M3.
+     * Schicht von unten (`AtemSheet`, jede): Weg, ab dem ein Ziehen ohne Schwung beim Loslassen schließt. Strenger als M3 (56 dp):
+     * Ein Tipp, der beim Drücken ein Stück nach unten rutscht, schloss das Blatt (Zielgerade 3.0, E1, Eigentümer 2026-12-07). Gemessen
+     * (Robolectric, A54-Matrix) rastet langsames Ziehen erst deutlich hinter dem Wert um: 70 dp langsam blieben schon mit 56 dp offen,
+     * mit 120 dp auch 150 dp in 300 ms.
      */
-    val SheetDragThreshold = 56.dp
-    val SheetDragVelocity = 125.dp
+    val SheetDragThreshold = 120.dp
+
+    /**
+     * Schicht von unten: Tempo (dp je Sekunde), ab dem ein Wischen nach unten schließt. M3 nimmt 125 dp/s, so schloss schon ein
+     * Rutscher von 25 dp in 100 ms (≈ 250 dp/s). Ein bewusster Wischer liegt meist über 1000 dp/s, das Nachziehen beim Scrollen bei
+     * 100–500 dp/s; Feinwert 600–800 am Gerät (die Log-Zeile des Debug-Builds nennt das Tempo jeder Geste, die schließt).
+     */
+    val SheetDragVelocity = 800.dp
 
     /** Dauer (RN-23 `.ns-zahl`): Breite der großen Zahl zwischen − und +, damit die Knöpfe beim Zählen nicht springen. */
     val DurationValueWidth = 168.dp

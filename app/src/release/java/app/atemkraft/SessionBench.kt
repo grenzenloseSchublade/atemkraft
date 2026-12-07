@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import app.atemkraft.playback.engine.DarkGuide
 import app.atemkraft.ui.ablauf.FlowBench
 import app.atemkraft.ui.components.v3.SessionLook
+import app.atemkraft.ui.components.v3.SheetClose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -18,6 +19,9 @@ internal val benchDarkGuide: StateFlow<DarkGuide> = MutableStateFlow(DarkGuide()
 
 /** Release: kein Eintrag in der Bedienschicht. */
 internal val sessionBench: (@Composable (FlowBench) -> Unit)? = null
+
+/** Release: keine Log-Zeile, wenn eine Schicht schließt (SEC-PRIV-03). */
+internal val sheetCloseLog: ((SheetClose) -> Unit)? = null
 
 /** Release: nichts zurückzusetzen. */
 internal fun resetBench() = Unit

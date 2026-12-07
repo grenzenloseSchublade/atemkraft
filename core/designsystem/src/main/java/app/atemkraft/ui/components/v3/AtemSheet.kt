@@ -3,6 +3,8 @@ package app.atemkraft.ui.components.v3
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MonotonicFrameClock
@@ -29,14 +30,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -47,6 +56,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -65,8 +75,8 @@ private const val SHEET_MAX_HEIGHT = 0.9f
 /**
  * Schicht von unten (Tafel `.rn-dimm` + `.rn-sheet`, Seitentyp „Schicht“): Scrim Schwarz 0,66,
  * Fläche [AtemColors.Surface1] oben gerundet mit Linie, oben der Griff 40 × 4 mittig in einer 48 dp
- * hohen Zeile – **als Knopf „Schließen“** – und zusätzlich ✕ rechts im Titel (F5: Der Griff allein
- * wird nicht als Schließen erkannt). Titel `titleLarge` als Überschrift, der Inhalt scrollt, höchstens
+ * hohen Zeile – mittig [AtemDimens.GripTouchWidth] breit **als Knopf „Schließen“**, gezogen wird über die ganze Breite –
+ * und zusätzlich ✕ rechts im Titel (F5: Der Griff allein wird nicht als Schließen erkannt). Titel `titleLarge` als Überschrift, der Inhalt scrollt, höchstens
  * 90 % der Fensterhöhe, auf breiten Fenstern höchstens die Lesebreite. Keine Schicht auf einer Schicht. Titel und freie
  * Elemente stehen am Innenrand [AtemSpace.TextEdge] (wie Kopf und Bandtext auf Seiten), Bänder laufen randlos
  * ([LocalBandBleed]): Ein Band sieht im Blatt aus wie auf einer Seite, nicht wie ein eingerückter Unterpunkt.
@@ -83,6 +93,12 @@ private const val SHEET_MAX_HEIGHT = 0.9f
  * („Mehr“ nach Zurück aus einer Seite, NF6) – ein Übergang je Wechsel, nicht zwei nacheinander (UX-Prüfung 2026-12-02).
  * Schließen gleitet immer. [scrollState] hält die Seite, wenn die Schicht beim Rückweg an derselben Stelle wiederkommen soll
  * (Zonen-Blatt nach der Kurz-Tafel, Lesestelle); sonst beginnt sie oben.
+ *
+ * Schließen per Wischen ist strenger als bei M3 (Zielgerade 3.0, E1, Eigentümer 2026-12-07): Weg [AtemDimens.SheetDragThreshold] bzw.
+ * Tempo [AtemDimens.SheetDragVelocity] (statt 56 dp und 125 dp/s), und was der Inhalt nach unten nicht mehr scrollen kann, zieht das
+ * Blatt nur, wenn die Geste mit dem Inhalt ganz oben begann ([PullGuard]): Ein Tipp mit leichtem Nachrutschen und der Überschuss
+ * beim Zurückscrollen schließen nicht mehr, ein bewusster Wischer von oben weiter. Der Zustand übersteht Drehen und Neuerstellen.
+ * Im Debug-Build nennt eine Log-Zeile den Grund jedes Schließens ([LocalSheetCloseLog], E3). Gilt für jede Schicht gleich.
  *
  * [footer] steht fest unter dem scrollenden Inhalt, am Innenrand (etwa „Beginnen · …“ im Blatt „Anpassen“): Die Hauptaktion bleibt
  * im ersten Bild, auch wenn der Inhalt aufgeklappt länger wird (Entscheid 6, Prüfung 2026-12-05: vorher stand sie angeschnitten
@@ -104,26 +120,19 @@ fun AtemSheet(
     val density = LocalDensity.current
     // Beim ersten Bild festgelegt: Ein späterer Wechsel von [animateIn] baut die Schicht nicht neu.
     val standing = remember { !animateIn }
-    val sheetState = if (standing) {
-        remember(density) {
-            SheetState(
-                skipPartiallyExpanded = true,
-                positionalThreshold = { with(density) { AtemDimens.SheetDragThreshold.toPx() } },
-                velocityThreshold = { with(density) { AtemDimens.SheetDragVelocity.toPx() } },
-                initialValue = SheetValue.Expanded,
-            )
-        }
-    } else {
-        rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    }
+    val sheetState = rememberAtemSheetState(standing)
+    val guard = remember { PullGuard() }
+    val closeLog by rememberUpdatedState(LocalSheetCloseLog.current)
+    val gestures = if (LocalSheetCloseLog.current != null) remember { SheetGestures() } else null
     val scope = rememberCoroutineScope()
     val owner = LocalLifecycleOwner.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
-    val closeThen: (() -> Unit) -> Unit = remember(sheetState, scope, owner) {
+    val closeThen: (SheetCloseCause, () -> Unit) -> Unit = remember(sheetState, scope, owner) {
         var closing = false
-        { action ->
+        { cause, action ->
             if (!closing) {
                 closing = true
+                gestures?.let { closeLog?.invoke(it.note(cause, density)) }
                 scope.launch { sheetState.hide() }.invokeOnCompletion {
                     if (scope.isActive) {
                         currentOnDismiss()
@@ -143,7 +152,10 @@ fun AtemSheet(
     val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * SHEET_MAX_HEIGHT).toDp() }
     val closeLabel = stringResource(R.string.v3_close)
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            gestures?.let { closeLog?.invoke(it.dismissed(density)) }
+            onDismiss()
+        },
         modifier = modifier,
         sheetState = sheetState,
         sheetMaxWidth = AtemDimens.ContentMaxWidth,
@@ -158,6 +170,7 @@ fun AtemSheet(
             modifier = Modifier
                 .heightIn(max = maxHeight)
                 .sheetTopLine()
+                .watchGestures(guard, scrollState, gestures)
                 .semantics { paneTitle = title },
         ) {
             // Titel und Inhalt zuerst (TalkBack beginnt beim Titel), der feste Fuß danach, der Griff zuletzt.
@@ -167,13 +180,14 @@ fun AtemSheet(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .nestedScroll(guard)
                                 .verticalScroll(scrollState)
                                 .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = if (footer == null) AtemSpace.Group else AtemSpace.Row),
                         ) {
-                            val sheetScope = remember(this, closeThen) { SheetScope(this, closeThen) }
+                            val sheetScope = remember(this, closeThen) { SheetScope(this) { closeThen(SheetCloseCause.Action, it) } }
                             TitleRow(title = title, style = MaterialTheme.typography.titleLarge, subtitle = subtitle) {
                                 headerAction?.invoke()
-                                AtemIconButton(icon = AtemIcons.Close, contentDescription = closeLabel, onClick = { closeThen {} })
+                                AtemIconButton(icon = AtemIcons.Close, contentDescription = closeLabel, onClick = { closeThen(SheetCloseCause.CloseButton) {} })
                             }
                             Spacer(Modifier.height(AtemSpace.Row))
                             // Titel und freie Elemente stehen am Innenrand (20 dp wie auf Seiten), Bänder laufen randlos darüber hinaus.
@@ -183,7 +197,7 @@ fun AtemSheet(
                     {
                         if (footer != null) {
                             Column(Modifier.fillMaxWidth().padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = AtemSpace.Group)) {
-                                val footScope = remember(this, closeThen) { SheetScope(this, closeThen) }
+                                val footScope = remember(this, closeThen) { SheetScope(this) { closeThen(SheetCloseCause.Action, it) } }
                                 CompositionLocalProvider(LocalOnSurface provides true) { footScope.footer() }
                             }
                         }
@@ -205,7 +219,7 @@ fun AtemSheet(
                     foot?.placeRelative(0, body.height)
                 }
             }
-            Grip(label = closeLabel, onClick = { closeThen {} }, modifier = Modifier.align(Alignment.TopCenter))
+            Grip(label = closeLabel, onClick = { closeThen(SheetCloseCause.Grip) {} }, modifier = Modifier.align(Alignment.TopCenter))
         }
     }
 }
@@ -223,13 +237,16 @@ private class SheetScope(column: ColumnScope, private val close: (() -> Unit) ->
     override fun closeThen(action: () -> Unit) = close(action)
 }
 
-/** Griff oben, als Knopf „Schließen“ über die ganze Breite (48 dp hoch). */
+/**
+ * Griff oben als Knopf „Schließen“: nur mittig um den Strich, [AtemDimens.GripTouchWidth] × 48 dp (E2, Eigentümer 2026-12-07; bis
+ * dahin über die ganze Breite, ein Tipp links oben im Blatt schloss es). Gezogen wird weiter über die ganze Breite: Daneben liegt nur
+ * das Blatt selbst, das M3 ziehen lässt.
+ */
 @Composable
 private fun Grip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .fillMaxWidth()
-            .height(AtemDimens.MinTouchTarget)
+            .size(AtemDimens.GripTouchWidth, AtemDimens.MinTouchTarget)
             .semantics { contentDescription = label }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -239,6 +256,67 @@ private fun Grip(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
                 .size(AtemDimens.GripWidth, AtemDimens.GripHeight)
                 .background(AtemColors.Text3, CircleShape),
         )
+    }
+}
+
+/**
+ * Zustand jeder Schicht mit den strengeren Schwellen [AtemDimens.SheetDragThreshold] und [AtemDimens.SheetDragVelocity], über
+ * Drehen und Neuerstellen gehalten (wie `rememberModalBottomSheetState`). [standing]: steht schon, ohne hereinzugleiten.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun rememberAtemSheetState(standing: Boolean): SheetState {
+    val density = LocalDensity.current
+    val distance: () -> Float = remember(density) { { with(density) { AtemDimens.SheetDragThreshold.toPx() } } }
+    val speed: () -> Float = remember(density) { { with(density) { AtemDimens.SheetDragVelocity.toPx() } } }
+    // Ein Blatt kennt nur offen und zu, kein halbes Öffnen.
+    val saver = remember(density) {
+        SheetState.Saver(skipPartiallyExpanded = true, distance, speed, confirmValueChange = { true }, skipHiddenState = false)
+    }
+    return rememberSaveable(density, saver = saver) {
+        SheetState(skipPartiallyExpanded = true, distance, speed, initialValue = if (standing) SheetValue.Expanded else SheetValue.Hidden)
+    }
+}
+
+/**
+ * Zurückscrollen zieht das Blatt nie (E1, Eigentümer 2026-12-07): Was der Inhalt nach unten nicht mehr scrollen kann, geht per
+ * Nested Scroll sonst an das Blatt, auch bei einer Geste, die weiter unten begann – schon 30 dp Überschuss schlossen es. Den Rest
+ * (Ziehen und Schwung) bekommt das Blatt nur, wenn der Inhalt beim ersten Druck der Geste ganz oben stand ([fromTop], gesetzt von
+ * [watchGestures]); sonst verschluckt ihn diese Verbindung.
+ */
+private class PullGuard : NestedScrollConnection {
+    var fromTop = true
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        val held = available.y > 0f && !fromTop
+        return if (held) Offset(0f, available.y) else Offset.Zero
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        val held = available.y > 0f && !fromTop
+        return if (held) Velocity(0f, available.y) else Velocity.Zero
+    }
+}
+
+/**
+ * Beobachtet jede Geste auf der Schicht im Durchgang `Initial`, ohne etwas zu verbrauchen: Beim ersten Druck merkt sich [guard], ob
+ * der Inhalt ganz oben stand; mit Empfänger der Log-Zeile ([gestures]) zählen außerdem Weg und Tempo des Fingers.
+ */
+private fun Modifier.watchGestures(guard: PullGuard, scroll: ScrollState, gestures: SheetGestures?): Modifier {
+    val placed = if (gestures != null) onPlaced { gestures.coords = it } else this
+    return placed.pointerInput(guard, scroll, gestures) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            guard.fromTop = scroll.value == 0
+            if (gestures != null) {
+                gestures.start(down)
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    gestures.move(change)
+                } while (change.pressed)
+            }
+        }
     }
 }
 
