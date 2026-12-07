@@ -445,6 +445,9 @@ class EngineAudioAdapter(
                 raiseGain = applied.continuous == ToneIntent.AUDIBLE,
                 level = audio.level,
                 elapsedMs = audio.elapsedMs,
+                // Mit Dauerton lehnt sich der Ton am Ende eines festen Haltens zur Folgephase (P4b, E10), nicht nur bei „dunkel“.
+                next = audio.next,
+                lean = darkGuide.value.toneLean,
             )
         }
     }

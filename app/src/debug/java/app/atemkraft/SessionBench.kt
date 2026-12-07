@@ -70,8 +70,8 @@ import kotlin.math.roundToInt
  * wackelt“): Oben steht in einem Satz, was du prüfst (Abnahme A12, A16, A17), darunter die Wahl der Figur und eine eigene kleine
  * Vorschau, die mit den gewählten Reglern in einer Probe-Übung atmet. Es folgen nur die Regler der gewählten Figur, höchstens fünf,
  * je mit Namen in Laiensprache, einem Satz, was du siehst und worauf du achtest, und der markierten Vorgabe. Darunter für alle
- * Figuren die Übergänge (Zielgerade 3.0, P4: Wechsel des Ziels, Ankündigung, Ziel schwillt an, Halten; Vorgabe = Empfehlung,
- * Eigentümer 2026-12-07). „Alles auf Vorgabe“ setzt zurück. Seltener Gefragtes steht zugeklappt unter „Weitere Vergleiche“, die Führung bei „Beim Atmen dunkel“ und der Zähler
+ * Figuren die Übergänge (Zielgerade 3.0, P4: Wechsel des Ziels, Ankündigung, Ziel schwillt an, Halten; P4b: Ton lehnt sich; Vorgabe =
+ * Empfehlung, Eigentümer 2026-12-07). „Alles auf Vorgabe“ setzt zurück. Seltener Gefragtes steht zugeklappt unter „Weitere Vergleiche“, die Führung bei „Beim Atmen dunkel“ und der Zähler
  * verspäteter Bilder ([LateFrames]) unter „Technik“.
  *
  * Öffnen pausiert die Übung (nach dem Countdown, sobald sie atmet); Schließen lässt sie pausiert – „Weiter“ setzt sie mit der Wahl
@@ -249,6 +249,15 @@ internal fun SessionBenchSheet(
             // Übergänge gelten für jede Figur gleich (Wiederverwendung = gleiches Verhalten).
             SectionHeader(stringResource(R.string.bench_moves_head))
             MOVES.forEach { it.Show(state.look, onLook) }
+            // Das Ende des Haltens zum Hören (P4b, E10): wirkt mit Dauerton, auch ohne „Beim Atmen dunkel“, deshalb nicht unter „Technik“.
+            BenchChoice(
+                name = stringResource(R.string.bench_tone_lean),
+                sentence = stringResource(R.string.bench_tone_lean_text),
+                options = listOf(true, false),
+                selected = state.dark.toneLean,
+                default = DarkGuide().toneLean,
+                onSelect = { onDark(state.dark.copy(toneLean = it)) },
+            ) { stringResource(onOff(it)) }
             TextLink(
                 stringResource(R.string.bench_reset),
                 onClick = {

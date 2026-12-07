@@ -678,7 +678,8 @@ class SessionEngine(
             when (val d = phase.duration) {
                 is PhaseDuration.Fixed -> {
                     val done = (r.activeNow(clock.nowMs()) - r.phaseStartActive).coerceIn(0L, d.millis)
-                    emit(EngineEvent.PhaseStarted(PhaseAudio(phase.type, d.millis - done, false, phase.circle, done), r.phaseFresh, breath))
+                    val next = timeline.getOrNull(r.phaseIndex + 1)?.takeIf { it.duration is PhaseDuration.Fixed }?.circle
+                    emit(EngineEvent.PhaseStarted(PhaseAudio(phase.type, d.millis - done, false, phase.circle, done, next), r.phaseFresh, breath))
                     r.phaseFresh = false
                     maybeCheckpoint(r, phaseStart = true)
                     val end = r.phaseStartActive + d.millis

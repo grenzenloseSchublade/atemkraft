@@ -188,17 +188,21 @@ const val DARK_VOICE_BREATHS = 3
 enum class EndingCue { OFF, PULSE, PULSE_TONE }
 
 /**
- * Wie „Beim Atmen dunkel“ Halten und Wechsel spüren lässt (R2). Die Werte ab Werk sind die Vorgabe; nur der Prüfstand des
- * Debug-Builds stellt andere ein, im Speicher, nie gespeichert (Paket 5 löscht die übrigen nach der Wahl am Gerät).
+ * Wie „Beim Atmen dunkel“ Halten und Wechsel spüren lässt (R2), dazu das Ende eines Haltens für geschlossene Augen ([toneLean]). Die
+ * Werte ab Werk sind die Vorgabe; nur der Prüfstand des Debug-Builds stellt andere ein, im Speicher, nie gespeichert (Paket 5 löscht
+ * die übrigen nach der Wahl am Gerät).
  *
  * - [holdTone]: Halten beginnt mit dem Impuls und zusätzlich mit dem Halte-Ton, wo sonst keiner klänge (Dauerton).
  * - [ending]: Vorankündigung 1 s vor dem Wechsel.
  * - [endingEveryPhase]: Vorankündigung vor jedem Wechsel statt nur am Ende des Haltens (dort ändert sich sonst nichts).
+ * - [toneLean]: Der Dauerton lehnt sich in den letzten 800 ms eines festen Haltens zur Folgephase (Zielgerade 3.0, P4b, E10;
+ *   `ContinuousTonePlayer.leanLn`). Gilt mit Dauerton immer, auch ohne „Beim Atmen dunkel“; die Töne bleiben, wie sie sind.
  */
 data class DarkGuide(
     val holdTone: Boolean = false,
     val ending: EndingCue = EndingCue.PULSE,
     val endingEveryPhase: Boolean = false,
+    val toneLean: Boolean = true,
 )
 
 /** Augenblick einer Atemphase, zu dem „Beim Atmen dunkel“ etwas spüren lässt: ihr Beginn oder 1 s vor ihrem Ende. */
