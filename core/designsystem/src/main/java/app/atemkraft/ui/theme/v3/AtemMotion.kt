@@ -32,8 +32,17 @@ object AtemMotion {
      */
     val StageFade = 400
 
-    /** Das Alte geht beim Überblenden schneller, als das Neue kommt ([StageFade]); nur über [stage] und [stageOut]. */
-    private val StageFadeOut = 250
+    /**
+     * Das Alte geht beim Überblenden etwas schneller, als das Neue kommt ([StageFade]); nur über [stage], [stageOut] und [fade]. Bis
+     * 2026-12-07 250 ms mit [EaseExit]: Das Alte hielt 125 ms fast voll und riss dann ab (Zielgerade 3.0, A11, E7).
+     */
+    private val StageFadeOut = 300
+
+    /**
+     * Beim Überblenden eines Zustands ([stage]) beginnt das Neue so viel später als das Alte zu gehen: Das Alte ist dann schon ein
+     * Viertel blasser, und zwei Zustände stehen nie gleich stark übereinander (Zielgerade 3.0, W10).
+     */
+    private val StageFadeDelay = 100
 
     /**
      * „Bewegung reduzieren“: statt zu gleiten oder zu wachsen nur kurz überblenden (nie ein harter Schnitt); nur über [enter] und
@@ -46,6 +55,13 @@ object AtemMotion {
 
     /** Kurve „hinaus“ (beschleunigend, wie M3 emphasized accelerate): Was geht, löst sich zügig. */
     val EaseExit: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
+    /**
+     * Kurve für Deckkraft (Zielgerade 3.0, A9–A11): symmetrisch und weich an beiden Enden (Kosinus, „ease in out sine“). [EaseEnter]
+     * und [EaseExit] sind für Bewegung gemacht – als Deckkraft stand das Neue nach 40 ms schon zu 62 % da („Plopp“), das Alte riss
+     * ab. Kommen und Gehen wirken mit derselben Kurve am ruhigsten; Licht der Figur ([FormFade]) und Zustände ([stage], [fade]).
+     */
+    val EaseEven: Easing = CubicBezierEasing(0.37f, 0f, 0.63f, 1f)
 
     /** Atemfigur: vom Atmen in die Stille und zurück (legt sich hin, richtet sich auf). */
     val FormSettle = 1_200
@@ -66,8 +82,12 @@ object AtemMotion {
     /** Glutkugel: langsames Schimmern, ein Auf und Ab in dieser Zeit (2.x: etwa 8 s, Yoga-Tempo). */
     val Shimmer = 8_000
 
-    /** Glut-Welle: Der Schein folgt dem Füllstand mit dieser Zeitkonstante (Tiefpass), träger als der Bogen (Regel 10). */
-    val ArcHaloLag = 450
+    /**
+     * Glut-Welle: Der Schein folgt dem Füllstand mit dieser Zeitkonstante (Tiefpass), träger als der Bogen (Regel 10). Bis 2026-12-07
+     * 450 ms: Sein Gipfel lag 570 ms nach der Umkehr, er wurde noch heller, während Rand und Ziel schon verloschen (Zielgerade 3.0,
+     * A3, E8); mit 300 ms geht er mit ihnen.
+     */
+    val ArcHaloLag = 300
 
     /** Glut-Welle: Längere Lücken zwischen zwei Bildern (Pause, Hintergrund) holt der träge Schein nicht nach, er steht dort weiter. */
     val ArcLagGap = 1_000
@@ -77,6 +97,18 @@ object AtemMotion {
 
     /** Glut-Welle: Erst ein Ausatmen ab dieser Dauer setzt beim Landen nach (das Nachsetzen im letzten Fünftel dauert ≥ 400 ms). */
     val ArcSettleMin = 2_000
+
+    /**
+     * Seufzer: So lange setzt der Schwall des Nachatmens weich an (sein Tempo wächst von 0), statt mit voller Geschwindigkeit loszuschießen. Der
+     * Ruck bleibt (Recherche Regel 7), nur ruckt nicht alles in einem Bild zugleich (Zielgerade 3.0, A5, W8).
+     */
+    val SurgeOnset = 70
+
+    /**
+     * Deckkraft der Atemfigur: Pause und Weiter, Countdown → Atmen blenden so lange über (mit [light] und [EaseEven]), statt in einem
+     * Bild zu springen (Zielgerade 3.0, A9, A10, W9).
+     */
+    val FormFade = 500
 
     /** Ablauf: so lange ohne Berührung, bis Ruhe-Ansicht oder „Beim Atmen dunkel“ kommen (RN-19, sinne §7). */
     val FlowIdle = 5_000
@@ -143,18 +175,26 @@ object AtemMotion {
     fun <T> word(): FiniteAnimationSpec<T> = tween(WordFade, easing = LinearEasing)
 
     /**
-     * Ein Zustand blendet in den nächsten (`AnimatedContent`): das Neue in [StageFade] mit [EaseEnter], das Alte schneller in
-     * [StageFadeOut] mit [EaseExit]; die Höhe folgt weich (ohne Beschnitt, damit nichts angeschnitten aussieht).
+     * Deckkraft, die kommt oder geht ([EaseEven], symmetrisch): [durationMs] lang, nach [delayMs]; bei „Bewegung reduzieren“
+     * ([reduced]) nur [Reduced] lang, ohne Kurve.
+     */
+    fun <T> fade(reduced: Boolean, durationMs: Int, delayMs: Int = 0): FiniteAnimationSpec<T> = if (reduced) tween(Reduced) else tween(durationMs, delayMs, EaseEven)
+
+    /**
+     * Ein Zustand der Sitzung blendet in den nächsten (`AnimatedContent`; nur die Sitzung nutzt ihn, Zielgerade 3.0, E7): das Alte geht
+     * in [StageFadeOut], das Neue kommt [StageFadeDelay] später in [StageFade], beide mit derselben symmetrischen Kurve ([fade]); die
+     * Höhe folgt weich (ohne Beschnitt, damit nichts angeschnitten aussieht). Bis 2026-12-07 mit [EaseEnter] und [EaseExit] – als
+     * Deckkraft ein „Plopp“ (A11).
      */
     fun stage(reduced: Boolean): ContentTransform = ContentTransform(
-        targetContentEnter = fadeIn(enter(reduced, StageFade)),
-        initialContentExit = fadeOut(exit(reduced, StageFadeOut)),
+        targetContentEnter = fadeIn(fade(reduced, StageFade, StageFadeDelay)),
+        initialContentExit = fadeOut(fade(reduced, StageFadeOut)),
         sizeTransform = SizeTransform(clip = false) { _, _ -> enter(reduced, StageFade) },
     )
 
-    /** Eine Zeile kommt im Lauf dazu (`AnimatedVisibility`, „Wo bin ich?“, „Stimme lädt“): blendet in [StageFade] ein. */
-    fun stageIn(reduced: Boolean): EnterTransition = fadeIn(enter(reduced, StageFade))
+    /** Eine Zeile kommt im Lauf dazu (`AnimatedVisibility`, „Wo bin ich?“, „Stimme lädt“): blendet in [StageFade] ein ([fade]). */
+    fun stageIn(reduced: Boolean): EnterTransition = fadeIn(fade(reduced, StageFade))
 
-    /** Eine Zeile geht: blendet in [StageFadeOut] aus. */
-    fun stageOut(reduced: Boolean): ExitTransition = fadeOut(exit(reduced, StageFadeOut))
+    /** Eine Zeile geht: blendet in [StageFadeOut] aus ([fade]). */
+    fun stageOut(reduced: Boolean): ExitTransition = fadeOut(fade(reduced, StageFadeOut))
 }

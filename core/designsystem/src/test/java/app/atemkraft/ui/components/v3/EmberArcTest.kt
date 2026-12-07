@@ -1,20 +1,24 @@
 package app.atemkraft.ui.components.v3
 
+import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.aims
+import app.atemkraft.domain.breathRhythm
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemMotion
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sqrt
 
 /**
  * Die Glut-Welle trägt (Recherche 2026-12-05, Eigentümer am S24): reine Geometrie des tragenden Bogens ([emberArc]) für jede
  * Wahl des Prüfstands (Krümmung × Ruhelage × Hub) auf der Bühne und klein, dazu wann der Bogen nachsetzt ([settles]) und wann und wie
- * stetig der Ziel-Schein steht ([aims], [aimFadeIn], [aimGlow], [aimGlideAt]). Der Fall steht in der Fehlermeldung.
+ * stetig der Ziel-Schein steht ([aims], [aimFadeIn], [aimGlow], [aimGlideAt]). Dazu als Tabelle: Das Licht der Figur ([Pose]) ist an
+ * jeder Phasengrenze der vier Messübungen stetig in Wert und Steigung (Zielgerade 3.0, P3). Der Fall steht in der Fehlermeldung.
  */
 class EmberArcTest {
 
@@ -68,5 +72,40 @@ class EmberArcTest {
                 assertTrue("$case: voll breiter als leer", arc.radius(1f) > arc.radius(0f))
             }
         }
+    }
+
+    /**
+     * Glätten ab Werk (Zielgerade 3.0, P3; A5, A6, A8): An jeder Phasengrenze von Resonanz, 4-7-8, Seufzer und Viloma I springt keines der
+     * Lichter der Figur – weder im Wert noch im Tempo (Steigung je ms links und rechts der Grenze). Vorher knickten Wärme und Hülle des
+     * Haltens (Sinusbogen) und der Schwall des Seufzers (voller Ansatz). Im Nachklang zeigt die Figur kein neues Ziel (W12).
+     */
+    @Test
+    fun `Licht der Figur an jeder Phasengrenze stetig in Wert und Steigung, Nachklang ohne neues Ziel`() {
+        val look = SessionLook()
+        val lights = listOf<Pair<String, (Pose) -> Float>>(
+            "Rand" to { it.accent },
+            "Wärme" to { it.warmth },
+            "Tal des Haltens" to { it.holdDip },
+            "Gipfel des Haltens" to { it.holdPeak },
+            "Schwall" to { it.surge },
+        )
+        for (id in listOf("resonanz", "4-7-8", "physiological-sigh", "viloma-ein")) {
+            val rhythm = requireNotNull(BuiltInExercises.all.first { it.id == id }.breathRhythm())
+            val pose = { ms: Long -> Pose(rhythm.formStateAt(ms), still = 0f, reduceMotion = false, look = look) }
+            var border = 0L
+            for (step in rhythm.steps) {
+                val around = (-2L..1L).map { pose(border + it) }
+                for ((name, light) in lights) {
+                    val (a, b, c, d) = around.map(light)
+                    val case = "$id, $name an der Grenze $border ms vor ${step.type}"
+                    assertTrue("$case: Sprung ${c - b}", abs(c - b) < 0.01f)
+                    assertTrue("$case: Knick ${(d - c) - (b - a)} je ms", abs((d - c) - (b - a)) < 2e-4f)
+                }
+                border += step.millis
+            }
+        }
+        val afterglow = BreathFormState(fraction = 0.5f, phase = PhaseType.EXHALE, phaseLengthMs = 19_000L, target = 0f, from = 0.5f, aimBefore = true, afterglow = true)
+        assertTrue("Nachklang zeigt kein neues Ziel", Pose(afterglow, 0f, false, look).aimToAlpha == 0f)
+        assertTrue("Nachklang: das alte Ziel verblasst", Pose(afterglow, 0f, false, look).aimFromAlpha > 0f)
     }
 }

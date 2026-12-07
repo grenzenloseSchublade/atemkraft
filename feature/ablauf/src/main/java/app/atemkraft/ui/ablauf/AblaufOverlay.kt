@@ -812,11 +812,18 @@ private fun Middle(
                 if (state.afterglow) tween(AtemMotion.Afterglow, easing = LinearOutSlowInEasing) else snap(),
                 label = "afterglowLight",
             )
-            val formAlpha = when {
-                state.stage == Stage.COUNTDOWN -> AtemAlpha.FormCountdown
-                state.paused -> AtemAlpha.FormPaused
-                else -> afterglowLight
-            }
+            // Countdown und Pause dämpfen die Figur; Pause und Weiter, Countdown → Atmen blenden über, statt in einem Bild zu springen
+            // (Zielgerade 3.0, A9, A10, W9). Licht statt Bewegung: auch bei „Bewegung reduzieren“ in voller Dauer ([AtemMotion.light]).
+            val stageLight by animateFloatAsState(
+                when {
+                    state.stage == Stage.COUNTDOWN -> AtemAlpha.FormCountdown
+                    state.paused -> AtemAlpha.FormPaused
+                    else -> 1f
+                },
+                AtemMotion.light(reduced, AtemMotion.FormFade, AtemMotion.EaseEven),
+                label = "formLight",
+            )
+            val formAlpha = stageLight * afterglowLight
             // Feste Höhe der Worte beim Atmen (G7): Phasenwort und zwei Zeilen Hinweis in der Schrift des Geräts – bei Schrift 2,0
             // wird so die Form kleiner, das Wort nie. Countdown, Pause und Stille messen ihre Worte wie bisher; der Nachklang hält
             // die Höhe des Atmens ([frame]: der letzte Stand des Laufs), damit die Figur gleich groß an derselben Stelle bleibt.
@@ -843,7 +850,7 @@ private fun Middle(
                     val where = state.where
                     var lastWhere by remember { mutableStateOf(where to state.whereSinceMs) }
                     SideEffect { if (where != null) lastWhere = where to state.whereSinceMs }
-                    val wordsAlpha by animateFloatAsState(if (where != null) 0f else 1f, AtemMotion.enter(reduced, AtemMotion.StageFade), label = "whereWords")
+                    val wordsAlpha by animateFloatAsState(if (where != null) 0f else 1f, AtemMotion.fade(reduced, AtemMotion.StageFade), label = "whereWords")
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         AnimatedContent(
                             targetState = state,
@@ -1306,16 +1313,18 @@ private fun CountdownMiddle(state: AblaufUiState, actions: AblaufActions) {
     MiddleColumn {
         val spoken = stringResource(R.string.ablauf_countdown_spoken, state.countdown)
         val begin = stringResource(R.string.ablauf_countdown_begin)
-        Text(
-            state.countdown.toString(),
-            style = AtemNumbers.Large,
-            color = AtemColors.Text,
-            textAlign = TextAlign.Center,
+        // Die Zahl wechselt wie die Worte als Überblendung ([AtemMotion.word]), nicht im harten Schnitt (Zielgerade 3.0, A12, W11).
+        Crossfade(
+            state.countdown,
             modifier = Modifier
                 .widthIn(min = AtemDimens.MinTouchTarget)
                 .clickable(role = Role.Button, onClickLabel = begin, onClick = actions.onSkipCountdown)
                 .semantics { contentDescription = spoken },
-        )
+            animationSpec = AtemMotion.word(),
+            label = "countdownNumber",
+        ) { number ->
+            Text(number.toString(), Modifier.widthIn(min = AtemDimens.MinTouchTarget), style = AtemNumbers.Large, color = AtemColors.Text, textAlign = TextAlign.Center)
+        }
         Text(stringResource(R.string.ablauf_get_ready), style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text2, textAlign = TextAlign.Center)
         firstHint(state)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3, textAlign = TextAlign.Center) }
     }
