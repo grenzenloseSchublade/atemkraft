@@ -479,13 +479,13 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
     val hold = if (state.phase == PhaseType.HOLD_FULL || state.phase == PhaseType.HOLD_EMPTY) 1f - still else 0f
 
     /**
-     * Langsames Schimmern 0…1 (Glutkugel, wie der Kreis von 2.x): ein Auf und Ab in [SHIMMER_PERIOD_MS] an der laufenden Uhr,
+     * Langsames Schimmern 0…1 (Glutkugel, wie der Kreis von 2.x): ein Auf und Ab in [AtemMotion.Shimmer] an der laufenden Uhr,
      * nie ganz dunkel ([SHIMMER_LOW]); bei reduzierter Bewegung oder abgeschaltet ([SessionLook.shimmer]) steht es auf 1.
      */
     val shimmer = if (reduceMotion || !look.shimmer) {
         1f
     } else {
-        SHIMMER_LOW + (1f - SHIMMER_LOW) * (HALF - HALF * cos(2.0 * PI * state.clockMs / SHIMMER_PERIOD_MS).toFloat())
+        SHIMMER_LOW + (1f - SHIMMER_LOW) * (HALF - HALF * cos(2.0 * PI * state.clockMs / AtemMotion.Shimmer.toDouble()).toFloat())
     }
 
     /**
@@ -502,14 +502,14 @@ private class Pose(state: BreathFormState, val still: Float, val reduceMotion: B
     val surge = if (state.phase == PhaseType.INHALE_TOP_UP && !reduceMotion) look.sighSurge * surgeAt(phaseProgress) else 0f
 
     /** Glimmen 0…1, langsam auf und ab; bei reduzierter Bewegung steht es halb. */
-    val glow = if (reduceMotion) HALF else (HALF - HALF * cos(2.0 * PI * state.phaseMs / GLOW_PERIOD_MS).toFloat())
+    val glow = if (reduceMotion) HALF else (HALF - HALF * cos(2.0 * PI * state.phaseMs / AtemMotion.HoldGlow.toDouble()).toFloat())
 
     /**
      * Hülle des Glimmens beim Halten 0…1: am Anfang und am Ende des Haltens 0 (Sinusbogen über die Phase;
      * offenes Halten blendet über die erste Periode ein) – nichts springt.
      */
     private val holdEnvelope = if (hold > 0f) {
-        hold * if (state.open) (state.phaseMs / GLOW_PERIOD_MS).toFloat().coerceIn(0f, 1f) else sin(PI.toFloat() * phaseProgress)
+        hold * if (state.open) (state.phaseMs / AtemMotion.HoldGlow.toDouble()).toFloat().coerceIn(0f, 1f) else sin(PI.toFloat() * phaseProgress)
     } else {
         0f
     }
@@ -671,12 +671,6 @@ private fun DrawScope.drawAim(brush: Brush, center: Offset, rx: Float, ry: Float
         drawCircle(brush, radius = UNIT_RADIUS, center = Offset.Zero, alpha = alpha.coerceAtMost(1f))
     }
 }
-
-/** Glimmen beim Halten: ein ruhiges Auf und Ab in dieser Zeit (bis 2026-12-03 2,4 s). */
-private const val GLOW_PERIOD_MS = 4_000.0
-
-/** Langsames Schimmern der Glutkugel: ein Auf und Ab in dieser Zeit (2.x: etwa 8 s, Yoga-Tempo, kein Puls-Gefühl). */
-private const val SHIMMER_PERIOD_MS = 8_000.0
 
 /** Schimmern: so hell ist der Schein an seiner dunkelsten Stelle (2.x: 0,7). */
 private const val SHIMMER_LOW = 0.7f
@@ -1161,18 +1155,16 @@ private const val ARC_SETTLE_FROM = 0.8f
 private const val ARC_SETTLE = 0.035f
 
 /**
- * Setzt dieses Ausatmen nach ([settleAt])? Nur wenn es leer landet (nicht die Stufen des Viloma) und mindestens [ARC_SETTLE_MIN_MS]
+ * Setzt dieses Ausatmen nach ([settleAt])? Nur wenn es leer landet (nicht die Stufen des Viloma) und mindestens [AtemMotion.ArcSettleMin]
  * dauert: Dann dauert das Nachsetzen im letzten Fünftel mindestens 400 ms. Kurzes, schnelles Ausatmen (Feueratmung, 0,5 s) ruckte
  * sonst jede Sekunde – Bewegung bleibt unter 3 Hz.
  */
 internal fun settles(phase: PhaseType?, target: Float, lengthMs: Long): Boolean = phase == PhaseType.EXHALE && target <= ARC_LANDS_BELOW &&
-    lengthMs >= ARC_SETTLE_MIN_MS
+    lengthMs >= AtemMotion.ArcSettleMin
 
-private const val ARC_SETTLE_MIN_MS = 2_000L
 private const val ARC_LANDS_BELOW = 0.01f
 
-/** So lange vor dem Wechsel zieht der Vorschein an (Regel 9), bei kurzen Phasen höchstens ihr letztes Zehntel. */
-private const val ARC_PRE_MS = 200L
+/** Der Vorschein zieht [AtemMotion.ArcPreLead] vor dem Wechsel an (Regel 9), bei kurzen Phasen höchstens in ihrem letzten Zehntel. */
 private const val ARC_PRE_SHARE = 10L
 
 /** So weit wärmt (ein) oder kühlt (aus) die Richtung des Atems die Farbe des Bogens. */
@@ -1183,12 +1175,6 @@ private const val ARC_GLIMMER_LOW = 0.45f
 
 /** Der helle Rand glimmt beim Halten nur halb so hell wie bei Kiesel und Kurve: Vor allem der Schein glimmt (Regel 8). */
 private const val ARC_GLIMMER_RIM = 0.5f
-
-/** Der Schein folgt dem Füllstand mit dieser Zeitkonstante (ms), träger als der Bogen (Regel 10). */
-private const val ARC_HALO_LAG_MS = 450f
-
-/** Längere Lücken zwischen zwei Bildern (Pause, Hintergrund) holt der Schein nicht nach: Er geht dort weiter, wo er stand. */
-private const val ARC_LAG_GAP_MS = 1_000L
 
 /**
  * Füllstand, dem der Schein folgt: träge (Tiefpass über die Uhr der Figur); ohne laufende Uhr und bei reduzierter Bewegung sofort.
@@ -1204,8 +1190,8 @@ private class Lagging {
         val dt = clockMs - at
         value = when {
             value.isNaN() || pose.reduceMotion || clockMs == 0L || dt < 0L -> target
-            dt > ARC_LAG_GAP_MS -> value
-            else -> value + (target - value) * (1f - exp(-dt / ARC_HALO_LAG_MS))
+            dt > AtemMotion.ArcLagGap -> value
+            else -> value + (target - value) * (1f - exp(-dt / AtemMotion.ArcHaloLag.toFloat()))
         }
         at = clockMs
         return value
@@ -1254,7 +1240,7 @@ private fun DrawScope.drawEmberArc(arc: EmberArc, pose: Pose, size: BreathFormSi
     // Schein: folgt träger, glimmt beim Halten (oben heller), zieht mit dem Vorschein kurz vor dem Wechsel an.
     val glimmer = pose.holdPeak * lerp(ARC_GLIMMER_LOW, 1f, level.coerceIn(0f, 1f))
     // Vorschein nur vor dem Wechsel, aus der Restzeit der Phase – nicht aus dem Ausklingen der Ankündigung danach.
-    val preMs = minOf(ARC_PRE_MS, pose.lengthMs / ARC_PRE_SHARE).coerceAtLeast(1L)
+    val preMs = minOf(AtemMotion.ArcPreLead.toLong(), pose.lengthMs / ARC_PRE_SHARE).coerceAtLeast(1L)
     val pre = if (pose.look.anticipate && !pose.reduceMotion) (1f - pose.leftMs.toFloat() / preMs).coerceIn(0f, 1f) else 0f
     val haloLight = lerp(AtemAlpha.ArcRest, 1f, haloLevel.coerceIn(0f, 1f)) * awake
     drawUnitCircle(strokes.arcHalo, center, r * ARC_HALO_SCALE, alpha = haloLight)

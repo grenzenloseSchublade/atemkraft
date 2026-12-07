@@ -74,6 +74,31 @@ Die eine Live-Region sagt jeden Zustandswechsel an und jedes große Wort, das mi
 
 Mini-Leiste: Pause ist ein Knopf mit wechselndem Namen („Pause“, „Weiter“ in Glut) statt eines Schalters „Pause, an“ – er sagt, was ein Tipp tut.
 
+## <a id="zeitwerte-der-atemfigur"></a>Zeitwerte der Atemfigur (Wertetabelle, Stand 2026-12-07)
+
+Wer die Übergänge der Figur abstimmt, findet hier jeden Zeitwert an einem Ort (Zielgerade 3.0, P0). Die Werte der Figur stehen in `AtemMotion` (`core/designsystem/…/ui/theme/v3/AtemMotion.kt`), die der Ankündigung im reinen Kotlin der Domain (`core/domain/…/domain/PhaseAnchor.kt`, KMP-fähig). Die Anker, aus denen die Figur im Ablauf rechnet, entstehen als reine Funktionen in `feature/ablauf/…/ui/ablauf/AblaufAnchors.kt` (`anchorOf`, `endAnchorOf`). Anteile einer Phase (keine Zeiten) stehen privat bei ihrer Rechnung in `BreathForm.kt`.
+
+| Wert | ms | Ort | Wirkung |
+|---|---|---|---|
+| `ANNOUNCE_MS` | 1 000 | `PhaseAnchor.kt` | Vorankündigung am Rand: letzte Sekunde einer Phase (bei Phasen unter 2 s die halbe Phase), `endingAt` |
+| `ANNOUNCE_FADE_MS` | 700 | `PhaseAnchor.kt` | Ausklingen der Ankündigung nach dem Wechsel, auch über kurze Phasen hinweg (`announcedAgo`) |
+| `BRIEF_PHASE_MS` | 1 500 | `PhaseAnchor.kt` | Erst ab dieser Dauer kündigt eine Phase an (`announcesChange`) und zeigt ihr Ziel (`aims`) |
+| `AimFade` | 550 | `AtemMotion` | Ziel-Schein am Wechsel: alter aus, neuer ein (`aimFadeIn`, kurze Phasen höchstens ihre erste Hälfte); höchstens so lange wandert das Ziel beim Nachatmen (`aimGlideAt`) |
+| `FormSettle` | 1 200 | `AtemMotion` | Die Figur legt sich in die Stille und richtet sich auf |
+| `CalmFade` | 500 | `AtemMotion` | „Bewegung reduzieren“: das stehende Bild je Phase blendet über |
+| `HoldGlow` | 4 000 | `AtemMotion` | Halten: ein Auf und Ab des Glimmens; offenes Halten blendet über die erste Periode ein |
+| `Shimmer` | 8 000 | `AtemMotion` | Glutkugel: langsames Schimmern an der laufenden Uhr (dunkelste Stelle 70 %) |
+| `ArcHaloLag` | 450 | `AtemMotion` | Glut-Welle: Zeitkonstante, mit der der Schein dem Füllstand folgt (Tiefpass) |
+| `ArcLagGap` | 1 000 | `AtemMotion` | Glut-Welle: längere Lücken zwischen zwei Bildern holt der Schein nicht nach |
+| `ArcPreLead` | 200 | `AtemMotion` | Glut-Welle: Vorschein vor dem Wechsel (Prüfstand, ab Werk aus), höchstens das letzte Zehntel der Phase |
+| `ArcSettleMin` | 2 000 | `AtemMotion` | Glut-Welle: Nachsetzen beim Landen erst ab einem Ausatmen dieser Dauer |
+| `Afterglow` | 18 000 | `AtemMotion` | Nachklang: Licht sinkt auf 0,45; der Ende-Anker sinkt über `Afterglow` + `ANNOUNCE_MS` = 19 s nach leer (`endAnchorOf`), ist die Figur schon leer, nur über `ANNOUNCE_FADE_MS` |
+| `AfterglowStill` | 5 000 | `AtemMotion` | Nachklang bei „Bewegung reduzieren“: die Form steht |
+
+Anteile in `BreathForm.kt`: Das Ziel wandert über ein Drittel der Phase (`AIM_GLIDE_SHARE`), es geht auf den letzten 25 % des Wegs auf (`AIM_NEAR`), der Seufzer-Schwall hat seinen Gipfel bei einem Drittel des Nachatmens (`surgeAt`), das Nachsetzen liegt im letzten Fünftel des Ausatmens (`ARC_SETTLE_FROM`). Die Zustände der Sitzung blenden in `StageFade` (400 ms), die Worte in `WordFade` (350 ms); die Figur blendet nie mit.
+
+**Messen statt Hinsehen:** Das Werkzeug `LichtMessungTest` (kein Gate, [CHECKS](../CHECKS.md#werkzeuge)) zeichnet Glut-Welle und Glutkugel alle 100 ms über einen Atemzug von Resonanz, 4-7-8, Seufzer und Viloma I und misst die Helligkeit am Ziel „voll“, am Ziel „leer“ und im ganzen Bild. Stand 2026-12-07: größter Sprung je 100 ms am Ziel „voll“ der Glut-Welle 4,5 (Resonanz, oberer Wechsel), Zielwert der Übergänge unter 1,5.
+
 ## Hörbar, Takt, Start (UX-Prüfung 2026-12-02, Befunde 8, 9, Akku)
 
 - **Leises Gerät:** Medien-Lautstärke null (oder stumm) während eines Laufs (`MediaVolume`, beobachtet nur von Countdown bis Ende, ohne Recht) und es soll etwas klingen (beim Atmen Ton oder Stimme, in der Stille Gong oder Sätze) → Zeile `ablauf_device_quiet` unter der Führung in Zone C, auch in der Pause, eine höfliche Live-Region. Während einer Sitzung stellen die Lautstärketasten die Medien-Lautstärke (`volumeControlStream`).

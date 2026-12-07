@@ -9,8 +9,6 @@ import app.atemkraft.data.ExerciseRepository
 import app.atemkraft.data.MeditationDisplay
 import app.atemkraft.data.SessionDisplay
 import app.atemkraft.data.SettingsRepository
-import app.atemkraft.domain.ANNOUNCE_FADE_MS
-import app.atemkraft.domain.ANNOUNCE_MS
 import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Feeling
@@ -21,13 +19,7 @@ import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.SoundMode
-import app.atemkraft.domain.aims
-import app.atemkraft.domain.announcedAgo
-import app.atemkraft.domain.announcesChange
-import app.atemkraft.domain.cycleAt
-import app.atemkraft.domain.levelAt
 import app.atemkraft.domain.plainName
-import app.atemkraft.domain.stepIndexIn
 import app.atemkraft.playback.SoundPreview
 import app.atemkraft.playback.breath
 import app.atemkraft.playback.engine.EndReason
@@ -1002,89 +994,6 @@ class AblaufViewModel(
 
     /** Minuten, mit denen der Lauf beim Beenden ins Logbuch käme (wie die Nachfrage im Raum); null = unter 1 min. */
     private fun loggedMinutes(s: EngineState.Active): Int? = (s.activeMs / MINUTE_MS).toInt().takeIf { it >= 1 }
-
-    /** Anker zum Zustand des Kerns zur Zeit [now] (Uhr des Kerns). */
-    private fun anchorOf(s: EngineState, now: Long): PhaseAnchor = when (s) {
-        is EngineState.Preparing -> {
-            val first = (s.plan.segments.firstOrNull() as? Segment.Breath)?.timeline?.firstOrNull()
-            PhaseAnchor.standing(first?.circle?.from ?: 0f, first?.type, still = first == null)
-        }
-
-        is EngineState.Active -> {
-            val phase = s.phase
-            val seg = s.current
-            if (seg !is Segment.Breath || phase == null) {
-                PhaseAnchor.standing(0f, still = seg is Segment.Silence)
-            } else {
-                val total = (phase.duration as? PhaseDuration.Fixed)?.millis ?: 0L
-                val cycle = seg.rhythm?.takeIf { it.steps.isNotEmpty() }
-                // Lage im Atemzug (W1): der Abschnitt der Kurve, der zu dieser Phase gehört – nicht der Fortschritt der Übung; gezählt
-                // ab dem Beginn der Runde (Wim Hof: nur die Atemzüge, das Halten danach liegt außerhalb).
-                val k = cycle?.stepIndexIn(seg.timeline, s.phaseIndex)
-                // Hat sich eine Phase davor angekündigt, und klingt ihr Licht noch nach? Dann am Anfang dieser weiter aus (kein Sprung).
-                val ago = announcedAgo(s.phaseIndex) { i -> seg.timeline.getOrNull(i)?.let { it.type to ((it.duration as? PhaseDuration.Fixed)?.millis ?: 0L) } }
-                // Zeigte die Phase davor ihr Ziel? Dann verblasst ihr Ziel-Schein am Anfang dieser weich (Eigentümer 2026-12-05).
-                val before = seg.timeline.getOrNull(s.phaseIndex - 1)
-                val aimBefore = before != null && aims(before.type, before.circle.from, before.circle.to, (before.duration as? PhaseDuration.Fixed)?.millis ?: 0L)
-                PhaseAnchor(
-                    type = phase.type,
-                    from = phase.circle.from,
-                    to = phase.circle.to,
-                    durationMs = total,
-                    elapsedMs = if (total > 0L) (total - s.remainingMs).coerceIn(0L, total) else s.elapsedMs,
-                    atMs = now,
-                    // Auch das offene Halten läuft (s.waiting): Seine Zeit wächst mit der Uhr, die Figur glimmt und schimmert, und der Anker
-                    // bleibt über die 100-ms-Takte des Kerns derselbe.
-                    running = !s.paused && (total > 0L || s.waiting),
-                    cycleStartMs = if (k != null) cycle.steps.take(k).sumOf { it.millis } else 0L,
-                    cycleStepMs = if (k != null) cycle.steps[k].millis else 0L,
-                    cycleMs = if (k != null) cycle.cycleMillis else 0L,
-                    announcedAgoMs = ago,
-                    aimBefore = aimBefore,
-                    beforeRose = before != null && before.circle.to > before.circle.from,
-                )
-            }
-        }
-
-        else -> PhaseAnchor.standing(0f)
-    }
-
-    /**
-     * Anker nach dem Ende (Nachklang ohne Sprung, AT-07; Eigentümer „Übergänge abgehackt“): Die Figur bleibt, wo der Lauf sie
-     * zuletzt hatte ([last] zur Zeit [now]), und sinkt von dort weich nach leer – über die Zeit des Nachklangs, und nur, wenn sie
-     * nicht schon leer ist (fast jede Übung endet leer: Resonanz, Seufzer nach dem Ausatmen, Box nach dem Halten unten). Vorher
-     * begann der Nachklang immer bei voll. Licht, Ziel-Schein und Lage im Atemzug klingen aus, statt abzureißen; eine Stille
-     * bleibt liegen. Ein Ende mit Wechsel-Ankündigung gibt es nicht: Der leere Anker ist kürzer als eine Teilphase, der sinkende
-     * reicht über den Nachklang hinaus.
-     */
-    private fun endAnchorOf(last: PhaseAnchor, now: Long): PhaseAnchor {
-        if (last.still || last.type == null) return last.copy(elapsedMs = last.elapsedAt(now), atMs = now, running = false)
-        val level = levelAt(last, now)
-        return PhaseAnchor(
-            type = PhaseType.EXHALE,
-            from = level,
-            to = 0f,
-            durationMs = if (level > 0f) AtemMotion.Afterglow + ANNOUNCE_MS else ANNOUNCE_FADE_MS,
-            atMs = now,
-            running = true,
-            cycleStartMs = (cycleAt(last, now) * last.cycleMs).toLong(),
-            cycleMs = last.cycleMs,
-            announcedAgoMs = endedAgo(last, now),
-            aimBefore = aims(last.type, last.from, last.to, last.durationMs),
-            beforeRose = last.to > last.from,
-        )
-    }
-
-    /**
-     * Wie lange vor [now] das Licht der Ankündigung zu klingen begann, das am Ende noch nachklingt ([PhaseAnchor.announcedAgoMs]):
-     * 0, wenn die letzte Phase sich angekündigt hat und ganz gelaufen ist (ihr Licht stand voll); ihr eigenes Ausklingen läuft weiter;
-     * sonst keines. Wer mitten in der Phase beendet, sah kein volles Licht – es leuchtet am Ende nicht noch einmal auf.
-     */
-    private fun endedAgo(last: PhaseAnchor, now: Long): Long? {
-        val elapsed = last.elapsedAt(now)
-        if (announcesChange(last.type, last.durationMs) && elapsed >= last.durationMs) return 0L
-        return last.announcedAgoMs?.let { it + elapsed }
-    }
 
     /**
      * Eine Live-Region je Zustandswechsel; Phasen gedrosselt und still, wenn die Stimme spricht. Ein

@@ -250,6 +250,23 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+// Lichtmessung der Atemfigur (Werkzeug, kein Gate, Zielgerade 3.0 P0): größter Lichtsprung je 100 ms an den Wechseln, nur auf
+// Wunsch und nie in scripts/check.sh:
+//   scripts/build.sh :app:testDebugUnitTest --tests '*LichtMessungTest' -PlichtMessung          (Zahlen)
+//   scripts/build.sh :app:testDebugUnitTest --tests '*LichtMessungTest' -PlichtMessung=bilder   (dazu jedes Bild)
+// Ausgabe in app/build/outputs/lichtmessung/; mit dem Schalter läuft der Test immer neu.
+val lichtMessung = providers.gradleProperty("lichtMessung")
+val lichtMessungOut = layout.buildDirectory.dir("outputs/lichtmessung").get().asFile.absolutePath
+tasks.withType<Test>().configureEach {
+    if (lichtMessung.isPresent) {
+        systemProperty("atemkraft.lichtOut", lichtMessungOut)
+        systemProperty("atemkraft.lichtBilder", (lichtMessung.get() == "bilder").toString())
+        outputs.upToDateWhen { false }
+    } else {
+        filter.excludeTestsMatching("*.LichtMessungTest")
+    }
+}
+
 // Deutliche Warnung beim Paketieren statt beim Konfigurieren: So erscheint sie nur bei
 // Release-Builds (nicht bei jedem assembleDebug) und auch bei Configuration-Cache-Treffern.
 if (keystoreProps == null || unsignedRelease) {

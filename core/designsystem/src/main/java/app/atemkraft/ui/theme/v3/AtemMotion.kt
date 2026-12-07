@@ -56,6 +56,28 @@ object AtemMotion {
      */
     val AimFade = 550
 
+    // Zeitwerte der Atemfigur an einer Stelle (Zielgerade 3.0, P0): Wer die Übergänge abstimmt, findet sie hier statt privat in
+    // `BreathForm`. Die Zeiten der Ankündigung (`ANNOUNCE_MS`, `ANNOUNCE_FADE_MS`, `BRIEF_PHASE_MS`) bleiben im reinen Kotlin der
+    // Domain (`PhaseAnchor.kt`); die Wertetabelle in docs/spec/v3-ablauf.md nennt alle zusammen.
+
+    /** Halten: Das Glimmen geht in dieser Zeit einmal auf und ab (bis 2026-12-03 2,4 s); ruhig, kein Puls-Gefühl. */
+    val HoldGlow = 4_000
+
+    /** Glutkugel: langsames Schimmern, ein Auf und Ab in dieser Zeit (2.x: etwa 8 s, Yoga-Tempo). */
+    val Shimmer = 8_000
+
+    /** Glut-Welle: Der Schein folgt dem Füllstand mit dieser Zeitkonstante (Tiefpass), träger als der Bogen (Regel 10). */
+    val ArcHaloLag = 450
+
+    /** Glut-Welle: Längere Lücken zwischen zwei Bildern (Pause, Hintergrund) holt der träge Schein nicht nach, er steht dort weiter. */
+    val ArcLagGap = 1_000
+
+    /** Glut-Welle: So lange vor dem Wechsel zieht der Vorschein an (Regel 9, Prüfstand, ab Werk aus). */
+    val ArcPreLead = 200
+
+    /** Glut-Welle: Erst ein Ausatmen ab dieser Dauer setzt beim Landen nach (das Nachsetzen im letzten Fünftel dauert ≥ 400 ms). */
+    val ArcSettleMin = 2_000
+
     /** Ablauf: so lange ohne Berührung, bis Ruhe-Ansicht oder „Beim Atmen dunkel“ kommen (RN-19, sinne §7). */
     val FlowIdle = 5_000
 
