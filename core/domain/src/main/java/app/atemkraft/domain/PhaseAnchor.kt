@@ -27,6 +27,10 @@ import kotlin.math.cos
  * beim Ende die Zeit der letzten Phase). [nextTo]: Ziel der Folgephase, [nextAims]: Sie zeigt es ([aims]) – ein festes Halten lässt
  * es auftauchen, vor einer Umkehr glimmt es an. [heldBefore]: Die Phase davor war ein festes Halten ab [BRIEF_PHASE_MS] ([previews]),
  * das Ziel dieser Phase stand an ihrem Ende schon da.
+ *
+ * Abbruch (Review 2026-12-08): [released] ist die Lage, deren Licht am Anfang dieses Ankers ausklingt, statt in einem Bild abzureißen
+ * – das offene Halten nach dem Tipp (es pulsiert dabei weiter) und die Phase, in der jemand beendet (sie steht). [releasedAtMs]: Zeit
+ * der Uhr des Kerns, zu der sie losgelassen wurde. Wie lange das Licht ausklingt, weiß die Figur (`AtemMotion.Release`).
  */
 data class PhaseAnchor(
     val type: PhaseType? = null,
@@ -50,6 +54,8 @@ data class PhaseAnchor(
     val nextTo: Float = to,
     val nextAims: Boolean = false,
     val heldBefore: Boolean = false,
+    val released: PhaseAnchor? = null,
+    val releasedAtMs: Long = 0L,
 ) {
     /** Vorbei in der Phase zur Zeit [nowMs] der Uhr des Kerns, höchstens die ganze Phase. */
     fun elapsedAt(nowMs: Long): Long {

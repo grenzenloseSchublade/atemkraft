@@ -2,9 +2,11 @@ package app.atemkraft.ui.components.v3
 
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.BreathRhythm
+import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.aims
 import app.atemkraft.domain.breathRhythm
+import app.atemkraft.domain.levelAt
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemMotion
 import org.junit.Assert.assertFalse
@@ -94,6 +96,7 @@ class EmberArcTest {
             "Tal des Haltens" to { it.holdDip },
             "Gipfel des Haltens" to { it.holdPeak },
             "Schwall" to { it.surge },
+            "Nachsetzen" to { it.landing },
         )
         for (id in listOf("resonanz", "4-7-8", "physiological-sigh", "viloma-ein", "box-4-4-4-4")) {
             val base = requireNotNull(BuiltInExercises.all.first { it.id == id }.breathRhythm())
@@ -122,6 +125,35 @@ class EmberArcTest {
         val afterglow = BreathFormState(fraction = 0.5f, phase = PhaseType.EXHALE, phaseLengthMs = 19_000L, target = 0f, from = 0.5f, aimBefore = true, afterglow = true)
         assertTrue("Nachklang zeigt kein neues Ziel", Pose(afterglow, 0f, false, look).aimToAlpha == 0f)
         assertTrue("Nachklang: das alte Ziel verblasst", Pose(afterglow, 0f, false, look).aimFromAlpha > 0f)
+
+        // Abbruch (§2b-4, Review 2026-12-08): Die Lage davor klingt aus ([PhaseAnchor.released]), wie `after` und `endAnchorOf` im Ablauf
+        // sie setzen. Tipp im offenen Halten auf dem steilsten Punkt des Pulses: stetig in Wert und Steigung (es pulsiert ausklingend
+        // weiter). Beenden 0,4 s vor einer Umkehr (Ankündigung, Vorlauf, altes und neues Ziel): stetig im Wert (die Lage steht).
+        val open = PhaseAnchor(PhaseType.HOLD_EMPTY, elapsedMs = 30_000L, running = true)
+        val tap = 1_000L
+        val inhale = PhaseAnchor(PhaseType.INHALE, 0f, 1f, durationMs = 4_000L, atMs = tap, running = true, released = open, releasedAtMs = tap)
+        val exhale = PhaseAnchor(
+            PhaseType.EXHALE, 1f, 0f, durationMs = 6_000L, running = true, aimBefore = true, beforeRose = true,
+            turnInMs = 1_000L, nextTo = 1f, nextAims = true,
+        )
+        val stop = 5_600L
+        val end = PhaseAnchor(
+            PhaseType.EXHALE, levelAt(exhale, stop), 0f, durationMs = 19_000L, atMs = stop, running = true, afterglow = true,
+            released = exhale, releasedAtMs = stop,
+        )
+        val cuts = listOf(Triple(open, inhale, tap) to true, Triple(exhale, end, stop) to false)
+        for ((cut, smooth) in cuts) {
+            val (before, after, at) = cut
+            val around = (at - 2L..at + 1L).map { t -> Pose((if (t < at) before else after).formStateAt(t), 0f, false, look) }
+            val levels = around.flatMap { listOf(it.aimAt, it.aimFrom, it.nextTo) }.map { (it * 100).roundToInt() }.distinct()
+            val aimLights = levels.map { lv -> "Ziel-Schein bei $lv %" to { p: Pose -> aimLightAt(p, lv / 100f) } }
+            for ((name, light) in lights + aimLights) {
+                val (a, b, c, d) = around.map(light)
+                assertTrue("Abbruch bei $at ms, $name: Sprung ${c - b}", abs(c - b) < 0.01f)
+                if (smooth) assertTrue("Abbruch bei $at ms, $name: Knick ${(d - c) - (b - a)} je ms", abs((d - c) - (b - a)) < 2e-4f)
+            }
+        }
+        assertTrue("Abbruch: Nach dem Ausklingen bleibt nichts", Pose(inhale.formStateAt(tap + AtemMotion.Release), 0f, false, look).holdPeak == 0f)
     }
 
     /** Stärke des Ziel-Scheins am Ort [level] (Füllstand) in diesem Bild: alles, was dort steht (wandernd: auf 1 % genau). */

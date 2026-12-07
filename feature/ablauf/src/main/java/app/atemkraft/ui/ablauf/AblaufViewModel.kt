@@ -478,7 +478,8 @@ class AblaufViewModel(
             engine.state.collect { s ->
                 val ended = s is EngineState.Finishing || s is EngineState.Finished
                 if (!ended) endAnchor = null
-                val next = if (ended) endAnchor ?: endAnchorOf(_anchor.value, nowMs()).also { endAnchor = it } else anchorOf(s, nowMs())
+                // Nach dem Tipp im offenen Halten klingt sein Glimmen aus ([after]), statt abzureißen.
+                val next = if (ended) endAnchor ?: endAnchorOf(_anchor.value, nowMs()).also { endAnchor = it } else anchorOf(s, nowMs()).after(_anchor.value)
                 if (!_anchor.value.continuedBy(next, ANCHOR_SLACK_MS)) _anchor.value = next
                 // Läuft der Lauf von anderswo weiter (Kopfhörertaste, Benachrichtigung) oder endet er, ist die Frage erledigt.
                 if (stopAsked.value && (s !is EngineState.Active || (!s.paused && !s.waiting))) stopAsked.value = false

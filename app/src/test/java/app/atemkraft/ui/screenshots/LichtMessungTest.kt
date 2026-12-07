@@ -240,6 +240,8 @@ class LichtMessungTest {
         val AUSSEHEN = listOf(
             Aussehen("werk", SessionLook()),
             Aussehen("bisher", SessionLook(aimChange = AimChange.BEFORE, announce = Announce.EVERY_PHASE, swell = AimSwell.OFF, hold = HoldLook.PULSE)),
+            // Prüfstand „nacheinander“ (Review 2026-12-08): Rand, altes und neues Ziel nicht mehr zugleich.
+            Aussehen("nacheinander", SessionLook(aimChange = AimChange.STAGGER)),
         ).let { looks ->
             // Dazu je dasselbe ohne Ziel-Schein und Ankündigung: Was davon abweicht, ist das Licht der Übergänge, nicht die Figur, die durch
             // die Felder läuft (`<aussehen>_figur`; die Differenz rechnet die Auswertung).

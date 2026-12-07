@@ -504,16 +504,17 @@ private val ANNOUNCE = Knob(
     { l, v -> l.copy(announce = v) },
 )
 
-/** Wechsel des Ziels (W1, W2, E4): wie bisher, weich (Vorgabe), mit dem Atem. */
+/** Wechsel des Ziels (W1, W2, E4): wie bisher, weich (Vorgabe), mit dem Atem, nacheinander (Review 2026-12-08). */
 private val AIM_CHANGE = Knob(
     R.string.bench_aim_change,
     R.string.bench_aim_change_text,
-    listOf(AimChange.BEFORE, AimChange.SOFT, AimChange.BREATH),
+    listOf(AimChange.BEFORE, AimChange.SOFT, AimChange.BREATH, AimChange.STAGGER),
     {
         when (it) {
             AimChange.BEFORE -> R.string.bench_before
             AimChange.SOFT -> R.string.bench_soft
             AimChange.BREATH -> R.string.bench_with_breath
+            AimChange.STAGGER -> R.string.bench_stagger
         }
     },
     { it.aimChange },

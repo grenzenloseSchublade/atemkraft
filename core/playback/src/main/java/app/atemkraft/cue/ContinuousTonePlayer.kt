@@ -43,7 +43,8 @@ class ContinuousTonePlayer {
      * [startSample]: Position, an der der Glide beginnt – beim Fortsetzen mitten in der Phase nicht
      * 0, sonst finge die Tonhöhe wieder beim Phasenanfang an (S-19). [ease]: die Kurve der Phase wie
      * bei Figur und Welle (G2). [leanLn]: so weit (natürlicher Logarithmus des Frequenzverhältnisses) lehnt sich der Ton in den
-     * letzten [leanSamples] zur Folgephase; 0 = gar nicht.
+     * letzten [leanSamples] zur Folgephase; 0 = gar nicht. [fresh]: Die Phase beginnt neu (nicht Weiter nach einer Pause) – dann
+     * übernimmt sie das Lehnen der Phase davor ([Glide]), auch wenn der Kern sie ein paar Millisekunden spät meldet.
      */
     internal class Ramp(
         val startFreq: Double,
@@ -53,6 +54,7 @@ class ContinuousTonePlayer {
         val ease: BreathEase = BreathEase.IN_OUT,
         val leanLn: Double = 0.0,
         val leanSamples: Long = 0L,
+        val fresh: Boolean = startSample == 0L,
     ) {
         private val startLn = ln(startFreq)
         private val spanLn = ln(endFreq) - startLn
@@ -135,7 +137,8 @@ class ContinuousTonePlayer {
      * dem Aufheben der Stummschaltung sofort die richtige Phase klingt. [durationMs] ist die
      * (Rest-)Dauer; [elapsedMs] der beim Fortsetzen schon vergangene Teil der Phase – der Glide
      * geht dann von der Tonhöhe an dieser Stelle weiter statt von vorn. [next]: Füllstand der folgenden Phase, wenn sie eine feste
-     * Dauer hat; mit [lean] lehnt sich ein festes Halten am Ende zu ihr ([leanLn]).
+     * Dauer hat; mit [lean] lehnt sich ein festes Halten am Ende zu ihr ([leanLn]). [fresh]: Die Phase beginnt neu
+     * (`PhaseStarted.fresh`), sie übernimmt das Lehnen davor; false beim Fortsetzen mitten in ihr.
      */
     fun onPhase(
         type: PhaseType,
@@ -146,8 +149,9 @@ class ContinuousTonePlayer {
         elapsedMs: Long = 0L,
         next: BreathLevel? = null,
         lean: Boolean = false,
+        fresh: Boolean = elapsedMs == 0L,
     ) {
-        ramp = rampOf(type, durationMs, open, level, elapsedMs, next, lean) // neue Identität → Audio-Thread springt auf startSample
+        ramp = rampOf(type, durationMs, open, level, elapsedMs, next, lean, fresh) // neue Identität → Audio-Thread springt auf startSample
         if (raiseGain) targetGain = 1f
         // Kurze Lautstärke-Zäsur markiert den Phasenwechsel hörbar (ohne harten Beep).
         pendingArticulation = true
@@ -309,9 +313,11 @@ class ContinuousTonePlayer {
      * Identität = Position zurück auf ihren Start. Auch die erste Sicht beginnt dort: Setzt onPhase den Glide (Weiter mitten in der
      * Phase), bevor der Thread anläuft, setzt der Ton an der Pausen-Tonhöhe fort statt am Phasenanfang (S-19).
      *
-     * Lehnen (P4b): Eine neue Phase von ihrem Anfang übernimmt, wie weit sich der Ton davor gelehnt hatte, und dieser Versatz klingt
+     * Lehnen (P4b): Eine neue Phase ([Ramp.fresh]) übernimmt, wie weit sich der Ton davor gelehnt hatte, und dieser Versatz klingt
      * mit ihrer Kurve aus – sie gleitet vom gelehnten Ton zu ihrem Ziel, an der Grenze stetig in Höhe und Tempo (Lehnen und Kurve
-     * stehen dort still): kein Sprung, kein Knacken. Beim Fortsetzen mitten in ihr (stumm, die Pause blendete aus) gilt der Glide allein.
+     * stehen dort still): kein Sprung, kein Knacken. Das gilt auch, wenn der Kern sie ein paar Millisekunden spät meldet (sein Takt
+     * schläft über das Phasenende hinaus, bis 250 ms nach einem Ruckler) und der Glide darum nicht bei 0 beginnt – vorher fiel der Ton
+     * dann um das ganze Lehnen zurück. Beim Fortsetzen mitten in ihr (stumm, die Pause blendete aus) gilt der Glide allein.
      */
     internal class Glide(first: Ramp) {
         private var ramp = first
@@ -322,7 +328,7 @@ class ContinuousTonePlayer {
         /** Folgt [next], wenn es ein neuer Glide ist. */
         fun follow(next: Ramp) {
             if (next === ramp) return
-            carryLn = if (next.startSample == 0L && next.totalSamples > 0L) offsetLn else 0.0
+            carryLn = if (next.fresh && next.totalSamples > 0L) offsetLn else 0.0
             ramp = next
             pos = next.startSample
         }
@@ -372,13 +378,14 @@ class ContinuousTonePlayer {
             elapsedMs: Long = 0L,
             next: BreathLevel? = null,
             lean: Boolean = false,
+            fresh: Boolean = elapsedMs <= 0L,
         ): Ramp {
             val (f0, f1) = level?.let { freqAt(it.from) to freqAt(it.to) } ?: freqsFor(type)
             val fixed = !open && durationMs > 0L
             val done = if (fixed) elapsedMs.coerceAtLeast(0L) * SAMPLE_RATE / 1000L else 0L
             val total = if (fixed) done + durationMs * SAMPLE_RATE / 1000L else 0L
             val leanBy = if (lean && fixed && next != null) leanLn(type, elapsedMs.coerceAtLeast(0L) + durationMs, f1, freqAt(next.to)) else 0.0
-            return Ramp(f0, f1, total, done, BreathEase.of(type), leanBy, if (leanBy != 0.0) LEAN_MS * SAMPLE_RATE / 1000L else 0L)
+            return Ramp(f0, f1, total, done, BreathEase.of(type), leanBy, if (leanBy != 0.0) LEAN_MS * SAMPLE_RATE / 1000L else 0L, fresh)
         }
 
         /** Tonhöhe zum Füllstand (Atmen in Stufen): leer = [LOW], voll = [HIGH], dazwischen linear. */

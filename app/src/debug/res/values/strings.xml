@@ -64,6 +64,7 @@
     <string name="bench_aim_change_text">Wie lange das Licht am alten Ziel ausklingt und am neuen einblendet. Folgt es dem Atem, oder springt es um?</string>
     <string name="bench_soft">weich</string>
     <string name="bench_with_breath">mit dem Atem</string>
+    <string name="bench_stagger">nacheinander</string>
     <string name="bench_swell">Ziel schwillt an</string>
     <string name="bench_swell_text">Vorher: Das nächste Ziel glimmt kurz vor dem Umkehren schon leise an. Enden: Leer und voll glimmen immer leise mit. Taucht es dann weniger plötzlich auf?</string>
     <string name="bench_swell_lead">vorher</string>

@@ -2,7 +2,7 @@
 
 Offene Arbeit zu den Regeln aus [STYLEGUIDE.md](STYLEGUIDE.md), [SECURITY.md](SECURITY.md) und [PROCESS.md](PROCESS.md). Die IDs `S-n` und `A-n` nennen die Baseline (`config/style-baseline.txt`, STYLEGUIDE §13.2) und `// TODO(S-n)` im Code (CODE-06). Regelzellen der S-Zeilen prüft `rule-length` wie im Styleguide (≤ 400 Zeichen).
 
-Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefunde werden nicht öffentlich geführt ([SECURITY.md](SECURITY.md#melden)). Reihenfolge = Priorität. Aufwand **S** < 1 h · **M** ≤ 1 Tag · **L** > 1 Tag. IDs werden nie neu vergeben; die nächste freie ist S-82 bzw. A-28.
+Nur Offenes; Erledigtes steht in [DECISIONS.md](DECISIONS.md). Sicherheitsbefunde werden nicht öffentlich geführt ([SECURITY.md](SECURITY.md#melden)). Reihenfolge = Priorität. Aufwand **S** < 1 h · **M** ≤ 1 Tag · **L** > 1 Tag. IDs werden nie neu vergeben; die nächste freie ist S-83 bzw. A-28.
 
 ### Fragen an den Eigentümer
 
@@ -81,5 +81,6 @@ Kleinere Punkte ohne ID (Gong-Import auf wählbare Werte, `withinCreationRules` 
 | S-62 | MUSTER-09 | nur auf Zuruf: Embeddings für die Befindens-Suche (erst bei Hunderten freier Inhalte sinnvoll) | L |
 | S-79 | PERF-01, R-PERF | Atemfigur: je Bild entstehen zwei kleine Objekte (`Pose`, `BreathFormState`), bei 120 Hz etwa 240 je Sekunde (Prüfung 2026-12-04; schon vor der Scheibe so). Nur angehen, wenn der Prüfstand am Gerät verspätete Bilder zählt: `Pose` als veränderlichen Halter im `drawWithCache`, den Zustand ohne neue data class lesen. | S |
 | S-80 | PRIN-*, FARBE-*, KOMP-*, §4.5 | Leitplanken v3 zu Ende führen (E16): §0, §2–§5, §12 und §13 sind seit 2026-12-07 auf v3 neu gefasst (P6, E12). Rest: MUSTER-09, -10, -12, -13 in §6 auf die Seiten v3; Checks `neon-fill` (auf `AtemColors.Ember`), `card-style` (Trenner `Line`), `color-source` (Namensliste von 2.11) umstellen, mit Fixtures und `--self-test` ([leitplanken-v3-entwurf.md](konzept/leitplanken-v3-entwurf.md) Abschnitt 3). | M |
+| S-82 | MUSTER-03, -08 | Zwei MUSS-Regeln in §6 nennen noch Bausteine von 2.11 (Review 2026-12-08): MUSTER-03 `ExpanderSection` (v3: `ExpandRow`, `Disclosure`), MUSTER-08 `PushHeader`/`ScreenHeader` und die einklappbare Tab-Leiste (v3: `PageHeader`, `AtemraumRoutes`). Neu fassen mit Zusage des Eigentümers, zusammen mit dem Rest von S-80. | S |
 | S-63 | FARBE-02 | Freie Konstanten mit Anteilen außerhalb von `ui/theme/` prüfen (`BreathingCircle` von 2.11 ist gelöscht, E12): in `BreathForm` (`MINI_SIDE_FADE`, `STAGE_SIDE_FADE`, `FADE_START`, `ARC_FADE_*`) und `BodyFigures` (`FADE_FROM`) – sind es Deckkräfte, gehören sie nach `AtemAlpha` und §2.2; `alpha-literal` findet benannte Konstanten nicht. | S |
 | S-81 | CODE-01, -02 | Architektur nach 3.0 (Zielgerade, Befunde 5–7, 9, 10): `AblaufOverlay.kt` (≈ 2 000 Zeilen) in 4–5 Dateien teilen, `AblaufViewModel` nach Ende/Timer, Ansagen, Anzeige; Zustand der Schale in einen Halter, `AppState` (CODE-02) klären; `api(:core:data)` → `implementation`; `Hint` (5×) und `requestFocusSafely` (2×) zusammenlegen, `flowName` streichen. Erst nach dem Release. | M–L |

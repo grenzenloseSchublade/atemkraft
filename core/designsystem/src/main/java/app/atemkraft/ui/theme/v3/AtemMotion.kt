@@ -85,6 +85,12 @@ object AtemMotion {
      */
     val AimOut = 1_500
 
+    /**
+     * Ziel-Schein aus beim Wechsel „nacheinander“ (nur Prüfstand, Review 2026-12-08): so lange, dass der größte Lichtsprung am Ziel
+     * „voll“ der Glut-Welle gerechnet unter 1,5 je 100 ms bleibt (mit [AimOut] 2,0).
+     */
+    val AimOutLong = 2_200
+
     /** Ziel-Wechsel „mit dem Atem“ (nur Prüfstand): ein und aus in 30 % der Phase, mindestens so lange … */
     val AimBreathMin = 800
 
@@ -96,6 +102,13 @@ object AtemMotion {
      * Verglimmen, das danach bis zum Ende des Haltens auskühlt.
      */
     val HoldRise = 700
+
+    /**
+     * Abbruch (Zielgerade 3.0, §2b-4, W7; Review 2026-12-08): So lange klingt das Licht einer Lage aus, die abbricht – das Glimmen des
+     * offenen Haltens nach dem Tipp (es pulsiert dabei weiter) und Rand, Ziel-Scheine und Halten der Phase, in der jemand beendet
+     * (1 − smootherstep). Vorher rissen sie in einem Bild ab.
+     */
+    val Release = 900
 
     // Zeitwerte der Atemfigur an einer Stelle (Zielgerade 3.0, P0): Wer die Übergänge abstimmt, findet sie hier statt privat in
     // `BreathForm`. Die Zeiten der Ankündigung (`ANNOUNCE_MS`, `ANNOUNCE_FADE_MS`, `BRIEF_PHASE_MS`) bleiben im reinen Kotlin der

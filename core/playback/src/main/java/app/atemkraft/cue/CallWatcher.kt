@@ -15,6 +15,9 @@ import androidx.core.content.getSystemService
  * (`OnModeChangedListener`), und [watch] fragt nur beim Anmelden nach: Der Adapter ruft es bei jedem Zustand des Kerns, im offenen
  * Halten zehnmal je Sekunde, und jede Abfrage ist ein Binder-Aufruf auf dem Main-Thread (Zielgerade 3.0, N1). Davor – oder wenn das
  * Anmelden scheitert – fragt [watch] bei jedem Zustand des Kerns einmal nach ([check]): Phasenwechsel, Fokusverlust, volle Minute.
+ * Ebenso, solange ein Telefonat läuft, das sich noch nicht melden ließ ([pending]: Countdown, offenes Halten – dort pausiert der Kern
+ * nicht): Der Listener meldet nur den Wechsel des Modus, danach käme sonst keine Frage mehr, und die Übung liefe durch das ganze
+ * Gespräch.
  * Grenze vor API 31 (N2): In der Stille kommen bei ausgeschaltetem Bildschirm Zustände nur zur vollen Minute und zum Gong – ein
  * Telefonat unter einer Minute bleibt dort unbemerkt, und seine Zeit zählt zur Stille. [onCall] kommt je Telefonat höchstens einmal mit Erfolg: Antwortet er `true` (pausiert oder schon pausiert), meldet der
  * Wächter erst nach dem Auflegen wieder. Wer im Gespräch bewusst weitermacht, wird nicht erneut angehalten – und wer während eines
@@ -30,7 +33,13 @@ class CallWatcher(context: Context) {
     /** Für dieses Telefonat schon gemeldet und angenommen. */
     private var handled = false
 
-    /** Ab jetzt [onCall] melden (idempotent; ein neuer Aufruf ersetzt den Rückruf und fragt nur ohne Listener erneut nach). */
+    /** Ein Telefonat läuft, [onCall] hat es aber noch nicht angenommen: [watch] fragt dann bei jedem Zustand des Kerns nach. */
+    private var pending = false
+
+    /**
+     * Ab jetzt [onCall] melden (idempotent; ein neuer Aufruf ersetzt den Rückruf und fragt nur ohne Listener oder bei einem noch nicht
+     * gemeldeten Telefonat erneut nach).
+     */
     fun watch(onCall: () -> Boolean) {
         val registered = this.onCall != null
         this.onCall = onCall
@@ -39,7 +48,7 @@ class CallWatcher(context: Context) {
             handled = calling()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listener = register()
         }
-        if (!registered || listener == null) check()
+        if (!registered || listener == null || pending) check()
     }
 
     /** Audio-Modus jetzt lesen (nur während [watch]). */
@@ -47,9 +56,11 @@ class CallWatcher(context: Context) {
         val report = onCall ?: return
         if (!calling()) {
             handled = false
+            pending = false
             return
         }
         if (!handled) handled = report()
+        pending = !handled
     }
 
     private fun calling(): Boolean = audio?.let { a -> runCatching { a.mode }.getOrNull() in PHONE_MODES } == true
@@ -59,6 +70,7 @@ class CallWatcher(context: Context) {
         if (onCall == null) return
         onCall = null
         handled = false
+        pending = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) unregister()
         listener = null
     }

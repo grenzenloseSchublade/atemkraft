@@ -68,6 +68,24 @@ internal fun anchorOf(s: EngineState, now: Long): PhaseAnchor = when (s) {
     else -> PhaseAnchor.standing(0f)
 }
 
+/**
+ * Der Anker [this] nach [prev] (Review 2026-12-08, §2b-4): Folgt er auf ein offenes Halten, das lief (der Tipp), klingt
+ * dessen Glimmen am Anfang dieser Phase aus ([PhaseAnchor.released]), statt in einem Bild abzureißen; losgelassen am Anfang dieser
+ * Phase. Setzt er dieselbe Phase fort (Takt des Kerns, Pause, Weiter), behält er, was dort ausklingt.
+ */
+internal fun PhaseAnchor.after(prev: PhaseAnchor): PhaseAnchor = when {
+    samePhaseAs(prev) -> if (prev.released != null) copy(released = prev.released, releasedAtMs = prev.releasedAtMs) else this
+
+    prev.open && (prev.type == PhaseType.HOLD_FULL || prev.type == PhaseType.HOLD_EMPTY) && type != null && !still ->
+        copy(released = prev, releasedAtMs = atMs - elapsedMs)
+
+    else -> this
+}
+
+/** Dieselbe Phase wie [other] (nur Zeit und Lauf dürfen sich unterscheiden). */
+private fun PhaseAnchor.samePhaseAs(other: PhaseAnchor): Boolean = type == other.type && from == other.from && to == other.to &&
+    durationMs == other.durationMs && cycleStartMs == other.cycleStartMs && cycleMs == other.cycleMs && still == other.still
+
 /** Die Phasen des Ablaufs als Folge für Umkehr und Übergabe ([withTurns]); außerhalb gibt es keine (kein Kreis). */
 private class TimelinePhases(private val timeline: List<RuntimePhase>) : PhaseSequence {
     override val count: Int get() = timeline.size
@@ -93,16 +111,36 @@ private class TimelinePhases(private val timeline: List<RuntimePhase>) : PhaseSe
  * weiter, und ihre letzte Sekunde glomm auf (Zielgerade 3.0, M4). Klingt die Ankündigung einer Umkehr am Anfang der letzten Phase
  * noch aus ([PhaseAnchor.turnOutMs]), klingt sie hier weiter aus; ein neues Ziel taucht nicht mehr auf. Ist die Figur schon leer,
  * dauert der Anker so lange, wie das alte Ziel verblasst ([AtemMotion.AimOut]) – vorher 700 ms, das Verblassen in 1,5 s (W2) stand
- * sonst nach der Hälfte still.
+ * sonst nach der Hälfte still. Wer mitten in einer Phase oder im offenen Halten beendet, dessen letzte Lage klingt aus
+ * ([PhaseAnchor.released]).
  */
 internal fun endAnchorOf(last: PhaseAnchor, now: Long): PhaseAnchor {
     if (last.still || last.type == null) return last.copy(elapsedMs = last.elapsedAt(now), atMs = now, running = false)
     val level = levelAt(last, now)
+    val sinking = if (level > 0f) AtemMotion.Afterglow + ANNOUNCE_MS else maxOf(ANNOUNCE_FADE_MS, AtemMotion.AimOut.toLong())
+    // Beendet mitten in der Phase (oder im offenen Halten): Ihr Licht klingt aus, wie es beim Beenden stand (Review 2026-12-08) –
+    // Rand, Ziel-Scheine, Halten. Vorher rissen Ankündigung, Vorlauf, nächstes Ziel und Verglimmen in einem Bild ab, und das alte
+    // Ziel sprang an die Lage der Figur.
+    if (last.durationMs <= 0L || last.elapsedAt(now) + ENDED_SLACK_MS < last.durationMs) {
+        return PhaseAnchor(
+            type = PhaseType.EXHALE,
+            from = level,
+            to = 0f,
+            durationMs = sinking,
+            atMs = now,
+            running = true,
+            cycleStartMs = (cycleAt(last, now) * last.cycleMs).toLong(),
+            cycleMs = last.cycleMs,
+            afterglow = true,
+            released = last,
+            releasedAtMs = now,
+        )
+    }
     return PhaseAnchor(
         type = PhaseType.EXHALE,
         from = level,
         to = 0f,
-        durationMs = if (level > 0f) AtemMotion.Afterglow + ANNOUNCE_MS else maxOf(ANNOUNCE_FADE_MS, AtemMotion.AimOut.toLong()),
+        durationMs = sinking,
         atMs = now,
         running = true,
         cycleStartMs = (cycleAt(last, now) * last.cycleMs).toLong(),
@@ -115,6 +153,9 @@ internal fun endAnchorOf(last: PhaseAnchor, now: Long): PhaseAnchor {
         turnAgoMs = last.turnAgoMs + last.elapsedAt(now),
     )
 }
+
+/** So knapp vor ihrem Ende gilt eine Phase beim Ende als ganz gelaufen (Uhr des Kerns und der Oberfläche liegen ein paar ms auseinander). */
+private const val ENDED_SLACK_MS = 100L
 
 /**
  * Wie lange vor [now] das Licht der Ankündigung zu klingen begann, das am Ende noch nachklingt ([PhaseAnchor.announcedAgoMs]):

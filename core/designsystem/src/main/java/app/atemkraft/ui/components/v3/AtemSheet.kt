@@ -87,7 +87,7 @@ private const val SHEET_MAX_HEIGHT = 0.9f
  * TalkBack: Bereich mit `paneTitle` = [title], der Titel ist das erste Element; Zurück, Tipp
  * daneben, Griff und ✕ schließen ([onDismiss]). Erst schließen, dann handeln: Was woandershin
  * führt, ruft [AtemSheetScope.closeThen] statt seiner Aktion – das Blatt gleitet sichtbar hinaus,
- * die Aktion läuft erst, wenn sein Fenster weg ist (wie `AppBottomSheet`).
+ * die Aktion läuft erst, wenn sein Fenster weg ist.
  *
  * Mit [animateIn] false steht die Schicht sofort, ohne hereinzugleiten: für eine Schicht, die beim Rückweg wieder dasteht
  * („Mehr“ nach Zurück aus einer Seite, NF6) – ein Übergang je Wechsel, nicht zwei nacheinander (UX-Prüfung 2026-12-02).
@@ -282,12 +282,15 @@ private fun rememberAtemSheetState(standing: Boolean): SheetState {
  * Zurückscrollen zieht das Blatt nie (E1, Eigentümer 2026-12-07): Was der Inhalt nach unten nicht mehr scrollen kann, geht per
  * Nested Scroll sonst an das Blatt, auch bei einer Geste, die weiter unten begann – schon 30 dp Überschuss schlossen es. Den Rest
  * (Ziehen und Schwung) bekommt das Blatt nur, wenn der Inhalt beim ersten Druck der Geste ganz oben stand ([fromTop], gesetzt von
- * [watchGestures]); sonst verschluckt ihn diese Verbindung.
+ * [watchGestures]) und in dieser Geste noch nicht nach unten gescrollt hat; sonst verschluckt ihn diese Verbindung. Auch wer oben beginnt,
+ * hinunterscrollt und im selben Zug zurück über den Anfang wischt, scrollt zurück – der Überschuss zieht nicht.
  */
 private class PullGuard : NestedScrollConnection {
     var fromTop = true
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        // Der Inhalt ist in dieser Geste nach unten gelaufen: Was danach zurückkommt, ist Zurückscrollen.
+        if (consumed.y < 0f) fromTop = false
         val held = available.y > 0f && !fromTop
         return if (held) Offset(0f, available.y) else Offset.Zero
     }

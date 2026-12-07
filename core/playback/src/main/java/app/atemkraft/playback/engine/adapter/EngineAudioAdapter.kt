@@ -279,7 +279,8 @@ class EngineAudioAdapter(
         preparing = nowPreparing
         // Welle anhalten in Pause, Countdown und ohne Lauf; am Ende nicht (dort spielt das Doppel-Muster).
         // Lautstärke nur während eines Laufs beobachten; bei jedem Zustand einmal nachfragen (falls ein Gerät die Einstellung nicht schreibt).
-        // Ein Telefonat pausiert die Übung (E3); bei jedem Zustand einmal nachfragen, falls Android den Modus nicht meldet (vor API 31).
+        // Ein Telefonat pausiert die Übung (E3); bei jedem Zustand einmal nachfragen, falls Android den Modus nicht meldet (vor API 31)
+        // oder ein Telefonat noch nicht gemeldet ist (Countdown, offenes Halten).
         if (state is EngineState.Preparing || state is EngineState.Active) {
             volume.watch()
             volume.check()
@@ -448,6 +449,8 @@ class EngineAudioAdapter(
                 // Mit Dauerton lehnt sich der Ton am Ende eines festen Haltens zur Folgephase (P4b, E10), nicht nur bei „dunkel“.
                 next = audio.next,
                 lean = darkGuide.value.toneLean,
+                // Neue Phase übernimmt das Lehnen, auch wenn der Kern sie ein paar ms spät meldet (elapsedMs > 0).
+                fresh = fresh,
             )
         }
     }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -29,8 +30,8 @@ import org.robolectric.annotation.Config
 /**
  * Gesten an der Schicht von unten ([AtemSheet], gilt für alle Blätter gleich; Zielgerade 3.0, E1 und E13, Eigentümer 2026-12-07):
  * Ein Tipp, der beim Drücken ein Stück nach unten rutscht, und der Überschuss beim Zurückscrollen schlossen das Blatt – am Gerät
- * „schließt, sobald ich ins Feld drücke“. Die Geste sieht man im Bild nicht, deshalb ein Test mit drei Fällen; jeder beginnt mit
- * einem neuen, langen Blatt (der Inhalt scrollt wie im Prüfstand).
+ * „schließt, sobald ich ins Feld drücke“. Die Geste sieht man im Bild nicht, deshalb ein Test mit drei Fällen (Zurückscrollen als
+ * eigene Geste und im selben Zug); jeder beginnt mit einem neuen, langen Blatt (der Inhalt scrollt wie im Prüfstand).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -63,6 +64,12 @@ class AtemSheetGestenTest {
         fall("200 dp gescrollt, zurück mit 60 dp Überschuss (300 ms)", closes = false, scrolledDp = 200) {
             swipe(center, center.copy(y = center.y + 260.dp.toPx()), 300)
         }
+        fall("oben begonnen, in einem Zug 200 dp hinunter und schnell 260 dp zurück", closes = false) {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, -20.dp.toPx()), delayMillis = 16) }
+            repeat(STEPS + 3) { moveBy(Offset(0f, 20.dp.toPx()), delayMillis = 8) }
+            up()
+        }
         fall("schneller Wischer 120 dp in 80 ms, Inhalt oben", closes = true) {
             swipe(center, center.copy(y = center.y + 120.dp.toPx()), 80)
         }
@@ -90,5 +97,6 @@ class AtemSheetGestenTest {
     private companion object {
         const val TITLE = "Blatt"
         const val ROWS = 40
+        const val STEPS = 10
     }
 }

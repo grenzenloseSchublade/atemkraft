@@ -35,9 +35,12 @@ enum class WaveRest { HIGH, MEDIUM, LOW }
 /**
  * Wechsel des Ziel-Scheins (Zielgerade 3.0, W1, W2, E4): [BEFORE] wie bis 2026-12-07 (550 ms, Kosinus, das alte Ziel gegenläufig),
  * [SOFT] weich (Vorgabe: ein [app.atemkraft.ui.theme.v3.AtemMotion.AimIn] mit Kosinus², aus [app.atemkraft.ui.theme.v3.AtemMotion.AimOut]
- * mit 1 − smootherstep), [BREATH] mit dem Atem (ein und aus in 30 % der Phase, 0,8–2 s).
+ * mit 1 − smootherstep), [BREATH] mit dem Atem (ein und aus in 30 % der Phase, 0,8–2 s), [STAGGER] nacheinander (nur Prüfstand,
+ * Review 2026-12-08): An einer Umkehr änderten sich Rand, altes und neues Ziel zugleich (A2). Hier blendet das neue Ziel erst ein,
+ * wenn die Ankündigung am Rand vorbei ist (nach [app.atemkraft.domain.PhaseAnchor.turnOutMs]), und das alte klingt in
+ * [app.atemkraft.ui.theme.v3.AtemMotion.AimOutLong] länger aus – so sinkt der größte Lichtsprung am Ziel „voll“ unter 1,5 je 100 ms.
  */
-enum class AimChange { BEFORE, SOFT, BREATH }
+enum class AimChange { BEFORE, SOFT, BREATH, STAGGER }
 
 /**
  * Vorankündigung am Rand (W4, E6): [EVERY_PHASE] wie bis 2026-12-07 (letzte Sekunde jeder Phase ab 1,5 s, 0,7 s Ausklingen),
