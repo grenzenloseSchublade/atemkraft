@@ -12,8 +12,11 @@ import androidx.core.content.getSystemService
  * ohne Recht und ohne Zugriff auf Nummern oder Anrufstatus (E3). Klingeln allein zählt nicht: Erst wer abnimmt, telefoniert.
  *
  * Beobachtet wird nur während eines Laufs ([watch] bis [stop]). Ab API 31 meldet Android jeden Moduswechsel
- * (`OnModeChangedListener`); davor fragt der Adapter bei jedem Zustand des Kerns einmal nach ([check]) – Phasenwechsel, Fokusverlust,
- * volle Minute. [onCall] kommt je Telefonat höchstens einmal mit Erfolg: Antwortet er `true` (pausiert oder schon pausiert), meldet der
+ * (`OnModeChangedListener`), und [watch] fragt nur beim Anmelden nach: Der Adapter ruft es bei jedem Zustand des Kerns, im offenen
+ * Halten zehnmal je Sekunde, und jede Abfrage ist ein Binder-Aufruf auf dem Main-Thread (Zielgerade 3.0, N1). Davor – oder wenn das
+ * Anmelden scheitert – fragt [watch] bei jedem Zustand des Kerns einmal nach ([check]): Phasenwechsel, Fokusverlust, volle Minute.
+ * Grenze vor API 31 (N2): In der Stille kommen bei ausgeschaltetem Bildschirm Zustände nur zur vollen Minute und zum Gong – ein
+ * Telefonat unter einer Minute bleibt dort unbemerkt, und seine Zeit zählt zur Stille. [onCall] kommt je Telefonat höchstens einmal mit Erfolg: Antwortet er `true` (pausiert oder schon pausiert), meldet der
  * Wächter erst nach dem Auflegen wieder. Wer im Gespräch bewusst weitermacht, wird nicht erneut angehalten – und wer während eines
  * Gesprächs beginnt (auch bei einer Internet-Telefonie, die den Modus hält), auch nicht: Das laufende Telefonat gilt beim ersten
  * [watch] als schon gemeldet. Aufrufe und Rückrufe auf dem Main-Thread.
@@ -27,7 +30,7 @@ class CallWatcher(context: Context) {
     /** Für dieses Telefonat schon gemeldet und angenommen. */
     private var handled = false
 
-    /** Ab jetzt [onCall] melden (idempotent; ein neuer Aufruf ersetzt den Rückruf). */
+    /** Ab jetzt [onCall] melden (idempotent; ein neuer Aufruf ersetzt den Rückruf und fragt nur ohne Listener erneut nach). */
     fun watch(onCall: () -> Boolean) {
         val registered = this.onCall != null
         this.onCall = onCall
@@ -36,7 +39,7 @@ class CallWatcher(context: Context) {
             handled = calling()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listener = register()
         }
-        check()
+        if (!registered || listener == null) check()
     }
 
     /** Audio-Modus jetzt lesen (nur während [watch]). */

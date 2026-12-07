@@ -66,6 +66,7 @@ class PhaseAnchorTest {
         assertEquals(0.5f, endingAt(exhale, ANNOUNCE_FADE_MS / 2 - 300), EPS)
         assertEquals(0f, endingAt(exhale, ANNOUNCE_FADE_MS), EPS)
         assertFalse(announcesChange(PhaseType.EXHALE, 500)) // Feueratmung flackert nicht
+        assertEquals(0f, endingAt(exhale.copy(durationMs = 19_000, afterglow = true), 18_500), EPS) // Nachklang glimmt nicht auf (M4)
     }
 
     private companion object {

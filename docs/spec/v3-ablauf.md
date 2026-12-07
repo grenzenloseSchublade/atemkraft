@@ -92,7 +92,7 @@ Wer die Übergänge der Figur abstimmt, findet hier jeden Zeitwert an einem Ort 
 | `ArcLagGap` | 1 000 | `AtemMotion` | Glut-Welle: längere Lücken zwischen zwei Bildern holt der Schein nicht nach |
 | `ArcPreLead` | 200 | `AtemMotion` | Glut-Welle: Vorschein vor dem Wechsel (Prüfstand, ab Werk aus), höchstens das letzte Zehntel der Phase |
 | `ArcSettleMin` | 2 000 | `AtemMotion` | Glut-Welle: Nachsetzen beim Landen erst ab einem Ausatmen dieser Dauer |
-| `Afterglow` | 18 000 | `AtemMotion` | Nachklang: Licht sinkt auf 0,45; der Ende-Anker sinkt über `Afterglow` + `ANNOUNCE_MS` = 19 s nach leer (`endAnchorOf`), ist die Figur schon leer, nur über `ANNOUNCE_FADE_MS` |
+| `Afterglow` | 18 000 | `AtemMotion` | Nachklang: Licht sinkt auf 0,45; der Ende-Anker sinkt über `Afterglow` + `ANNOUNCE_MS` = 19 s nach leer (`endAnchorOf`), ist die Figur schon leer, nur über `ANNOUNCE_FADE_MS`; der Ende-Anker kündigt keinen Wechsel an (`PhaseAnchor.afterglow`, sonst glomm die gehende Figur in der Ausblendung kurz auf, M4) |
 | `AfterglowStill` | 5 000 | `AtemMotion` | Nachklang bei „Bewegung reduzieren“: die Form steht |
 
 Anteile in `BreathForm.kt`: Das Ziel wandert über ein Drittel der Phase (`AIM_GLIDE_SHARE`), es geht auf den letzten 25 % des Wegs auf (`AIM_NEAR`), der Seufzer-Schwall hat seinen Gipfel bei einem Drittel des Nachatmens (`surgeAt`), das Nachsetzen liegt im letzten Fünftel des Ausatmens (`ARC_SETTLE_FROM`). Die Zustände der Sitzung blenden in `StageFade` (400 ms), die Worte in `WordFade` (350 ms); die Figur blendet nie mit.

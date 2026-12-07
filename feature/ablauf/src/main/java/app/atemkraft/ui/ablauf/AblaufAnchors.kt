@@ -70,8 +70,9 @@ internal fun anchorOf(s: EngineState, now: Long): PhaseAnchor = when (s) {
  * zuletzt hatte ([last] zur Zeit [now]), und sinkt von dort weich nach leer – über die Zeit des Nachklangs, und nur, wenn sie
  * nicht schon leer ist (fast jede Übung endet leer: Resonanz, Seufzer nach dem Ausatmen, Box nach dem Halten unten). Vorher
  * begann der Nachklang immer bei voll. Licht, Ziel-Schein und Lage im Atemzug klingen aus, statt abzureißen; eine Stille
- * bleibt liegen. Ein Ende mit Wechsel-Ankündigung gibt es nicht: Der leere Anker ist kürzer als eine Teilphase, der sinkende
- * reicht über den Nachklang hinaus.
+ * bleibt liegen. Ein Ende mit Wechsel-Ankündigung gibt es nicht ([PhaseAnchor.afterglow]): Vorher sollte die Dauer allein das
+ * sichern (der sinkende Anker reicht über den Nachklang hinaus), doch beim Überblenden zum Ende liest die gehende Figur den Anker
+ * weiter, und ihre letzte Sekunde glomm auf (Zielgerade 3.0, M4).
  */
 internal fun endAnchorOf(last: PhaseAnchor, now: Long): PhaseAnchor {
     if (last.still || last.type == null) return last.copy(elapsedMs = last.elapsedAt(now), atMs = now, running = false)
@@ -88,6 +89,7 @@ internal fun endAnchorOf(last: PhaseAnchor, now: Long): PhaseAnchor {
         announcedAgoMs = endedAgo(last, now),
         aimBefore = aims(last.type, last.from, last.to, last.durationMs),
         beforeRose = last.to > last.from,
+        afterglow = true,
     )
 }
 

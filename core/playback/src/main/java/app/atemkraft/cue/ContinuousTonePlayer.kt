@@ -83,6 +83,7 @@ class ContinuousTonePlayer {
     /** True, solange der Audio-Thread läuft (auch stummgeschaltet). */
     val isRunning: Boolean get() = running
 
+    @Synchronized
     fun start() {
         if (running) return
         running = true
@@ -129,6 +130,7 @@ class ContinuousTonePlayer {
         targetGain = 1f
     }
 
+    @Synchronized
     fun stop() {
         running = false
         thread?.interrupt()
@@ -140,8 +142,7 @@ class ContinuousTonePlayer {
         // das (geteilte) running-Flag wieder auf true, gehört es bereits dem Nachfolger –
         // ohne diesen Check spielte er als Waise weiter (doppelter Ton).
         val self = Thread.currentThread()
-        val track = buildTrack()
-        track.play()
+        var track: AudioTrack? = null
         val buffer = ShortArray(BUFFER_SAMPLES)
         var angle = 0.0
         var gain = 0f
@@ -158,7 +159,13 @@ class ContinuousTonePlayer {
         // Thread anläuft, setzt der Ton an der Pausen-Tonhöhe fort statt am Phasenanfang (S-19).
         var curRamp = ramp
         var rampPos = curRamp.startSample
+        // Bau und Start stehen im try (M1): Ein Track, den das Gerät nicht hergibt (Audio-Ressourcen erschöpft, Audioserver startet
+        // neu), kostet den Ton, nicht die App – vorher beendete die Ausnahme im Daemon-Thread den Prozess mitten in der Übung. Wie
+        // [ToneCuePlayer] bleibt der Lauf dann still.
         try {
+            var live = startedTrack()
+            track = live
+            var rebuilt = false
             while (running && thread === self) {
                 val r = ramp
                 if (r !== curRamp) {
@@ -209,13 +216,51 @@ class ContinuousTonePlayer {
                     buffer[i] = (sin(angle) * gain * articulation * AMPLITUDE * volumeScale)
                         .toInt().toShort()
                 }
-                track.write(buffer, 0, buffer.size)
+                if (live.write(buffer, 0, buffer.size) >= 0) {
+                    rebuilt = false
+                } else {
+                    // Toter Track (ERROR_DEAD_OBJECT nach einem Neustart des Audioservers, auf manchen Geräten beim Wechsel zu Bluetooth):
+                    // write kehrt sofort zurück, und die Schleife rechnete ohne Pause weiter – ein Kern auf 100 %, kein Ton (M2). Einmal
+                    // neu bauen; scheitert auch der neue gleich wieder, endet der Ton.
+                    if (rebuilt) break
+                    release(live)
+                    track = null
+                    live = startedTrack()
+                    track = live
+                    rebuilt = true
+                }
             }
         } catch (_: Exception) {
         } finally {
-            runCatching { track.stop() }
-            track.release()
+            track?.let(::release)
+            ended(self)
         }
+    }
+
+    /**
+     * Endet der Thread von selbst (Fehler oder toter Track), gilt der Ton als aus: [isRunning] lügt nicht, und ein späteres [start]
+     * baut neu. Nur, solange dieser Thread noch der aktuelle ist – nach [stop] und [start] gehört der Zustand dem Nachfolger.
+     */
+    @Synchronized
+    private fun ended(self: Thread) {
+        if (thread !== self) return
+        running = false
+        thread = null
+    }
+
+    /** Baut einen Track und startet ihn; wirft, wenn das Gerät keinen hergibt (fängt [runLoop]). */
+    private fun startedTrack(): AudioTrack = buildTrack().also { t ->
+        try {
+            t.play()
+        } catch (e: IllegalStateException) {
+            t.release()
+            throw e
+        }
+    }
+
+    private fun release(track: AudioTrack) {
+        runCatching { track.stop() }
+        runCatching { track.release() }
     }
 
     private fun buildTrack(): AudioTrack {

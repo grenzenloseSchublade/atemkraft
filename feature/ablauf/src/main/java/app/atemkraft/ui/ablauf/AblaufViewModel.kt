@@ -672,12 +672,13 @@ class AblaufViewModel(
     /**
      * „Ton“ im Blatt „Führen mit“ (G6; Eigentümer 2026-12-05: „Gleiche Wirkung wie die Einstellungen, ein Zustand“): an holt die Art
      * von vorhin zurück (sonst Töne) und hebt ein Stummschalten dieses Laufs auf; aus schaltet die Töne in den Einstellungen aus – es
-     * bleibt so, bis du es änderst. Nie die Stimme.
+     * bleibt so, bis du es änderst. Nie die Stimme. Ob der Lauf stumm ist, sagt der Kern selbst ([unmute]), nicht der nachlaufende
+     * Zustand der Oberfläche.
      */
     fun setTone(on: Boolean) {
         val mode = cues.value.soundMode
         if (on) {
-            if (state.value.muted) engine.toggleMute()
+            unmute()
             if (mode == SoundMode.OFF) viewModelScope.launch { settings.setSoundMode(toneBeforeOff) }
         } else {
             stopPreview()
@@ -691,9 +692,18 @@ class AblaufViewModel(
     /** Art des Tons im Blatt „Führen mit“ (Töne oder Dauerton): wählt sie und schaltet den Ton damit ein (wie die Einstellungen). */
     fun setToneKind(mode: SoundMode) {
         if (mode == SoundMode.OFF) return setTone(false)
-        if (state.value.muted) engine.toggleMute()
+        unmute()
         stopPreview()
         viewModelScope.launch { settings.setSoundMode(mode) }
+    }
+
+    /**
+     * Hebt das Stummschalten dieses Laufs auf, und nur das (Zielgerade 3.0, M3): Liest den Kern, nicht [state] – der kommt über
+     * `combine…stateIn` und läuft dem Kern nach. Zwei schnelle Tipps („Dauerton“, dann „Ton an“) sahen beide noch „stumm“ und
+     * schalteten zweimal um: Der Ton war wieder stumm, der Schalter zeigte „an“.
+     */
+    private fun unmute() {
+        if (engine.muted.value) engine.toggleMute()
     }
 
     /** Art der Vibration im Blatt „Führen mit“: als Welle oder als Impuls (`haptic_wave`, wie die Einstellungen). */

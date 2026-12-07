@@ -19,7 +19,8 @@ import kotlin.math.cos
  * am Anfang dieser Phase aus ([endingAt]). null: keine, deren Licht noch nachklingt. [aimBefore]: Die Phase davor zeigte ihr Ziel
  * ([aims]) – ihr Ziel-Schein verblasst am Anfang dieser Phase, statt abzureißen; [beforeRose]: Sie hob den Füllstand (ihr Ziel
  * lag über ihrem Anfang). Daran zeichnet die Glutkugel den verblassenden Schein auf derselben Seite wie zuvor, und eine Phase, die
- * in derselben Richtung weiterführt (Nachatmen des Seufzers), lässt das Ziel weiterwandern statt überzublenden.
+ * in derselben Richtung weiterführt (Nachatmen des Seufzers), lässt das Ziel weiterwandern statt überzublenden. [afterglow]: der
+ * Anker des Nachklangs nach dem Ende – nach ihm kommt kein Wechsel, also kündigt er keinen an ([endingAt]).
  */
 data class PhaseAnchor(
     val type: PhaseType? = null,
@@ -36,6 +37,7 @@ data class PhaseAnchor(
     val announcedAgoMs: Long? = null,
     val aimBefore: Boolean = false,
     val beforeRose: Boolean = false,
+    val afterglow: Boolean = false,
 ) {
     /** Vorbei in der Phase zur Zeit [nowMs] der Uhr des Kerns, höchstens die ganze Phase. */
     fun elapsedAt(nowMs: Long): Long {
@@ -141,6 +143,8 @@ fun BreathRhythm.announcedAgoInCycle(index: Int): Long? {
  * Vorankündigung des Wechsels (G8, Bericht zum Test am S24): 0 bis zur letzten Sekunde der Phase, dann baut sich das Licht weich
  * auf (langsam beginnend, oben ohne Knick) bis 1 am Ende – die Figur hellt sich auf, bevor die Bewegung umkehrt. Phasen unter 2 s
  * kündigen sich in ihrer zweiten Hälfte an; Teilphasen gar nicht ([announcesChange]). Ohne feste Dauer (offenes Halten, stehend): 0.
+ * Der Nachklang ([PhaseAnchor.afterglow]) auch nicht: Seine letzte Sekunde fiel in die Ausblendung zum Ende, und die gehende Figur
+ * glomm kurz auf, statt zu erlöschen (Zielgerade 3.0, M4).
  *
  * Nach dem Wechsel ([PhaseAnchor.announcedAgoMs]) klingt das Licht in [ANNOUNCE_FADE_MS] weich aus – über die Phasengrenze hinweg,
  * je Bild aus dem Anker gerechnet: kein Sprung, kein Knick im Wendepunkt (Eigentümer 2026-12-05: „Generell kann der Übergang
@@ -151,7 +155,7 @@ fun endingAt(anchor: PhaseAnchor, nowMs: Long): Float {
     val elapsed = anchor.elapsedAt(nowMs)
     val ago = anchor.announcedAgoMs
     val fading = if (ago != null && ago + elapsed < ANNOUNCE_FADE_MS) 1f - smooth((ago + elapsed).toFloat() / ANNOUNCE_FADE_MS) else 0f
-    if (!announcesChange(anchor.type, anchor.durationMs)) return fading
+    if (anchor.afterglow || !announcesChange(anchor.type, anchor.durationMs)) return fading
     val window = minOf(ANNOUNCE_MS, anchor.durationMs / 2).coerceAtLeast(1L)
     val left = anchor.durationMs - elapsed
     val rising = if (left >= window) 0f else smooth(1f - left.toFloat() / window)
