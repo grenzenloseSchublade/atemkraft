@@ -58,7 +58,10 @@ import app.atemkraft.domain.announcedAgoInCycle
 import app.atemkraft.domain.cycleAt
 import app.atemkraft.domain.endingAt
 import app.atemkraft.domain.levelAt
+import app.atemkraft.domain.previews
 import app.atemkraft.domain.progressAt
+import app.atemkraft.domain.turnAt
+import app.atemkraft.domain.turnBefore
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
@@ -67,6 +70,7 @@ import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -116,7 +120,9 @@ enum class BreathFormSize {
  * daran erkennt die Glut-Welle ein Ausatmen, das lang genug ist und leer landet (Nachsetzen, [settles]). [from]: Füllstand am
  * Anfang der Phase, [aimBefore]: Die Phase davor zeigte ihr Ziel, [beforeRose]: Sie hob den Füllstand – alles für den Ziel-Schein
  * ([aims], [PhaseAnchor.beforeRose]). [afterglow]: der Nachklang nach dem Ende ([PhaseAnchor.afterglow]) – er zeigt kein neues Ziel,
- * nur das alte verblasst.
+ * nur das alte verblasst. Umkehr und Übergabe (Zielgerade 3.0, P4): [turn] 0…1 die Ankündigung an der Umkehr ([turnAt]), [turnInMs]
+ * und [turnOutMs] die halbe Breite der Umkehr am Ende und am Anfang der Phase (0 = keine), [nextTo] das Ziel der Folgephase und
+ * [nextAims], ob sie es zeigt, [heldBefore]: Die Phase davor war ein festes Halten, das es schon zeigen konnte ([previews]).
  */
 @Immutable
 data class BreathFormState(
@@ -136,6 +142,12 @@ data class BreathFormState(
     val aimBefore: Boolean = false,
     val beforeRose: Boolean = false,
     val afterglow: Boolean = false,
+    val turn: Float = 0f,
+    val turnInMs: Long = 0L,
+    val turnOutMs: Long = 0L,
+    val nextTo: Float = target,
+    val nextAims: Boolean = false,
+    val heldBefore: Boolean = false,
 )
 
 /**
@@ -148,8 +160,10 @@ data class BreathFormState(
  * 2026-12-05: „Start und Ende einer jeden Visualisierung des Atems muss erkennbar sein“): ein sehr weicher Glutschimmer ohne
  * Kante genau dort, wo die laufende Phase endet – ein oben an „voll“, aus unten an der Ruhelage, beim Seufzer das Nachatmen über
  * der ersten Spitze, bei Viloma die nächste Stufe. Die Figur wächst oder sinkt in ihn hinein; beim Ankommen geht er leise auf
- * ([AtemAlpha.AimArrive]), am Wechsel blendet er in [AtemMotion.AimFade] zum neuen Ziel über. Halten hat sein Ziel erreicht
- * (der Schein verblasst), offenes Halten, Teilphasen und die Stille haben keinen ([aims]); bei „Bewegung reduzieren“ steht er.
+ * ([AtemAlpha.AimArrive]), am Wechsel blendet der neue in [AtemMotion.AimIn] ein und der alte in [AtemMotion.AimOut] aus. Halten hat
+ * sein Ziel erreicht (der Schein verblasst), offenes Halten, Teilphasen und die Stille haben keinen ([aims]); bei „Bewegung reduzieren“
+ * steht er. Ein festes Halten lässt das Ziel der Folgephase langsam auftauchen, und das Licht der Ankunft verglimmt bis zu seinem Ende
+ * (Zielgerade 3.0, §2b); vor einer Umkehr glimmt das nächste Ziel schon leise an ([AtemAlpha.AimLead]).
  *
  * - **Glut-Welle:** der Bogen eines großen Glutkreises mit Glut, radialem Verlauf, Schein und Rand wie bis 2.12 – so, dass er
  *   trägt (Recherche 2026-12-05, [emberArc]): „Leer“ ist eine feste, dunkel glühende Kuppe über dem Ausblenden, immer gleich hoch;
@@ -165,10 +179,10 @@ data class BreathFormState(
  *   [BreathFormState.cycleProgress] von rechts nach links durch einen festen Lichtpunkt; Halten ist ein Plateau, das Nachatmen
  *   eine Stufe – ohne Grund- oder Hilfslinie. Ohne [rhythm] zeigt sie die Glut-Welle.
  *
- * Halten und Nachatmen haben in jeder Figur eine eigene Gestalt (G8): Die Figur schimmert beim Halten langsam auf und ab
- * (lebendig, nicht eingefroren; Gestalt „Farbe“ seit 2026-12-05 entschieden weg); das Nachatmen des Seufzers ist ein kurzer zweiter Schwall nach
- * oben ([SessionLook.sighSurge]) und leuchtet am Anfang hell auf. In der letzten Sekunde jeder Phase hellt sich die Figur auf
- * (Vorankündigung, [SessionLook.announce]).
+ * Halten und Nachatmen haben in jeder Figur eine eigene Gestalt (G8): Beim festen Halten verglimmt die Figur bis zum Ende, beim
+ * offenen schimmert sie langsam auf und ab (lebendig, nicht eingefroren; Gestalt „Farbe“ seit 2026-12-05 entschieden weg); das
+ * Nachatmen des Seufzers ist ein kurzer zweiter Schwall nach oben ([SessionLook.sighSurge]) und leuchtet am Anfang hell auf. Wo der
+ * Atem umkehrt, hellt sich die Figur um den Wechsel auf (Vorankündigung, [SessionLook.announce]).
  *
  * Bewegung reduzieren ([rememberReduceMotion]): Die Figur steht – je Phase ein eigenes Bild (wohin die Phase führt: voll,
  * leer, die Stufe), ohne Schimmern; der Wechsel blendet über (W9). Die Glut-Welle steht dabei an einem Ort, nur ihr Licht
@@ -287,6 +301,12 @@ fun PhaseAnchor.formStateAt(nowMs: Long): BreathFormState = BreathFormState(
     aimBefore = aimBefore,
     beforeRose = beforeRose,
     afterglow = afterglow,
+    turn = turnAt(this, nowMs),
+    turnInMs = turnInMs,
+    turnOutMs = turnOutMs,
+    nextTo = nextTo,
+    nextAims = nextAims,
+    heldBefore = heldBefore,
 )
 
 /** Gehört die Phase zum Atemzug der Kurve mit Stift? Stehende Anker und „keine Phase“ immer. */
@@ -308,6 +328,10 @@ fun PhaseAnchor.standingFormState(): BreathFormState = BreathFormState(
     target = to,
     from = from,
     afterglow = afterglow,
+    // Das Ziel der Folgephase steht im Halten fest halb (Zielgerade 3.0, §2b).
+    nextTo = nextTo,
+    nextAims = nextAims,
+    heldBefore = heldBefore,
 )
 
 private const val NANOS_PER_MS = 1_000_000L
@@ -455,8 +479,16 @@ fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
     // Das Licht der Ankündigung klingt über den Wechsel hinweg aus, auch vom Ende des Atemzugs in den nächsten (läuft im Kreis);
     // je Bild ohne Iterator, Lambda und Paar.
     val ago = announcedAgoInCycle(index)
-    val inPhase = PhaseAnchor(step?.type, durationMs = step?.millis ?: 0L, elapsedMs = rest.coerceIn(0L, step?.millis ?: 0L), announcedAgoMs = ago)
+    val inPhase = PhaseAnchor(
+        step?.type,
+        durationMs = step?.millis ?: 0L,
+        elapsedMs = rest.coerceIn(0L, step?.millis ?: 0L),
+        announcedAgoMs = ago,
+        turnInMs = turnBefore(index + 1),
+        turnOutMs = turnBefore(index),
+    )
     val level = levelAt(millis)
+    val any = steps.isNotEmpty()
     return BreathFormState(
         fraction = level,
         phase = step?.type,
@@ -468,8 +500,14 @@ fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
         phaseLengthMs = step?.millis ?: 0L,
         target = step?.level?.to ?: level,
         from = step?.level?.from ?: level,
-        aimBefore = if (steps.isEmpty()) false else steps[(index - 1).mod(steps.size)].let { aims(it.type, it.level.from, it.level.to, it.millis) },
-        beforeRose = if (steps.isEmpty()) false else steps[(index - 1).mod(steps.size)].level.let { it.to > it.from },
+        aimBefore = any && aims(typeAt(index - 1), fromAt(index - 1), toAt(index - 1), millisAt(index - 1)),
+        beforeRose = any && toAt(index - 1) > fromAt(index - 1),
+        turn = turnAt(inPhase, 0L),
+        turnInMs = inPhase.turnInMs,
+        turnOutMs = inPhase.turnOutMs,
+        nextTo = if (any) toAt(index + 1) else level,
+        nextAims = any && aims(typeAt(index + 1), fromAt(index + 1), toAt(index + 1), millisAt(index + 1)),
+        heldBefore = any && previews(typeAt(index - 1), millisAt(index - 1)),
     )
 }
 
@@ -533,11 +571,21 @@ internal class Pose(state: BreathFormState, val still: Float, val reduceMotion: 
         0f
     }
 
-    /** Tal des Glimmens beim Halten 0…1 (Glutkugel): 1, wo das Glimmen am dunkelsten ist. */
-    val holdDip = holdEnvelope * (1f - glow)
+    /** Ein festes Halten (mit Dauer, nicht offen, nicht in der Stille). */
+    private val fixedHold = hold > 0f && !state.open && state.phaseLengthMs > 0L
 
-    /** Gipfel des Glimmens beim Halten 0…1 (Glut-Welle): 1, wo der Schein am hellsten glimmt. */
-    val holdPeak = holdEnvelope * glow
+    /**
+     * Verglimmt dieses Halten (Zielgerade 3.0, §2b, V1; [HoldLook.HANDOVER])? Dann steigt das Licht der Ankunft in [AtemMotion.HoldRise]
+     * und kühlt bis zum Ende aus ([holdFadeAt]) – statt des Pulses, dessen Gipfelzahl an der Dauer hing und dessen letzter Gipfel 1–2 s
+     * vor dem Ende lag („lässt nach“ statt „gleich vorbei“). Offenes Halten pulsiert weiter, reduziert steht das Bild wie bisher.
+     */
+    private val fades = fixedHold && look.hold == HoldLook.HANDOVER && !reduceMotion
+
+    /** Tal des Glimmens beim Halten 0…1 (Glutkugel): 1, wo das Glimmen am dunkelsten ist; beim Verglimmen keines. */
+    val holdDip = if (fades) 0f else holdEnvelope * (1f - glow)
+
+    /** Gipfel des Glimmens beim Halten 0…1 (Glut-Welle): 1, wo der Schein am hellsten glimmt; beim Verglimmen sein Auskühlen. */
+    val holdPeak = if (fades) hold * holdFadeAt(state.phaseMs, state.phaseLengthMs) else holdEnvelope * glow
 
     /** Ein Ausatmen, das leer landet und lang genug für ein ruhiges Nachsetzen ist (Glut-Welle, [settles], [settleAt]). */
     val lands = settles(state.phase, state.target, state.phaseLengthMs)
@@ -548,19 +596,26 @@ internal class Pose(state: BreathFormState, val still: Float, val reduceMotion: 
     /** Dauer der Phase (ms), 0 ohne feste Dauer. */
     val lengthMs = state.phaseLengthMs
 
-    /** Letzte Sekunde der Phase 0…1 (Vorankündigung, Vorschein). */
-    val ending = state.ending
+    /**
+     * Licht der Vorankündigung am Rand ([SessionLook.announce]): ab Werk nur an der Umkehr, symmetrisch um den Wechsel ([BreathFormState.turn],
+     * [AtemAlpha.FormTurn]); zum Vergleich wie bisher am Ende jeder Phase ([BreathFormState.ending], [AtemAlpha.FormAnnounce]) oder keines.
+     */
+    val announceLight = when (look.announce) {
+        Announce.TURN -> state.turn * AtemAlpha.FormTurn
+        Announce.EVERY_PHASE -> state.ending * AtemAlpha.FormAnnounce
+        Announce.OFF -> 0f
+    }
 
     /**
      * Wie hell der Rand gerade über der Grundfarbe leuchtet: Nachatmen (steigt rasch an, klingt bis zu seinem Ende ab, [surgeShape]),
-     * Vorankündigung am Ende und ihr Ausklingen nach dem Wechsel ([state.ending]), Glimmen beim Halten (in seiner Hülle). Jeder Teil
+     * Vorankündigung um die Umkehr ([announceLight]), Glimmen oder Verglimmen beim Halten. Jeder Teil
      * ist an beiden Enden seiner Phase stetig – keiner springt an einem Wechsel (Eigentümer 2026-12-05; vorher setzte das Nachatmen
      * mit vollem Licht ein, und das Glimmen riss am Ende des Haltens ab). Gemischt als weiche Summe ([softSum]), nicht als Maximum:
      * Wo sich zwei Kurven kreuzten, knickte das Licht (Zielgerade 3.0, A6, W6).
      */
     val accent = softSum(
         surgeShape * AtemAlpha.FormAccent,
-        if (look.announce) state.ending * AtemAlpha.FormAnnounce else 0f,
+        announceLight,
         holdPeak * AtemAlpha.FormHoldGlow,
     ) * (1f - still)
 
@@ -588,10 +643,35 @@ internal class Pose(state: BreathFormState, val still: Float, val reduceMotion: 
     private val aimGlides = aimShows && state.aimBefore && !reduceMotion && state.beforeRose == aimRises
 
     /**
-     * Einblenden des neuen Ziels 0…1 am Anfang der Phase ([aimFadeIn]); reduziert steht es (der Wechsel blendet als Ganzes über). Im
-     * Nachklang verblasst das alte Ziel so lange wie im Lauf, nicht in der halben Zeit seines kurzen Ankers (bis 2026-12-07 350 ms, A13).
+     * Zeigt dieses feste Halten das Ziel der Folgephase (Zielgerade 3.0, §2b, V2; [HoldLook.HANDOVER], [HoldLook.NEXT])? Es taucht über
+     * das Halten auf, im letzten Drittel merklich ([holdNextAt]) – das Kommende zeigt das Ende, nicht die verstrichene Zeit.
      */
-    private val aimIn = if (reduceMotion || aimGlides) 1f else aimFadeIn(state.phaseMs, if (state.afterglow) 0L else state.phaseLengthMs)
+    private val previewsNext = fixedHold && look.hold != HoldLook.PULSE && !state.afterglow && state.nextAims && previews(state.phase, state.phaseLengthMs)
+
+    /** Stand das Ziel dieser Phase an ihrem Anfang schon (V2 im Halten davor)? Dann blendet es nicht neu ein, es steht. */
+    private val previewed = state.heldBefore && look.hold != HoldLook.PULSE
+
+    /** Vorlauf an der Umkehr ([AimSwell.LEAD]): Das nächste Ziel glimmt vor ihr an und wächst danach von dort weiter. */
+    private val leads = look.swell == AimSwell.LEAD && !reduceMotion
+
+    /** So weit steht das Ziel dieser Phase an ihrem Anfang schon: ganz nach V2, angeglommen nach einer Umkehr mit Vorlauf, sonst nicht. */
+    private val aimStart = when {
+        previewed -> 1f
+        leads && state.turnOutMs > 0L -> AtemAlpha.AimLead
+        else -> 0f
+    }
+
+    /**
+     * Einblenden des neuen Ziels 0…1 am Anfang der Phase ([aimInAt]) von [aimStart] aus; reduziert steht es (der Wechsel blendet als Ganzes
+     * über).
+     */
+    private val aimIn = if (reduceMotion || aimGlides) 1f else aimStart + (1f - aimStart) * aimInAt(look.aimChange, state.phaseMs, state.phaseLengthMs)
+
+    /**
+     * Verblassen des alten Ziels 1…0 am Anfang der Phase ([aimOutAt]), seit 2026-12-07 nicht mehr an das Einblenden gekoppelt (W2). Im
+     * Nachklang so lange wie im Lauf, nicht in der halben Zeit seines kurzen Ankers (bis 2026-12-07 350 ms, A13).
+     */
+    private val aimOut = aimOutAt(look.aimChange, state.phaseMs, if (state.afterglow) 0L else state.phaseLengthMs)
     private val aimBase = look.aim * (1f - still)
 
     /** So weit ist das Ziel vom Anfang der Phase zu ihrem Ende gewandert 0…1: 1, außer es wandert ([aimGlides]). */
@@ -610,10 +690,28 @@ internal class Pose(state: BreathFormState, val still: Float, val reduceMotion: 
     val aimToAlpha = if (aimShows) aimBase * aimIn * arrive(aimAt) else 0f
 
     /** Stärke des verblassenden Scheins am Ziel der Phase davor (am Anfang dieser, also an [aimFrom]); beim Wandern keiner. */
-    val aimFromAlpha = if (state.aimBefore && !reduceMotion && !aimGlides) aimBase * (1f - aimIn) * arrive(aimFrom) else 0f
+    val aimFromAlpha = if (state.aimBefore && !reduceMotion && !aimGlides) aimBase * aimOut * arrive(aimFrom) else 0f
 
-    /** „Start und Ziel immer“ (Prüfstand): leer und voll glimmen ständig mit ([AIM_ENDS_SHARE]). */
-    val aimEndsAlpha = if (look.aimEnds) aimBase * AIM_ENDS_SHARE else 0f
+    /** Restschein (Prüfstand, [AimSwell.ENDS]): leer und voll glimmen ständig leise mit ([AIM_ENDS_SHARE]). */
+    val aimEndsAlpha = if (look.swell == AimSwell.ENDS) aimBase * AIM_ENDS_SHARE else 0f
+
+    /** Ziel der Folgephase (Füllstand) und ob sie den Füllstand hebt (Glutkugel: Hof hinter der Scheibe, sonst Schimmer darüber). */
+    val nextTo = state.nextTo.coerceIn(0f, 1f)
+    val nextRises = nextTo > aimTo
+
+    /**
+     * Stärke des Scheins am Ziel der Folgephase, bevor sie beginnt: im festen Halten taucht es auf ([previewsNext], reduziert steht es
+     * halb), vor einer Umkehr glimmt es in der Hälfte ihres Fensters vor ihr an ([leads], [AtemAlpha.AimLead]). Am Wechsel übernimmt
+     * [aimToAlpha] mit genau diesem Wert ([aimStart]) – nichts springt. Sonst 0.
+     */
+    val nextAimAlpha = when {
+        previewsNext -> aimBase * (if (reduceMotion) HALF else holdNextAt(state.phaseMs, state.phaseLengthMs)) * arrive(nextTo)
+
+        leads && state.phaseLengthMs > 0L && state.turnInMs > 0L && state.nextAims && !state.afterglow ->
+            aimBase * AtemAlpha.AimLead * leadAt(state.phaseLengthMs - state.phaseMs, state.turnInMs) * arrive(nextTo)
+
+        else -> 0f
+    }
 }
 
 /**
@@ -623,6 +721,101 @@ internal class Pose(state: BreathFormState, val still: Float, val reduceMotion: 
 internal fun aimFadeIn(phaseMs: Long, lengthMs: Long): Float {
     val window = (if (lengthMs > 0L) minOf(AtemMotion.AimFade.toLong(), lengthMs / 2) else AtemMotion.AimFade.toLong()).coerceAtLeast(1L)
     return HALF - HALF * cos(PI * (phaseMs.toFloat() / window).coerceIn(0f, 1f)).toFloat()
+}
+
+/**
+ * Einblenden des neuen Ziels 0…1 nach [phaseMs] in einer Phase von [lengthMs] (Zielgerade 3.0, W1, E4): wie bisher ([aimFadeIn]) oder
+ * Kosinus² über [aimWindow] – gleichmäßig fürs Auge: Ein Kosinus in Alpha zeigte nach 30 % der Zeit schon 38 % des Lichts und war
+ * genau in der Umkehr am steilsten. An beiden Enden ohne Steigung.
+ */
+internal fun aimInAt(change: AimChange, phaseMs: Long, lengthMs: Long): Float {
+    if (change == AimChange.BEFORE) return aimFadeIn(phaseMs, lengthMs)
+    val e = smoothCos(phaseMs / aimWindow(change, AtemMotion.AimIn, lengthMs))
+    return e * e
+}
+
+/**
+ * Verblassen des alten Ziels 1…0 nach [phaseMs] in der neuen Phase von [lengthMs] (0 = Nachklang, ganz; W2): wie bisher gegenläufig zum
+ * Einblenden oder 1 − smootherstep über [aimWindow] – länger als das Einblenden, nicht mehr daran gekoppelt; am Anfang ohne Steigung
+ * und ohne Beschleunigung, so klingt es nach, statt abzureißen.
+ */
+internal fun aimOutAt(change: AimChange, phaseMs: Long, lengthMs: Long): Float {
+    if (change == AimChange.BEFORE) return 1f - aimFadeIn(phaseMs, lengthMs)
+    return 1f - smootherstep(phaseMs / aimWindow(change, AtemMotion.AimOut, lengthMs))
+}
+
+/**
+ * Dauer (ms) eines Wechsels des Ziel-Scheins: weich [soft], mit dem Atem 30 % der Phase in [AtemMotion.AimBreathMin] …
+ * [AtemMotion.AimBreathMax]; bei kurzen Phasen höchstens ihre erste Hälfte, ohne feste Dauer (Nachklang) [soft].
+ */
+private fun aimWindow(change: AimChange, soft: Int, lengthMs: Long): Float {
+    if (lengthMs <= 0L) return soft.toFloat()
+    val wanted = if (change == AimChange.BREATH) {
+        (lengthMs * AIM_BREATH_SHARE).coerceIn(AtemMotion.AimBreathMin.toFloat(), AtemMotion.AimBreathMax.toFloat())
+    } else {
+        soft.toFloat()
+    }
+    return minOf(wanted, lengthMs / 2f).coerceAtLeast(1f)
+}
+
+/** „Mit dem Atem“: Der Ziel-Schein wechselt über diesen Teil der Phase. */
+private const val AIM_BREATH_SHARE = 0.3f
+
+/**
+ * Vorlauf 0…1, [leftMs] vor einer Umkehr mit der halben Breite [turnMs]: Kosinus² über die Hälfte vor ihr, am Wechsel 1 und ohne
+ * Steigung – danach wächst das Ziel von [AtemAlpha.AimLead] aus weiter ([aimInAt]).
+ */
+internal fun leadAt(leftMs: Long, turnMs: Long): Float {
+    if (turnMs <= 0L || leftMs >= turnMs) return 0f
+    val e = smoothCos(1f - leftMs.coerceAtLeast(0L).toFloat() / turnMs)
+    return e * e
+}
+
+/**
+ * Das nächste Ziel im festen Halten 0…1 (Zielgerade 3.0, §2b, V2): x^1,5 über das Halten (25 % → 0,13, 50 % → 0,35, 75 % → 0,65) –
+ * kurzes Halten bleibt lesbar, im letzten Drittel steigt es merklich; am Ende 1, und die Folgephase übernimmt es, ohne neu einzublenden.
+ */
+internal fun holdNextAt(phaseMs: Long, lengthMs: Long): Float {
+    if (lengthMs <= 0L) return 0f
+    val x = (phaseMs.toFloat() / lengthMs).coerceIn(0f, 1f)
+    return x.pow(HOLD_NEXT_EXPONENT)
+}
+
+private const val HOLD_NEXT_EXPONENT = 1.5f
+
+/**
+ * Verglimmen im festen Halten 0…1 (§2b, V1): steigt in [AtemMotion.HoldRise] (höchstens ein Fünftel des Haltens) weich an und kühlt
+ * bis zum Ende aus – gleichmäßig, im letzten Fünftel weich auslaufend (eine Parabel, die das Tempo der Geraden übernimmt). So ist es
+ * an beiden Grenzen 0 und ohne Steigung; der Prototyp lief linear aus und knickte am Ende.
+ */
+internal fun holdFadeAt(phaseMs: Long, lengthMs: Long): Float {
+    if (lengthMs <= 0L) return 0f
+    val rise = minOf(AtemMotion.HoldRise.toFloat(), lengthMs * HOLD_RISE_SHARE).coerceAtLeast(1f)
+    val x = (phaseMs.toFloat() / lengthMs).coerceIn(0f, 1f)
+    val cool = if (x <= HOLD_LAND_FROM) 1f - HOLD_COOL * x else HOLD_LAND * (1f - x) * (1f - x)
+    return smoothstep(phaseMs / rise) * cool
+}
+
+private const val HOLD_RISE_SHARE = 0.2f
+private const val HOLD_LAND_FROM = 0.8f
+
+// Gerade 1 − s·x bis HOLD_LAND_FROM, dann c·(1 − x)² bis 0: gleicher Wert und gleiches Tempo am Übergang (s = 2/(1 + a), c = s/(2(1 − a))).
+private const val HOLD_COOL = 2f / (1f + HOLD_LAND_FROM)
+private const val HOLD_LAND = HOLD_COOL / (2f * (1f - HOLD_LAND_FROM))
+
+/** Kosinus-Verlauf 0…1 (½ − ½ cos πx), an beiden Enden ohne Steigung. */
+private fun smoothCos(x: Float): Float = HALF - HALF * cos(PI * x.coerceIn(0f, 1f)).toFloat()
+
+/** smoothstep 3x² − 2x³ 0…1. */
+private fun smoothstep(x: Float): Float {
+    val c = x.coerceIn(0f, 1f)
+    return c * c * (3f - 2f * c)
+}
+
+/** smootherstep 6x⁵ − 15x⁴ + 10x³ 0…1: an beiden Enden ohne Steigung und ohne Beschleunigung (Minimum-Jerk). */
+private fun smootherstep(x: Float): Float {
+    val c = x.coerceIn(0f, 1f)
+    return c * c * c * (c * (c * 6f - 15f) + 10f)
 }
 
 /**
@@ -650,8 +843,8 @@ internal fun aimGlow(fraction: Float, level: Float): Float {
 /** So nah (Anteil des Hubs) muss die Figur ihrem Ziel kommen, damit der Schein aufgeht. */
 private const val AIM_NEAR = 0.25f
 
-/** „Start und Ziel immer“: So stark wie das Ziel glimmen leer und voll ständig mit. */
-private const val AIM_ENDS_SHARE = 0.5f
+/** Restschein (Prüfstand): So stark wie das Ziel glimmen leer und voll ständig mit (bis 2026-12-07 die Hälfte – zu viel, Recherche 10–20 %). */
+private const val AIM_ENDS_SHARE = 0.15f
 
 /**
  * Verlauf des Ziel-Scheins im Einheitskreis ([UNIT_RADIUS]), einmal je Figur angelegt: eine Kosinus-Glocke in [color] um den Rand des
@@ -1014,6 +1207,8 @@ private fun DrawScope.drawEmberDisc(b: DiscBrushes, pose: Pose) {
 private fun DrawScope.drawDiscAims(b: DiscBrushes, maxRadius: Float, core: Float, pose: Pose, behind: Boolean) {
     if (pose.aimRises == behind) drawDiscAim(b, maxRadius, core, pose.aimAt, pose.aimToAlpha, behind)
     if (pose.aimFromRose == behind) drawDiscAim(b, maxRadius, core, pose.aimFrom, pose.aimFromAlpha, behind)
+    // Das Ziel der Folgephase auf der Seite, auf der sie es zeigen wird: Am Wechsel wechselt nichts die Seite.
+    if (pose.nextRises == behind) drawDiscAim(b, maxRadius, core, pose.nextTo, pose.nextAimAlpha, behind)
     if (pose.aimEndsAlpha > 0f) drawDiscAim(b, maxRadius, core, if (behind) 1f else 0f, pose.aimEndsAlpha, behind)
 }
 
@@ -1107,6 +1302,7 @@ private fun DrawScope.drawEmberWave(geo: WaveGeometry, pose: Pose, size: BreathF
     // Ziel-Schein wie beim tragenden Bogen (Vergleich im Prüfstand).
     drawWaveAim(geo, pose, size, strokes, pose.aimAt, pose.aimToAlpha)
     drawWaveAim(geo, pose, size, strokes, pose.aimFrom, pose.aimFromAlpha)
+    drawWaveAim(geo, pose, size, strokes, pose.nextTo, pose.nextAimAlpha)
     if (pose.aimEndsAlpha > 0f) {
         drawWaveAim(geo, pose, size, strokes, 0f, pose.aimEndsAlpha)
         drawWaveAim(geo, pose, size, strokes, 1f, pose.aimEndsAlpha)
@@ -1303,7 +1499,7 @@ private fun DrawScope.drawEmberArc(arc: EmberArc, pose: Pose, size: BreathFormSi
     drawCircle(color = lerp(glowColor, AtemColors.Still, pose.still), radius = r, center = center, style = strokes.rim, alpha = rimAlpha)
     // Heller Rand: Vorankündigung (letzte Sekunde), Glimmen des Haltens, Aufleuchten des Nachatmens – als weiche Summe (W6).
     val accent = softSum(
-        if (pose.look.announce) pose.ending * AtemAlpha.FormAnnounce else 0f,
+        pose.announceLight,
         glimmer * AtemAlpha.FormHoldGlow * ARC_GLIMMER_RIM,
         flash * AtemAlpha.ArcFlashRim,
     ) * awake
@@ -1312,6 +1508,7 @@ private fun DrawScope.drawEmberArc(arc: EmberArc, pose: Pose, size: BreathFormSi
     // Ausatmen in ihr zu sehen ist. Er steht auch reduziert dort, wohin die Phase führt (der Bogen selbst steht in der Mitte).
     drawArcAim(arc, geo.w, strokes.aim, pose.aimAt, pose.aimToAlpha, k, offX, viewTop)
     drawArcAim(arc, geo.w, strokes.aim, pose.aimFrom, pose.aimFromAlpha, k, offX, viewTop)
+    drawArcAim(arc, geo.w, strokes.aim, pose.nextTo, pose.nextAimAlpha, k, offX, viewTop)
     if (pose.aimEndsAlpha > 0f) {
         drawArcAim(arc, geo.w, strokes.aim, 0f, pose.aimEndsAlpha, k, offX, viewTop)
         drawArcAim(arc, geo.w, strokes.aim, 1f, pose.aimEndsAlpha, k, offX, viewTop)
@@ -1408,6 +1605,7 @@ private fun DrawScope.drawPebble(cache: PebbleCache, pose: Pose) {
     // Ziel-Schein: ein weicher Schimmer um seine volle (höher, runder) bzw. leere Gestalt (breiter, flacher).
     drawPebbleAim(cache, k, origin, amp, pose.aimAt, pose.aimToAlpha)
     drawPebbleAim(cache, k, origin, amp, pose.aimFrom, pose.aimFromAlpha)
+    drawPebbleAim(cache, k, origin, amp, pose.nextTo, pose.nextAimAlpha)
     if (pose.aimEndsAlpha > 0f) {
         drawPebbleAim(cache, k, origin, amp, 0f, pose.aimEndsAlpha)
         drawPebbleAim(cache, k, origin, amp, 1f, pose.aimEndsAlpha)
@@ -1653,12 +1851,13 @@ private fun DrawScope.drawPenPlateau(pen: PenCache, pose: Pose, curve: Float) {
 /**
  * Ziel-Schein der Kurve mit Stift: Das Band zeigt den Weg voraus schon; leise betont ist nur sein Zielpunkt – ein weicher Schimmer
  * am Ende des Abschnitts der Phase, keine Hilfslinie. Er zieht mit dem Band zum Lichtpunkt und geht dort auf. Der Anfang des
- * Abschnitts trägt den verblassenden Schein des alten Ziels (und bei „Start und Ziel immer“ den leisen Start). Wandert das Ziel
- * ([Pose.aimShift], Nachatmen des Seufzers), gleitet der Punkt vom Anfang des Abschnitts an sein Ende.
+ * Abschnitts trägt den verblassenden Schein des alten Ziels (und beim Restschein den leisen Start). Wandert das Ziel
+ * ([Pose.aimShift], Nachatmen des Seufzers), gleitet der Punkt vom Anfang des Abschnitts an sein Ende. Das Ziel der Folgephase
+ * (Halten, Vorlauf) steht am Ende des nächsten Abschnitts – dort, wo es nach dem Wechsel weiterleuchtet.
  */
 private fun DrawScope.drawPenAim(pen: PenCache, pose: Pose, start: Float, t: Float) {
     val fromAlpha = maxOf(pose.aimFromAlpha, pose.aimEndsAlpha)
-    if (pose.aimToAlpha <= 0f && fromAlpha <= 0f) return
+    if (pose.aimToAlpha <= 0f && fromAlpha <= 0f && pose.nextAimAlpha <= 0f) return
     var i = 0
     while (i < pen.segments.size && t >= pen.segments[i].end) i++
     val seg = pen.segments.getOrNull(i) ?: return
@@ -1670,6 +1869,12 @@ private fun DrawScope.drawPenAim(pen: PenCache, pose: Pose, start: Float, t: Flo
     val toX = lerp(fromX, start + pen.cycleW * seg.end / pen.cycleMs, pose.aimShift)
     drawUnitCircle(pen.aim, Offset(toX, toY), radius, (pose.aimToAlpha * PEN_AIM_GAIN).coerceAtMost(1f))
     drawUnitCircle(pen.aim, Offset(fromX, fromY), radius, (fromAlpha * PEN_AIM_GAIN).coerceAtMost(1f))
+    if (pose.nextAimAlpha > 0f) {
+        // Der nächste Abschnitt, am Ende des Atemzugs der erste des folgenden.
+        val nextEnd = if (i + 1 < pen.segments.size) pen.segments[i + 1].end.toFloat() else pen.cycleMs + pen.segments[0].end
+        val nextY = pen.origin.y + lerp(PEN_EMPTY, PEN_FULL, pose.nextTo) * k
+        drawUnitCircle(pen.aim, Offset(start + pen.cycleW * nextEnd / pen.cycleMs, nextY), radius, (pose.nextAimAlpha * PEN_AIM_GAIN).coerceAtMost(1f))
+    }
 }
 
 /** Radius des Zielpunkts der Kurve im Raster 200 × 160 (der Schein des Lichtpunkts misst 12). */

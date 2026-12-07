@@ -68,9 +68,34 @@ object AtemMotion {
 
     /**
      * Ziel-Schein der Atemfigur (Eigentümer 2026-12-05): So lange blendet beim Phasenwechsel der Schein des alten Ziels aus und der
-     * des neuen ein (stetig je Bild aus dem Anker, wie das Licht der Umkehr); bei kurzen Phasen höchstens ihre erste Hälfte.
+     * des neuen ein (stetig je Bild aus dem Anker, wie das Licht der Umkehr); bei kurzen Phasen höchstens ihre erste Hälfte. Seit
+     * 2026-12-07 nur noch „wie bisher“ im Prüfstand und die Höchstdauer des Wanderns beim Nachatmen; ab Werk [AimIn] und [AimOut].
      */
     val AimFade = 550
+
+    /**
+     * Ziel-Schein ein (Zielgerade 3.0, W1, E4): So lange blendet das neue Ziel ein, gleichmäßig fürs Auge (Kosinus²), bei kurzen Phasen
+     * höchstens ihre erste Hälfte. Mit 550 ms lief das Licht dem Körper voraus: Die Figur hatte sich in der Zeit nur 2–3 % bewegt (A1).
+     */
+    val AimIn = 1_200
+
+    /**
+     * Ziel-Schein aus (W2): So lange verblasst das alte Ziel, nicht mehr an das Einblenden gekoppelt und etwas länger als dieses (1 −
+     * smootherstep); bei kurzen Phasen höchstens ihre erste Hälfte, im Nachklang ganz.
+     */
+    val AimOut = 1_500
+
+    /** Ziel-Wechsel „mit dem Atem“ (nur Prüfstand): ein und aus in 30 % der Phase, mindestens so lange … */
+    val AimBreathMin = 800
+
+    /** … und höchstens so lange ([AimBreathMin]). */
+    val AimBreathMax = 2_000
+
+    /**
+     * Festes Halten (Zielgerade 3.0, §2b, V1): So lange (höchstens ein Fünftel des Haltens) steigt das Licht der Ankunft in das
+     * Verglimmen, das danach bis zum Ende des Haltens auskühlt.
+     */
+    val HoldRise = 700
 
     // Zeitwerte der Atemfigur an einer Stelle (Zielgerade 3.0, P0): Wer die Übergänge abstimmt, findet sie hier statt privat in
     // `BreathForm`. Die Zeiten der Ankündigung (`ANNOUNCE_MS`, `ANNOUNCE_FADE_MS`, `BRIEF_PHASE_MS`) bleiben im reinen Kotlin der

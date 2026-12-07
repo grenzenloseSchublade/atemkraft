@@ -33,6 +33,9 @@ import app.atemkraft.domain.breathRhythm
 import app.atemkraft.playback.engine.DarkGuide
 import app.atemkraft.playback.engine.EndingCue
 import app.atemkraft.ui.ablauf.FlowBench
+import app.atemkraft.ui.components.v3.AimChange
+import app.atemkraft.ui.components.v3.AimSwell
+import app.atemkraft.ui.components.v3.Announce
 import app.atemkraft.ui.components.v3.AtemIconButton
 import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
@@ -43,6 +46,7 @@ import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.Disclosure
 import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.EmberShape
+import app.atemkraft.ui.components.v3.HoldLook
 import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.SessionLook
 import app.atemkraft.ui.components.v3.SheetClose
@@ -65,8 +69,9 @@ import kotlin.math.roundToInt
  * („ist nicht erklärend und total überladen“; „Einstellungen öffnen pausiert Session nicht, und die Umsetzung ist anfällig, sie
  * wackelt“): Oben steht in einem Satz, was du prüfst (Abnahme A12, A16, A17), darunter die Wahl der Figur und eine eigene kleine
  * Vorschau, die mit den gewählten Reglern in einer Probe-Übung atmet. Es folgen nur die Regler der gewählten Figur, höchstens fünf,
- * je mit Namen in Laiensprache, einem Satz, was du siehst und worauf du achtest, und der markierten Vorgabe; „Alles auf Vorgabe“
- * setzt zurück. Seltener Gefragtes steht zugeklappt unter „Weitere Vergleiche“, die Führung bei „Beim Atmen dunkel“ und der Zähler
+ * je mit Namen in Laiensprache, einem Satz, was du siehst und worauf du achtest, und der markierten Vorgabe. Darunter für alle
+ * Figuren die Übergänge (Zielgerade 3.0, P4: Wechsel des Ziels, Ankündigung, Ziel schwillt an, Halten; Vorgabe = Empfehlung,
+ * Eigentümer 2026-12-07). „Alles auf Vorgabe“ setzt zurück. Seltener Gefragtes steht zugeklappt unter „Weitere Vergleiche“, die Führung bei „Beim Atmen dunkel“ und der Zähler
  * verspäteter Bilder ([LateFrames]) unter „Technik“.
  *
  * Öffnen pausiert die Übung (nach dem Countdown, sobald sie atmet); Schließen lässt sie pausiert – „Weiter“ setzt sie mit der Wahl
@@ -241,6 +246,9 @@ internal fun SessionBenchSheet(
             ChoiceRow(Trial.entries, state.trial, onTrial, label = { trialWords.getValue(it) }, groupName = stringResource(R.string.bench_trial))
             SectionHeader(stringResource(R.string.bench_knobs_head))
             knobsOf(state.figure).forEach { it.Show(state.look, onLook) }
+            // Übergänge gelten für jede Figur gleich (Wiederverwendung = gleiches Verhalten).
+            SectionHeader(stringResource(R.string.bench_moves_head))
+            MOVES.forEach { it.Show(state.look, onLook) }
             TextLink(
                 stringResource(R.string.bench_reset),
                 onClick = {
@@ -253,9 +261,16 @@ internal fun SessionBenchSheet(
             var technik by rememberSaveable { mutableStateOf(unfolded) }
             val rest = moreKnobsOf(state.figure)
             Column(Modifier.padding(top = AtemSpace.Row)) {
-                Disclosure(stringResource(R.string.bench_more), expanded = more, onExpandedChange = { more = it })
-                DisclosureBody(more) { rest.forEach { it.Show(state.look, onLook) } }
-                Disclosure(stringResource(R.string.bench_tech), expanded = technik, onExpandedChange = { technik = it }, modifier = Modifier.padding(top = AtemSpace.Inner))
+                if (rest.isNotEmpty()) {
+                    Disclosure(stringResource(R.string.bench_more), expanded = more, onExpandedChange = { more = it })
+                    DisclosureBody(more) { rest.forEach { it.Show(state.look, onLook) } }
+                }
+                Disclosure(
+                    stringResource(R.string.bench_tech),
+                    expanded = technik,
+                    onExpandedChange = { technik = it },
+                    modifier = if (rest.isNotEmpty()) Modifier.padding(top = AtemSpace.Inner) else Modifier,
+                )
                 DisclosureBody(technik) { BenchTechnik(state.dark, onDark) }
             }
             Text(
@@ -465,7 +480,71 @@ private val AIM = Knob(
     { l, v -> l.copy(aim = v) },
 )
 
-private val ANNOUNCE = Knob(R.string.bench_announce, R.string.bench_announce_text, listOf(true, false), ::onOff, { it.announce }, { l, v -> l.copy(announce = v) })
+private val ANNOUNCE = Knob(
+    R.string.bench_announce,
+    R.string.bench_announce_text,
+    listOf(Announce.EVERY_PHASE, Announce.TURN, Announce.OFF),
+    {
+        when (it) {
+            Announce.EVERY_PHASE -> R.string.bench_before
+            Announce.TURN -> R.string.bench_announce_turn
+            Announce.OFF -> R.string.bench_off
+        }
+    },
+    { it.announce },
+    { l, v -> l.copy(announce = v) },
+)
+
+/** Wechsel des Ziels (W1, W2, E4): wie bisher, weich (Vorgabe), mit dem Atem. */
+private val AIM_CHANGE = Knob(
+    R.string.bench_aim_change,
+    R.string.bench_aim_change_text,
+    listOf(AimChange.BEFORE, AimChange.SOFT, AimChange.BREATH),
+    {
+        when (it) {
+            AimChange.BEFORE -> R.string.bench_before
+            AimChange.SOFT -> R.string.bench_soft
+            AimChange.BREATH -> R.string.bench_with_breath
+        }
+    },
+    { it.aimChange },
+    { l, v -> l.copy(aimChange = v) },
+)
+
+/** Ziel schwillt an (W3, E5, E11): aus, Vorlauf (Vorgabe), Restschein. */
+private val SWELL = Knob(
+    R.string.bench_swell,
+    R.string.bench_swell_text,
+    listOf(AimSwell.OFF, AimSwell.LEAD, AimSwell.ENDS),
+    {
+        when (it) {
+            AimSwell.OFF -> R.string.bench_off
+            AimSwell.LEAD -> R.string.bench_swell_lead
+            AimSwell.ENDS -> R.string.bench_swell_ends
+        }
+    },
+    { it.swell },
+    { l, v -> l.copy(swell = v) },
+)
+
+/** Halten (§2b, E9): Puls wie bisher, Übergabe (Vorgabe), nur das nächste Ziel. */
+private val HOLD = Knob(
+    R.string.bench_hold,
+    R.string.bench_hold_text,
+    listOf(HoldLook.PULSE, HoldLook.HANDOVER, HoldLook.NEXT),
+    {
+        when (it) {
+            HoldLook.PULSE -> R.string.bench_hold_pulse
+            HoldLook.HANDOVER -> R.string.bench_hold_handover
+            HoldLook.NEXT -> R.string.bench_hold_next
+        }
+    },
+    { it.hold },
+    { l, v -> l.copy(hold = v) },
+)
+
+/** Die Übergänge, für jede Figur gleich (höchstens vier, Zielgerade 3.0, P4). */
+private val MOVES = listOf(AIM_CHANGE, ANNOUNCE, SWELL, HOLD)
 
 private val CORE = Knob(
     R.string.bench_core,
@@ -501,15 +580,6 @@ private val SURGE = Knob(
 
 private val ANTICIPATE = Knob(R.string.bench_anticipate, R.string.bench_anticipate_text, listOf(false, true), ::onOff, { it.anticipate }, { l, v -> l.copy(anticipate = v) })
 
-private val AIM_ENDS = Knob(
-    R.string.bench_aim_ends,
-    R.string.bench_aim_ends_text,
-    listOf(false, true),
-    { if (it) R.string.bench_aim_ends_both else R.string.bench_aim_ends_target },
-    { it.aimEnds },
-    { l, v -> l.copy(aimEnds = v) },
-)
-
 private val EMBER = Knob(
     R.string.bench_ember,
     R.string.bench_ember_text,
@@ -519,18 +589,21 @@ private val EMBER = Knob(
     { l, v -> l.copy(ember = v) },
 )
 
-/** Die Regler einer Figur, höchstens fünf: was die Abnahme A12 und A17 an ihr fragt; Licht und Ziel-Schein gelten für alle. */
+/**
+ * Die Regler einer Figur, höchstens fünf: was die Abnahme A12 und A17 an ihr fragt; die Stärke des Ziel-Scheins gilt für alle, die
+ * Übergänge stehen für alle darunter ([MOVES]).
+ */
 private fun knobsOf(figure: BreathFormStyle): List<Knob<*>> = when (figure) {
     BreathFormStyle.EMBER_WAVE -> listOf(REST, HUB, CURVE, SETTLE, AIM)
-    BreathFormStyle.EMBER_BALL -> listOf(CORE, SHIMMER, SURGE, AIM, ANNOUNCE)
-    BreathFormStyle.LIGHT_PEBBLE -> listOf(PEBBLE_HUB, AIM, ANNOUNCE)
-    BreathFormStyle.CURVE_PEN -> listOf(AIM, ANNOUNCE)
+    BreathFormStyle.EMBER_BALL -> listOf(CORE, SHIMMER, SURGE, AIM)
+    BreathFormStyle.LIGHT_PEBBLE -> listOf(PEBBLE_HUB, AIM)
+    BreathFormStyle.CURVE_PEN -> listOf(AIM)
 }
 
-/** Weitere Vergleiche einer Figur (zugeklappt): offen, aber seltener gefragt. */
+/** Weitere Vergleiche einer Figur (zugeklappt): offen, aber seltener gefragt; die anderen Figuren haben keine. */
 private fun moreKnobsOf(figure: BreathFormStyle): List<Knob<*>> = when (figure) {
-    BreathFormStyle.EMBER_WAVE -> listOf(ANNOUNCE, ANTICIPATE, SURGE, AIM_ENDS, EMBER)
-    else -> listOf(AIM_ENDS)
+    BreathFormStyle.EMBER_WAVE -> listOf(ANTICIPATE, SURGE, EMBER)
+    else -> emptyList()
 }
 
 /** Name der Figur in der Wahl. */

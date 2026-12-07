@@ -26,11 +26,23 @@ data class BreathStep(val type: PhaseType, val label: String?, val millis: Long,
  * Ein Atemzug einer Übung als Kurve für die Detailseite ([breathRhythm]): [steps] in ihrer
  * Reihenfolge, Füllstände stetig wie beim Atemkreis ([CircleFractions]). [firstPartOnly]: Die
  * Übung hat je Runde mehrere Teile (Wim Hof: Atemzüge, dann Halten bis zum Atemreiz); gezeigt
- * ist nur die Atemfolge, mit der jede Runde beginnt.
+ * ist nur die Atemfolge, mit der jede Runde beginnt. Als [PhaseSequence] läuft er im Kreis (jede Stelle gibt es, gezählt im Atemzug).
  */
-data class BreathRhythm(val steps: List<BreathStep>, val firstPartOnly: Boolean = false) {
+data class BreathRhythm(val steps: List<BreathStep>, val firstPartOnly: Boolean = false) : PhaseSequence {
     /** Dauer des Atemzugs in Millisekunden. */
     val cycleMillis: Long = steps.sumOf { it.millis }
+
+    override val count: Int get() = steps.size
+
+    override fun inside(index: Int): Boolean = steps.isNotEmpty()
+
+    override fun typeAt(index: Int): PhaseType? = steps[index.mod(steps.size)].type
+
+    override fun fromAt(index: Int): Float = steps[index.mod(steps.size)].level.from
+
+    override fun toAt(index: Int): Float = steps[index.mod(steps.size)].level.to
+
+    override fun millisAt(index: Int): Long = steps[index.mod(steps.size)].millis
 
     /** Füllstand nach [millis] ab Beginn des Atemzugs (läuft im Kreis), je Abschnitt auf der Kurve der Phase ([BreathEase]) wie in der Sitzung. */
     fun levelAt(millis: Long): Float {

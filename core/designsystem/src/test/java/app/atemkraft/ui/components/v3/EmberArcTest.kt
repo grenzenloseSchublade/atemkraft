@@ -1,6 +1,7 @@
 package app.atemkraft.ui.components.v3
 
 import app.atemkraft.data.BuiltInExercises
+import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.PhaseType
 import app.atemkraft.domain.aims
 import app.atemkraft.domain.breathRhythm
@@ -12,13 +13,16 @@ import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
  * Die Glut-Welle trägt (Recherche 2026-12-05, Eigentümer am S24): reine Geometrie des tragenden Bogens ([emberArc]) für jede
  * Wahl des Prüfstands (Krümmung × Ruhelage × Hub) auf der Bühne und klein, dazu wann der Bogen nachsetzt ([settles]) und wann und wie
  * stetig der Ziel-Schein steht ([aims], [aimFadeIn], [aimGlow], [aimGlideAt]). Dazu als Tabelle: Das Licht der Figur ([Pose]) ist an
- * jeder Phasengrenze der vier Messübungen stetig in Wert und Steigung (Zielgerade 3.0, P3). Der Fall steht in der Fehlermeldung.
+ * jeder Phasengrenze der Messübungen stetig in Wert und Steigung (Zielgerade 3.0, P3, P4) – auch der Ziel-Schein an jedem Ort, an
+ * dem er steht, wenn er von einer Phase in die nächste übergeht (altes Ziel, neues Ziel, Vorlauf, nächstes Ziel im Halten). Der Fall
+ * steht in der Fehlermeldung.
  */
 class EmberArcTest {
 
@@ -75,9 +79,11 @@ class EmberArcTest {
     }
 
     /**
-     * Glätten ab Werk (Zielgerade 3.0, P3; A5, A6, A8): An jeder Phasengrenze von Resonanz, 4-7-8, Seufzer und Viloma I springt keines der
-     * Lichter der Figur – weder im Wert noch im Tempo (Steigung je ms links und rechts der Grenze). Vorher knickten Wärme und Hülle des
-     * Haltens (Sinusbogen) und der Schwall des Seufzers (voller Ansatz). Im Nachklang zeigt die Figur kein neues Ziel (W12).
+     * Glätten ab Werk (Zielgerade 3.0, P3; A5, A6, A8) und weiche Endpunkte (P4; W1, W2, W4, §2b): An jeder Phasengrenze von Resonanz,
+     * 4-7-8, Seufzer, Viloma I und Box mit 20 s Halten springt keines der Lichter der Figur – weder im Wert noch im Tempo (Steigung je ms
+     * links und rechts der Grenze). Vorher knickten Wärme und Hülle des Haltens (Sinusbogen) und der Schwall des Seufzers (voller
+     * Ansatz). Der Ziel-Schein zählt je Ort: Was eine Phase dort zeigt (Ziel, Vorlauf, nächstes Ziel im Halten), zeigt die nächste dort
+     * weiter (altes Ziel, neues Ziel) – ohne neues Einblenden nach dem Halten. Im Nachklang zeigt die Figur kein neues Ziel (W12).
      */
     @Test
     fun `Licht der Figur an jeder Phasengrenze stetig in Wert und Steigung, Nachklang ohne neues Ziel`() {
@@ -89,13 +95,18 @@ class EmberArcTest {
             "Gipfel des Haltens" to { it.holdPeak },
             "Schwall" to { it.surge },
         )
-        for (id in listOf("resonanz", "4-7-8", "physiological-sigh", "viloma-ein")) {
-            val rhythm = requireNotNull(BuiltInExercises.all.first { it.id == id }.breathRhythm())
+        for (id in listOf("resonanz", "4-7-8", "physiological-sigh", "viloma-ein", "box-4-4-4-4")) {
+            val base = requireNotNull(BuiltInExercises.all.first { it.id == id }.breathRhythm())
+            // Box mit 20 s Halten: die längste Einstellung (Abnahme „Wann endet es?“).
+            val rhythm = if (id.startsWith("box")) BreathRhythm(base.steps.map { if (it.hold) it.copy(millis = 20_000L) else it }) else base
             val pose = { ms: Long -> Pose(rhythm.formStateAt(ms), still = 0f, reduceMotion = false, look = look) }
             var border = 0L
             for (step in rhythm.steps) {
                 val around = (-2L..1L).map { pose(border + it) }
-                for ((name, light) in lights) {
+                // Ziel-Schein je Ort: alle Orte, an denen um die Grenze einer steht.
+                val levels = around.flatMap { listOf(it.aimAt, it.aimFrom, it.nextTo) }.map { (it * 100).roundToInt() }.distinct()
+                val aimLights = levels.map { at -> "Ziel-Schein bei $at %" to { p: Pose -> aimLightAt(p, at / 100f) } }
+                for ((name, light) in lights + aimLights) {
                     val (a, b, c, d) = around.map(light)
                     val case = "$id, $name an der Grenze $border ms vor ${step.type}"
                     assertTrue("$case: Sprung ${c - b}", abs(c - b) < 0.01f)
@@ -104,8 +115,18 @@ class EmberArcTest {
                 border += step.millis
             }
         }
+        // Festes Halten (§2b): Am Ende steht das nächste Ziel ganz, die Folgephase blendet es nicht neu ein; das Licht ist verglommen.
+        val hold = BreathFormState(1f, PhaseType.HOLD_FULL, phaseMs = 7_000L, phaseLengthMs = 7_000L, target = 1f, from = 1f, nextTo = 0f, nextAims = true)
+        assertTrue("Halten zeigt am Ende das nächste Ziel", abs(Pose(hold, 0f, false, look).nextAimAlpha - look.aim) < 1e-4f)
+        assertTrue("Halten ist am Ende verglommen", Pose(hold, 0f, false, look).holdPeak == 0f)
         val afterglow = BreathFormState(fraction = 0.5f, phase = PhaseType.EXHALE, phaseLengthMs = 19_000L, target = 0f, from = 0.5f, aimBefore = true, afterglow = true)
         assertTrue("Nachklang zeigt kein neues Ziel", Pose(afterglow, 0f, false, look).aimToAlpha == 0f)
         assertTrue("Nachklang: das alte Ziel verblasst", Pose(afterglow, 0f, false, look).aimFromAlpha > 0f)
+    }
+
+    /** Stärke des Ziel-Scheins am Ort [level] (Füllstand) in diesem Bild: alles, was dort steht (wandernd: auf 1 % genau). */
+    private fun aimLightAt(p: Pose, level: Float): Float {
+        fun at(x: Float) = abs(x - level) < 0.01f
+        return (if (at(p.aimAt)) p.aimToAlpha else 0f) + (if (at(p.aimFrom)) p.aimFromAlpha else 0f) + (if (at(p.nextTo)) p.nextAimAlpha else 0f)
     }
 }

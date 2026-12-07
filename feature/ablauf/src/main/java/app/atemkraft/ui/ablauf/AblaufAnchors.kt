@@ -4,13 +4,16 @@ import app.atemkraft.domain.ANNOUNCE_FADE_MS
 import app.atemkraft.domain.ANNOUNCE_MS
 import app.atemkraft.domain.PhaseAnchor
 import app.atemkraft.domain.PhaseDuration
+import app.atemkraft.domain.PhaseSequence
 import app.atemkraft.domain.PhaseType
+import app.atemkraft.domain.RuntimePhase
 import app.atemkraft.domain.aims
 import app.atemkraft.domain.announcedAgo
 import app.atemkraft.domain.announcesChange
 import app.atemkraft.domain.cycleAt
 import app.atemkraft.domain.levelAt
 import app.atemkraft.domain.stepIndexIn
+import app.atemkraft.domain.withTurns
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.Segment
 import app.atemkraft.ui.theme.v3.AtemMotion
@@ -58,11 +61,26 @@ internal fun anchorOf(s: EngineState, now: Long): PhaseAnchor = when (s) {
                 announcedAgoMs = ago,
                 aimBefore = aimBefore,
                 beforeRose = before != null && before.circle.to > before.circle.from,
-            )
+            ).withTurns(TimelinePhases(seg.timeline), s.phaseIndex) // Umkehr, Ziel der Folgephase, Halten davor (P4)
         }
     }
 
     else -> PhaseAnchor.standing(0f)
+}
+
+/** Die Phasen des Ablaufs als Folge für Umkehr und Übergabe ([withTurns]); außerhalb gibt es keine (kein Kreis). */
+private class TimelinePhases(private val timeline: List<RuntimePhase>) : PhaseSequence {
+    override val count: Int get() = timeline.size
+
+    override fun inside(index: Int): Boolean = index in timeline.indices
+
+    override fun typeAt(index: Int): PhaseType? = timeline[index].type
+
+    override fun fromAt(index: Int): Float = timeline[index].circle.from
+
+    override fun toAt(index: Int): Float = timeline[index].circle.to
+
+    override fun millisAt(index: Int): Long = (timeline[index].duration as? PhaseDuration.Fixed)?.millis ?: 0L
 }
 
 /**
@@ -72,7 +90,10 @@ internal fun anchorOf(s: EngineState, now: Long): PhaseAnchor = when (s) {
  * begann der Nachklang immer bei voll. Licht, Ziel-Schein und Lage im Atemzug klingen aus, statt abzureißen; eine Stille
  * bleibt liegen. Ein Ende mit Wechsel-Ankündigung gibt es nicht ([PhaseAnchor.afterglow]): Vorher sollte die Dauer allein das
  * sichern (der sinkende Anker reicht über den Nachklang hinaus), doch beim Überblenden zum Ende liest die gehende Figur den Anker
- * weiter, und ihre letzte Sekunde glomm auf (Zielgerade 3.0, M4).
+ * weiter, und ihre letzte Sekunde glomm auf (Zielgerade 3.0, M4). Klingt die Ankündigung einer Umkehr am Anfang der letzten Phase
+ * noch aus ([PhaseAnchor.turnOutMs]), klingt sie hier weiter aus; ein neues Ziel taucht nicht mehr auf. Ist die Figur schon leer,
+ * dauert der Anker so lange, wie das alte Ziel verblasst ([AtemMotion.AimOut]) – vorher 700 ms, das Verblassen in 1,5 s (W2) stand
+ * sonst nach der Hälfte still.
  */
 internal fun endAnchorOf(last: PhaseAnchor, now: Long): PhaseAnchor {
     if (last.still || last.type == null) return last.copy(elapsedMs = last.elapsedAt(now), atMs = now, running = false)
@@ -81,7 +102,7 @@ internal fun endAnchorOf(last: PhaseAnchor, now: Long): PhaseAnchor {
         type = PhaseType.EXHALE,
         from = level,
         to = 0f,
-        durationMs = if (level > 0f) AtemMotion.Afterglow + ANNOUNCE_MS else ANNOUNCE_FADE_MS,
+        durationMs = if (level > 0f) AtemMotion.Afterglow + ANNOUNCE_MS else maxOf(ANNOUNCE_FADE_MS, AtemMotion.AimOut.toLong()),
         atMs = now,
         running = true,
         cycleStartMs = (cycleAt(last, now) * last.cycleMs).toLong(),
@@ -90,6 +111,8 @@ internal fun endAnchorOf(last: PhaseAnchor, now: Long): PhaseAnchor {
         aimBefore = aims(last.type, last.from, last.to, last.durationMs),
         beforeRose = last.to > last.from,
         afterglow = true,
+        turnOutMs = last.turnOutMs,
+        turnAgoMs = last.turnAgoMs + last.elapsedAt(now),
     )
 }
 

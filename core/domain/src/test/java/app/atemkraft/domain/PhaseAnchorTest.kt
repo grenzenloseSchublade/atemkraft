@@ -67,6 +67,32 @@ class PhaseAnchorTest {
         assertEquals(0f, endingAt(exhale, ANNOUNCE_FADE_MS), EPS)
         assertFalse(announcesChange(PhaseType.EXHALE, 500)) // Feueratmung flackert nicht
         assertEquals(0f, endingAt(exhale.copy(durationMs = 19_000, afterglow = true), 18_500), EPS) // Nachklang glimmt nicht auf (M4)
+
+        // Ankündigung nur an der Umkehr, symmetrisch (Zielgerade 3.0, W4): 1 s vor und 1 s nach dem Wechsel, Gipfel am Wechsel; auch
+        // über ein Halten hinweg (an seinem Ende), nie, wo die Richtung bleibt (Seufzer, Viloma); kurze Phasen höchstens ein Viertel, Feueratmung nie.
+        fun rhythm(vararg steps: Triple<PhaseType, Long, Pair<Float, Float>>) = BreathRhythm(steps.map { (t, ms, l) -> BreathStep(t, null, ms, BreathLevel(l.first, l.second)) })
+        val up = 0f to 1f
+        val down = 1f to 0f
+        val resonance = rhythm(Triple(PhaseType.INHALE, 4_000L, up), Triple(PhaseType.EXHALE, 6_000L, down))
+        val sigh = rhythm(Triple(PhaseType.INHALE, 2_000L, 0f to 0.65f), Triple(PhaseType.INHALE_TOP_UP, 1_000L, 0.65f to 1f), Triple(PhaseType.EXHALE, 5_000L, down))
+        val held = rhythm(Triple(PhaseType.INHALE, 4_000L, up), Triple(PhaseType.HOLD_FULL, 7_000L, 1f to 1f), Triple(PhaseType.EXHALE, 8_000L, down))
+        val fire = rhythm(Triple(PhaseType.INHALE, 500L, up), Triple(PhaseType.EXHALE, 500L, down))
+        val steps = rhythm(Triple(PhaseType.INHALE, 2_000L, 0f to 0.5f), Triple(PhaseType.HOLD_FULL, 2_000L, 0.5f to 0.5f), Triple(PhaseType.INHALE, 2_000L, 0.5f to 1f), Triple(PhaseType.EXHALE, 8_000L, down))
+        for ((case, expected, actual) in listOf(
+            Triple("Resonanz", listOf(1_000L, 1_000L), listOf(resonance.turnBefore(0), resonance.turnBefore(1))),
+            Triple("Seufzer: ein → nach nicht, nach → aus ein Viertel von 1 s", listOf(0L, 250L), listOf(sigh.turnBefore(1), sigh.turnBefore(2))),
+            Triple("4-7-8: am Ende des Haltens, nicht an seinem Anfang", listOf(0L, 1_000L), listOf(held.turnBefore(1), held.turnBefore(2))),
+            Triple("Feueratmung nie", listOf(0L, 0L), listOf(fire.turnBefore(0), fire.turnBefore(1))),
+            Triple("Viloma: die Stufe nach dem Halten nicht, das Ausatmen ein Viertel von 2 s", listOf(0L, 500L), listOf(steps.turnBefore(2), steps.turnBefore(3))),
+        )) {
+            assertEquals(case, expected, actual)
+        }
+        val before = inhale.copy(turnInMs = 1_000)
+        val after = PhaseAnchor(PhaseType.EXHALE, 1f, 0f, durationMs = 6_000, atMs = 0, running = true, turnOutMs = 1_000)
+        assertEquals(1f, turnAt(before, 13_000), EPS) // Gipfel am Wechsel …
+        assertEquals(1f, turnAt(after, 0), EPS) // … stetig
+        assertEquals(turnAt(before, 12_500), turnAt(after, 500), EPS) // symmetrisch
+        assertEquals(0f, turnAt(before, 12_000) + turnAt(after, 1_000), EPS)
     }
 
     private companion object {

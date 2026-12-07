@@ -132,8 +132,14 @@ object AtemAlpha {
     /** Nachatmen (G8): so hell leuchtet der Rand am Anfang des zweiten Hubs auf und klingt dann ab. */
     val FormAccent = 0.8f
 
-    /** Vorankündigung (G8): so hell wird der Rand bis zum Ende der letzten Sekunde einer Phase. */
+    /** Vorankündigung (G8): so hell wird der Rand bis zum Ende der letzten Sekunde einer Phase (seit 2026-12-07 nur „wie bisher“). */
     val FormAnnounce = 0.5f
+
+    /**
+     * Ankündigung an der Umkehr (Zielgerade 3.0, W4, E6): so hell wird der Rand genau am Wechsel, auf dem Gipfel des Fensters, das
+     * 1 s vorher anschwillt und 1 s nachher abklingt – leiser als [FormAnnounce], weil es doppelt so lange steht.
+     */
+    val FormTurn = 0.38f
 
     /** Halten „Glimmen“ (G8): Höchstwert des langsamen Glimmens. */
     val FormHoldGlow = 0.45f
@@ -155,6 +161,12 @@ object AtemAlpha {
 
     /** Ziel-Schein: so viel heller geht er auf, wenn die Figur in ihn hineinwächst (Anteil seiner Stärke, kein Blitz). */
     val AimArrive = 0.5f
+
+    /**
+     * Vorlauf (Zielgerade 3.0, W3-B, E11): So weit (Anteil seiner Stärke) glimmt das Ziel nach einer Umkehr schon vor ihr an; danach
+     * wächst es von hier weiter, statt aus dem Dunkel aufzutauchen.
+     */
+    val AimLead = 0.3f
 
     /** Lichtkiesel: Schein innen. */
     val PebbleHaloInner = 0.34f

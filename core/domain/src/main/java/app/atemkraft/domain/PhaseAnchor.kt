@@ -21,6 +21,12 @@ import kotlin.math.cos
  * lag über ihrem Anfang). Daran zeichnet die Glutkugel den verblassenden Schein auf derselben Seite wie zuvor, und eine Phase, die
  * in derselben Richtung weiterführt (Nachatmen des Seufzers), lässt das Ziel weiterwandern statt überzublenden. [afterglow]: der
  * Anker des Nachklangs nach dem Ende – nach ihm kommt kein Wechsel, also kündigt er keinen an ([endingAt]).
+ *
+ * Umkehr und Übergabe (Zielgerade 3.0, P4): [turnInMs] halbe Breite der Ankündigung an der Umkehr am Ende dieser Phase, [turnOutMs] an
+ * der Umkehr an ihrem Anfang (0 = keine, [turnBefore]); [turnAgoMs] so lange vor dem Anfang dieses Ankers lag jene Umkehr (0 im Lauf,
+ * beim Ende die Zeit der letzten Phase). [nextTo]: Ziel der Folgephase, [nextAims]: Sie zeigt es ([aims]) – ein festes Halten lässt
+ * es auftauchen, vor einer Umkehr glimmt es an. [heldBefore]: Die Phase davor war ein festes Halten ab [BRIEF_PHASE_MS] ([previews]),
+ * das Ziel dieser Phase stand an ihrem Ende schon da.
  */
 data class PhaseAnchor(
     val type: PhaseType? = null,
@@ -38,6 +44,12 @@ data class PhaseAnchor(
     val aimBefore: Boolean = false,
     val beforeRose: Boolean = false,
     val afterglow: Boolean = false,
+    val turnInMs: Long = 0L,
+    val turnOutMs: Long = 0L,
+    val turnAgoMs: Long = 0L,
+    val nextTo: Float = to,
+    val nextAims: Boolean = false,
+    val heldBefore: Boolean = false,
 ) {
     /** Vorbei in der Phase zur Zeit [nowMs] der Uhr des Kerns, höchstens die ganze Phase. */
     fun elapsedAt(nowMs: Long): Long {
@@ -171,6 +183,123 @@ fun endingAt(anchor: PhaseAnchor, nowMs: Long): Float {
 fun aims(type: PhaseType?, from: Float, to: Float, durationMs: Long): Boolean = from != to && durationMs > 0L &&
     (durationMs >= BRIEF_PHASE_MS || type == PhaseType.INHALE_TOP_UP)
 
+/**
+ * Ankündigung nur an der Umkehr (Zielgerade 3.0, W4, E6): ein symmetrisches Fenster ½ − ½ cos um die Umkehr, die halbe Breite
+ * vor ihr, die andere nach ihr, Gipfel 1 genau am Wechsel ([PhaseAnchor.turnInMs], [PhaseAnchor.turnOutMs]). Beide Hälften liegen
+ * ganz in ihrer Phase ([turnBefore]), deshalb überlappen sie nie. Vorher kündigte jede Phase ab [BRIEF_PHASE_MS] ihr Ende an –
+ * auch dort, wo der Atem nicht umkehrt (Seufzer ein → nach, jede Stufe des Viloma), und das Licht klang danach schneller aus,
+ * als es kam ([endingAt], bleibt zum Vergleich im Prüfstand). Der Nachklang kündigt nichts mehr an, er klingt nur aus.
+ */
+fun turnAt(anchor: PhaseAnchor, nowMs: Long): Float {
+    val elapsed = anchor.elapsedAt(nowMs)
+    val after = if (anchor.turnOutMs > 0L) 1f - smooth((anchor.turnAgoMs + elapsed).toFloat() / anchor.turnOutMs) else 0f
+    if (anchor.afterglow || anchor.turnInMs <= 0L || anchor.durationMs <= 0L) return after
+    val left = anchor.durationMs - elapsed
+    val before = if (left < anchor.turnInMs) smooth(1f - left.toFloat() / anchor.turnInMs) else 0f
+    return maxOf(after, before)
+}
+
+/**
+ * Eine Folge von Phasen, wie die Figur sie kennt: der Atemzug im Kreis (Raum, Vorschau; [BreathRhythm]) oder der Ablauf einer Übung.
+ * Je Stelle Art, Füllstand am Anfang und Ende, feste Dauer (0 = offen). [inside]: Gibt es die Stelle? [count]: so viele verschiedene
+ * Stellen (im Kreis die Länge des Atemzugs) – so weit schaut eine Suche höchstens. Je Bild gelesen, darum ohne Paar und Lambda.
+ */
+interface PhaseSequence {
+    val count: Int
+
+    fun inside(index: Int): Boolean
+
+    fun typeAt(index: Int): PhaseType?
+
+    fun fromAt(index: Int): Float
+
+    fun toAt(index: Int): Float
+
+    fun millisAt(index: Int): Long
+}
+
+/** Richtung der Phase: 1 hebt den Füllstand, −1 senkt ihn, 0 hält ihn. */
+private fun PhaseSequence.directionAt(index: Int): Int {
+    val d = toAt(index) - fromAt(index)
+    return when {
+        d > 0f -> 1
+        d < 0f -> -1
+        else -> 0
+    }
+}
+
+/**
+ * Halbe Breite der Ankündigung (ms) an der Umkehr vor Phase [index] (zwischen ihr und der davor; [turnAt]), 0 = keine. Eine Umkehr
+ * ist ein Wechsel, nach dem der Atem in die andere Richtung geht als zuletzt – auch über ein Halten hinweg (ein → halten → aus:
+ * am Ende des Haltens). Kein Wechsel der Richtung (Seufzer ein → nach, Stufen des Viloma, ein → halten) kündigt an.
+ *
+ * Die halbe Breite ist [ANNOUNCE_MS], höchstens ein Viertel jeder der beiden Phasen; unter [TURN_MIN_MS] keine. Dazu muss der Atem
+ * vor und nach der Umkehr je mindestens [BRIEF_PHASE_MS] in einer Richtung gehen (Halten zählt mit): Feueratmung (0,5 s) leuchtete
+ * sonst zweimal je Sekunde auf (Eigentümer 2026-12-05), der Seufzer (2 s ein, 1 s nach) kündigt sein Ausatmen dagegen an. Nach
+ * einem offenen Halten keine – sein Ende kommt mit dem Tipp.
+ */
+fun PhaseSequence.turnBefore(index: Int): Long {
+    if (!inside(index) || !inside(index - 1)) return 0L
+    val direction = directionAt(index)
+    val ms = millisAt(index)
+    val beforeMs = millisAt(index - 1)
+    if (direction == 0 || ms <= 0L || beforeMs <= 0L) return 0L
+    val half = minOf(ANNOUNCE_MS, ms / TURN_SHARE, beforeMs / TURN_SHARE)
+    if (half < TURN_MIN_MS) return 0L
+    // Der Weg davor: rückwärts über gleiche Richtung und Halten, bis er lang genug ist oder die Richtung wechselt.
+    var last = 0
+    var run = 0L
+    var i = index - 1
+    var seen = 0
+    while (inside(i) && seen < count) {
+        val d = directionAt(i)
+        if (d != 0 && last != 0 && d != last) break
+        if (d != 0) last = d
+        val m = millisAt(i)
+        if (m <= 0L) break
+        run += m
+        if (last != 0 && run >= BRIEF_PHASE_MS) break
+        i--
+        seen++
+    }
+    if (last == 0 || last == direction || run < BRIEF_PHASE_MS) return 0L
+    // Der Weg danach: vorwärts in der neuen Richtung (Halten zählt mit).
+    var ahead = 0L
+    var j = index
+    seen = 0
+    while (inside(j) && seen < count && ahead < BRIEF_PHASE_MS) {
+        val d = directionAt(j)
+        val m = millisAt(j)
+        if ((d != 0 && d != direction) || m <= 0L) break
+        ahead += m
+        j++
+        seen++
+    }
+    return if (ahead >= BRIEF_PHASE_MS) half else 0L
+}
+
+/**
+ * Lässt ein festes Halten das Ziel der Folgephase auftauchen (Zielgerade 3.0, §2b, V2)? Wenn es mindestens [BRIEF_PHASE_MS] dauert
+ * – dann ist sein Ende abzusehen – und die Folgephase ihr Ziel zeigt ([PhaseAnchor.nextAims]). Offenes Halten hat kein Ende.
+ */
+fun previews(type: PhaseType?, durationMs: Long): Boolean = (type == PhaseType.HOLD_FULL || type == PhaseType.HOLD_EMPTY) && durationMs >= BRIEF_PHASE_MS
+
+/**
+ * Die Felder der Umkehr und der Übergabe ([PhaseAnchor.turnInMs] … [PhaseAnchor.heldBefore]) für die Phase [index] von [phases].
+ */
+fun PhaseAnchor.withTurns(phases: PhaseSequence, index: Int): PhaseAnchor {
+    val next = index + 1
+    val hasNext = phases.inside(next)
+    return copy(
+        turnInMs = phases.turnBefore(next),
+        turnOutMs = phases.turnBefore(index),
+        turnAgoMs = 0L,
+        nextTo = if (hasNext) phases.toAt(next) else to,
+        nextAims = hasNext && aims(phases.typeAt(next), phases.fromAt(next), phases.toAt(next), phases.millisAt(next)),
+        heldBefore = phases.inside(index - 1) && previews(phases.typeAt(index - 1), phases.millisAt(index - 1)),
+    )
+}
+
 /** Weicher Verlauf 0…1 (Kosinus): langsam am Anfang und am Ende, ohne Knick – wie [BreathEase.IN_OUT]. */
 private fun smooth(x: Float): Float = ((1.0 - cos(PI * x.coerceIn(0f, 1f))) / 2.0).toFloat()
 
@@ -185,3 +314,9 @@ const val ANNOUNCE_FADE_MS = 700L
  * und keine eigene Vorankündigung ([announcesChange]) – sonst wechselten Wort und Licht schneller, als man lesen und atmen kann.
  */
 const val BRIEF_PHASE_MS = 1_500L
+
+/** Kürzer als diese halbe Breite kündigt eine Umkehr nicht an ([turnBefore]): ein Aufleuchten unter einer halben Sekunde wäre ein Blitz. */
+const val TURN_MIN_MS = 250L
+
+/** Die Ankündigung an der Umkehr nimmt höchstens ein Viertel jeder der beiden Phasen ein ([turnBefore]). */
+private const val TURN_SHARE = 4L
