@@ -156,6 +156,80 @@ class EmberArcTest {
         assertTrue("Abbruch: Nach dem Ausklingen bleibt nichts", Pose(inhale.formStateAt(tap + AtemMotion.Release), 0f, false, look).holdPeak == 0f)
     }
 
+    /**
+     * Halten-Bewegung (Eigentümer 2026-12-09, [HoldMove]): Bei Box 4 s, Box 20 s, 4-7-8 und Viloma I steht die Figur in den ersten 70 %
+     * jedes festen Haltens still, neigt sich danach nur in die Richtung der Folgephase (beim Ausholen nie in die bisherige) und ist am
+     * Haltende stetig in Lage **und** Tempo: Die Folgephase beginnt mit genau dem Tempo der Neigung und wird danach erst schneller (keine
+     * Delle). Ohne den Schwung in der Folgephase stünde sie am Wechsel still – die Probe schlägt dann fehl. Reduziert und „aus“ steht die
+     * Lage im Halten; wer mitten in der Neigung beendet, sieht keinen Sprung.
+     */
+    @Test
+    fun `Halten-Bewegung stetig in Lage und Tempo, nur in die neue Richtung, reduziert fest`() {
+        val box = requireNotNull(BuiltInExercises.all.first { it.id == "box-4-4-4-4" }.breathRhythm())
+        val rhythms = listOf(
+            "Box 4 s" to box,
+            "Box 20 s" to BreathRhythm(box.steps.map { if (it.hold) it.copy(millis = 20_000L) else it }),
+            "4-7-8" to requireNotNull(BuiltInExercises.all.first { it.id == "4-7-8" }.breathRhythm()),
+            "Viloma I" to requireNotNull(BuiltInExercises.all.first { it.id == "viloma-ein" }.breathRhythm()),
+        )
+        for (move in listOf(HoldMove.LEAN, HoldMove.GATHER)) {
+            val look = SessionLook(holdMove = move)
+            for ((name, rhythm) in rhythms) {
+                val pose = { ms: Long -> Pose(rhythm.formStateAt(ms), still = 0f, reduceMotion = false, look = look) }
+                var start = 0L
+                var holds = 0
+                for ((i, step) in rhythm.steps.withIndex()) {
+                    val end = start + step.millis
+                    val next = rhythm.steps[(i + 1) % rhythm.steps.size]
+                    if (step.hold && step.millis >= 1_500L && next.level.to != next.level.from) {
+                        holds++
+                        val case = "$move, $name, Halten bei $start ms"
+                        val toward = kotlin.math.sign(next.level.to - step.level.to)
+                        // Die ersten 70 % still, danach nur zur Folgephase hin; am Ende sichtbar geneigt.
+                        for (t in start..end - 1 step 10L) {
+                            val lean = pose(t).lean
+                            if (t - start < step.millis * 7 / 10) assertTrue("$case: still bei ${t - start} ms ($lean)", lean == 0f)
+                            assertTrue("$case: nie in die bisherige Richtung bei ${t - start} ms ($lean)", lean * toward >= 0f)
+                        }
+                        val atEnd = abs(pose(end - 1L).lean)
+                        assertTrue("$case: am Ende geneigt ($atEnd)", atEnd > 0.02f)
+                        // Lage stetig in Wert und Tempo am Haltende (je ms links und rechts), Licht des Sammelns ebenso.
+                        val (a, b, c, d) = (end - 2L..end + 1L).map { pose(it).fraction }
+                        assertTrue("$case: Sprung der Lage ${c - b}", abs(c - b) < 1e-4f)
+                        assertTrue("$case: Tempo ${b - a} → ${d - c} je ms", abs((d - c) - (b - a)) < 2e-6f)
+                        val (la, lb, lc, ld) = (end - 2L..end + 1L).map { pose(it).accent }
+                        assertTrue("$case: Rand springt ${lc - lb}", abs(lc - lb) < 0.01f)
+                        assertTrue("$case: Rand knickt ${(ld - lc) - (lb - la)}", abs((ld - lc) - (lb - la)) < 2e-4f)
+                        // Keine Delle: Im ersten Drittel der Folgephase wird die Figur nicht langsamer als am Haltende.
+                        val v0 = abs(b - a)
+                        for (t in end..end + next.millis / 3 step 20L) {
+                            val v = abs(pose(t + 1L).fraction - pose(t).fraction)
+                            assertTrue("$case: Delle ${t - end} ms nach dem Wechsel ($v < $v0)", v >= v0 - 2e-6f)
+                        }
+                    }
+                    start = end
+                }
+                assertTrue("$name hat ein festes Halten", holds > 0)
+            }
+        }
+        // Reduziert und „aus“: Die Lage im Halten steht bis zum Wechsel.
+        val hold = BreathFormState(1f, PhaseType.HOLD_FULL, phaseMs = 6_900L, phaseLengthMs = 7_000L, target = 1f, from = 1f, nextTo = 0f, nextAims = true)
+        assertTrue("Reduziert fest", Pose(hold, 0f, true, SessionLook()).fraction == 1f)
+        assertTrue("„aus“ fest", Pose(hold, 0f, false, SessionLook(holdMove = HoldMove.OFF)).fraction == 1f)
+        assertTrue("Vorgabe neigt sich", Pose(hold, 0f, false, SessionLook()).fraction < 1f)
+        // Beenden mitten in der Neigung (wie `endAnchorOf`: Füllstand des Kerns, die Lage davor klingt aus): kein Sprung der Lage.
+        val held = PhaseAnchor(PhaseType.HOLD_FULL, 1f, 1f, durationMs = 7_000L, running = true, nextTo = 0f, nextAims = true)
+        val stop = 6_500L
+        val end = PhaseAnchor(
+            PhaseType.EXHALE, levelAt(held, stop), 0f, durationMs = 19_000L, atMs = stop, running = true, afterglow = true,
+            released = held, releasedAtMs = stop,
+        )
+        val look = SessionLook()
+        val before = Pose(held.formStateAt(stop - 1L), 0f, false, look).fraction
+        val after = Pose(end.formStateAt(stop), 0f, false, look).fraction
+        assertTrue("Beenden in der Neigung: $before → $after", abs(after - before) < 1e-3f)
+    }
+
     /** Stärke des Ziel-Scheins am Ort [level] (Füllstand) in diesem Bild: alles, was dort steht (wandernd: auf 1 % genau). */
     private fun aimLightAt(p: Pose, level: Float): Float {
         fun at(x: Float) = abs(x - level) < 0.01f

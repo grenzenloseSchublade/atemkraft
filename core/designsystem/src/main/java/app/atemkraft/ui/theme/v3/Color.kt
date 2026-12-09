@@ -163,6 +163,12 @@ object AtemAlpha {
     /** Halten „Glimmen“ (G8): Höchstwert des langsamen Glimmens. */
     val FormHoldGlow = 0.45f
 
+    /**
+     * „Sammeln + Lehnen“ (nur Prüfstand, Eigentümer 2026-12-09): so viel heller wird der Rand, während sich das Licht vor dem Lehnen
+     * zusammenzieht – kaum merklich, weit unter der Ankündigung einer Umkehr ([FormTurn]).
+     */
+    val HoldGather = 0.12f
+
     /** Glut-Welle in der Stille: Füllung halb. */
     val FormStillFill = 0.5f
 

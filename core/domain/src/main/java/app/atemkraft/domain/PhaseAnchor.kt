@@ -26,7 +26,8 @@ import kotlin.math.cos
  * der Umkehr an ihrem Anfang (0 = keine, [turnBefore]); [turnAgoMs] so lange vor dem Anfang dieses Ankers lag jene Umkehr (0 im Lauf,
  * beim Ende die Zeit der letzten Phase). [nextTo]: Ziel der Folgephase, [nextAims]: Sie zeigt es ([aims]) – ein festes Halten lässt
  * es auftauchen, vor einer Umkehr glimmt es an. [heldBefore]: Die Phase davor war ein festes Halten ab [BRIEF_PHASE_MS] ([previews]),
- * das Ziel dieser Phase stand an ihrem Ende schon da.
+ * das Ziel dieser Phase stand an ihrem Ende schon da; [heldMs] seine Dauer (0 = keines) – an ihr misst die Figur, mit welchem Schwung sie
+ * sich am Ende des Haltens schon in diese Phase gelehnt hat (Halten-Bewegung, Eigentümer 2026-12-09).
  *
  * Abbruch (Review 2026-12-08): [released] ist die Lage, deren Licht am Anfang dieses Ankers ausklingt, statt in einem Bild abzureißen
  * – das offene Halten nach dem Tipp (es pulsiert dabei weiter) und die Phase, in der jemand beendet (sie steht). [releasedAtMs]: Zeit
@@ -54,6 +55,7 @@ data class PhaseAnchor(
     val nextTo: Float = to,
     val nextAims: Boolean = false,
     val heldBefore: Boolean = false,
+    val heldMs: Long = 0L,
     val released: PhaseAnchor? = null,
     val releasedAtMs: Long = 0L,
 ) {
@@ -291,18 +293,20 @@ fun PhaseSequence.turnBefore(index: Int): Long {
 fun previews(type: PhaseType?, durationMs: Long): Boolean = (type == PhaseType.HOLD_FULL || type == PhaseType.HOLD_EMPTY) && durationMs >= BRIEF_PHASE_MS
 
 /**
- * Die Felder der Umkehr und der Übergabe ([PhaseAnchor.turnInMs] … [PhaseAnchor.heldBefore]) für die Phase [index] von [phases].
+ * Die Felder der Umkehr und der Übergabe ([PhaseAnchor.turnInMs] … [PhaseAnchor.heldMs]) für die Phase [index] von [phases].
  */
 fun PhaseAnchor.withTurns(phases: PhaseSequence, index: Int): PhaseAnchor {
     val next = index + 1
     val hasNext = phases.inside(next)
+    val held = phases.inside(index - 1) && previews(phases.typeAt(index - 1), phases.millisAt(index - 1))
     return copy(
         turnInMs = phases.turnBefore(next),
         turnOutMs = phases.turnBefore(index),
         turnAgoMs = 0L,
         nextTo = if (hasNext) phases.toAt(next) else to,
         nextAims = hasNext && aims(phases.typeAt(next), phases.fromAt(next), phases.toAt(next), phases.millisAt(next)),
-        heldBefore = phases.inside(index - 1) && previews(phases.typeAt(index - 1), phases.millisAt(index - 1)),
+        heldBefore = held,
+        heldMs = if (held) phases.millisAt(index - 1) else 0L,
     )
 }
 

@@ -105,6 +105,15 @@ object AtemMotion {
     val HoldRise = 700
 
     /**
+     * Halten-Bewegung (Eigentümer 2026-12-09, `HoldMove`): Die Figur lehnt sich im letzten Teil eines festen Haltens (30 %) in die
+     * Folgephase, höchstens so lange – über länger verteilt wären 3 % des Hubs eine allmähliche Änderung, die niemand bemerkt.
+     */
+    val HoldLeanMax = 2_000
+
+    /** „Sammeln + Lehnen“ (nur Prüfstand): So lange (höchstens ein Fünftel des Haltens) zieht sich das Licht vor dem Lehnen zusammen. */
+    val HoldGather = 1_000
+
+    /**
      * Abbruch (Zielgerade 3.0, §2b-4, W7; Review 2026-12-08): So lange klingt das Licht einer Lage aus, die abbricht – das Glimmen des
      * offenen Haltens nach dem Tipp (es pulsiert dabei weiter) und Rand, Ziel-Scheine und Halten der Phase, in der jemand beendet
      * (1 − smootherstep). Vorher rissen sie in einem Bild ab.

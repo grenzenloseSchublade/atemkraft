@@ -63,6 +63,16 @@ enum class AimSwell { OFF, LEAD, ENDS }
 enum class HoldLook { PULSE, HANDOVER, NEXT }
 
 /**
+ * Bewegung am Ende eines festen Haltens (Eigentümer 2026-12-09: „Was ist, wenn gehalten wird, dass [die Glut] erst in die eine Richtung
+ * sich verschiebt und dann in die andere Richtung, in die es dann auch weiter geht. Dort muss aber klar erkenntlich sein, dass es sich
+ * dann bewegt.“): [OFF] wie bis 2026-12-09, die Lage steht bis zum Wechsel; [LEAN] nur Lehnen (Vorgabe): Im letzten Teil des Haltens
+ * neigt sich die Figur in die Richtung der Folgephase und geht mit genau diesem Tempo in sie über; [GATHER] Sammeln + Lehnen (nur
+ * Prüfstand, kritisch, Eigentümer prüft selbst): davor zieht sich das Licht kurz zusammen und hellt kaum merklich auf – ohne die Lage
+ * in die bisherige Richtung zu bewegen, denn das läse sich als Fortsetzung des vorigen Atemzugs (Eigentümer 2026-12-09).
+ */
+enum class HoldMove { OFF, LEAN, GATHER }
+
+/**
  * Wie die Atemfigur einer Übung aussieht (R1, Paket 3): [hub] und die sichtbare Vorankündigung des Wechsels [announce]. Entschieden und deshalb nicht mehr wählbar (Eigentümer 2026-12-05, Prüfstand neu): Halten glimmt (die
  * Gestalt „Farbe“ ist weg), der Seufzer zeigt sein erstes Einatmen bis [CircleFractions.PARTIAL_FULL] wie die Übungsdaten (0,8
  * ist weg), das Phasenwort ist hell. Die volle Glutkugel ist die größte helle Fläche; ihre Mitte bleibt unter dem Ton des Texts
@@ -75,7 +85,7 @@ enum class HoldLook { PULSE, HANDOVER, NEXT }
  * deutlich der Nachschub des Seufzers vorausschießt (Glut-Welle und Glutkugel; 0 = nur die Kurve der Phase; nie über voll).
  * Ziel-Schein (Eigentümer 2026-12-05): [aim] seine Stärke (Alpha auf dem Gipfel, 0 = aus; Vorgabe [AtemAlpha.AimQuiet]). Übergänge
  * (Zielgerade 3.0, P4; Vorgabe = Empfehlung, Eigentümer 2026-12-07): [aimChange] Wechsel des Ziels, [swell] Ziel schwillt an,
- * [hold] wie ein festes Halten sein Ende zeigt.
+ * [hold] wie ein festes Halten sein Ende zeigt, [holdMove] wie sich die Figur an seinem Ende bewegt.
  *
  * Der Standard ist die gewählte Vorgabe; nur der Prüfstand des Debug-Builds stellt andere Werte über [LocalSessionLook] ein, im
  * Speicher, nie gespeichert. Nach der Wahl am Gerät werden die übrigen Werte gelöscht (Entscheidung 2026-12-02, Paket 5).
@@ -96,6 +106,7 @@ data class SessionLook(
     val aimChange: AimChange = AimChange.SOFT,
     val swell: AimSwell = AimSwell.LEAD,
     val hold: HoldLook = HoldLook.HANDOVER,
+    val holdMove: HoldMove = HoldMove.LEAN,
 ) {
     companion object {
         /** Kern der Glutkugel: leer ist sie so groß wie voll mal diesem Wert – das Verhältnis des Kreises von 2.x. */

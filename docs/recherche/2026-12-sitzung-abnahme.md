@@ -409,6 +409,23 @@ Ankommen und mit dem Ziel „voll“ in voller Größe, Seufzer-Ziel wandert vor
 - **Aufnahme:** `A17-welle.mp4`, `A17-kugel.mp4`, `A17-reduziert.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
+### A18 Halten bewegt sich ans Ende – KRITISCH, manuelle Prüfung durch den Eigentümer (seit 2026-12-09)
+
+Eigentümer 2026-12-09: „Was ist, wenn gehalten wird, dass [die Glut] erst in die eine Richtung sich verschiebt und dann in die
+andere Richtung, in die es dann auch weiter geht. Dort muss aber klar erkenntlich sein, dass es sich dann bewegt.“ Warnung zum
+Ausholen: „Wenn es weiter in die ehemalige Richtung ausholt, wirkt es wie die vorhergehende Atembewegung.“
+
+- **So:** Box-Atmung mit 4 s und mit 20 s Halten, 4-7-8 und Viloma I, je mit Glut-Welle, Glutkugel und Lichtkiesel; im
+  Prüfstand „Bewegung am Haltende“ nacheinander nur Lehnen (Vorgabe), Ausholen + Lehnen, aus; einmal mit „Animationen entfernen“.
+- **Soll:** Die ersten 70 % des Haltens steht die Figur still. Danach neigt sie sich kaum merklich, aber erkennbar in die Richtung,
+  in die es gleich weitergeht (Glut-Welle etwa 5 dp, Kugel und Kiesel weniger), und geht ohne Halt und ohne Ruck in die nächste
+  Phase über. Beim Ausholen sammelt sich vorher nur das Licht (der Schein zieht sich an den Rand, der Rand wird eine Spur heller);
+  die Figur bewegt sich dabei nicht zurück in die Richtung des vorigen Atemzugs. Animationen entfernt: Die Lage steht.
+- **Fragen:** Erkennst du, dass es gleich weitergeht? ☐ ja ☐ zu schwach ☐ zu stark · **Ausholen: liest es sich als
+  Fortsetzung des vorigen Atemzugs?** ☐ nein ☐ ja (dann nicht nehmen) · Kugel und Kiesel deutlich genug? ☐ ja ☐ größer
+- **Aufnahme:** `A18-box4.mp4`, `A18-box20.mp4`, `A18-478.mp4`, `A18-viloma.mp4`
+- **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
+
 ## 2. Varianten zum Ankreuzen
 
 Im Prüfstand (nur Vorschau-App) umschalten; die Übung pausiert, die kleine Vorschau atmet mit der Wahl, „Weiter“ zeigt sie an
@@ -433,6 +450,7 @@ Frage); V2, V3 und V12 sind entschieden und nicht mehr wählbar.
 | V13 | Glut-Welle: Krümmung (Radius voll; „Wie rund der Bogen ist“) | ☐ flach wie 2.12 (420 von 390) ☐ mittel (zwei Drittel der Breite) ☐ rund (halbe Breite) | mittel | A12: Bleibt der Kreis lesbar, ohne dass der Bogen zur Kugel wird? „bisher“ kippt leicht in einen Wasserstand. |
 | V14 | Glut-Welle: Ruhelage (Scheitel leer; „Wo die Welle ruht“) | ☐ höher (62 %) ☐ mittel (68 %) ☐ tiefer (74 %) | mittel | A12: Das Ausblenden beginnt immer 10 % darunter. Hoch lässt mehr Glutmasse sehen, tief mehr dunklen Raum über dem Bogen. |
 | V15 | Glut-Welle: Nachsetzen beim Landen („Weiches Landen“) | ☐ an ☐ aus | an | A12: höchstens 2 % des Hubs unter die Ruhelage, dann ruhig. |
+| V17 | Bewegung am Haltende („Bewegung am Haltende“, unter „Übergänge“, **kritisch**) | ☐ aus ☐ nur Lehnen ☐ Ausholen + Lehnen | nur Lehnen | A18. Ausholen ist nur Licht, keine Bewegung zurück; liest es sich trotzdem als Fortsetzung, nicht nehmen. |
 | V16 | Glut-Welle: Vorschein vor dem Wechsel („Schein zieht vorher an“, unter „Weitere Vergleiche“) | ☐ aus ☐ an | aus | Ungetestet (Recherche Regel 9): Der Schein zieht in den letzten 200 ms leicht an. Hilft es neben „Wechsel ankündigen“ (V4)? |
 
 **Ohne Prüfstand, aber vor dem Festlegen zu entscheiden** (offen aus den Paketen 1–4, je ☐ ja ☐ nein; mit Empfehlung als

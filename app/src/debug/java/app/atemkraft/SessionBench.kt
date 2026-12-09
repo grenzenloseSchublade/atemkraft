@@ -49,6 +49,7 @@ import app.atemkraft.ui.components.v3.Disclosure
 import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.EmberShape
 import app.atemkraft.ui.components.v3.HoldLook
+import app.atemkraft.ui.components.v3.HoldMove
 import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.SessionLook
 import app.atemkraft.ui.components.v3.SheetClose
@@ -74,7 +75,7 @@ import kotlin.math.roundToInt
  * Vorschau, die mit den gewählten Reglern in einer Probe-Übung atmet. Es folgen nur die Regler der gewählten Figur, höchstens fünf,
  * je mit Namen in Laiensprache, einem Satz, was du siehst und worauf du achtest, und der markierten Vorgabe. Darunter für alle
  * Figuren die Übergänge (Zielgerade 3.0, P4: Wechsel des Ziels, Ankündigung, Ziel schwillt an, Halten; P4b: Ton lehnt sich; Vorgabe =
- * Empfehlung, Eigentümer 2026-12-07). „Alles auf Vorgabe“ setzt zurück. Seltener Gefragtes steht zugeklappt unter „Weitere Vergleiche“, die Führung bei „Beim Atmen dunkel“ und der Zähler
+ * Empfehlung, Eigentümer 2026-12-07; seit 2026-12-09 die Bewegung am Haltende). „Alles auf Vorgabe“ setzt zurück. Seltener Gefragtes steht zugeklappt unter „Weitere Vergleiche“, die Führung bei „Beim Atmen dunkel“ und der Zähler
  * verspäteter Bilder ([LateFrames]) unter „Technik“.
  *
  * Öffnen pausiert die Übung (nach dem Countdown, sobald sie atmet); Schließen lässt sie pausiert – „Weiter“ setzt sie mit der Wahl
@@ -584,8 +585,27 @@ private val HOLD = Knob(
     { l, v -> l.copy(hold = v) },
 )
 
-/** Die Übergänge, für jede Figur gleich (höchstens vier, Zielgerade 3.0, P4). */
-private val MOVES = listOf(AIM_CHANGE, ANNOUNCE, SWELL, HOLD)
+/**
+ * Bewegung am Haltende (Eigentümer 2026-12-09): aus, nur Lehnen (Vorgabe), Ausholen + Lehnen – das Ausholen sammelt nur das Licht, die
+ * Figur bewegt sich dabei nicht zurück (kritisch, der Eigentümer prüft es selbst).
+ */
+private val HOLD_MOVE = Knob(
+    R.string.bench_hold_move,
+    R.string.bench_hold_move_text,
+    listOf(HoldMove.OFF, HoldMove.LEAN, HoldMove.GATHER),
+    {
+        when (it) {
+            HoldMove.OFF -> R.string.bench_off
+            HoldMove.LEAN -> R.string.bench_hold_move_lean
+            HoldMove.GATHER -> R.string.bench_hold_move_gather
+        }
+    },
+    { it.holdMove },
+    { l, v -> l.copy(holdMove = v) },
+)
+
+/** Die Übergänge, für jede Figur gleich (Zielgerade 3.0, P4; seit 2026-12-09 mit der Bewegung am Haltende). */
+private val MOVES = listOf(AIM_CHANGE, ANNOUNCE, SWELL, HOLD, HOLD_MOVE)
 
 private val CORE = Knob(
     R.string.bench_core,

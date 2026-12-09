@@ -74,6 +74,10 @@
     <string name="bench_hold_pulse">Puls wie bisher</string>
     <string name="bench_hold_handover">verglimmen</string>
     <string name="bench_hold_next">nur Ziel</string>
+    <string name="bench_hold_move">Bewegung am Haltende</string>
+    <string name="bench_hold_move_text">Kurz vor dem Ende eines festen Haltens neigt sich die Figur schon in die nächste Richtung und geht ohne Halt in sie über. Beim Ausholen sammelt sich vorher kurz das Licht, die Figur bleibt dabei stehen. Siehst du, dass es gleich weitergeht?</string>
+    <string name="bench_hold_move_lean">nur Lehnen</string>
+    <string name="bench_hold_move_gather">Ausholen + Lehnen</string>
     <string name="bench_tone_lean">Ton lehnt sich</string>
     <string name="bench_tone_lean_text">Mit Dauerton: Kurz vor dem Ende eines festen Haltens gleitet der Ton schon leicht zur nächsten Phase. Hörst du mit geschlossenen Augen, wann es endet?</string>
     <string name="bench_core">Wie klein sie leer wird</string>
