@@ -41,6 +41,7 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.FlowTileShape
+import app.atemkraft.ui.theme.v3.TapLight
 
 /**
  * Ablauf-Knopf (Tafel `.atm-k`, designsystem-v3 §5 „drei Ablauf-Knöpfe 72“): Kachel mindestens
@@ -74,7 +75,7 @@ fun FlowTile(
                     .clip(FlowTileShape)
                     .background(container)
                     .then(if (primary) Modifier.emberFill() else Modifier)
-                    .clickable(role = Role.Button, onClick = onClick)
+                    .clickable(interactionSource = null, indication = if (primary) TapLight.AreaOnEmber else TapLight.Area, role = Role.Button, onClick = onClick)
                     .semantics { contentDescription = spoken }
                     .padding(horizontal = AtemSpace.Tight, vertical = AtemSpace.Inner),
                 horizontalAlignment = Alignment.CenterHorizontally,

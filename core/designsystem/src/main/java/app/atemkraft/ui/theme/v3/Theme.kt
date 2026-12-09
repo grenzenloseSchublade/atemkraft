@@ -1,8 +1,11 @@
 package app.atemkraft.ui.theme.v3
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 
 /**
  * Nur dunkel (PRIN-01): ein `darkColorScheme` mit **allen** Rollen aus [AtemColors], damit kein
@@ -49,13 +52,17 @@ private val AtemraumColors = darkColorScheme(
     surfaceContainerHighest = AtemColors.Surface1,
 )
 
-/** Thema der Oberfläche „Atemraum“ (seit 3.0 in Release und Debug). */
+/**
+ * Thema der Oberfläche „Atemraum“ (seit 3.0 in Release und Debug). Antippen zeigt überall das Antipp-Licht ([TapLight.Area] als
+ * `LocalIndication`); der Ripple der M3-Bauteile ist aus (`LocalRippleConfiguration` null) – sie tragen das Licht selbst.
+ */
 @Composable
 fun AtemraumTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = AtemraumColors,
         typography = AtemTypography,
         shapes = AtemShapes,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalIndication provides TapLight.Area, LocalRippleConfiguration provides null, content = content)
+    }
 }

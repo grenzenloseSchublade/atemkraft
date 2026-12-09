@@ -1,6 +1,8 @@
 package app.atemkraft.ui.components.v3
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +23,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +42,7 @@ import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemSpace
+import app.atemkraft.ui.theme.v3.TapLight
 
 /**
  * Primärer Knopf (Tafel `.rn-btn-p`): Glut gefüllt, Text [AtemColors.OnEmber] `labelLarge`, Pille,
@@ -58,10 +62,12 @@ fun PrimaryButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
+    val tap = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.buttonSize(full).then(if (enabled) Modifier.emberFill() else Modifier),
+        modifier = modifier.buttonSize(full).then(if (enabled) Modifier.emberFill() else Modifier).indication(tap, TapLight.PillOnEmber),
         enabled = enabled,
+        interactionSource = tap,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = AtemColors.Ember,
@@ -89,10 +95,12 @@ fun SecondaryButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
+    val tap = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.buttonSize(full),
+        modifier = modifier.buttonSize(full).tapLight(tap),
         enabled = enabled,
+        interactionSource = tap,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = quietFill,
@@ -119,9 +127,11 @@ fun CautionButton(
     full: Boolean = false,
     icon: ImageVector = AtemIcons.Delete,
 ) {
+    val tap = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.buttonSize(full).semantics { contentDescription = spoken },
+        modifier = modifier.buttonSize(full).semantics { contentDescription = spoken }.tapLight(tap),
+        interactionSource = tap,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(containerColor = quietFill, contentColor = AtemColors.Caution),
         contentPadding = PaddingValues(horizontal = AtemSpace.TextEdge),
@@ -143,7 +153,8 @@ fun TextLink(
     Box(
         modifier = modifier
             .heightIn(min = AtemDimens.MinTouchTarget)
-            .clickable(role = Role.Button, onClick = onClick),
+            // Licht als Pille ohne Clip: ein Clip schnitte die Enden des Worts an.
+            .clickable(interactionSource = null, indication = TapLight.Pill, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -157,7 +168,7 @@ fun TextLink(
 
 /**
  * Icon-Knopf (Tafel `.rn-ib`): 48 dp, Symbol 24 dp in [tint] ([AtemColors.Text2]), kein sichtbarer
- * Kreis. Immer mit Namen ([contentDescription] am Symbol, ICON-02). Mit [enabled] false gesperrt:
+ * Kreis; angetippt hellt ein weicher Kreis in Tippflächengröße auf ([TapLight.Soft]). Immer mit Namen ([contentDescription] am Symbol, ICON-02). Mit [enabled] false gesperrt:
  * Symbol [AtemColors.Text3], für TalkBack „deaktiviert“; der Name sagt dann warum (KL-5). Nie mit Ring (Entscheid des
  * Eigentümers 2026-12-05: Plus/Minus und Icon-Knöpfe ohne Rand, wie die Knöpfe des [Stepper]).
  */
@@ -174,7 +185,7 @@ fun AtemIconButton(
         modifier = modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = null, indication = TapLight.Soft, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = contentDescription, tint = if (enabled) tint else AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconDefault))
@@ -227,7 +238,7 @@ fun TutMirGutToggle(
         modifier = modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .toggleable(value = marked, role = Role.Checkbox, onValueChange = onMarkedChange)
+            .toggleable(value = marked, interactionSource = null, indication = TapLight.Soft, role = Role.Checkbox, onValueChange = onMarkedChange)
             .semantics { stateDescription = state },
         contentAlignment = Alignment.Center,
     ) {
@@ -266,7 +277,7 @@ fun AtemIconToggle(
         modifier = modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(value = checked, interactionSource = null, indication = TapLight.Soft, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .semantics { stateDescription = state },
         contentAlignment = Alignment.Center,
     ) {
@@ -301,14 +312,22 @@ fun SaveMarkButton(
     modifier: Modifier = Modifier,
 ) {
     val content = if (mark == SaveMark.ARMED) AtemColors.Caution else AtemColors.Text
+    val tap = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = AtemDimens.ButtonHeight).semantics { contentDescription = spoken },
+        modifier = modifier.heightIn(min = AtemDimens.ButtonHeight).semantics { contentDescription = spoken }.tapLight(tap),
+        interactionSource = tap,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(containerColor = quietFill, contentColor = content),
         contentPadding = PaddingValues(horizontal = AtemSpace.TextEdge),
     ) { ButtonContent(text, if (mark == SaveMark.ARMED) AtemIcons.Delete else AtemIcons.Save, iconTint = if (mark == SaveMark.SAVED) AtemColors.Ember else null) }
 }
+
+/**
+ * Antipp-Licht der M3-Knöpfe: M3 zeichnet keinen Ripple mehr (`LocalRippleConfiguration` null im [app.atemkraft.ui.theme.v3.AtemraumTheme]),
+ * deshalb liegt [TapLight.Pill] über der ganzen Pille – auch über dem Wort, das dabei hell bleibt (Aufhellen).
+ */
+private fun Modifier.tapLight(source: MutableInteractionSource): Modifier = indication(source, TapLight.Pill)
 
 private fun Modifier.buttonSize(full: Boolean): Modifier = if (full) {
     fillMaxWidth().heightIn(min = AtemDimens.ButtonFullHeight)

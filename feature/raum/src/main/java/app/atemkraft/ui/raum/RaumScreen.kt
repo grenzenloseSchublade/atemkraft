@@ -77,6 +77,7 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.SheetShape
+import app.atemkraft.ui.theme.v3.TapLight
 
 /** Lasche „Unter der Form“ (Gate `LASCHE-FREI`: nichts aus [RAUM_CONTENT_TAG] stößt an sie). */
 const val RAUM_TAB_TAG = "raum-lasche"
@@ -412,7 +413,8 @@ private fun RaumForm(
 
         option != null && spoken != null ->
             Modifier
-                .clickable(onClick = { actions.onStart(option, null) }, role = Role.Button)
+                // Die Figur glimmt beim Antippen weich auf (kein Rechteck über dem Raum, Paket T).
+                .clickable(interactionSource = null, indication = TapLight.Soft, onClick = { actions.onStart(option, null) }, role = Role.Button)
                 .semantics { contentDescription = spoken }
 
         else -> Modifier

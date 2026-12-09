@@ -47,6 +47,7 @@ import app.atemkraft.domain.withoutMarks
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemSpace
+import app.atemkraft.ui.theme.v3.TapLight
 
 /**
  * Kennung der Laufschrift im Titel eines Kopfs (nur Prüfung, `UEBERDECKT`, `ABGESCHNITTEN`): Sie sitzt vor der
@@ -221,8 +222,8 @@ private fun TitleButton(title: String, description: String?, wrap: Boolean, onCl
     Box(
         modifier = modifier
             .heightIn(min = AtemDimens.MinTouchTarget)
-            // Ohne runde Form: Sie schnitte die Laufschrift an (ZUGESCHNITTEN).
-            .clickable(role = Role.Button, onClick = onClick)
+            // Ohne runde Form: Sie schnitte die Laufschrift an (ZUGESCHNITTEN); das Licht steht als Pille darüber, ohne zu schneiden.
+            .clickable(interactionSource = null, indication = TapLight.Pill, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 heading()
                 contentDescription = name

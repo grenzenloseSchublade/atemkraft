@@ -158,6 +158,7 @@ import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.AtemNumbers
 import app.atemkraft.ui.theme.v3.AtemShapes
 import app.atemkraft.ui.theme.v3.AtemSpace
+import app.atemkraft.ui.theme.v3.TapLight
 import app.atemkraft.ui.theme.v3.tabularFigures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -577,7 +578,7 @@ private fun ColumnScope.RunningContent(
         // Nachklang: Ein Tipp irgendwo überspringt – auch auf Kopf und Kacheln, die gerade ausblenden.
         if (afterglow) {
             val spoken = stringResource(R.string.ablauf_afterglow_skip)
-            Box(Modifier.matchParentSize().clickable(role = Role.Button, onClick = actions.onSkipAfterglow).semantics { contentDescription = spoken })
+            Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = TapLight.Soft, role = Role.Button, onClick = actions.onSkipAfterglow).semantics { contentDescription = spoken })
         }
     }
     // Zone E: Beenden bzw. Abbrechen, immer an derselben Stelle – auch in Ruhe und dunkel.
@@ -1318,7 +1319,7 @@ private fun CountdownMiddle(state: AblaufUiState, actions: AblaufActions) {
             state.countdown,
             modifier = Modifier
                 .widthIn(min = AtemDimens.MinTouchTarget)
-                .clickable(role = Role.Button, onClickLabel = begin, onClick = actions.onSkipCountdown)
+                .clickable(interactionSource = null, indication = TapLight.Soft, role = Role.Button, onClickLabel = begin, onClick = actions.onSkipCountdown)
                 .semantics { contentDescription = spoken },
             animationSpec = AtemMotion.word(),
             label = "countdownNumber",

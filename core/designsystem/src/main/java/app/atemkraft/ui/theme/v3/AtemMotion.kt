@@ -8,6 +8,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -184,6 +185,15 @@ object AtemMotion {
      */
     val SearchStatusSettle = 600
 
+    /**
+     * Antipp-Licht (Eigentümer 2026-12-09: „Buttons haben nicht designtechnisch ansprechende Touch-Umrahmung.“, Paket T): So lange
+     * hellt die Fläche unter dem Finger warm auf, gleichmäßig ([EaseEven]); ein kurzer Tipp zeigt es ganz, bevor es ausklingt.
+     */
+    val TapIn = 150
+
+    /** Antipp-Licht: So lange klingt es nach dem Loslassen aus, doppelt so lang, wie es kam. */
+    val TapOut = 300
+
     /** Aufklapper: der Pfeil dreht sich (Tafel RN-16 „Phasen anpassen“, „Mehr dazu“). */
     val Disclosure = 200
 
@@ -211,6 +221,15 @@ object AtemMotion {
      * statt Bewegung: auch bei „Bewegung reduzieren“ in voller Dauer – ein kurzes Umschlagen wäre der harte Schnitt.
      */
     fun <T> word(): FiniteAnimationSpec<T> = tween(WordFade, easing = LinearEasing)
+
+    /**
+     * Antipp-Licht kommt ([TapIn], [EaseEven]); bei „Bewegung reduzieren“ ([reduced]) steht es sofort (MOTION-02: Tap-Licht
+     * statisch) und klingt nur kurz aus ([tapOut]).
+     */
+    fun <T> tapIn(reduced: Boolean): FiniteAnimationSpec<T> = if (reduced) snap() else tween(TapIn, easing = EaseEven)
+
+    /** Antipp-Licht geht ([TapOut], [EaseEven]); bei „Bewegung reduzieren“ ([reduced]) nur [Reduced] lang, gleichmäßig. */
+    fun <T> tapOut(reduced: Boolean): FiniteAnimationSpec<T> = if (reduced) tween(Reduced) else tween(TapOut, easing = EaseEven)
 
     /**
      * Höhe, die nachgibt (eine offene Schicht, deren Inhalt mit einem Mal wächst oder schrumpft, Paket M): [durationMs] mit

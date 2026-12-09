@@ -73,6 +73,7 @@ import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.SheetShape
+import app.atemkraft.ui.theme.v3.TapLight
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -282,7 +283,7 @@ private fun Grip(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
         modifier = modifier
             .size(AtemDimens.GripTouchWidth, AtemDimens.MinTouchTarget)
             .semantics { contentDescription = label }
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = null, indication = TapLight.Soft, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(

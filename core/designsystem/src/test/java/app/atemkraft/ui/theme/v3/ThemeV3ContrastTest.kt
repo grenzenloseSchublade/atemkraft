@@ -83,6 +83,38 @@ class ThemeV3ContrastTest {
         assertTrue("Surface1 gegen Night unter $SURFACE (FARBE-08)", contrast(AtemColors.Surface1, AtemColors.Night) >= SURFACE)
     }
 
+    /**
+     * Antipp-Licht (Paket T, 2026-12-09): Das Licht ([TapLight], Glut über `BlendMode.Screen`) liegt über Fläche **und** Wort. Text
+     * und Text2 bleiben gedrückt auf Nacht und leiser Fläche ≥ 4,5, Text auf Glut unter dem Glutlicht auch; Fokus (steht, solange er
+     * bleibt) hält das für alle Wörter, auch die Warnung. Die Warnung gedrückt auf der leisen Fläche darf für die Dauer des Tipps (≤
+     * 450 ms) bis 3 sinken – sonst wäre das Licht dort kaum zu sehen.
+     */
+    @Test
+    fun tapLightKeepsContrast() {
+        val problems = mutableListOf<String>()
+        fun check(word: Color, ground: Color, light: Color, alpha: Float, min: Double, what: String) {
+            val actual = contrast(screen(light, word, alpha), screen(light, ground, alpha))
+            if (actual < min) problems += "$what: ${fmt(actual)} < $min"
+        }
+        listOf(AtemColors.Night, AtemColors.Surface1).forEach { ground ->
+            listOf(AtemColors.Text, AtemColors.Text2).forEach { word ->
+                check(word, ground, AtemColors.Ember, AtemAlpha.TapPress, TEXT, "gedrückt ${hex(word)} auf ${hex(ground)}")
+            }
+            listOf(AtemColors.Text, AtemColors.Text2, AtemColors.Caution).forEach { word ->
+                check(word, ground, AtemColors.Ember, AtemAlpha.TapFocus, TEXT, "Fokus ${hex(word)} auf ${hex(ground)}")
+            }
+            check(AtemColors.Caution, ground, AtemColors.Ember, AtemAlpha.TapPress, GRAPHIC, "gedrückt Warnung auf ${hex(ground)}")
+        }
+        check(AtemColors.OnEmber, AtemColors.Ember, AtemColors.EmberLight, AtemAlpha.TapPress, TEXT, "gedrückt Text auf Glut")
+        if (problems.isNotEmpty()) fail("Antipp-Licht nimmt zu viel Kontrast:\n" + problems.joinToString("\n"))
+    }
+
+    /** `BlendMode.Screen` mit Deckkraft [alpha] von [light] über [ground] (8 bit je Kanal wie am Gerät). */
+    private fun screen(light: Color, ground: Color, alpha: Float): Color {
+        fun mix(l: Float, g: Float) = g + alpha * (l + g - l * g - g)
+        return Color(mix(light.red, ground.red), mix(light.green, ground.green), mix(light.blue, ground.blue))
+    }
+
     private data class Row(val hex: String, val values: List<Double?>)
 
     /** Zeilen „| `Token` … | #RRGGBB | Rolle | Bedeutung | vs Nacht | vs Schwarz | vs F1 |“. */

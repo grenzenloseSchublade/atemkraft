@@ -59,6 +59,7 @@ import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
 import app.atemkraft.ui.theme.v3.AtemNumbers
 import app.atemkraft.ui.theme.v3.AtemSpace
+import app.atemkraft.ui.theme.v3.TapLight
 import app.atemkraft.ui.theme.v3.tabularFigures
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -345,7 +346,7 @@ private fun StepButton(icon: ImageVector, contentDescription: String, onClick: (
         modifier = Modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = { onClick?.invoke() }),
+            .clickable(interactionSource = null, indication = TapLight.Soft, enabled = enabled, role = Role.Button, onClick = { onClick?.invoke() }),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = contentDescription, tint = if (enabled) AtemColors.Text else AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconDefault))

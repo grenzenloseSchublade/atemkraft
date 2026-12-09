@@ -43,6 +43,12 @@ object AtemColors {
     /** Text und Icon auf Glut und auf Warnung (`onPrimary`, `onError`). */
     val OnEmber = Color(0xFF1A0F08)
 
+    /**
+     * Glutlicht: das Antipp-Licht auf einer Glut-Fläche (`TapLight.AreaOnEmber`, `PillOnEmber`; Paket T 2026-12-09) – Glut über Glut
+     * hellte nicht auf. Nur als Licht über Glut, nie als Fläche oder Text.
+     */
+    val EmberLight = Color(0xFFFFEEDD)
+
     /** Warnung und Fehler, nie Glut, immer Zeichen und Wort (`error`, entschieden 2026-12-01). */
     val Caution = Color(0xFFFF6B8B)
 
@@ -89,6 +95,19 @@ object AtemAlpha {
 
     /** Lehre-Schicht im Körper (Lore über Nacht). */
     val LoreLayer = 0.13f
+
+    /**
+     * Antipp-Licht (Eigentümer 2026-12-09, Paket T, `TapLight`): so stark hellt die Glut die gedrückte Fläche auf – „Aufhellen“
+     * (`BlendMode.Screen`), damit es auf Nacht, leiser Fläche und Glut gleich warm wirkt (Fläche 1,3–1,5:1 heller). Text und Text2
+     * bleiben darauf ≥ 4,5:1; nur die Warnung auf leiser Fläche sinkt für die Dauer des Tipps auf 4,2:1 (`ThemeV3ContrastTest`).
+     */
+    val TapPress = 0.16f
+
+    /**
+     * Antipp-Licht bei Fokus über Tastatur oder Schalter (kein Tippen): leiser als [TapPress], steht, solange der Fokus bleibt –
+     * deshalb hält es für jedes Wort 4,5:1, auch für die Warnung.
+     */
+    val TapFocus = 0.1f
 
     /** Glut-Welle: Füllung innen am Rand (Verlauf 0 → [FormFillMid] → [FormFillRim]). */
     val FormFillMid = 0.14f
