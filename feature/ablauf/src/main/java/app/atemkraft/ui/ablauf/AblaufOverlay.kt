@@ -375,7 +375,7 @@ private val AblaufUiState.screen: FlowScreen
 
 /** Ränder des Vollbilds: mit den Systemleisten, auch wenn die Ruhe sie verbirgt (sonst spränge alles beim Aus- und Einblenden). */
 @OptIn(ExperimentalLayoutApi::class)
-private val FlowInsets: WindowInsets
+internal val FlowInsets: WindowInsets
     @Composable get() = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout).union(WindowInsets.ime)
 
 /** So weit schrumpft das Vollbild, wenn Zurück ganz gezogen ist (Predictive Back, Ziel Mini-Leiste). */
@@ -931,7 +931,7 @@ private fun FlowProgress(state: AblaufUiState) {
  * nicht, ob gehalten oder geatmet wird (feste Höhen wie 2.11, RN-45 „nichts springt“; vorher schrumpfte sie mit jedem Wort).
  */
 @Composable
-private fun FormAndWords(viewport: Dp, reserve: Int?, place: Int, form: @Composable () -> Unit, words: @Composable () -> Unit) {
+internal fun FormAndWords(viewport: Dp, reserve: Int?, place: Int, form: @Composable () -> Unit, words: @Composable () -> Unit) {
     val gap = AtemSpace.Group
     val minForm = AtemDimens.FormStageMinHeight
     Layout(content = {
@@ -1621,7 +1621,7 @@ private fun WhereLine(position: Position, sinceMs: Long?, onDismiss: () -> Unit,
 }
 
 @Composable
-private fun MiddleColumn(content: @Composable ColumnScope.() -> Unit) {
+internal fun MiddleColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = AtemSpace.TextEdge).padding(top = AtemSpace.Row),
         horizontalAlignment = Alignment.CenterHorizontally,

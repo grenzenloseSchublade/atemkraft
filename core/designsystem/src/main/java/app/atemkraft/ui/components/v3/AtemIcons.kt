@@ -100,6 +100,11 @@ object AtemIcons {
         )
     }
 
+    /** „Erst zeigen“ (Auge): die Einführung einer Übung zum Zuschauen (Eigentümer 2026-12-09). */
+    val Show: ImageVector by lazy {
+        lineIcon("v3.show", "M2.5 12c2.2-4.1 5.6-6.5 9.5-6.5s7.3 2.4 9.5 6.5c-2.2 4.1-5.6 6.5-9.5 6.5S4.7 16.1 2.5 12z", "M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0z")
+    }
+
     /** Beginnen und Weiter (Dreieck, gefüllt). */
     val Play: ImageVector by lazy { fillIcon("v3.play", "M8 5.5v13a1 1 0 0 0 1.5 0.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z") }
 

@@ -780,6 +780,11 @@ class ScreenshotTest(private val fall: Fall) : ScreenshotHarness(fall.device, fa
             Szene("v3_tut_mir_gut", geraet, noScroll = true) { V3RaumScene(V3Raum.withQuick.copy(markedOpen = true)) },
             Szene("v3_konflikt", geraet, noScroll = true) { V3RaumScene(V3Raum.conflict, minimized = true) },
             Szene("v3_sicherheit", geraet, noScroll = true) { V3RaumScene(V3Raum.safety) },
+            // Einführung „Erst zeigen“ (Eigentümer 2026-12-09): mitten im Seufzer (die längste Zeile der Seufzer) und am Ende mit den Knöpfen;
+            // Wim Hof trägt die längsten Zeilen. Ohne Scrollen bis 1,3 wie jeder Zustand des Ablaufs.
+            Szene("v3_einfuehrung", noScroll = true, geraetHoch = true, schriften = MITTEL, breit = true) { V3EinfuehrungScene("physiological-sigh", atMs = 4_600L) },
+            Szene("v3_einfuehrung_ende", noScroll = true, geraetHoch = true, schriften = MITTEL, breit = true) { V3EinfuehrungScene("physiological-sigh", atMs = 18_000L) },
+            Szene("v3_einfuehrung_wim_hof", noScroll = true, geraetHoch = true, breit = true) { V3EinfuehrungScene("wim-hof", atMs = 11_000L) },
             // Ablauf (RN-45, RN-5, RN-21): je Zustand mit eigenem Text; „Beenden“ und die Mitte stehen in jedem laufenden.
             Szene("v3_countdown", noScroll = true, sizes = DesignFindings.CALM_SIZES, geraetHoch = true, schriften = MITTEL, breit = true, running = true) { V3FlowScene(V3Raum.countdown) },
             // Erste Sitzung (ON-2, nach Empfehlung): der Führungssatz in der Zeile fester Höhe.

@@ -64,6 +64,19 @@ class InhaltsMatrixTest {
         check(terms.distinctBy { it.term } == terms, "Begriff doppelt")
         check(terms.all { it.label in it.term.name }, "Pille zeigt ein Wort, das nicht im Begriff steht")
 
+        // Einführung „Erst zeigen“ (Eigentümer 2026-12-09): nur bei Übungen mit Sitzung, auf der Tafel genau dann; kurz genug zum
+        // Zuschauen, kein Schritt unter 1 s (unter 3 Hz, lesbar), die Figur stetig (jeder Schritt beginnt, wo der vorige endete).
+        val demo = exercise.demo
+        val demoShown = view.sections.filterIsInstance<TafelSection.Instruction>().singleOrNull()?.demo == true
+        check(demoShown == (demo != null && exercise.guided), "„Erst zeigen“ auf der Tafel ≠ Einführung der Übung")
+        if (demo != null) {
+            check(exercise.guided, "Einführung ohne Sitzung")
+            check(demo.totalMillis in DEMO_MIN_MS..DEMO_MAX_MS, "Einführung dauert ${demo.totalMillis} ms")
+            check(demo.steps.indices.all { demo.millisAt(it) >= DEMO_STEP_MIN_MS }, "Schritt der Einführung unter 1 s")
+            val steps = demo.rhythm().steps
+            check(steps.zipWithNext().all { (a, b) -> a.level.to == b.level.from }, "Figur der Einführung springt")
+        }
+
         val related = TafelLinks.seeAlsoFor(exercise).relatedId
         if (related != null) {
             check(related != exercise.id && related in byId, "„Siehe auch“ $related löst nicht auf")
@@ -112,6 +125,13 @@ class InhaltsMatrixTest {
     )
 
     private companion object {
+        /** Einführung: mindestens ein ganzer Atemzug, höchstens so lang, dass man zuschaut statt wartet (ms). */
+        const val DEMO_MIN_MS = 8_000L
+        const val DEMO_MAX_MS = 45_000L
+
+        /** Kürzester Schritt der Einführung (ms): lesbar, und die Figur wechselt unter 3 Hz. */
+        const val DEMO_STEP_MIN_MS = 1_000L
+
         const val MIN_REFS = 30
         const val CITATION_SHOWN = 40
 

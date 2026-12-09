@@ -9,6 +9,7 @@ import app.atemkraft.data.CueSettings
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.playback.ForegroundLink
 import app.atemkraft.playback.engine.DarkGuide
+import app.atemkraft.playback.engine.DemoSpeech
 import app.atemkraft.playback.engine.RunNotes
 import app.atemkraft.playback.engine.SessionEngine
 import kotlinx.coroutines.CoroutineDispatcher
@@ -88,6 +89,15 @@ class EngineRuntime(
 
     /** Ein Satz mit der Stimme des Plans („Wo bin ich?“), wenn sie geladen ist und nichts den Ton nimmt; false = nicht gesprochen. */
     fun say(text: String): Boolean = audio.say(text)
+
+    /** Die Stimme der Einführung „Erst zeigen“ (spricht ihre Zeilen auch ohne Lauf). */
+    val demoSpeech: DemoSpeech = object : DemoSpeech {
+        override fun open() = audio.openDemo()
+
+        override fun say(text: String): Boolean = audio.sayDemo(text)
+
+        override fun close() = audio.closeDemo()
+    }
 
     /** Speicherdruck: ohne laufenden Lauf das Stimmenmodell freigeben (S-45). */
     fun trimMemory() = audio.trimMemory()

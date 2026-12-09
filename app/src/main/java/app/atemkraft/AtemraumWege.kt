@@ -123,6 +123,11 @@ internal fun tafelActions(
             if (ready != null && entry.resumed()) raum.startExercise(ready.exercise, vm.startOverrides())
         },
         onMarked = vm::setMarked,
+        // „Erst zeigen“: die Einführung über den Raum, mit genau der Anpassung der Tafel (wie Beginnen).
+        onDemo = {
+            val ready = vm.state.value as? TafelUiState.Ready
+            if (ready != null && entry.resumed()) raum.showDemo(ready.exercise, vm.startOverrides())
+        },
         // Lese-Seiten legen sich obenauf (Lese-Pfad, openReading); die Lehre öffnet das Kapitel der Karte über ihrem Inhalt.
         onLore = { id -> if (entry.resumed()) nav.openLore(drafts, lehreChapterOf(id), focus = id) },
         onGlossary = { term -> if (entry.resumed()) nav.openReading(drafts) { BegriffeRoute(focus = term, back = it.name) } },

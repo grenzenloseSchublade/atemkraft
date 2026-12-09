@@ -44,9 +44,12 @@ import app.atemkraft.playback.engine.UNDO_WINDOW_MS
 import app.atemkraft.playback.engine.UndoKind
 import app.atemkraft.playback.engine.UndoOffer
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
+import app.atemkraft.ui.SilentPreviewSound
 import app.atemkraft.ui.ablauf.AblaufActions
 import app.atemkraft.ui.ablauf.AblaufOverlay
 import app.atemkraft.ui.ablauf.AblaufUiState
+import app.atemkraft.ui.ablauf.Einfuehrung
+import app.atemkraft.ui.ablauf.EinfuehrungActions
 import app.atemkraft.ui.ablauf.EndInfo
 import app.atemkraft.ui.ablauf.Guidance
 import app.atemkraft.ui.ablauf.MiniFlowBar
@@ -452,6 +455,27 @@ internal fun V3SettingsTeilScene(teil: EinstellungenTeil, state: EinstellungenUi
 internal fun V3FlowScene(state: AblaufUiState, anchor: PhaseAnchor = V3Raum.formFor(state)) {
     AtemraumTheme {
         AblaufOverlay(state = state, anchor = { anchor }, announcement = null, actions = V3Raum.flowActions)
+    }
+}
+
+/**
+ * Einführung „Erst zeigen“ (Eigentümer 2026-12-09) der Übung [exerciseId], die Uhr fest bei [atMs] ms; nach dem Atemzug mit „Mitatmen“
+ * und „Noch einmal zeigen“. Ohne Ton (die Szene hört niemand).
+ */
+@Composable
+internal fun V3EinfuehrungScene(exerciseId: String, atMs: Long, style: BreathFormStyle = BreathFormStyle.EMBER_WAVE) {
+    val exercise = BuiltInExercises.all.first { it.id == exerciseId }
+    AtemraumTheme {
+        Einfuehrung(
+            name = plainName(exercise.name, exercise.id),
+            demo = exercise.demo!!,
+            style = style,
+            cues = CueSettings(),
+            voiced = false,
+            actions = EinfuehrungActions(onBreathe = {}, onClose = {}),
+            frozenAtMs = atMs,
+            soundOutput = { SilentPreviewSound },
+        )
     }
 }
 

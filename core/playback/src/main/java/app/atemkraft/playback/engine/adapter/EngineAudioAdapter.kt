@@ -250,6 +250,41 @@ class EngineAudioAdapter(
         return true
     }
 
+    /** Die Einführung „Erst zeigen“ ist offen und will ihre Zeilen sprechen ([openDemo]). */
+    private var demoOpen = false
+
+    /**
+     * Einführung „Erst zeigen“ (Eigentümer 2026-12-09) mit Stimme: Das Modell lädt auch ohne Lauf, bis [closeDemo]. Läuft ein Lauf mit
+     * Stimme (pausiert unter der Einführung), ist es schon geladen.
+     */
+    fun openDemo() {
+        if (demoOpen) return
+        demoOpen = true
+        if (!applied.voiceLoaded) voice.prepare()
+    }
+
+    /**
+     * Eine Zeile der Einführung mit der Stimme; verdrängt die vorige. Nur, wenn die Stimme geladen ist und der Ton frei (Anruf, andere
+     * App); false = nicht gesprochen – die Zeile steht trotzdem da, TalkBack sagt sie an.
+     */
+    fun sayDemo(text: String): Boolean {
+        if (!demoOpen || !voice.available || voice.loading) return false
+        audioFocus.request()
+        if (audioFocus.lost) return false
+        voice.stop()
+        voice.sayText(text)
+        return true
+    }
+
+    /** Einführung zu: still sein, das Modell freigeben und den Fokus abgeben, wenn kein Lauf sie braucht. */
+    fun closeDemo() {
+        if (!demoOpen) return
+        demoOpen = false
+        voice.stop()
+        if (!applied.voiceLoaded) voice.release()
+        if (applied.focus == FocusIntent.NONE) audioFocus.abandon()
+    }
+
     /** Ist [voiceId] gerade die gewählte Stimme der Engine? Quelle für das Abwählen vor dem Löschen. */
     fun isActiveVoice(voiceId: String): Boolean = voice.isActiveVoice(voiceId)
 
@@ -258,7 +293,7 @@ class EngineAudioAdapter(
 
     /** Speicherdruck ohne laufenden Lauf: das Modell der neuronalen Stimme freigeben (S-45). */
     fun trimMemory() {
-        if (!applied.voiceLoaded) voice.release()
+        if (!applied.voiceLoaded && !demoOpen) voice.release()
     }
 
     private data class Inputs(val state: EngineState, val muted: Boolean, val lost: Boolean, val cues: CueSettings, val voiceMuted: Boolean)
@@ -309,7 +344,7 @@ class EngineAudioAdapter(
 
     private fun applyVoice(prev: AudioIntent, next: AudioIntent) {
         if (next.voiceLoaded && !prev.voiceLoaded) voice.prepare()
-        if (!next.voiceLoaded && prev.voiceLoaded) {
+        if (!next.voiceLoaded && prev.voiceLoaded && !demoOpen) {
             voice.stop()
             voice.release()
         }

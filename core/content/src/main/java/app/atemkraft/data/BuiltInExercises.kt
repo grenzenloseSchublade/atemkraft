@@ -3,8 +3,10 @@ package app.atemkraft.data
 import app.atemkraft.domain.BreathLevel
 import app.atemkraft.domain.BreathSide
 import app.atemkraft.domain.BreathingFamily
+import app.atemkraft.domain.DemoStep
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.domain.Exercise
+import app.atemkraft.domain.ExerciseDemo
 import app.atemkraft.domain.Phase
 import app.atemkraft.domain.PhaseDuration
 import app.atemkraft.domain.PhaseNames
@@ -23,6 +25,18 @@ import app.atemkraft.domain.YogaLore
 object BuiltInExercises {
 
     private fun secs(value: Double): PhaseDuration = PhaseDuration.Fixed((value * 1000).toLong())
+
+    /**
+     * Einführung „Erst zeigen“ ([ExerciseDemo], Eigentümer 2026-12-09) aus [phases] im Takt der Übung, je Phase die Zeile aus [lines]
+     * (null = die Zeile davor bleibt), um [slowdown] gedehnt. Die Zeilen sagen die Anleitung der Übung in kurzen Schritten.
+     */
+    private fun demoOf(phases: List<Phase>, lines: List<String?>, slowdown: Float = ExerciseDemo.HALF_SPEED): ExerciseDemo {
+        require(phases.size == lines.size) { "Einführung: ${phases.size} Phasen, ${lines.size} Zeilen" }
+        return ExerciseDemo(phases.zip(lines) { phase, line -> DemoStep(phase, line) }, slowdown)
+    }
+
+    /** Die drei Zeilen des Seufzers (Doppel-Seufzer und Seufzer-Atmung): ein, oben drauf, lang aus. */
+    private val sighLines = listOf("Durch die Nase tief ein …", "… oben drauf noch ein kurzer Schluck …", "… dann lang durch den Mund aus.")
 
     // ── A · Herunterregeln ───────────────────────────────────────────────────
 
@@ -82,6 +96,10 @@ object BuiltInExercises {
         ),
         references = listOf(Refs.balban2023),
         rounds = 1,
+        demo = demoOf(
+            listOf(Phase(PhaseType.INHALE, secs(4.0)), Phase(PhaseType.INHALE_TOP_UP, secs(1.5)), Phase(PhaseType.EXHALE, secs(7.0))),
+            sighLines,
+        ),
         segments = listOf(
             Segment(
                 repeat = 24, // ~5 min bei ~12,5 s pro Zyklus
@@ -120,6 +138,10 @@ object BuiltInExercises {
         ),
         references = listOf(Refs.li2016, Refs.balban2023),
         rounds = 3,
+        demo = demoOf(
+            listOf(Phase(PhaseType.INHALE, secs(2.0)), Phase(PhaseType.INHALE_TOP_UP, secs(1.0)), Phase(PhaseType.EXHALE, secs(5.0))),
+            sighLines,
+        ),
         segments = listOf(
             Segment(
                 phases = listOf(
@@ -360,6 +382,31 @@ object BuiltInExercises {
         ),
         references = listOf(Refs.kox2014, Refs.zwaag2022, Refs.whmReview2024),
         rounds = 3,
+        // In der Einführung hält Wim Hof kurz; die Zeilen sagen, wie lange es in der Übung ist.
+        demo = demoOf(
+            listOf(
+                Phase(PhaseType.INHALE, secs(1.5)),
+                Phase(PhaseType.EXHALE, secs(1.5)),
+                Phase(PhaseType.INHALE, secs(1.5)),
+                Phase(PhaseType.EXHALE, secs(1.5)),
+                Phase(PhaseType.EXHALE, secs(2.0)),
+                Phase(PhaseType.HOLD_EMPTY, secs(3.0)),
+                Phase(PhaseType.INHALE, secs(2.0)),
+                Phase(PhaseType.HOLD_FULL, secs(3.0)),
+                Phase(PhaseType.EXHALE, secs(2.0)),
+            ),
+            listOf(
+                "Tief ein …",
+                "… locker durch den Mund aus, nicht ganz leer.",
+                "So geht es 30 Atemzüge lang …",
+                null,
+                "… dann ganz aus …",
+                "… und leer halten, bis der Atem von selbst kommt.",
+                "Tief ein …",
+                "… und halten, in der Übung 15\u00A0s …",
+                "… dann loslassen.",
+            ),
+        ),
         segments = listOf(
             Segment(
                 repeat = 30,
@@ -414,6 +461,12 @@ object BuiltInExercises {
         ),
         references = listOf(Refs.chetry2022, Refs.kapalabhatiCase2004),
         rounds = 3,
+        demo = demoOf(
+            List(STROKES_SHOWN) { listOf(Phase(PhaseType.EXHALE, secs(0.5)), Phase(PhaseType.INHALE, secs(0.5))) }.flatten() +
+                Phase(PhaseType.REST, secs(4.0)),
+            listOf("Kurz und kräftig durch die Nase aus …", null, "… ein geht von selbst, der Bauch lässt los.") +
+                List(2 * STROKES_SHOWN - 3) { null } + "Nach 30 Stößen locker weiteratmen.",
+        ),
         segments = listOf(
             Segment(
                 repeat = 30,
@@ -438,6 +491,12 @@ object BuiltInExercises {
 
     private const val THIRD = 1f / 3f
     private const val TWO_THIRDS = 2f / 3f
+
+    /** Viloma in der Einführung: anderthalbfach statt halbes Tempo – die Ausatmung dauert schon 8 s. */
+    private const val VILOMA_SLOWDOWN = 1.5f
+
+    /** Feueratmung in der Einführung: so viele Stöße, dann die Pause – genug, um den Takt zu sehen. */
+    private const val STROKES_SHOWN = 4
 
     private val vilomaCautions = listOf(
         "Anfangs im Liegen üben und nie pressen; in den Pausen entweicht keine Luft.",
@@ -469,6 +528,18 @@ object BuiltInExercises {
             "8\u00A0s langsam aus. In den Pausen nichts entweichen lassen, nichts erzwingen.",
         cautions = vilomaCautions,
         references = listOf(Refs.zaccaro2018),
+        demo = demoOf(
+            listOf(
+                Phase(PhaseType.INHALE, secs(2.0), level = BreathLevel(0f, THIRD)),
+                Phase(PhaseType.HOLD_FULL, secs(2.0), label = PhaseNames.HOLD, level = BreathLevel.at(THIRD)),
+                Phase(PhaseType.INHALE, secs(2.0), level = BreathLevel(THIRD, TWO_THIRDS)),
+                Phase(PhaseType.HOLD_FULL, secs(2.0), label = PhaseNames.HOLD, level = BreathLevel.at(TWO_THIRDS)),
+                Phase(PhaseType.INHALE, secs(2.0), level = BreathLevel(TWO_THIRDS, 1f)),
+                Phase(PhaseType.EXHALE, secs(8.0)),
+            ),
+            listOf("Ein Stück einatmen …", "… kurz anhalten, nichts entweicht …", "… noch ein Stück ein …", "… wieder kurz anhalten …", "… bis ganz voll …", "… dann langsam in einem Zug aus."),
+            slowdown = VILOMA_SLOWDOWN,
+        ),
         segments = listOf(
             Segment(
                 repeat = 17, // 18-s-Zyklus → gut 5 min
@@ -543,6 +614,18 @@ object BuiltInExercises {
             "ganz leer. In den Pausen nichts entweichen lassen, nichts erzwingen.",
         cautions = vilomaCautions,
         references = listOf(Refs.zaccaro2018),
+        demo = demoOf(
+            listOf(
+                Phase(PhaseType.INHALE, secs(6.0)),
+                Phase(PhaseType.EXHALE, secs(2.0), level = BreathLevel(1f, TWO_THIRDS)),
+                Phase(PhaseType.HOLD_FULL, secs(2.0), label = PhaseNames.HOLD, level = BreathLevel.at(TWO_THIRDS)),
+                Phase(PhaseType.EXHALE, secs(2.0), level = BreathLevel(TWO_THIRDS, THIRD)),
+                Phase(PhaseType.HOLD_FULL, secs(2.0), label = PhaseNames.HOLD, level = BreathLevel.at(THIRD)),
+                Phase(PhaseType.EXHALE, secs(2.0), level = BreathLevel(THIRD, 0f)),
+            ),
+            listOf("Ruhig in einem Zug ein …", "… ein Stück aus …", "… kurz anhalten, nichts entweicht …", "… noch ein Stück aus …", "… wieder kurz anhalten …", "… bis ganz leer."),
+            slowdown = VILOMA_SLOWDOWN,
+        ),
         segments = listOf(
             Segment(
                 repeat = 19, // 16-s-Zyklus → gut 5 min
@@ -629,6 +712,12 @@ object BuiltInExercises {
         ),
         references = listOf(Refs.nam2024, Refs.mittal2025, Refs.upadhyay2023),
         rounds = 1,
+        // Im Takt der Übung: Ihre Phasen sind schon lang, schwer ist hier der Seitenwechsel, nicht das Tempo.
+        demo = demoOf(
+            listOf(Phase(PhaseType.INHALE, secs(5.0)), Phase(PhaseType.EXHALE, secs(6.0)), Phase(PhaseType.INHALE, secs(5.0)), Phase(PhaseType.EXHALE, secs(6.0))),
+            listOf("Rechtes Nasenloch zu, links ein …", "… links zu, rechts aus …", "… rechts wieder ein …", "… rechts zu, links aus."),
+            slowdown = 1f,
+        ),
         segments = listOf(
             Segment(
                 repeat = 15, // ~5,5 min

@@ -114,6 +114,7 @@ import app.atemkraft.playback.engine.SessionPlanFactory
 import app.atemkraft.playback.engine.SilenceGuide
 import app.atemkraft.playback.engine.UNDO_WINDOW_MS
 import app.atemkraft.playback.engine.adapter.SoundLossNotice
+import app.atemkraft.ui.SilentPreviewSound
 import app.atemkraft.ui.TestMatrix
 import app.atemkraft.ui.ablauf.AblaufViewModel
 import app.atemkraft.ui.ablauf.FLOW_ASK_CONTINUE_TAG
@@ -344,6 +345,8 @@ class RaumNavigationTest {
             chooseMood("angespannt")
             node(hasContentDescription("Doppel-Seufzer beginnen", substring = true)).performClick()
             idle()
+            // Vor dem ersten Mal zeigt der Doppel-Seufzer erst einen Atemzug (Eigentümer 2026-12-09); „Überspringen“ beginnt.
+            skipDemo()
             assertStarted("physiological-sigh")
             assertEquals(MoodBefore.TENSE, notes.moodBefore.value)
             back()
@@ -720,6 +723,7 @@ class RaumNavigationTest {
             rule.waitUntil(WAIT_MS) { rule.onAllNodes(begin).fetchSemanticsNodes().isNotEmpty() }
             node(begin).performScrollTo().performClick()
             idle()
+            if (raum.state.value.demo != null) skipDemo()
             rule.waitUntil(WAIT_MS) { engine.state.value is EngineState.Preparing }
             assertStarted(exercise.id)
             back()
@@ -1220,6 +1224,84 @@ class RaumNavigationTest {
             rule.waitUntil(WAIT_MS) { engine.state.value is EngineState.Preparing }
             assertStarted("wim-hof")
         }
+    }
+
+    /**
+     * Einführung „Erst zeigen“ (Eigentümer 2026-12-09): Vor dem ersten Mal (kein Eintrag im Logbuch) zeigt eine schwierige Übung erst
+     * einen Atemzug, von jedem Startpunkt; „Überspringen“ beginnt, ✕ und Zurück beginnen nichts, nichts davon schreibt ins Logbuch.
+     * Steht die Übung im Logbuch, beginnt sie sofort – „Erst zeigen“ auf der Tafel zeigt die Einführung trotzdem. Bei einer
+     * intensiven Übung kommt die Sicherheitsfrage davor, „Mitatmen“ fragt nichts mehr.
+     */
+    @Test
+    fun `Erst zeigen - vor dem ersten Mal von selbst, auf der Tafel jederzeit, nie ein Eintrag`() {
+        show()
+        val skip = hasText(text(AblaufR.string.einf_skip)) and hasClickAction()
+        weg("erstes Mal aus Alle Übungen, Überspringen beginnt") {
+            openAll()
+            startFromList("Doppel-Seufzer (Physiological Sigh)")
+            rule.waitUntil(WAIT_MS) { raum.state.value.demo != null }
+            assertTrue(engine.state.value is EngineState.Idle)
+            node(skip).performClick()
+            idle()
+            assertStarted("physiological-sigh")
+            assertEquals(null, raum.state.value.demo)
+        }
+        weg("Zurück schließt, nichts beginnt, kein Eintrag") {
+            openAll()
+            startFromList("Doppel-Seufzer (Physiological Sigh)")
+            rule.waitUntil(WAIT_MS) { raum.state.value.demo != null }
+            back()
+            assertEquals(null, raum.state.value.demo)
+            assertTrue(engine.state.value is EngineState.Idle)
+            assertTrue(logDao.rows.none { it.exerciseId == "physiological-sigh" })
+        }
+        weg("schon geübt: sofort, die Tafel zeigt sie trotzdem") {
+            runBlocking { logbook.append(SessionLogEntry(exerciseId = "physiological-sigh", exerciseName = "Doppel-Seufzer (Physiological Sigh)", family = null, startedAtEpochMs = 3L, durationMs = 60_000L, roundsCompleted = 3)) }
+            idle()
+            openAll()
+            startFromList("Doppel-Seufzer (Physiological Sigh)")
+            assertStarted("physiological-sigh")
+            assertEquals(null, raum.state.value.demo)
+            rule.runOnUiThread { engine.discard() }
+            idle()
+            openRow("Doppel-Seufzer (Physiological Sigh)")
+            val demo = hasContentDescription(text(TafelR.string.tafel_demo_spoken, "Doppel-Seufzer (Physiological Sigh)")) and hasClickAction()
+            node(demo).performScrollTo().performClick()
+            idle()
+            rule.waitUntil(WAIT_MS) { raum.state.value.demo != null }
+            node(hasContentDescription(text(AblaufR.string.einf_close)) and hasClickAction()).performClick()
+            idle()
+            assertEquals(null, raum.state.value.demo)
+            assertTrue(engine.state.value is EngineState.Idle)
+            assertTrue(nav.currentDestination?.route.orEmpty().contains("TafelRoute"))
+        }
+        weg("intensiv: erst die Sicherheitsfrage, dann die Einführung, Mitatmen fragt nicht mehr") {
+            openAll()
+            openRow("Feueratmung (Kapalabhati)")
+            val demo = hasContentDescription(text(TafelR.string.tafel_demo_spoken, "Feueratmung (Kapalabhati)")) and hasClickAction()
+            node(demo).performScrollTo().performClick()
+            idle()
+            rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }
+            assertEquals(null, raum.state.value.demo)
+            // Die Uhr der Einführung läuft wie die Figur im Takt der Bilder: Test-Uhr von Hand, sonst hält der Test sie an.
+            rule.mainClock.autoAdvance = false
+            node(hasText(text(RaumR.string.raum_safety_confirm)) and hasClickAction()).performClick()
+            repeat(DEMO_FRAMES) {
+                rule.mainClock.advanceTimeByFrame()
+                rule.waitForIdle()
+            }
+            assertTrue("Einführung nach der Sicherheitsfrage", raum.state.value.demo != null)
+            assertTrue(engine.state.value is EngineState.Idle)
+            // Nach dem vorgemachten Atemzug: „Mitatmen“ beginnt, ohne noch einmal zu fragen.
+            rule.mainClock.advanceTimeBy(raum.state.value.demo!!.demo.totalMillis + DEMO_PAST_END_MS)
+            rule.mainClock.autoAdvance = true
+            idle()
+            node(hasText(text(AblaufR.string.einf_breathe)) and hasClickAction()).performClick()
+            idle()
+            assertEquals(null, raum.state.value.safety)
+            assertStarted("feueratmung")
+        }
+        assertTrue("die Einführung schreibt nie ins Logbuch", log.entries.none { it.exerciseId == "physiological-sigh" || it.exerciseId == "feueratmung" })
     }
 
     @Test
@@ -1851,6 +1933,7 @@ class RaumNavigationTest {
 
     /** Zurück in den Raum: ein laufender Kern wird verworfen (ohne Eintrag), alle Seiten gehen, offene Schichten schließen. */
     private fun raumFrei() {
+        rule.runOnUiThread { raum.closeDemo() }
         if (engine.state.value !is EngineState.Idle) rule.runOnUiThread { engine.discard() }
         idle()
         rule.runOnUiThread { nav.popBackStack(RaumRoute, inclusive = false) }
@@ -1982,6 +2065,13 @@ class RaumNavigationTest {
         node(hasText(text(RaumR.string.raum_more_all)) and hasClickAction()).performClick()
         idle()
         assertTrue(nav.currentDestination?.route.orEmpty().contains("UebungenRoute"))
+    }
+
+    /** Die Einführung „Erst zeigen“ steht (vor dem ersten Mal): „Überspringen“ beginnt die Übung. */
+    private fun skipDemo() {
+        rule.waitUntil(WAIT_MS) { raum.state.value.demo != null }
+        node(hasText(text(AblaufR.string.einf_skip)) and hasClickAction()).performClick()
+        idle()
     }
 
     /** ▶ an der Zeile [name] in „Alle Übungen“ (die Liste scrollt bis dorthin). */
@@ -2152,6 +2242,7 @@ class RaumNavigationTest {
             sicherungFactory = sicherungFactory,
             editorDrafts = drafts,
             draftSaver = EditorDraftSaver(patterns, settings, storeScope),
+            demoSound = { SilentPreviewSound },
         )
     }
 
@@ -2244,6 +2335,12 @@ class RaumNavigationTest {
 
         /** So lange darf das Lesen der gespeicherten Wahl (DataStore auf IO) dauern. */
         const val WAIT_MS = 5_000L
+
+        /** So lange nach dem Ende des vorgemachten Atemzugs: Die Knöpfe stehen, die Uhr steht. */
+        const val DEMO_PAST_END_MS = 5_000L
+
+        /** So viele Bilder, bis die Einführung steht und ihre Uhr läuft. */
+        const val DEMO_FRAMES = 10
 
         /** Länger als eine Minute geatmet: Das Ende kommt ins Logbuch. */
         const val RUN_MS = 70_000L

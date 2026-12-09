@@ -70,10 +70,14 @@ import app.atemkraft.domain.BreathShape
 import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.Situation
+import app.atemkraft.playback.AppPreviewSoundOutput
+import app.atemkraft.playback.PreviewSoundOutput
 import app.atemkraft.playback.engine.Recovery
 import app.atemkraft.ui.ablauf.AblaufActions
 import app.atemkraft.ui.ablauf.AblaufOverlay
 import app.atemkraft.ui.ablauf.AblaufViewModel
+import app.atemkraft.ui.ablauf.Einfuehrung
+import app.atemkraft.ui.ablauf.EinfuehrungActions
 import app.atemkraft.ui.ablauf.MiniFlowBar
 import app.atemkraft.ui.ablauf.Stage
 import app.atemkraft.ui.ablauf.StilleActions
@@ -196,6 +200,7 @@ internal fun AtemraumApp(
     erinnerungFactory: ViewModelProvider.Factory = v3Container().erinnerungViewModelFactory(),
     sicherungFactory: ViewModelProvider.Factory = v3Container().sicherungViewModelFactory(),
     editorDrafts: EditorDrafts = v3Container().editorDrafts,
+    demoSound: (Context) -> PreviewSoundOutput = ::AppPreviewSoundOutput,
     draftSaver: EditorDraftSaver = v3Container().editorDraftSaver,
     onRaumReady: () -> Unit = {},
 ) {
@@ -513,7 +518,7 @@ internal fun AtemraumApp(
             NavHost(
                 navController = navController,
                 startDestination = RaumRoute,
-                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).inertWhen(overlayOpen),
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).inertWhen(overlayOpen || raum.demo != null),
                 // Seitlich nur, was „tiefer“ führt; die Tafel aus „Unter der Form“ kommt von unten und geht nach unten weg, der
                 // Raum bleibt darunter stehen (G9). Hinein mit der Kurve „hinein“, zurück kürzer mit der Kurve „hinaus“; bei
                 // „Bewegung reduzieren“ blenden alle Wechsel nur kurz über (AtemMotion).
@@ -819,6 +824,34 @@ internal fun AtemraumApp(
             }
             // Beginnen fragt hier, über jeder Seite: Sicherheitsfrage und Nachfrage (RN-17 #dialog, RN-22 #konflikt).
             RaumQuestions(raum, raumActions)
+            // Danach, vor dem ersten Mal oder über „Erst zeigen“: die Einführung, ein Atemzug zum Zuschauen (Eigentümer 2026-12-09).
+            AnimatedVisibility(
+                visible = raum.demo != null && !overlayOpen,
+                enter = fadeIn(AtemMotion.enter(reduceMotion, AtemMotion.StageFade)),
+                exit = fadeOut(AtemMotion.exit(reduceMotion, AtemMotion.StageFade)),
+            ) {
+                // Beim Ausblenden zeigt sie ihren letzten Stand.
+                var last by remember { mutableStateOf(raum.demo) }
+                SideEffect { if (raum.demo != null) last = raum.demo }
+                (raum.demo ?: last)?.let { ask ->
+                    val demoActions = remember(raumViewModel) {
+                        EinfuehrungActions(onBreathe = raumViewModel::breatheAfterDemo, onClose = raumViewModel::closeDemo, onLine = raumViewModel::sayDemoLine)
+                    }
+                    Einfuehrung(
+                        name = ask.name,
+                        demo = ask.demo,
+                        style = raum.formStyle,
+                        cues = ask.cues,
+                        voiced = ask.voiced,
+                        actions = demoActions,
+                        soundOutput = demoSound,
+                        modifier = Modifier.pointerInput(Unit) {
+                            // Wie das Vollbild: Was sie selbst nicht nimmt, geht nicht an die App darunter.
+                            awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
+                        },
+                    )
+                }
+            }
             // Ein Entwurf einer beendeten Activity (oder hinter „Zurück in den Raum“) fragt nach, einer nach dem anderen (F-01).
             if (!overlayOpen) {
                 DraftQuestion(editorDrafts, draftSaver) {

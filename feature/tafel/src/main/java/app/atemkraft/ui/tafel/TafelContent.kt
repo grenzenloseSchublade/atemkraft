@@ -124,8 +124,11 @@ sealed interface TafelSection {
         override val key: String get() = "mechanics"
     }
 
-    /** Anleitung in Worten („So geht’s“ bei Gewohnheiten); [adjustedNote] nach einer Anpassung der Phasen (SA-03). */
-    data class Instruction(val text: String, val habit: Boolean, val adjustedNote: Boolean) : TafelSection {
+    /**
+     * Anleitung in Worten („So geht’s“ bei Gewohnheiten); [adjustedNote] nach einer Anpassung der Phasen (SA-03); [demo]: darunter
+     * „Erst zeigen“, die Einführung der Übung (Eigentümer 2026-12-09).
+     */
+    data class Instruction(val text: String, val habit: Boolean, val adjustedNote: Boolean, val demo: Boolean = false) : TafelSection {
         override val key: String get() = "instruction"
     }
 
@@ -298,7 +301,7 @@ fun tafelView(exercise: Exercise, adjustment: ExerciseAdjustment?, last: Session
         if (habit) add(TafelSection.HabitInfo)
         if (!habit && adjusted.caution && cautions.isNotEmpty()) add(TafelSection.Intense(cautions))
         if (mechanics != null) add(TafelSection.Mechanic(mechanics, changed))
-        exercise.instructionHint?.let { add(TafelSection.Instruction(it, habit = habit, adjustedNote = adjustment?.intervalsModified == true)) }
+        exercise.instructionHint?.let { add(TafelSection.Instruction(it, habit = habit, adjustedNote = adjustment?.intervalsModified == true, demo = exercise.guided && exercise.demo != null)) }
         if ((habit || !adjusted.caution) && cautions.isNotEmpty()) add(TafelSection.Safety(cautions))
         // Muster tragen kein Etikett (TEXT-07); dass es zu genau diesem Muster keine Studien gibt, steht vorn (RN-31).
         val level = if (generated) null else studies?.evidence ?: exercise.evidence

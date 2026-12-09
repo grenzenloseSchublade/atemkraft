@@ -333,4 +333,17 @@
     <string name="stille_tone_continuous">Dauerton</string>
     <string name="stille_tone_wave">Vibration</string>
     <string name="stille_tone_vibration_reason">Die Stille hat keinen Atemtakt, also führen Ton und Vibration hier nicht. Bei „Vorher atmen“ gelten sie, wie in den Einstellungen gewählt.</string>
+    <!-- Einführung „Erst zeigen“ (Eigentümer 2026-12-09): ein Atemzug zum Zuschauen vor dem ersten Mal. -->
+    <string name="einf_pane">Erst zeigen: %1$s</string>
+    <string name="einf_close">Schließen, nichts beginnt</string>
+    <string name="einf_skip">Überspringen</string>
+    <string name="einf_skip_spoken">Überspringen und %1$s gleich beginnen</string>
+    <string name="einf_breathe">Mitatmen</string>
+    <string name="einf_again">Noch einmal zeigen</string>
+    <string name="einf_end_word">jetzt du</string>
+    <string name="einf_end_line">„Mitatmen“ beginnt die Übung in ihrem Takt.</string>
+    <string name="einf_end_spoken">Vorgemacht. Mitatmen beginnt die Übung, oder noch einmal zeigen.</string>
+    <string name="einf_tempo_half">Erst zuschauen · halbes Tempo</string>
+    <string name="einf_tempo_slower">Erst zuschauen · etwas langsamer</string>
+    <string name="einf_tempo_same">Erst zuschauen · im Takt der Übung</string>
 </resources>

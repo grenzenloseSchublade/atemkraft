@@ -39,6 +39,9 @@
     <string name="tafel_mechanics_changed_part">%1$s %2$d s</string>
     <string name="tafel_instruction">Anleitung</string>
     <string name="tafel_how">So geht’s</string>
+    <!-- Einführung „Erst zeigen“ (Eigentümer 2026-12-09) unter der Anleitung. -->
+    <string name="tafel_demo">Erst zeigen</string>
+    <string name="tafel_demo_spoken">Erst zeigen, wie %1$s geht: ein Atemzug zum Zuschauen</string>
     <string name="tafel_adjusted_note">Angepasst: Den Takt zeigt dir die Mechanik oben.</string>
     <string name="tafel_safety">Hinweise &amp; Sicherheit</string>
     <string name="tafel_intense_title">Intensiv: bitte vor dem ersten Mal lesen</string>

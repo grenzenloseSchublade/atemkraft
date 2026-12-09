@@ -23,7 +23,7 @@ Stand 2026-12-02, Neubau v3.0 Scheibe 4, Pakete P1 (Bausteine und reine Modelle)
 | Kurzbeschreibung | `shortDescription` | `bodyLarge` |
 | Intensiv (RN-17) | „Intensiv: bitte vor dem ersten Mal lesen“ mit allen Hinweisen | `CautionSection` ganz oben; keine zweite Liste, kein ⚠-Sprung (SA-04) |
 | Mechanik | Kurve im echten Takt, Sekunden an der Achse, Zeile „Eine Runde: 22 s, ohne Halten · 16 Runden, etwa 6 min“; angepasst „angepasst: aus 7 s“ rechts | `MechanicsCurve` (ein Knoten mit dem Takt in Worten); Punkt läuft nur ohne „Bewegung reduzieren“ und nicht unter dem Vollbild |
-| Anleitung | `instructionHint`; bei Gewohnheiten „So geht’s“; nach einer Anpassung der Phasen „Angepasst: Den Takt zeigt dir die Mechanik oben.“ (SA-03 ohne Inhaltsänderung) | |
+| Anleitung | `instructionHint`; bei Gewohnheiten „So geht’s“; nach einer Anpassung der Phasen „Angepasst: Den Takt zeigt dir die Mechanik oben.“ (SA-03 ohne Inhaltsänderung); bei Übungen mit Einführung darunter „Erst zeigen ›“ (Eigentümer 2026-12-09) | `PlateAction` mit Auge (`AtemIcons.Show`) und ›, Name „Erst zeigen, wie <Name> geht: ein Atemzug zum Zuschauen“; öffnet die Einführung über den Raum wie Beginnen ([v3-ablauf.md](v3-ablauf.md#einfuehrung)) |
 | Hinweise & Sicherheit | `cautions` als ruhige Liste (nur nicht-intensive) | `BulletList`; Warnfarbe bleibt den intensiven (RN-47) |
 | Studienlage | Marke rechts, `effect`, Kurzquellen („Nam u. a. 2024 · …“), „Was heißt „in Studien geprüft“?“ → Blatt; `effectDetail` hinter „Mehr dazu“ | Muster ohne Marke (TEXT-07) |
 | Lehre | ◇ „Lehre · nicht untersucht“ als Überschrift, Text mit Linie links in der Lehre-Farbe, `detail` hinter „Mehr dazu“, Quelle, „Mehr in der Yoga-Lehre ›“ | nie in einer Farbe der Studienlage; nur mit `lore` |

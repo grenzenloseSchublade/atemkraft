@@ -220,6 +220,7 @@ class AppContainer(context: Context) {
                 hourNow = { LocalTime.now().hour },
                 speechAvailable = sessionEngine.speechAvailable,
                 checkSpeech = sessionEngine::checkSpeech,
+                demoSpeech = sessionEngine.demoSpeech,
             )
         }
     }

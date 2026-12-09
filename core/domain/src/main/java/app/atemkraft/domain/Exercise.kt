@@ -32,6 +32,8 @@ package app.atemkraft.domain
  * @param silenceAfterAllowed Darf nach der Übung die stille Meditation folgen („Danach in die
  *   Stille“)? false bei Übungen, nach denen sich niemand eben hinsetzt
  *   (Atmen im Gehen); eine Eigenschaft der Übung statt einer festen Id in der Oberfläche.
+ * @param demo Einführung „Erst zeigen“ (Eigentümer 2026-12-09): ein Atemzug zum Zuschauen vor dem ersten Mal, nur bei
+ *   Übungen, deren Ablauf sich schwer aus Worten erschließt (Seufzer, Stufen, Seitenwechsel, Wim Hof, Feueratmung); null = keine.
  * @param perRound Hook, um Phasen pro Runde anzupassen (z. B. Wim-Hof-Retention).
  */
 data class Exercise(
@@ -53,5 +55,6 @@ data class Exercise(
     val generated: Boolean = false,
     val activating: Boolean = false,
     val silenceAfterAllowed: Boolean = true,
+    val demo: ExerciseDemo? = null,
     val perRound: (phase: Phase, roundIndex: Int) -> Phase = { phase, _ -> phase },
 )

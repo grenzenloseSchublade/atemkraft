@@ -236,15 +236,34 @@ internal fun MechanicSection(section: TafelSection.Mechanic, running: Boolean) {
     }
 }
 
-/** Anleitung in Worten (bei Gewohnheiten „So geht’s“); nach einer Anpassung der Phasen der Satz zur Mechanik (SA-03). */
+/**
+ * Anleitung in Worten (bei Gewohnheiten „So geht’s“); nach einer Anpassung der Phasen der Satz zur Mechanik (SA-03). Mit Einführung
+ * ([TafelSection.Instruction.demo]) steht darunter „Erst zeigen ›“ für [name] ([onDemo]).
+ */
 @Composable
-internal fun InstructionSection(section: TafelSection.Instruction) {
+internal fun InstructionSection(section: TafelSection.Instruction, name: String, onDemo: () -> Unit) {
     PlateSection(stringResource(if (section.habit) R.string.tafel_how else R.string.tafel_instruction)) {
         PlateText(section.text, style = MaterialTheme.typography.bodyLarge, color = AtemColors.Text)
         if (section.adjustedNote) {
             Text(stringResource(R.string.tafel_adjusted_note), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
         }
     }
+    if (section.demo) DemoAction(name, onDemo)
+}
+
+/**
+ * „Erst zeigen ›“ unter der Anleitung (Eigentümer 2026-12-09): öffnet die Einführung, einen Atemzug von [name] zum Zuschauen; über den
+ * Raum wie Beginnen („Mitatmen“ beginnt danach). Eine Tafel-Aktion wie „Als eigenes Muster anpassen ›“, keine Glut.
+ */
+@Composable
+private fun DemoAction(name: String, onDemo: () -> Unit) {
+    PlateAction(
+        text = stringResource(R.string.tafel_demo),
+        icon = AtemIcons.Show,
+        spoken = stringResource(R.string.tafel_demo_spoken, name),
+        chevron = true,
+        onClick = onDemo,
+    )
 }
 
 /** Hinweise & Sicherheit einer nicht-intensiven Übung als ruhige Liste (Warnfarbe bleibt den intensiven, RN-47). */

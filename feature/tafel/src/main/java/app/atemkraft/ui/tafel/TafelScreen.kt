@@ -81,6 +81,8 @@ import app.atemkraft.ui.theme.v3.AtemSpace
  *
  * Wissen (Scheibe 6): [onBody] öffnet den Körper bei der Zone von „Am Körper“, [onKnowledge] Wissen („Wie sicher ist
  * das Wissen? ›“ im Blatt Studienlage, RN-48).
+ *
+ * [onDemo] „Erst zeigen“ unter der Anleitung: die Einführung der Übung (über den Raum wie Beginnen, Eigentümer 2026-12-09).
  */
 @Immutable
 class TafelActions(
@@ -102,6 +104,7 @@ class TafelActions(
     val onLast: ((entryId: Long) -> Unit)? = null,
     val onBody: (BodyRegion) -> Unit = {},
     val onKnowledge: () -> Unit = {},
+    val onDemo: () -> Unit = {},
 )
 
 /**
@@ -531,7 +534,7 @@ private fun Section(section: TafelSection, ready: TafelUiState.Ready, covered: B
         is TafelSection.Intense -> Band { CautionSection(stringResource(R.string.tafel_intense_title), section.cautions.map(::glued)) }
         TafelSection.HabitInfo -> HabitLine(stringResource(R.string.tafel_habit_info))
         is TafelSection.Mechanic -> MechanicSection(section, running = !covered)
-        is TafelSection.Instruction -> InstructionSection(section)
+        is TafelSection.Instruction -> InstructionSection(section, ready.exercise.name, open.actions.onDemo)
         is TafelSection.Safety -> SafetySection(section)
         is TafelSection.Studies -> StudiesSection(section, open.onEvidence)
         is TafelSection.Lore -> LoreSectionView(section, open.actions.onLore)

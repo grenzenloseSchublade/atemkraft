@@ -17,6 +17,7 @@ import app.atemkraft.domain.BreathRhythm
 import app.atemkraft.domain.Daypart
 import app.atemkraft.domain.EvidenceLevel
 import app.atemkraft.domain.Exercise
+import app.atemkraft.domain.ExerciseDemo
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MeditationMode
@@ -27,6 +28,8 @@ import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.domain.hasOpenPhases
 import app.atemkraft.domain.isRoundBased
 import app.atemkraft.domain.plainName
+import app.atemkraft.domain.showsFirst
+import app.atemkraft.playback.engine.DemoSpeech
 import app.atemkraft.playback.engine.EngineState
 import app.atemkraft.playback.engine.PlanOrigin
 import app.atemkraft.playback.engine.RunNotes
@@ -104,6 +107,13 @@ data class ConflictAsk(val running: String, val next: String, val loggedMinutes:
 data class SafetyAsk(val name: String, val cautions: List<String>)
 
 /**
+ * Einführung „Erst zeigen“ vor dem Atmen (Eigentümer 2026-12-09): [name] der Übung und ihr vorgemachter Atemzug [demo]; [cues] wie
+ * „Führen mit“ (der Ton der Einführung folgt ihnen), [voiced]: Die Stimme spricht die Zeilen (Stimme an und vorhanden).
+ */
+@Immutable
+data class DemoAsk(val name: String, val demo: ExerciseDemo, val cues: CueSettings, val voiced: Boolean)
+
+/**
  * Zustand des Raums (RN-1). [suggestion] ist der Vorschlag zur Tageszeit samt [reason]; [last] die
  * zuletzt geübte Übung („Zuletzt“, RN-1 „Schnell wieder“), [marked] die gemerkten („Tut mir gut“);
  * [mood] das gewählte Wort „Wie ist dir gerade?“ mit seinen [moodOptions] (RN-2, offen, solange es
@@ -119,7 +129,8 @@ data class SafetyAsk(val name: String, val cautions: List<String>)
  * einen Eintrag, gleich welcher Art (Übung, Stille, Muster des Tages) – dann fallen „Tippen, um zu beginnen“ und der Grund weg
  * (Raum Variante b), abgeleitet ohne eigenes Feld. [moodOpen]: das Blatt „Wie ist dir gerade?“ ist offen, auch noch ohne Wort
  * (die Wörter stehen im Blatt, Entscheid 2026-12-05); [underOpen]: das Blatt „Unter der Form“ (Lasche) ist offen. Beide nur im
- * Speicher, wie [markedOpen].
+ * Speicher, wie [markedOpen]. [demo]: die Einführung „Erst zeigen“ steht über allem (vor dem ersten Mal von selbst, sonst über „Erst
+ * zeigen“ auf der Tafel), nur im Speicher.
  */
 @Immutable
 data class RaumUiState(
@@ -142,6 +153,7 @@ data class RaumUiState(
     val practiced: Boolean = false,
     val moodOpen: Boolean = false,
     val underOpen: Boolean = false,
+    val demo: DemoAsk? = null,
 )
 
 /**
@@ -169,6 +181,7 @@ class RaumViewModel(
     private val hourNow: () -> Int,
     private val speechAvailable: StateFlow<Boolean> = MutableStateFlow(true),
     checkSpeech: () -> Unit = {},
+    private val demoSpeech: DemoSpeech = DemoSpeech.NONE,
 ) : ViewModel() {
 
     private val daypart = MutableStateFlow(daypartOf(hourNow()))
@@ -178,6 +191,9 @@ class RaumViewModel(
     private val underOpen = MutableStateFlow(false)
     private val pending = MutableStateFlow<Pending?>(null)
     private val conflict = MutableStateFlow<Pending?>(null)
+
+    /** Die offene Einführung „Erst zeigen“ und was nach „Mitatmen“ beginnt. */
+    private val demo = MutableStateFlow<Pending?>(null)
 
     /** Von außen gewählte Übung als Form (Shortcut „Resonanz-Atmung“, navigation §6); null = Vorschlag nach Tageszeit. */
     private val featured = MutableStateFlow<String?>(null)
@@ -239,6 +255,13 @@ class RaumViewModel(
     /** Minuten, mit denen die laufende Übung jetzt ins Logbuch käme (für die Nachfrage, die offen stehen kann). */
     private val liveMinutes: Flow<Long> = engine.state.map { s -> ((s as? EngineState.Active)?.activeMs ?: 0L) / MINUTE_MS }.distinctUntilChanged()
 
+    /**
+     * Kennungen aller Übungen im Logbuch: Eine Übung mit Einführung, die hier fehlt, zeigt vor dem Atmen erst einen Atemzug
+     * ([showsFirst]). Null, solange das Logbuch noch nicht gelesen ist – dann kommt sie nicht (lieber einmal zu wenig als ungefragt).
+     */
+    private val practicedIds: StateFlow<Set<String>?> = logbook.entries.map { entries -> entries.mapTo(HashSet()) { it.exerciseId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** Schon einmal geübt (irgendein Eintrag im Logbuch, auch nur Stille oder das Muster des Tages): Raum Variante b. */
     private val practiced: Flow<Boolean> = logbook.entries.map { it.isNotEmpty() }.distinctUntilChanged()
 
@@ -278,8 +301,8 @@ class RaumViewModel(
         combine(daypart, suggestion, last, marked, practiced) { part, offer, recent, list, any -> Front(part, offer, recent, list, any) },
         combine(mood, moodOptions, markedOpen, moodOpen, underOpen) { m, list, open, words, under -> Layers(m, list, open, words, under) },
         live,
-        combine(pending, conflict, liveMinutes, combine(featured, lastAsForm) { id, lastForm -> id != null || lastForm != null }) { ask, clash, minutes, outside ->
-            Asks(ask, clash, minutes, outside)
+        combine(pending, conflict, liveMinutes, combine(featured, lastAsForm) { id, lastForm -> id != null || lastForm != null }, demo) { ask, clash, minutes, outside, shown ->
+            Asks(ask, clash, minutes, outside, shown)
         },
         combine(settings.breathFormName, welcomeOpen, lastGone, lastAsked) { form, welcome, gone, asked -> Triple(form, welcome, gone?.takeIf { asked }) },
     ) { front, layers, (liveKind, under), asks, (form, welcome, gone) ->
@@ -305,6 +328,7 @@ class RaumViewModel(
             // Nur mit „Zuletzt“: Der Satz sagt, dass dort jetzt die Übung davor steht (sonst fehlt die Zeile).
             lastGone = gone?.takeIf { front.last != null },
             practiced = front.practiced,
+            demo = asks.demo?.let(::demoAskOf),
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, RaumUiState(daypart = daypart.value, welcomeKnown = false))
 
@@ -383,7 +407,10 @@ class RaumViewModel(
      * Beginnen: eine intensive Übung fragt erst (MUSTER-06, je Übung und Inhalt wie 2.11), sonst startet
      * der Plan sofort. [before] ist das Wort aus RN-2, wenn von dort begonnen; RN-2 schließt dann.
      */
-    fun start(option: StartOption, before: MoodBefore? = null) {
+    fun start(option: StartOption, before: MoodBefore? = null) = start(option, before, show = false)
+
+    /** Wie [start]; mit [show] zeigt die Einführung „Erst zeigen“ auch, wenn die Übung schon im Logbuch steht (Tafel). */
+    private fun start(option: StartOption, before: MoodBefore?, show: Boolean) {
         mood.value = null
         moodOpen.value = false
         underOpen.value = false
@@ -392,10 +419,10 @@ class RaumViewModel(
         lastAsked.value = false
         // RN-22 #konflikt: Läuft noch etwas, fragt Beginnen erst nach; nichts startet von selbst.
         if (running(engine.state.value)) {
-            conflict.value = Pending(option, before)
+            conflict.value = Pending(option, before, show)
             return
         }
-        startChecked(option, before)
+        startChecked(option, before, show)
     }
 
     /** Ein Beginnen aus [startExercise], das noch die gespeicherte Anpassung liest. */
@@ -429,11 +456,39 @@ class RaumViewModel(
         start(breathOption(exercise, overrides, silenceAfter.value, stillness.value))
     }
 
+    /**
+     * „Erst zeigen“ auf der Tafel: die Einführung jederzeit, auch wenn die Übung schon im Logbuch steht. Sie ist der Anfang des
+     * Beginnens („Mitatmen“ atmet gleich los) und fragt deshalb wie jedes Beginnen vorher: läuft noch etwas, die Nachfrage, intensiv
+     * die Sicherheitsfrage. Ohne Einführung tut es nichts.
+     */
+    fun showDemo(exercise: Exercise, overrides: IntervalOverrides?) {
+        if (!exercise.guided || exercise.demo == null) return
+        start(breathOption(exercise, overrides, silenceAfter.value, stillness.value), before = null, show = true)
+    }
+
+    /** „Mitatmen“ (auch „Überspringen“): Die Einführung geht, die Übung beginnt mit dem Countdown. */
+    fun breatheAfterDemo() {
+        val shown = demo.value ?: return
+        demo.value = null
+        demoSpeech.close()
+        notes.start(engine, planFor(shown.option), shown.mood)
+    }
+
+    /** ✕ oder Zurück in der Einführung: Sie geht, nichts beginnt (was vorher lief, bleibt pausiert). */
+    fun closeDemo() {
+        if (demo.value == null) return
+        demo.value = null
+        demoSpeech.close()
+    }
+
+    /** Eine Zeile der Einführung mit der Stimme (nur, wenn [DemoAsk.voiced]); false = nicht gesprochen. */
+    fun sayDemoLine(text: String): Boolean = demo.value != null && demoSpeech.say(text)
+
     /** Nachfrage bestätigt: Die laufende endet nach der Logbuch-Regel, die neue beginnt (ggf. nach der Sicherheitsfrage). */
     fun confirmConflict() {
         val ask = conflict.value ?: return
         conflict.value = null
-        startChecked(ask.option, ask.mood)
+        startChecked(ask.option, ask.mood, ask.show)
     }
 
     /** „Weiter mit …“ oder „Abbrechen“: Beide bleiben, wie sie sind. */
@@ -441,14 +496,36 @@ class RaumViewModel(
         conflict.value = null
     }
 
-    private fun startChecked(option: StartOption, before: MoodBefore?) {
+    private fun startChecked(option: StartOption, before: MoodBefore?, show: Boolean) {
         // Eingestuft, wie sie startet (SI-06): Box oder Muster des Tages mit langem Halten fragt wie ein intensives eigenes Muster.
         val exercise = option.started
         if (exercise != null && safetySettings.value.requiresConfirm(exercise)) {
-            pending.value = Pending(option, before)
+            pending.value = Pending(option, before, show)
+            return
+        }
+        begin(option, before, show)
+    }
+
+    /**
+     * Nach allen Fragen: Eine Übung mit Einführung, die noch nicht im Logbuch steht (oder [show], „Erst zeigen“), zeigt erst einen
+     * Atemzug (Eigentümer 2026-12-09); die Sicherheitsfrage kam schon davor, „Mitatmen“ fragt nichts mehr. Lief noch etwas (die
+     * Nachfrage ist bestätigt), steht es still, solange die Einführung zeigt – es klingt nicht hinein; „Mitatmen“ ersetzt es nach der
+     * Logbuch-Regel, ✕ lässt es pausiert. Sonst beginnt der Plan sofort.
+     */
+    private fun begin(option: StartOption, before: MoodBefore?, show: Boolean) {
+        val exercise = option.exercise
+        val first = exercise != null && practicedIds.value?.let(exercise::showsFirst) == true
+        if (exercise?.demo != null && (show || first)) {
+            if (running(engine.state.value)) engine.pause()
+            if (cues.value.speakPhases) demoSpeech.open()
+            demo.value = Pending(option, before, show)
             return
         }
         notes.start(engine, planFor(option), before)
+    }
+
+    private fun demoAskOf(shown: Pending): DemoAsk? = shown.option.exercise?.demo?.let { steps ->
+        DemoAsk(shown.option.name, steps, cues.value, voiced = cues.value.speakPhases && speechAvailable.value)
     }
 
     /**
@@ -467,7 +544,7 @@ class RaumViewModel(
         val ask = pending.value ?: return
         pending.value = null
         ask.option.started?.let { exercise -> viewModelScope.launch { settings.acknowledgeSafety(SafetySettings.keyOf(exercise)) } }
-        notes.start(engine, planFor(ask.option), ask.mood)
+        begin(ask.option, ask.mood, ask.show)
     }
 
     fun dismissSafety() {
@@ -532,6 +609,10 @@ class RaumViewModel(
         voiced = voiced,
     )
 
+    override fun onCleared() {
+        demoSpeech.close()
+    }
+
     private fun running(s: EngineState): Boolean = s is EngineState.Preparing || s is EngineState.Active
 
     private fun conflictOf(ask: Pending, minutes: Long): ConflictAsk {
@@ -556,13 +637,14 @@ class RaumViewModel(
     /** Die Blätter des Raums: das Wort samt Vorschlägen und ob „Tut mir gut“ offen ist. */
     private data class Layers(val mood: MoodBefore?, val moodOptions: List<StartOption>, val markedOpen: Boolean, val moodOpen: Boolean, val underOpen: Boolean)
 
-    private data class Pending(val option: StartOption, val mood: MoodBefore?)
+    /** Ein Beginnen, das noch wartet; [show]: über „Erst zeigen“ (die Einführung kommt auch nach dem ersten Mal). */
+    private data class Pending(val option: StartOption, val mood: MoodBefore?, val show: Boolean = false)
 
     /** Die Übung so, wie [StartOption] sie startet – mit ihrer Anpassung und danach eingestuft (SI-06); null bei der Stille. */
     private val StartOption.started: Exercise? get() = exercise?.let { SessionPlanFactory.adjusted(it, overrides) }
 
     /** Offene Fragen und was sie brauchen: Sicherheitsfrage, Nachfrage samt laufender Minuten, ob die Form von außen gewählt ist (Shortcut, „Zuletzt“). */
-    private data class Asks(val safety: Pending?, val conflict: Pending?, val liveMinutes: Long, val featured: Boolean)
+    private data class Asks(val safety: Pending?, val conflict: Pending?, val liveMinutes: Long, val featured: Boolean, val demo: Pending?)
 
     /**
      * Wohin die Lasche während des Laufs [plan] führt: eine eingerichtete Stille zu „Stille einrichten“, eine Übung (auch in ihrer

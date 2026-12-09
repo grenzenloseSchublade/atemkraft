@@ -114,6 +114,7 @@ class ContentRulesTest {
         effectDetail?.let { add(Text("$k.effectDetail", it)) }
         instructionHint?.let { add(Text("$k.instructionHint", it)) }
         cautions.forEachIndexed { i, c -> add(Text("$k.cautions[$i]", c)) }
+        demo?.lines?.forEachIndexed { i, l -> add(Text("$k.demo[$i]", l)) }
         segments.flatMap { it.phases }.forEachIndexed { i, p ->
             p.label?.let { add(Text("$k.phase[$i].label", it)) }
             p.note?.let { add(Text("$k.phase[$i].note", it)) }

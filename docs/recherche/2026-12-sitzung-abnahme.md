@@ -426,6 +426,21 @@ Ausholen: „Wenn es weiter in die ehemalige Richtung ausholt, wirkt es wie die 
 - **Aufnahme:** `A18-box4.mp4`, `A18-box20.mp4`, `A18-478.mp4`, `A18-viloma.mp4`
 - **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
 
+### A19 Einführung „Erst zeigen“ (seit 2026-12-09)
+
+Eigentümer 2026-12-09: „Seufzer-Atem ist machbar, besonders wenn man es einmal gemacht hat. Evtl. Tutorial an so einer schweren
+Atem-Session-Visualisierung durchführen?“
+
+- **So:** Logbuch leer (oder Übung noch nie geübt): Doppel-Seufzer aus dem Raum beginnen; Wim Hof von der Tafel (erst die
+  Sicherheitsfrage); auf der Tafel der Seufzer-Atmung „Erst zeigen ›“; einmal mit Stimme an, einmal mit Dauerton, einmal mit
+  TalkBack, einmal mit „Animationen entfernen“; dabei „Überspringen“, ✕, Zurück, „Noch einmal zeigen“, „Mitatmen“.
+- **Soll:** Vor dem ersten Mal kommt ein Atemzug zum Zuschauen, nach einem Eintrag im Logbuch nicht mehr (die Tafel zeigt ihn
+  weiter). Die Figur atmet wie in der Sitzung, je Teilschritt steht eine kurze Zeile; am Ende „jetzt du“, „Mitatmen“ beginnt mit
+  dem Countdown, ohne noch einmal zu fragen; ✕ und Zurück beginnen nichts. Mit Stimme spricht sie die Zeilen, sonst klingt der Ton.
+- **Fragen:** Verstehst du den Seufzer danach? ☐ ja ☐ nein · Tempo ☐ passt ☐ zu langsam ☐ zu schnell · Zeilen ☐ passen ☐ Befund: …
+- **Aufnahme:** `A19-seufzer.mp4`, `A19-wimhof.mp4`
+- **Ergebnis:** ☐ ok ☐ Befund: … · Datum: …
+
 ## 2. Varianten zum Ankreuzen
 
 Im Prüfstand (nur Vorschau-App) umschalten; die Übung pausiert, die kleine Vorschau atmet mit der Wahl, „Weiter“ zeigt sie an
