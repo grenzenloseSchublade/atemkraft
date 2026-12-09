@@ -27,7 +27,8 @@ import kotlin.math.cos
  * beim Ende die Zeit der letzten Phase). [nextTo]: Ziel der Folgephase, [nextAims]: Sie zeigt es ([aims]) – ein festes Halten lässt
  * es auftauchen, vor einer Umkehr glimmt es an. [heldBefore]: Die Phase davor war ein festes Halten ab [BRIEF_PHASE_MS] ([previews]),
  * das Ziel dieser Phase stand an ihrem Ende schon da; [heldMs] seine Dauer (0 = keines) – an ihr misst die Figur, mit welchem Schwung sie
- * sich am Ende des Haltens schon in diese Phase gelehnt hat (Halten-Bewegung, Eigentümer 2026-12-09).
+ * sich am Ende des Haltens schon in diese Phase gelehnt hat (Halten-Bewegung, Eigentümer 2026-12-09). [nextMs]: Dauer der Folgephase
+ * (0 = keine) – ein Halten lehnt sich höchstens so weit, wie die Folgephase den Schwung übernehmen kann.
  *
  * Abbruch (Review 2026-12-08): [released] ist die Lage, deren Licht am Anfang dieses Ankers ausklingt, statt in einem Bild abzureißen
  * – das offene Halten nach dem Tipp (es pulsiert dabei weiter) und die Phase, in der jemand beendet (sie steht). [releasedAtMs]: Zeit
@@ -56,6 +57,7 @@ data class PhaseAnchor(
     val nextAims: Boolean = false,
     val heldBefore: Boolean = false,
     val heldMs: Long = 0L,
+    val nextMs: Long = 0L,
     val released: PhaseAnchor? = null,
     val releasedAtMs: Long = 0L,
 ) {
@@ -293,7 +295,7 @@ fun PhaseSequence.turnBefore(index: Int): Long {
 fun previews(type: PhaseType?, durationMs: Long): Boolean = (type == PhaseType.HOLD_FULL || type == PhaseType.HOLD_EMPTY) && durationMs >= BRIEF_PHASE_MS
 
 /**
- * Die Felder der Umkehr und der Übergabe ([PhaseAnchor.turnInMs] … [PhaseAnchor.heldMs]) für die Phase [index] von [phases].
+ * Die Felder der Umkehr und der Übergabe ([PhaseAnchor.turnInMs] … [PhaseAnchor.nextMs]) für die Phase [index] von [phases].
  */
 fun PhaseAnchor.withTurns(phases: PhaseSequence, index: Int): PhaseAnchor {
     val next = index + 1
@@ -307,6 +309,7 @@ fun PhaseAnchor.withTurns(phases: PhaseSequence, index: Int): PhaseAnchor {
         nextAims = hasNext && aims(phases.typeAt(next), phases.fromAt(next), phases.toAt(next), phases.millisAt(next)),
         heldBefore = held,
         heldMs = if (held) phases.millisAt(index - 1) else 0L,
+        nextMs = if (hasNext) phases.millisAt(next) else 0L,
     )
 }
 

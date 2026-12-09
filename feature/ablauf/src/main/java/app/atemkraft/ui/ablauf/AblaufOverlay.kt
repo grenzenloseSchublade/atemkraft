@@ -575,10 +575,11 @@ private fun ColumnScope.RunningContent(
         ) {
             Veil(state, if (veiled) dark else veilDark, anchor, onWake = wakeUp, onWhere = actions.onWhere)
         }
-        // Nachklang: Ein Tipp irgendwo überspringt – auch auf Kopf und Kacheln, die gerade ausblenden.
+        // Nachklang: Ein Tipp irgendwo überspringt – auch auf Kopf und Kacheln, die gerade ausblenden. Das Licht steht in Knopfgröße
+        // unter dem Finger (TapLight.Spot), nicht als Scheibe über die ganze Mitte.
         if (afterglow) {
             val spoken = stringResource(R.string.ablauf_afterglow_skip)
-            Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = TapLight.Soft, role = Role.Button, onClick = actions.onSkipAfterglow).semantics { contentDescription = spoken })
+            Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = TapLight.Spot, role = Role.Button, onClick = actions.onSkipAfterglow).semantics { contentDescription = spoken })
         }
     }
     // Zone E: Beenden bzw. Abbrechen, immer an derselben Stelle – auch in Ruhe und dunkel.

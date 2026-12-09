@@ -391,8 +391,14 @@ private fun Modifier.watchGestures(guard: PullGuard, scroll: ScrollState, sheet:
 /**
  * Höhe des Inhalts gleitet, statt zu springen (Paket M): Wächst oder schrumpft der Inhalt zwischen zwei Bildern um mehr als
  * [AtemDimens.SheetJump], geht seine Höhe in [AtemMotion.NavPush] mit [AtemMotion.EaseEven] dorthin ([AtemMotion.glide]; reduziert
- * kurz), und das Blatt folgt ihr. Kleine Schritte (ein Aufklapper, der selbst wächst) laufen unverändert durch. Der Inhalt steht
- * oben, was beim Wachsen noch nicht Platz hat, ist so lange unten verdeckt. Je Bild keine Allokation, nur beim Sprung ein Start.
+ * kurz), und das Blatt folgt ihr. Kleine Schritte laufen unverändert durch. Der Inhalt steht oben, was beim Wachsen noch nicht Platz
+ * hat, ist so lange unten verdeckt.
+ *
+ * Ändert sich die Höhe weiter, während das Blatt gleitet (ein Aufklapper, der selbst 300 ms lang wächst), läuft dasselbe Gleiten
+ * weiter und nimmt das neue Ziel mit: Der Rest bis dorthin schließt sich in der verbleibenden Zeit, die gezeigte Höhe springt nie
+ * ([HeightGlide.shown]). Vorher startete jedes Bild das Gleiten neu – das Blatt stand beim Aufklappen 350 ms still und brauchte dann
+ * doppelt so lang (Prüfung 2026-12-09). Nur ein neuer Sprung in der zweiten Hälfte beginnt ein neues Gleiten von der gezeigten Höhe
+ * aus, damit der Rest nicht in den letzten Bildern nachrückt. Ein Start je Gleiten, je Bild keine Allokation.
  */
 @Composable
 private fun Modifier.glideJumps(glide: HeightGlide): Modifier {
@@ -402,41 +408,78 @@ private fun Modifier.glideJumps(glide: HeightGlide): Modifier {
     return clipToBounds().layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         val height = placeable.height.toFloat()
-        // Immer gelesen: Die Lage folgt so jedem Bild der Animation.
-        val animated = glide.height.value
+        // Immer gelesen: Die Lage folgt so jedem Bild des Gleitens.
+        val progress = glide.progress.value
         if (glide.target < 0f) {
             glide.target = height
         } else if (height != glide.target) {
-            if (glide.gliding || abs(height - glide.target) > jump) {
-                val from = if (glide.started) animated else glide.target
-                glide.from = from
-                glide.gliding = true
-                glide.started = false
-                scope.launch {
-                    glide.height.snapTo(from)
-                    glide.started = true
-                    glide.height.animateTo(height, AtemMotion.glide(reduced, AtemMotion.NavPush))
-                    glide.gliding = false
+            val step = abs(height - glide.target)
+            when {
+                glide.gliding && !(step > jump && progress > GLIDE_RESTART) -> glide.retarget(height, progress)
+
+                glide.gliding || step > jump -> {
+                    glide.restart(height, progress)
+                    val run = glide.run
+                    scope.launch {
+                        glide.progress.snapTo(0f)
+                        glide.begin()
+                        glide.progress.animateTo(1f, AtemMotion.glide(reduced, AtemMotion.NavPush))
+                        if (glide.run == run) glide.gliding = false
+                    }
                 }
+
+                else -> glide.target = height
             }
-            glide.target = height
         }
-        val shown = when {
-            !glide.gliding -> height
-            glide.started -> animated
-            else -> glide.from
-        }
+        val shown = if (glide.gliding) glide.shown(progress) else height
         layout(placeable.width, shown.roundToInt().coerceIn(constraints.minHeight, constraints.maxHeight)) { placeable.place(0, 0) }
     }
 }
 
-/** Zustand von [glideJumps]: gezeigte Höhe, Ziel und ob gerade geglitten wird (bis der erste Wert der Animation steht: [from]). */
+/** Ab diesem Fortschritt beginnt ein neuer Sprung ein neues Gleiten, statt im Rest der Zeit nachzurücken. */
+private const val GLIDE_RESTART = 0.5f
+
+/**
+ * Zustand von [glideJumps]: [progress] läuft je Gleiten von 0 bis 1 (schon mit der Kurve). Gezeigt wird das Ziel minus dem Rest
+ * [gap], der vom Stand [anchor] an mit dem Fortschritt auf 0 schrumpft; bis der Start des Gleitens steht, die Höhe [held].
+ */
 private class HeightGlide {
-    val height = Animatable(0f)
+    val progress = Animatable(0f)
     var target = -1f
-    var from = 0f
+    var gap = 0f
+    var anchor = 0f
+    var held = -1f
     var gliding = false
-    var started = false
+    var run = 0
+
+    fun shown(at: Float): Float = when {
+        held >= 0f -> held
+        anchor >= 1f -> target
+        else -> target - gap * (1f - at) / (1f - anchor)
+    }
+
+    /** Neues Ziel im laufenden Gleiten: Die gezeigte Höhe bleibt, der neue Rest schließt sich in der verbleibenden Zeit. */
+    fun retarget(height: Float, at: Float) {
+        val now = shown(at)
+        gap = height - now
+        if (held < 0f) anchor = at
+        target = height
+    }
+
+    /** Neues Gleiten von der gezeigten Höhe aus; sie steht, bis [begin] den Fortschritt auf 0 gesetzt hat. */
+    fun restart(height: Float, at: Float) {
+        val now = if (gliding) shown(at) else target
+        held = now
+        gap = height - now
+        target = height
+        gliding = true
+        run++
+    }
+
+    fun begin() {
+        anchor = 0f
+        held = -1f
+    }
 }
 
 /**

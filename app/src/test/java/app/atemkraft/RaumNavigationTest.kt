@@ -1230,7 +1230,7 @@ class RaumNavigationTest {
      * Einführung „Erst zeigen“ (Eigentümer 2026-12-09): Vor dem ersten Mal (kein Eintrag im Logbuch) zeigt eine schwierige Übung erst
      * einen Atemzug, von jedem Startpunkt; „Überspringen“ beginnt, ✕ und Zurück beginnen nichts, nichts davon schreibt ins Logbuch.
      * Steht die Übung im Logbuch, beginnt sie sofort – „Erst zeigen“ auf der Tafel zeigt die Einführung trotzdem. Bei einer
-     * intensiven Übung kommt die Sicherheitsfrage davor, „Mitatmen“ fragt nichts mehr.
+     * intensiven Übung kommt die Sicherheitsfrage davor, „Mitatmen“ fragt nichts mehr. Ein Blatt (eigenes Fenster) wartet, solange sie steht.
      */
     @Test
     fun `Erst zeigen - vor dem ersten Mal von selbst, auf der Tafel jederzeit, nie ein Eintrag`() {
@@ -1300,6 +1300,39 @@ class RaumNavigationTest {
             idle()
             assertEquals(null, raum.state.value.safety)
             assertStarted("feueratmung")
+        }
+        weg("aus dem Zonen-Blatt: das Blatt bleibt weg, solange die Einführung steht") {
+            // Das Zonen-Blatt ist ein eigenes Fenster; käme es nach der Kurz-Tafel wieder, läge es über der Einführung.
+            openWissen()
+            node(hasText(text(WissenR.string.wissen_body)) and hasClickAction()).performClick()
+            idle()
+            node(hasText(Atlas.zone(BodyRegion.BELLY).title) and hasClickAction()).performScrollTo().performClick()
+            idle()
+            node(hasText(text(WissenR.string.koerper_detail)) and hasClickAction()).performScrollTo().performClick()
+            idle()
+            val caution = hasText(Atlas.zone(BodyRegion.BELLY).caution.orEmpty(), substring = true)
+            val sheetArea = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(caution)
+            node(hasContentDescription("Feueratmung", substring = true) and hasClickAction() and hasAnyAncestor(sheetArea)).performScrollTo().performClick()
+            idle()
+            val begin = hasContentDescription("beginnen", substring = true) and hasClickAction()
+            rule.waitUntil(WAIT_MS) { rule.onAllNodes(begin).fetchSemanticsNodes().isNotEmpty() }
+            rule.onAllNodes(begin).onLast().performScrollTo().performClick()
+            idle()
+            rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }
+            rule.mainClock.autoAdvance = false
+            node(hasText(text(RaumR.string.raum_safety_confirm)) and hasClickAction()).performClick()
+            repeat(SHEET_BACK_FRAMES) {
+                rule.mainClock.advanceTimeByFrame()
+                rule.waitForIdle()
+            }
+            assertTrue(raum.state.value.demo != null)
+            rule.onAllNodes(caution).assertCountEquals(0)
+            // ✕: Die Einführung geht, das Zonen-Blatt kommt an seiner Stelle wieder.
+            node(hasContentDescription(text(AblaufR.string.einf_close)) and hasClickAction()).performClick()
+            rule.mainClock.autoAdvance = true
+            idle()
+            rule.waitUntil(WAIT_MS) { rule.onAllNodes(caution).fetchSemanticsNodes().isNotEmpty() }
+            assertTrue(engine.state.value is EngineState.Idle)
         }
         assertTrue("die Einführung schreibt nie ins Logbuch", log.entries.none { it.exerciseId == "physiological-sigh" || it.exerciseId == "feueratmung" })
     }
@@ -2341,6 +2374,9 @@ class RaumNavigationTest {
 
         /** So viele Bilder, bis die Einführung steht und ihre Uhr läuft. */
         const val DEMO_FRAMES = 10
+
+        /** Bilder nach der Sicherheitsfrage: länger als das Warten des Zonen-Blatts (≈ 250 ms), bevor es wiederkäme. */
+        const val SHEET_BACK_FRAMES = 60
 
         /** Länger als eine Minute geatmet: Das Ende kommt ins Logbuch. */
         const val RUN_MS = 70_000L

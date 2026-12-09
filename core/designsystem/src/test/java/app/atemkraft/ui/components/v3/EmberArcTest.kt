@@ -161,7 +161,8 @@ class EmberArcTest {
      * jedes festen Haltens still, neigt sich danach nur in die Richtung der Folgephase (beim Ausholen nie in die bisherige) und ist am
      * Haltende stetig in Lage **und** Tempo: Die Folgephase beginnt mit genau dem Tempo der Neigung und wird danach erst schneller (keine
      * Delle). Ohne den Schwung in der Folgephase stünde sie am Wechsel still – die Probe schlägt dann fehl. Reduziert und „aus“ steht die
-     * Lage im Halten; wer mitten in der Neigung beendet, sieht keinen Sprung.
+     * Lage im Halten; wer mitten in der Neigung beendet, sieht keinen Sprung. Für Glut-Welle, Glutkugel und Kiesel, die sich verschieden
+     * weit neigen ([holdLeanOf]); der Kiesel neigt sich am weitesten, dort muss die Folgephase den Schwung noch übernehmen können.
      */
     @Test
     fun `Halten-Bewegung stetig in Lage und Tempo, nur in die neue Richtung, reduziert fest`() {
@@ -172,44 +173,48 @@ class EmberArcTest {
             "4-7-8" to requireNotNull(BuiltInExercises.all.first { it.id == "4-7-8" }.breathRhythm()),
             "Viloma I" to requireNotNull(BuiltInExercises.all.first { it.id == "viloma-ein" }.breathRhythm()),
         )
+        val styles = listOf(BreathFormStyle.EMBER_WAVE, BreathFormStyle.EMBER_BALL, BreathFormStyle.LIGHT_PEBBLE)
         for (move in listOf(HoldMove.LEAN, HoldMove.GATHER)) {
-            val look = SessionLook(holdMove = move)
-            for ((name, rhythm) in rhythms) {
-                val pose = { ms: Long -> Pose(rhythm.formStateAt(ms), still = 0f, reduceMotion = false, look = look) }
-                var start = 0L
-                var holds = 0
-                for ((i, step) in rhythm.steps.withIndex()) {
-                    val end = start + step.millis
-                    val next = rhythm.steps[(i + 1) % rhythm.steps.size]
-                    if (step.hold && step.millis >= 1_500L && next.level.to != next.level.from) {
-                        holds++
-                        val case = "$move, $name, Halten bei $start ms"
-                        val toward = kotlin.math.sign(next.level.to - step.level.to)
-                        // Die ersten 70 % still, danach nur zur Folgephase hin; am Ende sichtbar geneigt.
-                        for (t in start..end - 1 step 10L) {
-                            val lean = pose(t).lean
-                            if (t - start < step.millis * 7 / 10) assertTrue("$case: still bei ${t - start} ms ($lean)", lean == 0f)
-                            assertTrue("$case: nie in die bisherige Richtung bei ${t - start} ms ($lean)", lean * toward >= 0f)
+            for (style in styles) {
+                val look = SessionLook(holdMove = move)
+                for ((name, rhythm) in rhythms) {
+                    val pose = { ms: Long -> Pose(rhythm.formStateAt(ms), still = 0f, reduceMotion = false, look = look, style = style) }
+                    var start = 0L
+                    var holds = 0
+                    for ((i, step) in rhythm.steps.withIndex()) {
+                        val end = start + step.millis
+                        val next = rhythm.steps[(i + 1) % rhythm.steps.size]
+                        if (step.hold && step.millis >= 1_500L && next.level.to != next.level.from) {
+                            holds++
+                            val case = "$move, $style, $name, Halten bei $start ms"
+                            val toward = kotlin.math.sign(next.level.to - step.level.to)
+                            // Die ersten 70 % still, danach nur zur Folgephase hin; am Ende sichtbar geneigt.
+                            for (t in start..end - 1 step 10L) {
+                                val lean = pose(t).lean
+                                if (t - start < step.millis * 7 / 10) assertTrue("$case: still bei ${t - start} ms ($lean)", lean == 0f)
+                                assertTrue("$case: nie in die bisherige Richtung bei ${t - start} ms ($lean)", lean * toward >= 0f)
+                            }
+                            val atEnd = abs(pose(end - 1L).lean)
+                            assertTrue("$case: am Ende geneigt ($atEnd)", atEnd > 0.02f)
+                            // Lage stetig in Wert und Tempo am Haltende (je ms links und rechts), Licht des Sammelns ebenso.
+                            val (a, b, c, d) = (end - 2L..end + 1L).map { pose(it).fraction }
+                            // Kein Sprung: Der Schritt über den Wechsel ist nicht größer als der davor (die Figur ist dort schon unterwegs).
+                            assertTrue("$case: Sprung der Lage ${c - b} nach ${b - a}", abs(c - b) < abs(b - a) + 1e-5f)
+                            assertTrue("$case: Tempo ${b - a} → ${d - c} je ms", abs((d - c) - (b - a)) < 2e-6f)
+                            val (la, lb, lc, ld) = (end - 2L..end + 1L).map { pose(it).accent }
+                            assertTrue("$case: Rand springt ${lc - lb}", abs(lc - lb) < 0.01f)
+                            assertTrue("$case: Rand knickt ${(ld - lc) - (lb - la)}", abs((ld - lc) - (lb - la)) < 2e-4f)
+                            // Keine Delle: Im ersten Drittel der Folgephase wird die Figur nicht langsamer als am Haltende.
+                            val v0 = abs(b - a)
+                            for (t in end..end + next.millis / 3 step 20L) {
+                                val v = abs(pose(t + 1L).fraction - pose(t).fraction)
+                                assertTrue("$case: Delle ${t - end} ms nach dem Wechsel ($v < $v0)", v >= v0 - 2e-6f)
+                            }
                         }
-                        val atEnd = abs(pose(end - 1L).lean)
-                        assertTrue("$case: am Ende geneigt ($atEnd)", atEnd > 0.02f)
-                        // Lage stetig in Wert und Tempo am Haltende (je ms links und rechts), Licht des Sammelns ebenso.
-                        val (a, b, c, d) = (end - 2L..end + 1L).map { pose(it).fraction }
-                        assertTrue("$case: Sprung der Lage ${c - b}", abs(c - b) < 1e-4f)
-                        assertTrue("$case: Tempo ${b - a} → ${d - c} je ms", abs((d - c) - (b - a)) < 2e-6f)
-                        val (la, lb, lc, ld) = (end - 2L..end + 1L).map { pose(it).accent }
-                        assertTrue("$case: Rand springt ${lc - lb}", abs(lc - lb) < 0.01f)
-                        assertTrue("$case: Rand knickt ${(ld - lc) - (lb - la)}", abs((ld - lc) - (lb - la)) < 2e-4f)
-                        // Keine Delle: Im ersten Drittel der Folgephase wird die Figur nicht langsamer als am Haltende.
-                        val v0 = abs(b - a)
-                        for (t in end..end + next.millis / 3 step 20L) {
-                            val v = abs(pose(t + 1L).fraction - pose(t).fraction)
-                            assertTrue("$case: Delle ${t - end} ms nach dem Wechsel ($v < $v0)", v >= v0 - 2e-6f)
-                        }
+                        start = end
                     }
-                    start = end
+                    assertTrue("$name hat ein festes Halten", holds > 0)
                 }
-                assertTrue("$name hat ein festes Halten", holds > 0)
             }
         }
         // Reduziert und „aus“: Die Lage im Halten steht bis zum Wechsel.

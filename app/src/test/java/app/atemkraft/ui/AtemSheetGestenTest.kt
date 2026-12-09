@@ -25,6 +25,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import app.atemkraft.ui.components.v3.AtemSheet
+import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,7 +43,8 @@ import org.robolectric.annotation.Config
  *
  * Dazu, ob das offene Blatt ruhig bleibt (Feinschliff Paket M, Eigentümer 2026-12-09 „Menü ist immer noch instabil“): Ein Satz,
  * der mit einem Mal erscheint, ließ die Schicht in einem Bild springen (125 dp bei „Klang fein einstellen“); Schwung am Ende des
- * Inhalts hob sie 46 dp über ihren Rand; zweimal Zurück meldete das Schließen zweimal.
+ * Inhalts hob sie 46 dp über ihren Rand; zweimal Zurück meldete das Schließen zweimal. Ein Aufklapper, der selbst wächst, ließ sie
+ * danach 350 ms stillstehen (Prüfung 2026-12-09).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -129,6 +131,7 @@ class AtemSheetGestenTest {
     @Test
     fun `offenes Blatt springt nicht, federt nicht hoch und meldet Schliessen einmal`() {
         var extra by mutableStateOf(false)
+        var unfolded by mutableStateOf(false)
         var rows by mutableIntStateOf(4)
         var closes = 0
         rule.mainClock.autoAdvance = false
@@ -144,6 +147,7 @@ class AtemSheetGestenTest {
                         AtemSheet(title = TITLE, onDismiss = dismiss, scrollState = scroll) {
                             repeat(rows) { Text("Zeile $it", Modifier.height(48.dp)) }
                             if (extra) Text("Neu", Modifier.height(120.dp))
+                            DisclosureBody(unfolded) { Text("Aufgeklappt", Modifier.height(UNFOLD_DP.dp)) }
                         }
                     }
                 }
@@ -161,6 +165,22 @@ class AtemSheetGestenTest {
         val steps = (listOf(before) + tops).zipWithNext { a, b -> kotlin.math.abs(a - b) }
         assertTrue("Höhe springt: größter Schritt ${steps.max()} dp", steps.max() <= 12f)
         assertEquals("Schicht wächst um den Satz", before - 120f, tops.last(), 1f)
+        // Ein Aufklapper wächst selbst 300 ms lang: Die Schicht folgt ihm im selben Gleiten – sie steht nicht still, bis er fertig ist
+        // (vorher 21 Bilder, jedes Bild begann das Gleiten neu), und kommt in der Zeit eines Gleitens an.
+        val closed = sheetTop()
+        unfolded = true
+        val unfold = (0 until 40).map {
+            frames(1)
+            sheetTop()
+        }
+        val moves = (listOf(closed) + unfold).zipWithNext { a, b -> kotlin.math.abs(a - b) }
+        val firstMove = moves.indexOfFirst { it > 0.5f }
+        val unfoldedTop = unfold.last()
+        assertTrue("Schicht wächst um den Aufklapper", closed - unfoldedTop >= UNFOLD_DP - 1f)
+        val arrived = unfold.indexOfFirst { kotlin.math.abs(it - unfoldedTop) < 1f }
+        assertTrue("Schicht steht beim Aufklappen ${firstMove + 1} Bilder still", firstMove in 0..START_FRAMES)
+        assertTrue("Schicht kommt erst in Bild ${arrived + 1} an", arrived in 0 until GLIDE_FRAMES)
+        assertTrue("Höhe springt beim Aufklappen: größter Schritt ${moves.max()} dp", moves.max() <= UNFOLD_DP / 10f)
         // Schwung nach oben am Ende des Inhalts hebt das Blatt nicht über seinen Rand.
         rows = ROWS
         frames(60)
@@ -210,5 +230,15 @@ class AtemSheetGestenTest {
         const val ROWS = 40
         const val STEPS = 10
         const val FRAME_MS = 16L
+        const val UNFOLD_DP = 200
+
+        /**
+         * Bilder bis zum ersten sichtbaren Schritt: Aufklapper und Gleiten beginnen je mit einem Bild ohne Weg, `EaseEven` beginnt weich
+         * (gemessen 5; vorher 21).
+         */
+        const val START_FRAMES = 6
+
+        /** Bis die Schicht ankommt: der Start und ein Gleiten (300 ms), mit Luft (gemessen 24; vorher 39). */
+        const val GLIDE_FRAMES = 27
     }
 }

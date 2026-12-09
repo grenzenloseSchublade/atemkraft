@@ -123,7 +123,7 @@ enum class BreathFormSize {
  * nur das alte verblasst. Umkehr und Übergabe (Zielgerade 3.0, P4): [turn] 0…1 die Ankündigung an der Umkehr ([turnAt]), [turnInMs]
  * und [turnOutMs] die halbe Breite der Umkehr am Ende und am Anfang der Phase (0 = keine), [nextTo] das Ziel der Folgephase und
  * [nextAims], ob sie es zeigt, [heldBefore]: Die Phase davor war ein festes Halten, das es schon zeigen konnte ([previews]), [heldMs]
- * seine Dauer (Schwung der Halten-Bewegung, [holdLeanAt]).
+ * seine Dauer (Schwung der Halten-Bewegung, [holdLeanAt]), [nextMs] die Dauer der Folgephase (wie weit sich ein Halten lehnen kann).
  * [released]: die Lage, deren Licht hier in [AtemMotion.Release] ausklingt ([PhaseAnchor.released]: Tipp im offenen Halten, Beenden
  * mitten in der Phase); [phaseMs] zählt dabei die Zeit seit dem Loslassen.
  */
@@ -152,6 +152,7 @@ data class BreathFormState(
     val nextAims: Boolean = false,
     val heldBefore: Boolean = false,
     val heldMs: Long = 0L,
+    val nextMs: Long = 0L,
     val released: BreathFormState? = null,
 )
 
@@ -313,6 +314,7 @@ fun PhaseAnchor.formStateAt(nowMs: Long): BreathFormState = BreathFormState(
     nextAims = nextAims,
     heldBefore = heldBefore,
     heldMs = heldMs,
+    nextMs = nextMs,
     released = releasedAt(nowMs),
 )
 
@@ -351,6 +353,7 @@ fun PhaseAnchor.standingFormState(): BreathFormState = BreathFormState(
     nextAims = nextAims,
     heldBefore = heldBefore,
     heldMs = heldMs,
+    nextMs = nextMs,
 )
 
 private const val NANOS_PER_MS = 1_000_000L
@@ -432,7 +435,7 @@ private fun BreathFormFrame(
                 onDrawBehind {
                     val now = state()
                     probe?.invoke(now)
-                    val pose = Pose(now, stillness, reduceMotion, look)
+                    val pose = Pose(now, stillness, reduceMotion, look, style)
                     when {
                         pebble != null -> drawPebble(pebble, pose)
                         pen != null -> drawCurvePen(pen, pose)
@@ -529,6 +532,7 @@ fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
         nextAims = any && aims(typeAt(index + 1), fromAt(index + 1), toAt(index + 1), millisAt(index + 1)),
         heldBefore = held,
         heldMs = if (held) millisAt(index - 1) else 0L,
+        nextMs = if (any) millisAt(index + 1) else 0L,
     )
 }
 
@@ -536,22 +540,29 @@ fun BreathRhythm.formStateAt(millis: Long): BreathFormState {
  * Lage der Figur in diesem Bild: Zustand, Stille 0…1, Bewegung reduziert, Aussehen ([SessionLook]). `internal` nur für den
  * `EmberArcTest` (Licht stetig in Wert und Steigung an jeder Phasengrenze).
  */
-internal class Pose(state: BreathFormState, val still: Float, val reduceMotion: Boolean, val look: SessionLook) {
+internal class Pose(
+    state: BreathFormState,
+    val still: Float,
+    val reduceMotion: Boolean,
+    val look: SessionLook,
+    style: BreathFormStyle = BreathFormStyle.EMBER_WAVE,
+) {
     /**
      * Die losgelassene Lage ([BreathFormState.released]: Tipp im offenen Halten, Beenden mitten in der Phase) und wie weit ihr Licht
      * noch wirkt, 1 → 0 über [AtemMotion.Release] (1 − smootherstep: am Anfang ohne Steigung, so übernimmt es ihr Tempo). Ihre Lichter
      * zählen zu denen dieser Phase – Wärme, Schwall, Halten, Rand, und im Nachklang die Ziel-Scheine –, statt in einem Bild abzureißen
      * (§2b-4, W7). Reduziert steht je Phase ein Bild, dort keine.
      */
-    private val rel: Pose? = state.released?.takeIf { !reduceMotion }?.let { Pose(it, still, false, look) }
+    private val rel: Pose? = state.released?.takeIf { !reduceMotion }?.let { Pose(it, still, false, look, style) }
     private val relShare: Float = if (rel != null) 1f - smootherstep(state.phaseMs.toFloat() / AtemMotion.Release) else 0f
 
     /**
      * Halten-Bewegung (Eigentümer 2026-12-09, [SessionLook.holdMove]): so weit liegt die Figur gerade neben dem Füllstand des Kerns –
      * am Ende eines festen Haltens geneigt in die Folgephase, in ihr mit dem Schwung, den sie mitbrachte ([holdLeanAt]); wer dabei
-     * beendet, sieht die Neigung mit dem Licht ausklingen. In der Stille und reduziert keine: Die Lage im Halten steht.
+     * beendet, sieht die Neigung mit dem Licht ausklingen. In der Stille und reduziert keine: Die Lage im Halten steht. Wie weit, hängt
+     * an der Figur ([holdLeanOf]).
      */
-    val lean: Float = (holdLeanAt(state, look.holdMove, reduceMotion) + (rel?.lean ?: 0f) * relShare) * (1f - still)
+    val lean: Float = (holdLeanAt(state, look.holdMove, reduceMotion, holdLeanOf(style)) + (rel?.lean ?: 0f) * relShare) * (1f - still)
 
     val fraction = (state.fraction + lean).coerceIn(0f, 1f)
     val progress = state.cycleProgress
@@ -882,25 +893,26 @@ private const val HOLD_LAND = HOLD_COOL / (2f * (1f - HOLD_LAND_FROM))
  *
  * - **Im festen Halten** (ab 1,5 s, die Folgephase zeigt ihr Ziel – dasselbe Halten, das das nächste Ziel auftauchen lässt,
  *   [previews]): Die ersten 70 % steht die Figur still, im letzten Teil ([leanWindow]) neigt sie sich mit
- *   x² in die Richtung der Folgephase um [leanBy] – am Ende mit dem Tempo 2 · [leanBy] / Fenster.
+ *   x² in die Richtung der Folgephase um [leanBy] (je Figur [amount], [holdLeanOf]) – am Ende mit dem Tempo 2 · [leanBy] / Fenster.
  * - **In der Folgephase** ([BreathFormState.heldMs]): Sie beginnt an der Neigung und mit genau diesem Tempo, kein Stopp, keine Delle. Dafür
  *   mischt sich ihre Kosinus-Kurve mit einem Anteil `a` von 1 − (1 − p)², der mit voller Steigung anfängt; beide enden ohne Steigung,
  *   beide steigen stetig, also läuft die Figur nie zurück. `a` bleibt unter [LEAN_CARRY_MAX] – darunter nimmt ihr Tempo nach dem Wechsel
- *   noch zu, statt erst abzufallen (sehr kurzes Halten vor sehr langem Atmen: die Neigung ist dann etwas schneller als der Anfang danach).
+ *   noch zu, statt erst abzufallen. Dafür neigt sich das Halten nur so weit, wie die Folgephase den Schwung übernehmen kann ([leanBy]:
+ *   kurzes Halten vor langem Atmen neigt sich weniger).
  *   Das Nachatmen des Seufzers beginnt ohnehin mit Schwung; es übernimmt nur die Neigung.
  *
  * „Sammeln + Lehnen“ ([HoldMove.GATHER]) bewegt sich gleich; das Sammeln davor ist nur Licht ([holdGatherAt]).
  */
-internal fun holdLeanAt(state: BreathFormState, move: HoldMove, reduceMotion: Boolean): Float {
-    if (move == HoldMove.OFF || reduceMotion || state.afterglow || state.open || state.phaseLengthMs <= 0L) return 0f
+internal fun holdLeanAt(state: BreathFormState, move: HoldMove, reduceMotion: Boolean, amount: Float = HOLD_LEAN_WAVE): Float {
+    if (move == HoldMove.OFF || reduceMotion || state.afterglow || state.open || state.phaseLengthMs <= 0L || amount <= 0f) return 0f
     if (state.phase == PhaseType.HOLD_FULL || state.phase == PhaseType.HOLD_EMPTY) {
         if (!state.nextAims || !previews(state.phase, state.phaseLengthMs)) return 0f
         val window = leanWindow(state.phaseLengthMs)
         val u = ((state.phaseMs - (state.phaseLengthMs - window)) / window).coerceIn(0f, 1f)
-        return leanBy(state.target, state.nextTo) * u * u
+        return leanBy(state.target, state.nextTo, amount, window, state.nextMs) * u * u
     }
     if (state.heldMs <= 0L || !aims(state.phase, state.from, state.target, state.phaseLengthMs)) return 0f
-    val by = leanBy(state.from, state.target)
+    val by = leanBy(state.from, state.target, amount, leanWindow(state.heldMs), state.phaseLengthMs)
     val rest = state.target - state.from - by
     if (by == 0f || rest == 0f) return 0f
     val ease = BreathEase.of(state.phase)
@@ -913,11 +925,30 @@ internal fun holdLeanAt(state: BreathFormState, move: HoldMove, reduceMotion: Bo
     return leaned - (state.from + (state.target - state.from) * e)
 }
 
-/** Neigung (Füllstand) am Ende eines Haltens bei [from] zur Folgephase nach [to]: [HOLD_LEAN], höchstens [HOLD_LEAN_PATH] ihres Wegs. */
-private fun leanBy(from: Float, to: Float): Float {
-    val path = to - from
+/**
+ * Neigung (Füllstand) am Ende eines Haltens bei [from] zur Folgephase nach [to]: [amount] (je Figur, [holdLeanOf]), höchstens
+ * [HOLD_LEAN_PATH] ihres Wegs – und nur so weit, dass die Folgephase (Dauer [nextMs]) das Tempo am Ende der Neigung im Fenster
+ * [windowMs] mit dem Anteil [LEAN_CARRY_MAX] übernehmen kann: Aus `a = by · L / (Fenster · (Weg − by)) ≤ a_max` folgt
+ * `by ≤ a_max · Fenster · Weg / (L + a_max · Fenster)`. Halten und Folgephase rechnen mit denselben Werten, also mit derselben Neigung.
+ */
+private fun leanBy(from: Float, to: Float, amount: Float, windowMs: Float, nextMs: Long): Float {
+    val path = kotlin.math.abs(to - from)
     if (path == 0f) return 0f
-    return kotlin.math.sign(path) * minOf(HOLD_LEAN, HOLD_LEAN_PATH * kotlin.math.abs(path))
+    val carried = if (nextMs > 0L) LEAN_CARRY_MAX * windowMs * path / (nextMs + LEAN_CARRY_MAX * windowMs) else path
+    return kotlin.math.sign(to - from) * minOf(amount, HOLD_LEAN_PATH * path, carried)
+}
+
+/**
+ * Neigung am Haltende je Figur (Anteil des Hubs, Prüfung 2026-12-09): so weit, dass sich ihr Rand auf der Bühne um etwa 3–4 dp bewegt
+ * – gemessen bei 390 × 220 dp: Glut-Welle 3 % ≈ 4 dp am Scheitel, Glutkugel 6 % ≈ 3,3 dp am Rand (voll; leer mehr), Lichtkiesel 15 %
+ * ≈ 2,7 dp an der Oberkante und dazu in der Breite (mit 3 % wären es 1,7 und 0,7 dp gewesen, kaum zu sehen). Die Kurve mit Stift
+ * neigt sich nicht: Ihr Punkt läuft auf dem Band, das den Weg voraus schon zeigt.
+ */
+internal fun holdLeanOf(style: BreathFormStyle): Float = when (style) {
+    BreathFormStyle.EMBER_WAVE -> HOLD_LEAN_WAVE
+    BreathFormStyle.EMBER_BALL -> HOLD_LEAN_BALL
+    BreathFormStyle.LIGHT_PEBBLE -> HOLD_LEAN_PEBBLE
+    BreathFormStyle.CURVE_PEN -> 0f
 }
 
 /** Fenster (ms) der Neigung am Ende eines Haltens von [lengthMs]: die letzten [HOLD_LEAN_SHARE], höchstens [AtemMotion.HoldLeanMax]. */
@@ -941,8 +972,14 @@ internal fun holdGatherAt(state: BreathFormState, move: HoldMove, reduceMotion: 
     return if (t < leanFrom) smoothstep((t - (leanFrom - gather)) / gather) else 1f - smoothstep((t - leanFrom) / window)
 }
 
-/** Neigung am Haltende: Anteil des Hubs (leer → voll). */
-private const val HOLD_LEAN = 0.03f
+/** Neigung am Haltende der Glut-Welle: Anteil des Hubs (leer → voll), [holdLeanOf]. */
+private const val HOLD_LEAN_WAVE = 0.03f
+
+/** … der Glutkugel. */
+private const val HOLD_LEAN_BALL = 0.06f
+
+/** … des Lichtkiesels. */
+private const val HOLD_LEAN_PEBBLE = 0.15f
 
 /** … höchstens dieser Anteil des Wegs der Folgephase (Stufen des Viloma: ein Drittel des Hubs). */
 private const val HOLD_LEAN_PATH = 0.25f

@@ -574,8 +574,9 @@ internal fun AtemraumApp(
                         status = if (overlayOpen) null else flowStatusLine(flow),
                         liveRhythm = flow.rhythm,
                         notificationOffer = notifyOffer && !notificationAsked && notifications.needed && !overlayOpen,
-                        // Unter dem Vollbild sieht niemand den Raum: Seine Form steht (wie die Tafel, AB-26), nur eine Figur zeichnet.
-                        covered = overlayOpen,
+                        // Unter dem Vollbild und der Einführung sieht niemand den Raum: Seine Form steht (wie die Tafel, AB-26), nur eine
+                        // Figur zeichnet.
+                        covered = overlayOpen || raum.demo != null,
                     )
                 }
                 einstellungenGraph(
@@ -683,9 +684,10 @@ internal fun AtemraumApp(
                         actions = remember(koerper, entry) { koerperActions(koerper, navController, entry, editorDrafts, onPeek = peekExercise) },
                         back = wissenBackOf(route.back),
                         miniBar = miniBar,
-                        // Das Zonen-Blatt wartet, solange etwas über der Seite liegt, und kommt danach wieder (N2, Lesestelle).
+                        // Das Zonen-Blatt wartet, solange etwas über der Seite liegt, und kommt danach wieder (N2, Lesestelle). Auch die
+                        // Einführung zählt: Sie steht im Hauptfenster, das Blatt als eigenes Fenster läge sonst über ihr.
                         covered = overlayOpen || peek?.over == entry.id || raum.safety != null || raum.conflict != null ||
-                            !lifecycle.isAtLeast(Lifecycle.State.RESUMED),
+                            raum.demo != null || !lifecycle.isAtLeast(Lifecycle.State.RESUMED),
                     )
                 }
                 composable<TafelRoute> { entry ->
@@ -697,8 +699,8 @@ internal fun AtemraumApp(
                         actions = remember(tafel, entry) { tafelActions(tafel, raumViewModel, navController, entry, editorDrafts, onPeek = peekExercise) },
                         back = tafelBackOf(route.back),
                         miniBar = miniBar,
-                        // Die Tafel bleibt unter dem Vollbild komponiert (AB-26); ihre Bewegung steht solange.
-                        covered = overlayOpen,
+                        // Die Tafel bleibt unter dem Vollbild und der Einführung komponiert (AB-26); ihre Bewegung steht solange.
+                        covered = overlayOpen || raum.demo != null,
                         initial = TafelInitial(sheet = if (route.adjust) TafelSheets.ADJUST else null),
                     )
                 }
@@ -759,8 +761,8 @@ internal fun AtemraumApp(
                         back = editorBackOf(route.back),
                         plateName = route.title,
                         miniBar = miniBar,
-                        // Die Vorschau schweigt neben einem laufenden Ablauf und hält unter dem Vollbild an.
-                        previewInputs = EditorPreviewInputs(cueSettings, otherAudioActive = live, covered = overlayOpen),
+                        // Die Vorschau schweigt neben einem laufenden Ablauf und hält unter dem Vollbild und der Einführung an.
+                        previewInputs = EditorPreviewInputs(cueSettings, otherAudioActive = live, covered = overlayOpen || raum.demo != null),
                     )
                 }
             }
@@ -788,7 +790,7 @@ internal fun AtemraumApp(
             // wieder, an derselben Scrollstelle – erst, wenn eine Weile nichts mehr über dem Editor liegt (kein Aufblitzen).
             loreSheet?.let { id ->
                 val over = top?.takeIf { it.id == loreSheetOver }
-                val covered = over == null || overlayOpen || peek != null || raum.safety != null || raum.conflict != null
+                val covered = over == null || overlayOpen || peek != null || raum.safety != null || raum.conflict != null || raum.demo != null
                 var free by remember { mutableStateOf(!covered) }
                 LaunchedEffect(covered) {
                     if (covered) {

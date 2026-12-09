@@ -418,7 +418,7 @@ Ausholen: „Wenn es weiter in die ehemalige Richtung ausholt, wirkt es wie die 
 - **So:** Box-Atmung mit 4 s und mit 20 s Halten, 4-7-8 und Viloma I, je mit Glut-Welle, Glutkugel und Lichtkiesel; im
   Prüfstand „Bewegung am Haltende“ nacheinander nur Lehnen (Vorgabe), Ausholen + Lehnen, aus; einmal mit „Animationen entfernen“.
 - **Soll:** Die ersten 70 % des Haltens steht die Figur still. Danach neigt sie sich kaum merklich, aber erkennbar in die Richtung,
-  in die es gleich weitergeht (Glut-Welle etwa 5 dp, Kugel und Kiesel weniger), und geht ohne Halt und ohne Ruck in die nächste
+  in die es gleich weitergeht (je Figur etwa 3–4 dp am Rand: Glut-Welle 3 % des Hubs ≈ 4 dp, Glutkugel 6 % ≈ 3,3 dp, Kiesel 15 % ≈ 2,7 dp und dazu in der Breite; seit der Prüfung 2026-12-09 statt 3 % für alle), und geht ohne Halt und ohne Ruck in die nächste
   Phase über. Beim Ausholen sammelt sich vorher nur das Licht (der Schein zieht sich an den Rand, der Rand wird eine Spur heller);
   die Figur bewegt sich dabei nicht zurück in die Richtung des vorigen Atemzugs. Animationen entfernt: Die Lage steht.
 - **Fragen:** Erkennst du, dass es gleich weitergeht? ☐ ja ☐ zu schwach ☐ zu stark · **Ausholen: liest es sich als
