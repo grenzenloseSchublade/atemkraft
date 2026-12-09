@@ -24,10 +24,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.atemkraft.data.BuiltInExercises
 import app.atemkraft.domain.breathRhythm
 import app.atemkraft.playback.engine.DarkGuide
@@ -51,6 +53,7 @@ import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.SessionLook
 import app.atemkraft.ui.components.v3.SheetClose
 import app.atemkraft.ui.components.v3.SheetCloseCause
+import app.atemkraft.ui.components.v3.SheetJump
 import app.atemkraft.ui.components.v3.TextLink
 import app.atemkraft.ui.components.v3.WaveCurve
 import app.atemkraft.ui.components.v3.WaveRest
@@ -162,6 +165,14 @@ internal val sheetCloseLog: ((SheetClose) -> Unit)? = { close ->
     Log.d(SHEET_LOG_TAG, "schließt: $cause · letzte Geste ${close.fingerDp.roundToInt()} dp nach unten, ${close.speedDps.roundToInt()} dp/s")
 }
 
+/**
+ * Log-Zeile, wenn die Höhe einer offenen Schicht zwischen zwei Bildern um mehr als 8 dp springt (Paket M, 2026-12-09): Was trotz
+ * des Gleitens noch wackelt, zeigt sich so am Gerät. Ohne Titel und Inhalt; nur Debug-Build, `adb logcat -s AtemSheet`.
+ */
+internal val sheetJumpLog: ((SheetJump) -> Unit)? = { jump ->
+    Log.d(SHEET_LOG_TAG, "springt: Höhe ${jump.fromDp.roundToInt()} → ${jump.toDp.roundToInt()} dp in einem Bild")
+}
+
 private const val SHEET_LOG_TAG = "AtemSheet"
 
 /** Eintrag in der Bedienschicht des Vollbilds (Kopf, vor der Führung). */
@@ -230,7 +241,7 @@ internal fun SessionBenchSheet(
     val sheetHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * SHEET_SHARE).toDp() }
     AtemSheet(title = stringResource(R.string.bench_title), onDismiss = onDismiss, subtitle = stringResource(R.string.bench_subtitle)) {
         Column(Modifier.fillMaxWidth().heightIn(min = sheetHeight)) {
-            Text(stringResource(state.figure.check), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text2)
+            FigureCheck(state.figure)
             SectionHeader(stringResource(R.string.bench_figure_head))
             val figures = BreathFormStyle.entries
             val figureWords = figures.associateWith { stringResource(it.word) }
@@ -287,6 +298,26 @@ internal fun SessionBenchSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = AtemColors.Text3,
                 modifier = Modifier.padding(top = AtemSpace.Row),
+            )
+        }
+    }
+}
+
+/**
+ * „Was du prüfst“ an der gewählten Figur, so hoch wie der längste der vier Sätze (Paket M, 2026-12-09): Die Sätze sind
+ * verschieden lang; vorher rückten Figur-Wahl, Vorschau und Regler bei jeder Wahl um eine Zeile (20 dp) – der Chip unter dem
+ * Finger sprang. Die anderen Sätze stehen unsichtbar und stumm darunter, nur um die Höhe zu halten.
+ */
+@Composable
+private fun FigureCheck(figure: BreathFormStyle) {
+    Box(Modifier.fillMaxWidth()) {
+        BreathFormStyle.entries.forEach {
+            val shown = it == figure
+            Text(
+                stringResource(it.check),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AtemColors.Text2,
+                modifier = if (shown) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
             )
         }
     }

@@ -213,6 +213,12 @@ object AtemMotion {
     fun <T> word(): FiniteAnimationSpec<T> = tween(WordFade, easing = LinearEasing)
 
     /**
+     * Höhe, die nachgibt (eine offene Schicht, deren Inhalt mit einem Mal wächst oder schrumpft, Paket M): [durationMs] mit
+     * [EaseEven] – symmetrisch, damit kein Bild mehr als wenige dp springt; bei „Bewegung reduzieren“ ([reduced]) nur [Reduced] lang.
+     */
+    fun <T> glide(reduced: Boolean, durationMs: Int): FiniteAnimationSpec<T> = if (reduced) tween(Reduced) else tween(durationMs, easing = EaseEven)
+
+    /**
      * Deckkraft, die kommt oder geht ([EaseEven], symmetrisch): [durationMs] lang, nach [delayMs]; bei „Bewegung reduzieren“
      * ([reduced]) nur [Reduced] lang, ohne Kurve.
      */

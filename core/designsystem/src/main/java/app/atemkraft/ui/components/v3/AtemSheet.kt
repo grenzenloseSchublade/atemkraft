@@ -1,5 +1,6 @@
 package app.atemkraft.ui.components.v3
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +25,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -31,9 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawOutline
@@ -45,7 +49,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -64,10 +70,13 @@ import app.atemkraft.core.designsystem.R
 import app.atemkraft.ui.theme.v3.AtemAlpha
 import app.atemkraft.ui.theme.v3.AtemColors
 import app.atemkraft.ui.theme.v3.AtemDimens
+import app.atemkraft.ui.theme.v3.AtemMotion
 import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.SheetShape
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Höchstens dieser Anteil der Fensterhöhe gehört der Schicht; der Raum bleibt oben sichtbar. */
 private const val SHEET_MAX_HEIGHT = 0.9f
@@ -100,6 +109,14 @@ private const val SHEET_MAX_HEIGHT = 0.9f
  * beim Zurückscrollen schließen nicht mehr, ein bewusster Wischer von oben weiter. Der Zustand übersteht Drehen und Neuerstellen.
  * Im Debug-Build nennt eine Log-Zeile den Grund jedes Schließens ([LocalSheetCloseLog], E3). Gilt für jede Schicht gleich.
  *
+ * Ruhig, solange sie offen ist (Feinschliff Paket M, Eigentümer 2026-12-09 „Menü ist immer noch instabil“): Ändert sich die Höhe des
+ * Inhalts mit einem Mal (ein Satz erscheint, „Wie funktioniert das?“ klappt auf), gleitet die Schicht in [AtemMotion.NavPush] auf
+ * die neue Höhe ([glideJumps]), statt in einem Bild zu springen – vorher sprang „Klang fein einstellen“ um 125 dp, „Führen mit“
+ * um 45 dp, wenn die Sprachausgabe sich meldete. Schwung, der am Ende des Inhalts übrig bleibt, hebt das Blatt nicht über seinen
+ * Rand ([PullGuard]; vorher federte es 46 dp hoch und zurück). Im Debug-Build meldet eine Log-Zeile jeden verbliebenen
+ * Höhensprung über [AtemDimens.SheetJump] ([LocalSheetJumpLog]). [onDismiss] kommt je Schließen genau einmal, auch bei zweimal
+ * Zurück (vorher zweimal).
+ *
  * [footer] steht fest unter dem scrollenden Inhalt, am Innenrand (etwa „Beginnen · …“ im Blatt „Anpassen“): Die Hauptaktion bleibt
  * im ersten Bild, auch wenn der Inhalt aufgeklappt länger wird (Entscheid 6, Prüfung 2026-12-05: vorher stand sie angeschnitten
  * am unteren Rand). TalkBack liest sie nach dem Inhalt.
@@ -123,10 +140,16 @@ fun AtemSheet(
     val sheetState = rememberAtemSheetState(standing)
     val guard = remember { PullGuard() }
     val closeLog by rememberUpdatedState(LocalSheetCloseLog.current)
+    val jumpLog = LocalSheetJumpLog.current
+    val glide = remember { HeightGlide() }
     val gestures = if (LocalSheetCloseLog.current != null) remember { SheetGestures() } else null
     val scope = rememberCoroutineScope()
     val owner = LocalLifecycleOwner.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    // Ein Schließen meldet sich einmal (Paket M): Zweimal schnell Zurück (oder Zurück, während ✕ schon schließt) riefen onDismiss
+    // zweimal. Zeigt sich die Schicht wieder (Ziel nicht „zu“), gilt das nächste Schließen neu.
+    val once = remember(sheetState) { DismissOnce() }
+    LaunchedEffect(sheetState) { snapshotFlow { sheetState.targetValue }.collect { if (it != SheetValue.Hidden) once.done = false } }
     val closeThen: (SheetCloseCause, () -> Unit) -> Unit = remember(sheetState, scope, owner) {
         var closing = false
         { cause, action ->
@@ -135,7 +158,7 @@ fun AtemSheet(
                 gestures?.let { closeLog?.invoke(it.note(cause, density)) }
                 scope.launch { sheetState.hide() }.invokeOnCompletion {
                     if (scope.isActive) {
-                        currentOnDismiss()
+                        if (once.first()) currentOnDismiss()
                         // Zwei Takte warten: Das Fenster des Blatts geht mit der nächsten Recomposition,
                         // die Aktion (Navigation, Fokus) fällt nie in denselben Frame.
                         val clock = checkNotNull(scope.coroutineContext[MonotonicFrameClock])
@@ -153,8 +176,10 @@ fun AtemSheet(
     val closeLabel = stringResource(R.string.v3_close)
     ModalBottomSheet(
         onDismissRequest = {
-            gestures?.let { closeLog?.invoke(it.dismissed(density)) }
-            onDismiss()
+            if (once.first()) {
+                gestures?.let { closeLog?.invoke(it.dismissed(density)) }
+                onDismiss()
+            }
         },
         modifier = modifier,
         sheetState = sheetState,
@@ -170,7 +195,8 @@ fun AtemSheet(
             modifier = Modifier
                 .heightIn(max = maxHeight)
                 .sheetTopLine()
-                .watchGestures(guard, scrollState, gestures)
+                .watchGestures(guard, scrollState, sheetState, gestures)
+                .then(if (jumpLog != null) Modifier.reportJumps(jumpLog, glide) else Modifier)
                 .semantics { paneTitle = title },
         ) {
             // Titel und Inhalt zuerst (TalkBack beginnt beim Titel), der feste Fuß danach, der Griff zuletzt.
@@ -180,6 +206,7 @@ fun AtemSheet(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .glideJumps(glide)
                                 .nestedScroll(guard)
                                 .verticalScroll(scrollState)
                                 .padding(start = AtemSpace.TextEdge, end = AtemSpace.TextEdge, bottom = if (footer == null) AtemSpace.Group else AtemSpace.Row),
@@ -224,6 +251,13 @@ fun AtemSheet(
     }
 }
 
+/** Hat diese Schicht ihr Schließen schon gemeldet? [first] ist nur beim ersten Mal wahr. */
+private class DismissOnce {
+    var done = false
+
+    fun first(): Boolean = !done.also { done = true }
+}
+
 /** Inhalt einer [AtemSheet]: eine Spalte und der eine Weg, die Schicht vor einer Aktion zu schließen. */
 @Stable
 interface AtemSheetScope : ColumnScope {
@@ -262,6 +296,9 @@ private fun Grip(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
 /**
  * Zustand jeder Schicht mit den strengeren Schwellen [AtemDimens.SheetDragThreshold] und [AtemDimens.SheetDragVelocity], über
  * Drehen und Neuerstellen gehalten (wie `rememberModalBottomSheetState`). [standing]: steht schon, ohne hereinzugleiten.
+ *
+ * Solange sie noch hereingleitet, schließt ein Tipp auf den Scrim sie nicht (Paket M, 2026-12-09): Die Stelle, an der gleich das Blatt
+ * steht, ist dann noch Scrim – wer schnell hineintippt, schloss es, bevor es da war. Zurück, ✕ und der Griff schließen weiter.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -269,13 +306,30 @@ private fun rememberAtemSheetState(standing: Boolean): SheetState {
     val density = LocalDensity.current
     val distance: () -> Float = remember(density) { { with(density) { AtemDimens.SheetDragThreshold.toPx() } } }
     val speed: () -> Float = remember(density) { { with(density) { AtemDimens.SheetDragVelocity.toPx() } } }
+    val self = remember { SheetRef() }
+    val confirm: (SheetValue) -> Boolean = remember { { value -> value != SheetValue.Hidden || !self.arriving() } }
     // Ein Blatt kennt nur offen und zu, kein halbes Öffnen.
     val saver = remember(density) {
-        SheetState.Saver(skipPartiallyExpanded = true, distance, speed, confirmValueChange = { true }, skipHiddenState = false)
+        SheetState.Saver(skipPartiallyExpanded = true, distance, speed, confirmValueChange = confirm, skipHiddenState = false)
     }
     return rememberSaveable(density, saver = saver) {
-        SheetState(skipPartiallyExpanded = true, distance, speed, initialValue = if (standing) SheetValue.Expanded else SheetValue.Hidden)
-    }
+        SheetState(
+            skipPartiallyExpanded = true,
+            positionalThreshold = distance,
+            velocityThreshold = speed,
+            initialValue = if (standing) SheetValue.Expanded else SheetValue.Hidden,
+            confirmValueChange = confirm,
+        )
+    }.also { self.state = it }
+}
+
+/** Verweis des Zustands auf sich selbst, für seine eigene Bestätigung ([rememberAtemSheetState]). */
+@OptIn(ExperimentalMaterial3Api::class)
+private class SheetRef {
+    var state: SheetState? = null
+
+    /** Gleitet gerade herein: noch zu, unterwegs nach offen. */
+    fun arriving(): Boolean = state?.let { it.currentValue == SheetValue.Hidden && it.targetValue == SheetValue.Expanded } == true
 }
 
 /**
@@ -284,6 +338,10 @@ private fun rememberAtemSheetState(standing: Boolean): SheetState {
  * (Ziehen und Schwung) bekommt das Blatt nur, wenn der Inhalt beim ersten Druck der Geste ganz oben stand ([fromTop], gesetzt von
  * [watchGestures]) und in dieser Geste noch nicht nach unten gescrollt hat; sonst verschluckt ihn diese Verbindung. Auch wer oben beginnt,
  * hinunterscrollt und im selben Zug zurück über den Anfang wischt, scrollt zurück – der Überschuss zieht nicht.
+ *
+ * Nach oben bekommt das Blatt nie einen Rest (Paket M, 2026-12-09): Es steht schon ganz oben; der Schwung eines Wischers, der am
+ * Ende des Inhalts übrig blieb, hob es sonst 46 dp über seinen Rand, und es federte zurück. Ein halb hinuntergezogenes Blatt holt
+ * M3 vorher zurück (vor dem Inhalt, `onPreScroll`/`onPreFling`), das bleibt.
  */
 private class PullGuard : NestedScrollConnection {
     var fromTop = true
@@ -291,35 +349,108 @@ private class PullGuard : NestedScrollConnection {
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
         // Der Inhalt ist in dieser Geste nach unten gelaufen: Was danach zurückkommt, ist Zurückscrollen.
         if (consumed.y < 0f) fromTop = false
-        val held = available.y > 0f && !fromTop
-        return if (held) Offset(0f, available.y) else Offset.Zero
+        return if (held(available.y)) Offset(0f, available.y) else Offset.Zero
     }
 
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        val held = available.y > 0f && !fromTop
-        return if (held) Velocity(0f, available.y) else Velocity.Zero
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = if (held(available.y)) Velocity(0f, available.y) else Velocity.Zero
+
+    /** Rest nach oben immer, nach unten nur, wenn die Geste nicht mit dem Inhalt ganz oben begann. */
+    private fun held(rest: Float): Boolean = rest < 0f || (rest > 0f && !fromTop)
+}
+
+/**
+ * Beobachtet jede Geste auf der Schicht im Durchgang `Initial`: Beim ersten Druck merkt sich [guard], ob der Inhalt ganz oben stand;
+ * mit Empfänger der Log-Zeile ([gestures]) zählen außerdem Weg und Tempo des Fingers. Sonst verbraucht sie nichts – außer solange die
+ * Schicht noch hereingleitet ([sheet] noch nicht angekommen): Dann verbraucht sie jede Bewegung über die halbe Tippschwelle, so
+ * zieht und scrollt eine solche Geste nichts (Paket M, 2026-12-09). M3 legt ein Blatt, das beim Loslassen noch nicht angekommen
+ * war, vom Zustand „zu“ aus ab; schon 25 dp Nachrutschen in der ersten halben Sekunde schlossen es. Ein ruhiger Tipp wirkt weiter.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private fun Modifier.watchGestures(guard: PullGuard, scroll: ScrollState, sheet: SheetState, gestures: SheetGestures?): Modifier {
+    val placed = if (gestures != null) onPlaced { gestures.coords = it } else this
+    return placed.pointerInput(guard, scroll, sheet, gestures) {
+        val still = viewConfiguration.touchSlop / 2
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            guard.fromTop = scroll.value == 0
+            val arriving = sheet.currentValue != SheetValue.Expanded
+            gestures?.start(down)
+            if (gestures != null || arriving) {
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    gestures?.move(change)
+                    if (arriving && (change.position - down.position).getDistance() > still) event.changes.forEach { it.consume() }
+                } while (change.pressed)
+            }
+        }
     }
 }
 
 /**
- * Beobachtet jede Geste auf der Schicht im Durchgang `Initial`, ohne etwas zu verbrauchen: Beim ersten Druck merkt sich [guard], ob
- * der Inhalt ganz oben stand; mit Empfänger der Log-Zeile ([gestures]) zählen außerdem Weg und Tempo des Fingers.
+ * Höhe des Inhalts gleitet, statt zu springen (Paket M): Wächst oder schrumpft der Inhalt zwischen zwei Bildern um mehr als
+ * [AtemDimens.SheetJump], geht seine Höhe in [AtemMotion.NavPush] mit [AtemMotion.EaseEven] dorthin ([AtemMotion.glide]; reduziert
+ * kurz), und das Blatt folgt ihr. Kleine Schritte (ein Aufklapper, der selbst wächst) laufen unverändert durch. Der Inhalt steht
+ * oben, was beim Wachsen noch nicht Platz hat, ist so lange unten verdeckt. Je Bild keine Allokation, nur beim Sprung ein Start.
  */
-private fun Modifier.watchGestures(guard: PullGuard, scroll: ScrollState, gestures: SheetGestures?): Modifier {
-    val placed = if (gestures != null) onPlaced { gestures.coords = it } else this
-    return placed.pointerInput(guard, scroll, gestures) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            guard.fromTop = scroll.value == 0
-            if (gestures != null) {
-                gestures.start(down)
-                do {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    gestures.move(change)
-                } while (change.pressed)
+@Composable
+private fun Modifier.glideJumps(glide: HeightGlide): Modifier {
+    val reduced = rememberReduceMotion()
+    val scope = rememberCoroutineScope()
+    val jump = with(LocalDensity.current) { AtemDimens.SheetJump.toPx() }
+    return clipToBounds().layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val height = placeable.height.toFloat()
+        // Immer gelesen: Die Lage folgt so jedem Bild der Animation.
+        val animated = glide.height.value
+        if (glide.target < 0f) {
+            glide.target = height
+        } else if (height != glide.target) {
+            if (glide.gliding || abs(height - glide.target) > jump) {
+                val from = if (glide.started) animated else glide.target
+                glide.from = from
+                glide.gliding = true
+                glide.started = false
+                scope.launch {
+                    glide.height.snapTo(from)
+                    glide.started = true
+                    glide.height.animateTo(height, AtemMotion.glide(reduced, AtemMotion.NavPush))
+                    glide.gliding = false
+                }
             }
+            glide.target = height
         }
+        val shown = when {
+            !glide.gliding -> height
+            glide.started -> animated
+            else -> glide.from
+        }
+        layout(placeable.width, shown.roundToInt().coerceIn(constraints.minHeight, constraints.maxHeight)) { placeable.place(0, 0) }
+    }
+}
+
+/** Zustand von [glideJumps]: gezeigte Höhe, Ziel und ob gerade geglitten wird (bis der erste Wert der Animation steht: [from]). */
+private class HeightGlide {
+    val height = Animatable(0f)
+    var target = -1f
+    var from = 0f
+    var gliding = false
+    var started = false
+}
+
+/**
+ * Debug-Log (Paket M): meldet, wenn die Höhe der offenen Schicht zwischen zwei Auslegungen um mehr als [AtemDimens.SheetJump] springt –
+ * nicht die Schritte des Gleitens ([glide]), die bei 60 Hz und großen Änderungen auch etwas mehr sein können.
+ */
+@Composable
+private fun Modifier.reportJumps(log: (SheetJump) -> Unit, glide: HeightGlide): Modifier {
+    val density = LocalDensity.current
+    val last = remember { IntArray(1) }
+    return onSizeChanged { size ->
+        val before = last[0]
+        last[0] = size.height
+        val dp = with(density) { abs(size.height - before).toDp() }
+        if (before > 0 && dp > AtemDimens.SheetJump && !glide.gliding) log(SheetJump(with(density) { before.toDp().value }, with(density) { size.height.toDp().value }))
     }
 }
 

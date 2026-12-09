@@ -85,3 +85,12 @@ internal class SheetGestures {
         return note(if (recent && sheetMovedPx > SHEET_MOVED_PX) SheetCloseCause.Drag else SheetCloseCause.ScrimOrBack, density)
     }
 }
+
+/** Die Höhe einer offenen [AtemSheet] sprang zwischen zwei Auslegungen von [fromDp] auf [toDp] (mehr als `AtemDimens.SheetJump`). */
+class SheetJump(val fromDp: Float, val toDp: Float)
+
+/**
+ * Empfänger der Log-Zeile „Schicht springt“ (Feinschliff Paket M, 2026-12-09): Ein Sprung der Höhe über 8 dp, der trotz des Gleitens
+ * blieb, damit sich am Gerät zeigt, wo ein Blatt noch wackelt. Wie [LocalSheetCloseLog] nur im Debug-Build, entfällt mit dem Prüfstand.
+ */
+val LocalSheetJumpLog = staticCompositionLocalOf<((SheetJump) -> Unit)?> { null }

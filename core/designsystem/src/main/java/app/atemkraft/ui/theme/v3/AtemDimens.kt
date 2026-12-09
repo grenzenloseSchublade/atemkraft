@@ -205,6 +205,12 @@ object AtemDimens {
      */
     val SheetDragVelocity = 800.dp
 
+    /**
+     * Schicht von unten: Ab dieser Änderung der Höhe zwischen zwei Bildern gilt sie als Sprung – die Schicht gleitet dann
+     * (`AtemSheet`, Paket M, 2026-12-09), und das Debug-Log meldet einen Sprung, der trotzdem bleibt.
+     */
+    val SheetJump = 8.dp
+
     /** Dauer (RN-23 `.ns-zahl`): Breite der großen Zahl zwischen − und +, damit die Knöpfe beim Zählen nicht springen. */
     val DurationValueWidth = 168.dp
 

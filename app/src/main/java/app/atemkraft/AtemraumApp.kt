@@ -83,6 +83,7 @@ import app.atemkraft.ui.ablauf.flowStatusLine
 import app.atemkraft.ui.components.v3.LocalBreathClock
 import app.atemkraft.ui.components.v3.LocalSessionLook
 import app.atemkraft.ui.components.v3.LocalSheetCloseLog
+import app.atemkraft.ui.components.v3.LocalSheetJumpLog
 import app.atemkraft.ui.components.v3.inertWhen
 import app.atemkraft.ui.components.v3.rememberReduceMotion
 import app.atemkraft.ui.editor.EditorBack
@@ -877,7 +878,8 @@ internal fun AtemraumApp(
 
 /**
  * Thema des Atemraums samt Uhr des Kerns für die Atemfigur ([LocalBreathClock], G1) und ihrem Aussehen ([LocalSessionLook]: die
- * Vorgabe, im Debug-Build die Wahl des Prüfstands); im Debug-Build dazu die Log-Zeile, wenn eine Schicht schließt ([LocalSheetCloseLog]).
+ * Vorgabe, im Debug-Build die Wahl des Prüfstands); im Debug-Build dazu die Log-Zeilen, wenn eine Schicht schließt ([LocalSheetCloseLog])
+ * oder springt ([LocalSheetJumpLog]).
  */
 @Composable
 private fun AtemraumFrame(clock: () -> Long, content: @Composable () -> Unit) {
@@ -886,6 +888,7 @@ private fun AtemraumFrame(clock: () -> Long, content: @Composable () -> Unit) {
             LocalBreathClock provides clock,
             LocalSessionLook provides benchLook,
             LocalSheetCloseLog provides sheetCloseLog,
+            LocalSheetJumpLog provides sheetJumpLog,
             content = content,
         )
     }

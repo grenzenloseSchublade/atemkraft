@@ -26,8 +26,9 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 # ein Band im Blatt aussieht wie auf einer Seite (ui/components/v3/Band.kt; sonst müsste jedes Blatt es jedem Band durchreichen).
 # LocalOnSurface: Schicht, Dialog und Band mit Fläche sagen Wahl und Zweitknopf, dass ihre leise Fläche die Nacht ist (nie Fläche
 # in Fläche, Entscheid 2026-12-05; ui/components/v3/Surfaces.kt). LocalSheetCloseLog: Empfänger der Log-Zeile, wenn eine Schicht
-# schließt (ab Werk null, nur der Debug-Build gibt einen an der Wurzel; ui/components/v3/SheetCloseLog.kt; geht mit dem Prüfstand).
-compose_allowed_composition_locals = LocalBreathClock,LocalFormProbe,LocalSessionLook,LocalBandBleed,LocalOnSurface,LocalSheetCloseLog
+# schließt, LocalSheetJumpLog ebenso, wenn sie springt (ab Werk null, nur der Debug-Build gibt einen an der Wurzel;
+# ui/components/v3/SheetCloseLog.kt; gehen mit dem Prüfstand).
+compose_allowed_composition_locals = LocalBreathClock,LocalFormProbe,LocalSessionLook,LocalBandBleed,LocalOnSurface,LocalSheetCloseLog,LocalSheetJumpLog
 
 # Screens sind Wurzeln, kein wiederverwendbares Layout-Element: kein modifier-Parameter nötig.
 [**/*Screen.kt]

@@ -11,16 +11,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.theme.v3.AtemraumTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +39,10 @@ import org.robolectric.annotation.Config
  * Ein Tipp, der beim Drücken ein Stück nach unten rutscht, und der Überschuss beim Zurückscrollen schlossen das Blatt – am Gerät
  * „schließt, sobald ich ins Feld drücke“. Die Geste sieht man im Bild nicht, deshalb ein Test mit drei Fällen (Zurückscrollen als
  * eigene Geste und im selben Zug); jeder beginnt mit einem neuen, langen Blatt (der Inhalt scrollt wie im Prüfstand).
+ *
+ * Dazu, ob das offene Blatt ruhig bleibt (Feinschliff Paket M, Eigentümer 2026-12-09 „Menü ist immer noch instabil“): Ein Satz,
+ * der mit einem Mal erscheint, ließ die Schicht in einem Bild springen (125 dp bei „Klang fein einstellen“); Schwung am Ende des
+ * Inhalts hob sie 46 dp über ihren Rand; zweimal Zurück meldete das Schließen zweimal.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TestMatrix.A54_QUALIFIERS)
@@ -75,6 +86,106 @@ class AtemSheetGestenTest {
         }
     }
 
+    @Test
+    fun `beim Hereingleiten schliessen weder Nachrutschen noch Tipp auf den Scrim, danach der Scrim schon`() {
+        rule.setContent {
+            AtemraumTheme {
+                key(round) {
+                    if (open) {
+                        AtemSheet(title = TITLE, onDismiss = { open = false }) {
+                            repeat(ROWS) { Text("Zeile $it", Modifier.height(48.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+        // M3 legt ein Blatt, das noch nicht angekommen ist, vom Zustand „zu“ aus ab: 25 dp Nachrutschen 240 ms nach dem Öffnen schlossen
+        // es; ein Tipp an die Stelle, an der es gleich steht, traf noch den Scrim.
+        arriving("Rutscher 25 dp in 100 ms, 240 ms nach dem Öffnen", afterMs = 240, closes = false) {
+            rule.onNodeWithText("Zeile 3").performTouchInput { swipe(center, center.copy(y = center.y + 25.dp.toPx()), 100) }
+        }
+        arriving("Tipp auf den Scrim, 96 ms nach dem Öffnen", afterMs = 96, closes = false) { tapScrim(300) }
+        arriving("Tipp auf den Scrim über dem stehenden Blatt", afterMs = 2_000, closes = true) { tapScrim(40) }
+    }
+
+    private fun tapScrim(yDp: Int) = rule.onAllNodes(isRoot()).onLast().performTouchInput { click(Offset(centerX, yDp.dp.toPx())) }
+
+    /** Neues Blatt, [afterMs] Bild für Bild nach dem Öffnen die Geste; danach Zeit zum Einrasten. */
+    private fun arriving(name: String, afterMs: Long, closes: Boolean, gesture: () -> Unit) {
+        rule.runOnIdle { open = false }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        open = true
+        round++
+        frames((afterMs / FRAME_MS).toInt())
+        gesture()
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.waitForIdle()
+        assertEquals("$name: ${if (closes) "schließt" else "bleibt offen"}", !closes, open)
+    }
+
+    @Test
+    fun `offenes Blatt springt nicht, federt nicht hoch und meldet Schliessen einmal`() {
+        var extra by mutableStateOf(false)
+        var rows by mutableIntStateOf(4)
+        var closes = 0
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            AtemraumTheme {
+                key(round) {
+                    scroll = remember { ScrollState(0) }
+                    if (open) {
+                        val dismiss = {
+                            closes++
+                            open = false
+                        }
+                        AtemSheet(title = TITLE, onDismiss = dismiss, scrollState = scroll) {
+                            repeat(rows) { Text("Zeile $it", Modifier.height(48.dp)) }
+                            if (extra) Text("Neu", Modifier.height(120.dp))
+                        }
+                    }
+                }
+            }
+        }
+        frames(60)
+        // Ein Satz von 120 dp erscheint mit einem Mal: Die Schicht gleitet – kein Bild trägt mehr als ein Zehntel davon (vorher alles in
+        // einem Bild) –, und sie kommt an.
+        val before = sheetTop()
+        extra = true
+        val tops = (0 until 40).map {
+            frames(1)
+            sheetTop()
+        }
+        val steps = (listOf(before) + tops).zipWithNext { a, b -> kotlin.math.abs(a - b) }
+        assertTrue("Höhe springt: größter Schritt ${steps.max()} dp", steps.max() <= 12f)
+        assertEquals("Schicht wächst um den Satz", before - 120f, tops.last(), 1f)
+        // Schwung nach oben am Ende des Inhalts hebt das Blatt nicht über seinen Rand.
+        rows = ROWS
+        frames(60)
+        val rest = sheetTop()
+        rule.onNodeWithText("Zeile 8").performTouchInput { swipe(center, center.copy(y = center.y - 400.dp.toPx()), 60) }
+        val lift = (0 until 60).maxOf {
+            frames(1)
+            rest - sheetTop()
+        }
+        assertTrue("Blatt federt $lift dp hoch", lift < 2f)
+        // Zweimal schnell Zurück: einmal geschlossen.
+        Espresso.pressBackUnconditionally()
+        Espresso.pressBackUnconditionally()
+        frames(60)
+        assertEquals("onDismiss je Schließen", 1, closes)
+    }
+
+    private fun frames(n: Int) = repeat(n) {
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+    }
+
+    /** Oberkante der Schicht (dp im Fenster). */
+    private fun sheetTop(): Float = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).fetchSemanticsNodes().first().boundsInWindow.top / rule.density.density
+
     /** Neues Blatt, Inhalt [scrolledDp] weit gescrollt, dann die Geste auf einer Zeile in der Mitte; danach 1 s Zeit zum Einrasten. */
     private fun fall(name: String, closes: Boolean, scrolledDp: Int = 0, gesture: TouchInjectionScope.() -> Unit) {
         rule.runOnIdle {
@@ -98,5 +209,6 @@ class AtemSheetGestenTest {
         const val TITLE = "Blatt"
         const val ROWS = 40
         const val STEPS = 10
+        const val FRAME_MS = 16L
     }
 }
