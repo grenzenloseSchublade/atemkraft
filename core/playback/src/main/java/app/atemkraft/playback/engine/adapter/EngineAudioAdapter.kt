@@ -458,6 +458,7 @@ class EngineAudioAdapter(
         val extra = darkCueAt(PhaseMoment.START, audio.type, intent, dark, darkGuide.value)
         val step = extra.pulse == DarkPulse.STEP
         val cue = audio.type.toCueEvent()
+        val phaseMs = audio.durationMs.takeIf { !audio.open }
         // Welle: folgt dem Füllstand, auch beim Fortsetzen mitten in der Phase; die Stufe des Nachatmens ersetzt sie (R2).
         val level = audio.level
         if (intent.haptics == HapticIntent.WAVE && !audio.open && level != null && !step) {
@@ -469,8 +470,8 @@ class EngineAudioAdapter(
             fresh && step -> hapticPlayer.topUpStep(enabled = true)
             fresh && intent.haptics != HapticIntent.OFF && !waveCarries -> hapticPlayer.play(cue, enabled = true)
         }
-        if (fresh && intent.phaseTones && focusForSound(0L)) tonePlayer.play(cue)
-        if (fresh && extra.tone && focusForSound(0L)) tonePlayer.play(cue)
+        if (fresh && intent.phaseTones && focusForSound(0L)) tonePlayer.play(cue, phaseMs)
+        if (fresh && extra.tone && focusForSound(0L)) tonePlayer.play(cue, phaseMs)
         if (intent.phaseWords) announce(audio, intent)
         if (intent.continuous != ToneIntent.OFF) {
             if (intent.focus == FocusIntent.HOLD) audioFocus.request()
@@ -506,7 +507,7 @@ class EngineAudioAdapter(
         val realStart = audio.open || audio.elapsedMs == 0L
         if (word == null && !(realStart && intent.wordFallbackTone)) return
         if (!focusForSound(0L)) return
-        if (word != null) voice.say(word) else tonePlayer.play(audio.type.toCueEvent())
+        if (word != null) voice.say(word) else tonePlayer.play(audio.type.toCueEvent(), audio.durationMs.takeIf { !audio.open })
     }
 
     /** Hinweis und einmal dreimal kurz vibrieren, wenn der Ton verloren geht (auch nach Wechsel der Ursache). */
@@ -531,7 +532,7 @@ class EngineAudioAdapter(
 
     private companion object {
         /** Deckt die 60-ms-Ausblende des Dauertons plus Puffer-Latenz ab (wie in 2.11). */
-        const val FADE_OUT_MS = 180L
+        const val FADE_OUT_MS = 320L
 
         /** So lange hält ein Satz der Stille den Fokus; die Sätze sind kurz, der Abstand mindestens 20 s. */
         const val SPEECH_FOCUS_MS = 15_000L

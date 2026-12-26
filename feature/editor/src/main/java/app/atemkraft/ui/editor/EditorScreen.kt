@@ -339,6 +339,7 @@ private fun ColumnScope.ToolPart(ready: EditorUiState.Ready, actions: EditorActi
     Tools(ready.edit, actions)
     LimitLine(ready.edit)
     IntenseSection(ready)
+    LongSection(ready)
     SequenceSection(ready.edit, actions.onSelect)
     SilenceSection(ready, actions.onSilence)
     LoreSectionView(ready.exercise, actions.onLore)

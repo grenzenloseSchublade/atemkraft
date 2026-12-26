@@ -69,7 +69,7 @@ import kotlin.math.roundToInt
  * Wort (Werkzeug, Ablauf), nicht durch Farbe.
  *
  * Bedienung wie 2.11 (MUSTER-10, Geometrie aus `ui/components/v3/curve`): Ein Tipp auf einen Griff oder eine Linie wählt
- * die Phase ([onSelect]); waagrechtes Ziehen an einem Griff ändert ihre Dauer in ganzen Sekunden 1–30 ([onChangeSeconds]),
+ * die Phase ([onSelect]); waagrechtes Ziehen an einem Griff ändert ihre Dauer in ganzen Sekunden ab 1 ([onChangeSeconds]),
  * spätere Phasen rücken mit, je Raste ein Tick; ein senkrechtes Wischen scrollt die Seite. Die Zeitachse bleibt beim
  * Ziehen stehen und rechnet erst danach neu (sanft, bei „Bewegung reduzieren“ sofort). Griffe haben 48 dp Tippfläche, bei
  * Überlappung gewinnt der nähere.

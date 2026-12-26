@@ -76,23 +76,25 @@ class ToneCuePlayer {
         volumeScale = cueVolumeScale(volume)
     }
 
-    fun play(event: CueEvent) {
+    /** [phaseMs]: Dauer der beginnenden Phase; ist sie kurz, klingt auch der Ton kürzer ([cueMsFor]). null = offen. */
+    fun play(event: CueEvent, phaseMs: Long? = null) {
         if (released) return
+        val ms = cueMsFor(phaseMs)
         when (event) {
-            CueEvent.INHALE -> playCue(528.0)
-            CueEvent.EXHALE -> playCue(396.0)
-            CueEvent.HOLD -> playCue(440.0)
+            CueEvent.INHALE -> playCue(528.0, ms)
+            CueEvent.EXHALE -> playCue(396.0, ms)
+            CueEvent.HOLD -> playCue(440.0, ms)
             CueEvent.FINISH -> playGong(gongLong)
         }
     }
 
     /**
      * Vorankündigung des Wechsels bei „Beim Atmen dunkel“ (R2): ein kurzer, leiser Ton über dem Halte-Ton (Quinte von 440 Hz),
-     * halb so laut und halb so lang wie ein Wechselton – ein Hinweis, kein neuer Wechsel.
+     * halb so laut und viel kürzer als ein Wechselton – ein Hinweis, kein neuer Wechsel.
      */
     fun playNotice() {
         if (released) return
-        playCue(NOTICE_HZ, CUE_MS / 2, NOTICE_VOLUME)
+        playCue(NOTICE_HZ, NOTICE_MS, NOTICE_VOLUME)
     }
 
     /** Blendet einen noch klingenden Gong kurz aus (eine neue Sitzung beginnt); ein wartender entfällt. */
@@ -101,7 +103,7 @@ class ToneCuePlayer {
     }
 
     /** Kurzer Wechselton (Synthese: [synthesizeCue]); der Auftrag kehrt nach dem Start des Tracks zurück. */
-    private fun playCue(frequencyHz: Double, durationMs: Int = CUE_MS, softer: Float = 1f) {
+    private fun playCue(frequencyHz: Double, durationMs: Int, softer: Float = 1f) {
         val serial = cueSerial.incrementAndGet()
         submit(cueExecutor) {
             // Überholt, bevor er dran war: lieber auslassen als verspätet nachspielen.
@@ -210,12 +212,19 @@ class ToneCuePlayer {
         const val SAMPLE_RATE = 44100
         const val AMPLITUDE = 0.5 * Short.MAX_VALUE
 
-        /** Länge der Wechseltöne. */
-        const val CUE_MS = 180
+        /** Länge der Wechseltöne: schwillt weich an und verklingt, statt zu piepen (180 ms bis 2026-12-26). */
+        const val CUE_MS = 750
+
+        /** Kürzester Wechselton (Feueratmung, 0,5-s-Phasen). */
+        const val CUE_MIN_MS = 180
+
+        /** Höchstens dieser Anteil der Phase, damit sich die Töne kurzer Phasen nicht überlagern. */
+        const val CUE_PHASE_SHARE = 0.6
 
         /** Ton der Vorankündigung (R2): die Quinte über dem Halte-Ton, leiser ([NOTICE_VOLUME]). */
         const val NOTICE_HZ = 660.0
         const val NOTICE_VOLUME = 0.5f
+        const val NOTICE_MS = 180
 
         /** Reserve nach dem Pufferende, bevor ein Track gestoppt wird (HAL-/Bluetooth-Latenz). */
         const val RELEASE_RESERVE_MS = 300
@@ -259,12 +268,19 @@ internal fun cueVolumeScale(volume: ToneVolume): Float = when (volume) {
     ToneVolume.LOUD -> 1.85f
 }
 
+/** Länge des Wechseltons zu Beginn einer Phase von [phaseMs] (null oder 0 = offen). */
+internal fun cueMsFor(phaseMs: Long?): Int = if (phaseMs == null || phaseMs <= 0L) {
+    ToneCuePlayer.CUE_MS
+} else {
+    (phaseMs * ToneCuePlayer.CUE_PHASE_SHARE).toLong().coerceIn(ToneCuePlayer.CUE_MIN_MS.toLong(), ToneCuePlayer.CUE_MS.toLong()).toInt()
+}
+
 /** Gesamtdauer des Gongs (Ton + Stille) in ms für das Profil [long]. */
 internal fun gongTotalMsFor(long: Boolean): Int = (if (long) ToneCuePlayer.GONG_TONE_LONG_MS else ToneCuePlayer.GONG_TONE_SHORT_MS) + ToneCuePlayer.GONG_TAIL_SILENCE_MS
 
 /**
  * Abschluss-Gong: klangschalenartig statt Piep – weicher Anschlag, Grundton mit
- * feiner Verstimmung (typisches Schweben) plus inharmonische Obertöne, die schneller
+ * feiner Verstimmung (typisches Schweben), Oktave und zwei leise inharmonische Obertöne, die schneller
  * abklingen als der Grundton. Amplituden normiert (Summe 1) → kein Clipping.
  */
 internal fun synthesizeGong(long: Boolean, volumeScale: Float): ShortArray {
@@ -278,14 +294,18 @@ internal fun synthesizeGong(long: Boolean, volumeScale: Float): ShortArray {
     // das Ende garantiert nicht abschneidet.
     val silenceCount = ToneCuePlayer.SAMPLE_RATE * ToneCuePlayer.GONG_TAIL_SILENCE_MS / 1000
     val samples = ShortArray(toneCount + silenceCount) // ab toneCount bleiben die Werte 0 (Stille)
-    // Teilton: Frequenz (Hz), Amplitude, Abkling-Zeitkonstante tau (s).
+    // Teilton: Frequenz (Hz), Amplitude, Abkling-Zeitkonstante tau (s). Die Oktave (660 Hz) trägt die Wärme dort, wo ein kleiner
+    // Lautsprecher den Grundton kaum wiedergibt. Die schiefen Teiltöne (894, 1698 Hz) geben nur einen Hauch Schale: Mit 0,20 und
+    // 0,10 klang der Gong am Handy metallisch (Eigentümer 2026-12-26).
     val partials = listOf(
-        Triple(330.0, 0.50, fundTau),
-        Triple(331.6, 0.20, fundTau),
-        Triple(894.0, 0.20, 0.45),
-        Triple(1698.0, 0.10, 0.20),
+        Triple(330.0, 0.53, fundTau),
+        Triple(331.6, 0.21, fundTau),
+        Triple(660.0, 0.19, fundTau * 0.5),
+        Triple(894.0, 0.055, 0.35),
+        Triple(1698.0, 0.015, 0.12),
     )
-    val attackSamples = (ToneCuePlayer.SAMPLE_RATE * 0.008).toInt()
+    // Weicher Schlag statt Klick: 35 ms, wie die Ausblende als Kosinus.
+    val attackSamples = (ToneCuePlayer.SAMPLE_RATE * 0.035).toInt()
     // Weiche Ausblende (Raised-Cosine) statt linear: kommt mit Steigung 0 auf exakt 0 an →
     // kein hörbarer Knick/Übergang. Greift erst am ohnehin sehr leisen Ende (~-60 dB).
     val releaseSamples = (ToneCuePlayer.SAMPLE_RATE * 0.4).toInt()
@@ -297,7 +317,7 @@ internal fun synthesizeGong(long: Boolean, volumeScale: Float): ShortArray {
             v += amp * sin(2.0 * PI * freq * t) * exp(-t / tau)
         }
         val envelope = when {
-            i < attackSamples -> i.toDouble() / attackSamples
+            i < attackSamples -> 0.5 * (1.0 - cos(PI * i / attackSamples))
 
             i > toneCount - releaseSamples -> {
                 // progress 0→1 über die Ausblende; Raised-Cosine 1→0 (Steigung 0 an beiden Enden).
@@ -313,25 +333,22 @@ internal fun synthesizeGong(long: Boolean, volumeScale: Float): ShortArray {
     return samples
 }
 
-/** Kurzer Sinus-Wechselton mit linearer Ein-/Ausblende (12 / 60 ms) gegen Knackgeräusche. */
+/**
+ * Wechselton: schwillt in 40 ms als Kosinus an, verklingt exponentiell und endet als Kosinus auf 0 – ohne Ecke in der Hüllkurve,
+ * die als Piepen oder Abhacken hörbar wäre. Eine leise Oktave macht ihn wärmer als den reinen Sinus.
+ */
 internal fun synthesizeCue(frequencyHz: Double, durationMs: Int, volumeScale: Float): ShortArray {
     val sampleCount = ToneCuePlayer.SAMPLE_RATE * durationMs / 1000
-    val samples = ShortArray(sampleCount)
-    val attackSamples = (ToneCuePlayer.SAMPLE_RATE * 0.012).toInt() // 12 ms Einblende
-    val releaseSamples = (ToneCuePlayer.SAMPLE_RATE * 0.06).toInt() // 60 ms Ausblende
-
-    for (i in 0 until sampleCount) {
+    val attackSamples = ToneCuePlayer.SAMPLE_RATE * 0.04
+    // Das letzte Drittel blendet aus (mindestens 60 ms, AUDIO-01).
+    val releaseSamples = sampleCount / 3.0
+    val tau = sampleCount * 0.45
+    return ShortArray(sampleCount) { i ->
         val angle = 2.0 * PI * i * frequencyHz / ToneCuePlayer.SAMPLE_RATE
-        // Linearer Hüllkurven-Verlauf gegen Knackgeräusche.
-        val envelope = when {
-            i < attackSamples -> i.toDouble() / attackSamples
-
-            i > sampleCount - releaseSamples ->
-                (sampleCount - i).toDouble() / releaseSamples
-
-            else -> 1.0
-        }
-        samples[i] = (sin(angle) * envelope * ToneCuePlayer.AMPLITUDE * volumeScale).toInt().toShort()
+        val attack = if (i < attackSamples) 0.5 * (1.0 - cos(PI * i / attackSamples)) else 1.0
+        val left = sampleCount - 1 - i
+        val release = if (left < releaseSamples) 0.5 * (1.0 - cos(PI * left / releaseSamples)) else 1.0
+        val v = (0.88 * sin(angle) + 0.12 * sin(2.0 * angle)) * attack * release * exp(-i / tau)
+        (v * ToneCuePlayer.AMPLITUDE * volumeScale).toInt().toShort()
     }
-    return samples
 }

@@ -79,8 +79,8 @@ Ein Blatt für alles, was sich an einer Übung einstellen lässt, je Übung gesp
 
 | Zeile | Inhalt |
 |---|---|
-| Dauer bzw. Runden | Minuten (1–30) bzw. Runden (1–15); Hinweis „eine Runde: 19 s“ bzw. „eine Runde: 30 Atemzüge, dann Halten offen“ (`roundHint`; nicht bei einem Atemzug je Runde) |
-| Danach Stille | „1–60 min oder Aus“, „–“ bei Aus gesperrt, darunter „Mit Gong am Anfang und Ende, ohne Stimme.“ (`SessionPlanFactory.silenceAfterBreath`); fehlt, wo nach der Übung keine Stille folgen darf (Atmen im Gehen) |
+| Dauer bzw. Runden | Minuten bzw. Runden ohne inhaltliche Obergrenze (technisch 720 min, 999 Runden); über dem Üblichen (30 min, Runden der Anleitung `Exercise.usualRounds`) und bei sehr langen Phasen fragt eine Warnzeile, ob das wirklich gewollt ist, gesperrt wird nichts; Hinweis „eine Runde: 19 s“ bzw. „eine Runde: 30 Atemzüge, dann Halten offen“ (`roundHint`; nicht bei einem Atemzug je Runde) |
+| Danach Stille | „Minuten oder Aus“, „–“ bei Aus gesperrt, darunter „Mit Gong am Anfang und Ende, ohne Stimme.“ (`SessionPlanFactory.silenceAfterBreath`); fehlt, wo nach der Übung keine Stille folgen darf (Atmen im Gehen) |
 | Phasen anpassen | Aufklapper (zu), nur wo sich Phasen einzeln anpassen lassen (`phasesShown`) und nie bei Mustern; zu: die Phasen in einer Zeile („4 s ein · 7 s halten · 8 s aus“, `mechanicsSteps`); auf: Einatmen, Halten, Ausatmen (je mit „angepasst“), darunter bei einem Atemzug je Runde „Etwa 5,5 Atemzüge pro Minute · ohne Halten“, daneben die kleine Atemfigur im neuen Takt (ab Schrift 1,5 weg) |
 | unten | „Beginnen · …“ wie in der Startleiste (`PlateStartButton`): schließt erst das Blatt, dann beginnt es – intensiv über die Sicherheitsfrage der Schale; darunter „Bleibt für diese Übung gespeichert.“ (intensiv mit „Vor dem Start kommt der Hinweis.“; Muster: „…; die Phasen änderst du im Editor.“) |
 

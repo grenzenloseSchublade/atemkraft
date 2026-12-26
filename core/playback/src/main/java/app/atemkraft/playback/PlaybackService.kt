@@ -447,15 +447,14 @@ class PlaybackService : Service() {
         private const val MEDIA_SESSION_TAG = "atemkraft"
 
         /**
-         * Sicherheits-Timeout des Wakelocks: Eine feste Stille läuft höchstens 60 min
-         * (MEDITATION_MAX_MINUTES), dazu reichlich Reserve. Läuft die Sitzung noch (die offene
-         * Sitzung ∞ hat kein Ende), verlängert der Service ihn alle [WAKELOCK_RENEW_MS] um eine
+         * Sicherheits-Timeout des Wakelocks: Die meisten Sitzungen sind lange
+         * vorher zu Ende. Läuft die Sitzung noch (lange Dauer, offene Stille ∞), verlängert der Service ihn alle [WAKELOCK_RENEW_MS] um eine
          * neue Frist, insgesamt bis [WAKELOCK_MAX_MS]; danach läuft er still aus, und
          * Intervall-Gongs können im Doze verspätet kommen.
          */
         private const val WAKELOCK_TIMEOUT_MS = 3 * 60 * 60 * 1000L
         private const val WAKELOCK_RENEW_MS = 60 * 60 * 1000L
-        private const val WAKELOCK_MAX_MS = 12 * 60 * 60 * 1000L
+        private const val WAKELOCK_MAX_MS = 25 * 60 * 60 * 1000L
 
         /**
          * Läuft der Service gerade (zwischen onCreate und onDestroy)? Die Halter in

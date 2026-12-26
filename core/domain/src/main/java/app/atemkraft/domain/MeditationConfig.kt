@@ -12,8 +12,8 @@ enum class MeditationMode {
 /** Kürzeste wählbare Dauer im [MeditationMode.TIMED] (Minuten). */
 const val MEDITATION_MIN_MINUTES = 1
 
-/** Längste wählbare Dauer im [MeditationMode.TIMED] (Minuten) – eine Runde des Zeitrings. */
-const val MEDITATION_MAX_MINUTES = 60
+/** Technische Obergrenze im [MeditationMode.TIMED] (Minuten, zwölf Stunden wie [AdjustLimits.MINUTES]); das Lineal reicht bis 60. */
+const val MEDITATION_MAX_MINUTES = 720
 
 /** Kürzester Abstand des Intervall-Gongs (Minuten); kleinere gespeicherte Werte gelten als ungesetzt. */
 const val GONG_INTERVAL_MIN_MINUTES = 3
@@ -25,10 +25,9 @@ const val GONG_INTERVAL_DEFAULT_MINUTES = 5
 const val GONG_INTERVAL_MAX_MINUTES = 60
 
 /**
- * Längste Zeit „Vorher atmen“ im Tab Meditation (Minuten): Resonanz-Atmung vor der Stille, ein kurzes
- * Ankommen; 0 = aus.
+ * Technische Obergrenze für „Vorher atmen“ (Minuten): Resonanz-Atmung vor der Stille; 0 = aus.
  */
-const val BREATH_BEFORE_MAX_MINUTES = 10
+const val BREATH_BEFORE_MAX_MINUTES = 720
 
 /** Wählbare Abstände des Intervall-Gongs in den Einstellungen (Minuten). */
 val GONG_INTERVAL_CHOICES = listOf(3, 5, 10, 15)

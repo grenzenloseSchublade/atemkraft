@@ -146,7 +146,7 @@ class SavedPatternsRepository(
     /**
      * Legt ein im Editor frei gestaltetes Muster an und speichert die Folge ([FreePattern.toCompact])
      * samt Zusammenfassung in den vier Feldern ([columnSpec]). [pattern] muss gültig sein
-     * ([FreePattern.isValid]), [minutes] in 1–30 liegen. Ein leerer [name] wird zum
+     * ([FreePattern.isValid]), [minutes] in [AdjustLimits.MINUTES] liegen. Ein leerer [name] wird zum
      * Vorschlagsnamen („Eigenes Muster 3·1·6“, siehe [nameFor]). Gibt das angelegte Muster zurück.
      */
     suspend fun saveCustom(pattern: FreePattern, minutes: Int, name: String): SavedPattern {
@@ -396,7 +396,7 @@ class SavedPatternsRepository(
 
     private fun requireValid(pattern: FreePattern, minutes: Int) {
         require(pattern.isValid()) { "Ungültige freie Folge: ${pattern.validate()}" }
-        require(minutes in AdjustLimits.MINUTES) { "Dauer außerhalb 1–30 min: $minutes" }
+        require(minutes in AdjustLimits.MINUTES) { "Dauer außerhalb ${AdjustLimits.MINUTES} min: $minutes" }
     }
 
     private suspend fun insert(entity: SavedPatternEntity): SavedPatternEntity = entity.copy(id = dao.insert(entity))

@@ -30,7 +30,7 @@ object GeneratedExercises {
      * eigene Muster. [origin] wählt die Texte (siehe [PatternOrigin]); die Texte von
      * [PatternOrigin.TODAY] sind bytegleich mit Version 1.6.8 (DailyPatternGoldenTest).
      *
-     * [minutes] legt die Vorgabedauer fest (1–30 min, eigene Muster): Die Wiederholungszahl wird
+     * [minutes] legt die Vorgabedauer fest (ab 1 min, eigene Muster): Die Wiederholungszahl wird
      * daraus berechnet, sodass `defaultMinutes()` genau diese Dauer liefert und die Detailseite
      * kein „angepasst“ zeigt. `null` heißt ≈ 5 min wie beim Muster des Tages.
      */
@@ -209,6 +209,6 @@ object GeneratedExercises {
 
     private fun secs(value: Double) = PhaseDuration.Fixed((value * 1000).toLong())
 
-    /** Ziel-Vorgabedauer ≈ 5 min (Nutzer regelt im Detail 1–30 min). */
+    /** Ziel-Vorgabedauer ≈ 5 min (im Blatt „Anpassen“ frei wählbar). */
     private const val TARGET_SECONDS = 300.0
 }

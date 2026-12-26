@@ -180,8 +180,7 @@ object PatternTexts {
     private fun freeEffectDetail(perMinute: String, reasons: List<IntensityReason>): String = buildString {
         append(
             "Bei eigenen Mustern prüft die App nur feste Grenzen: ${FreePattern.MIN_PHASES} bis " +
-                "${FreePattern.MAX_PHASES} Phasen, jede ${FreePattern.MIN_SECONDS} bis " +
-                "${FreePattern.MAX_SECONDS}${NBSP}s lang, mindestens einmal Ein- und Ausatmen. " +
+                "${FreePattern.MAX_PHASES} Phasen, jede mindestens ${FreePattern.MIN_SECONDS}${NBSP}s lang, mindestens einmal Ein- und Ausatmen. " +
                 "Dieses Muster ergibt $perMinute. ",
         )
         if (reasons.isNotEmpty()) {

@@ -125,7 +125,7 @@ private fun GuidePart(state: StilleUiState, actions: StilleActions) {
     }
 }
 
-/** „Vorher atmen“: Stepper von aus bis 10 min; die Knöpfe nennen ihr Ziel. */
+/** „Vorher atmen“: Stepper ab aus; die Knöpfe nennen ihr Ziel. */
 @Composable
 private fun BeforePart(state: StilleUiState, actions: StilleActions) {
     Part {

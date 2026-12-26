@@ -60,6 +60,9 @@ private val CORRUPTION_RESET_SEEN = longPreferencesKey("settings_reset_seen_at")
  */
 private val DISPLAY_DEFAULTS_V3 = booleanPreferencesKey("display_defaults_v3")
 
+/** Marke: Die gespeicherte Dauer der Box-Atmung steht in Minuten ([SettingsRepository.BoxInMinutes]), einmal je Installation. */
+private val BOX_IN_MINUTES = booleanPreferencesKey("box_in_minutes")
+
 /**
  * Ein Zurücksetzen ist zu melden, solange es noch nicht gemeldet wurde: Die Marke bleibt als
  * Vermerk stehen, gemeldet wird sie nur einmal (je beschädigter Datei).
@@ -78,7 +81,7 @@ internal val settingsCorruptionHandler = ReplaceFileCorruptionHandler<Preference
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
     corruptionHandler = settingsCorruptionHandler,
-    produceMigrations = { listOf(SettingsRepository.LegacyDisplayDefaults, SettingsRepository.DropStreak) },
+    produceMigrations = { listOf(SettingsRepository.LegacyDisplayDefaults, SettingsRepository.DropStreak, SettingsRepository.BoxInMinutes) },
 )
 
 /**
@@ -191,6 +194,29 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         override suspend fun shouldMigrate(currentData: Preferences): Boolean = SHOW_STREAK in currentData
 
         override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply { remove(SHOW_STREAK) }.toPreferences()
+
+        override suspend fun cleanUp() = Unit
+    }
+
+    /**
+     * Die Dauer der Box-Atmung zählt seit 3.0 in Minuten: Gespeicherte Runden werden einmal umgerechnet
+     * ([boxRoundsToMinutes]), sonst würden aus 12 Runden 12 Minuten. Phasen und „Danach Stille“ bleiben. Läuft nach
+     * [LegacyDisplayDefaults] (dessen Prüfung auf eine leere Datei die Marke nicht sehen darf).
+     */
+    internal object BoxInMinutes : DataMigration<Preferences> {
+        private fun key(part: String) = intPreferencesKey("iv_${BOX_ID}_$part")
+
+        override suspend fun shouldMigrate(currentData: Preferences): Boolean = currentData[BOX_IN_MINUTES] == null
+
+        override suspend fun migrate(currentData: Preferences): Preferences {
+            val prefs = currentData.toMutablePreferences()
+            prefs[key("dur")]?.let { rounds ->
+                val minutes = boxRoundsToMinutes(rounds, prefs[key("in")], prefs[key("hold")], prefs[key("ex")])
+                if (minutes != null) prefs[key("dur")] = minutes else prefs.remove(key("dur"))
+            }
+            prefs[BOX_IN_MINUTES] = true
+            return prefs.toPreferences()
+        }
 
         override suspend fun cleanUp() = Unit
     }
@@ -367,7 +393,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             gongIntervalMinutes = gongIntervalOf(prefs),
             askFeeling = prefs[Keys.FEELING_PROMPT],
             adjustments = builtInIds.mapNotNull { id ->
-                exerciseIntervals(id).first()?.let { id to it.toBackup() }
+                exerciseIntervals(id).first()?.let { own ->
+                    // Nur an der Box steht die Einheit: Bis 2.12 zählte ihre Dauer Runden.
+                    id to own.toBackup().let { if (id == BOX_ID && it.duration != null) it.copy(durationUnit = PatternBackupOverrides.UNIT_MINUTES) else it }
+                }
             }.toMap(),
             // Nur, wenn gesetzt (neue Oberfläche): Sonst bleibt die Datei die von 2.12 (Release unverändert).
             breathForm = prefs[Keys.BREATH_FORM]?.takeIf { it in BreathFormNames.all },

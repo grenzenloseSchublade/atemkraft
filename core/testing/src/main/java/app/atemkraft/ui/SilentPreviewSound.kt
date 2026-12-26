@@ -9,7 +9,7 @@ import app.atemkraft.playback.PreviewSoundOutput
 object SilentPreviewSound : PreviewSoundOutput {
     override fun apply(settings: CueSettings) = Unit
 
-    override fun cue(event: CueEvent) = Unit
+    override fun cue(event: CueEvent, phaseMs: Long?) = Unit
 
     override fun continuous(phase: PhaseAudio) = Unit
 

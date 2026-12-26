@@ -32,6 +32,7 @@ import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
+import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.Disclosure
 import app.atemkraft.ui.components.v3.DisclosureBody
 import app.atemkraft.ui.components.v3.DotText
@@ -48,7 +49,8 @@ import app.atemkraft.core.designsystem.R as DesignR
  * Mustern „… dieses Muster“), im Kopf ↺ „Anpassungen zurücksetzen“ (ohne Anpassung gesperrt). Inhalt:
  *
  * - **Dauer** bzw. **Runden** mit „eine Runde: 19 s“ (nicht bei einem Atemzug je Runde);
- * - **Danach Stille** (Aus, 1–60 min; „–“ bei Aus gesperrt) mit „Mit Gong am Anfang und Ende, ohne Stimme.“ –
+ *   Über dem Üblichen fragt eine Warnzeile, ob das so gewollt ist – gesperrt wird nichts (Eigentümer 2026-12-26);
+ * - **Danach Stille** (Aus oder Minuten; „–“ bei Aus gesperrt) mit „Mit Gong am Anfang und Ende, ohne Stimme.“ –
  *   nicht, wo nach der Übung keine Stille folgen darf (Atmen im Gehen);
  * - **Phasen anpassen** als Aufklapper, nur wo sich Phasen einzeln anpassen lassen und nicht bei Mustern (die
  *   ändern ihre Phasen im Editor): zugeklappt die Phasen in einer Zeile, aufgeklappt Einatmen, Halten, Ausatmen mit
@@ -108,6 +110,7 @@ internal fun AdjustSheet(
                 }
             }
             val round = mechanics?.let { roundHint(it) }
+            val durationNote = durationNote(adjustment)
             FieldRow(
                 field = AdjustField.DURATION,
                 label = stringResource(if (adjustment.defaults.roundBased) R.string.tafel_adjust_rounds else R.string.tafel_adjust_duration),
@@ -115,7 +118,9 @@ internal fun AdjustSheet(
                 spoken = spoken,
                 onStep = step,
                 hint = round,
+                note = durationNote,
             )
+            durationNote?.let { CautionLine(it) }
             if (adjustment.silenceDefault != null) {
                 FieldRow(
                     field = AdjustField.SILENCE,
@@ -141,6 +146,7 @@ internal fun AdjustSheet(
                     }
                 }
                 mechanics?.let { PhasesLine(it, ready, perMinute = expanded) }
+                if (adjustment.phasesUnusual) CautionLine(stringResource(R.string.tafel_adjust_long_phases))
             }
             Text(footnote(ready, pattern), style = MaterialTheme.typography.bodyMedium, color = AtemColors.Text3)
         }
@@ -159,9 +165,12 @@ private fun FieldRow(
     spoken: AdjustField?,
     onStep: (AdjustField, Int) -> Unit,
     hint: Pair<String, String>? = null,
+    note: String? = null,
 ) {
     val value = adjustment.value(field) ?: return
-    val (shown, valueSpoken) = valueTexts(field, value, adjustment.defaults.roundBased)
+    val (shown, plain) = valueTexts(field, value, adjustment.defaults.roundBased)
+    // Der Hinweis spricht einmal mit, beim Schritt über das Übliche – nicht bei jedem weiteren Tipp (A11Y-04).
+    val valueSpoken = if (note != null && value == adjustment.defaults.usualDuration + 1) stringResource(R.string.tafel_adjust_value_note, plain, note) else plain
     AdjustStepRow(
         label = label,
         value = shown,
@@ -175,6 +184,17 @@ private fun FieldRow(
         modified = adjustment.isModified(field),
         announce = spoken == field,
     )
+}
+
+/** Frage zur Dauer, wenn sie über dem Üblichen liegt ([ExerciseAdjustment.durationUnusual]); sonst null. */
+@Composable
+private fun durationNote(adjustment: ExerciseAdjustment): String? = if (adjustment.durationUnusual) {
+    stringResource(
+        if (adjustment.defaults.roundBased) R.string.tafel_adjust_many_rounds else R.string.tafel_adjust_long_minutes,
+        adjustment.defaults.usualDuration,
+    )
+} else {
+    null
 }
 
 /** Wert eines Felds sichtbar und gesprochen. */

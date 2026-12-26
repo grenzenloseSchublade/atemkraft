@@ -49,6 +49,7 @@ import app.atemkraft.domain.FreePattern
 import app.atemkraft.domain.FreePatternTemplates
 import app.atemkraft.domain.FreePhaseType
 import app.atemkraft.domain.FreeTemplate
+import app.atemkraft.domain.UsualLimits
 import app.atemkraft.domain.estimatedTotalSeconds
 import app.atemkraft.feature.editor.R
 import app.atemkraft.ui.components.v3.AdjustStepRow
@@ -289,7 +290,24 @@ internal fun IntenseSection(ready: EditorUiState.Ready) {
 }
 
 /**
- * Ablauf (Tafel RN-27 `.ed-ablauf`): Aufklapper „Ablauf · 3 von 12 Phasen · je 1 bis 30 s“ (ab Werk zu – Entscheid des
+ * Hinweis zu sehr langer Dauer oder sehr langen Phasen ([UsualLimits]): fragt nur, ob das so gewollt ist, sperrt nichts
+ * (Eigentümer 2026-12-26). Langes Halten sagt schon [IntenseSection].
+ */
+@Composable
+internal fun LongSection(ready: EditorUiState.Ready) {
+    val longPhases = ready.edit.pattern.phases.any {
+        (it.type == FreePhaseType.IN && it.seconds > UsualLimits.INHALE_S) || (it.type == FreePhaseType.OUT && it.seconds > UsualLimits.EXHALE_S)
+    }
+    val longMinutes = ready.edit.minutes > UsualLimits.MINUTES
+    if (!longPhases && !longMinutes) return
+    Band {
+        if (longPhases) CautionLine(stringResource(R.string.editor_long_phases))
+        if (longMinutes) CautionLine(stringResource(R.string.editor_long_minutes, UsualLimits.MINUTES))
+    }
+}
+
+/**
+ * Ablauf (Tafel RN-27 `.ed-ablauf`): Aufklapper „Ablauf · 3 von 12 Phasen · je ab 1 s“ (ab Werk zu – Entscheid des
  * Eigentümers 2026-12-05: Kurve und Werkzeug zeigen die Phasen schon; übersteht Drehen), darin je Phase eine Zeile (Nummer, Name, Sekunden) – ein Tipp wählt sie, synchron mit Kurve und Werkzeug; die
  * gewählte mit Fläche und Glut-Rand, ohne Häkchen (A11Y-03). Darunter, was mit neuen Phasen geschieht bzw. dass ein
  * bestehendes Muster selbst speichert.
@@ -303,8 +321,8 @@ internal fun SequenceSection(edit: PatternEdit, onSelect: (Int) -> Unit) {
             title = stringResource(R.string.editor_sequence),
             expanded = open,
             onExpandedChange = { open = it },
-            meta = stringResource(R.string.editor_sequence_meta, pattern.phases.size, FreePattern.MAX_PHASES, FreePattern.MIN_SECONDS, FreePattern.MAX_SECONDS),
-            metaSpoken = stringResource(R.string.editor_sequence_meta_spoken, pattern.phases.size, FreePattern.MAX_PHASES, FreePattern.MIN_SECONDS, FreePattern.MAX_SECONDS),
+            meta = stringResource(R.string.editor_sequence_meta, pattern.phases.size, FreePattern.MAX_PHASES, FreePattern.MIN_SECONDS),
+            metaSpoken = stringResource(R.string.editor_sequence_meta_spoken, pattern.phases.size, FreePattern.MAX_PHASES, FreePattern.MIN_SECONDS),
             modifier = Modifier.semantics { heading() },
         )
         DisclosureBody(open) {
@@ -344,7 +362,7 @@ private fun SequenceRow(index: Int, name: String, seconds: Int, selected: Boolea
 }
 
 /**
- * „Danach Stille“ (2.11 W4): Stepper aus bzw. 1–60 min; die Vorgabe kommt aus den Einstellungen, eine eigene Wahl trägt
+ * „Danach Stille“ (2.11 W4): Stepper aus bzw. ab 1 min; die Vorgabe kommt aus den Einstellungen, eine eigene Wahl trägt
  * „angepasst“. Beim bestehenden Muster bleibt sie gespeichert (derselbe Wert wie auf seiner Tafel), im Entwurf gilt sie
  * für die Sitzung und kommt beim Speichern mit. Bis die Vorgabe gelesen ist, steht die Zeile nicht.
  */
@@ -396,7 +414,7 @@ internal fun LoreSectionView(exercise: Exercise, onLore: (String) -> Unit) {
 
 /**
  * Startleiste (Tafel RN-27 `.ed-leiste`), fest unten: Linie oben, Grund [AtemColors.Night], links die Dauer (− 5 min +,
- * 1–30 min), rechts „Beginnen“ in Glut – die eine Glut-Fläche der Seite. Der Name nennt die ungefähre Dauer, die Stille
+ * ab 1 min), rechts „Beginnen“ in Glut – die eine Glut-Fläche der Seite. Der Name nennt die ungefähre Dauer, die Stille
  * danach und, bei einem intensiven Muster, dass vorher der Sicherheitshinweis kommt. Passt „Beginnen“ nicht neben die
  * Dauer (große Schrift), steht es darunter über die volle Breite.
  */

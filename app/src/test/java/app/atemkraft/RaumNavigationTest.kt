@@ -76,7 +76,6 @@ import app.atemkraft.data.SettingsRepository
 import app.atemkraft.data.TechniqueContent
 import app.atemkraft.data.YogaLehre
 import app.atemkraft.data.local.LogEntryEntity
-import app.atemkraft.domain.AdjustLimits
 import app.atemkraft.domain.BodyLayer
 import app.atemkraft.domain.BodyRegion
 import app.atemkraft.domain.ExerciseIds
@@ -1156,8 +1155,8 @@ class RaumNavigationTest {
             assertTrue(engine.state.value is EngineState.Idle)
         }
         weg("Box, angepasst auf 20 s Halten") {
-            // SI-06: Die Anpassung macht die Box intensiv – dieselbe Regel wie im Editor, dieselbe Frage samt Grund; die Stepper-Grenze bleibt.
-            runBlocking { settings.setExerciseIntervals("box-4-4-4-4", IntervalOverrides(hold = AdjustLimits.HOLD_S.last)) }
+            // SI-06: Die Anpassung macht die Box intensiv – dieselbe Regel wie im Editor, dieselbe Frage samt Grund.
+            runBlocking { settings.setExerciseIntervals("box-4-4-4-4", IntervalOverrides(hold = 20)) }
             openAll()
             startFromList("Box-Atmung")
             rule.waitUntil(WAIT_MS) { raum.state.value.safety != null }

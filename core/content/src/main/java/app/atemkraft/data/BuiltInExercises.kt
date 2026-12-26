@@ -223,6 +223,7 @@ object BuiltInExercises {
         ),
         references = listOf(Refs.pramanik2010, Refs.kuppusamy2018, Refs.upadhyay2023, Refs.weitzberg2002),
         rounds = 6,
+        usualRounds = 10,
         segments = listOf(
             Segment(
                 phases = listOf(
@@ -670,9 +671,11 @@ object BuiltInExercises {
             "Lösen die Pausen Lufthunger oder Panik aus, nimm eine Technik ohne Halten (z. B. Resonanz).",
         ),
         references = listOf(Refs.balban2023, Refs.compare2025),
-        rounds = 8, // ~2 min
+        // In Minuten einstellbar wie jeder gleichmäßige Takt (Eigentümer 2026-12-26), nicht in Runden.
+        rounds = 1,
         segments = listOf(
             Segment(
+                repeat = 8, // ~2 min bei 16 s pro Runde
                 phases = listOf(
                     Phase(PhaseType.INHALE, secs(4.0)),
                     Phase(PhaseType.HOLD_FULL, secs(4.0)),

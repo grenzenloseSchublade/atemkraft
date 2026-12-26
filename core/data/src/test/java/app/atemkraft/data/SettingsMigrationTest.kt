@@ -94,12 +94,24 @@ class SettingsMigrationTest {
         val migrated = SettingsRepository.DropStreak.migrate(old)
         assertEquals(mapOf("show_safety_warning" to false), migrated.asMap().mapKeys { it.key.name })
         assertFalse(SettingsRepository.DropStreak.shouldMigrate(migrated))
+
+        // Box in Minuten: Runden einmal umgerechnet (15 × 16 s = 4 min; mit 8 s Halten 15 × 24 s = 6 min), 8 war die Vorgabe.
+        suspend fun boxMinutes(rounds: Int, hold: Int? = null): Int? {
+            val dur = intPreferencesKey("iv_box-4-4-4-4_dur")
+            val before = preferencesOf(dur to rounds).toMutablePreferences()
+            hold?.let { before[intPreferencesKey("iv_box-4-4-4-4_hold")] = it }
+            assertTrue(SettingsRepository.BoxInMinutes.shouldMigrate(before))
+            val after = SettingsRepository.BoxInMinutes.migrate(before)
+            assertFalse(SettingsRepository.BoxInMinutes.shouldMigrate(after))
+            return after[dur]
+        }
+        assertEquals(listOf(4, 6, 1, null), listOf(boxMinutes(15), boxMinutes(15, hold = 8), boxMinutes(1), boxMinutes(8)))
     }
 
     private companion object {
         /** Alle Schlüssel der Datei `settings`, sortiert; dazu je Übung `iv_<id>_{dur,in,hold,ex,still}`. */
         val FROZEN_KEYS = listOf(
-            "breath_form_name", "cue_haptic_wave", "cue_haptics", "cue_sound", "cue_speak_phases", "display_defaults_v3", "feeling_prompt", "marked_exercises",
+            "box_in_minutes", "breath_form_name", "cue_haptic_wave", "cue_haptics", "cue_sound", "cue_speak_phases", "display_defaults_v3", "feeling_prompt", "marked_exercises",
             "med_auto_calm", "med_body_scan", "med_breath_before", "med_gong_interval", "med_gong_long", "med_interval_on",
             "med_minutes", "med_mode", "med_mode_name", "med_neural_voice", "med_show_progress", "med_show_time",
             "med_sleep_ending", "med_speech", "med_start_end_gong", "notification_asked", "own_collection",

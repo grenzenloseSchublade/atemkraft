@@ -104,9 +104,9 @@ class PatternBackupTest {
             // Wert außerhalb des Rasters, ruhig mit Ausatmen kürzer als Einatmen (Leitplanken)
             """{"name":"x","inhale":4.3,"exhale":6.0,"activating":false,"createdAtEpochMs":1}""",
             """{"name":"x","inhale":6.0,"exhale":4.0,"activating":false,"createdAtEpochMs":1}""",
-            // Anpassung umgeht die Stepper-Grenzen, Dauer über 30 min, Zeitpunkt fehlt
+            // Anpassung umgeht die Stepper-Grenzen, Dauer über der technischen Grenze, Zeitpunkt fehlt
             entry(""""overrides":{"hold":600}"""),
-            entry(""""minutes":31"""),
+            entry(""""minutes":721"""),
             entry("", created = 0),
             // Folge ohne Ausatmen und mit 13 Phasen
             entry(""""phases":"in:4,hold:3","origin":"custom""""),
@@ -125,6 +125,12 @@ class PatternBackupTest {
             assertEquals(v2120, PatternBackup.encode(Json.decodeFromString(PatternBackupFile.serializer(), v2120)))
             val v300 = fixture("v2-3.0.0.json").decodeToString()
             assertEquals(v300, PatternBackup.encode(Json.decodeFromString(PatternBackupFile.serializer(), v300)))
+            // Box in Minuten: mit Einheit gelten sie, ohne (Dateien bis 2.12) sind es Runden – 12 × 16 s sind 3 min.
+            val box = fixture("v2-3.0.0-box-minuten.json").decodeToString()
+            assertEquals(box, PatternBackup.encode(Json.decodeFromString(PatternBackupFile.serializer(), box)))
+            fun boxMinutes(text: String) = PatternBackup.decode(text, setOf("box-4-4-4-4"))!!.settings!!.adjustments.getValue("box-4-4-4-4").duration
+            assertEquals(12, boxMinutes(box))
+            assertEquals(3, boxMinutes(box.replace(Regex(",\\s*\"durationUnit\": \"min\""), "")))
             with(PatternBackup.decode(v300, setOf("resonanz"))!!.settings!!) {
                 assertEquals("LIGHT_PEBBLE", breathForm)
                 assertEquals(true, sessionDark)
@@ -253,7 +259,7 @@ class PatternBackupTest {
     /**
      * Golden-Fixtures (A-18): Dateien, wie frühere Versionen sie geschrieben haben, in
      * `core/data/src/test/resources/backup/` – v1.6.8 (Version 1, nur Tagesmuster), 2.8.0 (d0a4061,
-     * Version 1 mit Herkunft, Dauer und Folge), 2.9.0 (1e082f3, Version 2 „alles“), 3.0.0 (Atemfigur und dunkel, im Test darunter) und 2.12.0 (Version 2
+     * Version 1 mit Herkunft, Dauer und Folge), 2.9.0 (1e082f3, Version 2 „alles“), 3.0.0 (Atemfigur und dunkel, dazu eine Datei mit der Box in Minuten, `durationUnit`; im Test darüber) und 2.12.0 (Version 2
      * mit „Danach Stille“ in den Anpassungen, `silence`, der Stille am Logbuch-Eintrag, `silenceMs`, der Vibration als Welle, `hapticWave`, und der Ansage der Phasen, `speakPhases`). Feldreihenfolge,
      * Einrückung und `null`-Felder wie `PatternBackup.encode` damals. Dazu dieselbe Datei mit UTF-8-BOM,
      * wie ihn manche Editoren voranstellen. Jeder Formatwechsel bekommt hier eine Datei (PROCESS.md).

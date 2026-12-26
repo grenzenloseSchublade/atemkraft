@@ -14,6 +14,7 @@ package app.atemkraft.domain
  * @param effectDetail Ausführliche Vertiefung desselben Sachverhalts (Mechanismus,
  *   Studienlage, Einordnung), die ausgeklappt zusätzlich unter [effect] erscheint –
  *   knüpft inhaltlich an den Teaser an, ersetzt ihn nicht (null = nur Teaser).
+ * @param usualRounds Bis zu so vielen Runden ist die Übung üblich (aus ihrer Anleitung); mehr geht, mit Hinweis ([UsualLimits]).
  * @param instructionHint Kurzanleitung in Worten (ergänzend zum getakteten Ablauf).
  * @param cautions Sicherheits-/Anwendungshinweise (können leer sein).
  * @param references Verifizierte Quellen zu den Wirkaussagen.
@@ -45,6 +46,7 @@ data class Exercise(
     val effectDetail: String? = null,
     val segments: List<Segment> = emptyList(),
     val rounds: Int = 1,
+    val usualRounds: Int = rounds,
     val instructionHint: String? = null,
     val cautions: List<String> = emptyList(),
     val references: List<Reference> = emptyList(),

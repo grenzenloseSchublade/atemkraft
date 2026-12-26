@@ -265,7 +265,7 @@ class EditorViewModel(
     /** Phase [index] wählen (Kurve, Ablauf-Liste). */
     fun select(index: Int) = change { it.select(index) }
 
-    /** Phase [index] auf [seconds] (1–30 s, ganze Sekunden: Ziehen und Stepper). */
+    /** Phase [index] auf [seconds] (ab 1 s, ganze Sekunden: Ziehen und Stepper). */
     fun setSeconds(index: Int, seconds: Int) = change { it.setSeconds(index, seconds) }
 
     /** Eine Phase vom Typ [type] hinter der gewählten; bei 12 Phasen nichts. */
@@ -274,7 +274,7 @@ class EditorViewModel(
     /** Phase [index] entfernen, wenn die Folge gültig bleibt. */
     fun remove(index: Int) = change { it.remove(index) }
 
-    /** Dauer in Minuten (1–30). */
+    /** Dauer in Minuten (ab 1). */
     fun setMinutes(minutes: Int) = change { it.withMinutes(minutes) }
 
     /**

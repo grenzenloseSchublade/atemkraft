@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,14 +64,18 @@ import app.atemkraft.ui.theme.v3.AtemNumbers
 import app.atemkraft.ui.theme.v3.AtemSpace
 import app.atemkraft.ui.theme.v3.TapLight
 import app.atemkraft.ui.theme.v3.tabularFigures
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Raster des Lineals: 1 und dann je 5 Minuten bis 60 (Ziehen und Tippen rasten hier ein). */
-private val RULER_SNAPS: List<Int> = listOf(MEDITATION_MIN_MINUTES) + (RULER_STEP..MEDITATION_MAX_MINUTES step RULER_STEP)
+private val RULER_SNAPS: List<Int> = listOf(MEDITATION_MIN_MINUTES) + (RULER_STEP..RULER_MAX step RULER_STEP)
 
 /** Beschriftete Marken (Tafel RN-23: 1 · 15 · 30 · 45 · 60); hier gibt die Raste einen kräftigeren Impuls. */
-private val RULER_LABELS: List<Int> = listOf(MEDITATION_MIN_MINUTES, 15, 30, 45, MEDITATION_MAX_MINUTES)
+private val RULER_LABELS: List<Int> = listOf(MEDITATION_MIN_MINUTES, 15, 30, 45, RULER_MAX)
+
+/** Ende des Lineals. Keine Grenze der Dauer: Mit + geht es darüber hinaus, der Griff bleibt dann am Ende. */
+private const val RULER_MAX = 60
 
 private const val RULER_STEP = 5
 
@@ -202,7 +209,7 @@ private fun RulerRow(ruler: @Composable () -> Unit, toggle: @Composable () -> Un
 }
 
 /**
- * Dauer-Lineal 1–60 min (Tafel RN-23 `.ns-lineal`): Spur [AtemColors.Line], der Anteil bis zum Wert
+ * Dauer-Lineal 1–60 min, keine Grenze der Dauer (Tafel RN-23 `.ns-lineal`): Spur [AtemColors.Line], der Anteil bis zum Wert
  * und der Griff in Glut, Striche je 5 min, beschriftet bei 1, 15, 30, 45, 60 ([AtemColors.Text3],
  * `bodyMedium` mit gleich breiten Ziffern). Ziehen und Tippen rasten je 5 min (1 → 5 → 10 …); jede Raste meldet [onSnap]
  * (`major` an einer beschrifteten Marke). Waagrechtes Ziehen nimmt das Lineal selbst, senkrecht
@@ -236,7 +243,7 @@ fun MinuteRuler(
     SideEffect { sent = minutes }
     val pick: (Float, Float) -> Unit = { x, width ->
         val usable = (width - 2 * inset).coerceAtLeast(1f)
-        val raw = MEDITATION_MIN_MINUTES + ((x - inset) / usable).coerceIn(0f, 1f) * (MEDITATION_MAX_MINUTES - MEDITATION_MIN_MINUTES)
+        val raw = MEDITATION_MIN_MINUTES + ((x - inset) / usable).coerceIn(0f, 1f) * (RULER_MAX - MEDITATION_MIN_MINUTES)
         val snapped = RULER_SNAPS.minBy { abs(it - raw) }
         if (snapped != sent) {
             sent = snapped
@@ -264,13 +271,13 @@ fun MinuteRuler(
                 contentDescription = name
                 stateDescription = valueSpoken
                 progressBarRangeInfo = ProgressBarRangeInfo(
-                    minutes.toFloat(),
-                    MEDITATION_MIN_MINUTES.toFloat()..MEDITATION_MAX_MINUTES.toFloat(),
-                    steps = MEDITATION_MAX_MINUTES - MEDITATION_MIN_MINUTES - 1,
+                    minutes.coerceAtMost(RULER_MAX).toFloat(),
+                    MEDITATION_MIN_MINUTES.toFloat()..RULER_MAX.toFloat(),
+                    steps = RULER_MAX - MEDITATION_MIN_MINUTES - 1,
                 )
                 if (enabled) {
                     setProgress { target ->
-                        val v = target.roundToInt().coerceIn(MEDITATION_MIN_MINUTES, MEDITATION_MAX_MINUTES)
+                        val v = target.roundToInt().coerceIn(MEDITATION_MIN_MINUTES, RULER_MAX)
                         if (v != minutes) currentOnMinutes(v)
                         true
                     }
@@ -282,10 +289,10 @@ fun MinuteRuler(
     ) {
         val y = AtemDimens.MinTouchTarget.toPx() / 2
         val usable = size.width - 2 * inset
-        fun xOf(m: Int) = inset + usable * (m - MEDITATION_MIN_MINUTES) / (MEDITATION_MAX_MINUTES - MEDITATION_MIN_MINUTES)
+        fun xOf(m: Int) = inset + usable * (m - MEDITATION_MIN_MINUTES) / (RULER_MAX - MEDITATION_MIN_MINUTES)
         val accent = if (enabled) AtemColors.Ember else AtemColors.Text3
         val track = AtemDimens.RulerTrack.toPx()
-        val at = xOf(minutes.coerceIn(MEDITATION_MIN_MINUTES, MEDITATION_MAX_MINUTES))
+        val at = xOf(minutes.coerceIn(MEDITATION_MIN_MINUTES, RULER_MAX))
         drawLine(AtemColors.Line, Offset(inset, y), Offset(size.width - inset, y), track, StrokeCap.Round)
         drawLine(accent, Offset(inset, y), Offset(at, y), track, StrokeCap.Round)
         RULER_SNAPS.forEach { m ->
@@ -337,18 +344,43 @@ fun Stepper(
 
 /**
  * − oder + (Tafel `.ns-pm`): 48 dp, nur das Zeichen in [AtemColors.Text] – ohne Ring (Entscheid des Eigentümers 2026-12-05:
- * „Plus/Minus ohne Ring“; das Zeichen hat ≥ 3:1); gesperrt ([onClick] null) Symbol [AtemColors.Text3], deaktiviert.
+ * „Plus/Minus ohne Ring“; das Zeichen hat ≥ 3:1); Halten zählt weiter (lange Dauern ohne 60 Tipps); gesperrt ([onClick] null) Symbol [AtemColors.Text3], deaktiviert.
  */
 @Composable
 private fun StepButton(icon: ImageVector, contentDescription: String, onClick: (() -> Unit)?) {
     val enabled = onClick != null
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val currentOnClick by rememberUpdatedState(onClick)
+    // Hat das Halten schon gezählt, zählt das Loslassen nicht noch einmal.
+    var repeated by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed) {
+        repeated = false
+        if (!pressed) return@LaunchedEffect
+        delay(REPEAT_AFTER_MS)
+        var count = 0
+        while (true) {
+            val step = currentOnClick ?: break
+            repeated = true
+            step()
+            delay(if (++count < REPEAT_FAST_FROM) REPEAT_MS else REPEAT_FAST_MS)
+        }
+    }
     Box(
         modifier = Modifier
             .size(AtemDimens.MinTouchTarget)
             .clip(CircleShape)
-            .clickable(interactionSource = null, indication = TapLight.Soft, enabled = enabled, role = Role.Button, onClick = { onClick?.invoke() }),
+            .clickable(interactionSource = interactions, indication = TapLight.Soft, enabled = enabled, role = Role.Button) {
+                if (!repeated) onClick?.invoke()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = contentDescription, tint = if (enabled) AtemColors.Text else AtemColors.Text3, modifier = Modifier.size(AtemDimens.IconDefault))
     }
 }
+
+/** Halten auf − oder +: nach dieser Zeit zählt es weiter, erst langsam, dann schneller (60 min in rund 5 s). */
+private const val REPEAT_AFTER_MS = 450L
+private const val REPEAT_MS = 140L
+private const val REPEAT_FAST_MS = 60L
+private const val REPEAT_FAST_FROM = 8

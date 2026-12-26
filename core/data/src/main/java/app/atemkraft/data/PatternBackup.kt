@@ -212,7 +212,7 @@ data class PatternBackupEntry(
      */
     @SerialName("origin")
     val origin: String? = null,
-    /** Vorgabedauer eigener Muster in Minuten (1–30); null = ≈ 5 min wie beim Muster des Tages. */
+    /** Vorgabedauer eigener Muster in Minuten ([AdjustLimits.MINUTES]); null = ≈ 5 min wie beim Muster des Tages. */
     @SerialName("minutes")
     val minutes: Int? = null,
     /**
@@ -230,6 +230,7 @@ data class PatternBackupEntry(
     val marked: Boolean = false,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class PatternBackupOverrides(
     @SerialName("duration")
@@ -243,9 +244,20 @@ data class PatternBackupOverrides(
     /** „Danach Stille“ in Minuten, 0 = aus (seit v2.12; ältere Dateien ohne, ältere Apps überlesen es). */
     @SerialName("silence")
     val silence: Int? = null,
+    /**
+     * [UNIT_MINUTES] an der Box-Atmung: Ihre Dauer steht seit 3.0 in Minuten. Fehlt das Feld dort, sind es Runden einer
+     * älteren Datei ([boxRoundsToMinutes]). Sonst steht es nie in der Datei; ältere Versionen überlesen es.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("durationUnit")
+    val durationUnit: String? = null,
 ) {
     /** Dieselben Werte als Anpassung der Detailseite. */
     fun toIntervals(): IntervalOverrides = IntervalOverrides(duration, inhale, hold, exhale, silence)
+
+    companion object {
+        const val UNIT_MINUTES = "min"
+    }
 }
 
 /**
@@ -280,11 +292,11 @@ object PatternBackup {
     const val MAX_LOG_ENTRIES = 20_000
     const val MAX_MARKED = 200
 
-    /** Höchstdauer eines Logbuch-Eintrags (eine offene Meditation von einem Tag). */
-    private const val MAX_DURATION_MS = 24 * 60 * 60 * 1000L
+    /** Höchstdauer eines Logbuch-Eintrags (längste Übung samt längster Stille, oder eine offene Meditation über Nacht). */
+    private const val MAX_DURATION_MS = 48 * 60 * 60 * 1000L
 
     /** Höchstzahl Runden eines Eintrags (weit über jeder Übung). */
-    private const val MAX_ROUNDS = 10_000
+    private const val MAX_ROUNDS = 100_000
 
     /** Erlaubte Zeichen einer Übungs-Id (eingebaute, „muster-12“, „meditation“). */
     private val EXERCISE_ID = Regex("[A-Za-z0-9_-]{1,64}")
@@ -382,8 +394,16 @@ object PatternBackup {
         meditationBreathBefore = meditationBreathBefore?.takeIf { it in 0..BREATH_BEFORE_MAX_MINUTES },
         gongIntervalMinutes = gongIntervalMinutes?.takeIf { it in GONG_INTERVAL_MIN_MINUTES..GONG_INTERVAL_MAX_MINUTES },
         breathForm = breathForm?.takeIf { it in BreathFormNames.all },
-        adjustments = adjustments.entries.filter { (id, o) -> id in builtInIds && o.isPlausible() }.take(MAX_MARKED).associate { it.toPair() },
+        adjustments = adjustments.entries.filter { (id, o) -> id in builtInIds && o.isPlausible() }.take(MAX_MARKED)
+            .associate { (id, o) -> id to if (id == BOX_ID) o.boxInMinutes() else o },
     )
+
+    /** Anpassung der Box-Atmung mit Dauer in Minuten; Runden aus Dateien vor 3.0 umgerechnet. */
+    private fun PatternBackupOverrides.boxInMinutes(): PatternBackupOverrides = if (durationUnit == PatternBackupOverrides.UNIT_MINUTES || duration == null) {
+        this
+    } else {
+        copy(duration = boxRoundsToMinutes(duration, inhale, hold, exhale), durationUnit = PatternBackupOverrides.UNIT_MINUTES)
+    }
 
     /**
      * Schlüssel für Dubletten eigener Muster: gleicher Zeitpunkt und gleiche Werte. Mit freier Folge
@@ -429,11 +449,11 @@ object PatternBackup {
     /**
      * Nur was die App selbst erzeugen könnte: Werte in den Leitplanken des Generators (sonst
      * stimmt die Beschreibung nicht und das Muster startet ohne Sicherheitsabfrage), Anpassungen
-     * in den Grenzen der Stepper, Dauer 1–30 min, Name ohne Steuer-, Format- oder
+     * in den technischen Grenzen ([AdjustLimits]), Name ohne Steuer-, Format- oder
      * Zeilentrennzeichen. Eine unbekannte Herkunft verwirft nichts, sie gilt als eigenes Muster.
      *
      * Mit freier Folge gelten statt der Leitplanken die Regeln der Folge ([FreePattern.parse]:
-     * 2–12 Phasen, je 1–30 s, mindestens ein Ein und ein Aus); die vier Felder prüft die App dann
+     * 2–12 Phasen, je [FreePattern.SECONDS_RANGE], mindestens ein Ein und ein Aus); die vier Felder prüft die App dann
      * nicht, sie rechnet sie neu ([normalized]). Eine Folge ohne Herkunft oder bei einem
      * Tagesmuster schreibt die App nie – der Eintrag wird verworfen.
      */

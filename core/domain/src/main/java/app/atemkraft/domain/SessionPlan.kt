@@ -134,6 +134,8 @@ data class AdjustDefaults(
     val inhale: Int?,
     val hold: Int?,
     val exhale: Int?,
+    /** Bis hierher ist die Dauer üblich (Runden der Anleitung bzw. Minuten); darüber steht ein Hinweis. */
+    val usualDuration: Int = UsualLimits.MINUTES,
 ) {
     /** Grenzen des Dauer-Steppers: Runden oder Minuten. */
     val durationRange: IntRange get() = if (roundBased) AdjustLimits.ROUNDS else AdjustLimits.MINUTES
@@ -149,6 +151,7 @@ data class AdjustDefaults(
                 inhale = seconds(PhaseType.INHALE),
                 hold = seconds(PhaseType.HOLD_FULL) ?: seconds(PhaseType.HOLD_EMPTY),
                 exhale = seconds(PhaseType.EXHALE),
+                usualDuration = if (exercise.isRoundBased) maxOf(exercise.usualRounds, exercise.rounds) else UsualLimits.MINUTES,
             )
         }
     }
@@ -179,7 +182,7 @@ private val ADJUSTABLE_TYPES = listOf(PhaseType.INHALE, PhaseType.HOLD_FULL, Pha
  * Wendet die [SessionConfig] an: rundenbasiert → Rundenzahl überschreiben;
  * kontinuierlich → Segment-Wiederholung aus den gewünschten Minuten berechnen. Phasenlängen nur bei
  * [phasesAdjustable] – eine alte gespeicherte Anpassung einer Stufen-Übung bleibt so wirkungslos.
- * Runden und Minuten bleiben in den Grenzen der Stepper ([AdjustLimits]). Macht die Anpassung die Übung intensiv (Halten über
+ * Runden und Minuten bleiben in den technischen Grenzen ([AdjustLimits]). Macht die Anpassung die Übung intensiv (Halten über
  * 10 s voll bzw. 8 s leer, wie im Editor), ist sie danach so eingestuft ([classifiedAfter]): Sicherheitsfrage und Hinweise vor
  * dem Start, gleich von welchem Startpunkt.
  */

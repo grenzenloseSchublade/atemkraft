@@ -75,7 +75,7 @@ class PreviewCuePlayer(private val output: PreviewSoundOutput) {
         when (settings?.soundMode) {
             SoundMode.CUES -> if (phaseBegins) {
                 holdFocus()
-                output.cue(phase.type.toCueEvent())
+                output.cue(phase.type.toCueEvent(), phase.durationMs.takeIf { !phase.open })
             }
 
             SoundMode.CONTINUOUS -> {
@@ -130,7 +130,7 @@ interface PreviewSoundOutput {
     fun apply(settings: CueSettings)
 
     /** Kurzer Wechselton zum Phasenbeginn (Modus „Töne“). */
-    fun cue(event: CueEvent)
+    fun cue(event: CueEvent, phaseMs: Long?)
 
     /** Durchgehender Ton: anlaufen lassen bzw. der neuen Phase folgen (Modus „Dauerton“). */
     fun continuous(phase: PhaseAudio)
@@ -178,8 +178,8 @@ class AppPreviewSoundOutput(context: Context) : PreviewSoundOutput {
         continuousTone.setEmphasis(settings.transition)
     }
 
-    override fun cue(event: CueEvent) {
-        if (!focus.lost) tone.play(event)
+    override fun cue(event: CueEvent, phaseMs: Long?) {
+        if (!focus.lost) tone.play(event, phaseMs)
     }
 
     override fun continuous(phase: PhaseAudio) {
@@ -219,6 +219,6 @@ class AppPreviewSoundOutput(context: Context) : PreviewSoundOutput {
 
     private companion object {
         /** Wie im `EngineAudioAdapter`: 60 ms Ausblende des Players plus Puffer-Latenz. */
-        const val FADE_OUT_MS = 180L
+        const val FADE_OUT_MS = 320L
     }
 }

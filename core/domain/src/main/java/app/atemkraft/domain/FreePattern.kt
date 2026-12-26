@@ -29,7 +29,7 @@ enum class IntensityReason(val text: String) {
  * Reihenfolge, jede Phase ganze Sekunden. Ersetzt für eigene Muster die vier festen Felder
  * ([PatternSpec]) und die Stil-Regeln ([PatternRules]); das Muster des Tages bleibt bei diesen.
  *
- * Regeln ([validate]): 2 bis 12 Phasen, jede 1 bis 30 s, mindestens ein Ein und ein Aus. Mehr
+ * Regeln ([validate]): 2 bis 12 Phasen, jede ab 1 s (technisch höchstens [MAX_SECONDS]), mindestens ein Ein und ein Aus. Mehr
  * nicht – ob ein Muster ruhig oder belebend ist, ordnet die App nur ein ([PatternLore.atemlehreRefs]),
  * und wo es kräftig wird, sagt [intensityReasons].
  *
@@ -265,7 +265,7 @@ data class FreePattern(val phases: List<FreePhase>) {
 
     // ---- Bearbeiten (Editor): jede Änderung bleibt in den Regeln ----
 
-    /** Phase [index] auf [seconds] gesetzt, geklemmt auf 1–30 s. */
+    /** Phase [index] auf [seconds] gesetzt, geklemmt auf [SECONDS_RANGE]. */
     fun withSeconds(index: Int, seconds: Int): FreePattern {
         if (index !in phases.indices) return this
         val clamped = seconds.coerceIn(SECONDS_RANGE)
@@ -307,7 +307,7 @@ data class FreePattern(val phases: List<FreePhase>) {
 
     companion object {
         const val MIN_SECONDS = 1
-        const val MAX_SECONDS = 30
+        const val MAX_SECONDS = 300
         val SECONDS_RANGE = MIN_SECONDS..MAX_SECONDS
         const val MIN_PHASES = 2
         const val MAX_PHASES = 12
@@ -347,7 +347,7 @@ data class FreePattern(val phases: List<FreePhase>) {
         /** Ab halb voll gehört ein Füllstand zur oberen Seite ([isUpperSide], Rhythmuskurve der Detailseite). */
         fun isUpperLevel(level: Float): Boolean = level >= HALF
 
-        /** Längster Text, den [parse] annimmt: 12 × „hold:30“ und Kommas, großzügig gerundet. */
+        /** Längster Text, den [parse] annimmt: 12 × „hold:300“ und Kommas, großzügig gerundet. */
         private const val MAX_COMPACT_LENGTH = 200
 
         /** Startpunkt eines neuen Musters: Ein 4, Aus 6. */
@@ -392,7 +392,7 @@ data class FreePattern(val phases: List<FreePhase>) {
 /**
  * Das Muster als freie Folge, z. B. für „Als eigenes Muster anpassen“ beim Muster des Tages:
  * Ein, Halten voll, Aus, Halten leer in dieser Reihenfolge; fehlendes Halten fällt weg. Ältere
- * Werte mit halben Sekunden werden gerundet ([secondsOf]) und auf 1–30 s geklemmt.
+ * Werte mit halben Sekunden werden gerundet ([secondsOf]) und auf [FreePattern.SECONDS_RANGE] geklemmt.
  */
 fun PatternSpec.toFreePattern(): FreePattern = FreePattern(
     buildList {

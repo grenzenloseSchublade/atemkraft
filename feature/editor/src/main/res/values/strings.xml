@@ -41,7 +41,7 @@
     <string name="editor_less">Eine Sekunde weniger</string>
     <string name="editor_more">Eine Sekunde mehr</string>
     <string name="editor_less_limit">Eine Sekunde weniger, gesperrt: mindestens 1 Sekunde</string>
-    <string name="editor_more_limit">Eine Sekunde mehr, gesperrt: höchstens 30 Sekunden</string>
+    <string name="editor_more_limit">Eine Sekunde mehr, gesperrt: höchstens 300 Sekunden</string>
     <string name="editor_remove" tools:ignore="PluralsCandidate">Phase %1$d entfernen</string>
     <string name="editor_remove_locked_count">Phase entfernen, gesperrt: mindestens 2 Phasen</string>
     <string name="editor_remove_locked_kind">Phase entfernen, gesperrt: Ein Einatmen und ein Ausatmen bleiben</string>
@@ -66,8 +66,8 @@
 
     <!-- Ablauf (RN-27 .ed-ablauf): Liste der Phasen, gewählte ohne Häkchen. -->
     <string name="editor_sequence">Ablauf</string>
-    <string name="editor_sequence_meta" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen · je %3$d bis %4$d s</string>
-    <string name="editor_sequence_meta_spoken" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen, je %3$d bis %4$d Sekunden</string>
+    <string name="editor_sequence_meta" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen · je ab %3$d s</string>
+    <string name="editor_sequence_meta_spoken" tools:ignore="PluralsCandidate">%1$d von %2$d Phasen, je ab %3$d Sekunde</string>
     <string name="editor_sequence_row">Phase %1$d: %2$s, %3$s</string>
     <string name="editor_sequence_new">Neue Phasen kommen hinter die gewählte. Bis zu 12 Phasen.</string>
     <string name="editor_sequence_saved">Jede Änderung ist nach einem Moment gespeichert; die vorige Fassung holst du auf der Seite des Musters zurück.</string>
@@ -78,7 +78,9 @@
 
     <!-- Danach Stille (2.11 W4; RN-27 zeichnet sie nicht, sie bleibt). -->
     <string name="editor_silence">Danach Stille</string>
-    <string name="editor_silence_hint">1–60 min oder Aus, mit Gong am Anfang und Ende</string>
+    <string name="editor_silence_hint">Minuten oder Aus, mit Gong am Anfang und Ende</string>
+    <string name="editor_long_minutes">Das sind mehr als %1$d min. Willst du wirklich so lange? Hör auf, sobald es unangenehm wird.</string>
+    <string name="editor_long_phases">Das sind sehr lange Phasen. Willst du das wirklich? Atme nur so lang, wie es ohne Zwang geht.</string>
     <string name="editor_silence_off">Aus</string>
     <string name="editor_silence_off_spoken">aus</string>
     <string name="editor_silence_less">Stille verringern</string>
@@ -94,7 +96,7 @@
     <string name="editor_minute_less">Eine Minute weniger</string>
     <string name="editor_minute_more">Eine Minute mehr</string>
     <string name="editor_minute_less_limit">Eine Minute weniger, gesperrt: mindestens 1 Minute</string>
-    <string name="editor_minute_more_limit">Eine Minute mehr, gesperrt: höchstens 30 Minuten</string>
+    <string name="editor_minute_more_limit">Eine Minute mehr, gesperrt: höchstens 720 Minuten</string>
     <string name="editor_start">Beginnen</string>
     <string name="editor_start_spoken">Beginnen, ca. %1$s</string>
     <string name="editor_start_spoken_silence">Beginnen, ca. %1$s, danach %2$s Stille</string>

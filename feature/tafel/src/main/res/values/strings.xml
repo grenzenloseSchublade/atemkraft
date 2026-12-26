@@ -2,7 +2,7 @@
 <!-- Texte der Tafel einer Übung (Tafeln RN-3, RN-15, RN-17, RN-31, RN-47, RN-48, RN-49). Inhalte (Beschreibung,
      Anleitung, Hinweise, Studien, Lehre, Quellen) kommen aus :core:content; hier stehen nur die Wörter der Seite.
      Geschützte Leerzeichen zwischen Zahl und Einheit und vor „·“ (TEXT-10). -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tafel_back_room">Zurück in den Raum</string>
     <string name="tafel_back_list">Zurück zu Alle Übungen</string>
     <string name="tafel_back_mine">Zurück zu Meins</string>
@@ -100,7 +100,11 @@
     <string name="tafel_adjust_duration">Dauer</string>
     <string name="tafel_adjust_rounds">Runden</string>
     <string name="tafel_adjust_silence">Danach Stille</string>
-    <string name="tafel_adjust_silence_hint">1–60 min oder Aus</string>
+    <string name="tafel_adjust_silence_hint">Minuten oder Aus</string>
+    <string name="tafel_adjust_long_minutes">Das sind mehr als %1$d min. Willst du wirklich so lange? Hör auf, sobald es unangenehm wird.</string>
+    <string name="tafel_adjust_many_rounds" tools:ignore="PluralsCandidate">Üblich sind bis zu %1$d Runden. Willst du wirklich so viele? Hör auf, sobald dir schwindlig oder unwohl wird.</string>
+    <string name="tafel_adjust_long_phases">Das sind sehr lange Phasen. Willst du das wirklich? Atme nur so lang, wie es ohne Zwang geht.</string>
+    <string name="tafel_adjust_value_note">%1$s. %2$s</string>
     <string name="tafel_adjust_silence_info">Mit Gong am Anfang und Ende, ohne Stimme.</string>
     <string name="tafel_adjust_silence_off">Aus</string>
     <string name="tafel_adjust_silence_off_spoken">aus</string>

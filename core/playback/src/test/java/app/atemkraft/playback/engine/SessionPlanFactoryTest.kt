@@ -76,8 +76,9 @@ class SessionPlanFactoryTest {
         val box = exercise("box-4-4-4-4")
         val adjusted = SessionPlanFactory.breath(box, IntervalOverrides(duration = 99, inhale = 6), cues, silenceAfterByDefault = false, stillness = busyStillness)
         val breath = adjusted.segments.single() as Segment.Breath
-        // Wie die Detailseite von 2.11: Runden in den Grenzen des Steppers, eigene Phasenlänge.
-        assertEquals(15, breath.rounds)
+        // Box in Minuten: 99 min bleiben 99 min (kein Deckel), im angepassten Takt von 18 s.
+        assertEquals(1, breath.rounds)
+        assertEquals(330, breath.timeline.count { it.type == PhaseType.INHALE })
         assertEquals(PhaseDuration.Fixed(6_000L), breath.timeline.first { it.type == PhaseType.INHALE }.duration)
         // W2: Die Kurve mit Stift zeichnet den Takt, der läuft – 6 s ein statt 4 s.
         assertEquals(6_000L, breath.rhythm?.steps?.first()?.millis)

@@ -7,6 +7,7 @@ import app.atemkraft.domain.Exercise
 import app.atemkraft.domain.ExerciseIds
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.SessionConfig
+import app.atemkraft.domain.UsualLimits
 import app.atemkraft.domain.adjusted
 
 /** Was sich an einer Übung anpassen lässt (Blatt „Anpassen“, RN-16): Dauer bzw. Runden, die Phasen, die Stille danach. */
@@ -54,6 +55,15 @@ data class ExerciseAdjustment(
     /** Weicht irgendetwas von der Vorgabe ab (dann ist ↺ bedienbar)? */
     val modified: Boolean
         get() = duration != defaults.duration || intervalsModified || silenceModified
+
+    /** Länger bzw. mehr Runden als üblich: Das Blatt fragt, ob das so gewollt ist; gesperrt wird nichts. */
+    val durationUnusual: Boolean
+        get() = duration > defaults.usualDuration
+
+    /** Selbst gewählte, sehr lange Phasen: ebenfalls nur ein Hinweis. */
+    val phasesUnusual: Boolean
+        get() = phasesShown && intervalsModified &&
+            ((inhale ?: 0) > UsualLimits.INHALE_S || (hold ?: 0) > UsualLimits.HOLD_S || (exhale ?: 0) > UsualLimits.EXHALE_S)
 
     /**
      * Was gespeichert wird (`iv_<id>_*`); null = alles auf Vorgabe, gespeicherte Anpassung löschen. Die
@@ -104,7 +114,7 @@ data class ExerciseAdjustment(
     /** Trägt das Feld „angepasst“? */
     fun isModified(field: AdjustField): Boolean = value(field) != null && value(field) != defaultOf(field)
 
-    /** Grenzen des Steppers eines Felds (Stille: 0 = aus, dann 1–60). */
+    /** Grenzen des Steppers eines Felds (technisch, [AdjustLimits]; Stille: 0 = aus). */
     fun range(field: AdjustField): IntRange = when (field) {
         AdjustField.DURATION -> defaults.durationRange
         AdjustField.INHALE -> AdjustLimits.INHALE_S

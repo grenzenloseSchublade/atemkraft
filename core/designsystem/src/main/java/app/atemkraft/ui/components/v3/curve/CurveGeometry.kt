@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
  * Zahlen mindestens `labelSpacing` auseinander stehen und zwischen ihnen mindestens
  * `GapSmall` frei bleibt (gemessen an der größten Zahl, mit und ohne „s“).
  */
-val CURVE_LABEL_STEPS = listOf(1, 2, 5, 10, 15, 30, 60)
+val CURVE_LABEL_STEPS = listOf(1, 2, 5, 10, 15, 30, 60, 120, 300, 600)
 
 /** Feine Striche zwischen den Zahlen ab Schritt 10 s: ein Fünftel des Schritts. */
 private const val MINOR_DIVISOR = 5

@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Process
 import app.atemkraft.domain.BreathEase
 import app.atemkraft.domain.BreathLevel
 import app.atemkraft.domain.PhaseType
@@ -79,12 +80,8 @@ class ContinuousTonePlayer {
 
     @Volatile private var pendingArticulation = false
 
-    // Wechsel-Zäsur (einstellbar): Tiefpunkt + Längen.
-    @Volatile private var articLow = 0.35f
-
-    @Volatile private var articDownSamples = (0.05f * SAMPLE_RATE).toInt()
-
-    @Volatile private var articUpSamples = (0.30f * SAMPLE_RATE).toInt()
+    /** Wechsel-Zäsur (einstellbar), siehe [Dip]. */
+    @Volatile private var dip = Dip.of(TransitionEmphasis.MEDIUM)
 
     // Lautstärke-Skalierung (Leise/Mittel/Laut) relativ zum Grundpegel.
     @Volatile private var volumeScale = 1f
@@ -94,26 +91,7 @@ class ContinuousTonePlayer {
     }
 
     fun setEmphasis(emphasis: TransitionEmphasis) {
-        when (emphasis) {
-            TransitionEmphasis.SOFT -> {
-                articLow = 1f // keine hörbare Zäsur
-                articDownSamples = (0.04f * SAMPLE_RATE).toInt()
-                articUpSamples = (0.20f * SAMPLE_RATE).toInt()
-            }
-
-            TransitionEmphasis.MEDIUM -> {
-                articLow = 0.45f
-                articDownSamples = (0.05f * SAMPLE_RATE).toInt()
-                articUpSamples = (0.28f * SAMPLE_RATE).toInt()
-            }
-
-            TransitionEmphasis.STRONG -> {
-                // Nahe Stille + länger → klar hörbares „kurz weg, blüht wieder auf“.
-                articLow = 0.02f
-                articDownSamples = (0.07f * SAMPLE_RATE).toInt()
-                articUpSamples = (0.48f * SAMPLE_RATE).toInt()
-            }
-        }
+        dip = Dip.of(emphasis)
     }
 
     /** True, solange der Audio-Thread läuft (auch stummgeschaltet). */
@@ -179,17 +157,16 @@ class ContinuousTonePlayer {
         // das (geteilte) running-Flag wieder auf true, gehört es bereits dem Nachfolger –
         // ohne diesen Check spielte er als Waise weiter (doppelter Ton).
         val self = Thread.currentThread()
+        // Vorrang für den Ton: Ohne ihn kann der Thread unter Last (Bild, Vibration) zu spät kommen, und der Ton stockt.
+        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO) }
         var track: AudioTrack? = null
         val buffer = ShortArray(BUFFER_SAMPLES)
         var angle = 0.0
         var gain = 0f
         val fadeStep = 1f / (GAIN_FADE_SECONDS * SAMPLE_RATE) // Ein-/Ausblende
         // Phasenwechsel-Zäsur (einstellbar): kurz absenken und wieder anschwellen.
-        var curLow = articLow
-        var curDown = articDownSamples
-        var curUp = articUpSamples
-        var articStage = 2 // 0 = absenken, 1 = anschwellen, 2 = ruhend
-        var articPos = 0
+        val articulation = Articulation()
+        var volume = volumeScale.toDouble()
         val glide = Glide(ramp)
         // Bau und Start stehen im try (M1): Ein Track, den das Gerät nicht hergibt (Audio-Ressourcen erschöpft, Audioserver startet
         // neu), kostet den Ton, nicht die App – vorher beendete die Ausnahme im Daemon-Thread den Prozess mitten in der Übung. Wie
@@ -202,40 +179,15 @@ class ContinuousTonePlayer {
                 glide.follow(ramp)
                 if (pendingArticulation) {
                     pendingArticulation = false
-                    curLow = articLow
-                    curDown = articDownSamples
-                    curUp = articUpSamples
-                    if (curLow < 1f) {
-                        articStage = 0
-                        articPos = 0
-                    } else {
-                        articStage = 2
-                    }
+                    articulation.start(dip)
                 }
+                val targetVolume = volumeScale
                 for (i in 0 until BUFFER_SAMPLES) {
                     angle += 2.0 * PI * glide.nextFreq() / SAMPLE_RATE
                     if (angle > 2.0 * PI) angle -= 2.0 * PI
                     gain = (gain + if (gain < targetGain) fadeStep else -fadeStep).coerceIn(0f, 1f)
-                    val articulation = when (articStage) {
-                        0 -> {
-                            val a = 1f - (1f - curLow) * (articPos.toFloat() / curDown)
-                            if (++articPos >= curDown) {
-                                articStage = 1
-                                articPos = 0
-                            }
-                            a
-                        }
-
-                        1 -> {
-                            val a = curLow + (1f - curLow) * (articPos.toFloat() / curUp)
-                            if (++articPos >= curUp) articStage = 2
-                            a
-                        }
-
-                        else -> 1f
-                    }
-                    buffer[i] = (sin(angle) * gain * articulation * AMPLITUDE * volumeScale)
-                        .toInt().toShort()
+                    volume += (targetVolume - volume) * VOLUME_SLEW // Umstellen der Lautstärke ohne Stufe
+                    buffer[i] = (sin(angle) * smooth(gain) * articulation.next() * AMPLITUDE * volume).toInt().toShort()
                 }
                 if (live.write(buffer, 0, buffer.size) >= 0) {
                     rebuilt = false
@@ -302,7 +254,7 @@ class ContinuousTonePlayer {
         return AudioTrack(
             attributes,
             format,
-            maxOf(minBuffer, BUFFER_SAMPLES * 2 * 4),
+            maxOf(minBuffer * 2, TRACK_BUFFER_BYTES),
             AudioTrack.MODE_STREAM,
             AudioManager.AUDIO_SESSION_ID_GENERATE,
         )
@@ -342,18 +294,72 @@ class ContinuousTonePlayer {
         }
     }
 
+    /** Zäsur am Phasenwechsel: Der Ton wird in [down] Samples leiser bis auf [low] und schwillt in [up] Samples wieder an. */
+    internal class Dip(val low: Double, val down: Int, val up: Int) {
+        companion object {
+            private fun samples(ms: Int) = SAMPLE_RATE * ms / 1000
+
+            /**
+             * Sanft: keine. Mittel: 2,5 dB, ein Atemholen des Tons. Stärker: 9 dB, deutlich, aber nie weg. Bis 2026-12-26 fiel der
+             * Ton in 50 ms um 7 dB bzw. in 70 ms um 34 dB; das klang wie ein Aussetzer.
+             */
+            fun of(emphasis: TransitionEmphasis): Dip = when (emphasis) {
+                TransitionEmphasis.SOFT -> Dip(1.0, 0, 0)
+                TransitionEmphasis.MEDIUM -> Dip(0.75, samples(250), samples(500))
+                TransitionEmphasis.STRONG -> Dip(0.35, samples(250), samples(600))
+            }
+        }
+    }
+
+    /**
+     * Verlauf der Zäsur, Sample für Sample als Kosinus. Beginnt eine neue, während die alte noch läuft (kurze Phasen), geht sie
+     * vom augenblicklichen Pegel aus: kein Sprung.
+     */
+    internal class Articulation {
+        private var dip = Dip(1.0, 0, 0)
+        private var from = 1.0
+        private var level = 1.0
+        private var pos = Int.MAX_VALUE
+
+        fun start(next: Dip) {
+            from = level
+            dip = next
+            pos = if (next.down > 0) 0 else Int.MAX_VALUE
+        }
+
+        fun next(): Double {
+            level = when {
+                pos == Int.MAX_VALUE -> level + (1.0 - level) * VOLUME_SLEW
+                pos < dip.down -> from + (dip.low - from) * smooth(pos.toFloat() / dip.down)
+                pos < dip.down + dip.up -> dip.low + (1.0 - dip.low) * smooth((pos - dip.down).toFloat() / dip.up)
+                else -> 1.0
+            }
+            if (pos < Int.MAX_VALUE) pos++
+            return level
+        }
+    }
+
     internal companion object {
         const val SAMPLE_RATE = 44100
         const val BUFFER_SAMPLES = 512
+
+        /** Vorrat des Tracks, rund 100 ms: überbrückt kurze Verzögerungen, ohne dass der Wechsel hörbar nachhängt. */
+        const val TRACK_BUFFER_BYTES = 8_820
+
+        /** Anteil je Sample, um den Lautstärke und Zäsur ihrem Ziel folgen (rund 50 ms). */
+        const val VOLUME_SLEW = 0.0005
+
+        /** Kosinus von 0 auf 1, ohne Ecke an beiden Enden. */
+        fun smooth(p: Float): Double = 0.5 - 0.5 * cos(PI * p)
         const val LOW = 196.0 // G3
         const val HIGH = 294.0 // D4 (reine Quinte über G3 – deutlichere Richtung)
         const val AMPLITUDE = 0.25 * Short.MAX_VALUE
 
         /**
-         * Ein-/Ausblende des Pegels bei Start, Pause, Stumm und Ende: 60 ms wie das Release jedes
-         * Tons (AUDIO-01); mit 15 ms knackte das Ausblenden hörbar (S-36).
+         * Ein-/Ausblende des Pegels bei Start, Pause, Stumm und Ende: 150 ms als Kosinus, weicher als das Mindestmaß von
+         * 60 ms (AUDIO-01); mit 15 ms knackte das Ausblenden hörbar (S-36).
          */
-        const val GAIN_FADE_SECONDS = 0.06f
+        const val GAIN_FADE_SECONDS = 0.15f
 
         /**
          * Lehnen am Ende eines festen Haltens (Zielgerade 3.0, P4b, E10; `HoldTonePre` im Plan): so lange vor dem Ende beginnt der

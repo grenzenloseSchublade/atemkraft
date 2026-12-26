@@ -124,7 +124,7 @@ class PatternEdit private constructor(
     /** Die gewählte Phase (Index in [pattern]); es ist immer eine gewählt. */
     val selected: Int = selected.takeIf { it in pattern.phases.indices } ?: pattern.phases.lastIndex
 
-    /** Dauer in Minuten (1–30, geklemmt); ändert die Folge nie. */
+    /** Dauer in Minuten ([AdjustLimits.MINUTES], geklemmt); ändert die Folge nie. */
     val minutes: Int = minutes.coerceIn(AdjustLimits.MINUTES)
 
     /** Der getippte Name (höchstens [NAME_MAX] Zeichen); zählt nur bei [nameEdited]. */
@@ -238,10 +238,10 @@ class PatternEdit private constructor(
     /** Phase [index] wählen (Werkzeugleiste, Kurve, Ablauf-Liste); außerhalb der Folge bleibt die Auswahl. */
     fun select(index: Int): PatternEdit = if (index in pattern.phases.indices && index != selected) copy(selected = index) else this
 
-    /** Phase [index] auf [seconds] setzen, geklemmt auf 1–30 s. */
+    /** Phase [index] auf [seconds] setzen, geklemmt auf [FreePattern.SECONDS_RANGE]. */
     fun setSeconds(index: Int, seconds: Int): PatternEdit = changed(pattern.withSeconds(index, seconds), selected)
 
-    /** Dauer in Minuten, geklemmt auf 1–30; beendet das Zurücknehmen von [revert]. */
+    /** Dauer in Minuten, geklemmt auf [AdjustLimits.MINUTES]; beendet das Zurücknehmen von [revert]. */
     fun withMinutes(value: Int): PatternEdit = if (value.coerceIn(AdjustLimits.MINUTES) == minutes) this else copy(minutes = value, undo = templateUndo())
 
     /**

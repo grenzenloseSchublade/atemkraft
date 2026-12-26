@@ -33,6 +33,7 @@ class ExerciseAdjustmentTest {
         `jede eingebaute Uebung startet, was die Anpassung zeigt`()
         `zurueckgesteppt ist nichts angepasst`()
         `Gespeichertes wird geklemmt`()
+        `ueber dem Ueblichen fragt ein Hinweis, gesperrt wird nichts`()
         `eigene Muster aendern nur Dauer und Stille`()
         `nach Atmen im Gehen folgt keine Stille`()
     }
@@ -69,13 +70,31 @@ class ExerciseAdjustmentTest {
 
     private fun `Gespeichertes wird geklemmt`() {
         val box = BuiltInExercises.all.first { it.id == "box-4-4-4-4" }
-        val adj = ExerciseAdjustment.of(box, IntervalOverrides(duration = 99, inhale = 1, hold = 50, exhale = 99, silence = 500), silenceDefault = 0)
-        assertEquals(AdjustLimits.ROUNDS.last, adj.duration)
+        val adj = ExerciseAdjustment.of(box, IntervalOverrides(duration = 9999, inhale = 0, hold = 5000, exhale = 5000, silence = 5000), silenceDefault = 0)
+        assertEquals(AdjustLimits.MINUTES.last, adj.duration)
         assertEquals(AdjustLimits.INHALE_S.first, adj.inhale)
         assertEquals(AdjustLimits.HOLD_S.last, adj.hold)
         assertEquals(AdjustLimits.EXHALE_S.last, adj.exhale)
         assertEquals(AdjustLimits.SILENCE_MINUTES.last, adj.silenceMinutes)
         assertFalse(adj.canStep(AdjustField.DURATION, 1))
+    }
+
+    private fun `ueber dem Ueblichen fragt ein Hinweis, gesperrt wird nichts`() {
+        fun of(id: String, stored: IntervalOverrides?) = ExerciseAdjustment.of(BuiltInExercises.all.first { it.id == id }, stored, silenceDefault = 0)
+        // Ab Werk nie ein Hinweis.
+        BuiltInExercises.all.filter { it.guided }.forEach { exercise ->
+            val start = ExerciseAdjustment.of(exercise, null, 0)
+            assertFalse(exercise.id, start.durationUnusual || start.phasesUnusual)
+        }
+        val box = of("box-4-4-4-4", IntervalOverrides(duration = 30))
+        assertFalse(box.defaults.roundBased)
+        assertFalse(box.durationUnusual)
+        assertTrue(box.step(AdjustField.DURATION, 1).durationUnusual)
+        assertTrue(box.step(AdjustField.DURATION, 30).canStep(AdjustField.DURATION, 1))
+        val sigh = of("physiological-sigh", null).step(AdjustField.DURATION, 17)
+        assertEquals(20, sigh.duration)
+        assertTrue(sigh.durationUnusual)
+        assertTrue(of("4-7-8", IntervalOverrides(hold = 21)).phasesUnusual)
     }
 
     private fun `eigene Muster aendern nur Dauer und Stille`() {
