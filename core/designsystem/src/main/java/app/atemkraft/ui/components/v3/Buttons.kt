@@ -193,6 +193,21 @@ fun AtemIconButton(
 }
 
 /**
+ * Hörprobe an und aus (Ton, Gong): ▷ mit dem Namen [listen], solange sie klingt ■ „Anhören beenden“. Ein Platz, ein Knopf –
+ * was man startet, beendet man an derselben Stelle (Eigentümer 2026-12-26). Beenden geht immer, auch mit [enabled] false.
+ */
+@Composable
+fun ListenButton(playing: Boolean, listen: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    AtemIconButton(
+        icon = if (playing) AtemIcons.Stop else AtemIcons.Play,
+        contentDescription = if (playing) stringResource(R.string.v3_listen_stop) else listen,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled || playing,
+    )
+}
+
+/**
  * Knopf aus Zeichen und Wort (Kopf des Vollbilds: ∿ „Führen“; Eigentümer 2026-12-05: „der Weg von Welle zu Einstellungen
  * erschließt sich mir nicht“ – ein Zeichen allein sagte nicht, wohin es führt): [icon] 24 dp und [word] `bodyMedium` in
  * [AtemColors.Text2] nebeneinander, ohne Fläche und Rand, mindestens 48 × 48 dp. Rolle Knopf; [contentDescription] ist der

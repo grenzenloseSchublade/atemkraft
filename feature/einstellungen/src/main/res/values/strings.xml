@@ -24,13 +24,11 @@
     <string name="einst_lead_alarm">Die Vibration gilt für Android als Wecker: Du spürst sie auch bei lautlosem Telefon und meist auch bei „Bitte nicht stören“.</string>
     <string name="einst_voices">Stimmen</string>
     <string name="einst_fine_row">Klang fein einstellen</string>
-    <string name="einst_fine_row_spoken">Klang fein einstellen: %1$s. Lautstärke, Gong-Nachhall, Wechsel betonen</string>
-    <string name="einst_fine_meta">Lautstärke %1$s&#160;· Nachhall %2$s</string>
+    <string name="einst_fine_row_spoken">Klang fein einstellen: %1$s. Lautstärke, Wechsel betonen</string>
+    <string name="einst_fine_meta">Lautstärke %1$s</string>
     <string name="einst_fine_quiet">leise</string>
     <string name="einst_fine_medium">mittel</string>
     <string name="einst_fine_loud">laut</string>
-    <string name="einst_fine_short">kurz</string>
-    <string name="einst_fine_long">lang</string>
     <!-- Klang fein einstellen (RN-50; seit 2026-12-05 unter „Führen mit“). -->
     <string name="einst_tone_intro">Gilt beim Atmen und in der Stille. Ob und welcher Ton klingt, wählst du in „Führen mit“.</string>
     <string name="einst_tone_listen">Ton anhören</string>
@@ -48,11 +46,12 @@
     <string name="einst_volume_medium">Mittel</string>
     <string name="einst_volume_loud">Laut</string>
     <string name="einst_volume_text">Im Verhältnis zur Medienlautstärke deines Geräts.</string>
-    <string name="einst_gong">Gong-Nachhall</string>
+    <string name="einst_gong">Gong</string>
+    <string name="einst_gong_reverb">Nachhall</string>
     <string name="einst_gong_listen">Gong anhören</string>
     <string name="einst_gong_short">Kurz</string>
     <string name="einst_gong_long">Lang</string>
-    <string name="einst_gong_text">„Lang“ hallt voller und länger nach.</string>
+    <string name="einst_gong_text">„Lang“ hallt voller und länger nach. Wann der Gong klingt, wählst du unter „Stille einrichten“.</string>
     <string name="einst_busy">Solange eine Übung läuft, bleibt das Anhören still.</string>
     <!-- In der Stille (RN-11 „Was siehst du …?“, Schlüssel med_auto_calm und med_show_time von 2.11). -->
     <string name="einst_stillness_calm">Knöpfe ausblenden</string>

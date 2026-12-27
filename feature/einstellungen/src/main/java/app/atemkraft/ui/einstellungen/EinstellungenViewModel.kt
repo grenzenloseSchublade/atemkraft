@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  * Zustand der Einstellungen (RN-11) und der Schicht „Ton und Welle“ (RN-50), alles mit den Schlüsseln von 2.11 bzw.
  * den zwei Schlüsseln der neuen Oberfläche: [form] die Atemfigur, [dark] „Beim Atmen dunkel“, [cues] Führung und
  * Klang. [waveSupported]: Das Gerät kann die Stärke der Vibration regeln (sonst Impulse); [hasVibrator]: Ohne
- * Vibrator fehlt „Vibration“ ganz. [busy]: Eine Übung läuft, Vorhören bleibt still. [stillness]: „In der Stille“
+ * Vibrator fehlt „Vibration“ ganz. [busy]: Eine Übung läuft, Vorhören bleibt still; [tonePlaying], [gongPlaying]: Eine Hörprobe klingt. [stillness]: „In der Stille“
  * (`med_auto_calm`, `med_show_progress`, `med_show_time`).
  *
  * „Was siehst du beim Atmen?“ [display] (`session_auto_calm`, `show_session_seconds`, `show_next_phase`,
@@ -52,6 +52,8 @@ data class EinstellungenUiState(
     val waveSupported: Boolean = true,
     val hasVibrator: Boolean = true,
     val busy: Boolean = false,
+    val tonePlaying: Boolean = false,
+    val gongPlaying: Boolean = false,
     val stillness: MeditationDisplay = MeditationDisplay(),
     val display: SessionDisplay = SessionDisplay(),
     val showSafety: Boolean = true,
@@ -87,7 +89,7 @@ class EinstellungenViewModel(
 ) : ViewModel() {
 
     private val look = combine(settings.breathFormName, settings.sessionDark, settings.cueSettings, busy, settings.meditationDisplay) { form, dark, cues, running, still ->
-        EinstellungenUiState(breathFormStyleOf(form), dark, cues, waveSupported, hasVibrator, running, still)
+        EinstellungenUiState(breathFormStyleOf(form), dark, cues, waveSupported, hasVibrator, running, stillness = still)
     }
 
     private val rules = combine(settings.sessionDisplay, settings.safetySettings, settings.feelingPrompt, settings.reminderSettings) { display, safety, feeling, reminder ->
@@ -98,7 +100,7 @@ class EinstellungenViewModel(
         Device(count, reset, voice, speech)
     }
 
-    val state: StateFlow<EinstellungenUiState> = combine(look, rules, device) { base, r, d ->
+    val state: StateFlow<EinstellungenUiState> = combine(look, rules, device, preview.tonePlaying, preview.gong.playing) { base, r, d, tone, gong ->
         base.copy(
             display = r.display,
             showSafety = r.showSafety,
@@ -108,6 +110,8 @@ class EinstellungenViewModel(
             resetPending = d.resetPending,
             voiceName = d.voiceName,
             speechAvailable = d.speechAvailable,
+            tonePlaying = tone,
+            gongPlaying = gong,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EinstellungenUiState(waveSupported = waveSupported, hasVibrator = hasVibrator))
 
@@ -134,6 +138,7 @@ class EinstellungenViewModel(
         val mode = state.value.cues.soundMode
         if (!enabled && mode != SoundMode.OFF) toneBeforeOff = mode
         val restore = toneBeforeOff
+        stopPreview()
         edit {
             if (!enabled) {
                 settings.setSoundMode(SoundMode.OFF)
@@ -145,15 +150,15 @@ class EinstellungenViewModel(
 
     fun setVoice(enabled: Boolean) = edit { settings.setSpeakPhases(enabled) }
 
-    fun setSoundMode(mode: SoundMode) = edit { settings.setSoundMode(mode) }
+    fun setSoundMode(mode: SoundMode) = editSound { settings.setSoundMode(mode) }
 
-    fun setTransition(emphasis: TransitionEmphasis) = edit { settings.setTransitionEmphasis(emphasis) }
+    fun setTransition(emphasis: TransitionEmphasis) = editSound { settings.setTransitionEmphasis(emphasis) }
 
-    fun setVolume(volume: ToneVolume) = edit { settings.setToneVolume(volume) }
+    fun setVolume(volume: ToneVolume) = editSound { settings.setToneVolume(volume) }
 
     fun setHapticWave(wave: Boolean) = edit { settings.setHapticWave(wave) }
 
-    fun setGongLong(long: Boolean) = edit { settings.setGongLong(long) }
+    fun setGongLong(long: Boolean) = editSound { settings.setGongLong(long) }
 
     /** „In der Stille · Knöpfe ausblenden“ (`med_auto_calm`, wie der Meditations-Tab von 2.11). */
     fun setStillnessCalm(enabled: Boolean) = edit { settings.setMeditationAutoCalm(enabled) }
@@ -194,29 +199,39 @@ class EinstellungenViewModel(
     /** „Verstanden“ unter dem Hinweis, dass die Einstellungen zurückgesetzt wurden (RN-42): erst jetzt gilt er als gemeldet. */
     fun acknowledgeReset() = edit { settings.acknowledgeSettingsReset() }
 
-    /** „Ton anhören“: ein Atemzug, 4 s ein und 4 s aus, mit dem eingestellten Ton (nicht, solange eine Übung läuft). */
+    /** „Ton anhören“: ein Atemzug, 4 s ein und 4 s aus, mit dem eingestellten Ton (nicht, solange eine Übung läuft); klingt er schon, endet er. */
     fun previewTone() {
         val s = state.value
-        if (s.busy || s.cues.soundMode == SoundMode.OFF) return
-        toneJob?.cancel()
+        val wasPlaying = preview.tonePlaying.value
+        stopPreview()
+        if (wasPlaying || s.busy || s.cues.soundMode == SoundMode.OFF) return
         toneJob = viewModelScope.launch { preview.breath(s.cues) }
     }
 
-    /** „Gong anhören“ mit Lautstärke und Nachhall (nicht, solange eine Übung läuft). */
+    /** „Gong anhören“ mit Lautstärke und Nachhall (nicht, solange eine Übung läuft); klingt er schon, endet er. */
     fun previewGong() {
         val s = state.value
-        if (!s.busy) preview.gong(s.cues.volume, s.cues.gongLong)
+        val wasPlaying = preview.gong.playing.value
+        stopPreview()
+        if (!wasPlaying && !s.busy) preview.gong.play(s.cues.volume, s.cues.gongLong)
     }
 
-    /** Schicht oder Seite verlassen: Vorhören endet. */
+    /** Schicht oder Seite verlassen, Klang geändert, zweiter Tipp: Vorhören endet (Ton und Gong). */
     fun stopPreview() {
         toneJob?.cancel()
         preview.stop()
+        preview.gong.stop()
     }
 
     override fun onCleared() {
-        toneJob?.cancel()
+        stopPreview()
         preview.release()
+    }
+
+    /** Klang ändern: Eine Hörprobe mit der alten Wahl endet. */
+    private fun editSound(block: suspend () -> Unit) {
+        stopPreview()
+        edit(block)
     }
 
     private fun edit(block: suspend () -> Unit) {

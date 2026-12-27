@@ -17,11 +17,10 @@ import app.atemkraft.domain.BREATH_BEFORE_MAX_MINUTES
 import app.atemkraft.domain.GONG_INTERVAL_CHOICES
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.feature.ablauf.R
-import app.atemkraft.ui.components.v3.AtemIconButton
-import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.BandRow
 import app.atemkraft.ui.components.v3.ChoiceRow
+import app.atemkraft.ui.components.v3.ListenButton
 import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.Stepper
 import app.atemkraft.ui.theme.v3.AtemColors
@@ -74,7 +73,7 @@ private fun GongPart(state: StilleUiState, actions: StilleActions) {
         val gong = stringResource(R.string.stille_gong)
         // Nicht `first`: Unter dem Titel des Blatts braucht auch der erste Kopf die Luft einer Gruppe (Gate `GRUPPENABSTAND`).
         SectionHeader(gong) {
-            ListenButton(state.busy, actions.onPreviewGong)
+            GongListen(state, actions.onPreviewGong)
         }
         if (state.busy) Hint(R.string.stille_busy, quiet = true)
         val words = mapOf(
@@ -217,7 +216,7 @@ internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDis
             Hint(R.string.stille_volume_hint)
             val reverb = stringResource(R.string.stille_reverb)
             SectionHeader(reverb) {
-                ListenButton(state.busy, actions.onPreviewGong)
+                GongListen(state, actions.onPreviewGong)
             }
             val reverbWords = mapOf(false to stringResource(R.string.stille_reverb_short), true to stringResource(R.string.stille_reverb_long))
             ChoiceRow(listOf(false, true), state.gongLong, actions.onGongLong, label = { reverbWords.getValue(it) }, groupName = null)
@@ -235,14 +234,14 @@ internal fun StilleToneSheet(state: StilleUiState, actions: StilleActions, onDis
     }
 }
 
-/** „Gong anhören“ ▶: gesperrt, solange ein Lauf da ist (das Vorhören schweigt dann), und sagt warum (KL-5). */
+/** „Gong anhören“ ▷, solange er klingt ■: gesperrt, solange ein Lauf da ist (das Vorhören schweigt dann), und sagt warum (KL-5). */
 @Composable
-private fun ListenButton(busy: Boolean, onPreview: () -> Unit) {
-    AtemIconButton(
-        icon = AtemIcons.Play,
-        contentDescription = stringResource(if (busy) R.string.stille_gong_listen_busy else R.string.stille_gong_listen),
+private fun GongListen(state: StilleUiState, onPreview: () -> Unit) {
+    ListenButton(
+        playing = state.gongPlaying,
+        listen = stringResource(if (state.busy) R.string.stille_gong_listen_busy else R.string.stille_gong_listen),
         onClick = onPreview,
-        enabled = !busy,
+        enabled = !state.busy,
     )
 }
 

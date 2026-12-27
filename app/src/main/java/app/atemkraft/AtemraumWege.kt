@@ -58,6 +58,7 @@ internal fun stilleActions(vm: StilleViewModel, onBack: () -> Unit, onBegin: () 
     onVolume = vm::setVolume,
     onGongLong = vm::setGongLong,
     onPreviewGong = vm::previewGong,
+    onStopPreview = vm::stopPreview,
 )
 
 /**

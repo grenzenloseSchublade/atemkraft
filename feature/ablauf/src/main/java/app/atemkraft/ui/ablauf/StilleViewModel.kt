@@ -13,6 +13,7 @@ import app.atemkraft.domain.MEDITATION_MIN_MINUTES
 import app.atemkraft.domain.MeditationConfig
 import app.atemkraft.domain.MeditationMode
 import app.atemkraft.domain.ToneVolume
+import app.atemkraft.playback.GongSound
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import app.atemkraft.ui.components.v3.breathFormStyleOf
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +55,7 @@ data class StilleUiState(
     val volume: ToneVolume = ToneVolume.MEDIUM,
     val gongLong: Boolean = true,
     val busy: Boolean = false,
+    val gongPlaying: Boolean = false,
     val form: BreathFormStyle = BreathFormStyle.EMBER_WAVE,
     val loaded: Boolean = false,
 ) {
@@ -108,7 +110,7 @@ data class StilleUiState(
  * Hintergrund, etwa auf dem Weg zu „Stimme laden ›“ (wie `rememberSaveable` im Meditations-Tab von 2.11).
  *
  * [checkSpeech] bindet beim Öffnen die Sprachausgabe des Geräts an, damit [StilleUiState.speechAvailable]
- * stimmt (wie 2.11); [previewGong] spielt den Gong mit Lautstärke und Nachhall, nie während eines Laufs;
+ * stimmt (wie 2.11); [gong] spielt den Gong mit Lautstärke und Nachhall, nie während eines Laufs;
  * [tick] ist die Raste des Lineals (Haptik wie der Zeitring von 2.11).
  */
 class StilleViewModel(
@@ -117,7 +119,7 @@ class StilleViewModel(
     voiceName: Flow<String?> = flowOf(null),
     busy: Flow<Boolean> = flowOf(false),
     checkSpeech: () -> Unit = {},
-    private val previewGong: (ToneVolume, Boolean) -> Unit = { _, _ -> },
+    private val gong: GongSound = GongSound.None,
     private val tick: (Boolean) -> Unit = {},
     private val saved: SavedStateHandle? = null,
 ) : ViewModel() {
@@ -127,10 +129,10 @@ class StilleViewModel(
     val state: StateFlow<StilleUiState> = combine(
         draft,
         settings.gongIntervalMin,
-        combine(speechAvailable, voiceName) { speech, name -> speech to name },
+        combine(speechAvailable, voiceName, gong.playing, ::Triple),
         settings.cueSettings,
         combine(busy, settings.breathFormName) { running, form -> running to form },
-    ) { config, interval, (speech, name), cues: CueSettings, (running, form) ->
+    ) { config, interval, (speech, name, ringing), cues: CueSettings, (running, form) ->
         StilleUiState(
             config = config ?: MeditationConfig(),
             gongIntervalMin = interval,
@@ -139,6 +141,7 @@ class StilleViewModel(
             volume = cues.volume,
             gongLong = cues.gongLong,
             busy = running,
+            gongPlaying = ringing,
             form = breathFormStyleOf(form),
             loaded = config != null,
         )
@@ -169,18 +172,28 @@ class StilleViewModel(
     fun setSleepEnding(sleep: Boolean) = edit { copy(sleepEnding = sleep) }
 
     fun setVolume(volume: ToneVolume) {
+        gong.stop()
         viewModelScope.launch { settings.setToneVolume(volume) }
     }
 
     fun setGongLong(long: Boolean) {
+        gong.stop()
         viewModelScope.launch { settings.setGongLong(long) }
     }
 
-    /** „Gong anhören“ mit Lautstärke und Nachhall; still, solange ein Lauf da ist. */
+    /** „Gong anhören“ mit Lautstärke und Nachhall; still, solange ein Lauf da ist. Klingt er schon, endet er. */
     fun previewGong() {
         val s = state.value
-        if (!s.busy) previewGong(s.volume, s.gongLong)
+        when {
+            gong.playing.value -> gong.stop()
+            !s.busy -> gong.play(s.volume, s.gongLong)
+        }
     }
+
+    /** Blatt oder Seite verlassen: Die Hörprobe endet. */
+    fun stopPreview() = gong.stop()
+
+    override fun onCleared() = gong.stop()
 
     /** Raste des Lineals: kurzer Impuls, kräftiger an einer beschrifteten Marke. */
     fun snap(major: Boolean) = tick(major)

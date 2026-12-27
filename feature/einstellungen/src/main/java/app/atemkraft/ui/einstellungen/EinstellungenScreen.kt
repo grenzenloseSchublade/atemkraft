@@ -12,9 +12,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,8 +31,6 @@ import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.domain.TransitionEmphasis
 import app.atemkraft.feature.einstellungen.R
-import app.atemkraft.ui.components.v3.AtemIconButton
-import app.atemkraft.ui.components.v3.AtemIcons
 import app.atemkraft.ui.components.v3.AtemSheet
 import app.atemkraft.ui.components.v3.Band
 import app.atemkraft.ui.components.v3.BreathFormStyle
@@ -38,6 +38,7 @@ import app.atemkraft.ui.components.v3.CautionButton
 import app.atemkraft.ui.components.v3.CautionLine
 import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.EvenRow
+import app.atemkraft.ui.components.v3.ListenButton
 import app.atemkraft.ui.components.v3.PageHeader
 import app.atemkraft.ui.components.v3.SecondaryButton
 import app.atemkraft.ui.components.v3.SectionHeader
@@ -93,8 +94,8 @@ class EinstellungenActions(
 data class EinstellungenInitial(val toneOpen: Boolean = false, val clearAsk: Boolean = false)
 
 /**
- * Einstellungen (Mehr › Einstellungen, RN-11), seit dem Entscheid des Eigentümers 2026-12-05 in fünf Gruppen
- * ([EinstellungenSections]): Atemfigur (Bildkacheln), Führen mit (je Sinn Schalter und Art, „Stimmen ›“, „Klang fein einstellen ›“),
+ * Einstellungen (Mehr › Einstellungen, RN-11), seit dem Entscheid des Eigentümers 2026-12-05 in Gruppen
+ * ([EinstellungenSections]): Atemfigur (Bildkacheln), Führen mit (je Sinn Schalter und Art, „Stimmen ›“, „Klang fein einstellen ›“), Gong,
  * Beim Üben („Beim Atmen ›“, „In der Stille ›“, Hinweis zur Sicherheit, „Erinnerung ›“), Logbuch und Befinden, Daten (Sicherung,
  * „Logbuch leeren …“ mit der Nachfrage RN-57, Über). Oben, nur nach einer beschädigten Einstellungsdatei, der Hinweis RN-42 mit
  * „Verstanden“. [version] steht an „Über Atemkraft“. Unten die Mini-Leiste einer laufenden Übung.
@@ -114,6 +115,9 @@ fun EinstellungenScreen(
     var cleared by rememberSaveable { mutableStateOf(false) }
     val afterClear = rememberFocusMove()
     val afterReset = rememberFocusMove()
+    // Seite verlassen (auch auf eine Unterseite): Keine Hörprobe klingt ohne ihren Knopf weiter.
+    val stopPreview by rememberUpdatedState(actions.onStopPreview)
+    DisposableEffect(Unit) { onDispose { stopPreview() } }
     Column(Modifier.fillMaxSize().background(AtemColors.Night)) {
         PageHeader(
             title = stringResource(R.string.einst_title),
@@ -245,7 +249,7 @@ private fun ClearLogSheet(count: Int, onDismiss: () -> Unit, onBackup: () -> Uni
     }
 }
 
-/** „Lautstärke mittel · Nachhall kurz“: was die Zeile „Klang fein einstellen“ zusammenfasst. */
+/** „Lautstärke mittel“: was die Zeile „Klang fein einstellen“ zusammenfasst. */
 @Composable
 internal fun fineMeta(state: EinstellungenUiState): String {
     val volume = stringResource(
@@ -255,14 +259,13 @@ internal fun fineMeta(state: EinstellungenUiState): String {
             ToneVolume.LOUD -> R.string.einst_fine_loud
         },
     )
-    val gong = stringResource(if (state.cues.gongLong) R.string.einst_fine_long else R.string.einst_fine_short)
-    return stringResource(R.string.einst_fine_meta, volume, gong)
+    return stringResource(R.string.einst_fine_meta, volume)
 }
 
 /**
  * Schicht „Klang fein einstellen“ (RN-50; seit 2026-12-05 eine Zeile unter „Führen mit“, Eigentümer: „Führen mit“ und „Ton und
- * Welle“ zu einer Gruppe): wie deutlich der Dauerton den Wechsel betont (nur beim Dauerton), Lautstärke und Gong-Nachhall mit
- * Vorhören, „Wie funktioniert das?“. Ob und welcher Ton, ob und welche Vibration, steht in „Führen mit“. Schließen beendet das
+ * Welle“ zu einer Gruppe): wie deutlich der Dauerton den Wechsel betont (nur beim Dauerton), Lautstärke mit
+ * Vorhören (der Gong steht seit 2026-12-26 auf der Seite), „Wie funktioniert das?“. Ob und welcher Ton, ob und welche Vibration, steht in „Führen mit“. Schließen beendet das
  * Vorhören.
  */
 @Composable
@@ -288,7 +291,7 @@ fun FineSoundSheet(state: EinstellungenUiState, actions: EinstellungenActions, o
             }
             SectionHeader(stringResource(R.string.einst_volume), actions = {
                 if (state.cues.soundMode != SoundMode.OFF) {
-                    AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.einst_tone_listen), onClick = actions.onPreviewTone)
+                    ListenButton(state.tonePlaying, stringResource(R.string.einst_tone_listen), actions.onPreviewTone, enabled = !state.busy)
                 }
             })
             val loud = mapOf(
@@ -298,12 +301,6 @@ fun FineSoundSheet(state: EinstellungenUiState, actions: EinstellungenActions, o
             )
             ChoiceRow(ToneVolume.entries, state.cues.volume, actions.onVolume, label = { loud.getValue(it) }, groupName = null)
             Hint(R.string.einst_volume_text)
-            SectionHeader(stringResource(R.string.einst_gong), actions = {
-                AtemIconButton(icon = AtemIcons.Play, contentDescription = stringResource(R.string.einst_gong_listen), onClick = actions.onPreviewGong)
-            })
-            val gongWords = mapOf(false to stringResource(R.string.einst_gong_short), true to stringResource(R.string.einst_gong_long))
-            ChoiceRow(listOf(false, true), state.cues.gongLong, actions.onGongLong, label = { gongWords.getValue(it) }, groupName = null)
-            Hint(R.string.einst_gong_text)
         }
     }
 }

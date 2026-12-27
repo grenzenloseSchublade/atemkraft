@@ -26,11 +26,13 @@ import app.atemkraft.ui.components.v3.BreathForm
 import app.atemkraft.ui.components.v3.BreathFormSize
 import app.atemkraft.ui.components.v3.BreathFormState
 import app.atemkraft.ui.components.v3.BreathFormStyle
+import app.atemkraft.ui.components.v3.ChoiceRow
 import app.atemkraft.ui.components.v3.FocusMove
 import app.atemkraft.ui.components.v3.LeadActions
 import app.atemkraft.ui.components.v3.LeadControls
 import app.atemkraft.ui.components.v3.LeadState
 import app.atemkraft.ui.components.v3.ListRow
+import app.atemkraft.ui.components.v3.ListenButton
 import app.atemkraft.ui.components.v3.SectionHeader
 import app.atemkraft.ui.components.v3.SwitchRow
 import app.atemkraft.ui.components.v3.TileChoice
@@ -54,7 +56,7 @@ enum class EinstellungenTeil { ATMEN, STILLE }
 fun einstellungenTeilOf(name: String?): EinstellungenTeil = EinstellungenTeil.entries.firstOrNull { it.name == name } ?: EinstellungenTeil.ATMEN
 
 /**
- * Die fünf Gruppen untereinander: Atemfigur, Führen mit, Beim Üben, Logbuch und Befinden, Daten. [onTone] öffnet „Klang fein einstellen“,
+ * Die Gruppen untereinander: Atemfigur, Führen mit, Gong, Beim Üben, Logbuch und Befinden, Daten. [onTone] öffnet „Klang fein einstellen“,
  * [onClear] die Nachfrage „Logbuch leeren?“; [cleared] zeigt „Logbuch geleert.“ (eine Ansage) unter „Daten“. [afterClear] ist das
  * Fokus-Ziel, wenn die Zeile „Logbuch leeren …“ mit dem Leeren geht („Über Atemkraft“), [afterReset] das nach „Verstanden“ (die
  * Atemfigur).
@@ -72,6 +74,7 @@ internal fun ColumnScope.EinstellungenSections(
 ) {
     FormGroup(state, actions, Modifier.focusMoveTarget(afterReset))
     LeadGroup(state, actions, onTone)
+    GongGroup(state, actions)
     PracticeGroup(state, actions)
     LogGroup(state, actions)
     KeepGroup(state, actions, version, onClear, cleared, afterClear)
@@ -122,7 +125,7 @@ private fun FormPicture(style: BreathFormStyle, chosen: Boolean, rhythm: BreathR
  * seine Art – Vibration als Welle oder Impuls, Ton als Töne oder Dauerton mit ▷, Stimme mit „Stimmen ›“ ([LeadControls], dieselbe
  * Komponente wie das Blatt „Führen mit“ der Sitzung). Darunter, wenn das Gerät vibrieren kann, ein Satz: Die Vibration gilt als
  * Wecker (E14). Eine Zeile tiefer „Klang fein einstellen ›“ ([onTone]: Lautstärke,
- * Gong-Nachhall, Wechsel betonen; Meta „Lautstärke mittel · Nachhall kurz“).
+ * Wechsel betonen; Meta „Lautstärke mittel“).
  */
 @Composable
 private fun ColumnScope.LeadGroup(state: EinstellungenUiState, actions: EinstellungenActions, onTone: () -> Unit) {
@@ -138,6 +141,7 @@ private fun ColumnScope.LeadGroup(state: EinstellungenUiState, actions: Einstell
             waveSupported = state.waveSupported,
             // Solange eine Übung läuft, bleibt das Anhören still (eigener Fokus neben dem Kern).
             canPreview = !state.busy,
+            previewing = state.tonePlaying,
             voiceName = state.voiceName,
             speechAvailable = state.speechAvailable,
         ),
@@ -160,6 +164,27 @@ private fun ColumnScope.LeadGroup(state: EinstellungenUiState, actions: Einstell
         onClick = onTone,
         spoken = stringResource(R.string.einst_fine_row_spoken, meta.replace("\u00A0· ", ", ")),
     )
+}
+
+/**
+ * „Gong“: Nachhall mit Hörprobe, seit 2026-12-26 wieder auf der Seite selbst (Eigentümer: im Blatt „Klang fein einstellen“ war er
+ * nicht zu finden). Wann der Gong klingt, gehört zur einzelnen Stille; das sagt der Satz darunter.
+ */
+@Composable
+private fun ColumnScope.GongGroup(state: EinstellungenUiState, actions: EinstellungenActions) {
+    SectionHeader(stringResource(R.string.einst_gong), actions = {
+        ListenButton(state.gongPlaying, stringResource(R.string.einst_gong_listen), actions.onPreviewGong, enabled = !state.busy)
+    })
+    val words = mapOf(false to stringResource(R.string.einst_gong_short), true to stringResource(R.string.einst_gong_long))
+    ChoiceRow(
+        options = listOf(false, true),
+        selected = state.cues.gongLong,
+        onSelect = actions.onGongLong,
+        label = { words.getValue(it) },
+        groupName = stringResource(R.string.einst_gong_reverb),
+        modifier = Modifier.padding(horizontal = AtemSpace.TextEdge),
+    )
+    PartHint(R.string.einst_gong_text)
 }
 
 /**

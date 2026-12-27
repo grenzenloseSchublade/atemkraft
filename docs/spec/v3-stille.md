@@ -25,7 +25,7 @@ Der Inhalt zwischen Kopf und Band scrollt nur als Notlösung: Auf 360 × 640 scr
 
 | Gruppe | Wahl | Abhängigkeit (KL-5) |
 |---|---|---|
-| Gong (mit „Gong anhören“) | aus · Start & Ende · regelmäßig | regelmäßig heißt wie 2.11 auch Start und Ende |
+| Gong (mit „Gong anhören“ ▷, solange er klingt ■) | aus · Start & Ende · regelmäßig | regelmäßig heißt wie 2.11 auch Start und Ende |
 | Abstand | 3 · 5 · 10 · 15 min | nur bei „regelmäßig“, sonst gesperrt („Abstand – nur bei „regelmäßig““); gilt sofort (app-weit, `med_gong_interval`) |
 | Anleitung | aus · kurze Sätze · Body-Scan | ohne Stimme gilt „aus“, die anderen sind gesperrt: „Kurze Sätze und Body-Scan brauchen eine deutsche Stimme. Auf diesem Gerät ist keine.“ Die gespeicherte Wahl bleibt; geplant wird nach der Wahl, ohne Stimme schweigen die Sätze im Lauf (siehe „Speichern“) |
 | Vorher atmen | Stepper aus … 10 min, „Erst Resonanz-Atmung, dann still.“ | Knöpfe mit Ziel im Namen, an den Grenzen gesperrt („Weniger, schon aus“) |

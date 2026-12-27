@@ -17,10 +17,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,6 +71,7 @@ class StilleActions(
     val onVolume: (ToneVolume) -> Unit,
     val onGongLong: (Boolean) -> Unit,
     val onPreviewGong: () -> Unit,
+    val onStopPreview: () -> Unit = {},
 )
 
 /**
@@ -158,6 +161,9 @@ fun StilleScreen(
             miniBar()
         }
     }
+    // Jedes Blatt mit Hörprobe beendet sie, wenn es geht (auch beim Wechsel und beim Beginnen).
+    val stopPreview by rememberUpdatedState(actions.onStopPreview)
+    DisposableEffect(sheet) { onDispose { stopPreview() } }
     when (sheet) {
         StilleSheet.SOUND -> KlangSheet(
             state,

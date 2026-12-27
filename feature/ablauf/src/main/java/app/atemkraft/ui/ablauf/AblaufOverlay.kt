@@ -643,6 +643,7 @@ private fun LeadSheet(state: AblaufUiState, actions: AblaufActions, onDismiss: (
                 waveSupported = g.waveSupported,
                 // Vorhören nur in der Pause: Dann hält der Kern weder Ton noch Fokus.
                 canPreview = state.paused,
+                previewing = state.previewing,
                 voiceName = g.voiceName,
                 speechAvailable = g.speechAvailable,
             ),

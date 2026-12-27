@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.atemkraft.cue.PhaseAudio
+import app.atemkraft.data.CueSettings
 import app.atemkraft.data.FakeLogbookDao
 import app.atemkraft.data.LogbookRepository
 import app.atemkraft.data.SettingsRepository
@@ -14,6 +16,8 @@ import app.atemkraft.data.local.LogEntryEntity
 import app.atemkraft.domain.SoundMode
 import app.atemkraft.domain.ToneVolume
 import app.atemkraft.domain.TransitionEmphasis
+import app.atemkraft.playback.GongSound
+import app.atemkraft.playback.SoundPreview
 import app.atemkraft.ui.components.v3.BreathFormStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +25,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -71,9 +76,59 @@ class EinstellungenViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun newViewModel(): EinstellungenViewModel {
-        val factory = viewModelFactory { initializer { EinstellungenViewModel(settings, LogbookRepository(dao)) } }
+    private fun newViewModel(preview: SoundPreview = SoundPreview.None): EinstellungenViewModel {
+        val factory = viewModelFactory { initializer { EinstellungenViewModel(settings, LogbookRepository(dao), preview) } }
         return ViewModelProvider.create(owners, factory)["vm${made++}", EinstellungenViewModel::class]
+    }
+
+    /** Hörproben ohne Gerät: merkt nur, was klingt. */
+    private class FakePreview :
+        SoundPreview,
+        GongSound {
+        override val tonePlaying = MutableStateFlow(false)
+        override val playing = MutableStateFlow(false)
+        override val gong: GongSound get() = this
+        val sounding: List<Boolean> get() = listOf(tonePlaying.value, playing.value)
+
+        override fun phase(cues: CueSettings, phase: PhaseAudio) {
+            tonePlaying.value = true
+        }
+
+        override fun play(volume: ToneVolume, long: Boolean) {
+            playing.value = true
+        }
+
+        // Beide Schnittstellen haben ein stop(); das ViewModel ruft immer beide, also endet hier beides.
+        override fun stop() {
+            tonePlaying.value = false
+            playing.value = false
+        }
+
+        override fun release() = stop()
+    }
+
+    @Test
+    fun `Hoerprobe endet mit dem zweiten Tipp, mit der anderen und mit jeder Klangwahl`() {
+        val preview = FakePreview()
+        val vm = newViewModel(preview)
+        val none = listOf(false, false)
+        val tone = listOf(true, false)
+        val gong = listOf(false, true)
+        vm.previewTone()
+        assertEquals(tone, preview.sounding)
+        vm.previewTone()
+        assertEquals(none, preview.sounding)
+        vm.previewTone()
+        vm.previewGong()
+        assertEquals(gong, preview.sounding)
+        vm.previewGong()
+        assertEquals(none, preview.sounding)
+        vm.previewGong()
+        vm.setGongLong(false)
+        assertEquals(none, preview.sounding)
+        vm.previewTone()
+        vm.stopPreview()
+        assertEquals(none, preview.sounding)
     }
 
     @Test

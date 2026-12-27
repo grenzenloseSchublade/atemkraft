@@ -22,6 +22,7 @@
     <string name="v3_lead_tone_cues">Töne</string>
     <string name="v3_lead_tone_continuous">Dauerton</string>
     <string name="v3_lead_listen">Ton anhören</string>
+    <string name="v3_listen_stop">Anhören beenden</string>
     <string name="v3_lead_voice">Stimme</string>
     <string name="v3_lead_voices">Stimmen</string>
     <string name="v3_lead_voice_device">Stimme des Geräts</string>

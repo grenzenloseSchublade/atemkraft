@@ -20,7 +20,7 @@ import app.atemkraft.ui.theme.v3.AtemSpace
 /**
  * Was „Führen mit“ zeigt ([LeadControls]): [vibration] an, ihre Art [wave] (Welle oder Impuls; nur wenn das Gerät die Welle kann,
  * [waveSupported]; ohne Motor fehlt die Vibration, [canVibrate]); [tone] an und seine Art [toneKind] (Töne oder Dauerton; null,
- * solange er aus ist und keine Art bekannt ist); ▷ Vorhören, wenn [canPreview]; [voice] an, die gewählte geladene Stimme
+ * solange er aus ist und keine Art bekannt ist); ▷ Vorhören, wenn [canPreview], ■ solange es klingt ([previewing]); [voice] an, die gewählte geladene Stimme
  * [voiceName] (null = die des Geräts) und ob überhaupt eine deutsche Stimme spricht ([speechAvailable]).
  */
 @Immutable
@@ -33,6 +33,7 @@ data class LeadState(
     val canVibrate: Boolean = true,
     val waveSupported: Boolean = true,
     val canPreview: Boolean = true,
+    val previewing: Boolean = false,
     val voiceName: String? = null,
     val speechAvailable: Boolean = true,
 )
@@ -98,9 +99,9 @@ fun LeadControls(state: LeadState, actions: LeadActions, modifier: Modifier = Mo
                     groupName = stringResource(R.string.v3_lead_tone_kind),
                     modifier = Modifier.weight(1f),
                 )
-                AtemIconButton(
-                    icon = AtemIcons.Play,
-                    contentDescription = stringResource(R.string.v3_lead_listen),
+                ListenButton(
+                    playing = state.previewing,
+                    listen = stringResource(R.string.v3_lead_listen),
                     onClick = actions.onPreviewTone,
                     enabled = state.canPreview && state.tone,
                 )

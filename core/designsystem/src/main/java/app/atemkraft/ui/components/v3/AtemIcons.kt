@@ -108,6 +108,9 @@ object AtemIcons {
     /** Beginnen und Weiter (Dreieck, gefüllt). */
     val Play: ImageVector by lazy { fillIcon("v3.play", "M8 5.5v13a1 1 0 0 0 1.5 0.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z") }
 
+    /** Hörprobe beenden (Quadrat, gefüllt). */
+    val Stop: ImageVector by lazy { fillIcon("v3.stop", "M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z") }
+
     /** „In die Stille“: Pfeil nach unten auf den Boden. */
     val ToStillness: ImageVector by lazy { lineIcon("v3.toStillness", "M12 4v11", "M7 10l5 5 5-5", "M5 20h14") }
 

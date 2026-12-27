@@ -239,7 +239,7 @@ class AppContainer(context: Context) {
                 voiceName = installedVoiceName(),
                 busy = runtime.engine.state.map { it is EngineState.Preparing || it is EngineState.Active },
                 checkSpeech = runtime::checkSpeech,
-                previewGong = gongPreview::play,
+                gong = gongPreview,
                 tick = hapticPlayer::dialTick,
                 saved = createSavedStateHandle(),
             )

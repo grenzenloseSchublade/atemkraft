@@ -216,6 +216,8 @@ data class AblaufUiState(
     val pausedForCall: Boolean = false,
     val deviceQuiet: Boolean = false,
     val firstLead: Boolean = false,
+    /** Die Hörprobe im Blatt „Führen mit“ klingt. */
+    val previewing: Boolean = false,
 ) {
     /** Die Stille gehört zur eingerichteten Stille (RN-23), auch nach „Vorher atmen“; nicht die feste Stille nach einer Übung (KL-3). */
     val ownStillness: Boolean get() = silenceOnly || origin == PlanOrigin.STILLNESS
@@ -412,9 +414,9 @@ class AblaufViewModel(
         combine(afterglow, endAwake, ::Pair),
         combine(sound.soundLoss, sound.quiet, ::Pair),
         combine(sound.voiceLoading, voiceName, ::Pair),
-        sound.speechAvailable,
-    ) { mood, (glow, awake), (loss, quiet), (loading, name), voice ->
-        Extras(mood, glow, awake, loss, loading, voice, quiet, name)
+        combine(sound.speechAvailable, preview.tonePlaying, ::Pair),
+    ) { mood, (glow, awake), (loss, quiet), (loading, name), (voice, previewing) ->
+        Extras(mood, glow, awake, loss, loading, voice, quiet, name, previewing)
     }
 
     val state: StateFlow<AblaufUiState> = combine(
@@ -431,6 +433,7 @@ class AblaufViewModel(
         val guidance = guidanceOf(p.cues, base, x.speech, x.voiceName)
         base.copy(
             guidance = guidance,
+            previewing = x.previewing,
             // Lautstärke null, während etwas klingen soll (Befund 8): beim Atmen Ton oder Stimme, in der Stille ein Gong oder Sätze.
             deviceQuiet = x.quiet && running && audible(base, guidance),
             voiceHint = hint && running && !x.speech,
@@ -714,13 +717,14 @@ class AblaufViewModel(
 
     /**
      * ▷ „Ton anhören“ im Blatt „Führen mit“: ein Atemzug mit dem eingestellten Ton – nur in der Pause, wenn der Kern keinen Ton und
-     * keinen Fokus hält (das Blatt pausiert ihn). Läuft der Lauf, hört man den Ton ohnehin.
+     * keinen Fokus hält (das Blatt pausiert ihn). Läuft der Lauf, hört man den Ton ohnehin. Klingt die Hörprobe schon, endet sie.
      */
     fun previewTone() {
+        val wasPlaying = preview.tonePlaying.value
+        stopPreview()
         val s = engine.state.value as? EngineState.Active ?: return
         val cue = cues.value
-        if (!s.paused || cue.soundMode == SoundMode.OFF) return
-        previewJob?.cancel()
+        if (wasPlaying || !s.paused || cue.soundMode == SoundMode.OFF) return
         previewJob = viewModelScope.launch { preview.breath(cue) }
     }
 
@@ -1066,6 +1070,7 @@ class AblaufViewModel(
         val speech: Boolean,
         val quiet: Boolean,
         val voiceName: String?,
+        val previewing: Boolean,
     )
 
     companion object {
