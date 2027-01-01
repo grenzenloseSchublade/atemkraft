@@ -1,5 +1,5 @@
 [versions]
-agp = "9.5.0"
+agp = "9.5.3"
 kotlin = "2.4.21"
 coreKtx = "1.19.1"
 activityCompose = "1.13.0"
@@ -16,9 +16,9 @@ junit = "4.13.2"
 commonsCompress = "1.28.0"
 robolectric = "4.17"
 roborazzi = "1.77.0"
-ktlintGradle = "14.2.0"
+ktlintGradle = "15.0.1"
 ktlint = "1.8.0"
-composeRules = "0.6.8"
+composeRules = "0.7.0"
 # sherpa-onnx von JitPack: Prüfsummen in gradle/verification-metadata.xml mitziehen (SECURITY.md, Lieferkette).
 sherpaOnnx = "v1.13.6"
 
